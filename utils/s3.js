@@ -40,6 +40,11 @@ function signed(t, method, key, { query = {}, payloadHash, headers = {} } = {}) 
   return { url: `${base.protocol}//${host}${path}${qs ? `?${qs}` : ''}`, headers: { ...all, Authorization: authorization } };
 }
 
+// The address checked as public (utils/scheduledBackup.js) is the one connected to: no second DNS
+// answer pointing elsewhere (DNS rebinding)
+const net = require('net');
+const pinned = t => (t.ip ? { lookup: (host, opts, cb) => (opts?.all ? cb(null, [{ address: t.ip, family: net.isIPv6(t.ip) ? 6 : 4 }]) : cb(null, t.ip, net.isIPv6(t.ip) ? 6 : 4)) } : {});
+
 const fail = (what, err) => {
   const status = err.response?.status;
   const code = /<Code>([^<]+)<\/Code>/.exec(String(err.response?.data || ''))?.[1];
@@ -51,7 +56,7 @@ async function putFile(t, key, file) {
   const payloadHash = await fileSha256(file);
   const r = signed(t, 'PUT', key, { payloadHash, headers: { 'content-length': size, 'content-type': 'application/octet-stream' } });
   try {
-    await axios.put(r.url, fs.createReadStream(file), { headers: r.headers, maxBodyLength: Infinity, maxContentLength: 1024 * 1024, timeout: 30 * 60 * 1000, maxRedirects: 0 });
+    await axios.put(r.url, fs.createReadStream(file), { headers: r.headers, maxBodyLength: Infinity, maxContentLength: 1024 * 1024, timeout: 30 * 60 * 1000, maxRedirects: 0, ...pinned(t) });
   } catch (err) { throw fail('envoi', err); }
   return size;
 }
@@ -59,7 +64,7 @@ async function putFile(t, key, file) {
 async function putSmall(t, key, body) {
   const buf = Buffer.from(body);
   const r = signed(t, 'PUT', key, { payloadHash: sha256(buf), headers: { 'content-length': buf.length, 'content-type': 'text/plain' } });
-  try { await axios.put(r.url, buf, { headers: r.headers, timeout: 30000, maxRedirects: 0 }); } catch (err) { throw fail('envoi', err); }
+  try { await axios.put(r.url, buf, { headers: r.headers, timeout: 30000, maxRedirects: 0, ...pinned(t) }); } catch (err) { throw fail('envoi', err); }
 }
 
 // Keys under a prefix (ListObjectsV2, every page)
@@ -70,7 +75,7 @@ async function list(t, prefix) {
     const query = { 'list-type': '2', prefix, ...(token ? { 'continuation-token': token } : {}) };
     const r = signed(t, 'GET', '', { query, payloadHash: sha256('') });
     let xml;
-    try { xml = String((await axios.get(r.url, { headers: r.headers, timeout: 30000, responseType: 'text', maxRedirects: 0 })).data); } catch (err) { throw fail('liste', err); }
+    try { xml = String((await axios.get(r.url, { headers: r.headers, timeout: 30000, responseType: 'text', maxRedirects: 0, ...pinned(t) })).data); } catch (err) { throw fail('liste', err); }
     for (const m of xml.matchAll(/<Key>([^<]+)<\/Key>/g)) keys.push(m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'"));
     token = /<IsTruncated>true<\/IsTruncated>/.test(xml) ? /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(xml)?.[1] : null;
     if (!token) break;
@@ -80,7 +85,7 @@ async function list(t, prefix) {
 
 async function remove(t, key) {
   const r = signed(t, 'DELETE', key, { payloadHash: sha256('') });
-  try { await axios.delete(r.url, { headers: r.headers, timeout: 30000, maxRedirects: 0 }); } catch (err) { throw fail('suppression', err); }
+  try { await axios.delete(r.url, { headers: r.headers, timeout: 30000, maxRedirects: 0, ...pinned(t) }); } catch (err) { throw fail('suppression', err); }
 }
 
 module.exports = { signed, putFile, putSmall, list, remove };

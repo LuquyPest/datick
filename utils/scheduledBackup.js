@@ -120,8 +120,8 @@ async function destination(r) {
     const ip = await publicIp(r.sftp_host);
     return { kind: 'sftp', t: { host: r.sftp_host, ip, port: r.sftp_port, user: r.sftp_user, password: open('sftp_password'), privateKey: open('sftp_key') || null, fingerprint: r.sftp_fingerprint, dir: r.sftp_path || '.' } };
   }
-  await publicIp(new URL(r.s3_endpoint).hostname);
-  return { kind: 's3', t: { endpoint: r.s3_endpoint, region: r.s3_region, bucket: r.s3_bucket, accessKey: r.s3_access_key, secret: open('s3_secret'), prefix: r.s3_prefix } };
+  const ip = await publicIp(new URL(r.s3_endpoint).hostname);
+  return { kind: 's3', t: { ip, endpoint: r.s3_endpoint, region: r.s3_region, bucket: r.s3_bucket, accessKey: r.s3_access_key, secret: open('s3_secret'), prefix: r.s3_prefix } };
 }
 const keyOf = (d, name) => (d.kind === 's3' ? `${d.t.prefix ? `${d.t.prefix.replace(/\/?$/, '/')}` : ''}${name}` : name);
 const client = d => (d.kind === 's3' ? require('./s3') : require('./sftp'));
