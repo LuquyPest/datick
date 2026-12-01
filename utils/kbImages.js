@@ -39,6 +39,13 @@ async function store(db, guildId, faqId, file) {
   if (!type) return { error: 'Format refusé : PNG, JPEG, GIF ou WebP', status: 415 };
   const [{ n }] = await db('SELECT COUNT(*) AS n FROM faq_images WHERE faq_id = ?', [faqId]);
   if (Number(n) >= MAX_PER_ARTICLE) return { error: `${MAX_PER_ARTICLE} images au plus par article`, status: 400 };
+  // Antivirus (v9): an image of a public article is served to anyone
+  const v = await require('./antivirus').verdict(file.buffer);
+  if (v.reason === 'virus') {
+    await require('./audit').recordEvent(db, { actor: require('./audit').SYSTEM, action: 'attachment_virus', details: { file: String(file.originalname || 'image').slice(0, 150), signature: v.signature, kb: faqId } }).catch(() => null);
+    return { error: 'Image refusée : virus détecté', status: 422 };
+  }
+  if (v.reason === 'unscanned') return { error: 'Image refusée : analyse antivirus impossible, réessaie plus tard', status: 503 };
   const token = crypto.randomBytes(16).toString('hex');
   const stored = crypto.randomBytes(16).toString('hex');
   const dir = dirOf(guildId);

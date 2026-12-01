@@ -95,6 +95,16 @@ router.post('/sms/test', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Antivirus of the kept files (utils/antivirus.js, v9): its state and « Tester » (the EICAR file)
+router.get('/antivirus', async (req, res, next) => { try { res.json(await require('../../utils/antivirus').status()); } catch (err) { next(err); } });
+router.post('/antivirus/test', async (req, res, next) => {
+  try {
+    const r = await require('../../utils/antivirus').test();
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { next(err); }
+});
+
 // SAML « Tester » (v8): checks without signing in, and the address of a sign-in test (no session)
 router.get('/saml/diagnose', async (req, res, next) => { try { res.json(await require('../../utils/saml').diagnose()); } catch (err) { next(err); } });
 router.post('/saml/test-login', async (req, res, next) => {

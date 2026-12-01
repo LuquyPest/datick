@@ -84,6 +84,7 @@ const ACTIONS = {
   gdpr_register:            ['Registre des traitements complété', 'config'],
   shared_planning:          ['Planning commun créé', 'config'],
   space_export:             ['Sauvegarde de l\'espace téléchargée', 'config'],
+  attachment_virus:         ['Pièce jointe refusée par l\'antivirus', 'tickets'],
   space_restore:            ['Espace restauré depuis une sauvegarde', 'config'],
   config_restore:           ['Configuration restaurée', 'config'],
   note_pin:                 ['Note épinglée', 'tickets'],

@@ -1,0 +1,32 @@
+# Antivirus of the files Datick keeps (v9): ClamAV, analysed before any attachment is stored.
+# Optional: the signatures take about 1 GB of memory. Add it to COMPOSE_FILE in .env, e.g.
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.caddy.yml:docker-compose.clamav.yml
+# clamd is only reachable on the Docker network, never published. The first start downloads the
+# signatures (a few minutes); freshclam keeps them up to date. Guide: docs/guide/antivirus.md
+services:
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 300s
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  bot:
+    environment:
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+    depends_on:
+      clamav:
+        condition: service_healthy
+
+volumes:
+  clamav_data:

@@ -22,7 +22,7 @@ Tout se règle dans le fichier **`.env`** à la racine du dépôt, créé par `s
 
 | Variable | Rôle |
 |---|---|
-| `COMPOSE_FILE` | Fichiers compose utilisés, séparés par `:`. Base : `docker-compose.yml` ; ajoute `docker-compose.caddy.yml` (Caddy inclus, Let's Encrypt) **ou** `docker-compose.traefik.yml` (ton Traefik), `docker-compose.backup.yml` (sauvegardes), `docker-compose.offsite.yml` (copie hors du serveur) et `docker-compose.updater.yml` (bouton de mise à jour) |
+| `COMPOSE_FILE` | Fichiers compose utilisés, séparés par `:`. Base : `docker-compose.yml` ; ajoute `docker-compose.caddy.yml` (Caddy inclus, Let's Encrypt) **ou** `docker-compose.traefik.yml` (ton Traefik), `docker-compose.backup.yml` (sauvegardes), `docker-compose.offsite.yml` (copie hors du serveur) `docker-compose.updater.yml` (bouton de mise à jour) et `docker-compose.clamav.yml` ([antivirus](./antivirus)) |
 | `ACME_EMAIL` | E-mail pour Let's Encrypt (Caddy) |
 | `DATICK_VERSION` | Version de l'image : `latest`, ou une version précise (`v3.0.4`) pour ne mettre à jour que quand tu le décides (l'ancien nom `TICKETBOT_VERSION` est toujours lu) |
 | `BIND_ADDRESS` / `WEB_PORT` | Sans Caddy ni Traefik : adresse et port publiés sur la machine (`127.0.0.1:3000` par défaut, à mettre derrière ton propre proxy) |
@@ -57,6 +57,7 @@ Générés par `setup.sh` (`openssl rand -hex 32` à la main). **Garde une copie
 | `BACKUP_VERIFY` | Vérification automatique de la dernière archive : `off` (défaut), `weekly` ou `daily` — [Sauvegardes](./sauvegardes#verification-automatique) |
 | `BACKUP_REMOTE` | Destination rclone de la copie hors du serveur (`b2:mon-bucket/ticketbot`), avec `docker-compose.offsite.yml` |
 | `EMAIL_ALLOW_PRIVATE_HOSTS` | `true` : autorise un serveur IMAP/SMTP sur ton réseau local pour les [tickets par e-mail](./integrations#tickets-par-e-mail) |
+| `CLAMAV_HOST`, `CLAMAV_PORT`, `CLAMAV_FAIL_CLOSED` | [Antivirus](./antivirus) des pièces jointes : adresse et port de `clamd` (`3310`) ; `1` pour refuser un fichier quand `clamd` ne répond pas |
 | `UPDATE_CHECK` | `off` : ne jamais vérifier les nouvelles versions sur GitHub |
 | `UPDATER_TOKEN` / `PROJECT_DIR` | Bouton « Mettre à jour » : jeton partagé avec le service `updater` et chemin absolu du dossier d'installation — [Mises à jour](./mise-a-jour#mettre-a-jour-depuis-le-dashboard) |
 

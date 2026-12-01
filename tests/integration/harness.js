@@ -9752,6 +9752,69 @@ async function main() {
     await db("UPDATE guild_config SET ticket_retention_mode = 'off', gdpr_register = NULL WHERE id = 1");
   }
 
+  // ── Antivirus of the kept files (utils/antivirus.js, v9): a fake clamd speaking INSTREAM ──
+  {
+    const net = require('net');
+    const AV = app('./utils/antivirus');
+    const attach = app('./utils/emailAttachments');
+    const seen = [];
+    let answerVersion = true;
+    const clamd = net.createServer(sock => {
+      let buf = Buffer.alloc(0);
+      sock.on('data', d => {
+        buf = Buffer.concat([buf, d]);
+        if (buf.toString('latin1').startsWith('zVERSION\0')) { if (answerVersion) sock.end('ClamAV 1.4.2/27470/Mon Dec  1 09:00:00 2026\0'); return; }
+        if (!buf.toString('latin1').startsWith('zINSTREAM\0')) return;
+        // chunks: 4-byte length + data, ended by a zero length
+        let off = 10; const parts = [];
+        while (off + 4 <= buf.length) {
+          const n = buf.readUInt32BE(off);
+          if (n === 0) {
+            const file = Buffer.concat(parts); seen.push(file.length);
+            sock.end(file.toString('latin1').includes('EICAR-STANDARD-ANTIVIRUS-TEST-FILE') ? 'stream: Win.Test.EICAR_HDB-1 FOUND\0' : 'stream: OK\0');
+            return;
+          }
+          if (off + 4 + n > buf.length) return;
+          parts.push(buf.subarray(off + 4, off + 4 + n)); off += 4 + n;
+        }
+      });
+    });
+    await new Promise(r => clamd.listen(0, '127.0.0.1', r));
+    const cfgA = app('./utils/config').config;
+    await redis.del('antivirus:stats');
+    const files = () => [{ filename: 'facture.pdf', content: Buffer.from('%PDF-1.4 facture'), contentType: 'application/pdf' }, { filename: 'piege.com', content: Buffer.from(AV.EICAR), contentType: 'application/octet-stream' }];
+    const on = { attach_enabled: 1, attach_blocked: 'exe' };
+    let d = await attach.decide(db, files(), on);
+    check('antivirus: éteint sans CLAMAV_HOST, les fichiers passent comme avant', AV.settings().enabled === false && d.every(x => x.keep), JSON.stringify(d.map(x => x.line)));
+    cfgA.antivirus = { host: '127.0.0.1', port: clamd.address().port };
+    d = await attach.decide(db, [...files(), { filename: 'gros.bin', content: Buffer.alloc(200 * 1024, 7) }], on);
+    const [ev] = await db("SELECT details FROM audit_log WHERE action = 'attachment_virus' ORDER BY id DESC LIMIT 1");
+    check('antivirus: fichier sain gardé, fichier infecté refusé avec sa ligne, gros fichier envoyé par morceaux', d[0].keep && !d[1].keep && d[1].line === '📎 piege.com (non conservée : virus détecté)' && d[1].virus === 'Win.Test.EICAR_HDB-1' && d[2].keep && seen.includes(200 * 1024), JSON.stringify(d.map(x => x.line)));
+    check('antivirus: refus au journal avec le nom du fichier et de la signature', /piege\.com/.test(JSON.stringify(ev?.details)) && /EICAR/.test(JSON.stringify(ev?.details)), JSON.stringify(ev));
+    const kbBad = await app('./utils/kbImages').store(db, G, 1, { buffer: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(AV.EICAR)]), originalname: 'x.png' });
+    check('antivirus: image infectée de la base de connaissances refusée', kbBad.status === 422 && /virus/.test(kbBad.error), JSON.stringify(kbBad));
+    r = await req('GET', '/api/instance/antivirus', { sid: sessions.OWN });
+    const rN = await req('GET', '/api/instance/antivirus', { sid: sessions.NOWN });
+    check('antivirus: état pour le propriétaire seulement (version, compteurs)', r.status === 200 && r.body.reachable && /^ClamAV 1\.4\.2/.test(r.body.version) && r.body.scanned >= 3 && r.body.infected >= 2 && rN.status === 403, JSON.stringify([r.body, rN.status]));
+    r = await req('POST', '/api/instance/antivirus/test', { sid: sessions.OWN });
+    check('antivirus: « Tester » fait détecter le fichier EICAR', r.status === 200 && r.body.signature === 'Win.Test.EICAR_HDB-1', JSON.stringify(r.body));
+    app('./utils/metrics').clearMetricsCache();
+    const metricsTxt = await app('./utils/metrics').metricsText(fakeClient);
+    check('antivirus: métrique Prometheus', /ticketbot_antivirus_files_total\{result="infected"\} [1-9]/.test(metricsTxt), (metricsTxt.match(/ticketbot_antivirus.*/g) || []).join(' | '));
+    // clamd down: kept by default (the mailbox does not stop), refused with CLAMAV_FAIL_CLOSED
+    answerVersion = false;
+    await new Promise(r => clamd.close(r));
+    d = await attach.decide(db, files().slice(0, 1), on);
+    check('antivirus: clamd injoignable → fichier gardé par défaut, erreur comptée', d[0].keep && (await AV.stats()).errors >= 1 && !!(await AV.stats()).lastError, JSON.stringify(d.map(x => x.line)));
+    cfgA.antivirus.failClosed = true;
+    d = await attach.decide(db, files().slice(0, 1), on);
+    check('antivirus: clamd injoignable avec CLAMAV_FAIL_CLOSED → fichier refusé', !d[0].keep && /analyse antivirus impossible/.test(d[0].line), JSON.stringify(d.map(x => x.line)));
+    r = await req('POST', '/api/instance/antivirus/test', { sid: sessions.OWN });
+    check('antivirus: « Tester » dit que clamd est injoignable', r.status === 400 && /injoignable/.test(r.body.error), JSON.stringify(r.body));
+    delete cfgA.antivirus;
+    await redis.del('antivirus:stats');
+  }
+
   // ── OVH Eco stock watch (utils/ecoWatch.js) ──
   {
     const E = app('./utils/ecoWatch');
