@@ -1,9 +1,13 @@
 name: CI
 
-# CI policy (see CONTRIBUTING.md): pull requests only (what is merged was tested there, identical);
-# each job runs only when its files change; the full smoke matrix on demand (workflow_dispatch).
+# CI policy (see CONTRIBUTING.md): pull requests, then once more after the merge on main — two
+# pull requests green on their own can break once merged together (same lockfile); each job runs
+# only when its files change; the full smoke matrix on demand (workflow_dispatch).
 on:
   pull_request:
+  push:
+    branches: [main]
+    tags-ignore: ['**']
   workflow_dispatch:
 
 # Least privilege: the CI only reads the repository
@@ -31,10 +35,14 @@ jobs:
           fetch-depth: 0
       - id: f
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             for k in server dashboard docs image; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; exit 0
           fi
-          files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if [ "${{ github.event_name }}" = "push" ]; then
+            files=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || git diff --name-only HEAD^ HEAD)
+          else
+            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          fi
           has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
           echo "server=$(has '^(utils|web|events|commands|tests/integration|bootstrap\.js|index\.js|deploy-commands\.js|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "dashboard=$(has '^(dashboard/|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
@@ -108,7 +116,7 @@ jobs:
       fail-fast: false
       matrix:
         # Pull requests: dark (pages, accessibility) and en (translations); all six by hand before a release
-        run: ${{ github.event_name == 'pull_request' && fromJSON('["dark","en"]') || fromJSON('["dark","light","mobile","en","pro","pro-light"]') }}
+        run: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["dark","light","mobile","en","pro","pro-light"]') || fromJSON('["dark","en"]') }}
     defaults:
       run:
         working-directory: dashboard

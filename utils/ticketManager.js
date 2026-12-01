@@ -7,7 +7,7 @@ const { sealTranscript, openTranscript } = require('./transcriptCrypto');
 const { sanitizeChannelName } = require('./sanitize');
 const { broadcast } = require('./sse');
 const { fireTicketWebhook } = require('./webhookEmitter');
-const { isVirtualChannelId, newVirtualChannelId, virtualChannel, ticketChannel } = require('./virtualChannel');
+const { newVirtualChannelId, virtualChannel, ticketChannel } = require('./virtualChannel');
 require('./emailTickets'); // e-mail owners: never looked up on Discord
 const { isDiscordless } = require('./spaces'); // spaces without a Discord server: never looked up either
 const { fetchGuildChannel } = require('./discordGuard');

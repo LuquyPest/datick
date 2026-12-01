@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { GitBranch, ExternalLink, X } from 'lucide-react';
+import { GitBranch, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 

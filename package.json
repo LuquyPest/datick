@@ -9,7 +9,7 @@
     "deploy": "node deploy-commands.js",
     "test:integration": "bash tests/integration/run-local.sh",
     "test:load": "bash tests/load/run-local.sh",
-    "lint": "eslint ."
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@node-saml/node-saml": "^5.2.0",

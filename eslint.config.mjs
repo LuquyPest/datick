@@ -7,7 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 const BUGS = {
   'no-undef': 'error', 'no-dupe-keys': 'error', 'no-duplicate-case': 'error', 'no-dupe-else-if': 'error', 'no-unreachable': 'error',
   'no-const-assign': 'error', 'no-self-assign': 'error', 'no-func-assign': 'error', 'no-import-assign': 'error', 'no-unsafe-finally': 'error',
-  'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+  'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
 };
 
 export default [

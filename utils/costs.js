@@ -2,7 +2,6 @@
 // at an hourly rate (the person's, else the ticket team's, else the space's), a fixed amount per
 // ticket, and the costs added to a ticket (travel, a part…). Reports by ticket, organisation,
 // person, team and period, to invoice a client or a department. Amounts in cents.
-const { parseJsonField } = require('./jsonField');
 
 const MAX_CENTS = 100000000; // 1 000 000.00
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'CAD'];

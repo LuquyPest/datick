@@ -10,6 +10,13 @@ const { getTenantDb } = require('./tenantDb');
 const { parseJsonField } = require('./jsonField');
 const { fetchGuildChannel } = require('./discordGuard');
 const logger = require('./logger');
+const { translate, staffT } = require('./staffI18n');
+const { localizeCommand } = require('./locales/commands');
+
+// Texts in utils/locales/staff.js (« eco.* »): French for the dashboard and the API, the language of
+// the bot for the staff on Discord. An error carries its code so that a command can translate it.
+const fail = (code, vars) => ({ error: translate('fr', `eco.err.${code}`, vars), code, vars });
+const FR = Object.assign((key, vars) => translate('fr', key, vars), { locale: 'fr-FR' });
 
 const SNAPSHOT_KEY = 'eco:snapshot'; // what the page and the commands show
 const STATE_KEY = 'eco:state';       // « fqn@dc » already available: only what appears is announced
@@ -121,17 +128,17 @@ async function getAlert(db, id) {
   return row ? shape(row) : null;
 }
 
-// The channel must belong to this server and take the bot's messages; unless it is the default one
+// → null or the code of the problem. The channel must belong to this server and take the bot's messages; unless it is the default one
 // chosen by the founders, the person must be able to write in it too
 async function channelProblem(client, guildId, channelId, userId, defaultChannelId) {
   const channel = await fetchGuildChannel(client, guildId, channelId);
-  if (!channel || !CHANNEL_TYPES.includes(channel.type)) return 'Salon introuvable sur ce serveur';
+  if (!channel || !CHANNEL_TYPES.includes(channel.type)) return 'channelNotFound';
   const needed = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages];
   const me = await channel.guild.members.fetchMe().catch(() => null);
-  if (!me || !channel.permissionsFor(me)?.has([...needed, PermissionFlagsBits.EmbedLinks])) return 'Le bot ne peut pas écrire dans ce salon';
+  if (!me || !channel.permissionsFor(me)?.has([...needed, PermissionFlagsBits.EmbedLinks])) return 'botCannotWrite';
   if (channelId === defaultChannelId) return null;
   const member = await channel.guild.members.fetch(userId).catch(() => null);
-  if (!member || !channel.permissionsFor(member)?.has(needed)) return 'Tu n\'as pas le droit d\'écrire dans ce salon';
+  if (!member || !channel.permissionsFor(member)?.has(needed)) return 'userCannotWrite';
   return null;
 }
 
@@ -142,21 +149,21 @@ async function validateAlert({ client, guildId, db, userId }, body, current = nu
   const snap = await readSnapshot();
   if (has('planCodes')) {
     const codes = Array.isArray(body.planCodes) ? [...new Set(body.planCodes)] : [];
-    if (!codes.length) return { error: 'Choisis au moins un serveur' };
-    if (codes.length > MAX_PLANS) return { error: `${MAX_PLANS} serveurs au plus par alerte` };
+    if (!codes.length) return fail('noServer');
+    if (codes.length > MAX_PLANS) return fail('tooManyPlans', { n: MAX_PLANS });
     const known = new Set([...snap.servers.map(s => s.planCode), ...(current?.planCodes || [])]);
-    if (codes.some(c => !known.has(c))) return { error: 'Serveur inconnu' };
+    if (codes.some(c => !known.has(c))) return fail('unknownServer');
     out.plan_codes = JSON.stringify(codes);
   }
   if (has('datacenters')) {
     const dcs = body.datacenters ?? [];
-    if (!Array.isArray(dcs) || dcs.length > 40 || dcs.some(d => typeof d !== 'string' || !/^[a-z0-9-]{2,20}$/i.test(d))) return { error: 'Datacenters invalides' };
+    if (!Array.isArray(dcs) || dcs.length > 40 || dcs.some(d => typeof d !== 'string' || !/^[a-z0-9-]{2,20}$/i.test(d))) return fail('badDatacenters');
     out.datacenters = JSON.stringify([...new Set(dcs)]);
   }
   if (has('maxPrice')) {
     const p = body.maxPrice;
     if (p === null || p === undefined || p === '') out.max_price = null;
-    else if (typeof p !== 'number' || !Number.isFinite(p) || p < 0 || p > 100000) return { error: 'Prix maximum invalide' };
+    else if (typeof p !== 'number' || !Number.isFinite(p) || p < 0 || p > 100000) return fail('badPrice');
     else out.max_price = p;
   }
   if (has('label')) out.label = typeof body.label === 'string' ? body.label.trim().slice(0, 80) : '';
@@ -164,19 +171,19 @@ async function validateAlert({ client, guildId, db, userId }, body, current = nu
   if (has('channelId')) {
     const { channelId: def } = await settings(db);
     const channelId = body.channelId || def;
-    if (typeof channelId !== 'string' || !SNOWFLAKE.test(channelId)) return { error: 'Choisis un salon' };
+    if (typeof channelId !== 'string' || !SNOWFLAKE.test(channelId)) return fail('noChannel');
     // The owner of the alert must be able to write there, also when a founder edits it
     const problem = await channelProblem(client, guildId, channelId, current?.userId || userId, def);
-    if (problem) return { error: problem };
+    if (problem) return fail(problem);
     out.channel_id = channelId;
   }
   return { value: out };
 }
 
 async function createAlert(ctx, user, body) {
-  if (!SNOWFLAKE.test(String(user.id))) return { error: 'Connecte-toi avec Discord : l\'alerte te mentionne sur le serveur' };
+  if (!SNOWFLAKE.test(String(user.id))) return fail('discordOnly');
   const [{ n }] = await ctx.db('SELECT COUNT(*) AS n FROM eco_alerts WHERE user_id = ?', [user.id]);
-  if (Number(n) >= MAX_ALERTS_PER_USER) return { error: `${MAX_ALERTS_PER_USER} alertes au plus par personne` };
+  if (Number(n) >= MAX_ALERTS_PER_USER) return fail('tooManyAlerts', { n: MAX_ALERTS_PER_USER });
   const v = await validateAlert({ ...ctx, userId: user.id }, body);
   if (v.error) return v;
   const row = { ...v.value, user_id: user.id, username: String(user.username || '').slice(0, 100) };
@@ -197,10 +204,11 @@ const removeAlert = (db, id) => db('DELETE FROM eco_alerts WHERE id = ?', [id]);
 
 // ── Notifications ──
 
-const priceLabel = s => (s.price === null || s.price === undefined ? '—' : `${s.price.toFixed(2).replace('.', ',')} € HT/mois`);
+const priceLabel = (s, L = FR) => (s.price === null || s.price === undefined ? '—'
+  : `${s.price.toLocaleString(L.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${L('eco.perMonth')}`);
 const cut = (str, n) => (str.length > n ? `${str.slice(0, n - 1)}…` : str);
 
-function availabilityEmbed(server, entries) {
+function availabilityEmbed(server, entries, L = FR) {
   const byVariant = new Map();
   for (const e of entries) {
     if (!byVariant.has(e.fqn)) byVariant.set(e.fqn, { ...e, dcs: [] });
@@ -213,16 +221,16 @@ function availabilityEmbed(server, entries) {
     configs += (configs ? '\n\n' : '') + line;
   }
   const specs = [server.cpu, server.cores && `${server.cores}c/${server.threads ?? server.cores}t`, server.memory].filter(Boolean).join(' · ');
-  return new EmbedBuilder().setColor(0x22c55e).setTitle(cut(`🟢 ${server.name} est disponible !`, 256)).setURL(server.url || ovh.ECO_URL)
+  return new EmbedBuilder().setColor(0x22c55e).setTitle(cut(L('eco.embedAvailable', { server: server.name }), 256)).setURL(server.url || ovh.ECO_URL)
     .setDescription(specs || null)
     .addFields(
-      { name: 'Gamme', value: ovh.RANGE_LABELS[server.range] || server.range, inline: true },
-      { name: 'Prix', value: priceLabel(server), inline: true },
-      { name: 'Code', value: `\`${server.planCode}\``, inline: true },
-      { name: 'Configurations disponibles', value: cut(configs || '—', 1024) },
-      { name: 'Commander', value: `[Voir sur OVHcloud](${server.url || ovh.ECO_URL})` },
+      { name: L('eco.range'), value: ovh.RANGE_LABELS[server.range] || server.range, inline: true },
+      { name: L('eco.price'), value: priceLabel(server, L), inline: true },
+      { name: L('eco.code'), value: `\`${server.planCode}\``, inline: true },
+      { name: L('eco.configs'), value: cut(configs || '—', 1024) },
+      { name: L('eco.order'), value: `[${L('eco.seeOvh')}](${server.url || ovh.ECO_URL})` },
     )
-    .setFooter({ text: 'Commande sur eco.ovhcloud.com — premier arrivé, premier servi !' }).setTimestamp(new Date());
+    .setFooter({ text: L('eco.footer') }).setTimestamp(new Date());
 }
 
 // One message per channel, mentioning everyone who waits for this server there
@@ -231,6 +239,7 @@ async function notifyGuild(client, guildId, db, events) {
   if (!enabled) return 0;
   const alerts = (await listAlerts(db)).filter(a => a.enabled);
   if (!alerts.length) return 0;
+  const L = await staffT(guildId, { client }); // a message everyone in the channel sees
   let sent = 0;
   for (const { server, entries } of events) {
     const groups = new Map();
@@ -254,8 +263,8 @@ async function notifyGuild(client, guildId, db, events) {
         if (!channel?.isTextBased()) throw new Error('salon introuvable');
         const users = [...g.users].slice(0, 80); // fits in a Discord message
         await channel.send({
-          content: `🔔 ${users.map(id => `<@${id}>`).join(' ')} — **${server.name}** vient de se libérer !`,
-          embeds: [availabilityEmbed(server, [...g.entries.values()])],
+          content: L('eco.freed', { users: users.map(id => `<@${id}>`).join(' '), server: server.name }),
+          embeds: [availabilityEmbed(server, [...g.entries.values()], L)],
           allowedMentions: { users },
         });
         sent++;
@@ -276,7 +285,8 @@ async function sendTest(client, guildId, alert) {
   if (!channel?.isTextBased()) throw new Error('Salon introuvable ou inaccessible au bot');
   const { servers } = await readSnapshot();
   const names = alert.planCodes.map(p => servers.find(s => s.planCode === p)?.name || p).join(', ');
-  await channel.send({ content: `🧪 <@${alert.userId}> test de l'alerte #${alert.id} : tu seras mentionné ici pour **${cut(names, 1500)}**.`, allowedMentions: { users: [alert.userId] } });
+  const L = await staffT(guildId, { client });
+  await channel.send({ content: L('eco.test', { user: `<@${alert.userId}>`, id: alert.id, names: cut(names, 1500) }), allowedMentions: { users: [alert.userId] } });
 }
 
 async function enabledGuilds() {
@@ -308,7 +318,7 @@ async function syncCommands(client, guildId, enabled) {
   if (!manager) return;
   const registered = await manager.fetch({ guildId });
   for (const file of COMMAND_FILES) {
-    const data = require(file).data.toJSON();
+    const data = localizeCommand(require(file).data.toJSON()); // like deploy-commands.js
     const existing = registered.find(c => c.name === data.name);
     if (enabled) await manager.create({ ...data, contexts: [0], integration_types: [0] }, guildId); // creates or replaces
     else if (existing) await manager.delete(existing.id, guildId);

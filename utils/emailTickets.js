@@ -227,7 +227,6 @@ const userFor = (ownerId, address, name, guildId = null) => ({
 });
 
 // ── Outgoing: a Discord message built for a member, sent as an e-mail ──
-const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const stripMarkdown = s => String(s || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/<t:(\d+)(?::\w)?>/g, (m, t) => new Date(Number(t) * 1000).toLocaleString('fr-FR'));
 // What the bot would send by DM, as an e-mail: plain text and HTML (utils/emailFormat.js).
 // opts.signatures: markdown blocks added after the message (person, then space); opts.brand: the

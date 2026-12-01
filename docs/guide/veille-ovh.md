@@ -18,7 +18,7 @@ Les commandes `/dispo` et `/alerte` apparaissent alors sur ce serveur, et la pag
 | `/alerte pause id` | Mettre en pause ou réactiver |
 | `/alerte supprimer id` | Supprimer |
 
-Les réponses et les notifications sont en français.
+Les réponses et les notifications suivent **Paramètres → Général → Langue du bot pour le staff** (français, anglais, espagnol, allemand, italien ou portugais) ; en « automatique », une réponse suit la langue Discord de la personne et une notification celle du serveur. Les descriptions des commandes s'affichent dans la langue Discord de chacun ; leurs noms restent en français.
 
 ## Dashboard
 

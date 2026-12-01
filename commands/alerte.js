@@ -3,6 +3,7 @@ const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js'
 const E = require('../utils/ecoWatch');
 const { dcLabel, ECO_URL } = require('../utils/ecoWatchOvh');
 const { getTenantDb } = require('../utils/tenantDb');
+const { forInteraction } = require('../utils/staffI18n');
 
 const cut = (str, n) => (str.length > n ? `${str.slice(0, n - 1)}…` : str);
 const nameOf = (servers, plan) => servers.find(s => s.planCode === plan)?.name.split('|')[0].trim() || plan;
@@ -25,12 +26,13 @@ module.exports = {
     const db = getTenantDb(interaction.guildId);
     if (!(await E.settings(db)).enabled) return interaction.respond([]);
     const focused = interaction.options.getFocused(true);
+    const L = await forInteraction(interaction);
     const q = String(focused.value).toLowerCase();
     const snap = await E.readSnapshot();
     let choices = [];
     if (focused.name === 'serveur') {
       choices = snap.servers.filter(s => `${s.name} ${s.planCode} ${s.cpu || ''}`.toLowerCase().includes(q))
-        .map(s => ({ name: cut(`${s.available ? '🟢' : '🔴'} ${s.name} — ${E.priceLabel(s)}`, 100), value: s.planCode }));
+        .map(s => ({ name: cut(`${s.available ? '🟢' : '🔴'} ${s.name} — ${E.priceLabel(s, L)}`, 100), value: s.planCode }));
     } else if (focused.name === 'datacenter') {
       choices = snap.datacenters.filter(d => `${d} ${dcLabel(d)}`.toLowerCase().includes(q)).map(d => ({ name: dcLabel(d), value: d }));
     } else if (focused.name === 'id') {
@@ -43,8 +45,9 @@ module.exports = {
   async execute(client, interaction) {
     const db = getTenantDb(interaction.guildId);
     const reply = content => interaction.reply({ content, flags: MessageFlags.Ephemeral });
+    const L = await forInteraction(interaction);
     const { enabled, channelId: defaultChannelId } = await E.settings(db);
-    if (!enabled) return reply('❌ La veille OVH n\'est pas activée sur ce serveur.');
+    if (!enabled) return reply(L('eco.off'));
     const ctx = { client, guildId: interaction.guildId, db, userId: interaction.user.id };
     const sub = interaction.options.getSubcommand();
 
@@ -55,32 +58,32 @@ module.exports = {
         planCodes: [plan], datacenters: datacenter ? [datacenter] : [], maxPrice: interaction.options.getNumber('prix_max'),
         channelId: interaction.options.getChannel('salon')?.id || defaultChannelId || interaction.channelId,
       });
-      if (r.error) return reply(`❌ ${r.error}.`);
+      if (r.error) return reply(`❌ ${r.code ? L(`eco.err.${r.code}`, r.vars) : r.error}.`);
       const server = (await E.readSnapshot()).servers.find(s => s.planCode === plan);
       const now = server?.datacenters.filter(d => d.available && (!datacenter || d.datacenter === datacenter)) || [];
-      return reply(`✅ Alerte **#${r.alert.id}** créée : je te mentionnerai dans <#${r.alert.channelId}> dès que **${server?.name || plan}** se libère.`
-        + (now.length ? `\n⚡ Il est **déjà disponible** : ${now.map(d => dcLabel(d.datacenter)).join(', ')} — ${ECO_URL}` : ''));
+      return reply(L('eco.created', { id: r.alert.id, channel: `<#${r.alert.channelId}>`, server: server?.name || plan })
+        + (now.length ? `\n${L('eco.alreadyAvailable', { dcs: now.map(d => dcLabel(d.datacenter)).join(', '), url: ECO_URL })}` : ''));
     }
 
     if (sub === 'liste') {
       const { servers } = await E.readSnapshot();
       const lines = (await E.listAlerts(db, interaction.user.id)).map(a => {
-        const filters = [a.datacenters.length ? a.datacenters.map(dcLabel).join(', ') : 'tous les datacenters', a.maxPrice !== null ? `≤ ${a.maxPrice} €` : null, `<#${a.channelId}>`];
+        const filters = [a.datacenters.length ? a.datacenters.map(dcLabel).join(', ') : L('eco.allDcs'), a.maxPrice !== null ? `≤ ${a.maxPrice} €` : null, `<#${a.channelId}>`];
         return `${a.enabled ? '🔔' : '⏸️'} ${title(a, servers)}\n└ ${filters.filter(Boolean).join(' · ')}`;
       });
-      const embed = new EmbedBuilder().setColor(0x3b82f6).setTitle('Tes alertes OVH Eco').setURL(ECO_URL)
-        .setDescription(cut(lines.join('\n') || 'Aucune alerte. Utilise `/alerte ajouter`.', 4000));
+      const embed = new EmbedBuilder().setColor(0x3b82f6).setTitle(L('eco.listTitle')).setURL(ECO_URL)
+        .setDescription(cut(lines.join('\n') || L('eco.listEmpty'), 4000));
       return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     }
 
     const alert = await E.getAlert(db, interaction.options.getInteger('id', true));
-    if (!alert || alert.userId !== interaction.user.id) return reply('❌ Alerte introuvable.');
+    if (!alert || alert.userId !== interaction.user.id) return reply(L('eco.notFound'));
     if (sub === 'supprimer') {
       await E.removeAlert(db, alert.id);
-      return reply(`🗑️ Alerte #${alert.id} supprimée.`);
+      return reply(L('eco.deleted', { id: alert.id }));
     }
     // Pause does not recheck the channel: an alert can always be paused
     await db('UPDATE eco_alerts SET enabled = ? WHERE id = ?', [alert.enabled ? 0 : 1, alert.id]);
-    return reply(alert.enabled ? `⏸️ Alerte #${alert.id} en pause.` : `🔔 Alerte #${alert.id} réactivée.`);
+    return reply(L(alert.enabled ? 'eco.paused' : 'eco.resumed', { id: alert.id }));
   },
 };

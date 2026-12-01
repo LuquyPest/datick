@@ -4110,7 +4110,7 @@ async function main() {
     {
       const axios = require('axios');
       const realPost = axios.post;
-      const mo = app('./utils/mailOAuth');
+      app('./utils/mailOAuth');
       const box = app('./utils/secretBox');
       const jwt = claims => `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.y`;
       const posts = [];
@@ -4202,7 +4202,7 @@ async function main() {
     }
     // ── E-mails pushed by a provider (utils/inboundEmail.js, routes/inboundEmail.js, v5.0) ──
     {
-      const inb = app('./utils/inboundEmail');
+      app('./utils/inboundEmail');
       const NOXRW = { 'X-Requested-With': '' }; // providers send no such header: the CSRF guard must not apply
       const savedIn = (await db('SELECT * FROM email_settings WHERE id = 1'))[0];
       await db("UPDATE email_settings SET enabled = 1, auth_mode = 'password' WHERE id = 1");
@@ -4471,6 +4471,12 @@ async function main() {
     fakeClient.application = { fetch: async () => ({}) };
     cfgD.ownerIds = [];
     inst.resetOwnerCache();
+    // Before the Discord login (standby, start-up): « not known yet », neither offered nor cached
+    const realReady = fakeClient.isReady;
+    fakeClient.isReady = () => false;
+    r = await req('GET', '/api/instance/info');
+    check('propriétaire: pas d installation proposée avant la connexion à Discord', r.status === 200 && r.body.setupNeeded === false && !(await installation.setupNeeded(fakeClient)), JSON.stringify(r.body));
+    fakeClient.isReady = realReady;
     r = await req('GET', '/api/instance/info');
     check('sans Discord: installation signalée tant qu il n y a aucun propriétaire', r.status === 200 && r.body.setupNeeded === true, JSON.stringify(r.body));
     const url = await installation.announceIfNeeded(fakeClient);
@@ -4923,7 +4929,7 @@ async function main() {
 
   // ── Types of tickets: Incident or Request (utils/ticketTypes.js, v5.1) ──
   {
-    const tt = app('./utils/ticketTypes');
+    app('./utils/ticketTypes');
     const em = app('./utils/emailTickets');
     const [cfgT] = await db('SELECT ticket_subjects, ticket_types_enabled, ticket_type_labels, subject_types FROM guild_config WHERE id = 1');
     check('types: migration 53 — les tickets existants sont des demandes', (await db("SELECT COUNT(*) AS n FROM tickets WHERE ticket_type <> 'request'"))[0].n == 0
@@ -7137,7 +7143,7 @@ async function main() {
   {
     const os = require('os'), fsx = require('fs');
     const cfgR = app('./utils/config').config;
-    const br = app('./utils/backupRestore');
+    app('./utils/backupRestore');
     const statusDir = fsx.mkdtempSync(path.join(os.tmpdir(), 'tb-status-'));
     const reqDir = fsx.mkdtempSync(path.join(os.tmpdir(), 'tb-req-'));
     const GR = '987654321098765432';
@@ -7737,7 +7743,7 @@ async function main() {
       return id;
     };
     const F_ = { id: U.F, tag: 'F', username: 'F' }, S1_ = { id: U.S1, tag: 'S1', username: 'S1' };
-    const r1 = await mkClosed('Réouv A', F_), r2 = await mkClosed('Réouv A', F_), r3 = await mkClosed('Réouv B', S1_);
+    const r1 = await mkClosed('Réouv A', F_); await mkClosed('Réouv A', F_); const r3 = await mkClosed('Réouv B', S1_);
     await app('./utils/audit').recordEvent(db, { actor: { id: '200000000000000061', tag: 'm61', source: 'discord' }, action: 'ticket_reopen', ticketId: r1 });
     let rr = await req('GET', '/api/analytics/reopens', { sid: sessions.F, query: { days: 7 } });
     const subjA = rr.body.bySubject?.find(x => x.label === 'Réouv A'), agF = rr.body.byAgent?.find(x => x.userId === U.F);
@@ -7884,7 +7890,6 @@ async function main() {
 
   // ── Ticket format (3 modes) and « Créer un ticket » (right click) ──
   {
-    const { ChannelType } = require('discord.js');
     const [cfgM] = await db('SELECT ticket_mode FROM guild_config WHERE id = 1');
     check('format: « Salons, puis fils privés » par défaut', cfgM.ticket_mode === 'auto', cfgM.ticket_mode);
     const origCreate = guildObj.channels.create;
@@ -9734,16 +9739,37 @@ async function main() {
     const n1 = await E.notifyGuild(client, G, db, second);
     const n2 = await E.notifyGuild(client, G, db, second);
     check('veille OVH: mention des seules alertes concernées (datacenter), anti-répétition', n1 === 1 && n2 === 0 && posted.length === 1 && posted[0].content.includes(U.F) && !posted[0].content.includes(U.S1) && JSON.stringify(posted[0].allowedMentions) === JSON.stringify({ users: [U.F] }), JSON.stringify([n1, n2, posted.map(p => p.content)]));
+    check('veille OVH: message et fiche en français par défaut', /vient de se libérer/.test(posted[0].content) && posted[0].embeds[0].data.fields[1].name === 'Prix' && /€ HT\/mois$/.test(posted[0].embeds[0].data.fields[1].value), JSON.stringify([posted[0].content, posted[0].embeds[0].data.fields[1]]));
+    // In the language of the bot for the staff (utils/locales/staff.js « eco.* »)
+    const [{ staff_language: langBefore }] = await db('SELECT staff_language FROM guild_config WHERE id = 1');
+    await db("UPDATE guild_config SET staff_language = 'en' WHERE id = 1");
+    app('./utils/staffI18n').clearStaffLangCache(G);
+    await db('DELETE FROM eco_alert_sent');
+    await E.notifyGuild(client, G, db, second);
+    const en = posted[1];
+    check('veille OVH: message et fiche dans la langue du bot (anglais)', !!en && /is now available!$/.test(en.content) && en.embeds[0].data.fields[1].name === 'Price' && /€ excl\. VAT\/month$/.test(en.embeds[0].data.fields[1].value) && /first come/.test(en.embeds[0].data.footer.text), JSON.stringify(en && [en.content, en.embeds[0].data.fields[1]]));
+    await db('UPDATE guild_config SET staff_language = ? WHERE id = 1', [langBefore]);
+    app('./utils/staffI18n').clearStaffLangCache(G);
+    const sentBefore = posted.length;
     const other = await req('DELETE', `/api/eco-watch/alerts/${ins.insertId}`, { sid: sessions.S1 });
     const mine = await req('GET', '/api/eco-watch', { sid: sessions.S1, query: { all: '1' } });
     check('veille OVH: un membre du staff ne voit et ne modifie que ses alertes', other.status === 404 && mine.status === 200 && mine.body.alerts.every(a => a.userId === U.S1), JSON.stringify([other.status, mine.body.alerts]));
     await db('UPDATE guild_config SET eco_watch_enabled = 0 WHERE id = 1');
-    check('veille OVH: désactivée, plus aucun envoi', (await E.notifyGuild(client, G, db, second)) === 0 && posted.length === 1, '');
-    const calls = [];
-    const manager = { fetch: async () => [{ id: 'c1', name: 'dispo' }], create: async (d, g) => calls.push(`+${d.name}:${g}`), delete: async (id, g) => calls.push(`-${id}:${g}`) };
+    check('veille OVH: désactivée, plus aucun envoi', (await E.notifyGuild(client, G, db, second)) === 0 && posted.length === sentBefore, '');
+    const calls = [], created = {};
+    const manager = { fetch: async () => [{ id: 'c1', name: 'dispo' }], create: async (d, g) => { calls.push(`+${d.name}:${g}`); created[d.name] = d; }, delete: async (id, g) => calls.push(`-${id}:${g}`) };
     await E.syncCommands({ application: { commands: manager } }, G, true);
     await E.syncCommands({ application: { commands: manager } }, G, false);
     check('veille OVH: commandes ajoutées au serveur à l activation, retirées à la désactivation', calls.join() === `+dispo:${G},+alerte:${G},-c1:${G}`, calls.join());
+    const add = created.alerte?.options.find(o => o.name === 'ajouter');
+    const untranslated = [];
+    const walkEco = (n, where) => {
+      if (n.description !== undefined && (!n.description_localizations?.fr || !n.description_localizations?.de || !n.description_localizations?.['pt-BR'])) untranslated.push(where);
+      for (const o of n.options || []) { for (const c of o.choices || []) if (!c.name_localizations?.fr) untranslated.push(`${where}.${o.name}#${c.value}`); walkEco(o, `${where}.${o.name}`); }
+    };
+    for (const c of Object.values(created)) walkEco(c, c.name);
+    check('veille OVH: /dispo et /alerte traduites comme les autres commandes (anglais par défaut, noms inchangés)', untranslated.length === 0 && created.dispo.description === 'OVH Eco servers available right now' && created.dispo.description_localizations.fr === 'Serveurs OVH Eco disponibles en ce moment'
+      && add?.options.find(o => o.name === 'serveur')?.name_localizations['en-US'] === 'server' && created.alerte.name === 'alerte', JSON.stringify(untranslated));
     Object.assign(E.source, realSource);
     await db('DELETE FROM eco_alerts');
   }

@@ -4,7 +4,6 @@ const { getTenantDb } = require('../utils/tenantDb');
 const { createManager, getGuildConfig } = require('../utils/ticketManager');
 const { ensureSupport } = require('../utils/permissions');
 
-const LABELS  = { low: 'Faible', normal: 'Normal', urgent: 'Urgent' };
 const EMOJI   = { low: '🟢', normal: '🔵', urgent: '🔴' };
 const COLORS  = { low: 0x3ba55c, normal: 0x5865f2, urgent: 0xed4245 };
 

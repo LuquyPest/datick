@@ -10,6 +10,9 @@ let cache = { ids: null, at: 0 };
 
 const SNOWFLAKE = /^\d{17,20}$/;
 const configured = () => (Array.isArray(config.ownerIds) ? config.ownerIds.filter(id => SNOWFLAKE.test(id)) : []);
+// With a Discord token but before the login (standby container, start-up): the application owner
+// is not known yet — an empty answer then means « not known », not « no owner »
+const discordPending = client => !!config.token && !client?.isReady?.();
 
 // Discord IDs of the instance owners (application owner or team owner/admins, then OWNER_IDS)
 async function ownerIds(client) {
@@ -28,7 +31,9 @@ async function ownerIds(client) {
   } catch { /* Discord unreachable: the configured owners still work */ }
   ids.delete(undefined);
   const list = [...ids];
-  // An empty answer (Discord down at boot) is not cached for long
+  // An empty answer is not cached before the login (asked again at once), and not for long after
+  // it (Discord unreachable)
+  if (!list.length && discordPending(client)) return list;
   cache = { ids: list, at: list.length ? Date.now() : Date.now() - CACHE_MS + 30 * 1000 };
   return list;
 }
@@ -46,11 +51,13 @@ async function isOwner(client, userId) {
   return (await ownerIds(client)).includes(String(userId)) || isAccountOwner(userId);
 }
 
-// No owner at all yet: neither on Discord (application, OWNER_IDS) nor among the accounts
+// No owner at all yet: neither on Discord (application, OWNER_IDS) nor among the accounts.
+// Before the Discord login nothing can be said: counted as an owner, so that the installation
+// page is neither offered nor open during the first seconds
 async function hasAnyOwner(client) {
   if ((await ownerIds(client)).length) return true;
   const [row] = await require('./globalDb').globalQuery('SELECT 1 FROM accounts WHERE instance_owner = 1 AND disabled = 0 LIMIT 1').catch(() => []);
-  return !!row;
+  return !!row || discordPending(client);
 }
 
 // Name shown in the dashboard, the DMs and the exports: the bot's own Discord name
