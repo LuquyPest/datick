@@ -18,11 +18,12 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
-    version: 'v8.1.1',
+    version: 'v9.0.0',
     date: 'à venir',
-    title: 'Veille OVH dans toutes les langues, entretien',
-    titleEn: 'OVH watch in every language, upkeep',
+    title: 'Découper, protéger, sauvegarder, provisionner',
+    titleEn: 'Split, protect, back up, provision',
     changes: [
+      { type: 'new', text: 'Découper un ticket : cocher des messages d\'un ticket ouvert en fait un nouveau ticket du même demandeur (salon, type, organisation, règles, équipe, SLA), avec ces messages et leurs pièces jointes copiés ; ils restent dans le ticket d\'origine, les deux tickets sont liés et le demandeur est prévenu dans sa langue', en: 'Split a ticket: ticking messages of an open ticket makes a new ticket of the same requester (channel, type, organisation, rules, team, SLA), with those messages and their attachments copied; they stay in the original ticket, both tickets are linked and the requester is told in their language' },
       { type: 'impr', text: 'Veille OVH : /dispo, /alerte et les notifications suivent la langue du bot pour le staff (six langues), et les descriptions des commandes s\'affichent dans la langue Discord de chacun', en: 'OVH watch: /dispo, /alerte and the notifications follow the bot language for the staff (six languages), and the command descriptions show in everyone\'s Discord language' },
       { type: 'fix', text: 'Plus de fausse alerte « Aucun propriétaire » ni de page d\'installation proposée dans les secondes qui suivent un redémarrage, avant la connexion à Discord', en: 'No more false « No owner » alert nor installation page offered in the seconds after a restart, before the Discord login' },
       { type: 'tech', text: 'CI aussi sur main après chaque fusion (jobs concernés seulement), analyse statique sans aucun avertissement, scripts/release.sh utilisable sur un serveur sans Node.js (conteneur jetable)', en: 'CI on main too after each merge (only the jobs concerned), static analysis without any warning, scripts/release.sh usable on a server without Node.js (throwaway container)' },

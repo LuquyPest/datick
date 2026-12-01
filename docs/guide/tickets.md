@@ -45,10 +45,19 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 | **Temps réel** | Nouveaux messages sans recharger ; collègues qui regardent le ticket ou écrivent une réponse affichés en direct ; confirmation si quelqu'un a répondu pendant que tu écrivais |
 | **Réponses** | Mode *Répondre* ou *Note interne*, anonyme ou signé, aperçu du rendu Discord, brouillons gardés si tu changes de page, correction ou retrait d'une réponse déjà envoyée ; capture d'écran, vidéo de l'écran ou message vocal enregistrés depuis le navigateur et joints à la réponse |
 | **Modèles et macros** | Réponses prêtes avec variables (`{{username}}`, `{{ticket_id}}`, champs personnalisés…), suggérées selon le sujet ; pour toi, pour le staff du serveur, ou — propriétaire de l'instance — pour **tous tes serveurs** à la fois ; une macro applique en plus des actions (s'attribuer, priorité, tag, étape, fermer) |
-| **Organisation** | Attribution à plusieurs personnes, priorité, étape, tags, titre (le salon Discord suit), participants, tickets liés, fusion de deux tickets du même membre |
+| **Organisation** | Attribution à plusieurs personnes, priorité, étape, tags, titre (le salon Discord suit), participants, tickets liés, fusion de deux tickets du même membre, [découpage](#decouper-un-ticket) d'un ticket en deux |
 | **Suivi** | Suivre un ticket sans en être chargé, rappels personnels (« Me le rappeler »), mentions `@pseudo` ou `@grade` dans les notes, notes épinglées |
 | **Aide** | Tickets similaires déjà résolus avec leur réponse, procédures à cocher par sujet, [fiche contact](#les-contacts) du demandeur (étiquettes, historique, fil du staff) |
 | **Temps** | Chronomètre par ticket et temps ajouté à la main, délai par étape (SLA) avec temps restant et alerte « Hors délai » |
+
+## Découper un ticket
+
+Quand un demandeur pose plusieurs questions dans le même ticket, **Découper** (panneau de droite de la fiche, permissions **Fermer** et **Répondre**) en fait un second ticket : coche les messages qui le concernent, donne-lui un sujet, valide.
+
+- Le nouveau ticket est ouvert **pour le même demandeur**, comme s'il l'avait ouvert lui-même : salon ou fil Discord (ou ticket sans Discord pour une demande venue par e-mail, l'espace membre ou le widget), type, organisation, règles « à l'ouverture », équipe et SLA. Les participants du ticket d'origine y sont repris.
+- Les messages cochés y sont **copiés** avec leur auteur et leur date, et leurs pièces jointes conservées aussi. Ils **restent** dans le ticket d'origine : son historique ne perd rien.
+- Les deux tickets sont **liés** (*lié à*), chacun reçoit une ligne « ✂️ » et le découpage est au journal des deux. Le demandeur est prévenu sur son canal, dans sa langue.
+- Un ticket fermé ou confidentiel ne se découpe pas ; 50 messages au plus à la fois ; les lignes automatiques (fusion, clôture…) ne se copient pas. Bloqué dans la démo.
 
 ## Les tickets liés
 

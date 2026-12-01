@@ -4,7 +4,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, Star, FileText, User, Clock, X, Send,
   MessageSquare, Reply, UserPlus, FolderOpen, Pencil,
-  Lock, CheckCircle2, Eye, EyeOff, Layers, Check, ChevronDown, History, Users, Sparkles, GitMerge, Paperclip, AlarmClock, Link2, PanelRight, Pin, PinOff, Volume2, Bell, BellRing, ImagePlus
+  Lock, CheckCircle2, Eye, EyeOff, Layers, Check, ChevronDown, History, Users, Sparkles, GitMerge, Paperclip, AlarmClock, Link2, PanelRight, Pin, PinOff, Volume2, Bell, BellRing, ImagePlus, Scissors
 } from 'lucide-react';
 import api from '../api';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
@@ -35,6 +35,7 @@ import useDraft from '../hooks/useDraft';
 import MessageContent from '../components/MessageContent';
 import DiscordPreview from '../components/DiscordPreview';
 import ConfidentialAccess from '../components/ConfidentialAccess';
+import SplitTicketModal from '../components/SplitTicketModal';
 import TimeTracker from '../components/TimeTracker';
 import LabelChips from '../components/LabelChips';
 import { useSSE } from '../hooks/useSSE';
@@ -722,6 +723,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   };
   const dismissDuplicates = () => api.post(`/tickets/${id}/duplicates/dismiss`).then(() => setDuplicates([])).catch(err => toast.error(err.response?.data?.error || 'Erreur'));
 
+  // Split (v9): some messages become a new ticket of the same requester
+  const [splitOpen, setSplitOpen] = useState(false);
   // Merge: other open tickets of the same member
   const [mergeCandidates, setMergeCandidates] = useState(null);
   const [mergeTarget, setMergeTarget] = useState('');
@@ -2094,6 +2097,18 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                   </button>
                 </div>
               )}
+            </div>
+          )}
+
+          {ticket.status === 'open' && ticket.visibility_grade_id !== -1 && can('close_ticket') && can('reply_ticket') && (
+            <div className={panelCard}>
+              <SectionTitle>Découper</SectionTitle>
+              <button onClick={() => setSplitOpen(true)}
+                className="w-full flex items-center justify-center gap-1.5 py-2 text-xs rounded-xl border border-overlay/[0.07] text-ink-3 hover:text-ink-1 hover:bg-overlay/4">
+                <Scissors size={12} /> Faire un nouveau ticket de certains messages
+              </button>
+              {splitOpen && <SplitTicketModal ticket={ticket} notes={notes} onClose={() => setSplitOpen(false)}
+                onDone={newId => { setSplitOpen(false); navigate(`/tickets/${newId}`); }} />}
             </div>
           )}
 

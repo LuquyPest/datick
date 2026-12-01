@@ -2595,6 +2595,8 @@ async function main() {
     // bot into a relay to spam people
     r = await req('POST', `/api/tickets/${firstId}/participants`, { headers: dCookie, body: { discord_id: '200000000000000077' } });
     check('démo: ajout de participant bloqué', r.status === 403 && r.body.demo === true, JSON.stringify(r.body));
+    r = await req('POST', `/api/tickets/${firstId}/split`, { headers: dCookie, body: { subject: 'x', noteIds: [1] } });
+    check('démo: découpage d un ticket bloqué (il ouvre un ticket et prévient le membre)', r.status === 403 && r.body.demo === true, JSON.stringify(r.body));
     const before = memberDms.length;
     const sent = await app('./utils/i18n').sendToMember(fakeClient, '200000000000000077', DEMO, () => ({ content: 'spam' }));
     check('démo: aucun MP ne part du serveur de démonstration', sent === null && memberDms.length === before, '');
@@ -2853,6 +2855,61 @@ async function main() {
   r = await req('POST', `/api/tickets/${mA}/merge`, { sid: sessions.FV, body: { into: mB } });
   check('fusion: impossible depuis un ticket déjà fermé', r.status === 400, JSON.stringify(r.body));
   await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[mB, mOther]]);
+
+  // ── Split of a ticket (utils/ticketSplit.js, v9): some messages become a new ticket ──
+  {
+    const MS = '200000000000000026', MS_CH = '900000000000000183';
+    channels.set(MS_CH, mkChannel(MS_CH, G));
+    const sT = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES (?, 'member14', ?, 'open', 'Deux questions')", [MS, MS_CH])).insertId;
+    const note = async (content, source, author = MS, at = '2026-11-20 10:00:00') => (await db('INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source, created_at) VALUES (?, ?, ?, ?, ?, ?)', [sT, author, author === MS ? 'member14' : 'F', content, source, at])).insertId;
+    const n1 = await note('Question A : ma facture', 'user');
+    await note('Réponse A', 'reply', U.F, '2026-11-20 10:05:00');
+    const n3 = await note('Question B : mon mot de passe', 'user', MS, '2026-11-20 10:10:00');
+    const nSys = await note('🔀 ligne système', 'system', U.F);
+    await db('INSERT INTO ticket_participants (ticket_id, user_id) VALUES (?, ?)', [sT, '200000000000000027']);
+    const fsx = require('fs'), os = require('os');
+    const attBase = fsx.mkdtempSync(path.join(os.tmpdir(), 'tb-split-'));
+    const cfgS = app('./utils/config').config, attBefore = cfgS.attachmentsDir;
+    cfgS.attachmentsDir = attBase;
+    fsx.mkdirSync(path.join(attBase, G), { recursive: true });
+    fsx.writeFileSync(path.join(attBase, G, 'aaaa'), 'capture');
+    await db("INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name) VALUES (?, ?, 'capture.png', 'image/png', 7, 'x', 'aaaa')", [sT, n3]);
+    const split = body => req('POST', `/api/tickets/${sT}/split`, { sid: sessions.FV, body });
+    r = await req('POST', `/api/tickets/${sT}/split`, { sid: sessions.S1T, body: { subject: 'B', noteIds: [n3] } });
+    check('découpage: refusé sans le droit de fermer', r.status === 403, r.status);
+    const foreign = (await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, 'member11', 'ailleurs', 'user')", [mB, MO])).insertId;
+    const bad = [await split({ subject: '', noteIds: [n3] }), await split({ subject: 'B', noteIds: [] }), await split({ subject: 'B', noteIds: [n3, foreign] }), await split({ subject: 'B', noteIds: [nSys] })];
+    check('découpage: sujet, messages, message d un autre ticket et ligne système refusés', bad.every(x => x.status === 400), JSON.stringify(bad.map(x => x.body)));
+    sent.length = 0; memberDms.length = 0;
+    r = await split({ subject: '  Mot de passe  ', noteIds: [n3] });
+    const newId = r.body.id;
+    const [nt] = await db('SELECT * FROM tickets WHERE id = ?', [newId || 0]);
+    check('découpage: nouveau ticket ouvert pour le même demandeur', r.status === 200 && nt?.status === 'open' && nt.owner_id === MS && nt.subject === 'Mot de passe' && r.body.copied === 1 && r.body.files === 1, JSON.stringify([r.body, nt]));
+    const copies = await db("SELECT * FROM ticket_notes WHERE ticket_id = ? AND source <> 'system'", [newId || 0]);
+    const kept = await db('SELECT id FROM ticket_notes WHERE ticket_id = ? AND id IN (?)', [sT, [n1, n3]]);
+    check('découpage: message copié avec son auteur et sa date, laissé dans le ticket d origine', copies.length === 1 && copies[0].content === 'Question B : mon mot de passe' && copies[0].author_id === MS && copies[0].source === 'user'
+      && new Date(copies[0].created_at).getTime() === new Date('2026-11-20T10:10:00').getTime() && kept.length === 2, JSON.stringify([copies, kept]));
+    const [fileCopy] = await db('SELECT * FROM email_attachments WHERE ticket_id = ?', [newId || 0]);
+    check('découpage: fichier copié sous un autre nom, rattaché à la copie', !!fileCopy && fileCopy.note_id === copies[0]?.id && fileCopy.stored_name !== 'aaaa' && fsx.readFileSync(path.join(attBase, G, fileCopy.stored_name), 'utf8') === 'capture', JSON.stringify(fileCopy));
+    const [link] = await db('SELECT kind FROM ticket_links WHERE (ticket_a = ? AND ticket_b = ?) OR (ticket_a = ? AND ticket_b = ?)', [sT, newId, newId, sT]);
+    const sysNotes = await db("SELECT ticket_id, content FROM ticket_notes WHERE source = 'system' AND content LIKE '✂️%' AND ticket_id IN (?)", [[sT, newId]]);
+    const [sev] = await db("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'ticket_split' AND ticket_id IN (?)", [[sT, newId]]);
+    const [part] = await db('SELECT 1 AS x FROM ticket_participants WHERE ticket_id = ? AND user_id = ?', [newId, '200000000000000027']);
+    check('découpage: tickets liés, note système et journal sur les deux, participants repris', link?.kind === 'related' && sysNotes.length === 2 && Number(sev.n) === 2 && !!part, JSON.stringify([link, sysNotes, sev, part]));
+    const splitDm = memberDms.find(m => m.id === MS)?.p?.embeds?.[0]?.data;
+    const inOld = sent.find(m => m.id === MS_CH && /Mot de passe/.test(m.p?.content || ''));
+    const inNew = sent.find(m => m.id === nt?.channel_id && m.p?.embeds?.[0]?.data?.description?.includes('Question B'));
+    check('découpage: demandeur prévenu, messages repris dans le nouveau salon, annonce dans l ancien', /Nouveau ticket/.test(splitDm?.title || '') && splitDm.description.includes(`#${newId}`) && !!inOld && !!inNew, JSON.stringify([splitDm, !!inOld, !!inNew]));
+    await db('UPDATE tickets SET visibility_grade_id = ? WHERE id = ?', [app('./utils/gradePermissions').CONFIDENTIAL, sT]);
+    r = await split({ subject: 'B', noteIds: [n1] });
+    check('découpage: refusé sur un ticket confidentiel', r.status === 400 || r.status === 404, JSON.stringify(r.body));
+    await db("UPDATE tickets SET status = 'closed', visibility_grade_id = NULL WHERE id IN (?)", [[sT, newId || 0]]);
+    r = await split({ subject: 'B', noteIds: [n1] });
+    check('découpage: refusé sur un ticket fermé', r.status === 400, JSON.stringify(r.body));
+    await db('DELETE FROM email_attachments WHERE ticket_id IN (?)', [[sT, newId || 0]]);
+    cfgS.attachmentsDir = attBefore;
+    fsx.rmSync(attBase, { recursive: true, force: true });
+  }
 
   // ── Stages ── (the founder's session was rotated by the select-guild test above)
   await mk('F', { user: { id: U.F, username: 'F', role: null }, currentGuildId: G });

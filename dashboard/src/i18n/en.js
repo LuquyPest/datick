@@ -985,6 +985,10 @@ export const ENTRIES = [
   ['Alerte modifiée', 'Alert updated'],
   ['Alerte créée', 'Alert created'],
   ['Alerte supprimée', 'Alert deleted'],
+  // ── Split of a ticket (v9) ──
+  ['Découper', 'Split'], ['Découper le ticket', 'Split the ticket'], ['Faire un nouveau ticket de certains messages', 'Make a new ticket of some messages'], ['Sujet du nouveau ticket', 'Subject of the new ticket'],
+  ['Les messages cochés sont copiés dans un nouveau ticket du même demandeur ; ils restent aussi dans celui-ci. Les deux tickets sont liés et le demandeur est prévenu.', 'The ticked messages are copied into a new ticket of the same requester; they also stay in this one. Both tickets are linked and the requester is told.'],
+  ['Aucun message à reprendre.', 'No message to take.'], ['Créer le ticket', 'Create the ticket'],
 ];
 
 export const TEMPLATES = [
@@ -1327,4 +1331,5 @@ export const TEMPLATES = [
   ['Sièges : {} utilisé(s) sur {} — dépassé', 'Seats: {1} used of {2} — exceeded'], ['Sièges : {} utilisé(s) sur {} · {} libre(s)', 'Seats: {1} used of {2} · {3} free'], ['Retirer le siège de « {} »', 'Remove the seat of « {1} »'],
   ['garantie {}', 'warranty {1}'], ['support {}', 'support {1}'], ['licence {}', 'licence {1}'], ['{}/{} sièges', '{1}/{2} seats'],
   ['{} activité(s) de traitement, {} destinataire(s) ou service(s) tiers d\'après les réglages de l\'espace.', '{1} processing activit(ies), {2} recipient(s) or third-party service(s) according to the space\'s settings.'],
+  ['Découper le ticket #{}', 'Split ticket #{1}'], ['Messages à reprendre ({}/{} au plus)', 'Messages to take ({1}/{2} at most)'], ['Ticket #{} créé', 'Ticket #{1} created'],
 ];
