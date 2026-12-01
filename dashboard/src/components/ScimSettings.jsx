@@ -36,11 +36,11 @@ export default function ScimSettings() {
       <label className="flex items-center gap-2 text-sm text-ink-1"><input type="checkbox" checked={!!s.enabled} onChange={e => setS(x => ({ ...x, enabled: e.target.checked }))} className="accent-primary" />Activer le provisionnement SCIM</label>
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="text-[11px] text-ink-3">Adresse SCIM (Tenant URL)
-          <div className="flex gap-1 mt-0.5"><input readOnly value={s.url} className={`${INPUT} font-mono`} translate="no" /><button type="button" onClick={() => copy(s.url)} aria-label="Copier l'adresse SCIM" className="px-2 rounded-lg border border-overlay/8 text-ink-3 hover:text-ink-1"><Copy size={12} /></button></div>
+          <div className="flex gap-1 mt-0.5"><input readOnly value={s.url} aria-label="Adresse SCIM (Tenant URL)" className={`${INPUT} font-mono`} translate="no" /><button type="button" onClick={() => copy(s.url)} aria-label="Copier l'adresse SCIM" className="px-2 rounded-lg border border-overlay/8 text-ink-3 hover:text-ink-1"><Copy size={12} /></button></div>
         </div>
         <div className="text-[11px] text-ink-3">Jeton (Secret Token)
           {token ? (
-            <div className="flex gap-1 mt-0.5"><input readOnly value={token} className={`${INPUT} font-mono`} translate="no" /><button type="button" onClick={() => copy(token)} aria-label="Copier le jeton" className="px-2 rounded-lg border border-overlay/8 text-ink-3 hover:text-ink-1"><Copy size={12} /></button></div>
+            <div className="flex gap-1 mt-0.5"><input readOnly value={token} aria-label="Jeton (Secret Token)" className={`${INPUT} font-mono`} translate="no" /><button type="button" onClick={() => copy(token)} aria-label="Copier le jeton" className="px-2 rounded-lg border border-overlay/8 text-ink-3 hover:text-ink-1"><Copy size={12} /></button></div>
           ) : (
             <div className="mt-0.5"><button type="button" onClick={generate} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:bg-overlay/4">{s.tokenSet ? 'Générer un nouveau jeton' : 'Générer un jeton'}</button></div>
           )}
