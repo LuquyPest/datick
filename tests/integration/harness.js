@@ -9951,6 +9951,98 @@ async function main() {
     delete process.env.BACKUP_ALLOW_PRIVATE_HOSTS;
   }
 
+  // ── SCIM 2.0 provisioning (utils/scim.js, v9) ──
+  {
+    const scimAt = (method, p, body, token, extra = {}) => req(method, `/scim/v2${p}`, { body, headers: { 'X-Requested-With': '', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra } });
+    r = await req('GET', '/api/instance/scim', { sid: sessions.OWN });
+    const rN = await req('GET', '/api/instance/scim', { sid: sessions.NOWN });
+    check('SCIM: désactivé par défaut, réglage réservé au propriétaire', r.status === 200 && r.body.enabled === false && !r.body.tokenSet && /\/scim\/v2$/.test(r.body.url) && rN.status === 403, JSON.stringify([r.body, rN.status]));
+    r = await req('PUT', '/api/instance/scim', { sid: sessions.OWN, body: { enabled: true, mappings: [] } });
+    check('SCIM: activation refusée sans jeton', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/instance/scim/token', { sid: sessions.OWN });
+    const TOKEN = r.body.token;
+    const kept = await app('./utils/instanceSettings').getSetting('scim', {});
+    check('SCIM: jeton affiché une fois, seule son empreinte gardée', /^scim_[A-Za-z0-9_-]{40,}$/.test(TOKEN) && kept.tokenHash && !JSON.stringify(kept).includes(TOKEN), '');
+    r = await req('PUT', '/api/instance/scim', { sid: sessions.OWN, body: { enabled: true, mappings: [{ group: 'Démo', guildId: app('./utils/demo').DEMO_GUILD_ID, role: 'support' }] } });
+    check('SCIM: un groupe ne peut pas viser le serveur de démonstration', r.status === 400, JSON.stringify(r.body));
+    r = await req('PUT', '/api/instance/scim', { sid: sessions.OWN, body: { enabled: true, mappings: [{ group: 'Support N1', guildId: G, role: 'support' }, { group: 'Responsables', guildId: G, role: 'fondateur' }] } });
+    check('SCIM: activé avec ses associations groupe → espace et rôle', r.status === 200 && r.body.enabled && r.body.mappings.length === 2, JSON.stringify(r.body));
+    const noTok = await scimAt('GET', '/Users');
+    const badTok = await scimAt('GET', '/Users', undefined, 'scim_' + 'x'.repeat(43));
+    check('SCIM: refusé sans jeton ou avec un mauvais jeton (réponse SCIM)', noTok.status === 401 && badTok.status === 401 && noTok.body.schemas?.[0] === app('./utils/scim').SCHEMA.error, JSON.stringify([noTok.body, badTok.status]));
+    r = await scimAt('GET', '/ServiceProviderConfig', undefined, TOKEN);
+    check('SCIM: découverte (ServiceProviderConfig) en application/scim+json, sans en-tête CSRF', r.status === 200 && r.body.patch.supported === true && /application\/scim\+json/.test(r.headers['content-type']), JSON.stringify(r.body).slice(0, 200));
+    const alice = { schemas: [app('./utils/scim').SCHEMA.user], userName: 'Alice.Martin@corp.example', externalId: 'ext-alice', name: { givenName: 'Alice', familyName: 'Martin' }, emails: [{ value: 'Alice.Martin@corp.example', primary: true, type: 'work' }], active: true };
+    r = await scimAt('POST', '/Users', alice, TOKEN);
+    const aliceId = r.body.id;
+    const [acc] = await globalQuery('SELECT email, email_verified, display_name, disabled, password_hash FROM accounts WHERE id = ?', [aliceId || '']);
+    check('SCIM: création d un compte (adresse vérifiée, sans mot de passe)', r.status === 201 && /^u_[0-9a-f]{24}$/.test(aliceId) && acc?.email === 'alice.martin@corp.example' && Number(acc.email_verified) === 1 && acc.display_name === 'Alice Martin' && !acc.password_hash && r.body.active === true && r.body.externalId === 'ext-alice', JSON.stringify([r.body, acc]));
+    r = await scimAt('POST', '/Users', alice, TOKEN);
+    check('SCIM: même adresse deux fois → 409 uniqueness', r.status === 409 && r.body.scimType === 'uniqueness', JSON.stringify(r.body));
+    r = await scimAt('GET', '/Users', undefined, TOKEN, {});
+    const byName = await req('GET', '/scim/v2/Users', { query: { filter: 'userName eq "Alice.Martin@corp.example"' }, headers: { Authorization: `Bearer ${TOKEN}` } });
+    const byExt = await req('GET', '/scim/v2/Users', { query: { filter: 'externalId eq "ext-alice"' }, headers: { Authorization: `Bearer ${TOKEN}` } });
+    const badFilter = await req('GET', '/scim/v2/Users', { query: { filter: 'userName co "a"' }, headers: { Authorization: `Bearer ${TOKEN}` } });
+    check('SCIM: liste et filtres userName / externalId, filtre non pris en charge refusé', r.body.totalResults >= 1 && byName.body.totalResults === 1 && byName.body.Resources[0].id === aliceId && byExt.body.totalResults === 1 && badFilter.status === 400 && badFilter.body.scimType === 'invalidFilter', JSON.stringify([byName.body, badFilter.body]));
+    // An account that already exists (invitation) is taken over, not doubled
+    const bobId = 'u_' + 'b'.repeat(24);
+    await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name) VALUES (?, 'bob@corp.example', 0, 'Bob')", [bobId]);
+    await db("INSERT INTO dashboard_users (user_id, username, role, discord_has_role, approved_by, approved_at) VALUES (?, 'Bob', 'support', 0, ?, NOW())", [bobId, U.F]);
+    r = await scimAt('POST', '/Users', { userName: 'bob@corp.example', displayName: 'Bob' }, TOKEN);
+    check('SCIM: un compte existant (invitation) est repris, pas doublé', r.status === 201 && r.body.id === bobId, JSON.stringify(r.body));
+    r = await scimAt('POST', '/Groups', { displayName: 'Support N1', members: [{ value: aliceId }, { value: bobId }] }, TOKEN);
+    const grpId = r.body.id;
+    const [aliceStaff] = await db('SELECT role, approved_by FROM dashboard_users WHERE user_id = ?', [aliceId]);
+    check('SCIM: membre d un groupe associé → staff de l espace avec ce rôle', r.status === 201 && r.body.members.length === 2 && aliceStaff?.role === 'support' && aliceStaff.approved_by === 'scim', JSON.stringify([r.body, aliceStaff]));
+    r = await scimAt('POST', '/Groups', { displayName: 'Responsables', members: [{ value: aliceId }] }, TOKEN);
+    const respId = r.body.id;
+    const [aliceUp] = await db('SELECT role FROM dashboard_users WHERE user_id = ?', [aliceId]);
+    r = await scimAt('PATCH', `/Groups/${respId}`, { schemas: [app('./utils/scim').SCHEMA.patch], Operations: [{ op: 'remove', path: `members[value eq "${aliceId}"]` }] }, TOKEN);
+    const [aliceDown] = await db('SELECT role FROM dashboard_users WHERE user_id = ?', [aliceId]);
+    check('SCIM: le rôle suit les groupes (fondateur, puis de nouveau support)', aliceUp?.role === 'fondateur' && r.status === 200 && aliceDown?.role === 'support', JSON.stringify([aliceUp, aliceDown]));
+    r = await scimAt('PATCH', `/Groups/${grpId}`, { Operations: [{ op: 'Remove', path: 'members', value: [{ value: aliceId }, { value: bobId }] }] }, TOKEN);
+    const [aliceGone] = await db('SELECT 1 AS x FROM dashboard_users WHERE user_id = ?', [aliceId]);
+    const [bobStays] = await db('SELECT role, approved_by FROM dashboard_users WHERE user_id = ?', [bobId]);
+    check('SCIM: sortir du groupe retire ce que SCIM a donné, pas un accès ajouté à la main', r.status === 200 && !aliceGone && bobStays?.approved_by === U.F, JSON.stringify([aliceGone, bobStays]));
+    r = await scimAt('PATCH', `/Groups/${grpId}`, { Operations: [{ op: 'add', path: 'members', value: [{ value: aliceId }] }] }, TOKEN);
+    const unknownMember = await scimAt('PATCH', `/Groups/${grpId}`, { Operations: [{ op: 'add', path: 'members', value: [{ value: 'u_inconnu' }] }] }, TOKEN);
+    check('SCIM: ajout d un membre, membre inconnu refusé', r.status === 200 && r.body.members.some(m => m.value === aliceId) && unknownMember.status === 400, JSON.stringify(unknownMember.body));
+    // Entra: path-less value, « False » as a string; the sessions close
+    const aSid = 'scimsess' + Date.now();
+    await globalQuery('INSERT INTO user_sessions (user_id, session_id, ip, user_agent) VALUES (?, ?, "x", "x")', [aliceId, aSid]);
+    await redis.set('sess:' + aSid, '{}', 'EX', 600);
+    r = await scimAt('PATCH', `/Users/${aliceId}`, { Operations: [{ op: 'Replace', value: { displayName: 'Alice M.' } }, { op: 'Replace', path: 'active', value: 'False' }] }, TOKEN);
+    const [accOff] = await globalQuery('SELECT disabled, display_name FROM accounts WHERE id = ?', [aliceId]);
+    const [aliceOffStaff] = await db('SELECT 1 AS x FROM dashboard_users WHERE user_id = ?', [aliceId]);
+    check('SCIM: désactivation (forme Entra) → compte désactivé, sessions fermées, accès SCIM retirés', r.status === 200 && r.body.active === false && Number(accOff.disabled) === 1 && accOff.display_name === 'Alice M.' && !(await redis.get('sess:' + aSid)) && !aliceOffStaff, JSON.stringify([r.body, accOff]));
+    r = await scimAt('PUT', `/Users/${aliceId}`, { ...alice, displayName: 'Alice Martin', active: true }, TOKEN);
+    const [aliceBack] = await db('SELECT role FROM dashboard_users WHERE user_id = ?', [aliceId]);
+    check('SCIM: réactivation par PUT → accès rendus par les groupes', r.status === 200 && r.body.active === true && aliceBack?.role === 'support', JSON.stringify([r.body.active, aliceBack]));
+    // The owner of the instance cannot be disabled
+    const ownerAcc = 'u_' + 'c'.repeat(24);
+    await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name, instance_owner) VALUES (?, 'owner@corp.example', 1, 'Propriétaire', 1)", [ownerAcc]);
+    await scimAt('POST', '/Users', { userName: 'owner@corp.example' }, TOKEN);
+    r = await scimAt('PATCH', `/Users/${ownerAcc}`, { Operations: [{ op: 'replace', path: 'active', value: false }] }, TOKEN);
+    const [ownerStill] = await globalQuery('SELECT disabled FROM accounts WHERE id = ?', [ownerAcc]);
+    check('SCIM: le propriétaire de l instance ne peut pas être désactivé', r.status === 403 && Number(ownerStill.disabled) === 0, JSON.stringify(r.body));
+    r = await scimAt('DELETE', `/Users/${aliceId}`, undefined, TOKEN);
+    const [accDel] = await globalQuery('SELECT disabled FROM accounts WHERE id = ?', [aliceId]);
+    const after = await scimAt('GET', `/Users/${aliceId}`, undefined, TOKEN);
+    const [aliceDel] = await db('SELECT 1 AS x FROM dashboard_users WHERE user_id = ?', [aliceId]);
+    check('SCIM: suppression = compte gardé mais désactivé, plus de lien SCIM ni d accès', r.status === 204 && Number(accDel.disabled) === 1 && after.status === 404 && !aliceDel, JSON.stringify([r.status, accDel, after.status]));
+    const [ev] = await globalQuery("SELECT COUNT(*) AS n FROM instance_audit_log WHERE actor_id = 'scim' AND action IN ('scim_user_create','scim_user_disable','scim_member_add','scim_member_remove','scim_user_delete')");
+    check('SCIM: chaque changement au journal de l instance', Number(ev.n) >= 6, JSON.stringify(ev));
+    r = await scimAt('DELETE', `/Groups/${grpId}`, undefined, TOKEN);
+    const g404 = await scimAt('GET', `/Groups/${grpId}`, undefined, TOKEN);
+    check('SCIM: suppression d un groupe', r.status === 204 && g404.status === 404, '');
+    await req('PUT', '/api/instance/scim', { sid: sessions.OWN, body: { enabled: false, mappings: [] } });
+    r = await scimAt('GET', '/Users', undefined, TOKEN);
+    check('SCIM: désactivé → le jeton ne sert plus', r.status === 401, r.status);
+    await db('DELETE FROM dashboard_users WHERE user_id IN (?)', [[aliceId, bobId, ownerAcc]]);
+    await globalQuery('DELETE FROM scim_users'); await globalQuery('DELETE FROM scim_groups'); await globalQuery('DELETE FROM scim_group_members');
+    await globalQuery('DELETE FROM accounts WHERE id IN (?)', [[aliceId, bobId, ownerAcc]]);
+  }
+
   // ── OVH Eco stock watch (utils/ecoWatch.js) ──
   {
     const E = app('./utils/ecoWatch');
