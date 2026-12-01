@@ -42,6 +42,8 @@ const JOBS = {
   'public-stats':        { discord: true, pattern: '5 * * * *',  run: client => require('./publicStats').refreshAllPublicStats(client) },
   'update-check':        { pattern: '40 6 * * *', run: client => require('./updates').runUpdateCheck(client) },
   'backup-watch':        { pattern: '20 * * * *', run: client => require('./backupStatus').runBackupWatch(client) },
+  // Scheduled backups of the spaces (v9): each one at its own hour, checked every 10 minutes
+  'space-backup':        { pattern: '*/10 * * * *', run: () => require('./scheduledBackup').runDueBackups() },
   'demo-reset':          { pattern: '15 4 * * *', run: async () => { if (await require('./demo').demoEnabled()) await require('./demo').seedDemo(); } },
 };
 
