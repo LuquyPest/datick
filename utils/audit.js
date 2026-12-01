@@ -8,6 +8,7 @@ const ACTIONS = {
   ticket_close:             ['Ticket fermé', 'tickets'],
   ticket_reopen:            ['Ticket réouvert', 'tickets'],
   ticket_merge:             ['Tickets fusionnés', 'tickets'],
+  ticket_split:             ['Ticket découpé', 'tickets'],
   ticket_link:              ['Tickets liés', 'tickets'],
   ticket_unlink:            ['Lien entre tickets retiré', 'tickets'],
   duplicate_dismiss:        ['Pas un doublon', 'tickets'],
