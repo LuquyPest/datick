@@ -16,7 +16,7 @@ export default function ScimSettings() {
     api.get('/instance/scim').then(r => setS(r.data)).catch(() => setS(false));
     api.get('/instance/guilds').then(r => setGuilds((r.data || []).filter(g => g.status === 'active'))).catch(() => {});
   }, []);
-  if (!s) return null;
+  if (!s || !Array.isArray(s.mappings)) return null; // not answered (or an older server): nothing to show
   const copy = v => navigator.clipboard?.writeText(v).then(() => toast.success('Copié')).catch(() => {});
   const setMap = (i, k, v) => setS(x => ({ ...x, mappings: x.mappings.map((m, j) => (j === i ? { ...m, [k]: v } : m)) }));
   const save = async () => {
