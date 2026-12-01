@@ -18,7 +18,7 @@ The `/dispo` and `/alerte` commands then appear on that server, and the **OVH wa
 | `/alerte pause id` | Pause or resume |
 | `/alerte supprimer id` | Delete |
 
-Replies and notifications are in French.
+Replies and notifications follow **Settings → General → Bot language for the staff** (French, English, Spanish, German, Italian or Portuguese); in « automatic », a reply follows the person's Discord language and a notification the server's. The command descriptions show in everyone's Discord language; their names stay in French.
 
 ## Dashboard
 

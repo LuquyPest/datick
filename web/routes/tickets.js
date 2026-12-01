@@ -562,7 +562,6 @@ router.patch('/:id/status', async (req, res) => {
 
     const staffUser = dashboardActor(req);
     const tm = getManager(req);
-    const client = req.app.locals.client;
 
     if (status === 'closed') {
       const channel = await tm.channelOf(ticket);

@@ -114,7 +114,6 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
   const [imageUrl,    setImageUrl]    = useState(panel?.image_url   || '');
   const [buttons,     setButtons]     = useState(panel?.buttons?.map(b => ({ ...b })) || []);
   const [saving,      setSaving]      = useState(false);
-  const [preview,     setPreview]     = useState(true);
 
   const previewData = { title, description, color, footer_text: footerText, image_url: imageUrl, buttons };
 

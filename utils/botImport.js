@@ -5,7 +5,6 @@
 // its last messages copied into the history, the channel moved to the « Ouvert » category, and a DM
 // telling the member they can now simply reply to this bot. Nothing is deleted: the channels stay.
 const { ChannelType, OverwriteType, PermissionsBitField } = require('discord.js');
-const { parseJsonField } = require('./jsonField');
 const { fetchGuildChannel } = require('./discordGuard');
 
 const MAX_CHANNELS = 200;

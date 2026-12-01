@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Trash2, Loader2, UsersRound } from 'lucide-react';
+import { Trash2, Loader2, UsersRound } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { STAGE_CLS, STAGE_COLOR_NAMES } from '../hooks/useStages';

@@ -61,6 +61,22 @@ const T = {
   'vocal.action': ['Open or close', 'Abrir o cerrar', 'Öffnen oder schließen', 'Apri o chiudi', 'Abrir ou fechar'],
   'vocal.action#open': ['Open', 'Abrir', 'Öffnen', 'Apri', 'Abrir'],
   'vocal.action#close': ['Close', 'Cerrar', 'Schließen', 'Chiudi', 'Fechar'],
+  'dispo': ['OVH Eco servers available right now', 'Servidores OVH Eco disponibles ahora mismo', 'Gerade verfügbare OVH-Eco-Server', 'Server OVH Eco disponibili in questo momento', 'Servidores OVH Eco disponíveis agora'],
+  'dispo.gamme': ['Filter by range', 'Filtrar por gama', 'Nach Reihe filtern', 'Filtra per gamma', 'Filtrar por linha'],
+  'dispo.gamme#kimsufi': ['Kimsufi', 'Kimsufi', 'Kimsufi', 'Kimsufi', 'Kimsufi'],
+  'dispo.gamme#soyoustart': ['So you Start', 'So you Start', 'So you Start', 'So you Start', 'So you Start'],
+  'dispo.gamme#rise': ['Rise', 'Rise', 'Rise', 'Rise', 'Rise'],
+  'alerte': ['Your OVH Eco availability alerts', 'Tus alertas de disponibilidad OVH Eco', 'Deine OVH-Eco-Verfügbarkeitsbenachrichtigungen', 'I tuoi avvisi di disponibilità OVH Eco', 'Seus alertas de disponibilidade OVH Eco'],
+  'alerte.ajouter': ['Get notified when a server becomes available', 'Recibe un aviso cuando un servidor quede libre', 'Benachrichtigt werden, wenn ein Server frei wird', 'Ricevi un avviso quando un server si libera', 'Seja avisado quando um servidor ficar disponível'],
+  'alerte.ajouter.serveur': ['Server to watch', 'Servidor que vigilar', 'Zu überwachender Server', 'Server da monitorare', 'Servidor a monitorar'],
+  'alerte.ajouter.datacenter': ['Only one datacenter (all by default)', 'Solo un datacenter (todos por defecto)', 'Nur ein Rechenzentrum (standardmäßig alle)', 'Solo un datacenter (tutti di default)', 'Apenas um datacenter (todos por padrão)'],
+  'alerte.ajouter.prix_max': ['Maximum price excl. VAT per month, in €', 'Precio máximo sin IVA al mes, en €', 'Höchstpreis netto pro Monat, in €', 'Prezzo massimo IVA esclusa al mese, in €', 'Preço máximo sem IVA por mês, em €'],
+  'alerte.ajouter.salon': ['Channel where you are mentioned', 'Canal donde se te menciona', 'Kanal, in dem du erwähnt wirst', 'Canale in cui vieni menzionato', 'Canal onde você é mencionado'],
+  'alerte.liste': ['See your alerts', 'Ver tus alertas', 'Deine Benachrichtigungen ansehen', 'Vedi i tuoi avvisi', 'Ver seus alertas'],
+  'alerte.pause': ['Pause or turn an alert back on', 'Pausar o reactivar una alerta', 'Eine Benachrichtigung pausieren oder wieder aktivieren', 'Metti in pausa o riattiva un avviso', 'Pausar ou reativar um alerta'],
+  'alerte.pause.id': ['Alert', 'Alerta', 'Benachrichtigung', 'Avviso', 'Alerta'],
+  'alerte.supprimer': ['Delete an alert', 'Eliminar una alerta', 'Eine Benachrichtigung löschen', 'Elimina un avviso', 'Excluir um alerta'],
+  'alerte.supprimer.id': ['Alert', 'Alerta', 'Benachrichtigung', 'Avviso', 'Alerta'],
 };
 
 // Option names (lowercase, no spaces: Discord rule); keyed by the French name
@@ -80,6 +96,10 @@ const NAMES = {
   modele: ['template', 'plantilla', 'vorlage', 'modello', 'modelo'],
   anonyme: ['anonymous', 'anonimo', 'anonym', 'anonimo', 'anonimo'],
   action: ['action', 'accion', 'aktion', 'azione', 'acao'],
+  gamme: ['range', 'gama', 'reihe', 'gamma', 'linha'],
+  serveur: ['server', 'servidor', 'server', 'server', 'servidor'],
+  prix_max: ['max_price', 'precio_max', 'hoechstpreis', 'prezzo_max', 'preco_max'],
+  salon: ['channel', 'canal', 'kanal', 'canale', 'canal'],
 };
 
 // Discord locale codes for each translation column (en is also the default)
