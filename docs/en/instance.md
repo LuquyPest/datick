@@ -65,6 +65,20 @@ Each provider shows its **redirect address**, to declare as is on its side (`htt
 - **Check the settings** reads the certificate (and its end date) and reaches the provider's address; **Test sign-in** opens the provider in a new tab and shows what it sends back (identifier, address, groups, Datick account found), without opening a session.
 - **Single logout (SLO)**, optional: with the provider's logout address (HTTP-Redirect binding), signing out of Datick goes on to the provider's, and a **signed** logout request of the provider closes all the person's Datick sessions (an unsigned request is refused). The address `…/api/auth/saml/slo` is then to be declared at the provider and is in the metadata. If the provider requires signed requests, give a private key and a certificate of Datick's own (the key is encrypted, never sent back).
 
+### SCIM 2.0 provisioning
+
+Since v9, **Instance → Sign-in → SCIM 2.0** lets the identity provider (Entra ID, Okta, Authentik, Keycloak…) **create, change and disable** the staff accounts, instead of inviting them one by one. The accounts created this way sign in with [SAML](#saml-2-0): both are needed.
+
+1. Tick **Turn on SCIM provisioning**, click **Generate a token** and copy it (it is shown only once; generating another one makes the old one useless).
+2. At the provider, declare a SCIM application with the **address** shown (`https://<your domain>/scim/v2`, « Tenant URL ») and this **token** (« Secret Token », *Bearer* authentication).
+3. **Map the provider's groups** to a space and a role (*Support* or *Founder*), then save.
+
+- **Users**: an account is created with the person's address (verified, no password). If an account already has this address (invitation), SCIM takes it over instead of creating a second one. The name, the address and the state follow the provider. `active: false` **disables the account and closes all its sessions**. A deletion also disables the account, without erasing it: the tickets keep their author.
+- **Groups**: being a member of a mapped group gives access to the space with that role (*Founder* wins when several groups point at the same space). Leaving it removes it, but **only what SCIM gave**: an access added by hand or by invitation stays. A group mapped to nothing gives no right.
+- The **owner of the instance** cannot be disabled through SCIM. The demonstration server cannot be targeted.
+- Supported: `Users` and `Groups` (create, read, `PUT`, `PATCH`, delete), filters `userName eq`, `externalId eq`, `emails.value eq`, `displayName eq`, paging, `ServiceProviderConfig`, `ResourceTypes`, `Schemas`. No bulk operations and no sorting.
+- Each creation, disabling, access added or removed is in the **instance log** (actor « SCIM »).
+
 ### LDAP / Active Directory directory
 
 Under the providers, **LDAP / Active Directory directory** lets the staff sign in with **their directory login and password** (a « Continue with… » form on the sign-in page). The **OpenLDAP** and **Active Directory** buttons fill in the usual values.

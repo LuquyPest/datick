@@ -254,6 +254,30 @@ async function ensureGlobalTables(config) {
       `ALTER TABLE guilds ADD COLUMN IF NOT EXISTS suspension_reason VARCHAR(32) DEFAULT NULL`,
       // Old session table (sessions live in Redis)
       `DROP TABLE IF EXISTS web_sessions`,
+      // SCIM provisioning (v9, utils/scim.js): accounts and groups of the identity provider
+      `CREATE TABLE IF NOT EXISTS scim_users (
+        account_id  VARCHAR(32) PRIMARY KEY,
+        external_id VARCHAR(255) DEFAULT NULL,
+        user_name   VARCHAR(254) NOT NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at  DATETIME DEFAULT NULL,
+        INDEX idx_scim_users_ext (external_id),
+        INDEX idx_scim_users_name (user_name)
+      )`,
+      `CREATE TABLE IF NOT EXISTS scim_groups (
+        id           CHAR(36) PRIMARY KEY,
+        display_name VARCHAR(200) NOT NULL,
+        external_id  VARCHAR(255) DEFAULT NULL,
+        created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at   DATETIME DEFAULT NULL,
+        UNIQUE KEY uq_scim_group_name (display_name)
+      )`,
+      `CREATE TABLE IF NOT EXISTS scim_group_members (
+        group_id   CHAR(36) NOT NULL,
+        account_id VARCHAR(32) NOT NULL,
+        PRIMARY KEY (group_id, account_id),
+        INDEX idx_scim_gm_account (account_id)
+      )`,
     ];
     for (const m of migrations) await conn.query(m).catch(() => null);
 

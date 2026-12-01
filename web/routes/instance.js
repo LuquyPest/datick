@@ -95,6 +95,19 @@ router.post('/sms/test', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// SCIM provisioning (utils/scim.js, v9): on/off, group → space and role mappings, token shown once
+router.get('/scim', async (req, res, next) => { try { res.json(await require('../../utils/scim').publicSettings()); } catch (err) { next(err); } });
+router.put('/scim', async (req, res, next) => {
+  try {
+    const r = await require('../../utils/scim').save(req.body || {});
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r.value);
+  } catch (err) { next(err); }
+});
+router.post('/scim/token', async (req, res, next) => {
+  try { res.json({ token: await require('../../utils/scim').newToken(), ...(await require('../../utils/scim').publicSettings()) }); } catch (err) { next(err); }
+});
+
 // Antivirus of the kept files (utils/antivirus.js, v9): its state and « Tester » (the EICAR file)
 router.get('/antivirus', async (req, res, next) => { try { res.json(await require('../../utils/antivirus').status()); } catch (err) { next(err); } });
 router.post('/antivirus/test', async (req, res, next) => {

@@ -115,6 +115,8 @@ app.use('/api/dev-hooks', require('./routes/devIntegrations').hooks);
 app.use('/api/monitoring', require('./routes/monitoring').hooks);
 // SAML (v7): the identity provider posts its signed response as a plain form, before the CSRF guard
 app.use('/api/auth', require('./routes/samlAuth'));
+// SCIM 2.0 (v9): the identity provider provisions the accounts with a bearer token, before the CSRF guard
+app.use('/scim/v2', require('./routes/scim'));
 
 // Bot avatar upload sends a base64 image (up to ~2 MB); everything else keeps the 100 kB default
 app.use('/api/config/bot-identity', express.json({ limit: '3mb' }));

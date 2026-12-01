@@ -1034,6 +1034,23 @@ export const ENTRIES = [
   ['jeudi', 'Thursday'],
   ['vendredi', 'Friday'],
   ['samedi', 'Saturday'],
+  // ── SCIM (v9) ──
+  ['SCIM 2.0', 'SCIM 2.0'],
+  ['Le fournisseur d\'identité (Entra ID, Okta, Authentik, Keycloak…) crée, modifie et désactive les comptes du staff. Un compte créé ainsi se connecte par SAML. Un groupe ne donne accès à un espace que s\'il est associé ci-dessous.', 'The identity provider (Entra ID, Okta, Authentik, Keycloak…) creates, changes and disables the staff accounts. An account created this way signs in with SAML. A group gives access to a space only when it is mapped below.'],
+  ['Activer le provisionnement SCIM', 'Turn on SCIM provisioning'],
+  ['Adresse SCIM (Tenant URL)', 'SCIM address (Tenant URL)'],
+  ['Jeton (Secret Token)', 'Token (Secret Token)'],
+  ['Copier l\'adresse SCIM', 'Copy the SCIM address'],
+  ['Copier le jeton', 'Copy the token'],
+  ['Générer un nouveau jeton', 'Generate a new token'],
+  ['Générer un jeton', 'Generate a token'],
+  ['Copie-le maintenant : il ne sera plus affiché. L\'ancien jeton ne marche plus.', 'Copy it now: it will not be shown again. The old token no longer works.'],
+  ['Groupes associés', 'Mapped groups'],
+  ['Aucun groupe associé : les comptes sont créés, sans accès à un espace.', 'No mapped group: the accounts are created, without access to a space.'],
+  ['Nom du groupe chez le fournisseur', 'Name of the group at the provider'],
+  ['Retirer l\'association', 'Remove the mapping'],
+  ['Associer un groupe', 'Map a group'],
+  ['SCIM enregistré', 'SCIM saved'],
 ];
 
 export const TEMPLATES = [

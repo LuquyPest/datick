@@ -65,6 +65,20 @@ Chaque fournisseur affiche son **adresse de retour**, à déclarer telle quelle 
 - **Vérifier le réglage** lit le certificat (et sa date de fin) et joint l'adresse du fournisseur ; **Connexion d'essai** ouvre le fournisseur dans un nouvel onglet et affiche ce qu'il renvoie (identifiant, adresse, groupes, compte Datick trouvé), sans ouvrir de session.
 - **Déconnexion unique (SLO)**, facultative : avec l'adresse de déconnexion du fournisseur (liaison HTTP-Redirect), se déconnecter de Datick renvoie vers celle du fournisseur, et une demande de déconnexion **signée** du fournisseur ferme toutes les sessions Datick de la personne (une demande non signée est refusée). L'adresse `…/api/auth/saml/slo` est alors à déclarer chez le fournisseur et figure dans les métadonnées. Si le fournisseur exige des demandes signées, donne une clé privée et un certificat propres à Datick (la clé est chiffrée, jamais renvoyée).
 
+### Provisionnement SCIM 2.0
+
+Depuis la v9, **Instance → Connexion → SCIM 2.0** laisse le fournisseur d'identité (Entra ID, Okta, Authentik, Keycloak…) **créer, modifier et désactiver** les comptes du staff, au lieu de les inviter un par un. Les comptes ainsi créés se connectent par [SAML](#saml-2-0) : il faut les deux.
+
+1. Coche **Activer le provisionnement SCIM**, clique **Générer un jeton** et copie-le (il n'est affiché qu'une fois ; en générer un autre rend l'ancien inutilisable).
+2. Chez le fournisseur, déclare une application SCIM avec l'**adresse** affichée (`https://<ton domaine>/scim/v2`, « Tenant URL ») et ce **jeton** (« Secret Token », authentification *Bearer*).
+3. **Associe les groupes** du fournisseur à un espace et un rôle (*Support* ou *Fondateur*), puis enregistre.
+
+- **Utilisateurs** : un compte est créé avec l'adresse de la personne (vérifiée, sans mot de passe). Si un compte a déjà cette adresse (invitation), SCIM le reprend au lieu d'en créer un second. Le nom, l'adresse et l'état suivent le fournisseur. `active: false` **désactive le compte et ferme toutes ses sessions**. Une suppression désactive aussi le compte, sans l'effacer : les tickets gardent leur auteur.
+- **Groupes** : être membre d'un groupe associé donne l'accès à l'espace avec ce rôle (*Fondateur* l'emporte si plusieurs groupes visent le même espace). En sortir le retire, mais **seulement ce que SCIM a donné** : un accès ajouté à la main ou par invitation reste. Un groupe qui n'est associé à rien ne donne aucun droit.
+- Le **propriétaire de l'instance** ne peut pas être désactivé par SCIM. Le serveur de démonstration ne peut pas être visé.
+- Pris en charge : `Users` et `Groups` (création, lecture, `PUT`, `PATCH`, suppression), filtres `userName eq`, `externalId eq`, `emails.value eq`, `displayName eq`, pagination, `ServiceProviderConfig`, `ResourceTypes`, `Schemas`. Pas d'opérations groupées (*bulk*) ni de tri.
+- Chaque création, désactivation, ajout ou retrait d'accès est au **journal de l'instance** (acteur « SCIM »).
+
 ### Annuaire LDAP / Active Directory
 
 Sous les fournisseurs, **Annuaire LDAP / Active Directory** permet au staff de se connecter avec **son identifiant et son mot de passe de l'annuaire** (formulaire « Continuer avec… » sur la page de connexion). Les boutons **OpenLDAP** et **Active Directory** remplissent les valeurs habituelles.
