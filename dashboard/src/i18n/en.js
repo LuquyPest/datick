@@ -989,6 +989,10 @@ export const ENTRIES = [
   ['Découper', 'Split'], ['Découper le ticket', 'Split the ticket'], ['Faire un nouveau ticket de certains messages', 'Make a new ticket of some messages'], ['Sujet du nouveau ticket', 'Subject of the new ticket'],
   ['Les messages cochés sont copiés dans un nouveau ticket du même demandeur ; ils restent aussi dans celui-ci. Les deux tickets sont liés et le demandeur est prévenu.', 'The ticked messages are copied into a new ticket of the same requester; they also stay in this one. Both tickets are linked and the requester is told.'],
   ['Aucun message à reprendre.', 'No message to take.'], ['Créer le ticket', 'Create the ticket'],
+  // ── Antivirus (v9) ──
+  ['Antivirus', 'Antivirus'], ['· actif', '· on'], ['· injoignable', '· unreachable'], ['Fichiers analysés', 'Files scanned'], ['Infectés', 'Infected'],
+  ['Si ClamAV ne répond pas', 'If ClamAV does not answer'], ['Fichier refusé', 'File refused'], ['Fichier gardé', 'File kept'], ['Dernière erreur', 'Last error'],
+  ['ClamAV analyse chaque fichier que Datick garde : pièces jointes des e-mails, fichiers de l\'espace membre et du widget, images de la base de connaissances. Il se règle dans le fichier .env (CLAMAV_HOST) ou avec la variante docker-compose.clamav.yml.', 'ClamAV scans every file Datick keeps: e-mail attachments, files of the member space and the widget, knowledge base images. It is set in the .env file (CLAMAV_HOST) or with the docker-compose.clamav.yml variant.'],
 ];
 
 export const TEMPLATES = [
@@ -1332,4 +1336,5 @@ export const TEMPLATES = [
   ['garantie {}', 'warranty {1}'], ['support {}', 'support {1}'], ['licence {}', 'licence {1}'], ['{}/{} sièges', '{1}/{2} seats'],
   ['{} activité(s) de traitement, {} destinataire(s) ou service(s) tiers d\'après les réglages de l\'espace.', '{1} processing activit(ies), {2} recipient(s) or third-party service(s) according to the space\'s settings.'],
   ['Découper le ticket #{}', 'Split ticket #{1}'], ['Messages à reprendre ({}/{} au plus)', 'Messages to take ({1}/{2} at most)'], ['Ticket #{} créé', 'Ticket #{1} created'],
+  ['Fichier de test détecté ({})', 'Test file detected ({1})'],
 ];

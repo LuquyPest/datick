@@ -1,0 +1,105 @@
+// Antivirus of the files that Datick keeps (v9, conception/v9.md §3.2): ClamAV's clamd, spoken to
+// directly over TCP with its INSTREAM command (no dependency). Set at the level of the instance:
+//   CLAMAV_HOST / CLAMAV_PORT (or config.json « antivirus »: { host, port, failClosed })
+//   CLAMAV_FAIL_CLOSED=1 — refuse a file when clamd does not answer (by default it is kept)
+// Without a host the antivirus is off and every file passes as before.
+// The one place that calls it for tickets is utils/emailAttachments.js decide(), which every kept
+// file goes through (e-mail, member space, widget); the images of the knowledge base too.
+const net = require('net');
+const logger = require('./logger');
+
+const CHUNK = 64 * 1024;
+const TIMEOUT_MS = 20 * 1000;
+// The standard EICAR test file: every antivirus reports it, it does nothing
+const EICAR = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
+
+function settings() {
+  const c = require('./config').config.antivirus || {};
+  const host = String(process.env.CLAMAV_HOST || c.host || '').trim();
+  const port = Number(process.env.CLAMAV_PORT || c.port || 3310);
+  const failClosed = process.env.CLAMAV_FAIL_CLOSED === '1' || c.failClosed === true;
+  return { enabled: !!host, host, port: Number.isInteger(port) && port > 0 && port < 65536 ? port : 3310, failClosed };
+}
+
+// One command to clamd; resolves with its answer (without the final NUL)
+function talk(command, body = null) {
+  const { host, port } = settings();
+  return new Promise((resolve, reject) => {
+    const socket = net.createConnection({ host, port });
+    const parts = [];
+    let done = false;
+    const finish = (err, value) => { if (done) return; done = true; socket.destroy(); err ? reject(err) : resolve(value); };
+    socket.setTimeout(TIMEOUT_MS, () => finish(new Error('clamd ne répond pas')));
+    socket.on('error', err => finish(err));
+    socket.on('data', d => { parts.push(d); if (d.includes(0)) finish(null, Buffer.concat(parts).toString('utf8').replace(/\0[\s\S]*$/, '').trim()); });
+    socket.on('end', () => finish(null, Buffer.concat(parts).toString('utf8').replace(/\0[\s\S]*$/, '').trim()));
+    socket.on('connect', () => {
+      socket.write(`z${command}\0`);
+      if (!body) return;
+      for (let i = 0; i < body.length; i += CHUNK) {
+        const piece = body.subarray(i, i + CHUNK);
+        const len = Buffer.alloc(4); len.writeUInt32BE(piece.length);
+        socket.write(len); socket.write(piece);
+      }
+      socket.write(Buffer.alloc(4)); // end of the stream
+    });
+  });
+}
+
+// Counters shared by the containers (Redis): Prometheus and the Instance page read them
+async function count(kind) {
+  try { await require('./redis').getRedis().hincrby('antivirus:stats', kind, 1); } catch { /* Redis down: no counter */ }
+}
+async function stats() {
+  try {
+    const h = await require('./redis').getRedis().hgetall('antivirus:stats');
+    return { scanned: Number(h?.scanned) || 0, infected: Number(h?.infected) || 0, errors: Number(h?.errors) || 0, lastError: h?.lastError || null, lastErrorAt: Number(h?.lastErrorAt) || null };
+  } catch { return { scanned: 0, infected: 0, errors: 0, lastError: null, lastErrorAt: null }; }
+}
+
+// → { status: 'off' } | { status: 'clean' } | { status: 'infected', signature } | { status: 'error', error }
+async function scan(buffer) {
+  if (!settings().enabled) return { status: 'off' };
+  if (!Buffer.isBuffer(buffer)) buffer = Buffer.from(String(buffer ?? ''));
+  try {
+    const answer = await talk('INSTREAM', buffer);
+    const found = /^stream: (.+) FOUND$/.exec(answer);
+    await count('scanned');
+    if (found) { await count('infected'); return { status: 'infected', signature: found[1].replace(/[^\w.:/-]/g, '').slice(0, 100) || 'inconnu' }; }
+    if (/^stream: OK$/.test(answer)) return { status: 'clean' };
+    throw new Error(answer.slice(0, 200) || 'réponse vide');
+  } catch (err) {
+    await count('errors');
+    try { await require('./redis').getRedis().hset('antivirus:stats', 'lastError', String(err.message).slice(0, 200), 'lastErrorAt', String(Date.now())); } catch { /* ignore */ }
+    logger.warn('Antivirus : analyse impossible', { err: err.message });
+    return { status: 'error', error: err.message };
+  }
+}
+
+// What to do with a file: { keep: true } or { keep: false, reason, signature? }
+async function verdict(buffer) {
+  const r = await scan(buffer);
+  if (r.status === 'infected') return { keep: false, reason: 'virus', signature: r.signature };
+  if (r.status === 'error' && settings().failClosed) return { keep: false, reason: 'unscanned' };
+  return { keep: true, scanned: r.status === 'clean' };
+}
+
+// For the Instance page: settings, clamd version (signatures), counters
+async function status() {
+  const s = settings();
+  const out = { enabled: s.enabled, host: s.host || null, port: s.port, failClosed: s.failClosed, version: null, reachable: false, ...(await stats()) };
+  if (!s.enabled) return out;
+  try { out.version = (await talk('VERSION')).slice(0, 200); out.reachable = true; } catch (err) { out.versionError = err.message; }
+  return out;
+}
+
+// « Tester »: the EICAR file must be reported
+async function test() {
+  if (!settings().enabled) return { ok: false, error: 'Antivirus non configuré (CLAMAV_HOST)' };
+  const r = await scan(Buffer.from(EICAR));
+  if (r.status === 'infected') return { ok: true, signature: r.signature };
+  if (r.status === 'error') return { ok: false, error: `clamd injoignable : ${r.error}` };
+  return { ok: false, error: 'Le fichier de test EICAR n\'a pas été détecté' };
+}
+
+module.exports = { EICAR, settings, scan, verdict, status, stats, test };

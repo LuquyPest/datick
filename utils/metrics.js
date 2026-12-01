@@ -124,6 +124,13 @@ async function collect(client) {
   families.push(['ticketbot_sms_today', 'gauge', 'SMS sent and failed today (UTC)', sms]);
   families.push(['ticketbot_oldest_unanswered_ticket_seconds', 'gauge', 'Age of the oldest open ticket without a staff answer (0: none)', firstResponse]);
 
+  // Antivirus (v9): files scanned, infected, errors since the counters started (Redis)
+  const av = require('./antivirus');
+  if (av.settings().enabled) {
+    const st = await av.stats();
+    families.push(['ticketbot_antivirus_files_total', 'counter', 'Files scanned by the antivirus, by result', [[{ result: 'scanned' }, st.scanned], [{ result: 'infected' }, st.infected], [{ result: 'error' }, st.errors]]]);
+  }
+
   // Scheduled jobs (BullMQ)
   try {
     const { counts } = await require('./jobQueue').jobsStatus();
@@ -174,4 +181,4 @@ async function metricsHandler(req, res) {
 
 const clearMetricsCache = () => { cache = null; settingsCache = null; };
 
-module.exports = { metricsSettings, setMetrics, metricsHandler, render, clearMetricsCache, KEY };
+module.exports = { metricsSettings, setMetrics, metricsHandler, metricsText, render, clearMetricsCache, KEY };

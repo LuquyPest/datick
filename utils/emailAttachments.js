@@ -69,21 +69,32 @@ const extOf = name => (/\.([a-z0-9]{1,10})$/i.exec(String(name || '')) || [])[1]
 const cleanName = name => String(name || 'pièce jointe').replace(/[\\/\0\r\n<>:"|?*]+/g, '_').replace(/^\.+/, '').trim().slice(0, 150) || 'pièce jointe';
 const human = b => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(b / 1024))} Ko`);
 
-// What will be done with each attachment of a message (before the ticket note is written)
+// What will be done with each attachment of a message (before the ticket note is written). A file
+// that would be kept is first scanned by the antivirus when one is set (utils/antivirus.js, v9)
 async function decide(db, attachments, settings) {
   const s = attachSettings(settings);
   let { bytes: used } = s.enabled ? await usage(db) : { bytes: 0 };
-  return (attachments || []).map(a => {
+  const out = [];
+  for (const a of attachments || []) {
     const name = cleanName(a.filename);
     const size = Number(a.size) || a.content?.length || 0;
-    let reason = null;
+    let reason = null, virus = null;
     if (!s.enabled) reason = 'non conservée';
     else if (s.blocked.includes(extOf(name))) reason = 'non conservée : type refusé';
     else if (size > s.maxMb * 1048576) reason = `non conservée : plus de ${s.maxMb} Mo`;
     else if (used + size > s.quotaMb * 1048576) reason = 'non conservée : espace des pièces jointes plein';
+    if (!reason && Buffer.isBuffer(a.content)) {
+      const v = await require('./antivirus').verdict(a.content);
+      if (v.reason === 'virus') { reason = 'non conservée : virus détecté'; virus = v.signature; }
+      else if (v.reason === 'unscanned') reason = 'non conservée : analyse antivirus impossible';
+    }
+    if (virus) {
+      await require('./audit').recordEvent(db, { actor: require('./audit').SYSTEM, action: 'attachment_virus', details: { file: name, size, signature: virus } }).catch(() => null);
+    }
     if (!reason) used += size;
-    return { a, name, size, keep: !reason, line: `📎 ${name} (${reason || human(size)})` };
-  });
+    out.push({ a, name, size, keep: !reason, virus, line: `📎 ${name} (${reason || human(size)})` });
+  }
+  return out;
 }
 
 // Writes the kept ones, linked to the ticket note; returns the stored rows
