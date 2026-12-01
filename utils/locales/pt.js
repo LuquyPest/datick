@@ -90,6 +90,8 @@ module.exports = {
   'added.body': 'Você pode acompanhar e participar deste ticket: responda a esta mensagem privada para escrever.',
   'merged.title': '🔀 Tickets mesclados',
   'merged.body': 'Seu ticket #{from}{subject} foi mesclado com este. A conversa continua aqui.',
+  'split.title': '✂️ Novo ticket para uma parte da sua solicitação',
+  'split.body': 'Uma parte do seu ticket #{from} agora é acompanhada à parte no ticket #{id} « {subject} ». Responda aqui para essa parte; o resto continua no ticket #{from}.',
   'inactive.warn.title': '⚠️ Seu ticket está aguardando sua resposta',
   'inactive.warn.body': 'A equipe respondeu você, mas não temos notícias suas há {warn} h.\nSem uma mensagem sua em {left} h, o ticket será fechado automaticamente.',
   'inactive.closed.title': '🔒 Ticket fechado automaticamente',

@@ -45,10 +45,19 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 | **Real time** | New messages without reloading; colleagues looking at the ticket or typing a reply shown live; confirmation if someone replied while you were typing |
 | **Replies** | *Reply* or *Internal note* mode, anonymous or signed, preview of the Discord rendering, drafts kept when you change page, edit or withdraw a reply already sent; screenshot, screen video or voice message recorded from the browser and attached to the reply |
 | **Templates and macros** | Ready replies with variables (`{{username}}`, `{{ticket_id}}`, custom fields…), suggested by subject; for you, for the server's staff, or — owner of the instance — for **all your servers** at once; a macro also applies actions (assign yourself, priority, tag, stage, close) |
-| **Organisation** | Assignment to several people, priority, stage, tags, title (the Discord channel follows), participants, linked tickets, merging two tickets of the same member |
+| **Organisation** | Assignment to several people, priority, stage, tags, title (the Discord channel follows), participants, linked tickets, merging two tickets of the same member, [splitting](#splitting-a-ticket) a ticket in two |
 | **Follow-up** | Follow a ticket without being in charge, personal reminders (« Remind me »), `@name` or `@grade` mentions in notes, pinned notes |
 | **Help** | Similar tickets already solved with their answer, per-subject checklists, the requester's [contact card](#contacts) (labels, history, staff thread) |
 | **Time** | Per-ticket timer and time added by hand, per-stage deadline (SLA) with time left and an « Overdue » alert |
+
+## Splitting a ticket
+
+When a requester asks several things in the same ticket, **Split** (right panel of the ticket view, **Close** and **Reply** permissions) makes a second ticket out of it: tick the messages about it, give it a subject, confirm.
+
+- The new ticket is opened **for the same requester**, as if they had opened it themselves: Discord channel or thread (or a ticket without Discord for a request that came by e-mail, the member space or the widget), type, organisation, « at opening » rules, team and SLA. The participants of the original ticket are kept.
+- The ticked messages are **copied** into it with their author and date, and so are their kept attachments. They **stay** in the original ticket: its history loses nothing.
+- Both tickets are **linked** (*related to*), each gets a « ✂️ » line and the split is in the log of both. The requester is told on their channel, in their language.
+- A closed or confidential ticket cannot be split; 50 messages at most at a time; automatic lines (merge, closing…) are not copied. Blocked in the demo.
 
 ## Linked tickets
 

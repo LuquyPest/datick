@@ -515,6 +515,27 @@ router.post('/:id/merge', async (req, res) => {
   }
 });
 
+// POST /api/tickets/:id/split { subject, noteIds } — some messages become a new ticket of the same
+// requester (utils/ticketSplit.js, v9); same rights as the merge
+router.post('/:id/split', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'close_ticket', 'reply_ticket');
+    if (!ticket) return;
+    const client = req.app.locals.client;
+    const r = await require('../../utils/ticketSplit').splitTicket({
+      db: req.guildDb, client, guildId: req.guildId, tm: getManager(req), source: ticket,
+      subject: req.body?.subject, noteIds: req.body?.noteIds, byUser: dashboardActor(req),
+      staffL: () => require('../../utils/staffI18n').staffT(req.guildId, { client }),
+    });
+    if (!r.ok) return res.status(r.status || 400).json({ error: r.error });
+    res.json({ ok: true, id: r.ticket.id, copied: r.copied, files: r.files });
+  } catch (err) {
+    console.error(err);
+    if (err.code === 'TICKET_CAPACITY') return res.status(409).json({ error: 'Plus de place pour un salon de ticket sur le serveur (format « Salons uniquement »)' });
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 router.patch('/:id/priority', async (req, res) => {
   try {
     const { priority } = req.body;
