@@ -10,7 +10,7 @@ export const TAG = {
 // titleEn and an « en » text per change; older versions stay in French.
 const MONTHS = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' };
 export const TAG_EN = { new: 'New', fix: 'Fix', impr: 'Improvement', tech: 'Technical' };
-export const dateEn = d => (d === 'à venir' ? 'upcoming' : String(d).replace(/[a-zéû]+/g, m => MONTHS[m] || m));
+export const dateEn = d => (d === 'à venir' ? 'upcoming' : String(d).replace(/^1er /, '1 ').replace(/[a-zéû]+/g, m => MONTHS[m] || m));
 export function localizedVersion(v, lang) {
   if (lang !== 'en' || !v.titleEn) return v;
   return { ...v, title: v.titleEn, date: dateEn(v.date), changes: v.changes.map(c => ({ ...c, text: c.en || c.text })) };
@@ -19,12 +19,13 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v8.1.0',
-    date: 'à venir',
+    date: '1er décembre 2026',
     title: 'Veille des stocks OVH Eco',
     titleEn: 'OVH Eco stock watch',
     changes: [
       { type: 'impr', text: 'Page « Veille OVH » : fiche complète de chaque serveur (processeur, options de mémoire, de disques et de réseau, prix HT, TTC et avec engagement, prix et stock de chaque configuration), illustration de la gamme et lien vers sa page chez OVH', en: '« OVH watch » page: full sheet of each server (processor, memory, disk and network options, prices with and without VAT and with commitment, price and stock of each configuration), illustration of the range and link to its page at OVH' },
       { type: 'new', text: 'Veille des serveurs OVH Eco (Kimsufi, So you Start, Rise), à activer dans Paramètres → Fonctionnalités : une alerte (serveurs, datacenters, prix maximum, salon) mentionne son auteur dès qu\'un serveur est de nouveau en stock ; commandes /dispo et /alerte (en français), présentes seulement sur les serveurs où la veille est activée, et page « Veille OVH » du dashboard', en: 'OVH Eco server watch (Kimsufi, So you Start, Rise), turned on in Settings → Features: an alert (servers, datacenters, maximum price, channel) mentions its author as soon as a server is back in stock; /dispo and /alerte commands (in French), only on the servers where the watch is on, and an « OVH watch » page in the dashboard' },
+      { type: 'tech', text: 'Dépendances mises à jour : ldapts 9 (annuaire LDAP), globals 17, eslint-plugin-react-hooks 7', en: 'Dependencies updated: ldapts 9 (LDAP directory), globals 17, eslint-plugin-react-hooks 7' },
     ],
   },
   {
