@@ -68,6 +68,21 @@ To decrypt it without Datick (Node.js alone, no dependency):
 DATICK_PASSPHRASE='your passphrase' node scripts/decrypt-space-backup.js datick-espace-….datick > space.jsonl
 ```
 
+### Scheduled backup to S3 or SFTP
+
+Since v9, the same archive can leave **on its own**, every day or every week at a given time (server time), without anybody downloading it: **Settings → Backup → Scheduled backup** (founders).
+
+- **S3** and compatible: AWS, Scaleway, OVHcloud, Backblaze B2, MinIO… It needs the address (`https://`), the region, the bucket, an optional prefix (folder) and an access key with its secret key. Path-style addresses (`https://address/bucket/file`) are used.
+- **SFTP**: host, port, user, folder, password **or** private key, and **the fingerprint of the server key**, required (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server, or `ssh-keyscan host | ssh-keygen -lf -`). Without a matching fingerprint, nothing is sent.
+- The archives are named `datick-<space>-<date>.datick`. Beyond the **number kept** (7 by default), the oldest ones **of this space** are removed; the other files of the destination are never touched.
+- Each archive is written to a temporary file, sent, then erased: nothing stays on the server. The settings of the scheduled backup (keys, passphrase) never go into an archive.
+- **Test the destination** writes then removes a small file. **Back up now** sends one at once. The last sends are listed with their size or their error; a failure tells the founders and goes to the log.
+- Destinations must have a public address. For a MinIO or an SFTP server on your local network, set `BACKUP_ALLOW_PRIVATE_HOSTS=true` in `.env` (which also allows `http://` for S3).
+
+::: warning The passphrase stays on the server
+To encrypt with nobody in front of the screen, the server has to keep the passphrase. It is sealed with the instance key, like the other secrets. Someone who takes **the whole server** can therefore read these archives; someone who only takes **the destination** cannot. Choose a passphrase only for this backup, different from the ones of your downloads.
+:::
+
 ## Automatic check
 
 A backup nobody ever read back may be unusable the day you need it. With `BACKUP_VERIFY` in `.env`, the service reads the latest archive back right after making it: integrity check, decryption, decompression and presence of the end of the SQL dump. Nothing is written in clear during the check.
