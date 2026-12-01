@@ -23,7 +23,10 @@ const MAGIC = Buffer.from('DATICKS1');
 const FORMAT = 'datick-space', FORMAT_VERSION = 1;
 const SCRYPT = { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const MIN_PASSPHRASE = 12;
-const SKIP_TABLES = new Set(['schema_migrations']); // the target keeps its own
+// Where and how the space is backed up (v9) never goes into an archive: its destination keys and
+// its sealed passphrase stay on the server. On restore the target keeps its own schema too.
+const PRIVATE_TABLES = new Set(['backup_schedule', 'backup_runs']);
+const SKIP_TABLES = new Set(['schema_migrations', ...PRIVATE_TABLES]);
 const BATCH = 200;
 
 const deriveKey = (passphrase, salt) => new Promise((res, rej) => crypto.scrypt(String(passphrase), salt, 32, SCRYPT, (e, k) => (e ? rej(e) : res(k))));
@@ -59,7 +62,7 @@ async function* lines(guildId, meta) {
     // One consistent view of every table
     await conn.query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT');
-    const tables = await baseTables(conn);
+    const tables = (await baseTables(conn)).filter(t => !PRIVATE_TABLES.has(t));
     yield `${JSON.stringify({ format: FORMAT, version: FORMAT_VERSION, ...meta, tables })}\n`;
     for (const t of tables) {
       let last = 0;

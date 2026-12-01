@@ -68,6 +68,21 @@ Pour la déchiffrer sans Datick (Node.js seul, aucune dépendance) :
 DATICK_PASSPHRASE='ta phrase de passe' node scripts/decrypt-space-backup.js datick-espace-….datick > espace.jsonl
 ```
 
+### Sauvegarde planifiée vers S3 ou SFTP
+
+Depuis la v9, la même archive peut partir **toute seule**, chaque jour ou chaque semaine à une heure donnée (heure du serveur), sans que personne la télécharge : **Paramètres → Sauvegarde → Sauvegarde planifiée** (fondateurs).
+
+- **S3** et compatibles : AWS, Scaleway, OVHcloud, Backblaze B2, MinIO… Il faut l'adresse (en `https://`), la région, le bucket, un préfixe facultatif (dossier) et une clé d'accès avec sa clé secrète. Les adresses de style « chemin » (`https://adresse/bucket/fichier`) sont utilisées.
+- **SFTP** : hôte, port, utilisateur, dossier, mot de passe **ou** clé privée, et **l'empreinte de la clé du serveur**, obligatoire (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` sur le serveur, ou `ssh-keyscan hôte | ssh-keygen -lf -`). Sans empreinte qui correspond, rien n'est envoyé.
+- Les archives s'appellent `datick-<espace>-<date>.datick`. Au-delà du **nombre gardé** (7 par défaut), les plus anciennes **de cet espace** sont supprimées ; les autres fichiers de la destination ne sont jamais touchés.
+- Chaque archive est écrite dans un fichier temporaire, envoyée, puis effacée : rien ne reste sur le serveur. Les réglages de la sauvegarde planifiée (clés, phrase de passe) ne sont jamais mis dans une archive.
+- **Tester la destination** écrit puis supprime un petit fichier. **Sauvegarder maintenant** fait un envoi tout de suite. Les derniers envois sont listés avec leur taille ou leur erreur ; un échec prévient les fondateurs et va au journal.
+- Les destinations doivent avoir une adresse publique. Pour un MinIO ou un serveur SFTP sur ton réseau local, mets `BACKUP_ALLOW_PRIVATE_HOSTS=true` dans `.env` (ce qui autorise aussi `http://` pour S3).
+
+::: warning La phrase de passe reste sur le serveur
+Pour chiffrer sans personne devant l'écran, le serveur doit garder la phrase de passe. Elle est scellée par la clé de l'instance, comme les autres secrets. Quelqu'un qui prend **le serveur entier** peut donc lire ces archives ; quelqu'un qui ne prend que **la destination** ne le peut pas. Choisis une phrase propre à cette sauvegarde, différente de celles de tes téléchargements.
+:::
+
 ## Vérification automatique
 
 Une sauvegarde qu'on n'a jamais relue peut être inutilisable le jour où on en a besoin. Avec `BACKUP_VERIFY` dans `.env`, le service relit la dernière archive juste après l'avoir faite : contrôle d'intégrité, déchiffrement, décompression et présence de la fin du dump SQL. Rien n'est écrit en clair pendant la vérification.

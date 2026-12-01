@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import SubjectRules from '../components/SubjectRules';
 import ConfigTransfer from '../components/ConfigTransfer';
 import SpaceBackupCard from '../components/SpaceBackupCard';
+import ScheduledBackupCard from '../components/ScheduledBackupCard';
 import ConfigHistory from '../components/ConfigHistory';
 import PortalBranding from '../components/PortalBranding';
 import BackupKey from '../components/BackupKey';
@@ -1058,6 +1059,11 @@ export default function Settings() {
       {user?.role === 'fondateur' && (
         <Section title="Sauvegarde complète de l'espace" description="Une archive chiffrée de toutes les données et fichiers de l'espace, à garder hors du serveur.">
           <SpaceBackupCard />
+        </Section>
+      )}
+      {user?.role === 'fondateur' && (
+        <Section title="Sauvegarde planifiée" description="La même archive, envoyée toute seule chaque jour ou chaque semaine vers S3 ou SFTP.">
+          <ScheduledBackupCard />
         </Section>
       )}
       <Section title="Sauvegarde et transfert">

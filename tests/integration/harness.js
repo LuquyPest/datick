@@ -9815,6 +9815,142 @@ async function main() {
     await redis.del('antivirus:stats');
   }
 
+  // ── Scheduled backup of a space (utils/scheduledBackup.js, v9): fake S3 and SFTP servers ──
+  {
+    const http = require('http'), cryptoB = require('crypto');
+    const SB = app('./utils/scheduledBackup'), SPB = app('./utils/spaceBackup');
+    process.env.BACKUP_ALLOW_PRIVATE_HOSTS = 'true';
+    const objects = new Map(); // « /bucket/key » → Buffer
+    const s3log = [];
+    let s3Deny = false;
+    const s3 = http.createServer((rq, rs) => {
+      const chunks = [];
+      rq.on('data', c => chunks.push(c));
+      rq.on('end', () => {
+        const body = Buffer.concat(chunks);
+        const u = new URL(rq.url, 'http://x');
+        const auth = String(rq.headers.authorization || '');
+        const okAuth = /^AWS4-HMAC-SHA256 Credential=AKTEST\/\d{8}\/eu-west-3\/s3\/aws4_request, SignedHeaders=[a-z0-9;-]*host[a-z0-9;-]*x-amz-date, Signature=[0-9a-f]{64}$/.test(auth);
+        s3log.push(`${rq.method} ${u.pathname}${u.search}`);
+        if (s3Deny || !okAuth) { rs.writeHead(403); return rs.end('<Error><Code>AccessDenied</Code></Error>'); }
+        if (rq.method === 'PUT') {
+          if (rq.headers['x-amz-content-sha256'] !== cryptoB.createHash('sha256').update(body).digest('hex')) { rs.writeHead(400); return rs.end('<Error><Code>XAmzContentSHA256Mismatch</Code></Error>'); }
+          objects.set(decodeURIComponent(u.pathname), body); rs.writeHead(200); return rs.end();
+        }
+        if (rq.method === 'DELETE') { objects.delete(decodeURIComponent(u.pathname)); rs.writeHead(204); return rs.end(); }
+        if (rq.method === 'GET' && u.searchParams.get('list-type') === '2') {
+          const pre = `/${u.pathname.split('/')[1]}/${u.searchParams.get('prefix') || ''}`;
+          const keys = [...objects.keys()].filter(k => k.startsWith(pre)).map(k => k.split('/').slice(2).join('/'));
+          rs.writeHead(200, { 'Content-Type': 'application/xml' });
+          return rs.end(`<ListBucketResult><IsTruncated>false</IsTruncated>${keys.map(k => `<Contents><Key>${k}</Key></Contents>`).join('')}</ListBucketResult>`);
+        }
+        rs.writeHead(404); rs.end();
+      });
+    });
+    await new Promise(r => s3.listen(0, '127.0.0.1', r));
+    const S3URL = `http://127.0.0.1:${s3.address().port}`;
+    const PASS = 'une phrase de passe assez longue';
+    r = await req('GET', '/api/space-backup/schedule', { sid: sessions.FV });
+    const rS1 = await req('GET', '/api/space-backup/schedule', { sid: sessions.S1T });
+    check('sauvegarde planifiée: réglages par défaut, fondateurs seulement', r.status === 200 && r.body.enabled === false && r.body.frequency === 'daily' && r.body.keep === 7 && rS1.status === 403, JSON.stringify([r.body, rS1.status]));
+    const s3Body = { enabled: true, frequency: 'daily', hour: 3, keep: 2, target: 's3', s3: { endpoint: S3URL, region: 'eu-west-3', bucket: 'datick-bk', prefix: 'espaces', accessKey: 'AKTEST', secret: 'SECRET-S3-KEY' } };
+    r = await req('PUT', '/api/space-backup/schedule', { sid: sessions.FV, body: s3Body });
+    const noPass = r;
+    r = await req('PUT', '/api/space-backup/schedule', { sid: sessions.FV, body: { ...s3Body, passphrase: 'court' } });
+    check('sauvegarde planifiée: phrase de passe exigée et assez longue', noPass.status === 400 && r.status === 400, JSON.stringify([noPass.body, r.body]));
+    delete process.env.BACKUP_ALLOW_PRIVATE_HOSTS;
+    r = await req('PUT', '/api/space-backup/schedule', { sid: sessions.FV, body: { ...s3Body, passphrase: PASS } });
+    check('sauvegarde planifiée: S3 en http refusé (adresse publique en https)', r.status === 400 && /https/.test(r.body.error), JSON.stringify(r.body));
+    process.env.BACKUP_ALLOW_PRIVATE_HOSTS = 'true';
+    r = await req('PUT', '/api/space-backup/schedule', { sid: sessions.FV, body: { ...s3Body, passphrase: PASS } });
+    const [rowB] = await db('SELECT s3_secret, passphrase FROM backup_schedule WHERE id = 1');
+    check('sauvegarde planifiée: enregistrée, secrets scellés et jamais renvoyés', r.status === 200 && r.body.enabled && r.body.s3.secretSet && r.body.passphraseSet && !JSON.stringify(r.body).includes('SECRET-S3') && !JSON.stringify(r.body).includes(PASS)
+      && /^enc:/.test(rowB.s3_secret) && /^enc:/.test(rowB.passphrase), JSON.stringify(r.body).slice(0, 300));
+    r = await req('PUT', '/api/space-backup/schedule', { sid: sessions.FV, body: { ...s3Body, s3: { ...s3Body.s3, secret: '' } } });
+    const [rowB2] = await db('SELECT s3_secret FROM backup_schedule WHERE id = 1');
+    check('sauvegarde planifiée: secret vide = inchangé', r.status === 200 && rowB2.s3_secret === rowB.s3_secret, JSON.stringify(r.body).slice(0, 200));
+    r = await req('POST', '/api/space-backup/schedule/test', { sid: sessions.FV });
+    check('sauvegarde planifiée: « Tester » écrit puis supprime un fichier à la destination', r.status === 200 && s3log.some(l => /^PUT \/datick-bk\/espaces\/datick-test-/.test(l)) && s3log.some(l => /^DELETE \/datick-bk\/espaces\/datick-test-/.test(l)) && ![...objects.keys()].some(k => k.includes('datick-test-')), JSON.stringify([r.body, s3log]));
+    objects.set('/datick-bk/espaces/datick-223456789012345670-20200101-000000000.datick', Buffer.from('autre espace'));
+    objects.set('/datick-bk/espaces/notes.txt', Buffer.from('à garder'));
+    const runs = [];
+    for (let i = 0; i < 3; i++) runs.push(await req('POST', '/api/space-backup/schedule/run', { sid: sessions.FV }));
+    const mine = [...objects.keys()].filter(k => k.startsWith(`/datick-bk/espaces/datick-${G}-`)).sort();
+    check('sauvegarde planifiée: envoi sur S3, signé, rétention des 2 dernières de cet espace seulement', runs.every(x => x.status === 200 && x.body.ok) && mine.length === 2 && runs[2].body.removed === 1 && objects.has('/datick-bk/espaces/notes.txt')
+      && objects.has('/datick-bk/espaces/datick-223456789012345670-20200101-000000000.datick') && mine[1].endsWith(runs[2].body.name), JSON.stringify([runs.map(x => x.body), mine]));
+    const arch = await SPB.inspect(objects.get(mine[1]), PASS);
+    const tablesIn = new Set(); for await (const o of (async function* () { for (const l of arch.plain.toString('utf8').split('\n')) if (l.trim()) yield JSON.parse(l); })()) if (o.t) tablesIn.add(o.t);
+    check('sauvegarde planifiée: archive identique au téléchargement v8, lisible avec la phrase de passe, sans ses propres réglages', arch.header.format === 'datick-space' && arch.header.guildId === G && tablesIn.has('tickets') && !arch.header.tables.includes('backup_schedule') && !arch.header.tables.includes('backup_runs'), JSON.stringify([arch.header, [...tablesIn].length]));
+    const leftovers = require('fs').readdirSync(require('os').tmpdir()).filter(f => /^datick-[0-9a-f]{16}\.tmp$/.test(f));
+    check('sauvegarde planifiée: aucun fichier temporaire gardé sur le serveur', leftovers.length === 0, leftovers.join());
+    // Due: once in its hour, server time
+    const now = new Date(); now.setMinutes(30, 0, 0);
+    await db('UPDATE backup_schedule SET hour = ?, frequency = ?, weekday = ? WHERE id = 1', [now.getHours(), 'weekly', (now.getDay() + 1) % 7]);
+    const [rw] = await db('SELECT * FROM backup_schedule WHERE id = 1');
+    const notToday = await SB.due(db, rw, now);
+    await db("UPDATE backup_schedule SET frequency = 'daily' WHERE id = 1");
+    const [rd] = await db('SELECT * FROM backup_schedule WHERE id = 1');
+    const dueNow = await SB.due(db, rd, now);
+    const n1 = await SB.runDueBackups(now);
+    const n2 = await SB.runDueBackups(now);
+    const later = new Date(now); later.setHours(now.getHours() + 1);
+    check('sauvegarde planifiée: due à son heure, une seule fois, pas un autre jour de la semaine', !notToday && dueNow && n1 === 1 && n2 === 0 && !(await SB.due(db, rd, later)), JSON.stringify([notToday, dueNow, n1, n2]));
+    // Failure: refused by the destination → noted, founders told, nothing kept
+    s3Deny = true;
+    r = await req('POST', '/api/space-backup/schedule/run', { sid: sessions.FV });
+    s3Deny = false;
+    const [lastRun] = await db('SELECT ok, error FROM backup_runs ORDER BY id DESC LIMIT 1');
+    const [failEv] = await db("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'space_backup_failed'");
+    check('sauvegarde planifiée: échec noté (essai, journal) avec la raison', r.status === 400 && /HTTP 403 AccessDenied/.test(r.body.error) && Number(lastRun.ok) === 0 && /AccessDenied/.test(lastRun.error) && Number(failEv.n) >= 1, JSON.stringify([r.body, lastRun]));
+    r = await req('GET', '/api/space-backup/schedule', { sid: sessions.FV });
+    check('sauvegarde planifiée: derniers essais listés', r.body.runs.length >= 5 && r.body.runs[0].ok === 0, JSON.stringify(r.body.runs.slice(0, 2)));
+    await new Promise(res => s3.close(res));
+
+    // SFTP: the server's key must match the fingerprint given
+    const ssh2 = require('ssh2');
+    const SFTP_PW = cryptoB.randomBytes(12).toString('hex'); // drawn at each run: no credential written in the repository
+    const hostKey = ssh2.utils.generateKeyPairSync('ed25519');
+    const FP = app('./utils/sftp').fingerprintOf(ssh2.utils.parseKey(hostKey.public).getPublicSSH());
+    const files = new Map(); // name → Buffer
+    const { STATUS_CODE } = ssh2.utils.sftp;
+    const sftpServer = new ssh2.Server({ hostKeys: [hostKey.private] }, conn => {
+      conn.on('error', () => {}); // the client leaves at once when the fingerprint does not match
+      conn.on('authentication', ctx => (ctx.method === 'password' && ctx.username === 'datick' && ctx.password === SFTP_PW ? ctx.accept() : ctx.reject(['password'])));
+      conn.on('ready', () => conn.on('session', accept => accept().on('sftp', acc => {
+        const sftp = acc(); const handles = new Map(); let hn = 0;
+        const base = p => String(p).replace(/^.*\//, '');
+        const attrs = size => ({ mode: 0o100644, uid: 0, gid: 0, size, atime: 0, mtime: 0 });
+        sftp.on('OPEN', (id, name) => { const h = Buffer.from(String(++hn)); handles.set(h.toString(), { name: base(name), parts: [] }); sftp.handle(id, h); });
+        sftp.on('WRITE', (id, h, off, data) => { const f = handles.get(h.toString()); f.parts.push([off, Buffer.from(data)]); sftp.status(id, STATUS_CODE.OK); });
+        sftp.on('CLOSE', (id, h) => {
+          const f = handles.get(h.toString()); handles.delete(h.toString());
+          if (f?.parts) { const size = f.parts.reduce((m, [o, d]) => Math.max(m, o + d.length), 0); const b = Buffer.alloc(size); for (const [o, d] of f.parts) d.copy(b, o); files.set(f.name, b); }
+          sftp.status(id, STATUS_CODE.OK);
+        });
+        sftp.on('FSTAT', (id, h) => { const f = handles.get(h.toString()); sftp.attrs(id, attrs(f?.parts?.reduce((m, [o, d]) => Math.max(m, o + d.length), 0) || 0)); });
+        for (const ev of ['STAT', 'LSTAT']) sftp.on(ev, (id, p) => (files.has(base(p)) ? sftp.attrs(id, attrs(files.get(base(p)).length)) : sftp.status(id, STATUS_CODE.NO_SUCH_FILE)));
+        sftp.on('OPENDIR', id => { const h = Buffer.from(`d${++hn}`); handles.set(h.toString(), { dir: true, done: false }); sftp.handle(id, h); });
+        sftp.on('READDIR', (id, h) => { const d = handles.get(h.toString()); if (d.done) return sftp.status(id, STATUS_CODE.EOF); d.done = true; sftp.name(id, [...files.keys()].map(n => ({ filename: n, longname: n, attrs: attrs(files.get(n).length) }))); });
+        sftp.on('REMOVE', (id, p) => { files.delete(base(p)); sftp.status(id, STATUS_CODE.OK); });
+        sftp.on('REALPATH', (id, p) => sftp.name(id, [{ filename: p, longname: p, attrs: attrs(0) }]));
+      })));
+    });
+    await new Promise(res => sftpServer.listen(0, '127.0.0.1', res));
+    const sftpBody = { enabled: true, keep: 1, target: 'sftp', sftp: { host: '127.0.0.1', port: sftpServer.address().port, user: 'datick', password: SFTP_PW, path: 'sauvegardes', fingerprint: 'SHA256:' + 'A'.repeat(43) } };
+    r = await req('PUT', '/api/space-backup/schedule', { sid: sessions.FV, body: sftpBody });
+    const badFp = await req('POST', '/api/space-backup/schedule/test', { sid: sessions.FV });
+    check('sauvegarde planifiée: SFTP refusé si l empreinte du serveur ne correspond pas, rien envoyé', r.status === 200 && badFp.status === 400 && /empreinte/.test(badFp.body.error) && files.size === 0, JSON.stringify([r.body.error, badFp.body]));
+    r = await req('PUT', '/api/space-backup/schedule', { sid: sessions.FV, body: { ...sftpBody, sftp: { ...sftpBody.sftp, fingerprint: FP } } });
+    const okFp = await req('POST', '/api/space-backup/schedule/test', { sid: sessions.FV });
+    const sRun1 = await req('POST', '/api/space-backup/schedule/run', { sid: sessions.FV });
+    const sRun2 = await req('POST', '/api/space-backup/schedule/run', { sid: sessions.FV });
+    const onSftp = [...files.keys()];
+    check('sauvegarde planifiée: envoi par SFTP avec la bonne empreinte, rétention', okFp.status === 200 && sRun1.body.ok && sRun2.body.ok && onSftp.length === 1 && onSftp[0] === sRun2.body.name && (await SPB.inspect(files.get(onSftp[0]), PASS)).header.format === 'datick-space', JSON.stringify([okFp.body, sRun1.body, sRun2.body, onSftp]));
+    await new Promise(res => sftpServer.close(res));
+    await db('DELETE FROM backup_schedule'); await db('DELETE FROM backup_runs');
+    delete process.env.BACKUP_ALLOW_PRIVATE_HOSTS;
+  }
+
   // ── OVH Eco stock watch (utils/ecoWatch.js) ──
   {
     const E = app('./utils/ecoWatch');
