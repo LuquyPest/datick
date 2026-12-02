@@ -1051,6 +1051,16 @@ export const ENTRIES = [
   ['Retirer l\'association', 'Remove the mapping'],
   ['Associer un groupe', 'Map a group'],
   ['SCIM enregistré', 'SCIM saved'],
+  // ── One space (v10) ──
+  ['Mode des espaces', 'Mode of the spaces'],
+  ['L\'instance sert un seul espace : on y entre directement après la connexion, et le bot ne sert qu\'un serveur Discord.', 'The instance serves one space: you enter it straight after signing in, and the bot serves one Discord server.'],
+  ['L\'instance sert plusieurs espaces : chacun choisit le sien après la connexion.', 'The instance serves several spaces: everyone chooses theirs after signing in.'],
+  ['Espace de l\'instance', 'Space of the instance'],
+  ['Passer à plusieurs espaces', 'Switch to several spaces'],
+  ['Espace à garder', 'Space to keep'],
+  ['Passer à un seul espace', 'Switch to one space'],
+  ['Un seul espace', 'One space'],
+  ['Plusieurs espaces', 'Several spaces'],
 ];
 
 export const TEMPLATES = [
@@ -1396,4 +1406,5 @@ export const TEMPLATES = [
   ['Découper le ticket #{}', 'Split ticket #{1}'], ['Messages à reprendre ({}/{} au plus)', 'Messages to take ({1}/{2} at most)'], ['Ticket #{} créé', 'Ticket #{1} created'],
   ['Fichier de test détecté ({})', 'Test file detected ({1})'],
   ['Heure ({})', 'Time ({1})'], ['Sauvegarde envoyée ({})', 'Backup sent ({1})'], ['{} ancienne(s) supprimée(s)', '{1} old one(s) removed'], ['{} Ko', '{1} KB'], ['{} Mo', '{1} MB'],
+  ['{} autre(s) espace(s) seront suspendus (rien n\'est supprimé, le retour à plusieurs espaces les rend). Continuer ?', '{1} other space(s) will be suspended (nothing is deleted, going back to several spaces gives them back). Continue?'],
 ];

@@ -57,7 +57,8 @@ export default function GuildSelect() {
       .then(r => {
         setGuilds(r.data);
         const mine = r.data.filter(g => g.status === 'active');
-        if (!user?.isOwner && mine.length === 1) setDirect(mine[0]);
+        // v10: one space → straight in, the owner too
+        if ((user?.spaceMode === 'single' || !user?.isOwner) && mine.length === 1) setDirect(mine[0]);
       })
       .catch(err => {
         if (err.response?.status === 401) {
@@ -67,7 +68,7 @@ export default function GuildSelect() {
         }
       })
       .finally(() => setLoading(false));
-  }, [user?.isOwner]);
+  }, [user?.isOwner, user?.spaceMode]);
 
   useEffect(() => { fetchGuilds(); }, [fetchGuilds]);
 

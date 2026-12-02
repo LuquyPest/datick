@@ -68,7 +68,8 @@ router.get('/me', async (req, res) => {
   }
 
   if (!req.session.user) return res.status(401).json({ error: 'Non authentifié' });
-  const user = { ...req.session.user, isOwner: !req.session.user.demo && await isOwner(req.app.locals.client, req.session.user.id) };
+  // spaceMode (v10): « single » → no space choice, no space switcher in the dashboard
+  const user = { ...req.session.user, isOwner: !req.session.user.demo && await isOwner(req.app.locals.client, req.session.user.id), spaceMode: (await require('../../utils/spaceMode').current()).mode };
   const guildId = req.session.currentGuildId || null;
 
   if (!guildId) return res.json({ ...user, guildId: null, permissions: [] });
@@ -86,6 +87,16 @@ router.get('/me', async (req, res) => {
     res.json({ ...user, guildId, permissions: [] });
   }
 });
+
+// One space (v10, utils/spaceMode.js): only the space of the instance is listed (the owner also
+// sees the Discord servers they could add the bot to while that space has no Discord server yet)
+async function onlyTheSpace(list) {
+  const m = await require('../../utils/spaceMode').current();
+  if (m.mode !== 'single') return list;
+  if (!m.guildId) return list; // nothing yet: the owner adds the bot or creates the space
+  const linked = await require('../../utils/spaces').hasDiscord(m.guildId).catch(() => true);
+  return list.filter(g => g.id === m.guildId || (!linked && g.status === 'not_added'));
+}
 
 // GET /api/auth/guilds
 // Fetches the user's Discord guilds (via stored access token), filters by MANAGE_GUILD,
@@ -114,7 +125,7 @@ router.get('/guilds', async (req, res) => {
         }
         if (member) out.push({ id: g.guild_id, name: g.guild_name || g.guild_id, icon: null, iconUrl: g.guild_icon || null, status: 'active' });
       }
-      return res.json(out);
+      return res.json(await onlyTheSpace(out));
     } catch (err) {
       console.error('auth/guilds (password) error:', err.message);
       return res.status(500).json({ error: 'Erreur serveur' });
@@ -163,7 +174,7 @@ router.get('/guilds', async (req, res) => {
     // Spaces without a Discord server, where the account is in the team (all of them for the owner)
     result.push(...await require('../../utils/spaces').discordlessSpacesFor(req.session.user.id, { owner }));
 
-    res.json(result);
+    res.json(await onlyTheSpace(result));
   } catch (err) {
     if (err.response?.status === 401) {
       return res.status(401).json({ error: 'Session Discord expirée — reconnecte-toi' });
@@ -207,6 +218,10 @@ router.post('/select-guild', async (req, res) => {
       [guildId]
     );
     if (!guild) return res.status(404).json({ error: 'Serveur introuvable ou inactif' });
+    const mode = await require('../../utils/spaceMode').current();
+    if (mode.mode === 'single' && mode.guildId && guildId !== mode.guildId && guildId !== require('../../utils/demo').DEMO_GUILD_ID) {
+      return res.status(404).json({ error: 'Serveur introuvable ou inactif' });
+    }
 
     const db = getTenantDb(guildId);
     // Discord support / chief support roles (Paramètres) grant or revoke dashboard access

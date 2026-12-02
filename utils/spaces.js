@@ -150,6 +150,7 @@ async function rekeySpace(spaceId, guild) {
   await refresh();
   require('./i18n').clearGuildLanguageCache(S);
   require('./staffI18n').clearStaffLangCache(S);
+  await require('./spaceMode').followRekey(S, X).catch(() => null); // v10: the space of the instance keeps being it
   require('./logger').info('Espace relié à un serveur Discord', { from: S, to: X, tables: tables.length });
   return { from: S, to: X };
 }

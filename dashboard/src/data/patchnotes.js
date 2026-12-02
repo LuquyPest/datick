@@ -18,6 +18,15 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v10.0.0',
+    date: 'à venir',
+    title: 'Un seul espace, plusieurs organisations, des réglages rangés',
+    titleEn: 'One space, several organisations, settings in order',
+    changes: [
+      { type: 'new', text: 'Un seul espace (par défaut) : on entre directement dans l\'espace après la connexion, plus de choix ni de « Tous mes espaces », plus de second espace, le bot ne sert qu\'un serveur Discord (il quitte un nouveau serveur). Instance → Espaces → Mode des espaces permet de revenir à plusieurs espaces ; les autres espaces sont suspendus, jamais supprimés, et une instance qui en avait déjà plusieurs reste en « plusieurs espaces »', en: 'One space (the default): you enter the space straight after signing in, no more choice nor « All my spaces », no second space, the bot serves one Discord server (it leaves a new server). Instance → Spaces → Mode of the spaces goes back to several spaces; the other spaces are suspended, never deleted, and an instance that already had several stays on « several spaces »' },
+    ],
+  },
+  {
     version: 'v9.0.0',
     date: 'à venir',
     title: 'Découper, protéger, sauvegarder, provisionner',
