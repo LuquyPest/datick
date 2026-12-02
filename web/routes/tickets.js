@@ -809,6 +809,9 @@ router.post('/:id/reply-file', (req, res, next) => uploadOne(req, res, err => {
     const content = typeof req.body.content === 'string' ? req.body.content.trim() : '';
     if (content.length > 2000) return res.status(400).json({ error: 'Contenu trop long (max 2000)' });
     if (!req.app.locals.client) return res.status(503).json({ error: 'Bot Discord non disponible' });
+    // v11: a file of the staff goes through the antivirus too; refused, nothing is sent
+    const av = await require('../../utils/antivirus').screenUpload(req.guildDb, req.file.buffer, req.file.originalname, dashboardActor(req));
+    if (!av.ok) return res.status(av.status).json({ error: av.error });
     const note = await sendStaffReply(req, ticket, {
       content, anonymous: req.body.anonymous === 'true',
       upload: { buffer: req.file.buffer, name: cleanFileName(req.file.originalname) },

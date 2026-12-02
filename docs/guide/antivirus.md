@@ -1,6 +1,6 @@
 # Antivirus des pièces jointes
 
-Depuis la v9, Datick peut faire analyser par **ClamAV** chaque fichier qu'il garde : pièces jointes des e-mails, fichiers envoyés depuis l'espace membre ou le widget, images de la base de connaissances. Un fichier infecté n'est jamais conservé. L'antivirus est **facultatif** : sans lui, tout fonctionne comme avant.
+Depuis la v9, Datick peut faire analyser par **ClamAV** chaque fichier qu'il garde : pièces jointes des e-mails, fichiers envoyés depuis l'espace membre ou le widget, images de la base de connaissances. Depuis la v11, aussi les fichiers **envoyés par le staff** (dashboard, API) — refusés avant tout envoi s'ils sont infectés — et ceux qu'un demandeur envoie **sur Discord**, téléchargés et analysés avant d'être relayés dans le ticket (un fichier infecté n'est pas relayé : « 📎 nom (bloqué : virus détecté) »). Un fichier infecté n'est jamais conservé. L'antivirus est **facultatif** : sans lui, tout fonctionne comme avant.
 
 ## Installer
 

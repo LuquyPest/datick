@@ -252,6 +252,8 @@ function createManager(db, client, guildId) {
   }
 
   async function createTicketUnlocked(user, firstMessage, attachments, subject, forceNew, confidential = false, extra = {}) {
+    // v11: Discord files scanned by the antivirus before being relayed (utils/antivirus.js)
+    ({ content: firstMessage, attachments } = await require('./antivirus').screenLinks(db, firstMessage, attachments || []));
     const existing = forceNew ? null : await getOpenTicketByOwnerId(user.id);
     if (existing) {
       const ch = await ticketChannel(client, db, existing);
@@ -328,6 +330,7 @@ function createManager(db, client, guildId) {
   async function relayToTicket(ticket, user, content, attachments = []) {
     const channel = await ticketChannel(client, db, ticket);
     if (!channel) return null;
+    ({ content, attachments } = await require('./antivirus').screenLinks(db, content, attachments)); // v11
     // The requester writes on a resolved ticket: not solved after all, it goes on (utils/resolution.js)
     if (ticket.resolved_at) {
       await require('./resolution').reopenResolution({ db, guildId: gid, ticket, by: { id: user.id, tag: user.tag || user.username, source: 'member' } }).catch(() => null);

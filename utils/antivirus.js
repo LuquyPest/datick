@@ -102,4 +102,41 @@ async function test() {
   return { ok: false, error: 'Le fichier de test EICAR n\'a pas été détecté' };
 }
 
-module.exports = { EICAR, settings, scan, verdict, status, stats, test };
+// Files a requester sends on Discord are relayed as links to Discord's CDN (v11): with the antivirus
+// on, each one is downloaded and scanned first; an infected one is not relayed, its name stays in
+// the message with the reason. A file that cannot be downloaded is relayed as before.
+const DISCORD_CDN = /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//;
+const MAX_LINKED = 25 * 1024 * 1024;
+async function screenLinks(db, content, attachments) {
+  if (!settings().enabled || !Array.isArray(attachments) || !attachments.length) return { content, attachments };
+  const keep = [], lines = [];
+  for (const a of attachments) {
+    const name = String(a?.name || a?.filename || 'fichier').replace(/[\r\n]/g, ' ').slice(0, 150);
+    if (!a?.url || !DISCORD_CDN.test(a.url)) { keep.push(a); continue; }
+    let buf;
+    try {
+      const r = await require('axios').get(a.url, { responseType: 'arraybuffer', timeout: 30000, maxContentLength: MAX_LINKED, maxRedirects: 2 });
+      buf = Buffer.from(r.data);
+    } catch { keep.push(a); continue; }
+    const v = await verdict(buf);
+    if (v.reason === 'virus') {
+      lines.push(`📎 ${name} (bloqué : virus détecté)`);
+      if (db) await require('./audit').recordEvent(db, { actor: require('./audit').SYSTEM, action: 'attachment_virus', details: { file: name, signature: v.signature, via: 'discord' } }).catch(() => null);
+    } else if (v.reason === 'unscanned') lines.push(`📎 ${name} (bloqué : analyse antivirus impossible)`);
+    else keep.push(a);
+  }
+  return { content: [content, ...lines].filter(Boolean).join('\n'), attachments: keep };
+}
+
+// A file sent by the staff (dashboard, API): { ok } or { status, error } — nothing is sent when refused
+async function screenUpload(db, buffer, name, actor = null) {
+  const v = await verdict(buffer);
+  if (v.reason === 'virus') {
+    if (db) await require('./audit').recordEvent(db, { actor: actor || require('./audit').SYSTEM, action: 'attachment_virus', details: { file: String(name).slice(0, 150), signature: v.signature, via: 'staff' } }).catch(() => null);
+    return { status: 422, error: 'Fichier refusé : virus détecté' };
+  }
+  if (v.reason === 'unscanned') return { status: 503, error: 'Fichier refusé : analyse antivirus impossible, réessaie plus tard' };
+  return { ok: true };
+}
+
+module.exports = { EICAR, settings, scan, verdict, status, stats, test, screenLinks, screenUpload };

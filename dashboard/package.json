@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:smoke": "node tests/smoke.mjs",
+    "test:smoke:docker": "bash tests/smoke-docker.sh",
     "docs:screenshots": "node tests/readme-shots.mjs"
   },
   "dependencies": {

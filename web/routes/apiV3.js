@@ -117,6 +117,10 @@ endpoint({
   if ((!message && !req.file) || message.length > 4000) return res.status(400).json({ error: 'message : requis (ou un fichier), 4000 caractères au plus' });
   const anonymous = req.body?.anonymous === true || req.body?.anonymous === 'true';
   const upload = req.file ? { buffer: req.file.buffer, name: String(req.file.originalname || 'fichier').slice(0, 100) } : null;
+  if (upload) { // v11: through the antivirus, as from the dashboard
+    const av = await require('../../utils/antivirus').screenUpload(req.guildDb, upload.buffer, upload.name, actorOf(req));
+    if (!av.ok) return res.status(av.status).json({ error: av.error });
+  }
   // The dashboard's own reply: Discord channel, every linked person, history, first response, log
   const fakeReq = { app: req.app, guildId: req.guildId, guildDb: req.guildDb };
   await require('./tickets').sendStaffReply(fakeReq, t, { content: message, anonymous, upload, actor: actorOf(req) });

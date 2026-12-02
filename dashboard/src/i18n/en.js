@@ -1141,6 +1141,11 @@ export const ENTRIES = [
   ['Les moyens de connexion, les fournisseurs d\'identité des organisations, SAML, SCIM, LDAP.', 'The sign-in methods, the organisations\' identity providers, SAML, SCIM, LDAP.'],
   ['Santé et services', 'Health and services'],
   ['Mise à jour, sauvegardes, e-mail de l\'instance, antivirus, métriques, démonstration.', 'Update, backups, e-mail of the instance, antivirus, metrics, demonstration.'],
+  // ── v11.0 ──
+  ['Déconnexion des fondateurs après inactivité', 'Founders signed out after inactivity'],
+  ['Une durée propre aux fondateurs, qui ont plus de droits : elle remplace pour eux celle du dessus.', 'A duration of their own for the founders, who have more rights: it replaces the one above for them.'],
+  ['Comme tout le staff', 'Like the whole staff'],
+  ['Sans clic, frappe ni défilement pendant cette durée, le compte est déconnecté (un avertissement s\'affiche une minute avant). S\'applique à tout le staff, fondateurs compris (sauf durée propre ci-dessous).', 'Without a click, keystroke or scroll for this long, the account is signed out (a warning shows one minute before). Applies to the whole staff, founders included (unless a duration of their own below).'],
 ];
 
 export const TEMPLATES = [
