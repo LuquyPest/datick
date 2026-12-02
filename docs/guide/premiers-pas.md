@@ -10,6 +10,8 @@ La commande `/setup` règle en trois clics les rôles du staff, les catégories 
 
 Depuis la v10, tous les réglages sont dans **Réglages** (menu de gauche, ou `g` puis `s`) : une barre latérale par catégorie (*Mon compte*, *Espace*, *Tickets*, *Discord*, *Équipe et accès*, *Intégrations*, *Données*, et *Instance* pour le propriétaire), une page par sujet, et une **recherche** (« sla », « 2fa », « s3 »…) qui mène directement à la bonne page. La palette (`⌘K` ou `Ctrl+K`) trouve aussi chaque page de réglage. Les anciennes adresses (`/settings`, `/equipe`, `/profile`…) mènent à leur nouvelle page.
 
+Depuis la v11 : **Réglages → Mise en route** montre ce qui est réglé et ce qui reste à faire (Discord, e-mail, équipe, délais, sauvegarde, sécurité) d'après l'état réel de l'espace ; sous chaque page, **Historique de cette page** liste ses dernières modifications (qui, quand, avant, après) avec « revenir à l'état d'avant » limité à ses réglages, et **Exporter cette page** / **Importer** transportent ses réglages seuls (un import remplit la page, rien n'est enregistré avant *Sauvegarder*) ; une page modifiée et non enregistrée est marquée d'un point, et la quitter demande confirmation.
+
 ## 1. Rôles d'accès et catégories
 
 **Réglages → Accès et sécurité** :

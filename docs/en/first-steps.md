@@ -10,6 +10,8 @@ The `/setup` command sets the staff roles, the categories (the bot can create th
 
 Since v10, every setting is in **Settings** (left menu, or `g` then `s`): a sidebar by category (*My account*, *Space*, *Tickets*, *Discord*, *Team and access*, *Integrations*, *Data*, and *Instance* for the owner), one page per subject, and a **search** (« sla », « 2fa », « s3 »…) that leads straight to the right page. The palette (`⌘K` or `Ctrl+K`) finds every settings page too. The former addresses (`/settings`, `/equipe`, `/profile`…) lead to their new page.
 
+Since v11: **Settings → Getting started** shows what is set and what is left (Discord, e-mail, team, handling times, backup, security) from the real state of the space; under each page, **History of this page** lists its last changes (who, when, before, after) with « back to the state before » limited to its settings, and **Export this page** / **Import** carry its settings alone (an import fills the page, nothing is saved before *Save*); a changed and unsaved page is marked with a dot, and leaving it asks for confirmation.
+
 ## 1. Access roles and categories
 
 **Settings → Access and security**:

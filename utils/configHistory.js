@@ -27,7 +27,14 @@ async function recordHistory(db, actor, changes, { source = 'settings', restored
   return insertId;
 }
 
-async function listHistory(db, { page = 1, limit = 30 } = {}) {
+async function listHistory(db, { page = 1, limit = 30, fields = null } = {}) {
+  // v11: one settings page — only the changes touching its fields (among the last 1000)
+  if (Array.isArray(fields) && fields.length) {
+    const all = (await db('SELECT * FROM config_history ORDER BY id DESC LIMIT 1000')).map(r => ({ ...r, changes: parseJsonField(r.changes, {}) }))
+      .filter(r => Object.keys(r.changes || {}).some(k => fields.includes(k)))
+      .map(r => ({ ...r, changes: Object.fromEntries(Object.entries(r.changes).filter(([k]) => fields.includes(k))) }));
+    return { entries: all.slice((page - 1) * limit, page * limit), total: all.length, page, pages: Math.ceil(all.length / limit) };
+  }
   const [rows, [{ total }]] = await Promise.all([
     db('SELECT * FROM config_history ORDER BY id DESC LIMIT ? OFFSET ?', [limit, (page - 1) * limit]),
     db('SELECT COUNT(*) AS total FROM config_history'),

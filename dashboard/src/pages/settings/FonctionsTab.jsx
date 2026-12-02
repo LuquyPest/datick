@@ -1,0 +1,94 @@
+import React from 'react';
+import PortalBranding from '../../components/PortalBranding';
+import { Section, Field, NUM_INPUT, ChannelPicker, FeatureToggle } from './shared';
+
+// Réglages → page « fonctions » (v11: split out of pages/Settings.jsx; the state stays in Settings)
+export default function FonctionsTab(props) {
+  const { cfg, channels, discordLoading, discord, panel, set } = props;
+  return (
+    <div {...panel('fonctions')} className="space-y-5">
+  {/* Feature flags */}
+  <Section title="Fonctionnalités" description="Active ou désactive les fonctionnalités avancées pour cet espace.">
+    <FeatureToggle
+      label="Formulaires d'intake"
+      hint="Affiche un questionnaire configurable avant l'ouverture du ticket"
+      checked={cfg.intakeFormEnabled} onChange={v => set('intakeFormEnabled', v)}
+    />
+    <FeatureToggle
+      label="Prévenir le membre des changements d'étape"
+      hint="MP au membre quand son ticket passe en « En cours », « En attente » ou revient en « Ouvert »"
+      checked={!!cfg.notifyMemberStage} onChange={v => set('notifyMemberStage', v)}
+    />
+    <FeatureToggle
+      label="Espace membre web"
+      hint={`Les membres se connectent avec Discord ou par un lien reçu par e-mail sur ${window.location.origin}/espace pour retrouver leurs tickets, leur statut et l'historique de leurs échanges (jamais les notes internes)`}
+      checked={cfg.memberPortalEnabled === undefined || !!cfg.memberPortalEnabled} onChange={v => set('memberPortalEnabled', v)}
+    >
+      <label className="flex items-start gap-2 mb-3 text-sm text-ink-2">
+        <input type="checkbox" checked={!!cfg.portalEmailOpen} onChange={e => set('portalEmailOpen', e.target.checked)} className="mt-1" />
+        <span>
+          Ouvert à tous par e-mail
+          <span className="block text-xs text-ink-4">Toute personne qui se connecte avec un lien reçu par e-mail peut ouvrir un ticket ici, sans compte Discord. Ses messages lui arrivent par l'e-mail de l'instance (Instance → Santé).</span>
+        </span>
+      </label>
+      <PortalBranding cfg={cfg} set={set} />
+    </FeatureToggle>
+    {discord && (
+      <FeatureToggle
+        label="Veille des stocks OVH Eco"
+        hint="Mentionne les membres sur Discord quand un serveur OVH Eco (Kimsufi, So you Start, Rise) qu'ils attendent est de nouveau en stock : commandes /dispo et /alerte sur le serveur, page « Veille OVH » du dashboard"
+        checked={!!cfg.ecoWatchEnabled} onChange={v => set('ecoWatchEnabled', v)}
+      >
+        <Field label="Salon par défaut des alertes" hint="Utilisé quand l'auteur d'une alerte ne choisit pas de salon">
+          <ChannelPicker value={cfg.ecoWatchChannelId} onChange={v => set('ecoWatchChannelId', v)} channels={channels} loading={discordLoading} />
+        </Field>
+      </FeatureToggle>
+    )}
+    <FeatureToggle
+      label="Rappels staff automatiques"
+      hint="DM au staff claimer si aucune réponse dans le délai configuré"
+      checked={cfg.staffReminderEnabled} onChange={v => set('staffReminderEnabled', v)}
+    >
+      <div className="flex items-center gap-2">
+        <label className="text-xs text-ink-3">Délai (h)</label>
+        <input type="number" min={1} max={168} value={cfg.staffReminderHours ?? 4}
+          onChange={e => set('staffReminderHours', parseInt(e.target.value))} className={NUM_INPUT} />
+      </div>
+    </FeatureToggle>
+    <FeatureToggle
+      label="Fermeture par inactivité utilisateur"
+      hint="Ferme le ticket si l'utilisateur ne répond pas après le staff"
+      checked={cfg.userInactiveEnabled} onChange={v => set('userInactiveEnabled', v)}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-ink-3 whitespace-nowrap">Avertissement (h)</label>
+          <input type="number" min={1} max={720} value={cfg.userInactiveWarnHours ?? 24}
+            onChange={e => set('userInactiveWarnHours', parseInt(e.target.value))} className={NUM_INPUT} />
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-ink-3 whitespace-nowrap">Fermeture (h)</label>
+          <input type="number" min={1} max={720} value={cfg.userInactiveCloseHours ?? 72}
+            onChange={e => set('userInactiveCloseHours', parseInt(e.target.value))} className={NUM_INPUT} />
+        </div>
+      </div>
+    </FeatureToggle>
+    <FeatureToggle
+      label="Notes internes staff"
+      hint="Permet au staff d'ajouter des notes privées (/note) invisibles à l'utilisateur"
+      checked={cfg.internalNotesEnabled !== false} onChange={v => set('internalNotesEnabled', v)}
+    />
+    <FeatureToggle
+      label="Objectifs mensuels"
+      hint="Objectif de 50 tickets traités par mois, avec barre de progression sur le dashboard"
+      checked={cfg.monthlyGoalsEnabled} onChange={v => set('monthlyGoalsEnabled', v)}
+    />
+    <FeatureToggle
+      label="Leaderboard dashboard"
+      hint="Classement staff hebdomadaire / mensuel sur la page d'accueil"
+      checked={cfg.leaderboardEnabled !== false} onChange={v => set('leaderboardEnabled', v)}
+    />
+  </Section>
+    </div>
+  );
+}

@@ -52,15 +52,16 @@ function useFormatter({ channels, categories, roles, grades }) {
   };
 }
 
-export default function ConfigHistory({ channels = [], categories = [], roles = [], grades = [], onRestored }) {
+// fields (v11): one settings page — its changes only, and « restore » limited to its fields
+export default function ConfigHistory({ channels = [], categories = [], roles = [], grades = [], onRestored, fields = null }) {
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(null);
   const fmt = useFormatter({ channels, categories, roles, grades });
 
   const load = useCallback(() => {
-    api.get('/config/history', { params: { page } }).then(r => setData(r.data)).catch(() => setData({ entries: [], pages: 0, total: 0 }));
-  }, [page]);
+    api.get('/config/history', { params: { page, ...(fields ? { fields: fields.join(',') } : {}) } }).then(r => setData(r.data)).catch(() => setData({ entries: [], pages: 0, total: 0 }));
+  }, [page, fields]);
   useEffect(load, [load]);
 
   const restore = async (entry, index) => {
@@ -68,7 +69,7 @@ export default function ConfigHistory({ channels = [], categories = [], roles = 
     if (!await confirmToast(`Revenir à l'état d'avant ce changement ?${later ? ` Les ${later} modification(s) plus récente(s) seront aussi annulées.` : ''}`)) return;
     setBusy(entry.id);
     try {
-      const { data: r } = await api.post(`/config/history/${entry.id}/restore`);
+      const { data: r } = await api.post(`/config/history/${entry.id}/restore`, fields ? { fields } : {});
       if (r.message) toast(r.message);
       else toast.success(`Paramètres restaurés (${r.restored.length} réglage(s))${r.skipped?.length ? ' — le secret du webhook est laissé tel quel' : ''}`);
       setPage(1);

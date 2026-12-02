@@ -1,0 +1,71 @@
+import React from 'react';
+import EmailSettings from '../../components/EmailSettings';
+import WidgetSettings from '../../components/WidgetSettings';
+import ChatIntegrations from '../../components/ChatIntegrations';
+import CrmSettings from '../../components/CrmSettings';
+import DevIntegrationsSettings from '../../components/DevIntegrationsSettings';
+import MonitoringSettings from '../../components/MonitoringSettings';
+import ExtensionsSettings from '../../components/ExtensionsSettings';
+import { Section, Field, BASE, FeatureToggle } from './shared';
+
+// Réglages → page « integrations » (v11: split out of pages/Settings.jsx; the state stays in Settings)
+export default function IntegrationsTab(props) {
+  const { user, cfg, panel, set } = props;
+  return (
+    <div {...panel('integrations')} className="space-y-5">
+  <Section title="Slack et Microsoft Teams">
+    <ChatIntegrations />
+  </Section>
+  {user?.role === 'fondateur' && <Section title="CRM : HubSpot ou Salesforce"><CrmSettings /></Section>}
+  {user?.role === 'fondateur' && <Section title="Jira, GitHub et GitLab"><DevIntegrationsSettings /></Section>}
+  <Section title="Supervision : alertes entrantes"><MonitoringSettings /></Section>
+  {user?.role === 'fondateur' && <Section title="Extensions"><ExtensionsSettings /></Section>}
+  {/* Integrations */}
+  <Section title="Intégrations">
+    <Field label="Webhook URL" hint="Facultatif — notifications externes sur les événements tickets">
+      <input type="url" value={cfg.webhookUrl || ''} onChange={e => set('webhookUrl', e.target.value)}
+        placeholder="https://discord.com/api/webhooks/…" className={BASE} />
+    </Field>
+    <Field label="Webhook Secret" hint="Optionnel — clé HMAC-SHA256 pour vérifier les signatures (min 16 caractères)">
+      <input type="password" value={cfg.webhookSecret || ''} onChange={e => set('webhookSecret', e.target.value || null)}
+        placeholder="••••••••••••••••" autoComplete="off" className={BASE} />
+    </Field>
+    <FeatureToggle
+      label="Webhooks sortants"
+      hint="Appels HTTP sur les événements tickets (ouverture, fermeture, claim…)"
+      checked={cfg.webhooksEnabled} onChange={v => set('webhooksEnabled', v)}
+    >
+      <div className="space-y-1">
+        <p className="text-xs text-ink-4 mb-1">Événements à notifier :</p>
+        {['ticket_open','ticket_close','ticket_claim','ticket_note','ticket_priority'].map(evt => (
+          <label key={evt} className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox"
+              checked={(cfg.webhookEvents || ['ticket_open','ticket_close','ticket_claim']).includes(evt)}
+              onChange={e => {
+                const cur = cfg.webhookEvents || ['ticket_open','ticket_close','ticket_claim'];
+                set('webhookEvents', e.target.checked ? [...cur, evt] : cur.filter(x => x !== evt));
+              }}
+              className="accent-primary" />
+            <span className="text-xs text-ink-3 font-mono">{evt}</span>
+          </label>
+        ))}
+      </div>
+    </FeatureToggle>
+    <FeatureToggle
+      label="API publique"
+      hint="Génère des clés d'API pour interagir avec le bot depuis des services externes"
+      checked={cfg.apiKeysEnabled} onChange={v => set('apiKeysEnabled', v)}
+    />
+  </Section>
+
+  <Section title="Tickets par e-mail" description="Chaque e-mail reçu sur l'adresse du support ouvre un ticket ; les réponses du staff partent par e-mail. Enregistré à part (mots de passe chiffrés).">
+    <EmailSettings />
+  </Section>
+
+  <Section title="Widget web" description="Un formulaire de ticket à intégrer sur ton site, sans compte Discord. Enregistré à part.">
+    <WidgetSettings />
+  </Section>
+
+    </div>
+  );
+}
