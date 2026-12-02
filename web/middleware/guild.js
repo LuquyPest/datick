@@ -33,7 +33,7 @@ function isAllowed(list, ip) {
 // Sign-out after inactivity (utils/idleTimeout.js). Returns true when the session was ended.
 async function idleExpired(req, res, db, guildId) {
   const { idleMinutes, isUserAction } = require('../../utils/idleTimeout');
-  const minutes = await idleMinutes(db, guildId);
+  const minutes = await idleMinutes(db, guildId, req.session?.user?.role || null);
   if (!minutes) return false;
   const last = req.session.lastActivityAt || (req.session.lastActivityAt = Date.now());
   if (Date.now() - last > minutes * 60000) {

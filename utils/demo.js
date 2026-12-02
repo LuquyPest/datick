@@ -24,7 +24,7 @@ const BLOCKED = [
 // sendToMember); the voice channel would be created on Discord
 // Approvals: asking by e-mail sends free text to any address (the staff approver is fictitious anyway)
 const BLOCKED_RE = [/^\/api\/tickets\/\d+\/participants(\/|$)/, /^\/api\/tickets\/\d+\/voice$/, /^\/api\/tickets\/\d+\/approvals(\/|$)/, /^\/api\/tickets\/\d+\/cc(\/|$)/, /^\/api\/tickets\/\d+\/split$/];
-const BLOCKED_CONFIG_FIELDS = ['webhookUrl', 'webhookSecret', 'webhooksEnabled', 'webhookEvents', 'ipAllowlist', 'require2fa', 'apiKeysEnabled', 'idleTimeoutMinutes', 'ecoWatchEnabled'];
+const BLOCKED_CONFIG_FIELDS = ['webhookUrl', 'webhookSecret', 'webhooksEnabled', 'webhookEvents', 'ipAllowlist', 'require2fa', 'apiKeysEnabled', 'idleTimeoutMinutes', 'idleTimeoutFounderMinutes', 'ecoWatchEnabled'];
 
 const isDemoSession = session => !!session?.user?.demo;
 

@@ -1,6 +1,6 @@
 # Attachment antivirus
 
-Since v9, Datick can have **ClamAV** scan every file it keeps: e-mail attachments, files sent from the member space or the widget, knowledge base images. An infected file is never kept. The antivirus is **optional**: without it, everything works as before.
+Since v9, Datick can have **ClamAV** scan every file it keeps: e-mail attachments, files sent from the member space or the widget, knowledge base images. Since v11, also the files **sent by the staff** (dashboard, API) — refused before anything is sent when infected — and the ones a requester sends **on Discord**, downloaded and scanned before being relayed into the ticket (an infected file is not relayed: « 📎 name (bloqué : virus détecté) »). An infected file is never kept. The antivirus is **optional**: without it, everything works as before.
 
 ## Installing
 

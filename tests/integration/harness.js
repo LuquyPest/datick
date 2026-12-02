@@ -9956,6 +9956,31 @@ async function main() {
     app('./utils/metrics').clearMetricsCache();
     const metricsTxt = await app('./utils/metrics').metricsText(fakeClient);
     check('antivirus: métrique Prometheus', /ticketbot_antivirus_files_total\{result="infected"\} [1-9]/.test(metricsTxt), (metricsTxt.match(/ticketbot_antivirus.*/g) || []).join(' | '));
+    // v11: the staff's files and the files relayed from Discord go through the antivirus too
+    {
+      const MV = '200000000000000028', VCH = '900000000000000184';
+      channels.set(VCH, mkChannel(VCH, G));
+      const tv = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES (?, 'member28', ?, 'open', 'virus')", [MV, VCH])).insertId;
+      memberDms.length = 0; sent.length = 0;
+      r = await reqMultipart(`/api/tickets/${tv}/reply-file`, { sid: sessions.FV, fields: { content: 'Voici' }, file: { field: 'file', name: 'piege.com', content: Buffer.from(AV.EICAR) } });
+      const [vnote] = await db("SELECT COUNT(*) AS n FROM ticket_notes WHERE ticket_id = ? AND source = 'reply'", [tv]);
+      check('antivirus v11: fichier du staff infecté refusé, rien envoyé', r.status === 422 && /virus/.test(r.body.error) && !memberDms.some(m => m.id === MV) && !sent.some(x => x.id === VCH) && Number(vnote.n) === 0, JSON.stringify([r.status, r.body]));
+      r = await reqMultipart(`/api/tickets/${tv}/reply-file`, { sid: sessions.FV, fields: { content: 'Voici' }, file: { field: 'file', name: 'sain.pdf', content: Buffer.from('%PDF-1.4 sain') } });
+      check('antivirus v11: fichier du staff sain envoyé', r.status === 200 && memberDms.some(m => m.id === MV), JSON.stringify([r.status, r.body]));
+      const axiosV = require('axios'), realGetV = axiosV.get;
+      axiosV.get = async (url, opts) => (/cdn\.discordapp\.com\/attachments\/1\//.test(url) ? { data: /virus/.test(url) ? Buffer.from(AV.EICAR) : Buffer.from('photo') } : realGetV(url, opts));
+      sent.length = 0;
+      const tm = app('./utils/ticketManager').createManager(db, fakeClient, G);
+      const [tvRow] = await db('SELECT * FROM tickets WHERE id = ?', [tv]);
+      await tm.relayToTicket(tvRow, { id: MV, tag: 'member28', username: 'member28' }, 'Regardez', [
+        { url: 'https://cdn.discordapp.com/attachments/1/2/virus.exe', name: 'virus.exe' }, { url: 'https://cdn.discordapp.com/attachments/1/3/photo.png', name: 'photo.png' }]);
+      axiosV.get = realGetV;
+      const [rn] = await db("SELECT content FROM ticket_notes WHERE ticket_id = ? AND source = 'user' ORDER BY id DESC LIMIT 1", [tv]);
+      const posted = sent.filter(x => x.id === VCH).map(x => x.p.embeds?.[0]?.data?.description || '').join('\n');
+      check('antivirus v11: pièce jointe Discord infectée non relayée, la saine oui, au journal', /virus\.exe \(bloqué : virus détecté\)/.test(rn?.content) && !rn.content.includes('/2/virus.exe') && rn.content.includes('/3/photo.png') && !posted.includes('/2/virus.exe') && posted.includes('/3/photo.png')
+        && (await db("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'attachment_virus' AND JSON_EXTRACT(details, '$.via') = 'discord'"))[0].n >= 1, JSON.stringify([rn?.content, posted]));
+      await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [tv]);
+    }
     // clamd down: kept by default (the mailbox does not stop), refused with CLAMAV_FAIL_CLOSED
     answerVersion = false;
     await new Promise(r => clamd.close(r));
@@ -10196,6 +10221,19 @@ async function main() {
     await db('DELETE FROM dashboard_users WHERE user_id IN (?)', [[aliceId, bobId, ownerAcc]]);
     await globalQuery('DELETE FROM scim_users'); await globalQuery('DELETE FROM scim_groups'); await globalQuery('DELETE FROM scim_group_members');
     await globalQuery('DELETE FROM accounts WHERE id IN (?)', [[aliceId, bobId, ownerAcc]]);
+  }
+
+  // ── v11: inactivity of the founders, CSP frame-ancestors ──
+  {
+    const IT = app('./utils/idleTimeout');
+    r = await req('PATCH', '/api/config', { sid: sessions.F, body: { idleTimeoutMinutes: 120, idleTimeoutFounderMinutes: 15 } });
+    const bad = await req('PATCH', '/api/config', { sid: sessions.F, body: { idleTimeoutFounderMinutes: 3 } });
+    IT.clearIdleCache(G);
+    check('inactivité v11: durée propre aux fondateurs, celle du staff pour les autres', r.status === 200 && bad.status === 400 && (await IT.idleMinutes(db, G, 'fondateur')) === 15 && (await IT.idleMinutes(db, G, 'support')) === 120, JSON.stringify([r.status, bad.status]));
+    await req('PATCH', '/api/config', { sid: sessions.F, body: { idleTimeoutMinutes: 0, idleTimeoutFounderMinutes: 0 } });
+    IT.clearIdleCache(G);
+    const h = await req('GET', '/login');
+    check('CSP v11: aucune page dans le cadre d un autre site (frame-ancestors self)', /frame-ancestors 'self'/.test(String(h.headers['content-security-policy'])), String(h.headers['content-security-policy']).slice(0, 120));
   }
 
   // ── OVH Eco stock watch (utils/ecoWatch.js) ──

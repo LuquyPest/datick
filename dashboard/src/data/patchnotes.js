@@ -18,6 +18,18 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v11.0.0',
+    date: 'à venir',
+    title: 'Finir, protéger, servir chaque organisation',
+    titleEn: 'Finish, protect, serve each organisation',
+    changes: [
+      { type: 'impr', text: 'Antivirus partout : les fichiers envoyés par le staff (dashboard, API) et ceux qu\'un demandeur envoie sur Discord passent aussi par ClamAV ; un fichier infecté n\'est ni envoyé ni relayé, et le refus est au journal', en: 'Antivirus everywhere: the files sent by the staff (dashboard, API) and the ones a requester sends on Discord go through ClamAV too; an infected file is neither sent nor relayed, and the refusal is logged' },
+      { type: 'new', text: 'Déconnexion après inactivité propre aux fondateurs (Réglages → Accès et sécurité)', en: 'Sign-out after inactivity of their own for the founders (Settings → Access and security)' },
+      { type: 'impr', text: 'Sécurité : aucune page de Datick ne peut être affichée dans le cadre d\'un autre site (frame-ancestors), sauf le widget, limité aux sites déclarés', en: 'Security: no page of Datick can be shown inside another site\'s frame (frame-ancestors), except the widget, limited to the sites declared' },
+      { type: 'tech', text: 'npm run test:smoke:docker : le test de fumée du dashboard en local, dans le conteneur officiel de Playwright', en: 'npm run test:smoke:docker: the dashboard smoke test locally, in the official Playwright container' },
+    ],
+  },
+  {
     version: 'v10.0.0',
     date: '2 décembre 2026',
     title: 'Un seul espace, plusieurs organisations, des réglages rangés (avec la v9 : découper, antivirus, sauvegarde planifiée, SCIM)',

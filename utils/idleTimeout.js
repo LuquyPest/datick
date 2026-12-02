@@ -5,13 +5,16 @@
 const CACHE_MS = 30000;
 const cache = new Map(); // guildId -> { at, minutes }
 
-async function idleMinutes(db, guildId) {
-  const hit = cache.get(guildId);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.minutes;
-  const [row] = await db('SELECT idle_timeout_minutes FROM guild_config WHERE id = 1').catch(() => []);
-  const minutes = Number(row?.idle_timeout_minutes) || 0;
-  cache.set(guildId, { at: Date.now(), minutes });
-  return minutes;
+// role (v11): the founders may have a duration of their own (idle_timeout_founder_minutes, 0 = the
+// same as everyone)
+async function idleMinutes(db, guildId, role = null) {
+  let hit = cache.get(guildId);
+  if (!hit || Date.now() - hit.at >= CACHE_MS) {
+    const [row] = await db('SELECT * FROM guild_config WHERE id = 1').catch(() => []);
+    hit = { at: Date.now(), minutes: Number(row?.idle_timeout_minutes) || 0, founder: Number(row?.idle_timeout_founder_minutes) || 0 };
+    cache.set(guildId, hit);
+  }
+  return role === 'fondateur' && hit.founder ? hit.founder : hit.minutes;
 }
 const clearIdleCache = guildId => cache.delete(guildId);
 

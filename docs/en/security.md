@@ -12,7 +12,9 @@ The project has been through several audits, including an OWASP Top 10 audit, al
 | **OpenID Connect** | *Authorization code* flow with `state`, `nonce` and PKCE (S256); ID token received straight from the provider, issuer, application, expiry and nonce checked; automatic link to an account only on an e-mail address **verified** by the provider; no account created at sign-in |
 | **Passwords** | Hashed with scrypt (salt per account), at least 10 characters; 10 failures in 15 minutes lock the password sign-in of the account; same answer and same computing time whether the address exists or not; the account's 2FA applies |
 | **Sessions** | `Secure`, `HttpOnly`, `SameSite=Lax` cookie, stored in Redis, regenerated on every change of rights, revocable from the profile |
-| **2FA** | TOTP with backup codes, a code never accepted twice, enforceable per server |
+| **2FA** | TOTP with backup codes, a code never accepted twice, can be required of the founders or of the whole staff (**Settings → Access and security**), whatever the sign-in method (an organisation provider included) |
+| **Inactivity** | Signed out after a time without activity, with a duration **of their own for the founders** (v11) |
+| **Antivirus** | ClamAV, when connected, scans every file: kept, sent by the staff (dashboard, API) and relayed from Discord (v11) |
 | **New device** | DM to the account holder: device, IP address, date |
 | **Inactivity** | Adjustable automatic sign-out, also checked on the server side |
 | **Limits** | 20 sign-in attempts per 15 minutes and per address, 200 requests per minute on the API, DM anti-flood |
@@ -43,7 +45,7 @@ These e-mails go out through the [e-mail of the instance](./instance#e-mail-of-t
 
 | | |
 |---|---|
-| **Headers** | Strict Content-Security-Policy (no inline script), HSTS, `X-Frame-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy` |
+| **Headers** | Strict Content-Security-Policy (no inline script, no page inside another site's frame: `frame-ancestors 'self'`, except the widget, limited to the sites declared), HSTS, `X-Frame-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy` |
 | **CSRF** | Every change requires the `X-Requested-With` header |
 | **SQL injection** | Parameterised queries everywhere, dynamic column names taken from allowlists |
 | **SSRF** | Webhooks and the servers of tickets by e-mail: DNS resolution, blocking of private and internal addresses, pinned address; standard IMAP/SMTP ports only |

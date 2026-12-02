@@ -51,6 +51,9 @@ app.use(helmet({
       objectSrc:   ["'none'"],
       baseUri:     ["'self'"],
       formAction:  ["'self'"],
+      // v11 (CSP review): no page of Datick inside another site's frame (clickjacking); the web
+      // widget sets its own policy with the sites allowed to embed it (routes/widget.js)
+      frameAncestors: ["'self'"],
     }
   },
   crossOriginResourcePolicy: { policy: 'same-origin' }

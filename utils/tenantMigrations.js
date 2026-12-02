@@ -2050,6 +2050,11 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 108,
+    name: 'Déconnexion après inactivité propre aux fondateurs',
+    statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS idle_timeout_founder_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0'],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
