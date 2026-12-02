@@ -115,6 +115,8 @@ app.use('/api/dev-hooks', require('./routes/devIntegrations').hooks);
 app.use('/api/monitoring', require('./routes/monitoring').hooks);
 // SAML (v7): the identity provider posts its signed response as a plain form, before the CSRF guard
 app.use('/api/auth', require('./routes/samlAuth'));
+// Identity providers of the organisations (v10): the SAML ones post a plain form, before the CSRF guard
+app.use('/api/auth', require('./routes/orgSso'));
 // SCIM 2.0 (v9): the identity provider provisions the accounts with a bearer token, before the CSRF guard
 app.use('/scim/v2', require('./routes/scim'));
 

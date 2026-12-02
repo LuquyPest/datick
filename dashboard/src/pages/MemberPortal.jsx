@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import OrgSsoForm from '../components/OrgSsoForm';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Download, LogOut, Inbox, Loader2, Star, Users, Ticket, Send, Search, HelpCircle, Plus, Languages, Mail, BookOpen, Paperclip, X, FileText, Building2 } from 'lucide-react';
 import Recorder from '../components/Recorder';
@@ -124,7 +125,7 @@ function LoginCard({ error }) {
         <h1 className="text-xl font-bold text-ink-1">{STR.title}</h1>
         <p className="text-sm text-ink-3 mt-1">{STR.subtitle}</p>
       </div>
-      {error && <p className="text-sm text-red-400" role="alert">{STR.error[error] || STR.error.oauth_failed}</p>}
+      {error && <p className="text-sm text-red-400" role="alert">{STR.error[error] || STR.ssoError?.[error] || STR.error.oauth_failed}</p>}
       {!options ? <Loader2 className="animate-spin text-ink-4 mx-auto" /> : <>
         {options.discord && <>
           <a href="/api/member/auth/discord"
@@ -150,7 +151,11 @@ function LoginCard({ error }) {
             <p className="text-xs text-ink-4 text-center">{STR.emailHint}</p>
           </form>
         ))}
-        {!options.discord && !options.email && <p className="text-sm text-ink-3">{STR.noLogin}</p>}
+        {options.orgSso && <>
+          {(options.discord || options.email) && <p className="flex items-center gap-3 text-xs text-ink-4"><span className="h-px flex-1 bg-overlay/8" />{STR.or}<span className="h-px flex-1 bg-overlay/8" /></p>}
+          <OrgSsoForm audience="members" text={{ button: STR.orgLogin, email: STR.orgEmail, submit: STR.orgSubmit, none: STR.orgNone, failed: STR.error2 }} />
+        </>}
+        {!options.discord && !options.email && !options.orgSso && <p className="text-sm text-ink-3">{STR.noLogin}</p>}
       </>}
     </div>
   );

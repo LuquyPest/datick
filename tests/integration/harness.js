@@ -9348,6 +9348,108 @@ async function main() {
       const me3 = await req('GET', '/api/auth/me', { headers: c2 });
       check('SAML SLO: demande signée par le fournisseur → sessions Datick fermées, réponse renvoyée ; signée par une autre clé → refusée', me1.status === 200 && /error=saml_invalid/.test(forged.location) && /^https:\/\/idp\.example\/slo\?SAMLResponse=/.test(ok.location) && me3.status === 401, `${me1.status} ${forged.location} ${ok.location.slice(0, 60)} ${me3.status}`);
     }
+    // ── Identity providers of the organisations (utils/orgSso.js, v10): OIDC for requesters, SAML for staff ──
+    {
+      const SMo = app('./utils/spaceMode');
+      await app('./utils/instanceSettings').setSetting('space_mode', { mode: 'single', guildId: G }); SMo.clearCache();
+      const orgId = (await db("INSERT INTO organizations (name) VALUES ('Client B')")).insertId;
+      const ISS2 = 'https://login.client-a.example/v2.0';
+      const axios = require('axios');
+      const realGet2 = axios.get, realPost2 = axios.post;
+      let claimsA = () => ({});
+      axios.get = async (url, opts) => (String(url) === `${ISS2}/.well-known/openid-configuration`
+        ? { data: { issuer: ISS2, authorization_endpoint: `${ISS2}/authorize`, token_endpoint: `${ISS2}/token` } } : realGet2(url, opts));
+      axios.post = async (url, body) => (String(url) === `${ISS2}/token` ? { data: { id_token: ['e30', Buffer.from(JSON.stringify(claimsA())).toString('base64url'), 'sig'].join('.'), access_token: 'at' } } : realPost2(url, body));
+      const SECRET_A = crypto.randomBytes(12).toString('hex'); // drawn at each run
+      const provA = { name: 'Client A', type: 'oidc', enabled: true, domains: 'client-a.fr, Client-A.com', audience: 'members', oidc: { issuer: ISS2, clientId: 'app-a', clientSecret: SECRET_A } };
+      const provB = { name: 'Client B', type: 'saml', enabled: true, domains: ['client-b.com'], audience: 'staff', autoCreate: true, role: 'support', organizationId: orgId, saml: { entryPoint: 'https://idp.example/sso', idpIssuer: 'https://idp.example', idpCert: idp.cert } };
+      const put = (sid, providers) => req('PUT', '/api/instance/org-sso', { sid, body: { providers } });
+      r = await put(sessions.NOWN, [provA]);
+      check('organisations: réglage réservé au propriétaire', r.status === 403, r.status);
+      const bads = [await put(sessions.OWN, [{ ...provA, domains: 'gmail.com' }]), await put(sessions.OWN, [provA, { ...provB, domains: ['client-a.fr'] }]), await put(sessions.OWN, [{ ...provA, oidc: { ...provA.oidc, issuer: 'http://x.example' } }])];
+      check('organisations: messagerie publique, domaine en double et émetteur en http refusés', bads.every(x => x.status === 400), JSON.stringify(bads.map(x => x.body)));
+      r = await put(sessions.OWN, [provA, provB]);
+      const raw = JSON.stringify(await app('./utils/instanceSettings').getSetting('org_sso', {}));
+      const [odom] = await db("SELECT organization_id FROM organization_domains WHERE domain = 'client-b.com'");
+      const pa = r.body.providers?.find(x => x.name === 'Client A'), pb = r.body.providers?.find(x => x.name === 'Client B');
+      check('organisations: enregistrés, secret scellé et jamais renvoyé, domaines rattachés à l organisation', r.status === 200 && pa?.oidc.secretSet && pa.domains.join() === 'client-a.fr,client-a.com' && !JSON.stringify(r.body).includes(SECRET_A) && !raw.includes(SECRET_A)
+        && pb?.urls.acs === `https://ticket.example.com/api/auth/sso/${pb.id}/acs` && odom?.organization_id === orgId, JSON.stringify(r.body).slice(0, 300));
+      const disc = async (email, f) => (await req('POST', '/api/auth/sso/discover', { body: { email, for: f } })).body;
+      const dA = await disc('alice@client-a.fr', 'members'), dAs = await disc('alice@client-a.fr', 'staff'), dX = await disc('x@inconnu.example', 'members'), dB = await disc('carol@Client-B.com', 'staff');
+      check('organisations: l adresse mène au fournisseur de son domaine, pour le bon public', dA.url === `/api/auth/sso/${pa.id}/login?hint=alice%40client-a.fr` && dAs.none && dX.none && dB.url?.startsWith(`/api/auth/sso/${pb.id}/login`), JSON.stringify([dA, dAs, dX, dB]));
+      const info = await req('GET', '/api/instance/info'), lo = await req('GET', '/api/member/login-options');
+      check('organisations: proposé sur les pages de connexion (staff et espace membre)', info.body.orgSso === true && lo.body.orgSso === true, JSON.stringify([info.body.orgSso, lo.body]));
+      // OIDC, requester → member space
+      await mk('ORGA', {});
+      let st = await req('GET', dA.url, { sid: sessions.ORGA });
+      const au = new URL(st.headers.location || 'https://x.invalid');
+      check('organisations OIDC: départ vers le fournisseur avec login_hint, state et PKCE', st.status === 302 && au.origin + au.pathname === `${ISS2}/authorize` && au.searchParams.get('login_hint') === 'alice@client-a.fr' && au.searchParams.get('redirect_uri') === `https://ticket.example.com/api/auth/sso/${pa.id}/callback` && !!au.searchParams.get('code_challenge'), st.headers.location);
+      const nowS = Math.floor(Date.now() / 1000);
+      claimsA = () => ({ iss: ISS2, aud: 'app-a', sub: 'a-1', exp: nowS + 300, nonce: au.searchParams.get('nonce'), email: 'Alice@Client-A.fr', name: 'Alice A' });
+      r = await req('GET', `/api/auth/sso/${pa.id}/callback`, { sid: sessions.ORGA, query: { code: 'c', state: au.searchParams.get('state') } });
+      const cookieA = (r.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ');
+      const meA = await req('GET', '/api/member/me', { headers: { Cookie: cookieA } });
+      check('organisations OIDC: demandeur connecté à l espace membre, même identité que le lien par e-mail', r.status === 302 && /\/espace$/.test(r.headers.location) && meA.status === 200 && meA.body.email === 'alice@client-a.fr' && meA.body.id === app('./utils/webRequesters').webOwnerIdFor('alice@client-a.fr'), JSON.stringify([r.headers.location, meA.body]));
+      await mk('ORGA2', {});
+      st = await req('GET', dA.url, { sid: sessions.ORGA2 });
+      const au2 = new URL(st.headers.location);
+      claimsA = () => ({ iss: ISS2, aud: 'app-a', sub: 'a-2', exp: nowS + 300, nonce: au2.searchParams.get('nonce'), email: 'eve@client-b.com' });
+      r = await req('GET', `/api/auth/sso/${pa.id}/callback`, { sid: sessions.ORGA2, query: { code: 'c', state: au2.searchParams.get('state') } });
+      check('organisations OIDC: une adresse hors de ses domaines est refusée', /error=sso_domain/.test(r.headers.location), r.headers.location);
+      // SAML, staff → account created, in the team as support
+      const ACS = `https://ticket.example.com/api/auth/sso/${pb.id}/acs`, AUD = `https://ticket.example.com/api/auth/sso/${pb.id}/metadata`;
+      const startB = async () => {
+        const x = await req('GET', `/api/auth/sso/${pb.id}/login`);
+        return /ID="([^"]+)"/.exec(zlib.inflateRawSync(Buffer.from(new URL(x.headers.location).searchParams.get('SAMLRequest'), 'base64')).toString())[1];
+      };
+      const buildB = (inResponseTo, email, key = idp.key) => {
+        const b = Buffer.from(build({ inResponseTo, email, key }), 'base64').toString()
+          .split('https://ticket.example.com/api/auth/saml/acs').join(ACS).split('https://ticket.example.com/api/auth/saml/metadata').join(AUD);
+        return b; // the signature covers the addresses: re-signed below
+      };
+      const signB = (inResponseTo, email, key = idp.key) => {
+        const iso2 = ms => new Date(Date.now() + ms).toISOString();
+        const id = `_b${Date.now()}${Math.random().toString(16).slice(2)}`;
+        let xml = buildB(inResponseTo, email, key).replace(/<ds:Signature[\s\S]*?<\/ds:Signature>/g, '').replace(/<Signature[\s\S]*?<\/Signature>/g, '').replace(/ID="_r_[^"]*"/, `ID="_r${id}"`).replace(/<saml:Assertion ID="[^"]+"/, `<saml:Assertion ID="${id}"`).replace(/IssueInstant="[^"]+"/g, `IssueInstant="${iso2(0)}"`);
+        const sign = (doc, xpath, loc) => {
+          const sig = new SignedXml({ privateKey: key, signatureAlgorithm: 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256', canonicalizationAlgorithm: 'http://www.w3.org/2001/10/xml-exc-c14n#' });
+          sig.addReference({ xpath, digestAlgorithm: 'http://www.w3.org/2001/04/xmlenc#sha256', transforms: ['http://www.w3.org/2000/09/xmldsig#enveloped-signature', 'http://www.w3.org/2001/10/xml-exc-c14n#'] });
+          sig.computeSignature(doc, { location: { reference: loc, action: 'after' } });
+          return sig.getSignedXml();
+        };
+        xml = sign(xml, "//*[local-name(.)='Assertion']", "//*[local-name(.)='Assertion']/*[local-name(.)='Issuer']");
+        xml = sign(xml, "/*[local-name(.)='Response']", "/*[local-name(.)='Response']/*[local-name(.)='Issuer']");
+        return Buffer.from(xml).toString('base64');
+      };
+      const postB = b64 => new Promise((resolve, reject) => {
+        const body = `SAMLResponse=${encodeURIComponent(b64)}&RelayState=${pb.id}`;
+        const x = http.request({ host: '127.0.0.1', port: config.webServerPort, method: 'POST', path: `/api/auth/sso/${pb.id}/acs`, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body), 'X-Forwarded-For': '10.99.1.1' } },
+          res2 => { res2.resume(); resolve({ status: res2.statusCode, location: res2.headers.location || '' }); });
+        x.on('error', reject); x.end(body);
+      });
+      r = await postB(signB(await startB(), 'carol@client-b.com'));
+      const [carol] = await globalQuery("SELECT id, email_verified, password_hash FROM accounts WHERE email = 'carol@client-b.com'");
+      const [carolStaff] = carol ? await db('SELECT role, approved_by FROM dashboard_users WHERE user_id = ?', [carol.id]) : [];
+      const [carolIdn] = carol ? await globalQuery('SELECT provider FROM account_identities WHERE account_id = ?', [carol.id]) : [];
+      check('organisations SAML: staff connecté, compte créé (adresse vérifiée, sans mot de passe), dans l équipe en support', r.status === 302 && /\/select-guild/.test(r.location) && Number(carol?.email_verified) === 1 && !carol.password_hash
+        && carolStaff?.role === 'support' && carolStaff.approved_by === `sso:${pb.id}` && carolIdn?.provider === `sso:${pb.id}`, JSON.stringify([r.location, carol, carolStaff]));
+      r = await postB(signB(await startB(), 'dan@client-b.com', other.key));
+      check('organisations SAML: signée par une autre clé → refusée', /error=saml_invalid/.test(r.location), r.location);
+      r = await postB(signB(await startB(), 'mallory@evil.example'));
+      const [mal] = await globalQuery("SELECT COUNT(*) AS n FROM accounts WHERE email = 'mallory@evil.example'");
+      check('organisations SAML: réponse signée mais adresse hors de ses domaines → refusée, aucun compte', /error=sso_domain/.test(r.location) && Number(mal.n) === 0, r.location);
+      await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name, instance_owner) VALUES ('u_orgowner0000000000000001', 'boss@client-b.com', 1, 'Boss', 1)");
+      r = await postB(signB(await startB(), 'boss@client-b.com'));
+      check('organisations SAML: le propriétaire de l instance ne peut pas être visé', /error=sso_owner/.test(r.location), r.location);
+      const md = await req('GET', `/api/auth/sso/${pb.id}/metadata`);
+      check('organisations SAML: métadonnées propres au fournisseur', md.status === 200 && String(md.body).includes(ACS), String(md.body).slice(0, 100));
+      axios.get = realGet2; axios.post = realPost2;
+      await app('./utils/instanceSettings').setSetting('org_sso', { providers: [] });
+      if (carol) { await db('DELETE FROM dashboard_users WHERE user_id = ?', [carol.id]); await globalQuery('DELETE FROM account_identities WHERE account_id = ?', [carol.id]); await globalQuery('DELETE FROM accounts WHERE id = ?', [carol.id]); }
+      await globalQuery("DELETE FROM accounts WHERE id = 'u_orgowner0000000000000001'");
+      await db('DELETE FROM organization_domains WHERE organization_id = ?', [orgId]); await db('DELETE FROM organizations WHERE id = ?', [orgId]);
+      await app('./utils/instanceSettings').setSetting('space_mode', { mode: 'multi', guildId: null }); SMo.clearCache();
+    }
     await req('PUT', '/api/instance/saml', { sid: sessions.OWN, body: { enabled: false } });
     C.webServerBaseUrl = base0;
     await globalQuery("DELETE FROM account_identities WHERE provider = 'saml'");

@@ -30,7 +30,9 @@ router.get('/info', async (req, res) => {
       const ldap = await require('../../utils/ldapDirectory').active().catch(() => null);
       const samlOn = await require('../../utils/saml').active().catch(() => false);
       const saml = samlOn ? { label: (await require('../../utils/saml').load()).name || 'SSO' } : null;
-      return { discordLogin: active.some(p => p.id === 'discord'), providers: active.filter(p => p.id !== 'discord'), ldap, saml };
+      // v10: « Continue with my organisation's address » when an organisation provider exists for the staff
+      const orgSso = await require('../../utils/orgSso').anyFor('staff').catch(() => false);
+      return { discordLogin: active.some(p => p.id === 'discord'), providers: active.filter(p => p.id !== 'discord'), ldap, saml, orgSso };
     })(),
     setupNeeded: await require('../../utils/installation').setupNeeded(client).catch(() => false),
   });
@@ -106,6 +108,23 @@ router.put('/scim', async (req, res, next) => {
 });
 router.post('/scim/token', async (req, res, next) => {
   try { res.json({ token: await require('../../utils/scim').newToken(), ...(await require('../../utils/scim').publicSettings()) }); } catch (err) { next(err); }
+});
+
+// Identity providers of the organisations (utils/orgSso.js, v10): the list at once, with the
+// organisations of the space to attach them to; secrets never sent back
+router.get('/org-sso', async (req, res, next) => {
+  try {
+    const space = await require('../../utils/spaceMode').theSpace();
+    const organizations = space ? await getTenantDb(space)('SELECT id, name FROM organizations ORDER BY name').catch(() => []) : [];
+    res.json({ providers: await require('../../utils/orgSso').publicList(), organizations });
+  } catch (err) { next(err); }
+});
+router.put('/org-sso', async (req, res, next) => {
+  try {
+    const r = await require('../../utils/orgSso').save(req.body?.providers);
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json({ providers: r.value });
+  } catch (err) { next(err); }
 });
 
 // Antivirus of the kept files (utils/antivirus.js, v9): its state and « Tester » (the EICAR file)
