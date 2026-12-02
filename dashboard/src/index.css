@@ -738,3 +738,8 @@ html[data-ui="pro"] .stat-card .stat-icon { box-shadow: none !important; transfo
 html[data-ui="pro"] :is(span, a, button, div).rounded-full[class*="px-"] { border-radius: var(--radius-sm); }
 html[data-ui="pro"] ::selection { background: rgba(47, 111, 235, 0.3); }
 html[data-ui="pro"] :focus-visible { outline-color: var(--color-primary); border-radius: 2px; }
+
+/* v10, Réglages (pages/SettingsHub.jsx): a page shown inside Réglages takes the shared header —
+   its own outer padding goes, its own title stays for screen readers only */
+.settings-embedded > :first-child { padding: 0 !important; max-width: none !important; }
+.settings-embedded h1 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

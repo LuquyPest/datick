@@ -51,7 +51,7 @@ The pages of the public base (`/aide/<space>` and each article) are sent **ready
 
 ## The service catalogue
 
-**Settings → Catalogue** (founders and the **Settings** permission): what requesters can ask for, by category (« Hardware », « Access »…), each **service** with its icon and description. In the member space, **New ticket** starts with this catalogue; **Something else** keeps the free form of before.
+**Settings → Service catalogue** (founders and the **Settings** permission): what requesters can ask for, by category (« Hardware », « Access »…), each **service** with its icon and description. In the member space, **New ticket** starts with this catalogue; **Something else** keeps the free form of before.
 
 | | |
 |---|---|

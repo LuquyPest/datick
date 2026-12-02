@@ -17,7 +17,7 @@ Les archives de plus de 30 jours sont supprimées (`BACKUP_KEEP_DAYS`). Sans `BA
 
 ## La clé
 
-`BACKUP_KEY` est dans le `.env`, et le propriétaire de l'instance la retrouve dans le dashboard : **Paramètres → Accès et sécurité → Clé des sauvegardes** (masquée par défaut, chaque affichage est inscrit au journal de l'instance). Elle n'est montrée qu'au propriétaire, car les archives contiennent tous les serveurs.
+`BACKUP_KEY` est dans le `.env`, et le propriétaire de l'instance la retrouve dans le dashboard : **Réglages → Accès et sécurité → Clé des sauvegardes** (masquée par défaut, chaque affichage est inscrit au journal de l'instance). Elle n'est montrée qu'au propriétaire, car les archives contiennent tous les serveurs.
 
 ::: danger Garde-la hors du serveur
 Note `BACKUP_KEY` et `ENCRYPTION_KEY` dans un gestionnaire de mots de passe. Si le serveur est perdu, sans elles les sauvegardes et les transcripts sont **définitivement illisibles**.
@@ -46,7 +46,7 @@ Le bot ne lit jamais les archives et n'a pas le mot de passe administrateur de l
 
 ## Sauvegarde d'un espace, depuis le dashboard
 
-En plus des sauvegardes de nuit de toute l'instance, un **fondateur** télécharge à tout moment une sauvegarde complète de **son espace** : **Paramètres → Sauvegarde → Sauvegarde complète de l'espace**. Il choisit une **phrase de passe** (12 caractères au moins) ; l'archive (`.datick`) contient toutes les tables de l'espace (tickets, messages, contacts, organisations, réglages, base de connaissances, parc, changements…) et ses fichiers (pièces jointes, images de la base). Rien n'en est gardé sur le serveur. Cinq sauvegardes par heure au plus ; chacune est au journal de l'espace.
+En plus des sauvegardes de nuit de toute l'instance, un **fondateur** télécharge à tout moment une sauvegarde complète de **son espace** : **Réglages → Sauvegarde et import → Sauvegarde complète de l'espace**. Il choisit une **phrase de passe** (12 caractères au moins) ; l'archive (`.datick`) contient toutes les tables de l'espace (tickets, messages, contacts, organisations, réglages, base de connaissances, parc, changements…) et ses fichiers (pièces jointes, images de la base). Rien n'en est gardé sur le serveur. Cinq sauvegardes par heure au plus ; chacune est au journal de l'espace.
 
 **Restaurer** : **Instance → Serveurs → Restaurer une sauvegarde** (propriétaire de l'instance), sur le même espace ou un autre, avec la phrase de passe. Toutes les tables de l'espace visé sont remplacées **d'un coup** (une transaction : en cas d'erreur, rien ne change), l'espace est en maintenance le temps de l'opération, les fichiers sont recopiés. Une archive d'une version plus ancienne se restaure (l'espace garde le schéma de la version installée) ; celle d'une version plus récente est refusée. Venue d'un autre espace, elle en reprend aussi les réglages Discord (salons, rôles), à revoir. Les secrets de l'espace (jetons du CRM, des outils…) y restent chiffrés par la clé de l'instance : ils ne servent que sur la même instance.
 
@@ -70,7 +70,7 @@ DATICK_PASSPHRASE='ta phrase de passe' node scripts/decrypt-space-backup.js dati
 
 ### Sauvegarde planifiée vers S3 ou SFTP
 
-Depuis la v9, la même archive peut partir **toute seule**, chaque jour ou chaque semaine à une heure donnée (heure du serveur), sans que personne la télécharge : **Paramètres → Sauvegarde → Sauvegarde planifiée** (fondateurs).
+Depuis la v9, la même archive peut partir **toute seule**, chaque jour ou chaque semaine à une heure donnée (heure du serveur), sans que personne la télécharge : **Réglages → Sauvegarde et import → Sauvegarde planifiée** (fondateurs).
 
 - **S3** et compatibles : AWS, Scaleway, OVHcloud, Backblaze B2, MinIO… Il faut l'adresse (en `https://`), la région, le bucket, un préfixe facultatif (dossier) et une clé d'accès avec sa clé secrète. Les adresses de style « chemin » (`https://adresse/bucket/fichier`) sont utilisées.
 - **SFTP** : hôte, port, utilisateur, dossier, mot de passe **ou** clé privée, et **l'empreinte de la clé du serveur**, obligatoire (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` sur le serveur, ou `ssh-keyscan hôte | ssh-keygen -lf -`). Sans empreinte qui correspond, rien n'est envoyé.

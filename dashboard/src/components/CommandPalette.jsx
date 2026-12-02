@@ -6,6 +6,7 @@ import {
   Kanban, Tag, BarChart2, ArrowRight, UserCog, Server,
 } from 'lucide-react';
 import { useAuth } from '../App';
+import { visiblePages, searchPages } from '../settings/registry';
 
 const ALL_COMMANDS = [
   { id: 'dashboard',   label: 'Dashboard',   icon: LayoutDashboard, to: '/',            roles: ['support','fondateur'] },
@@ -21,7 +22,7 @@ const ALL_COMMANDS = [
   { id: 'transcripts', label: 'Transcripts', icon: FileText,        to: '/transcripts', roles: ['fondateur'] },
   { id: 'patchnotes',  label: 'Patchnotes',  icon: ScrollText,      to: '/patchnotes',  roles: ['fondateur'] },
   { id: 'instance',    label: 'Instance',    icon: Server,          to: '/instance',    roles: [], owner: true },
-  { id: 'settings',    label: 'Paramètres',  icon: Settings,        to: '/settings',    roles: ['fondateur'] },
+  { id: 'settings',    label: 'Réglages',    icon: Settings,        to: '/reglages',    roles: ['nouveau', 'support', 'fondateur'] },
 ];
 
 export default function CommandPalette({ open, onClose }) {
@@ -37,7 +38,9 @@ export default function CommandPalette({ open, onClose }) {
     else if (!c.roles.includes(user?.role) && user?.role !== 'fondateur') return false;
     if (!query.trim()) return true;
     return c.label.toLowerCase().includes(query.toLowerCase());
-  });
+  }).concat(query.trim() // v10: every page of Réglages can be reached from here
+    ? searchPages(visiblePages(user), query).map(p => ({ id: `reglages-${p.id}`, label: `Réglages › ${p.label}`, icon: Settings, to: p.href || `/reglages/${p.id}` }))
+    : []);
 
   useEffect(() => {
     if (open) {

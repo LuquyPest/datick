@@ -34,7 +34,7 @@ Une instance en v3 passe en v4 **sans rien faire** : mets à jour comme d'habitu
 | Se connecter avec Google, Microsoft ou un fournisseur OpenID Connect (Keycloak, Authentik…) | Instance → Connexion, puis Profil → Connexion → Relier |
 | Couper la connexion Discord (le bot reste) | Instance → Connexion |
 | Une fiche par personne, qui regroupe son compte Discord et son adresse e-mail | Support → Contacts |
-| Laisser des personnes sans Discord ouvrir des tickets | Paramètres → Fonctionnalités → Espace membre web → « Ouvert à tous par e-mail » |
+| Laisser des personnes sans Discord ouvrir des tickets | Réglages → Fonctionnalités → Espace membre web → « Ouvert à tous par e-mail » |
 | Démarrer une instance sans Discord du tout | `DISCORD_TOKEN` vide, premier compte par jeton d'installation ([installation](./installation)) |
 
 ## Un espace sans Discord

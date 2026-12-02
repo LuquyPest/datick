@@ -4,7 +4,7 @@ Mentionne un membre sur Discord dès qu'un serveur OVH Eco (Kimsufi, So you Star
 
 ## Activer
 
-**Paramètres → Fonctionnalités → Veille des stocks OVH Eco**, puis *Sauvegarder*. Tu peux choisir un salon par défaut. L'espace doit être relié à un serveur Discord.
+**Réglages → Fonctionnalités → Veille des stocks OVH Eco**, puis *Sauvegarder*. Tu peux choisir un salon par défaut. L'espace doit être relié à un serveur Discord.
 
 Les commandes `/dispo` et `/alerte` apparaissent alors sur ce serveur, et la page **Veille OVH** dans le menu du dashboard. En désactivant, tout disparaît et plus rien n'est envoyé ; les alertes sont gardées.
 
@@ -18,7 +18,7 @@ Les commandes `/dispo` et `/alerte` apparaissent alors sur ce serveur, et la pag
 | `/alerte pause id` | Mettre en pause ou réactiver |
 | `/alerte supprimer id` | Supprimer |
 
-Les réponses et les notifications suivent **Paramètres → Général → Langue du bot pour le staff** (français, anglais, espagnol, allemand, italien ou portugais) ; en « automatique », une réponse suit la langue Discord de la personne et une notification celle du serveur. Les descriptions des commandes s'affichent dans la langue Discord de chacun ; leurs noms restent en français.
+Les réponses et les notifications suivent **Réglages → Général → Langue du bot pour le staff** (français, anglais, espagnol, allemand, italien ou portugais) ; en « automatique », une réponse suit la langue Discord de la personne et une notification celle du serveur. Les descriptions des commandes s'affichent dans la langue Discord de chacun ; leurs noms restent en français.
 
 ## Dashboard
 

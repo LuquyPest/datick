@@ -213,7 +213,8 @@ function TabList({ tabs: TABS, current, onChange }) {
   );
 }
 
-export default function Settings() {
+// only (v10, pages/SettingsHub.jsx): one tab as a page of Réglages, without the title nor the tab list
+export default function Settings({ only = null }) {
   const { user, setUser } = useAuth();
   const [cfg, setCfg]               = useState(null);
   const [loading, setLoading]       = useState(true);
@@ -228,7 +229,9 @@ export default function Settings() {
   // Without a linked Discord server, what only concerns Discord is hidden (channels, roles, bot)
   const discord = user?.discord !== false;
   const tabs = TABS.filter(t => discord || !t.discord);
-  const tab = tabs.some(t => t.id === params.get('tab')) ? params.get('tab') : 'general';
+  const tab = only && tabs.some(t => t.id === only) ? only : tabs.some(t => t.id === params.get('tab')) ? params.get('tab') : 'general';
+  // A lone tab (only) is a plain section: no tab for it to be labelled by
+  const panel = id => (only ? { id: `panel-${id}` } : { role: 'tabpanel', id: `panel-${id}`, 'aria-labelledby': `tab-${id}` });
   const setTab = id => setParams(p => { const n = new URLSearchParams(p); n.set('tab', id); return n; }, { replace: true });
   const [savedJson, setSavedJson] = useState(null);
 
@@ -412,12 +415,12 @@ export default function Settings() {
   if (!cfg) return <div className="p-6 text-red-400">Impossible de charger la configuration.</div>;
 
   return (
-    <div className="p-6 space-y-5 max-w-5xl">
+    <div className={only ? 'space-y-5' : 'p-6 space-y-5 max-w-5xl'}>
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
+      <div className={only ? 'flex items-center justify-end sticky top-0 z-10 py-2 -mt-2 bg-surface/80 backdrop-blur' : 'flex items-start justify-between'}>
+        {!only && <div>
           <h1 className="text-xl font-bold text-ink-1">Paramètres</h1>
-        </div>
+        </div>}
         <div className="flex items-center gap-2">
           {dirty && <span className="text-xs text-amber-300" role="status">Modifications non enregistrées</span>}
           <button onClick={load}
@@ -434,10 +437,10 @@ export default function Settings() {
         </div>
       </div>
 
-      <TabList tabs={tabs} current={tab} onChange={setTab} />
+      {!only && <TabList tabs={tabs} current={tab} onChange={setTab} />}
 
       {tab === 'general' && (
-        <div role="tabpanel" id="panel-general" aria-labelledby="tab-general" className="space-y-5">
+        <div {...panel('general')} className="space-y-5">
       {/* Bot Discord identity (per-guild) */}
       {discord && (
       <Section
@@ -657,7 +660,7 @@ export default function Settings() {
         </div>
       )}
       {tab === 'acces' && (
-        <div role="tabpanel" id="panel-acces" aria-labelledby="tab-acces" className="space-y-5">
+        <div {...panel('acces')} className="space-y-5">
       {/* Access roles + category */}
       {discord && (
       <Section title="Rôles d'accès" description="Rôles Discord ayant accès au bot et au dashboard. Leurs membres obtiennent automatiquement un compte dashboard avec le grade associé (retiré s'ils perdent le rôle).">
@@ -709,7 +712,7 @@ export default function Settings() {
         </div>
       )}
       {tab === 'tickets' && (
-        <div role="tabpanel" id="panel-tickets" aria-labelledby="tab-tickets" className="space-y-5">
+        <div {...panel('tickets')} className="space-y-5">
       <Section title="Enquête de satisfaction" description="Ce que le demandeur reçoit quand son ticket est fermé : quand, et quelles questions.">
         <SurveySettings />
       </Section>
@@ -820,7 +823,7 @@ export default function Settings() {
         </div>
       )}
       {tab === 'salons' && (
-        <div role="tabpanel" id="panel-salons" aria-labelledby="tab-salons" className="space-y-5">
+        <div {...panel('salons')} className="space-y-5">
       {/* Log channels */}
       <Section title="Salons de logs">
         <div className="space-y-3">
@@ -877,7 +880,7 @@ export default function Settings() {
         </div>
       )}
       {tab === 'fonctions' && (
-        <div role="tabpanel" id="panel-fonctions" aria-labelledby="tab-fonctions" className="space-y-5">
+        <div {...panel('fonctions')} className="space-y-5">
       {/* Feature flags */}
       <Section title="Fonctionnalités" description="Active ou désactive les fonctionnalités avancées pour cet espace.">
         <FeatureToggle
@@ -963,7 +966,7 @@ export default function Settings() {
         </div>
       )}
       {tab === 'horaires' && (
-        <div role="tabpanel" id="panel-horaires" aria-labelledby="tab-horaires" className="space-y-5">
+        <div {...panel('horaires')} className="space-y-5">
           <CalendarsEditor />
           <h2 className="text-sm font-semibold text-ink-1 pt-2">Objectifs SLA</h2>
           <SlaPoliciesEditor />
@@ -971,7 +974,7 @@ export default function Settings() {
       )}
 
       {tab === 'catalogue' && (
-        <div role="tabpanel" id="panel-catalogue" aria-labelledby="tab-catalogue" className="space-y-5">
+        <div {...panel('catalogue')} className="space-y-5">
           <CatalogEditor />
           <h2 className="text-sm font-semibold text-ink-1 pt-2">Tickets récurrents</h2>
           <RecurringEditor />
@@ -981,19 +984,19 @@ export default function Settings() {
       )}
 
       {tab === 'regles' && (
-        <div role="tabpanel" id="panel-regles" aria-labelledby="tab-regles" className="space-y-5">
+        <div {...panel('regles')} className="space-y-5">
           <RulesEditor />
         </div>
       )}
 
       {tab === 'notifications' && (
-        <div role="tabpanel" id="panel-notifications" aria-labelledby="tab-notifications" className="space-y-5">
+        <div {...panel('notifications')} className="space-y-5">
           <NotificationsEditor />
         </div>
       )}
 
       {tab === 'integrations' && (
-        <div role="tabpanel" id="panel-integrations" aria-labelledby="tab-integrations" className="space-y-5">
+        <div {...panel('integrations')} className="space-y-5">
       <Section title="Slack et Microsoft Teams">
         <ChatIntegrations />
       </Section>
@@ -1050,7 +1053,7 @@ export default function Settings() {
         </div>
       )}
       {tab === 'sauvegarde' && (
-        <div role="tabpanel" id="panel-sauvegarde" aria-labelledby="tab-sauvegarde" className="space-y-5">
+        <div {...panel('sauvegarde')} className="space-y-5">
       {user?.role === 'fondateur' && (
         <Section title="Importer depuis un autre outil" description="Zendesk, Freshdesk, GLPI, osTicket, Zammad, ou un CSV / JSON aux mêmes colonnes.">
           <HelpdeskImport />

@@ -194,7 +194,7 @@ A task can have **sub-tasks** (button next to it; one level): it is **done** onl
 
 The **time spent** goes to a task: the stopwatch of a task, or time added by hand choosing it; it also counts for the ticket. Deleting a task leaves its time on the ticket.
 
-**Task templates** (**Settings → Catalogue → Task templates**; « new employee » = 6 tasks) are applied from the ticket view or by an [automatic rule](./automations#automatic-rules) (**Task template** action); each task can have a « D+n » due date. In the [member space](./member-space), the requester sees the visible tasks and their state, never who handles them. Each addition, state and deletion is in the ticket's journal.
+**Task templates** (**Settings → Service catalogue → Task templates**; « new employee » = 6 tasks) are applied from the ticket view or by an [automatic rule](./automations#automatic-rules) (**Task template** action); each task can have a « D+n » due date. In the [member space](./member-space), the requester sees the visible tasks and their state, never who handles them. Each addition, state and deletion is in the ticket's journal.
 
 ### Planning
 

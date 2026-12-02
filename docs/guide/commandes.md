@@ -4,7 +4,7 @@ Les commandes sont réservées au staff, sur un serveur actif. Elles appliquent 
 
 Discord affiche les descriptions, options et choix des commandes **dans la langue de l'application Discord de chacun** : français, anglais, espagnol, allemand, italien ou portugais (anglais pour toute autre langue). Le nom des commandes reste le même partout (`/reply`, `/claim`…) 
 
-Les **réponses du bot au staff** (commandes, boutons, `/setup`) et ses messages dans les salons de tickets et de journal suivent **Paramètres → Général → Langue du bot pour le staff** : français (par défaut), anglais, espagnol, allemand, italien, portugais, ou **automatique** — la langue Discord de chacun pour ce que lui seul voit, celle du serveur pour ce que tout le monde voit. Elle est indépendante de la langue des messages aux membres. Les messages d'erreur détaillés venant du dashboard (déplacement, fusion…) restent en français.
+Les **réponses du bot au staff** (commandes, boutons, `/setup`) et ses messages dans les salons de tickets et de journal suivent **Réglages → Général → Langue du bot pour le staff** : français (par défaut), anglais, espagnol, allemand, italien, portugais, ou **automatique** — la langue Discord de chacun pour ce que lui seul voit, celle du serveur pour ce que tout le monde voit. Elle est indépendante de la langue des messages aux membres. Les messages d'erreur détaillés venant du dashboard (déplacement, fusion…) restent en français.
 
 ## Configurer le serveur : `/setup`
 
@@ -14,7 +14,7 @@ Pour les **fondateurs** (et le propriétaire de l'instance), visible des membres
 2. **Catégories** : une par étape (*Ouvert*, *En attente*, *En cours*), existantes ou **créées par le bot**, masquées à tout le monde sauf au staff ;
 3. **Panel** : un message avec un bouton « Ouvrir un ticket » dans le salon choisi, ou rien.
 
-Les réglages passent par les mêmes contrôles que le dashboard et apparaissent dans **Paramètres → Sauvegarde → Historique** (source « Assistant /setup »). La suite — sujets, messages, grades, FAQ — se règle sur le dashboard.
+Les réglages passent par les mêmes contrôles que le dashboard et apparaissent dans **Réglages → Sauvegarde et import → Historique** (source « Assistant /setup »). La suite — sujets, messages, grades, FAQ — se règle sur le dashboard.
 
 ## Dans un ticket
 

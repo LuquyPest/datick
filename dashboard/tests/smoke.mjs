@@ -56,7 +56,8 @@ const PAGES = [
   ['espace-taches', '/espace/123456789012345678/1', 'Rembourser la commande'],
   ['equipes-ola', '/equipe?tab=equipes', 'Objectif interne (OLA)'],
   ['ticket-resolu', '/tickets/8', 'Accès rétabli sur le partage Compta', false, true],
-  ['settings', '/settings', 'Paramètres'],
+  ['settings', '/settings', 'Réglages'],
+  ['reglages-recherche', '/reglages/equipe', 'Rechercher un réglage'],
   ['settings-salons', '/settings?tab=salons', 'Statistiques publiques'],
   ['settings-tickets', '/settings?tab=tickets', 'Tickets sur Discord'],
   ['settings-retention', '/settings?tab=tickets', 'Rétention et archives'],
@@ -246,8 +247,9 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
       await page.route('**/api/auth/me', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(me) }));
       await page.goto(base + '/settings', { waitUntil: 'networkidle' });
       await page.waitForTimeout(800);
-      const panels = await page.locator('a[href="/panels"]').count();
-      const salons = await page.getByRole('tab', { name: 'Salons' }).count();
+      // v10: the Discord pages are entries of Réglages, absent without a Discord server
+      const panels = await page.locator('a[href="/reglages/panels"]').count();
+      const salons = await page.locator('a[href="/reglages/salons"]').count();
       await page.goto(base + '/settings?tab=acces', { waitUntil: 'networkidle' });
       await page.waitForTimeout(500);
       const roles = await page.getByText('Rôles d\'accès').count();
@@ -256,7 +258,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
       const sla = await page.getByText('Délai « Ouvert » (heures)', { exact: false }).count();
       await page.goto(base + '/panels', { waitUntil: 'networkidle' });
       await page.waitForTimeout(500);
-      const notice = await page.getByText('Fonction Discord').count();
+      const notice = new URL(page.url()).pathname === '/reglages/panels' ? 0 : 1; // without Discord: led elsewhere
       const ok = discord ? panels > 0 && salons > 0 && roles > 0 && sla > 0 && notice === 0 : panels === 0 && salons === 0 && roles === 0 && sla > 0 && notice > 0;
       if (!ok) failures.push(`[${theme}] ${discord ? 'avec' : 'sans'} Discord : panels ${panels}, onglet Salons ${salons}, rôles d'accès ${roles}, délais ${sla}, page Discord ${notice}`);
       await page.screenshot({ path: path.join(OUT, `${theme}-${discord ? 'avec' : 'sans'}-discord.png`) });

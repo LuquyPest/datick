@@ -6,7 +6,7 @@
 
 ## Public API
 
-Turned on per space (**Settings → Integrations → Public API**), with **API keys** (**API keys** page) created by the founders: permissions of your choice, optional expiry date. Only a fingerprint of the key is stored. The same keys work for both versions.
+Turned on per space (**Settings → Connected services → Public API**), with **API keys** (**API keys** page) created by the founders: permissions of your choice, optional expiry date. Only a fingerprint of the key is stored. The same keys work for both versions.
 
 **v3** (recommended: v2 plus writing) — every v2 route under `/api/v3/…`, and:
 
@@ -49,7 +49,7 @@ The key goes in the `Authorization: Bearer <key>` header. The **OpenAPI 3** desc
 
 ## Outgoing webhooks
 
-**Settings → Integrations**: an HTTPS address notified when a ticket opens, closes or is taken (`ticket_open`, `ticket_close`, `ticket_claim`).
+**Settings → Connected services**: an HTTPS address notified when a ticket opens, closes or is taken (`ticket_open`, `ticket_close`, `ticket_claim`).
 
 - `X-TicketBot-Event` header, and an `X-TicketBot-Signature-256` signature (HMAC-SHA256) if a secret is set.
 - Private and internal addresses refused (SSRF protection), 5-second timeout.
@@ -69,7 +69,7 @@ The dashboard **installs like an app** (PWA), on Android, iPhone and desktop: br
 
 ## Tickets by e-mail
 
-For people who are not on Discord: each e-mail received on the support address opens a ticket, exactly like a DM to the bot (same channel, or thread, or no channel; same subjects, rules and automations). **Settings → Integrations → Tickets by e-mail**, founders:
+For people who are not on Discord: each e-mail received on the support address opens a ticket, exactly like a DM to the bot (same channel, or thread, or no channel; same subjects, rules and automations). **Settings → Connected services → Tickets by e-mail**, founders:
 
 | | |
 |---|---|
@@ -152,7 +152,7 @@ For safety, the IMAP and SMTP servers must have a public address (the bot never 
 
 ## Web widget
 
-A ticket form to paste on **your site**, for people without a Discord account. **Settings → Integrations → Web widget**:
+A ticket form to paste on **your site**, for people without a Discord account. **Settings → Connected services → Web widget**:
 
 1. Tick **Turn the widget on**. Optionally list the **sites allowed** to show it (one per line, `https://example.com`); empty, any site can show it.
 2. **Save** gives the code to paste before the end of the `<body>` tag:
@@ -177,7 +177,7 @@ With **Offer live chat** ticked, the widget offers **Chat now** as soon as at le
 Under the widget settings, **Question tree** (no AI): **steps** written by the team, each with a message and up to six **buttons**. A button leads to another step, opens a **public article** of the knowledge base (in a new tab), or hands over: **Talk to someone** (the live chat when someone is available, else the form) or **Write a message** (the form). **Talk to someone** stays offered at every step. The **path** followed (« A delivery › Late parcel ») is added to the ticket's first message, so the staff knows what was already seen. 50 steps at most; an article must be public and published.
 ## Slack and Microsoft Teams
 
-**Settings → Integrations → Slack and Microsoft Teams** (founders) connects a channel of each tool; **Settings → Notifications** chooses what goes there (« Slack » or « Teams » channel: one message per event, whatever the recipients). A confidential ticket gives only its number there.
+**Settings → Connected services → Slack and Microsoft Teams** (founders) connects a channel of each tool; **Settings → Notifications** chooses what goes there (« Slack » or « Teams » channel: one message per event, whatever the recipients). A confidential ticket gives only its number there.
 
 | | Slack | Microsoft Teams |
 |---|---|---|
@@ -189,7 +189,7 @@ Each Slack call is checked (the app's HMAC signature, 5 minutes at most); the bu
 
 ## CRM: HubSpot or Salesforce
 
-**Settings → Integrations → CRM** (founders) connects the space's CRM, **read only**:
+**Settings → Connected services → CRM** (founders) connects the space's CRM, **read only**:
 
 - **Requester's card** on each ticket: name, job title, company (industry, revenue), owner, stage, phone and a link to the record. It is looked up by the requester's e-mail address (ticket by e-mail or web, or the address of their contact card) and kept 10 minutes; only those who see the ticket see it.
 - **Synchronisation** of the companies into **organisations** (with their website's domain) and of the contacts into **contacts** (attached to their company), by hand (**Synchronise now**, three times at most in 10 minutes) or every night. A second synchronisation updates what it already created, without duplicates; each run is in the log.
@@ -203,7 +203,7 @@ The token and secret are **encrypted** and never sent back to the browser; Datic
 
 ## Jira, GitHub and GitLab
 
-**Settings → Integrations → Jira, GitHub and GitLab** (founders): from a ticket's view, **Development → Create an issue** (title and description taken from the ticket, editable) or **Link an issue** that exists (`#34`, `ABC-12`). The issue shows on the ticket with its state; when it is **closed** (or reopened), an internal note says so.
+**Settings → Connected services → Jira, GitHub and GitLab** (founders): from a ticket's view, **Development → Create an issue** (title and description taken from the ticket, editable) or **Link an issue** that exists (`#34`, `ABC-12`). The issue shows on the ticket with its state; when it is **closed** (or reopened), an internal note says so.
 
 | Tool | What you need | Webhook (for the state) |
 |---|---|---|
@@ -215,7 +215,7 @@ Tokens are encrypted and never sent back to the browser; **New secret** changes 
 
 ## Monitoring alerts
 
-**Settings → Integrations → Monitoring** (founders and the **Settings** permission): each **source** has a secret address to paste as a webhook in the tool, a subject, a team, a priority (urgent by default) and the choice to **close the ticket when the alert ends**.
+**Settings → Connected services → Monitoring** (founders and the **Settings** permission): each **source** has a secret address to paste as a webhook in the tool, a subject, a team, a priority (urgent by default) and the choice to **close the ticket when the alert ends**.
 
 | Tool | Setting in the tool |
 |---|---|
@@ -229,7 +229,7 @@ An alert that fires **opens a ticket** (« Supervision · *source* »), which fo
 
 ## Extensions
 
-**Settings → Integrations → Extensions** (founders) installs an extension from its **manifest** (pasted, or its https address):
+**Settings → Connected services → Extensions** (founders) installs an extension from its **manifest** (pasted, or its https address):
 
 ```json
 {
@@ -252,13 +252,13 @@ Only the addresses of the installed panels can be framed by the dashboard (conte
 
 ## Backing up the configuration
 
-**Settings → Backup**: JSON export of the configuration (settings, grades, tags, forms, panels, fields, FAQ and articles, templates and macros, rules, checklists, custom statuses, teams) and import on this server or another. Secrets are never exported.
+**Settings → Backup and import**: JSON export of the configuration (settings, grades, tags, forms, panels, fields, FAQ and articles, templates and macros, rules, checklists, custom statuses, teams) and import on this server or another. Secrets are never exported.
 
 Since v6, the export also holds the **SLA objectives** (without their escalation levels, which name people), the **service catalogue** and the **task templates**; organisations, fields and objectives named by rules are named by name. The import merges by name and deletes nothing. A macro that changes the status finds the status with the same name in the target space. A status's Discord category is only carried over if you tick the channels option. Teams come with their settings, subjects and tags, but without members: those are accounts of each space, and a team already there keeps its own.
 
 ## Coming from another ticket bot
 
-**Settings → Backup → Import from another bot** takes over the **still open** tickets of another bot (Ticket Tool, Tickets, Helper.gg…), without deleting anything:
+**Settings → Backup and import → Import from another bot** takes over the **still open** tickets of another bot (Ticket Tool, Tickets, Helper.gg…), without deleting anything:
 
 1. pick the Discord category where the other bot keeps its tickets, then **Scan**;
 2. for each channel, the dashboard finds the member who opened it (in the channel's permissions, or a mention in its topic); channels without an identifiable member are flagged;
@@ -270,7 +270,7 @@ Old tickets **already closed** are not imported: none of these bots lets you exp
 
 ## Coming from another helpdesk tool
 
-**Settings → Backup → Import from another tool** (founders) takes an export from **Zendesk, Freshdesk, GLPI, osTicket, Zammad**, or any CSV / JSON with the usual columns:
+**Settings → Backup and import → Import from another tool** (founders) takes an export from **Zendesk, Freshdesk, GLPI, osTicket, Zammad**, or any CSV / JSON with the usual columns:
 
 1. export from the other tool (CSV, JSON, or one JSON object per line); split exports over 10 MB or 5,000 rows;
 2. pick the tool and what the file holds: **tickets**, **contacts**, **organisations** or knowledge base **articles**;

@@ -6,6 +6,10 @@ The bot has just joined your server and you are signed in to the dashboard as a 
 The `/setup` command sets the staff roles, the categories (the bot can create them) and a panel in three clicks. Each setting is detailed below.
 :::
 
+## Where the settings are
+
+Since v10, every setting is in **Settings** (left menu, or `g` then `s`): a sidebar by category (*My account*, *Space*, *Tickets*, *Discord*, *Team and access*, *Integrations*, *Data*, and *Instance* for the owner), one page per subject, and a **search** (« sla », « 2fa », « s3 »…) that leads straight to the right page. The palette (`⌘K` or `Ctrl+K`) finds every settings page too. The former addresses (`/settings`, `/equipe`, `/profile`…) lead to their new page.
+
 ## 1. Access roles and categories
 
 **Settings → Access and security**:
@@ -46,7 +50,7 @@ In **Settings → General**:
 | **Forms** | A step-by-step questionnaire before the ticket is created |
 | **Panels** | Post a message with buttons in a channel to open a ticket without going through DMs |
 | **Tags** and **Roles** | Sort tickets, and reserve some tags to part of the team |
-| **Settings → Channels** | Keep track of openings, closings and escalations in channels; public statistics |
+| **Settings → Channels and categories** | Keep track of openings, closings and escalations in channels; public statistics |
 | **Settings → Access and security** | Enforce 2FA, sign out after inactivity, see the backup key (owner) |
 
 ## 6. Test

@@ -28,7 +28,7 @@ Les entrées de FAQ d'avant la v4.2 sont reprises telles quelles, réservées au
 
 Dès que l'**e-mail de l'instance** est configuré (Instance → Santé), la page de connexion propose « Recevoir un lien de connexion » : la personne saisit son adresse et reçoit un lien **valable 15 minutes, à usage unique**. Pas de mot de passe, pas de compte à créer.
 
-- **Où elle peut ouvrir un ticket** : dans les espaces **ouverts à tous par e-mail** (Paramètres → Fonctionnalités → Espace membre web → « Ouvert à tous par e-mail »). Un espace créé sans Discord l'est d'office ; un serveur Discord ne l'est pas tant qu'un fondateur ne l'a pas coché.
+- **Où elle peut ouvrir un ticket** : dans les espaces **ouverts à tous par e-mail** (Réglages → Fonctionnalités → Espace membre web → « Ouvert à tous par e-mail »). Un espace créé sans Discord l'est d'office ; un serveur Discord ne l'est pas tant qu'un fondateur ne l'a pas coché.
 - **Les réponses du staff** lui arrivent par l'e-mail de l'instance, avec un lien vers la conversation ; elle répond depuis la page (les réponses à l'e-mail ne sont pas lues).
 - **Ses tickets envoyés par e-mail** à la boîte de support, depuis la même adresse, apparaissent aussi : le lien prouve qu'elle lit cette boîte.
 - Côté staff, elle a une **fiche contact** avec une identité « Web » et son adresse ; on peut la fusionner avec son compte Discord (voir [Contacts](./tickets#les-contacts)).
@@ -53,7 +53,7 @@ Les pages de la base publique (`/aide/<espace>` et chaque article) sont envoyée
 
 ## Le catalogue de services
 
-**Paramètres → Catalogue** (fondateurs et permission **Paramètres**) : ce que les demandeurs peuvent demander, rangé par catégorie (« Matériel », « Accès »…), chaque **service** avec son icône et sa description. Dans l'espace membre, **Nouveau ticket** commence par ce catalogue ; **Autre demande** garde le formulaire libre d'avant.
+**Réglages → Catalogue de services** (fondateurs et permission **Paramètres**) : ce que les demandeurs peuvent demander, rangé par catégorie (« Matériel », « Accès »…), chaque **service** avec son icône et sa description. Dans l'espace membre, **Nouveau ticket** commence par ce catalogue ; **Autre demande** garde le formulaire libre d'avant.
 
 | | |
 |---|---|
@@ -82,4 +82,4 @@ La connexion Discord ne demande que l'identité (scope `identify`) ; la connexio
 
 ## Aux couleurs du serveur
 
-**Paramètres → Fonctionnalités → Espace membre web** : l'activer ou le désactiver pour ce serveur (activé par défaut), et choisir son logo, sa couleur d'accent (le texte passe en noir ou en blanc selon le contraste) et son message d'accueil.
+**Réglages → Fonctionnalités → Espace membre web** : l'activer ou le désactiver pour ce serveur (activé par défaut), et choisir son logo, sa couleur d'accent (le texte passe en noir ou en blanc selon le contraste) et son message d'accueil.

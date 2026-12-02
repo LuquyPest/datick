@@ -121,7 +121,7 @@ Sous les fournisseurs, **Annuaire LDAP / Active Directory** permet au staff de s
 
 **Tester** vérifie le compte de service et compte les personnes trouvées, avant d'enregistrer. À la connexion, la personne est cherchée avec le compte de service, puis son mot de passe est vérifié par l'annuaire lui-même : Datick ne le garde pas. Comme pour les autres fournisseurs, personne ne reçoit de compte : le compte de l'annuaire est relié au compte qui a **la même adresse e-mail confirmée**, puis reconnu par son identifiant stable (`entryUUID`, `objectGUID`). La double authentification du compte s'applique ; 10 échecs en un quart d'heure bloquent l'identifiant.
 
-Les fondateurs importent aussi les personnes de l'annuaire comme **contacts**, rattachés à leur organisation : **Paramètres → Sauvegarde → Importer depuis un autre outil → Annuaire LDAP / AD** (réservé au propriétaire de l'instance), avec la base et le filtre des contacts réglés ici.
+Les fondateurs importent aussi les personnes de l'annuaire comme **contacts**, rattachés à leur organisation : **Réglages → Sauvegarde et import → Importer depuis un autre outil → Annuaire LDAP / AD** (réservé au propriétaire de l'instance), avec la base et le filtre des contacts réglés ici.
 
 **Synchronisation** : choisis une fréquence (**chaque heure**, **chaque jour**, ou à la main) et les espaces qui reçoivent les contacts ; les personnes de l'annuaire y deviennent des contacts, et celles déjà importées sont **mises à jour** (nom, organisation). **Synchroniser maintenant** lance tout de suite ; la date et le résultat de la dernière synchronisation s'affichent dessous.
 

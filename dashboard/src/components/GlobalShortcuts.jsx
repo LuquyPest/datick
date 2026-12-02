@@ -5,7 +5,7 @@ import ShortcutsHelp from './ShortcutsHelp';
 // Keyboard shortcuts of the whole dashboard (v8): « g » then a letter goes to a page; « ? » shows
 // the help (the ticket list, the ticket view and the team inbox show their own)
 export const GO = { d: ['/', 'Dashboard'], q: ['/queue', 'Ma file'], t: ['/tickets', 'Tickets'], b: ['/boite', 'Boîte d\'équipe'], p: ['/planning', 'Planning'],
-  k: ['/faq', 'Base de connaissances'], c: ['/profils', 'Contacts'], a: ['/analytics', 'Analytiques'], s: ['/settings', 'Paramètres'] };
+  k: ['/faq', 'Base de connaissances'], c: ['/profils', 'Contacts'], a: ['/analytics', 'Analytiques'], s: ['/reglages', 'Réglages'] };
 const OWN_HELP = /^\/(tickets|boite)(\/|$)/;
 
 export default function GlobalShortcuts() {

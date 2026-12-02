@@ -15,14 +15,14 @@ Ce guide reprend l'assistance d'un GLPI (tickets, utilisateurs, entités, base d
 | Urgence × impact → priorité | [Matrice de priorité](./tickets) |
 | SLA / OLA | [Objectifs SLA et escalade](./mettre-en-place-un-sla) |
 | Règles métier | [Règles](./automatismes) |
-| Problème, changement | Problèmes et changements (Paramètres → Fonctionnalités) |
+| Problème, changement | Problèmes et changements (Réglages → Fonctionnalités) |
 | Formulaires du catalogue | [Catalogue de services](./espace-membre) |
 
 ## 1. Préparer l'espace
 
 1. **Instance → Espaces → Créer un espace** (ou ton espace Discord existant).
-2. **Paramètres → Tickets** : recrée tes **catégories ITIL** comme sujets, avec la même arborescence.
-3. **Paramètres → Horaires** : ton calendrier (heures ouvrées, jours fériés), puis tes [objectifs SLA](./mettre-en-place-un-sla).
+2. **Réglages → Tickets** : recrée tes **catégories ITIL** comme sujets, avec la même arborescence.
+3. **Réglages → Horaires** : ton calendrier (heures ouvrées, jours fériés), puis tes [objectifs SLA](./mettre-en-place-un-sla).
 4. **Équipe → Équipes** : un groupe de techniciens = une équipe.
 
 ## 2. Exporter depuis GLPI
@@ -40,7 +40,7 @@ Les en-têtes français de GLPI sont reconnus tels quels (« Titre », « Demand
 
 ## 3. Importer, dans cet ordre
 
-**Paramètres → Sauvegarde → Importer depuis un autre outil**, outil **GLPI** :
+**Réglages → Sauvegarde et import → Importer depuis un autre outil**, outil **GLPI** :
 
 1. **Organisations**, puis **Contacts** (ils se rattachent à leur organisation), puis **Tickets**, puis **Articles**.
 2. Pour chaque fichier : **Essai à blanc** d'abord. Il compte les lignes et montre comment il a compris la première ; corrige l'en-tête si une colonne manque, puis **Importer**.

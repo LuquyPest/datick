@@ -26,7 +26,7 @@ Toutes les tâches planifiées passent par **BullMQ** (Redis) : chacune ne s'ex�
 
 ## Les règles automatiques
 
-**Paramètres → Règles** (fondateurs, ou la permission **Gérer les règles automatiques** d'un grade) : *quand* il arrive quelque chose à un ticket, *si* ses conditions sont remplies, *alors* la règle agit.
+**Réglages → Règles et automatismes** (fondateurs, ou la permission **Gérer les règles automatiques** d'un grade) : *quand* il arrive quelque chose à un ticket, *si* ses conditions sont remplies, *alors* la règle agit.
 
 | | |
 |---|---|
@@ -55,11 +55,11 @@ Change leurs délais, leurs textes, leurs conditions, ou désactive-les comme n'
 
 Garde-fous : une modification faite par une règle ne relance pas les règles (pas de boucle) ; 50 actions au plus par événement ; restreindre à un grade demande aussi la permission **Gérer les grades** ; une règle ne lève jamais un ticket confidentiel, ne le change pas d'équipe et ne prévient que du staff qui le voit.
 
-Les **règles par sujet et par mots-clés** d'avant (**Paramètres → Tickets**) sont devenues des règles de ce moteur, avec le même effet ; leur formulaire simple reste, et elles passent avant celles-ci à l'ouverture. Les règles font partie de l'[export de configuration](./integrations#sauvegarde-de-la-configuration) (tags, équipes, grades et statuts par leur nom ; les personnes choisies ne sont pas exportées).
+Les **règles par sujet et par mots-clés** d'avant (**Réglages → Tickets**) sont devenues des règles de ce moteur, avec le même effet ; leur formulaire simple reste, et elles passent avant celles-ci à l'ouverture. Les règles font partie de l'[export de configuration](./integrations#sauvegarde-de-la-configuration) (tags, équipes, grades et statuts par leur nom ; les personnes choisies ne sont pas exportées).
 
 ## Les tickets récurrents
 
-**Paramètres → Catalogue → Tickets récurrents** (fondateurs et permission **Paramètres**) : des tickets ouverts tout seuls selon une périodicité, comme « contrôle des sauvegardes, chaque lundi à 9 h ».
+**Réglages → Catalogue de services → Tickets récurrents** (fondateurs et permission **Paramètres**) : des tickets ouverts tout seuls selon une périodicité, comme « contrôle des sauvegardes, chaque lundi à 9 h ».
 
 | | |
 |---|---|
@@ -71,7 +71,7 @@ La vérification tourne chaque minute ; chaque échéance n'ouvre qu'un ticket. 
 
 ## Les notifications
 
-**Paramètres → Notifications** (fondateurs) : qui est prévenu de quoi, et comment. Chaque notification associe un **événement**, des **destinataires** et des **canaux** :
+**Réglages → Notifications** (fondateurs) : qui est prévenu de quoi, et comment. Chaque notification associe un **événement**, des **destinataires** et des **canaux** :
 
 | | |
 |---|---|
@@ -91,7 +91,7 @@ Plus bas, **Messages envoyés au demandeur** : les messages automatiques (ticket
 
 ## Statistiques publiques
 
-**Paramètres → Salons → Statistiques publiques** : choisis un salon, et le bot y publie un message mis à jour toutes les heures, avec les chiffres des 30 derniers jours :
+**Réglages → Salons et catégories → Statistiques publiques** : choisis un salon, et le bot y publie un message mis à jour toutes les heures, avec les chiffres des 30 derniers jours :
 
 - tickets résolus ;
 - première réponse (médiane), et part des tickets qui l'ont reçue dans le délai que tu fixes (2 h par défaut) ;

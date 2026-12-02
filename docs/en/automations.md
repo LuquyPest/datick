@@ -26,7 +26,7 @@ Every scheduled job goes through **BullMQ** (Redis): each one runs only once, an
 
 ## Automatic rules
 
-**Settings → Rules** (founders, or a grade's **Manage automatic rules** permission): *when* something happens to a ticket, *if* its conditions are met, *then* the rule acts.
+**Settings → Rules and automations** (founders, or a grade's **Manage automatic rules** permission): *when* something happens to a ticket, *if* its conditions are met, *then* the rule acts.
 
 | | |
 |---|---|
@@ -59,7 +59,7 @@ The former **rules by subject and by keywords** (**Settings → Tickets**) are n
 
 ## Recurring tickets
 
-**Settings → Catalogue → Recurring tickets** (founders and the **Settings** permission): tickets opened on their own on a schedule, such as « backup check, every Monday at 9:00 ».
+**Settings → Service catalogue → Recurring tickets** (founders and the **Settings** permission): tickets opened on their own on a schedule, such as « backup check, every Monday at 9:00 ».
 
 | | |
 |---|---|
@@ -91,7 +91,7 @@ Further down, **Messages sent to the requester**: the automatic messages (ticket
 
 ## Public statistics
 
-**Settings → Channels → Public statistics**: pick a channel, and the bot posts there a message updated every hour, with the figures of the last 30 days:
+**Settings → Channels and categories → Public statistics**: pick a channel, and the bot posts there a message updated every hour, with the figures of the last 30 days:
 
 - tickets resolved;
 - first response (median), and the share of tickets that got it within the time you set (2 h by default);

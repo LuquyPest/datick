@@ -50,10 +50,10 @@ Each third-party service has a button that makes a **real call** with the saved 
 
 | Service | Where | What the test does |
 |---|---|---|
-| HubSpot, Salesforce | Settings → Integrations → CRM → **Test** | Reads the contacts |
-| GitHub, GitLab, Jira | Settings → Integrations → Jira, GitHub and GitLab → **Test** | Reads the repository or project; for Jira, the account and the issue type |
-| Monitoring | Settings → Integrations → Monitoring → **Send a test alert** | Opens a « Alerte de test » ticket then closes it (or adds a note), like a real alert |
-| Extensions | Settings → Integrations → Extensions → **Test the webhook** | Sends a signed `ping` event and shows the answer |
+| HubSpot, Salesforce | Settings → Connected services → CRM → **Test** | Reads the contacts |
+| GitHub, GitLab, Jira | Settings → Connected services → Jira, GitHub and GitLab → **Test** | Reads the repository or project; for Jira, the account and the issue type |
+| Monitoring | Settings → Connected services → Monitoring → **Send a test alert** | Opens a « Alerte de test » ticket then closes it (or adds a note), like a real alert |
+| Extensions | Settings → Connected services → Extensions → **Test the webhook** | Sends a signed `ping` event and shows the answer |
 | SMS | Instance → Health → SMS → **Send a test SMS** | Number left empty: your own verified number |
 | SAML | Instance → Sign-in → SAML 2.0 → **Check the settings**, **Test sign-in** | Reads the certificate (validity) and reaches the provider's address; the test sign-in shows what the provider sends back, without opening a session |
 
