@@ -9443,6 +9443,70 @@ async function main() {
       check('organisations SAML: le propriétaire de l instance ne peut pas être visé', /error=sso_owner/.test(r.location), r.location);
       const md = await req('GET', `/api/auth/sso/${pb.id}/metadata`);
       check('organisations SAML: métadonnées propres au fournisseur', md.status === 200 && String(md.body).includes(ACS), String(md.body).slice(0, 100));
+      // ── v11: Tester, sign-in test, groups → role and team, SCIM of the organisation, own address, SLO ──
+      {
+        const postB2 = (b64, relay) => new Promise((resolve, reject) => {
+          const body = `SAMLResponse=${encodeURIComponent(b64)}&RelayState=${encodeURIComponent(relay)}`;
+          const x = http.request({ host: '127.0.0.1', port: config.webServerPort, method: 'POST', path: `/api/auth/sso/${pb.id}/acs`, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body), 'X-Forwarded-For': '10.99.1.2' } },
+            res2 => { let d = ''; res2.on('data', c => d += c); res2.on('end', () => resolve({ status: res2.statusCode, location: res2.headers.location || '', body: d, cookie: (res2.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ') })); });
+          x.on('error', reject); x.end(body);
+        });
+        const teamId = (await db("INSERT INTO teams (name) VALUES ('Niveau 1 client B')")).insertId;
+        const cur = (await req('GET', '/api/instance/org-sso', { sid: sessions.OWN })).body.providers;
+        const withV11 = cur.map(x => (x.id === pb.id ? { ...x, role: 'nouveau', groupRules: [{ group: 'support-datick', role: 'support', teamId }], hosts: 'support.client-b.example', logoutUrl: 'https://idp.example/slo' } : x));
+        r = await req('PUT', '/api/instance/org-sso', { sid: sessions.OWN, body: { providers: withV11 } });
+        const hostClash = await req('PUT', '/api/instance/org-sso', { sid: sessions.OWN, body: { providers: withV11.map(x => ({ ...x, hosts: 'ticket.example.com' })) } });
+        check('organisations v11: groupes, adresse propre et SLO enregistrés ; l adresse de l instance refusée', r.status === 200 && r.body.providers.find(x => x.id === pb.id)?.groupRules.length === 1 && hostClash.status === 400, JSON.stringify([r.status, hostClash.body]));
+        const dA2 = await req('GET', `/api/instance/org-sso/${pa.id}/diagnose`, { sid: sessions.OWN });
+        const dB2 = await req('GET', `/api/instance/org-sso/${pb.id}/diagnose`, { sid: sessions.OWN });
+        const dNo = await req('GET', `/api/instance/org-sso/${pa.id}/diagnose`, { sid: sessions.NOWN });
+        check('organisations v11: Tester (découverte OIDC, certificat SAML), propriétaire seulement', dA2.status === 200 && dA2.body.checks.some(c => /Découverte/.test(c.label) && c.ok) && dB2.body.checks.some(c => /Certificat/.test(c.label) && c.ok) && dNo.status === 403, JSON.stringify([dA2.body, dB2.body?.checks?.map(c => c.label)]));
+        // Sign-in test, OIDC: the report, no session
+        r = await req('POST', `/api/instance/org-sso/${pa.id}/test-login`, { sid: sessions.OWN });
+        const tu = new URL(r.body.url);
+        claimsA = () => ({ iss: ISS2, aud: 'app-a', sub: 'a-9', exp: Math.floor(Date.now() / 1000) + 300, nonce: tu.searchParams.get('nonce'), email: 'zoe@client-a.fr', groups: ['compta'] });
+        r = await req('GET', `/api/auth/sso/${pa.id}/callback`, { sid: sessions.OWN, query: { code: 'c', state: tu.searchParams.get('state') } });
+        check('organisations v11: connexion d essai OIDC → rapport (adresse, groupes), aucune session', r.status === 200 && /zoe@client-a\.fr/.test(r.body) && /compta/.test(r.body) && /Aucune session/.test(r.body) && !(await req('GET', '/api/member/me', { sid: sessions.OWN })).body?.email, String(r.body).replace(/<[^>]+>/g, ' ').slice(0, 600));
+        // Sign-in test, SAML: RelayState test:<nonce>, used once
+        r = await req('POST', `/api/instance/org-sso/${pb.id}/test-login`, { sid: sessions.OWN });
+        const su = new URL(r.body.url), relayT = su.searchParams.get('RelayState');
+        const reqIdT = /ID="([^"]+)"/.exec(zlib.inflateRawSync(Buffer.from(su.searchParams.get('SAMLRequest'), 'base64')).toString())[1];
+        const tr1 = await postB2(signB(reqIdT, 'yves@client-b.com'), relayT);
+        const tr2 = await postB2(signB(reqIdT, 'yves@client-b.com'), relayT);
+        const [yves] = await globalQuery("SELECT COUNT(*) AS n FROM accounts WHERE email = 'yves@client-b.com'");
+        check('organisations v11: connexion d essai SAML → rapport, rien de créé, essai à usage unique', tr1.status === 200 && /yves@client-b\.com/.test(tr1.body) && /il serait créé/.test(tr1.body) && /support-datick → support/.test(tr1.body) && /expiré ou déjà utilisé/.test(tr2.body) && Number(yves.n) === 0, `${tr1.body.slice(0, 160)} | ${tr2.body.slice(0, 120)}`);
+        // Groups → role and team at the sign-in
+        const reqIdE = await startB();
+        r = await postB2(signB(reqIdE, 'erin@client-b.com'), pb.id);
+        const [erin] = await globalQuery("SELECT id FROM accounts WHERE email = 'erin@client-b.com'");
+        const [erinStaff] = erin ? await db('SELECT role FROM dashboard_users WHERE user_id = ?', [erin.id]) : [];
+        const [erinTeam] = erin ? await db('SELECT 1 AS x FROM team_members WHERE team_id = ? AND user_id = ?', [teamId, erin.id]) : [];
+        check('organisations v11: un groupe du fournisseur donne le rôle support et l équipe', /\/select-guild/.test(r.location) && erinStaff?.role === 'support' && !!erinTeam, JSON.stringify([r.location, erinStaff, erinTeam]));
+        // SLO: signing out sends to the provider's logout
+        const lo = await req('POST', '/api/auth/logout', { headers: { Cookie: r.cookie } });
+        check('organisations v11: déconnexion → déconnexion unique chez le fournisseur SAML', lo.status === 200 && /^https:\/\/idp\.example\/slo\?SAMLRequest=/.test(lo.body.redirect || ''), JSON.stringify(lo.body).slice(0, 160));
+        // The organisation's own address
+        const ctxId = await req('GET', '/api/auth/sso/context', { query: { id: pb.id } });
+        const ctxHost = await req('GET', '/api/auth/sso/context', { headers: { Host: 'support.client-b.example' } });
+        const ctxNone = await req('GET', '/api/auth/sso/context');
+        check('organisations v11: page de connexion de l organisation, par son lien ou son adresse propre', ctxId.body.name === 'Client B' && ctxHost.body.id === pb.id && ctxHost.body.loginUrl === `/api/auth/sso/${pb.id}/login` && ctxNone.body.none === true, JSON.stringify([ctxId.body, ctxHost.body, ctxNone.body]));
+        // SCIM of the organisation: its domains only, users only
+        r = await req('POST', `/api/instance/org-sso/${pb.id}/scim-token`, { sid: sessions.OWN });
+        const OT = r.body.token;
+        const sc = (method, path, body) => req(method, `/scim/v2${path}`, { body, headers: { 'X-Requested-With': '', Authorization: `Bearer ${OT}` } });
+        const okU = await sc('POST', '/Users', { userName: 'frank@client-b.com', displayName: 'Frank' });
+        const outU = await sc('POST', '/Users', { userName: 'gus@client-a.fr' });
+        const grp = await sc('GET', '/Groups');
+        const listO = await sc('GET', '/Users');
+        const [frankStaff] = okU.body?.id ? await db('SELECT role, approved_by FROM dashboard_users WHERE user_id = ?', [okU.body.id]) : [];
+        check('organisations v11: SCIM de l organisation limité à ses domaines, sans les groupes, compte ajouté à l équipe', /^scimorg_/.test(OT) && okU.status === 201 && outU.status === 403 && grp.status === 403
+          && listO.body.Resources.every(u => /@client-b\.com$/.test(u.userName)) && frankStaff?.role === 'nouveau' && frankStaff.approved_by === `sso:${pb.id}`, JSON.stringify([okU.status, outU.body, grp.status, frankStaff]));
+        for (const em of ['erin@client-b.com', 'frank@client-b.com']) {
+          const [a] = await globalQuery('SELECT id FROM accounts WHERE email = ?', [em]);
+          if (a) { await db('DELETE FROM dashboard_users WHERE user_id = ?', [a.id]); await db('DELETE FROM team_members WHERE user_id = ?', [a.id]); await globalQuery('DELETE FROM account_identities WHERE account_id = ?', [a.id]); await globalQuery('DELETE FROM scim_users WHERE account_id = ?', [a.id]); await globalQuery('DELETE FROM accounts WHERE id = ?', [a.id]); }
+        }
+        await db('DELETE FROM teams WHERE id = ?', [teamId]);
+      }
       axios.get = realGet2; axios.post = realPost2;
       await app('./utils/instanceSettings').setSetting('org_sso', { providers: [] });
       if (carol) { await db('DELETE FROM dashboard_users WHERE user_id = ?', [carol.id]); await globalQuery('DELETE FROM account_identities WHERE account_id = ?', [carol.id]); await globalQuery('DELETE FROM accounts WHERE id = ?', [carol.id]); }

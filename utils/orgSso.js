@@ -45,6 +45,9 @@ async function publicList() {
     oidc: p.type === 'oidc' ? { issuer: p.oidc?.issuer || '', clientId: p.oidc?.clientId || '', secretSet: !!p.oidc?.clientSecret } : undefined,
     saml: p.type === 'saml' ? { entryPoint: p.saml?.entryPoint || '', idpIssuer: p.saml?.idpIssuer || '', idpCertSet: !!p.saml?.idpCert, emailAttribute: p.saml?.emailAttribute || 'email', nameAttribute: p.saml?.nameAttribute || 'displayName' } : undefined,
     urls: urls(p.id),
+    // v11
+    groupsAttribute: p.groupsAttribute || 'groups', groupRules: p.groupRules || [], logoUrl: p.logoUrl || '', hosts: p.hosts || [],
+    logoutUrl: p.saml?.logoutUrl || '', scimTokenSet: !!p.scimTokenHash,
   }));
 }
 // For the sign-in pages: is there at least one provider for this audience?
@@ -54,7 +57,7 @@ async function anyFor(audience) { return (await load()).some(p => p.enabled && p
 async function save(input) {
   const current = await load();
   const list = Array.isArray(input) ? input.slice(0, MAX) : [];
-  const out = [], seen = new Map();
+  const out = [], seen = new Map(), seenHosts = new Map();
   const { PUBLIC_DOMAINS } = require('./organizations');
   for (const raw of list) {
     const name = String(raw?.name || '').trim().slice(0, 80);
@@ -100,6 +103,28 @@ async function save(input) {
         if (!p.saml.idpCert) return { error: `« ${name} » : certificat de signature du fournisseur requis` };
       }
     }
+    // v11: groups → role and team (staff), logo and own addresses, SAML logout, SCIM token kept
+    p.groupsAttribute = String(raw?.groupsAttribute || 'groups').trim().slice(0, 200) || 'groups';
+    p.groupRules = [];
+    for (const g of Array.isArray(raw?.groupRules) ? raw.groupRules.slice(0, 50) : []) {
+      const group = String(g?.group || '').trim().slice(0, 200);
+      if (!group) continue;
+      p.groupRules.push({ group, role: ROLES.includes(g?.role) ? g.role : 'support', teamId: Number.isInteger(Number(g?.teamId)) && Number(g.teamId) > 0 ? Number(g.teamId) : null });
+    }
+    p.logoUrl = String(raw?.logoUrl || '').trim().slice(0, 500);
+    if (p.logoUrl) { try { if (new URL(p.logoUrl).protocol !== 'https:') throw new Error(); } catch { return { error: `« ${name} » : logo en https://` }; } }
+    p.hosts = [...new Set((Array.isArray(raw?.hosts) ? raw.hosts : String(raw?.hosts || '').split(/[\s,;]+/)).map(h => String(h).trim().toLowerCase()).filter(Boolean))].slice(0, 10);
+    for (const h of p.hosts) {
+      if (!DOMAIN_RE.test(h)) return { error: `Adresse invalide : ${h}` };
+      if (base() && new URL(base()).hostname === h) return { error: `${h} est l'adresse de l'instance : choisis une adresse propre à l'organisation` };
+      if (seenHosts.has(h)) return { error: `L'adresse ${h} est déjà prise par « ${seenHosts.get(h)} »` };
+      seenHosts.set(h, name);
+    }
+    if (p.saml) {
+      p.saml.logoutUrl = String(raw?.logoutUrl ?? raw?.saml?.logoutUrl ?? '').trim().slice(0, 500);
+      if (p.saml.logoutUrl) { try { if (new URL(p.saml.logoutUrl).protocol !== 'https:') throw new Error(); } catch { return { error: `« ${name} » : adresse de déconnexion SAML en https://` }; } }
+    }
+    if (cur.scimTokenHash) p.scimTokenHash = cur.scimTokenHash;
     if (p.enabled && !domains.length) return { error: `« ${name} » : au moins un domaine` };
     if (p.enabled && !base().startsWith('https://')) return { error: 'L\'instance doit être servie en https pour les fournisseurs d\'identité' };
     out.push(p);
@@ -132,27 +157,31 @@ async function forEmail(email, audience) {
 }
 
 // ── Start and return ──
-async function startUrl(p, loginHint) {
+// relayState (SAML): the provider's id, or « test:<nonce> » for a sign-in test (v11)
+async function startUrl(p, loginHint, relayState = p.id) {
   const u = urls(p.id);
   if (p.type === 'oidc') {
     const lp = require('./loginProviders');
     return lp.oidcAuthorize({ key: `sso:${p.id}`, issuer: p.oidc.issuer, clientId: p.oidc.clientId, redirectUri: u.callback, prompt: 'select_account', loginHint });
   }
   const sp = require('./saml').spFor({ ...p.saml, logoutUrl: '' }, u);
-  return { url: await sp.getAuthorizeUrlAsync(p.id, undefined, {}), pending: { provider: `sso:${p.id}`, at: Date.now() } };
+  return { url: await sp.getAuthorizeUrlAsync(relayState, undefined, {}), pending: { provider: `sso:${p.id}`, at: Date.now() } };
 }
 
-// Checks what came back is for one of the provider's domains → { subject, email, name }
-function within(p, who) {
+const asList = v => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]).map(x => String(x).slice(0, 200)).slice(0, 200);
+// Checks what came back is for one of the provider's domains → { subject, email, name, groups }
+// (test: the check is reported instead of thrown)
+function within(p, who, { test = false } = {}) {
   const email = String(who.email || '').trim().toLowerCase();
-  if (!email || !p.domains.includes(domainOf(email))) throw fail('sso_domain', `Adresse hors des domaines de « ${p.name} »`);
-  return { subject: String(who.subject).slice(0, 255), email, name: String(who.name || email).slice(0, 100) };
+  const inDomain = !!email && p.domains.includes(domainOf(email));
+  if (!inDomain && !test) throw fail('sso_domain', `Adresse hors des domaines de « ${p.name} »`);
+  return { subject: String(who.subject).slice(0, 255), email, name: String(who.name || email).slice(0, 100), groups: asList(who.groups), inDomain, slo: who.slo || null };
 }
-async function finishOidc(p, pending, code) {
+async function finishOidc(p, pending, code, opts = {}) {
   const who = await require('./loginProviders').oidcFinish({ key: `sso:${p.id}`, issuer: p.oidc.issuer, clientId: p.oidc.clientId, clientSecret: open(p.oidc.clientSecret), redirectUri: urls(p.id).callback, label: p.name, trustEmail: 'domain' }, pending, code);
-  return within(p, who);
+  return within(p, { ...who, groups: who.claims?.[p.groupsAttribute || 'groups'] }, opts);
 }
-async function finishSaml(p, body) {
+async function finishSaml(p, body, opts = {}) {
   const S = require('./saml');
   let r;
   try { r = await S.spFor({ ...p.saml, logoutUrl: '' }, urls(p.id)).validatePostResponseAsync({ SAMLResponse: String(body?.SAMLResponse || '').slice(0, 300000), RelayState: String(body?.RelayState || '').slice(0, 200) }); }
@@ -161,14 +190,39 @@ async function finishSaml(p, body) {
   if (!prof?.nameID) throw fail('saml_invalid', 'SAML : pas de NameID');
   const email = (S.attr(prof, p.saml.emailAttribute)[0] || prof.email || prof.mail || (/@/.test(prof.nameID) ? prof.nameID : '')).trim().toLowerCase();
   const name = S.attr(prof, p.saml.nameAttribute)[0] || prof.displayName || email;
-  return within(p, { subject: prof.nameID, email, name });
+  const slo = { provider: p.id, nameID: String(prof.nameID), nameIDFormat: prof.nameIDFormat || null, sessionIndex: prof.sessionIndex || null };
+  return within(p, { subject: prof.nameID, email, name, groups: S.attr(prof, p.groupsAttribute || 'groups'), slo }, opts);
 }
 async function metadata(p) {
-  return require('./saml').spFor({ ...(p.saml || {}), idpCert: p.saml?.idpCert || 'MA==', entryPoint: p.saml?.entryPoint || `${base()}/`, logoutUrl: '' }, urls(p.id)).generateServiceProviderMetadata(null, null);
+  return require('./saml').spFor({ ...(p.saml || {}), idpCert: p.saml?.idpCert || 'MA==', entryPoint: p.saml?.entryPoint || `${base()}/` }, urls(p.id)).generateServiceProviderMetadata(null, null);
 }
 
 const audit = (action, details) => globalQuery('INSERT INTO instance_audit_log (actor_id, actor_name, action, details) VALUES (?, ?, ?, ?)',
   ['sso', 'Fournisseur d\'organisation', action, JSON.stringify(details).slice(0, 4000)]).catch(() => null);
+
+// Groups → role and team (v11): only for a membership this provider gave (approved_by sso:<id>);
+// the best role of the matching groups (support over nouveau), never founder
+async function applyGroupRules(p, accountId, groups, name = accountId) {
+  const rules = (p.groupRules || []).filter(r => groups.includes(r.group));
+  if (!rules.length) return null;
+  const space = await require('./spaceMode').theSpace();
+  if (!space) return null;
+  const db = require('./tenantDb').getTenantDb(space);
+  const [row] = await db('SELECT role, approved_by FROM dashboard_users WHERE user_id = ?', [accountId]);
+  const mine = `sso:${p.id}`.slice(0, 32);
+  const role = rules.some(r => r.role === 'support') ? 'support' : 'nouveau';
+  if (!row) {
+    await db('INSERT INTO dashboard_users (user_id, username, avatar, role, discord_has_role, approved_by, approved_at) VALUES (?, ?, NULL, ?, 0, ?, NOW())', [accountId, String(name).slice(0, 100), role, mine]);
+    await audit('sso_member_add', { provider: p.id, account: accountId, role, groups: rules.map(r => r.group) });
+  } else if (row.approved_by === mine && row.role !== role && row.role !== 'fondateur') {
+    await db('UPDATE dashboard_users SET role = ? WHERE user_id = ?', [role, accountId]);
+    await audit('sso_member_role', { provider: p.id, account: accountId, role });
+  }
+  for (const teamId of [...new Set(rules.map(r => r.teamId).filter(Boolean))]) {
+    await db('INSERT IGNORE INTO team_members (team_id, user_id) SELECT id, ? FROM teams WHERE id = ?', [accountId, teamId]).catch(() => null);
+  }
+  return role;
+}
 
 // Staff: the account of this person (identity, else the same verified address, else created when
 // the provider allows it), added to the space's team. → account or throws { reason }
@@ -204,7 +258,132 @@ async function staffAccount(p, who) {
       [account.id, String(account.display_name).slice(0, 100), p.role, `sso:${p.id}`.slice(0, 32)]);
     if (r.affectedRows) await audit('sso_member_add', { provider: p.id, account: account.id, guild: space, role: p.role });
   }
+  await applyGroupRules(p, account.id, who.groups || [], account.display_name);
   return account;
+}
+
+// An account provisioned by the SCIM of a staff provider joins the team as at the first sign-in
+async function grantStaff(p, accountId, name) {
+  if (p.audience !== 'staff' || !p.autoCreate) return false;
+  const space = await require('./spaceMode').theSpace();
+  if (!space) return false;
+  const r = await require('./tenantDb').getTenantDb(space)("INSERT IGNORE INTO dashboard_users (user_id, username, avatar, role, discord_has_role, approved_by, approved_at) VALUES (?, ?, NULL, ?, 0, ?, NOW())",
+    [accountId, String(name).slice(0, 100), p.role, `sso:${p.id}`.slice(0, 32)]);
+  if (r.affectedRows) await audit('sso_member_add', { provider: p.id, account: accountId, role: p.role, via: 'scim' });
+  return !!r.affectedRows;
+}
+
+// ── « Tester » (v11): what can be checked without signing in, then a sign-in test ──
+async function diagnose(p) {
+  const checks = [{ label: 'Instance servie en https', ok: base().startsWith('https://'), detail: base() || 'adresse publique non réglée' }];
+  checks.push({ label: 'Domaines', ok: p.domains.length > 0, detail: p.domains.join(', ') || 'aucun' });
+  if (p.type === 'oidc') {
+    try {
+      const doc = await require('./loginProviders').discovery(p.oidc.issuer);
+      checks.push({ label: 'Découverte OpenID Connect', ok: String(doc.issuer || '').replace(/\/+$/, '') === p.oidc.issuer || /\{tenantid\}/.test(String(doc.issuer)), detail: `émetteur ${doc.issuer}` });
+    } catch (err) { checks.push({ label: 'Découverte OpenID Connect', ok: false, detail: `illisible : ${err.message}` }); }
+    checks.push({ label: 'Identifiant et secret client', ok: !!(p.oidc.clientId && p.oidc.clientSecret), detail: p.oidc.clientId || 'non fourni' });
+  } else {
+    try {
+      const pem = `-----BEGIN CERTIFICATE-----\n${p.saml.idpCert.match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----`;
+      const c = new crypto.X509Certificate(pem);
+      const days = Math.floor((Date.parse(c.validTo) - Date.now()) / 86400000);
+      checks.push({ label: 'Certificat du fournisseur', ok: days > 0, warn: days > 0 && days < 30, detail: `${days > 0 ? `valable encore ${days} jour(s)` : 'expiré'} (${c.validTo})` });
+    } catch (err) { checks.push({ label: 'Certificat du fournisseur', ok: false, detail: p.saml?.idpCert ? `illisible : ${err.message}` : 'non fourni' }); }
+    try {
+      const r = await fetch(p.saml.entryPoint, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(8000) });
+      checks.push({ label: 'Adresse de connexion du fournisseur', ok: r.status < 500, detail: `répond ${r.status}` });
+    } catch (err) { checks.push({ label: 'Adresse de connexion du fournisseur', ok: false, detail: `injoignable : ${err.cause?.code || err.message}` }); }
+  }
+  return { checks, ok: checks.every(c => c.ok) };
+}
+const TEST_KEY = nonce => `orgsso:test:${nonce}`;
+async function testStart(p) {
+  const nonce = crypto.randomBytes(16).toString('hex');
+  await require('./redis').getRedis().set(TEST_KEY(nonce), p.id, 'EX', 600);
+  const start = await startUrl(p, null, `test:${nonce}`);
+  return { ...start, nonce };
+}
+async function consumeTest(p, nonce) {
+  if (!/^[a-f0-9]{32}$/.test(String(nonce || ''))) return false;
+  return (await require('./redis').getRedis().getdel(TEST_KEY(nonce))) === p.id;
+}
+// What a sign-in test shows: never a session
+async function testReport(p, who) {
+  const account = p.audience === 'staff' ? await require('./accounts').findByVerifiedEmail(who.email).catch(() => null) : null;
+  const rules = (p.groupRules || []).filter(r => (who.groups || []).includes(r.group));
+  return [
+    ['Identifiant (sujet)', who.subject], ['Adresse e-mail', who.email || '— (absente)'], ['Dans les domaines', who.inDomain ? 'oui' : `NON (${p.domains.join(', ')})`],
+    ['Nom', who.name], ['Groupes', (who.groups || []).join(', ') || '—'],
+    ...(p.audience === 'staff' ? [['Compte Datick', account ? 'trouvé' : p.autoCreate ? 'aucun : il serait créé' : 'aucun : la connexion serait refusée'], ['Règles de groupes', rules.map(r => `${r.group} → ${r.role}`).join(', ') || 'aucune ne s\'applique']] : [['Public', 'demandeur (espace membre)']]),
+  ];
+}
+
+// ── Single logout (v11, SAML organisation providers) ──
+async function logoutUrlFor(info) {
+  const p = info?.provider ? await get(info.provider) : null;
+  if (!p || p.type !== 'saml' || !p.saml?.logoutUrl || !info.nameID) return null;
+  return require('./saml').spFor(p.saml, urls(p.id)).getLogoutUrlAsync({ nameID: info.nameID, nameIDFormat: info.nameIDFormat || undefined, sessionIndex: info.sessionIndex || undefined }, '', {});
+}
+async function handleSlo(p, query, originalQuery) {
+  if (!p || p.type !== 'saml' || !p.saml?.logoutUrl) throw fail('saml_off', 'SLO off');
+  const isRequest = typeof query?.SAMLRequest === 'string';
+  if (isRequest && !/(^|&)Signature=/.test(String(originalQuery || ''))) throw fail('saml_invalid', 'SAML : demande de déconnexion non signée');
+  const sp = require('./saml').spFor(p.saml, urls(p.id));
+  let r;
+  try { r = await sp.validateRedirectAsync(query, originalQuery); } catch (err) { throw fail('saml_invalid', `SAML : ${err.message}`); }
+  if (!isRequest) return { kind: 'response' };
+  const nameID = String(r?.profile?.nameID || '');
+  const account = nameID ? await require('./accounts').accountByIdentity(`sso:${p.id}`, nameID.slice(0, 255)) : null;
+  const closed = account ? await require('./sessionsRevoke').revokeAllSessions(account.id) : 0;
+  const responseUrl = await sp.getLogoutResponseUrlAsync(r.profile, query.RelayState || '', {}, true);
+  return { kind: 'request', closed, responseUrl };
+}
+
+// ── The organisation's own sign-in page (v11): by its own address or the provider's direct link ──
+async function context({ host = '', id = '' } = {}) {
+  const list = (await load()).filter(p => p.enabled);
+  const h = String(host || '').toLowerCase().replace(/:\d+$/, '');
+  const p = (id && list.find(x => x.id === id)) || (h && list.find(x => (x.hosts || []).includes(h))) || null;
+  if (!p) return null;
+  return { id: p.id, name: p.name, logoUrl: p.logoUrl ? `/api/auth/sso/${p.id}/logo` : null, audience: p.audience, loginUrl: `/api/auth/sso/${p.id}/login` };
+}
+// The logo, served by Datick itself (the CSP only allows its own images): fetched from a public
+// address only, an image of 512 KB at most, kept an hour
+async function logo(p) {
+  if (!p?.logoUrl) return null;
+  const redis = require('./redis').getRedis();
+  const key = `orgsso:logo:${p.id}:${crypto.createHash('sha1').update(p.logoUrl).digest('hex').slice(0, 12)}`;
+  const hit = await redis.getBuffer(key).catch(() => null);
+  if (hit && hit.length > 20) return { type: hit.subarray(0, 40).toString('latin1').split('\n')[0], body: hit.subarray(hit.indexOf(10) + 1) };
+  const u = new URL(p.logoUrl);
+  if (!(await require('./webhookEmitter').resolveAndPin(u.hostname))) return null;
+  const r = await require('axios').get(p.logoUrl, { responseType: 'arraybuffer', timeout: 8000, maxContentLength: 512 * 1024, maxRedirects: 0 });
+  const type = String(r.headers['content-type'] || '').split(';')[0].trim();
+  if (!/^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(type)) return null;
+  const body = Buffer.from(r.data);
+  await redis.set(key, Buffer.concat([Buffer.from(`${type}\n`), body]), 'EX', 3600).catch(() => null);
+  return { type, body };
+}
+
+// ── SCIM of one organisation (v11): its own token, limited to its domains ──
+async function newScimToken(id) {
+  const list = await load();
+  const p = list.find(x => x.id === id);
+  if (!p) return null;
+  const token = `scimorg_${crypto.randomBytes(32).toString('base64url')}`;
+  p.scimTokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  await setSetting(KEY, { providers: list });
+  await audit('sso_scim_token', { provider: id });
+  return token;
+}
+async function providerForScimToken(token) {
+  if (!/^scimorg_[A-Za-z0-9_-]{20,}$/.test(String(token || ''))) return null;
+  const h = crypto.createHash('sha256').update(token).digest();
+  for (const p of await load()) {
+    if (p.enabled && p.scimTokenHash && crypto.timingSafeEqual(h, Buffer.from(p.scimTokenHash, 'hex'))) return p;
+  }
+  return null;
 }
 
 // Requester: the same identity as the e-mail link of the member space
@@ -213,4 +392,5 @@ function memberIdentity(who) {
   return { id: web.webOwnerIdFor(who.email), username: who.name || who.email, avatar: null, email: who.email };
 }
 
-module.exports = { KEY, TYPES, AUDIENCES, ROLES, load, get, publicList, anyFor, save, forEmail, startUrl, finishOidc, finishSaml, metadata, staffAccount, memberIdentity, urls, domainOf };
+module.exports = { KEY, TYPES, AUDIENCES, ROLES, load, get, publicList, anyFor, save, forEmail, startUrl, finishOidc, finishSaml, metadata, staffAccount, memberIdentity, urls, domainOf,
+  applyGroupRules, grantStaff, logo, diagnose, testStart, consumeTest, testReport, logoutUrlFor, handleSlo, context, newScimToken, providerForScimToken };

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import OrgContextBanner from '../components/OrgContextBanner';
 import OrgSsoForm from '../components/OrgSsoForm';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bot, AlertCircle, Zap, Loader2, KeyRound } from 'lucide-react';
@@ -194,6 +195,7 @@ export default function Login() {
 
           {(info?.providers?.length > 0 || info?.ldap || info?.saml || info?.orgSso) && (<>
             <div className={`space-y-2 ${info?.discordLogin !== false ? 'mt-5' : ''}`}>
+              {info.orgSso && <OrgContextBanner audience="staff" text={{ title: 'Connexion pour', button: 'Continuer avec le compte de mon organisation' }} />}
               {info.orgSso && <OrgSsoForm audience="staff" text={{ button: 'Continuer avec l\'adresse de mon organisation', email: 'Adresse e-mail professionnelle', submit: 'Continuer', none: 'Aucune connexion d\'organisation pour cette adresse : utilise un autre moyen ci-dessous.', failed: 'Erreur, réessaie.' }} />}
               {info.ldap && <LdapForm label={info.ldap.label} onError={setError} />}
               {info.saml && (

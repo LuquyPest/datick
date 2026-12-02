@@ -89,7 +89,12 @@ Depuis la v10, **Instance → Connexion → Organisations** branche **autant de 
   - *du staff* : la connexion ouvre le dashboard. Avec **Créer le compte à la première connexion**, un compte est créé (adresse vérifiée, sans mot de passe) et ajouté à l'équipe avec le rôle choisi (*Nouveau*, à valider, ou *Support* ; jamais *Fondateur*). Sinon, il faut un compte existant (invitation). La double authentification du compte s'applique.
 - **Organisation de l'espace** : les domaines du fournisseur sont rattachés à cette [organisation](./tickets#les-organisations) ; ses demandeurs et leurs tickets y sont rangés (contrats, SLA).
 - Le **propriétaire de l'instance** ne peut pas se connecter par un fournisseur d'organisation. Les secrets et certificats ne sont jamais renvoyés.
-- Pas encore de déconnexion unique (SLO) pour ces fournisseurs : se déconnecter de Datick ferme la session Datick.
+- **Réglages avancés** (v11) :
+  - **Tester** vérifie le réglage sans se connecter (découverte OpenID Connect, ou certificat SAML et sa date de fin) ; **Connexion d'essai** ouvre le fournisseur dans un nouvel onglet et montre ce qu'il renvoie (adresse, groupes, compte trouvé ou créé, règles qui s'appliqueraient), sans ouvrir de session ;
+  - **Groupes → rôle et équipe** (fournisseur du staff) : selon les groupes envoyés (réclamation ou attribut `groups`, à changer au besoin), la personne reçoit le rôle *Nouveau* ou *Support* et entre dans une équipe ; jamais *Fondateur*, et un rôle donné à la main n'est pas touché ;
+  - **Logo et adresses propres** : avec `?org=<identifiant>` dans l'adresse de la page de connexion, ou par une **adresse propre** à l'organisation (`support.client-a.fr`, à faire pointer vers Datick dans le DNS et le proxy), la page montre le nom et le logo de l'organisation et propose directement son fournisseur ;
+  - **Déconnexion unique (SLO)**, fournisseurs SAML : avec l'adresse de déconnexion du fournisseur, se déconnecter de Datick déconnecte aussi chez lui, et une demande **signée** du fournisseur ferme les sessions Datick de la personne ; l'adresse de déconnexion de Datick est à déclarer chez lui ;
+  - **Jeton SCIM de l'organisation** : le fournisseur de l'organisation provisionne lui-même ses comptes (adresse SCIM de l'instance, son propre jeton, affiché une seule fois) ; ce jeton n'agit que sur ses domaines, et pas sur les groupes (réservés au jeton de l'instance). Un compte qu'il crée entre dans l'équipe comme à la première connexion.
 
 ### Provisionnement SCIM 2.0
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import OrgContextBanner from '../components/OrgContextBanner';
 import OrgSsoForm from '../components/OrgSsoForm';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Download, LogOut, Inbox, Loader2, Star, Users, Ticket, Send, Search, HelpCircle, Plus, Languages, Mail, BookOpen, Paperclip, X, FileText, Building2 } from 'lucide-react';
@@ -127,6 +128,7 @@ function LoginCard({ error }) {
       </div>
       {error && <p className="text-sm text-red-400" role="alert">{STR.error[error] || STR.ssoError?.[error] || STR.error.oauth_failed}</p>}
       {!options ? <Loader2 className="animate-spin text-ink-4 mx-auto" /> : <>
+        {options.orgSso && <OrgContextBanner audience="members" text={{ title: STR.orgFor, button: STR.orgContinue }} />}
         {options.discord && <>
           <a href="/api/member/auth/discord"
             className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-[#5865F2] hover:bg-[#4752c4] text-white font-semibold text-sm transition-colors">

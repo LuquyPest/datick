@@ -212,7 +212,7 @@ async function oidcFinish(p, pending, code) {
   // Microsoft does not vouch for the address, except for a domain the directory owns (xms_edov)
   const emailVerified = !!email && (p.trustEmail === 'domain' ? true : p.trustEmail === 'xms_edov' ? verifiedFlag(info.xms_edov) : verifiedFlag(info.email_verified));
   const name = String(info.name || info.preferred_username || email || p.label).slice(0, 100);
-  return { subject: String(claims.sub), email, emailVerified, name };
+  return { subject: String(claims.sub), email, emailVerified, name, claims: info }; // claims: v11, groups of an organisation provider
 }
 
 const resetCache = () => discoveryCache.clear();

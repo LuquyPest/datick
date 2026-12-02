@@ -114,9 +114,19 @@ async function setActive(accountId, active) {
   if (r.affectedRows) await syncMemberships(accountId);
 }
 
-async function createUser(body) {
+// v11: an organisation's own SCIM token (utils/orgSso.js) only acts on its domains
+const domainOfEmail = e => String(e || '').toLowerCase().split('@')[1] || '';
+function inScope(scope, email) { return !scope || (scope.domains || []).includes(domainOfEmail(email)); }
+async function scopedRow(id, scope) {
+  const r = await userRow(id);
+  if (!r || !inScope(scope, r.email)) throw new ScimError(404, 'Utilisateur introuvable');
+  return r;
+}
+
+async function createUser(body, scope = null) {
   const u = readUser(body);
   if (!EMAIL_RE.test(u.email)) throw new ScimError(400, 'userName ou emails : une adresse e-mail est attendue', 'invalidValue');
+  if (!inScope(scope, u.email)) throw new ScimError(403, `Adresse hors des domaines de « ${scope.name} »`);
   const [existing] = await globalQuery('SELECT id FROM accounts WHERE email = ?', [u.email]);
   let id = existing?.id;
   if (id) {
@@ -134,11 +144,11 @@ async function createUser(body) {
   return userResource(await userRow(id));
 }
 
-async function replaceUser(id, body) {
-  const current = await userRow(id);
-  if (!current) throw new ScimError(404, 'Utilisateur introuvable');
+async function replaceUser(id, body, scope = null) {
+  const current = await scopedRow(id, scope);
   const u = readUser(body, current);
   if (!EMAIL_RE.test(u.email)) throw new ScimError(400, 'Adresse e-mail invalide', 'invalidValue');
+  if (!inScope(scope, u.email)) throw new ScimError(403, `Adresse hors des domaines de « ${scope.name} »`);
   if (u.email !== current.email) {
     const [taken] = await globalQuery('SELECT id FROM accounts WHERE email = ? AND id <> ?', [u.email, id]);
     if (taken) throw new ScimError(409, 'Un autre compte a déjà cette adresse', 'uniqueness');
@@ -173,17 +183,15 @@ function applyUserPatch(current, ops) {
   }
   return out;
 }
-async function patchUser(id, body) {
-  const current = await userRow(id);
-  if (!current) throw new ScimError(404, 'Utilisateur introuvable');
+async function patchUser(id, body, scope = null) {
+  const current = await scopedRow(id, scope);
   const ops = Array.isArray(body?.Operations) ? body.Operations : null;
   if (!ops) throw new ScimError(400, 'Operations attendues', 'invalidSyntax');
-  return replaceUser(id, applyUserPatch(current, ops));
+  return replaceUser(id, applyUserPatch(current, ops), scope);
 }
 
-async function deleteUser(id) {
-  const current = await userRow(id);
-  if (!current) throw new ScimError(404, 'Utilisateur introuvable');
+async function deleteUser(id, scope = null) {
+  await scopedRow(id, scope);
   // Kept as a disabled account: the tickets keep their author
   await setActive(id, false);
   await globalQuery('DELETE FROM scim_group_members WHERE account_id = ?', [id]);
@@ -202,11 +210,13 @@ function parseFilter(filter, allowed) {
 const paging = q => ({ start: Math.max(1, parseInt(q.startIndex) || 1), count: Math.min(MAX_PAGE, Math.max(0, parseInt(q.count) || 100)) });
 const listBody = (resources, total, start) => ({ schemas: [SCHEMA.list], totalResults: total, startIndex: start, itemsPerPage: resources.length, Resources: resources });
 
-async function listUsers(q) {
+async function listUsers(q, scope = null) {
   const f = parseFilter(q.filter, { username: 's.user_name', externalid: 's.external_id', 'emails.value': 'a.email' });
   const { start, count } = paging(q);
-  const where = f ? `WHERE ${f.column} = ?` : '';
-  const params = f ? [f.column === 'a.email' ? f.value.toLowerCase() : f.value] : [];
+  const conds = [], params = [];
+  if (f) { conds.push(`${f.column} = ?`); params.push(f.column === 'a.email' ? f.value.toLowerCase() : f.value); }
+  if (scope) { conds.push("SUBSTRING_INDEX(a.email, '@', -1) IN (?)"); params.push(scope.domains.length ? scope.domains : ['-']); }
+  const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
   const [{ n }] = await globalQuery(`SELECT COUNT(*) AS n FROM scim_users s JOIN accounts a ON a.id = s.account_id ${where}`, params);
   const rows = await globalQuery(`SELECT a.id, a.email, a.display_name, a.disabled, a.created_at, s.external_id, s.user_name, s.updated_at
     FROM scim_users s JOIN accounts a ON a.id = s.account_id ${where} ORDER BY a.created_at, a.id LIMIT ? OFFSET ?`, [...params, count, start - 1]);
