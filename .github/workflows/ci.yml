@@ -78,6 +78,12 @@ jobs:
       - run: npm ci
       - name: Annuaire OpenLDAP de test (autorité et certificat propres)
         run: bash tests/integration/ldap-server.sh ldap 389 636 "$RUNNER_TEMP/ldap-certs"
+      # v11: a real Keycloak for the end-to-end tests of the organisation providers (OIDC, SAML)
+      - name: Keycloak de test (https, autorité propre)
+        run: |
+          bash tests/integration/keycloak-server.sh keycloak 38443 "$RUNNER_TEMP/kc"
+          cat "$RUNNER_TEMP/kc/kc.env" >> "$GITHUB_ENV"
+          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/kc/ca.crt" >> "$GITHUB_ENV"
       - name: Suite d'intégration
         run: node tests/integration/harness.js
         env:

@@ -13,10 +13,10 @@ Le projet a fait l'objet de plusieurs audits, dont un audit OWASP Top 10, tous c
 | **Mots de passe** | Hachés avec scrypt (sel par compte), 10 caractères au moins ; 10 échecs en 15 minutes bloquent la connexion par mot de passe du compte ; même réponse et même temps de calcul que l'adresse existe ou non ; 2FA du compte appliquée |
 | **Sessions** | Cookie `Secure`, `HttpOnly`, `SameSite=Lax`, stockées dans Redis, régénérées à chaque changement de droits, révocables depuis le profil |
 | **2FA** | TOTP avec codes de secours, code jamais accepté deux fois, imposable aux fondateurs ou à tout le staff (**Réglages → Accès et sécurité**), quel que soit le moyen de connexion (y compris un fournisseur d'organisation) |
-| **Inactivité** | Déconnexion après une durée d'inactivité, avec une durée **propre aux fondateurs** (v11) |
+| **Passkeys** | WebAuthn (v11) : connexion sans mot de passe, ou second facteur à la place du code ; origine et compteur de signature vérifiés ; une passkey qui ne vérifie pas la personne ne dispense pas du code TOTP |
 | **Antivirus** | ClamAV, s'il est branché, analyse tous les fichiers : gardés, envoyés par le staff (dashboard, API) et relayés depuis Discord (v11) |
 | **Nouvel appareil** | MP au titulaire du compte : appareil, adresse IP, date |
-| **Inactivité** | Déconnexion automatique réglable, vérifiée aussi côté serveur |
+| **Inactivité** | Déconnexion automatique réglable, vérifiée aussi côté serveur, avec une durée **propre aux fondateurs** (v11) |
 | **Limites** | 20 tentatives de connexion par 15 minutes et par adresse, 200 requêtes par minute sur l'API, anti-flood des MP |
 
 ## Se connecter sans Discord

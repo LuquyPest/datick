@@ -206,6 +206,7 @@ app.use('/api/auth',     require('./routes/passwordAuth')); // e-mail and passwo
 app.use('/api/auth',     require('./routes/oidcAuth'));     // Google, Microsoft, OpenID Connect (v4)
 app.use('/api/auth',     require('./routes/ldapAuth'));     // LDAP / Active Directory (v5.7)
 app.use('/api/auth',     require('./routes/invitationAccept')); // invitation links (v4)
+app.use('/api/auth',     require('./routes/passkeyAuth'));      // passkeys (v11)
 app.use('/api/installation', require('./routes/installation')); // first owner without Discord (v4)
 app.use('/api/sessions', require('./routes/sessions'));
 app.use('/api/push',     require('./routes/push'));

@@ -1161,6 +1161,19 @@ export const ENTRIES = [
   ['Jeton SCIM, affiché une seule fois', 'SCIM token, shown only once'],
   ['Connexion pour', 'Sign-in for'],
   ['Continuer avec le compte de mon organisation', 'Continue with my organisation\'s account'],
+  // ── Passkeys (v11) ──
+  ['Passkeys', 'Passkeys'],
+  ['Ce navigateur ne gère pas les passkeys.', 'This browser does not support passkeys.'],
+  ['Une passkey (empreinte, visage, code de l\'appareil ou clé de sécurité) permet de se connecter sans mot de passe, et sert de second facteur à la place du code à 6 chiffres.', 'A passkey (fingerprint, face, device PIN or security key) lets you sign in without a password, and serves as the second factor instead of the 6-digit code.'],
+  ['Jamais utilisée', 'Never used'],
+  ['Retirer la passkey', 'Remove the passkey'],
+  ['Nom (facultatif)', 'Name (optional)'],
+  ['Téléphone, ordinateur…', 'Phone, computer…'],
+  ['Ajouter une passkey', 'Add a passkey'],
+  ['Passkey ajoutée', 'Passkey added'],
+  ['Se connecter avec une passkey', 'Sign in with a passkey'],
+  ['Utiliser une passkey', 'Use a passkey'],
+  ['Connexion par passkey impossible', 'Passkey sign-in failed'],
 ];
 
 export const TEMPLATES = [

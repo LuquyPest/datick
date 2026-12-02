@@ -24,8 +24,8 @@ Les grandes évolutions sont décrites dans [`conception/`](https://github.com/L
 
 ```bash
 npm run lint                                       # analyse statique (variables et composants non définis…)
-npm run test:integration                           # suite d'intégration (MariaDB + Redis + OpenLDAP jetables)
-cd dashboard && npx vite build && node tests/smoke.mjs   # pages du dashboard, accessibilité (axe-core)
+npm run test:integration                           # suite d'intégration (MariaDB + Redis + OpenLDAP + Keycloak jetables ; SKIP_KEYCLOAK=1 pour s'en passer)
+cd dashboard && npm run test:smoke:docker          # pages du dashboard, accessibilité (axe-core), dans le conteneur Playwright
 ```
 
 La CI tourne sur les pull requests, puis une fois encore sur `main` après chaque fusion (deux PR vertes chacune de leur côté peuvent casser une fois fusionnées ensemble, par exemple sur `package-lock.json`), et seulement pour ce qu'elles touchent : intégration et `npm audit` si le serveur change, test de fumée (thèmes sombre et anglais) si le dashboard change, site si la documentation change, image Docker si `Dockerfile`, `docker/` ou les dépendances changent ; l'analyse statique toujours. Les six passes du test de fumée se lancent à la main (*Actions → CI → Run workflow*) avant une release. Lance la suite en local avant de pousser, et regroupe les petites modifications dans une même PR. La suite envoie aussi des corps malformés à toutes les routes publiques et du staff : aucune ne doit répondre 500. Une PR est fusionnée quand elle passe la CI et qu'elle est relue.

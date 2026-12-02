@@ -8,9 +8,10 @@ function requiredFor(policy, role) {
   return false;
 }
 
+// v11: a passkey counts as the second factor required by the policy
 async function hasTotp(userId) {
   const [row] = await globalQuery('SELECT totp_enabled FROM user_totp WHERE user_id = ?', [userId]).catch(() => []);
-  return !!row?.totp_enabled;
+  return !!row?.totp_enabled || await require('./passkeys').hasPasskey(userId);
 }
 
 async function guildPolicy(db) {
