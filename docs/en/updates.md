@@ -10,6 +10,11 @@ Once a day, the instance looks at the latest version published on GitHub. When t
 
 With the `updater` service, an **Update** button shows up in **Instance → Health** when a version is available. One click: the image is downloaded, the bot restarts (about a minute) and the result is shown.
 
+Since v11, the update is **reversible**:
+
+- if the [instance backup](./backups#backup-of-the-whole-instance) is set, it goes **first**; the update only happens once the archive is sent (on failure, nothing is updated and the reason is shown);
+- the service notes the image in use before pulling the new one; if the bot is not healthy **5 minutes** later, it puts that image back and recreates the bot with it: you get the previous version back, and the details show in **Instance → Health**.
+
 `scripts/setup.sh` turns it on by default. On an install made without it (or before v3.2.1):
 
 1. In `.env`:

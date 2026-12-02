@@ -23,6 +23,7 @@ const JOBS = {
   'inactive-check':      { every: 60 * 60 * 1000, run: client => require('./inactiveTicketChecker').runInactiveCheck(client) },
   'user-inactive-check': { every: 60 * 60 * 1000, run: client => require('./userInactiveChecker').runUserInactiveCheck(client) },
   'staff-reminder':      { every: 60 * 60 * 1000, run: client => require('./staffReminderChecker').runStaffReminderCheck(client) },
+  'siem-forward':        { every: 60 * 1000, run: () => require('./siem').forward() },
   'org-reports':         { pattern: '0 9 1 * *', run: () => require('./orgReport').sendOrgReports() },
   'monthly-report':      { discord: true, pattern: '0 9 1 * *',  run: client => require('./monthlyReport').sendMonthlyReports(client) },
   'weekly-report':       { discord: true, pattern: '0 9 * * 1',  run: client => require('./weeklyReport').sendWeeklyReport(client) },
@@ -44,7 +45,7 @@ const JOBS = {
   'update-check':        { pattern: '40 6 * * *', run: client => require('./updates').runUpdateCheck(client) },
   'backup-watch':        { pattern: '20 * * * *', run: client => require('./backupStatus').runBackupWatch(client) },
   // Scheduled backups of the spaces (v9): each one at its own hour, checked every 10 minutes
-  'space-backup':        { pattern: '*/10 * * * *', run: () => require('./scheduledBackup').runDueBackups() },
+  'space-backup':        { pattern: '*/10 * * * *', run: client => require('./scheduledBackup').runDueBackups(new Date(), client) },
   'demo-reset':          { pattern: '15 4 * * *', run: async () => { if (await require('./demo').demoEnabled()) await require('./demo').seedDemo(); } },
 };
 

@@ -183,6 +183,22 @@ scrape_configs:
 
 Uniquement des chiffres : aucun sujet de ticket ni nom de membre. Les valeurs sont recalculées au plus toutes les 15 secondes. **Uptime Kuma** : moniteur *HTTP(s) - Mot-clé* sur `/metrics`, en-tête `Authorization: Bearer tbm_…`, mot-clé `ticketbot_discord_connected 1`.
 
+### Tableau de bord Grafana et alertes
+
+Le dépôt fournit, dans `deploy/monitoring/` :
+
+- `grafana-dashboard.json` : un tableau de bord prêt à importer (**Dashboards → New → Import**, puis choisir la source Prometheus) : état de Discord, de MariaDB et de Redis, tickets par espace, plus vieux ticket sans réponse, latences, connexions à la base, mémoire, tâches planifiées, antivirus.
+- `prometheus-rules.yml` : des règles d'alerte (bot injoignable, Discord déconnecté, base ou Redis tombés, connexions saturées, problème ou absence de sauvegarde, ticket sans réponse depuis 4 h, virus détecté, tâches en échec, mémoire, nouvelle version). À charger avec `rule_files:` ; le nom du job attendu par la première est `datick`. Les seuils sont un point de départ.
+
+## Journal vers un SIEM
+
+**Instance → Santé → Journal vers un SIEM** (propriétaire de l'instance) envoie chaque événement du **journal des espaces** et du **journal de l'instance** à ton SIEM (Splunk, Elastic, Wazuh, Graylog, Sentinel…), relevé chaque minute :
+
+- **Syslog** : messages RFC 5424 (facilité 13 « log audit », sévérité « info »), cadrés par leur longueur (RFC 6587), en **TCP** ou en **TLS** (certificat du serveur vérifié ; une autorité propre peut être donnée en PEM). Chaque message porte `[datick@32473 source=… id=… space=… actor=…]` puis l'événement en JSON.
+- **Webhook signé** : `POST` JSON `{ source: "datick", events: [...] }`, avec `X-Datick-Timestamp` et `X-Datick-Signature: sha256=<HMAC-SHA256(secret, timestamp + "." + corps)>`. En `https://` seulement.
+
+L'activation part de **maintenant** : le journal passé n'est pas envoyé. Si le SIEM ne répond pas, l'échec est affiché et **rien n'est perdu** : l'envoi reprend au dernier événement transmis (500 par journal et par minute au plus). **Envoyer un événement de test** vérifie la destination. Comme les autres destinations, l'adresse doit être publique, sauf avec `SIEM_ALLOW_PRIVATE_HOSTS=true`.
+
 ## Confidentialité
 
 Une page de confidentialité est intégrée (`/confidentialite`) et liée depuis la connexion et l'espace membre : ce qui est enregistré, pourquoi, qui y a accès, combien de temps. Indique un e-mail de contact avec `CONTACT_EMAIL`, ou remplace la page par la tienne avec `PRIVACY_URL`.

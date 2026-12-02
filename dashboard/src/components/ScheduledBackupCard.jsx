@@ -11,12 +11,13 @@ const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg p
 const DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const human = b => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(b / 1024))} Ko`);
 
-export default function ScheduledBackupCard() {
+// v11: also the backup of the whole instance (base « /instance/backup », Instance → Santé)
+export default function ScheduledBackupCard({ base = '/space-backup/schedule', instance = false }) {
   const [s, setS] = useState(null);
   const [secrets, setSecrets] = useState({ s3: '', password: '', key: '', passphrase: '' });
   const [busy, setBusy] = useState('');
-  const load = () => api.get('/space-backup/schedule').then(r => setS(r.data)).catch(() => {});
-  useEffect(() => { load(); }, []);
+  const load = () => api.get(base).then(r => setS(r.data)).catch(() => {});
+  useEffect(() => { load(); }, [base]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s || typeof s.enabled !== 'boolean') return null;
   const set = (k, v) => setS(x => ({ ...x, [k]: v }));
   const setIn = (group, k, v) => setS(x => ({ ...x, [group]: { ...x[group], [k]: v } }));
@@ -31,12 +32,12 @@ export default function ScheduledBackupCard() {
     setBusy('');
   };
   const save = () => act('save', async () => {
-    const { data } = await api.put('/space-backup/schedule', body());
+    const { data } = await api.put(base, body());
     setS(data); setSecrets({ s3: '', password: '', key: '', passphrase: '' });
     toast.success('Sauvegarde planifiée enregistrée');
   });
-  const test = () => act('test', async () => { await api.post('/space-backup/schedule/test'); toast.success('Destination joignable : fichier de test écrit puis supprimé'); });
-  const run = () => act('run', async () => { const { data } = await api.post('/space-backup/schedule/run', {}, { timeout: 0 }); toast.success(`Sauvegarde envoyée (${human(data.size)})`); load(); });
+  const test = () => act('test', async () => { await api.post(`${base}/test`); toast.success('Destination joignable : fichier de test écrit puis supprimé'); });
+  const run = () => act('run', async () => { const { data } = await api.post(`${base}/run`, {}, { timeout: 0 }); toast.success(`Sauvegarde envoyée (${human(data.size)})`); load(); });
   const field = (label, value, onChange, props = {}) => (
     <label className="block text-xs text-ink-3">{label}
       <input value={value ?? ''} onChange={e => onChange(e.target.value)} className={`${INPUT} mt-1`} {...props} />
@@ -46,8 +47,17 @@ export default function ScheduledBackupCard() {
     { type: 'password', autoComplete: 'new-password', placeholder: isSet ? '•••••• (enregistré, laisser vide pour garder)' : '' });
   return (
     <div className="space-y-3">
-      <p className="text-xs text-ink-3">La même archive chiffrée que le téléchargement ci-dessus, envoyée toute seule à heure fixe vers un stockage S3 ou un serveur SFTP. Elle est écrite dans un fichier temporaire, envoyée puis effacée : rien ne reste sur le serveur. Les plus anciennes sont supprimées au-delà du nombre gardé.</p>
+      {instance
+        ? <p className="text-xs text-ink-3">Toute l'instance dans une seule archive chiffrée : la base commune (comptes, réglages de l'instance, journal) et chaque espace avec ses fichiers, envoyée à heure fixe vers un stockage S3 ou un serveur SFTP. Elle est écrite dans un fichier temporaire, envoyée puis effacée. N'importe quel espace de l'archive se restaure ensuite depuis Instance → Espaces.</p>
+        : <p className="text-xs text-ink-3">La même archive chiffrée que le téléchargement ci-dessus, envoyée toute seule à heure fixe vers un stockage S3 ou un serveur SFTP. Elle est écrite dans un fichier temporaire, envoyée puis effacée : rien ne reste sur le serveur. Les plus anciennes sont supprimées au-delà du nombre gardé.</p>}
       <p className="text-[11px] text-amber-400">Pour chiffrer sans personne devant l'écran, le serveur garde la phrase de passe, scellée par la clé de l'instance. Choisis-en une propre à cette sauvegarde.</p>
+      {s.passphraseKey && (
+        <p className={`text-[11px] ${s.passphraseKey.env && (s.passphraseKey.sealed || !s.passphraseSet) ? 'text-emerald-400' : 'text-ink-4'}`}>
+          {s.passphraseKey.env
+            ? (s.passphraseKey.sealed || !s.passphraseSet ? 'Clé à part (BACKUP_PASSPHRASE_KEY) active : une copie de la base seule ne suffit pas à ouvrir les archives.' : 'BACKUP_PASSPHRASE_KEY est donnée : enregistre une fois pour sceller la phrase de passe avec elle.')
+            : 'Pour qu\'une copie de la base seule ne suffise pas, donne une clé à part dans l\'environnement du serveur (BACKUP_PASSPHRASE_KEY).'}
+        </p>
+      )}
       <label className="flex items-center gap-2 text-sm text-ink-1">
         <input type="checkbox" checked={s.enabled} onChange={e => set('enabled', e.target.checked)} className="accent-primary" />
         Sauvegarder automatiquement

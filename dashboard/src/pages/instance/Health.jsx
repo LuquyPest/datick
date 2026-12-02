@@ -5,6 +5,8 @@ import api from '../../api';
 import InstanceEmailCard from '../../components/InstanceEmailCard';
 import InstanceAntivirusCard from '../../components/InstanceAntivirusCard';
 import SmsGatewayCard from '../../components/SmsGatewayCard';
+import ScheduledBackupCard from '../../components/ScheduledBackupCard';
+import InstanceSiemCard from '../../components/InstanceSiemCard';
 import toast from 'react-hot-toast';
 
 const card = 'glass-dark rounded-2xl border border-overlay/8 p-5';
@@ -101,7 +103,7 @@ function VersionCard() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => api.get('/instance/update').then(r => setU(r.data)).catch(() => {}), []);
   useEffect(() => { load(); }, [load]);
-  const running = u?.status && ['requested', 'running'].includes(u.status.state);
+  const running = u?.status && ['backup', 'requested', 'running'].includes(u.status.state);
   // While an update runs, the bot restarts: poll until it answers with the new state
   useEffect(() => { if (!running) return undefined; const t = setInterval(load, 5000); return () => clearInterval(t); }, [running, load]);
   if (!u) return null;
@@ -112,7 +114,7 @@ function VersionCard() {
     setBusy(false);
   };
   const update = async () => {
-    if (!window.confirm(`Mettre à jour vers ${u.latest} ? Le bot redémarre (environ une minute).`)) return;
+    if (!window.confirm(`Mettre à jour vers ${u.latest} ? Si la sauvegarde planifiée de l'instance est réglée, elle part d'abord. Le bot redémarre (environ une minute) ; s'il ne redémarre pas correctement, la version précédente revient seule.`)) return;
     try { await api.post('/instance/update'); toast.success('Mise à jour lancée'); load(); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
@@ -138,7 +140,8 @@ function VersionCard() {
           <button onClick={update} className="px-3 py-1.5 rounded-lg text-xs bg-primary text-white hover:bg-primary-light inline-flex items-center gap-1.5"><ArrowUpCircle size={13} aria-hidden="true" />Mettre à jour</button>
         )}
       </div>
-      {running && <p className="mt-3 text-xs text-amber-300 inline-flex items-center gap-1.5" role="status"><Loader2 size={12} className="animate-spin" aria-hidden="true" />Mise à jour vers {st.to} en cours : le bot redémarre, cette page se recharge seule.</p>}
+      {running && <p className="mt-3 text-xs text-amber-300 inline-flex items-center gap-1.5" role="status"><Loader2 size={12} className="animate-spin" aria-hidden="true" />{st.state === 'backup' ? `Sauvegarde de l'instance avant la mise à jour vers ${st.to}…` : `Mise à jour vers ${st.to} en cours : le bot redémarre, cette page se recharge seule.`}</p>}
+      {st?.backup && st.state !== 'backup' && <p className="mt-1 text-[11px] text-ink-4">{`Sauvegarde avant mise à jour : ${st.backup}`}</p>}
       {st?.state === 'done' && <p className="mt-3 text-xs text-emerald-400">Dernière mise à jour réussie ({st.from} → {st.now}), il y a {ago(st.at)}.</p>}
       {st?.state === 'failed' && (
         <details className="mt-3 text-xs"><summary className="text-red-400 cursor-pointer">La dernière mise à jour a échoué — voir le détail</summary>
@@ -406,8 +409,14 @@ export default function Health() {
       </div>
 
       <BackupsCard b={h.backups} />
+      <div className={card}>
+        <h2 className="text-sm font-semibold text-ink-1 mb-3 inline-flex items-center gap-2"><HardDriveDownload size={15} aria-hidden="true" />Sauvegarde planifiée de l'instance</h2>
+        <ScheduledBackupCard base="/instance/backup" instance />
+      </div>
 
       <RestoreCard />
+
+      <InstanceSiemCard className={card} />
 
       <DiscordServersCard />
 

@@ -83,6 +83,22 @@ Depuis la v9, la même archive peut partir **toute seule**, chaque jour ou chaqu
 Pour chiffrer sans personne devant l'écran, le serveur doit garder la phrase de passe. Elle est scellée par la clé de l'instance, comme les autres secrets. Quelqu'un qui prend **le serveur entier** peut donc lire ces archives ; quelqu'un qui ne prend que **la destination** ne le peut pas. Choisis une phrase propre à cette sauvegarde, différente de celles de tes téléchargements.
 :::
 
+### Sauvegarde de l'instance entière
+
+Depuis la v11, **Instance → Santé → Sauvegarde planifiée de l'instance** (propriétaire de l'instance) envoie **toute l'instance dans une seule archive** : la base commune (comptes, réglages de l'instance, journal de l'instance) et **chaque espace** avec ses fichiers. Mêmes destinations (S3, SFTP), même fréquence, même rétention et mêmes garanties que la sauvegarde planifiée d'un espace. Les archives s'appellent `datick-instance-<date>.datick`.
+
+Le format reprend celui d'un espace avec ses propres 8 premiers octets (`DATICKI1`) : une ligne d'en-tête (`format: "datick-instance"`, liste des espaces et des tables communes), puis `{ g: table, r: ligne }` pour la base commune, puis pour chaque espace une ligne `{ space: "<id>" }` suivie des lignes de son archive d'espace, et enfin `{ end: true, spaces, globalRows }`. Les secrets scellés restent scellés, et les réglages de cette sauvegarde n'y sont jamais.
+
+### Restaurer depuis la destination
+
+Dans **Instance → Espaces → Restaurer**, choisis **Depuis la destination (S3, SFTP)** au lieu d'un fichier : la fenêtre liste les archives de la sauvegarde de l'instance ou de la sauvegarde planifiée de cet espace. D'une archive d'instance, tu choisis **quel espace** reprendre (par défaut, le même). Sans phrase de passe saisie, celle de la sauvegarde planifiée est utilisée. L'archive est téléchargée dans un fichier temporaire (500 Mo au plus), vérifiée en entier, puis effacée.
+
+La base commune d'une archive d'instance ne se remet pas en place depuis le dashboard : déchiffre l'archive avec `scripts/decrypt-space-backup.js` et reprends ce qu'il te faut à la main.
+
+### Une clé à part pour la phrase de passe
+
+Avec **`BACKUP_PASSPHRASE_KEY`** dans `.env` (une longue valeur au hasard, par exemple `openssl rand -hex 32`), la phrase de passe des sauvegardes planifiées est scellée **une seconde fois** avec cette clé, qui n'est jamais dans la base. Une copie de la base seule (ou d'une de ses sauvegardes) ne suffit plus à ouvrir les archives. Les phrases déjà enregistrées sont scellées avec elle au prochain **Enregistrer**. Garde cette clé en lieu sûr, hors du serveur : sans elle, les sauvegardes planifiées s'arrêtent (l'erreur le dit), mais une archive se lit toujours avec sa seule phrase de passe.
+
 ## Vérification automatique
 
 Une sauvegarde qu'on n'a jamais relue peut être inutilisable le jour où on en a besoin. Avec `BACKUP_VERIFY` dans `.env`, le service relit la dernière archive juste après l'avoir faite : contrôle d'intégrité, déchiffrement, décompression et présence de la fin du dump SQL. Rien n'est écrit en clair pendant la vérification.

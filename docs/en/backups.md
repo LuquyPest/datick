@@ -83,6 +83,22 @@ Since v9, the same archive can leave **on its own**, every day or every week at 
 To encrypt with nobody in front of the screen, the server has to keep the passphrase. It is sealed with the instance key, like the other secrets. Someone who takes **the whole server** can therefore read these archives; someone who only takes **the destination** cannot. Choose a passphrase only for this backup, different from the ones of your downloads.
 :::
 
+### Backup of the whole instance
+
+Since v11, **Instance → Health → Scheduled backup of the instance** (owner of the instance) sends **the whole instance in one archive**: the shared database (accounts, instance settings, instance journal) and **every space** with its files. Same destinations (S3, SFTP), frequency, retention and guarantees as a space's scheduled backup. The archives are named `datick-instance-<date>.datick`.
+
+The format is a space's with its own first 8 bytes (`DATICKI1`): a header line (`format: "datick-instance"`, list of spaces and shared tables), then `{ g: table, r: row }` for the shared database, then for each space a `{ space: "<id>" }` line followed by the lines of its space archive, and finally `{ end: true, spaces, globalRows }`. Sealed secrets stay sealed, and the settings of this backup are never in it.
+
+### Restore from the destination
+
+In **Instance → Spaces → Restore**, pick **From the destination (S3, SFTP)** instead of a file: the window lists the archives of the instance backup or of this space's scheduled backup. From an instance archive, you choose **which space** to take (the same one by default). With no passphrase typed, the scheduled backup's one is used. The archive is downloaded to a temporary file (500 MB at most), checked in full, then erased.
+
+The shared database of an instance archive is not put back from the dashboard: decrypt the archive with `scripts/decrypt-space-backup.js` and take what you need by hand.
+
+### A separate key for the passphrase
+
+With **`BACKUP_PASSPHRASE_KEY`** in `.env` (a long random value, for example `openssl rand -hex 32`), the passphrase of scheduled backups is sealed **a second time** with this key, which is never in the database. A copy of the database alone (or of one of its backups) is no longer enough to open the archives. Passphrases already saved are sealed with it on the next **Save**. Keep this key somewhere safe, off the server: without it, scheduled backups stop (the error says so), but an archive is still read with its passphrase alone.
+
 ## Automatic check
 
 A backup nobody ever read back may be unusable the day you need it. With `BACKUP_VERIFY` in `.env`, the service reads the latest archive back right after making it: integrity check, decryption, decompression and presence of the end of the SQL dump. Nothing is written in clear during the check.

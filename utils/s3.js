@@ -83,9 +83,26 @@ async function list(t, prefix) {
   return keys;
 }
 
+// Downloads an object to a file (v11: restoring from the destination), maxBytes at most
+async function getFile(t, key, file, maxBytes) {
+  const r = signed(t, 'GET', key, { payloadHash: sha256('') });
+  let res;
+  try { res = await axios.get(r.url, { headers: r.headers, responseType: 'stream', timeout: 30 * 60 * 1000, maxRedirects: 0, maxContentLength: maxBytes, ...pinned(t) }); } catch (err) { throw fail('lecture', err); }
+  if (Number(res.headers['content-length']) > maxBytes) { res.data.destroy(); throw new Error('S3 lecture : archive trop grosse'); }
+  let n = 0;
+  await new Promise((resolve, reject) => {
+    const w = fs.createWriteStream(file, { mode: 0o600 });
+    res.data.on('data', c => { n += c.length; if (n > maxBytes) { res.data.destroy(); w.destroy(); reject(new Error('S3 lecture : archive trop grosse')); } });
+    res.data.on('error', reject);
+    w.on('finish', resolve).on('error', reject);
+    res.data.pipe(w);
+  });
+  return n;
+}
+
 async function remove(t, key) {
   const r = signed(t, 'DELETE', key, { payloadHash: sha256('') });
   try { await axios.delete(r.url, { headers: r.headers, timeout: 30000, maxRedirects: 0, ...pinned(t) }); } catch (err) { throw fail('suppression', err); }
 }
 
-module.exports = { signed, putFile, putSmall, list, remove };
+module.exports = { signed, putFile, putSmall, list, remove, getFile };

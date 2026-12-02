@@ -267,6 +267,45 @@ async function ensureGlobalTables(config) {
         PRIMARY KEY (id(255)),
         INDEX idx_webauthn_user (user_id)
       )`,
+      // Scheduled backup of the whole instance (v11, utils/scheduledBackup.js, scope « instance »):
+      // same columns as backup_schedule / backup_runs of a space
+      `CREATE TABLE IF NOT EXISTS instance_backup_schedule (
+        id               TINYINT PRIMARY KEY,
+        enabled          TINYINT(1) NOT NULL DEFAULT 0,
+        frequency        ENUM('daily','weekly') NOT NULL DEFAULT 'daily',
+        weekday          TINYINT NOT NULL DEFAULT 1,
+        hour             TINYINT NOT NULL DEFAULT 3,
+        keep_count       SMALLINT NOT NULL DEFAULT 7,
+        target           ENUM('s3','sftp') NOT NULL DEFAULT 's3',
+        s3_endpoint      VARCHAR(255) NOT NULL DEFAULT '',
+        s3_region        VARCHAR(64) NOT NULL DEFAULT '',
+        s3_bucket        VARCHAR(255) NOT NULL DEFAULT '',
+        s3_prefix        VARCHAR(255) NOT NULL DEFAULT '',
+        s3_access_key    VARCHAR(255) NOT NULL DEFAULT '',
+        s3_secret        TEXT DEFAULT NULL,
+        sftp_host        VARCHAR(255) NOT NULL DEFAULT '',
+        sftp_port        SMALLINT UNSIGNED NOT NULL DEFAULT 22,
+        sftp_user        VARCHAR(100) NOT NULL DEFAULT '',
+        sftp_password    TEXT DEFAULT NULL,
+        sftp_key         TEXT DEFAULT NULL,
+        sftp_path        VARCHAR(255) NOT NULL DEFAULT '',
+        sftp_fingerprint VARCHAR(100) NOT NULL DEFAULT '',
+        passphrase       TEXT DEFAULT NULL,
+        updated_by_tag   VARCHAR(100) DEFAULT NULL,
+        updated_at       DATETIME DEFAULT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS instance_backup_runs (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        kind        ENUM('scheduled','manual','test') NOT NULL DEFAULT 'scheduled',
+        started_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        finished_at DATETIME DEFAULT NULL,
+        ok          TINYINT(1) DEFAULT NULL,
+        name        VARCHAR(255) DEFAULT NULL,
+        size        BIGINT DEFAULT NULL,
+        removed     INT NOT NULL DEFAULT 0,
+        error       VARCHAR(500) DEFAULT NULL,
+        INDEX idx_instance_backup_runs_started (started_at)
+      )`,
       // Push notifications of the requesters (v11, utils/memberPush.js)
       `CREATE TABLE IF NOT EXISTS member_push_subscriptions (
         id          INT AUTO_INCREMENT PRIMARY KEY,

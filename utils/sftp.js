@@ -53,8 +53,19 @@ async function list(t) {
   return withSftp(t, async sftp => (await call(sftp.readdir.bind(sftp), t.dir || '.')).map(e => e.filename));
 }
 
+// Downloads an archive to a file (v11: restoring from the destination), maxBytes at most
+async function getFile(t, name, file, maxBytes) {
+  return withSftp(t, async sftp => {
+    const source = path.join(t.dir || '.', name);
+    const { size } = await call(sftp.stat.bind(sftp), source);
+    if (size > maxBytes) throw new Error('SFTP : archive trop grosse');
+    await call(sftp.fastGet.bind(sftp), source, file);
+    return size;
+  });
+}
+
 async function remove(t, name) {
   return withSftp(t, sftp => call(sftp.unlink.bind(sftp), path.join(t.dir || '.', name)));
 }
 
-module.exports = { fingerprintOf, putFile, putSmall, list, remove };
+module.exports = { fingerprintOf, putFile, putSmall, list, remove, getFile };

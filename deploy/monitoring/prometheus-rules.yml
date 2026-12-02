@@ -1,0 +1,92 @@
+# Prometheus alert rules for Datick (v11, conception/v11.md §3.5). Load them with
+#   rule_files: ["/etc/prometheus/datick-rules.yml"]
+# and scrape https://<your instance>/metrics with the token of Instance → Santé → Métriques.
+# The thresholds are a starting point: change them to suit your support.
+groups:
+  - name: datick
+    rules:
+      - alert: DatickDown
+        expr: up{job="datick"} == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Datick ne répond plus aux relevés de Prometheus"
+          description: "{{ $labels.instance }} ne répond pas depuis 5 minutes."
+
+      - alert: DatickDiscordDisconnected
+        expr: ticketbot_discord_connected == 0
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "Le bot est déconnecté de Discord"
+          description: "Plus de connexion à la passerelle Discord depuis 10 minutes : les tickets Discord n'arrivent plus."
+
+      - alert: DatickDatabaseDown
+        expr: ticketbot_database_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "MariaDB ne répond plus"
+
+      - alert: DatickRedisDown
+        expr: ticketbot_redis_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Redis ne répond plus (sessions, tâches planifiées)"
+
+      - alert: DatickDatabasePoolSaturated
+        expr: ticketbot_database_pool_waiting > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Des requêtes attendent une connexion MariaDB ({{ $labels.pool }})"
+          description: "Relève DB_POOL_SIZE ou DB_TENANT_POOL_SIZE (docs : Configuration)."
+
+      - alert: DatickBackupProblem
+        expr: ticketbot_backup_problems > 0
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "Problème de sauvegarde signalé dans Instance → Santé"
+
+      - alert: DatickBackupTooOld
+        expr: time() - ticketbot_backup_last_success_timestamp_seconds{kind="backup"} > 26 * 3600
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "Aucune sauvegarde réussie depuis plus de 26 heures"
+
+      - alert: DatickUnansweredTicket
+        expr: ticketbot_oldest_unanswered_ticket_seconds > 4 * 3600
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Un ticket attend une première réponse depuis plus de 4 heures ({{ $labels.guild }})"
+
+      - alert: DatickVirusDetected
+        expr: increase(ticketbot_antivirus_files_total{result="infected"}[1h]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "L'antivirus a refusé un fichier infecté dans la dernière heure"
+
+      - alert: DatickJobsFailing
+        expr: ticketbot_jobs{state="failed"} > 10
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "Des tâches planifiées échouent ({{ $value }} en échec)"
+
+      - alert: DatickHighMemory
+        expr: process_resident_memory_bytes > 1.5e9
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "Le bot utilise plus de 1,5 Go de mémoire"
+
+      - alert: DatickUpdateAvailable
+        expr: ticketbot_update_available == 1
+        for: 1d
+        labels: { severity: info }
+        annotations:
+          summary: "Une nouvelle version de Datick est publiée ({{ $labels.latest }})"
