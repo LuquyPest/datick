@@ -198,6 +198,8 @@ const D = {
     'adopted.title': '🔄 Ton ticket continue ici',
     'adopted.body': 'Le support de **{guild}** utilise désormais ce bot. Ton ticket (#{id}) reste ouvert : réponds simplement à ce message privé pour continuer la conversation.',
     'portal.notSignedIn': 'Non connecté',
+    'portal.push.title': 'Ticket #{id} : nouvelle réponse',
+    'portal.push.body': 'Le support t\'a répondu. Ouvre la conversation pour la lire.',
     'portal.serverError': 'Erreur serveur',
     'portal.ticketNotFound': 'Ticket introuvable',
     'portal.guildNotFound': 'Serveur introuvable',
@@ -435,6 +437,8 @@ const D = {
     'adopted.title': '🔄 Your ticket continues here',
     'adopted.body': 'The **{guild}** support now uses this bot. Your ticket (#{id}) is still open: just reply to this private message to continue the conversation.',
     'portal.notSignedIn': 'Not signed in',
+    'portal.push.title': 'Ticket #{id}: new reply',
+    'portal.push.body': 'The support replied to you. Open the conversation to read it.',
     'portal.serverError': 'Server error',
     'portal.ticketNotFound': 'Ticket not found',
     'portal.guildNotFound': 'Server not found',
@@ -573,6 +577,11 @@ async function sendToMember(client, userOrId, guildId, build, opts = {}) {
   // Someone from the web portal: an instance e-mail with a link to the conversation (utils/webRequesters.js)
   const web = require('./webRequesters');
   if (web.isWebOwner(targetId)) return inMemberLang(targetId, guildId, client, () => web.sendToWebOwner(guildId, targetId, build, opts.ticketId, opts));
+  // v11: a staff reply also shows on the browsers where the requester allowed notifications
+  if (opts.ticketId && opts.sender && targetId) {
+    inMemberLang(targetId, guildId, client, () => require('./memberPush').notifyReply(guildId, targetId, opts.ticketId,
+      { title: t('portal.push.title', { id: opts.ticketId }), body: t('portal.push.body') })).catch(() => null);
+  }
   const user = typeof userOrId === 'string' ? await client?.users.fetch(userOrId).catch(() => null) : userOrId;
   if (!user) return null;
   return inMemberLang(user.id, guildId, client, async () => user.send(await build(user)).catch(() => null));

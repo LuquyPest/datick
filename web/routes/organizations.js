@@ -15,6 +15,24 @@ router.get('/', async (req, res, next) => {
     res.json(canManage(req) ? list : list.map(({ id, name, parentId, contacts, openTickets }) => ({ id, name, parentId, contacts, openTickets })));
   } catch (err) { next(err); }
 });
+// GET /api/organizations/:id/report?month=AAAA-MM — the organisation's monthly report (PDF), with
+// the reader's visibility (v11)
+router.get('/:id/report', manage, async (req, res, next) => {
+  try {
+    const { visibilityFilter } = require('../../utils/gradePermissions');
+    const r = require('../../utils/orgReport');
+    const month = typeof req.query.month === 'string' ? req.query.month : require('../../utils/monthlyReport').previousMonth();
+    const s = await r.compute(req.guildDb, parseInt(req.params.id), month, await visibilityFilter(req, 't.visibility_grade_id'));
+    if (req.query.format === 'json') return res.json(s);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="rapport-${s.organization.id}-${month}.pdf"`);
+    res.send(await r.pdf(s));
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    next(err);
+  }
+});
+
 router.get('/:id/contacts', manage, async (req, res, next) => {
   try {
     res.json(await req.guildDb(`SELECT c.id, c.display_name, c.email, c.org_manual, (SELECT ci.value FROM contact_identities ci WHERE ci.contact_id = c.id ORDER BY ci.value = c.seed DESC LIMIT 1) AS identity

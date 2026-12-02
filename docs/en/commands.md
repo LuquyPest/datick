@@ -31,6 +31,7 @@ The settings go through the same checks as the dashboard and show up in **Settin
 | `/adduser` · `/removeuser` | `manage_participants` | Adds or removes a participant, told by DM |
 | `/vocal` | `reply_ticket` | Opens (or closes) the ticket's temporary voice channel |
 | `/merge` | `close_ticket` + `reply_ticket` | Merges the ticket into another open ticket of the same member |
+| `/decouper` | `close_ticket` + `reply_ticket` | Makes a new ticket of the same member with their last messages (`sujet`, `messages`: 1 to 20), like **Split** on the dashboard |
 
 Channel buttons: **Transcript** needs `view_transcripts`, **Close** needs `close_ticket`.
 

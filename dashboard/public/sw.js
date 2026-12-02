@@ -26,7 +26,7 @@ self.addEventListener('push', event => {
     badge: '/icons/icon-192.png',
     tag: data.ticketId ? `ticket-${data.ticketId}` : 'notification',
     renotify: true,
-    data: { ticketId: data.ticketId, url: data.ticketId ? `/tickets/${data.ticketId}` : '/' },
+    data: { ticketId: data.ticketId, url: typeof data.url === 'string' && /^\/(?!\/)/.test(data.url) ? data.url : (data.ticketId ? `/tickets/${data.ticketId}` : '/') },
   };
 
   event.waitUntil(self.registration.showNotification(title, options));

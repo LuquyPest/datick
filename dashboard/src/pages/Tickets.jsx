@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search, Download, Inbox, CheckSquare, Square, X, Lock,
   ChevronDown, Calendar, AlertTriangle,
-  FolderOpen, FileText, User, Star, BookmarkPlus, PenLine, Eye, Megaphone, Users, Columns3, Keyboard } from 'lucide-react';
+  FolderOpen, FileText, User, Star, BookmarkPlus, PenLine, Eye, Megaphone, Users, Columns3, Keyboard, GitMerge } from 'lucide-react';
 import { hasDraft } from '../hooks/useDraft';
 import api from '../api';
 import ShortcutsHelp from '../components/ShortcutsHelp';
@@ -407,7 +407,7 @@ export default function Tickets() {
     setBulkLoading(true);
     try {
       const { data: r } = await api.post('/tickets/bulk', { ids, action, value });
-      const label = { close: 'fermé(s)', reopen: 'réouvert(s)', send_template: 'envoyé(s)' }[action] || 'mis à jour';
+      const label = { close: 'fermé(s)', reopen: 'réouvert(s)', send_template: 'envoyé(s)', merge: `fusionné(s) dans #${r.into}` }[action] || 'mis à jour';
       toast.success(`${r.affected} ticket(s) ${label}`);
       if (r.errors?.length) toast.error(r.errors.join(' · '), { duration: 7000 });
       setSelected(new Set());
@@ -1209,6 +1209,20 @@ export default function Tickets() {
           >
             <FolderOpen size={11} /> Réouvrir
           </button>
+
+          {/* v11: merge into the most recent one (same requester) */}
+          {can('reply_ticket') && selected.size > 1 && (
+            <button
+              onClick={async () => {
+                const ok = await confirmToast(`Fusionner ces ${selected.size} tickets dans le plus récent ? Ils doivent appartenir au même demandeur.`);
+                if (ok) bulkAction('merge');
+              }}
+              disabled={bulkLoading}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary-light text-xs font-medium hover:bg-primary/20 transition-all disabled:opacity-50"
+            >
+              <GitMerge size={11} /> Fusionner
+            </button>
+          )}
 
           {/* Close */}
           <button

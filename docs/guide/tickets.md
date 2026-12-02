@@ -44,10 +44,11 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 |---|---|
 | **Temps réel** | Nouveaux messages sans recharger ; collègues qui regardent le ticket ou écrivent une réponse affichés en direct ; confirmation si quelqu'un a répondu pendant que tu écrivais |
 | **Réponses** | Mode *Répondre* ou *Note interne*, anonyme ou signé, aperçu du rendu Discord, brouillons gardés si tu changes de page, correction ou retrait d'une réponse déjà envoyée ; capture d'écran, vidéo de l'écran ou message vocal enregistrés depuis le navigateur et joints à la réponse |
-| **Modèles et macros** | Réponses prêtes avec variables (`{{username}}`, `{{ticket_id}}`, champs personnalisés…), suggérées selon le sujet ; pour toi, pour le staff du serveur, ou — propriétaire de l'instance — pour **tous tes serveurs** à la fois ; une macro applique en plus des actions (s'attribuer, priorité, tag, étape, fermer) |
+| **Modèles et macros** | Réponses prêtes avec variables (`{{username}}`, `{{ticket_id}}`, champs personnalisés…), suggérées selon le sujet ; pour toi, pour le staff du serveur, ou — propriétaire de l'instance — pour **tous tes serveurs** à la fois ; une macro applique en plus des actions (s'attribuer, priorité, tag, étape, fermer)  ; un modèle peut être **réservé à une organisation** (case « Réservé aux tickets de … » à l'enregistrement) : il passe en tête sur ses tickets et n'apparaît pas sur ceux des autres organisations |
 | **Organisation** | Attribution à plusieurs personnes, priorité, étape, tags, titre (le salon Discord suit), participants, tickets liés, fusion de deux tickets du même membre, [découpage](#decouper-un-ticket) d'un ticket en deux |
 | **Suivi** | Suivre un ticket sans en être chargé, rappels personnels (« Me le rappeler »), mentions `@pseudo` ou `@grade` dans les notes, notes épinglées |
 | **Aide** | Tickets similaires déjà résolus avec leur réponse, procédures à cocher par sujet, [fiche contact](#les-contacts) du demandeur (étiquettes, historique, fil du staff) |
+| **Articles suggérés** | Les articles de la base de connaissances dont les mots correspondent au sujet et au premier message (recherche de mots, sans IA) ; **Insérer** met le lien (article public) ou le texte dans la réponse |
 | **Temps** | Chronomètre par ticket et temps ajouté à la main, délai par étape (SLA) avec temps restant et alerte « Hors délai » |
 
 ## Découper un ticket
@@ -58,6 +59,10 @@ Quand un demandeur pose plusieurs questions dans le même ticket, **Découper** 
 - Les messages cochés y sont **copiés** avec leur auteur et leur date, et leurs pièces jointes conservées aussi. Ils **restent** dans le ticket d'origine : son historique ne perd rien.
 - Les deux tickets sont **liés** (*lié à*), chacun reçoit une ligne « ✂️ » et le découpage est au journal des deux. Le demandeur est prévenu sur son canal, dans sa langue.
 - Un ticket fermé ou confidentiel ne se découpe pas ; 50 messages au plus à la fois ; les lignes automatiques (fusion, clôture…) ne se copient pas. Bloqué dans la démo.
+
+Sur Discord, **`/decouper`** dans le salon du ticket fait la même chose avec les **derniers messages du demandeur** (1 par défaut, 20 au plus).
+
+À l'inverse, **Fusionner** dans la barre d'actions de la liste des tickets (plusieurs tickets ouverts cochés, **du même demandeur**) les fusionne tous dans le plus récent, comme `/merge` un par un.
 
 ## Les tickets liés
 
@@ -317,6 +322,7 @@ Menu **Organisations** : les sociétés clientes, services ou sites de tes conta
 | **Équipe, responsable** | Ses tickets vont à son équipe (si ni le sujet ni un tag n'en désignent une) ; son responsable de compte peut être prévenu (destinataire « le responsable de l'organisation » des notifications) |
 | **Champs et notes** | Contrat, téléphone… (20 champs libres) et des notes internes |
 | **Portail** | Qui voit les tickets de l'organisation dans l'[espace membre](./espace-membre#les-tickets-de-son-organisation) : personne, ses responsables ou tous ses membres |
+| **Rapport mensuel** | Le rapport d'un mois (tickets ouverts et fermés, première réponse, résolution, satisfaction, sujets, contrat ; sous-organisations comprises) se télécharge en PDF depuis sa fiche ; coché, il part **le 1er de chaque mois par e-mail** à son responsable (adresse vérifiée de son compte), calculé avec ce qu'il voit |
 
 ### Les contrats
 

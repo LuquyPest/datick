@@ -36,6 +36,7 @@ import MessageContent from '../components/MessageContent';
 import DiscordPreview from '../components/DiscordPreview';
 import ConfidentialAccess from '../components/ConfidentialAccess';
 import SplitTicketModal from '../components/SplitTicketModal';
+import KbSuggestions from '../components/KbSuggestions';
 import TimeTracker from '../components/TimeTracker';
 import LabelChips from '../components/LabelChips';
 import { useSSE } from '../hooks/useSSE';
@@ -232,6 +233,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const [newTemplateScope, setNewTemplateScope] = useState('personal');
   const [newTemplateActions, setNewTemplateActions] = useState({});
   const [linkTemplateSubject, setLinkTemplateSubject] = useState(true);
+  const [linkTemplateOrg, setLinkTemplateOrg] = useState(false); // v11: for this ticket's organisation only
   const [savingTemplate, setSavingTemplate] = useState(false);
 
   const templatesRef = useRef(null);
@@ -272,7 +274,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const ticketLoaded = !!ticket;
   useEffect(() => {
     if (!ticketLoaded) return;
-    api.get('/templates', { params: ticket?.subject ? { subject: ticket.subject } : {} }).then(r => setTemplates(r.data)).catch(() => {});
+    api.get('/templates', { params: { ...(ticket?.subject ? { subject: ticket.subject } : {}), ...(ticket?.organization_id ? { organizationId: ticket.organization_id } : {}) } }).then(r => setTemplates(r.data)).catch(() => {});
   }, [ticketLoaded, ticket?.subject]);
 
   const focusedOnce = useRef(null);
@@ -884,6 +886,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       const { data } = await api.post('/templates', {
         name: newTemplateName.trim(), content: composeText.trim(),
         subject: linked ? ticket.subject : null, scope: newTemplateScope,
+        organizationId: linkTemplateOrg && ticket?.organization_id ? ticket.organization_id : null,
         actions: Object.values(newTemplateActions).some(Boolean) ? newTemplateActions : null,
       });
       setNewTemplateActions({});
@@ -1683,6 +1686,12 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                               <span className="truncate">Suggérer sur les tickets « {ticket.subject} »</span>
                             </label>
                           )}
+                          {ticket?.organization_id && newTemplateScope !== 'instance' && (
+                            <label className="flex items-center gap-2 text-[11px] text-ink-3 cursor-pointer">
+                              <input type="checkbox" checked={linkTemplateOrg} onChange={e => setLinkTemplateOrg(e.target.checked)} className="accent-primary" />
+                              <span className="truncate">Réservé aux tickets de {ticket.organization?.name || 'cette organisation'}</span>
+                            </label>
+                          )}
                           <button onClick={saveTemplate}
                             disabled={!composeText.trim() || !newTemplateName.trim() || savingTemplate}
                             className="w-full py-2 text-xs rounded-lg bg-primary/10 text-primary-light
@@ -2099,6 +2108,9 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
               )}
             </div>
           )}
+
+          {/* v11: suggested articles */}
+          {ticket.status === 'open' && <KbSuggestions ticketId={ticket.id} panelClass={panelCard} onInsert={url => setReplyText(t => (t ? `${t}\n` : '') + url)} />}
 
           {ticket.status === 'open' && ticket.visibility_grade_id !== -1 && can('close_ticket') && can('reply_ticket') && (
             <div className={panelCard}>

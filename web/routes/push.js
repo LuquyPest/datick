@@ -128,3 +128,5 @@ async function sendPushToGuild(guildId, payload, onlyUserId = null) {
 module.exports = router;
 module.exports.sendPushToGuild = sendPushToGuild;
 module.exports.sendPushToUser = (guildId, userId, payload) => sendPushToGuild(guildId, payload, userId);
+module.exports.isValidPushEndpoint = isValidPushEndpoint;
+module.exports.vapidOn = () => { initVapid(); return vapidReady; };

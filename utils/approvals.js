@@ -25,7 +25,7 @@ async function note(db, ticketId, actor, content) {
 }
 
 const shape = a => ({
-  id: a.id, ticketId: a.ticket_id, status: a.status, reason: a.reason, nextStage: a.next_stage,
+  id: a.id, ticketId: a.ticket_id, status: a.status, reason: a.reason, nextStage: a.next_stage, kind: a.kind || 'staff',
   approver: { id: a.approver_id || null, email: a.approver_email || null, name: a.approver_name },
   requestedBy: a.requested_by_tag, requestedById: a.requested_by_id, comment: a.decision_comment, decidedBy: a.decided_by_tag,
   decidedAt: a.decided_at, remindedAt: a.reminded_at, remindCount: Number(a.remind_count) || 0, createdAt: a.created_at,
@@ -137,6 +137,11 @@ async function decide({ db, client, guildId, approval, decision, comment, decide
     require('../web/routes/push').sendPushToUser(guildId, approval.requested_by_id, {
       type: 'approval', title: `${decision === 'approved' ? 'Validation accordée' : 'Validation refusée'} (ticket #${approval.ticket_id})`, body: `${tag}${text ? ` : ${text.slice(0, 120)}` : ''}`, ticketId: approval.ticket_id,
     }).catch(() => null);
+  }
+  // v11: the organisation's manager refused the request: it does not go to the support
+  if (decision === 'rejected' && approval.kind === 'org') {
+    const [t] = await db('SELECT * FROM tickets WHERE id = ?', [approval.ticket_id]);
+    if (t?.status === 'open') await require('./resolution').closeResolved({ db, client, guildId, ticket: t, by: { ...actor, reason: 'Refusée par le responsable de l\'organisation' } }).catch(() => null);
   }
   broadcast('ticket', { id: approval.ticket_id, approval: decision }, guildId);
   return { ok: true, moved: moved ? !!moved.ok : null, moveError: moved && !moved.ok ? moved.error : null };

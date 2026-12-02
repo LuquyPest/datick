@@ -2055,6 +2055,24 @@ const MIGRATIONS = [
     name: 'Déconnexion après inactivité propre aux fondateurs',
     statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS idle_timeout_founder_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0'],
   },
+  {
+    version: 109,
+    name: 'Modèles de réponse réservés à une organisation',
+    statements: ['ALTER TABLE reply_templates ADD COLUMN IF NOT EXISTS organization_id INT DEFAULT NULL'],
+  },
+  {
+    version: 110,
+    name: 'Rapport mensuel envoyé au responsable de l\'organisation',
+    statements: ['ALTER TABLE organizations ADD COLUMN IF NOT EXISTS monthly_report TINYINT(1) NOT NULL DEFAULT 0'],
+  },
+  {
+    version: 111,
+    name: 'Accord du responsable de l\'organisation avant le support',
+    statements: [
+      'ALTER TABLE catalog_services ADD COLUMN IF NOT EXISTS org_approval TINYINT(1) NOT NULL DEFAULT 0',
+      "ALTER TABLE ticket_approvals ADD COLUMN IF NOT EXISTS kind VARCHAR(8) NOT NULL DEFAULT 'staff'",
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

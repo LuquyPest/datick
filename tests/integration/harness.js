@@ -10443,6 +10443,106 @@ async function main() {
     check('réglages v11: « revenir » depuis une page ne touche que ses champs', r.status === 200 && r.body.restored.join() === 'maxTicketsPerDay' && cfgNow.ticketPrefix === 'v11b', JSON.stringify([r.body, cfgNow.ticketPrefix, cfgNow.maxTicketsPerDay]));
   }
 
+  // ── v11: tickets and organisations — bulk merge, suggested articles, templates and report of an
+  // organisation, the organisation manager's approval, push for the requesters ──
+  {
+    const own = '700000000000000111';
+    const ins = async (subject, extra = '') => (await db(`INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject${extra ? ', organization_id' : ''}) VALUES (?, 'u111', ?, 'open', ?${extra ? ', ?' : ''})`,
+      [own, `db-v113-${crypto.randomBytes(4).toString('hex')}`, subject, ...(extra ? [extra] : [])])).insertId;
+    const m1 = await ins('Imprimante'), m2 = await ins('Imprimante encore'), mOther = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('700000000000000112', 'u112', 'db-v113-o', 'open', 'Autre')")).insertId;
+    let r = await req('POST', '/api/tickets/bulk', { sid: sessions.F, body: { ids: [m1, mOther], action: 'merge' } });
+    check('fusion groupée v11: refusée entre demandeurs différents', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/tickets/bulk', { sid: sessions.F, body: { ids: [m1, m2], action: 'merge' } });
+    const [gone] = await db('SELECT status, merged_into FROM tickets WHERE id = ?', [m1]);
+    check('fusion groupée v11: les tickets du même demandeur vont dans le plus récent', r.status === 200 && r.body.into === m2 && r.body.affected === 1 && gone.status === 'closed' && Number(gone.merged_into) === m2, JSON.stringify([r.body, gone]));
+
+    // Suggested articles
+    const kb1 = (await db("INSERT INTO faq_entries (question, answer, keywords, visibility) VALUES ('Imprimante hors ligne', 'Redémarre le spouleur d impression puis l imprimante.', '', 'public')")).insertId;
+    await db("INSERT INTO faq_entries (question, answer, keywords) VALUES ('Changer de clavier', 'Demande un clavier au magasin.', '')");
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, 'u111', 'Mon imprimante reste hors ligne depuis ce matin', 'user')", [m2, own]);
+    r = await req('GET', `/api/tickets/${m2}/kb-suggestions`, { sid: sessions.F });
+    check('articles suggérés v11: l article dont le titre correspond vient en tête, pas les autres', r.status === 200 && r.body[0]?.id === kb1 && !r.body.some(a => a.question === 'Changer de clavier') && !!r.body[0].url, JSON.stringify(r.body));
+
+    // Templates of an organisation
+    const orgA = (await req('POST', '/api/organizations', { sid: sessions.F, body: { name: 'Org v113 A' } })).body.id;
+    const orgB = (await req('POST', '/api/organizations', { sid: sessions.F, body: { name: 'Org v113 B' } })).body.id;
+    const tplA = (await req('POST', '/api/templates', { sid: sessions.F, body: { name: 'Réponse A', content: 'Bonjour client A', scope: 'shared', organizationId: orgA } })).body;
+    const tplB = (await req('POST', '/api/templates', { sid: sessions.F, body: { name: 'Réponse B', content: 'Bonjour client B', scope: 'shared', organizationId: orgB } })).body;
+    const forA = (await req('GET', '/api/templates', { sid: sessions.F, query: { organizationId: orgA } })).body;
+    const all = (await req('GET', '/api/templates', { sid: sessions.F })).body;
+    check('modèles v11: ceux de l organisation du ticket en tête, ceux des autres organisations cachés', forA[0]?.id === tplA.id && forA[0].forOrganization && !forA.some(t => t.id === tplB.id) && all.some(t => t.id === tplA.id) && all.some(t => t.id === tplB.id), JSON.stringify(forA.slice(0, 3).map(t => [t.id, t.name])));
+
+    // Monthly report of an organisation
+    const month = new Date().toISOString().slice(0, 7);
+    const o1 = await ins('Panne réseau', orgA), o2 = await ins('Panne réseau', orgA);
+    await db('UPDATE tickets SET first_response_at = created_at + INTERVAL 30 MINUTE WHERE id IN (?)', [[o1, o2]]);
+    await db("UPDATE tickets SET status = 'closed', closed_at = created_at + INTERVAL 2 HOUR WHERE id = ?", [o1]);
+    await db("INSERT INTO ticket_ratings (ticket_id, owner_id, rating) VALUES (?, ?, 4)", [o1, own]);
+    r = await req('GET', `/api/organizations/${orgA}/report`, { sid: sessions.F, query: { month, format: 'json' } });
+    check('rapport d organisation v11: volume, délais, satisfaction et sujets du mois', r.status === 200 && r.body.opened === 2 && r.body.closed === 1 && r.body.firstResponse.median === 30 && r.body.resolution.median === 120 && r.body.satisfaction.average === 4 && r.body.subjects[0]?.subject === 'Panne réseau', JSON.stringify(r.body));
+    const pdfR = await req('GET', `/api/organizations/${orgA}/report`, { sid: sessions.F, query: { month } });
+    const denied = await req('GET', `/api/organizations/${orgA}/report`, { sid: sessions.S3, query: { month } });
+    check('rapport d organisation v11: PDF pour qui gère les organisations, pas pour les autres', pdfR.status === 200 && /pdf/.test(pdfR.headers['content-type']) && denied.status === 403, JSON.stringify([pdfR.status, denied.status]));
+
+    // Sent to the manager on the 1st, and the manager's approval before the support (e-mail)
+    const nodemailer = require('nodemailer');
+    const realCreate = nodemailer.createTransport;
+    const mails = [];
+    nodemailer.createTransport = () => ({ sendMail: async x => { mails.push(x); return {}; }, close: () => {} });
+    process.env.EMAIL_ALLOW_PRIVATE_HOSTS = 'true';
+    await app('./utils/instanceMail').saveMailSettings({ enabled: true, host: 'smtp.example.com', port: 587, from: 'datick@example.com' });
+    const mgrMail = `resp-${crypto.randomBytes(3).toString('hex')}@example.com`;
+    const [accBefore] = await globalQuery('SELECT email, email_verified FROM accounts WHERE id = ?', [U.F]);
+    await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name) VALUES (?, ?, 1, 'F') ON DUPLICATE KEY UPDATE email = VALUES(email), email_verified = 1", [U.F, mgrMail]);
+    const acc = { email: mgrMail };
+    await req('PUT', `/api/organizations/${orgA}`, { sid: sessions.F, body: { name: 'Org v113 A', managerId: U.F, monthlyReport: true } });
+    mails.length = 0;
+    const sent = await app('./utils/orgReport').sendForGuild({ db, guildId: G, guildName: 'Test' }, month);
+    check('rapport d organisation v11: envoyé le 1er au responsable, PDF joint', sent >= 1 && mails.some(m => m.to === acc.email && m.attachments?.[0]?.filename === `rapport-${month}.pdf`), JSON.stringify([sent, mails.map(m => m.to)]));
+    if (accBefore) await globalQuery('UPDATE accounts SET email = ?, email_verified = ? WHERE id = ?', [accBefore.email, accBefore.email_verified, U.F]);
+    else await globalQuery('DELETE FROM accounts WHERE id = ?', [U.F]);
+
+    const catalog = app('./utils/catalog');
+    const svc = await catalog.saveService(db, null, { name: 'Accès VPN v113', orgApproval: true });
+    const service = await catalog.serviceOf(db, svc.id);
+    const contactMgr = (await db("INSERT INTO contacts (display_name, email, organization_id, org_portal_manager) VALUES ('Cheffe client', 'cheffe.client@example.com', ?, 1)", [orgA])).insertId;
+    const tAp = await ins('Accès VPN', orgA);
+    mails.length = 0;
+    await catalog.applyTemplate({ db, client: fakeClient, guildId: G, ticketId: tAp, service });
+    const [ap1] = await db("SELECT * FROM ticket_approvals WHERE ticket_id = ? AND status = 'pending'", [tAp]);
+    const [st1] = await db('SELECT stage FROM tickets WHERE id = ?', [tAp]);
+    check('accord du responsable v11: e-mail à la cheffe côté client, ticket en attente', service.orgApproval && ap1?.kind === 'org' && ap1.approver_email === 'cheffe.client@example.com' && ap1.next_stage === 'open' && st1.stage === 'waiting' && mails.some(m => m.to === 'cheffe.client@example.com'), JSON.stringify([ap1, st1, mails.map(m => m.to)]));
+    await app('./utils/approvals').decide({ db, client: fakeClient, guildId: G, approval: ap1, decision: 'rejected', comment: 'Pas prévu au contrat', decider: { tag: 'Cheffe client' }, tm: app('./utils/ticketManager').createManager(db, fakeClient, G) });
+    const [closedAp] = await db('SELECT status FROM tickets WHERE id = ?', [tAp]);
+    check('accord du responsable v11: refusé, la demande se ferme sans passer au support', closedAp.status === 'closed', JSON.stringify(closedAp));
+    await db('UPDATE contacts SET org_portal_manager = 0 WHERE id = ?', [contactMgr]);
+    const tNo = await ins('Accès VPN', orgA);
+    await catalog.applyTemplate({ db, client: fakeClient, guildId: G, ticketId: tNo, service });
+    const [noAp] = await db('SELECT COUNT(*) AS n FROM ticket_approvals WHERE ticket_id = ?', [tNo]);
+    const [noteNo] = await db("SELECT content FROM ticket_notes WHERE ticket_id = ? AND source = 'system' ORDER BY id DESC LIMIT 1", [tNo]);
+    check('accord du responsable v11: sans responsable, la demande suit son cours avec une note', Number(noAp.n) === 0 && /aucun responsable/.test(noteNo?.content), JSON.stringify([noAp, noteNo]));
+    nodemailer.createTransport = realCreate;
+    delete process.env.EMAIL_ALLOW_PRIVATE_HOSTS;
+    await app('./utils/instanceMail').saveMailSettings({ enabled: false });
+    await catalog.deleteService(db, svc.id);
+
+    // Push for the requesters
+    const PM = '700000000000000113';
+    await mk('PM', { member: { id: PM, username: 'push113', avatar: null } });
+    const sub = { endpoint: `https://fcm.googleapis.com/fcm/send/${crypto.randomBytes(8).toString('hex')}`, keys: { p256dh: 'BPk', auth: 'au' } };
+    const evil = await req('POST', '/api/member/push/subscribe', { sid: sessions.PM, body: { ...sub, endpoint: 'https://127.0.0.1/x' } });
+    r = await req('POST', '/api/member/push/subscribe', { sid: sessions.PM, body: sub });
+    const anon = await req('POST', '/api/member/push/subscribe', { body: sub });
+    const [subRow] = await globalQuery('SELECT COUNT(*) AS n FROM member_push_subscriptions WHERE member_id = ?', [PM]);
+    check('push demandeur v11: abonnement depuis l espace membre, adresse de service contrôlée', r.status === 200 && evil.status === 400 && anon.status === 401 && Number(subRow.n) === 1, JSON.stringify([r.status, evil.status, anon.status, subRow]));
+    r = await req('POST', '/api/member/push/unsubscribe', { sid: sessions.PM, body: { endpoint: sub.endpoint } });
+    const [subGone] = await globalQuery('SELECT COUNT(*) AS n FROM member_push_subscriptions WHERE member_id = ?', [PM]);
+    check('push demandeur v11: désabonnement', r.status === 200 && Number(subGone.n) === 0, JSON.stringify(subGone));
+    check('/decouper v11: commande déclarée, sujet requis, 20 messages au plus', (() => { const d = app('./commands/decouper').data.toJSON(); return d.name === 'decouper' && d.options.find(o => o.name === 'sujet')?.required && d.options.find(o => o.name === 'messages')?.max_value === 20; })());
+    await db("UPDATE tickets SET status = 'closed' WHERE owner_id = ? AND status = 'open'", [own]);
+    await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [mOther]);
+  }
+
   // ── OVH Eco stock watch (utils/ecoWatch.js) ──
   {
     const E = app('./utils/ecoWatch');

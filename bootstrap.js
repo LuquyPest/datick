@@ -267,6 +267,16 @@ async function ensureGlobalTables(config) {
         PRIMARY KEY (id(255)),
         INDEX idx_webauthn_user (user_id)
       )`,
+      // Push notifications of the requesters (v11, utils/memberPush.js)
+      `CREATE TABLE IF NOT EXISTS member_push_subscriptions (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        member_id   VARCHAR(80) NOT NULL,
+        endpoint    TEXT NOT NULL,
+        p256dh      TEXT NOT NULL,
+        auth_key    TEXT NOT NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY idx_mps (member_id, endpoint(200))
+      )`,
       // SCIM provisioning (v9, utils/scim.js): accounts and groups of the identity provider
       `CREATE TABLE IF NOT EXISTS scim_users (
         account_id  VARCHAR(32) PRIMARY KEY,

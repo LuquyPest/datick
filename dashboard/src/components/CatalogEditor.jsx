@@ -77,6 +77,7 @@ function ServiceForm({ initial, ctx, busy, onSave, onDelete }) {
       )}
       <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex items-center gap-1 text-xs text-ink-2"><input type="checkbox" checked={s.active} onChange={e => set('active', e.target.checked)} className="accent-primary" />Proposé</label>
+        <label className="inline-flex items-center gap-1 text-xs text-ink-2" title="Le responsable de l'organisation du demandeur (coché sur sa fiche contact) reçoit un e-mail ; la demande reste en attente jusqu'à son accord, et se ferme s'il refuse."><input type="checkbox" checked={!!s.orgApproval} onChange={e => set('orgApproval', e.target.checked)} className="accent-primary" />Accord du responsable de l'organisation d'abord</label>
         <button onClick={() => onSave({ ...s, fields: s.fields.map(f => ({ ...f, choices: (f.choices || []).map(c => c.trim()).filter(Boolean) })) })} disabled={busy || !s.name.trim()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50 inline-flex items-center gap-1.5">
           {busy && <Loader2 size={12} className="animate-spin" />}{initial.id ? 'Enregistrer' : 'Créer le service'}
         </button>
@@ -86,7 +87,7 @@ function ServiceForm({ initial, ctx, busy, onSave, onDelete }) {
   );
 }
 
-const NEW = { name: '', icon: '', category: '', description: '', active: true, fields: [], organizationIds: [], template: { subject: null, type: null, priority: null, teamId: null } };
+const NEW = { name: '', icon: '', category: '', description: '', active: true, fields: [], organizationIds: [], orgApproval: false, template: { subject: null, type: null, priority: null, teamId: null } };
 
 export default function CatalogEditor() {
   const [list, setList] = useState(null);

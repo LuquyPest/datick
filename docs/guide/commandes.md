@@ -31,6 +31,7 @@ Les réglages passent par les mêmes contrôles que le dashboard et apparaissent
 | `/adduser` · `/removeuser` | `manage_participants` | Ajoute ou retire un participant, prévenu en MP |
 | `/vocal` | `reply_ticket` | Ouvre (ou ferme) le salon vocal temporaire du ticket |
 | `/merge` | `close_ticket` + `reply_ticket` | Fusionne le ticket dans un autre ticket ouvert du même membre |
+| `/decouper` | `close_ticket` + `reply_ticket` | Fait un nouveau ticket du même membre avec ses derniers messages (`sujet`, `messages` : 1 à 20), comme **Découper** sur le dashboard |
 
 Boutons du salon : **Transcript** demande `view_transcripts`, **Fermer** demande `close_ticket`.
 
