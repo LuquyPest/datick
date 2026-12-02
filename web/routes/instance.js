@@ -116,7 +116,8 @@ router.get('/org-sso', async (req, res, next) => {
   try {
     const space = await require('../../utils/spaceMode').theSpace();
     const organizations = space ? await getTenantDb(space)('SELECT id, name FROM organizations ORDER BY name').catch(() => []) : [];
-    res.json({ providers: await require('../../utils/orgSso').publicList(), organizations });
+    const teams = space ? await getTenantDb(space)('SELECT id, name FROM teams ORDER BY name').catch(() => []) : []; // v11: groups → team
+    res.json({ providers: await require('../../utils/orgSso').publicList(), organizations, teams });
   } catch (err) { next(err); }
 });
 router.put('/org-sso', async (req, res, next) => {
@@ -124,6 +125,28 @@ router.put('/org-sso', async (req, res, next) => {
     const r = await require('../../utils/orgSso').save(req.body?.providers);
     if (r.error) return res.status(400).json({ error: r.error });
     res.json({ providers: r.value });
+  } catch (err) { next(err); }
+});
+
+// v11: « Tester » an organisation provider, a sign-in test (no session), its own SCIM token (shown once)
+router.get('/org-sso/:id/diagnose', async (req, res, next) => {
+  try { const p = await require('../../utils/orgSso').get(String(req.params.id)); if (!p) return res.status(404).json({ error: 'Fournisseur introuvable' }); res.json(await require('../../utils/orgSso').diagnose(p)); } catch (err) { next(err); }
+});
+router.post('/org-sso/:id/test-login', async (req, res, next) => {
+  try {
+    const O = require('../../utils/orgSso');
+    const p = await O.get(String(req.params.id));
+    if (!p || !p.enabled) return res.status(404).json({ error: 'Fournisseur introuvable ou désactivé' });
+    const start = await O.testStart(p);
+    if (p.type === 'oidc') req.session.orgSso = { id: p.id, ...start.pending, purpose: 'test' };
+    req.session.save(() => res.json({ url: start.url }));
+  } catch (err) { next(err); }
+});
+router.post('/org-sso/:id/scim-token', async (req, res, next) => {
+  try {
+    const token = await require('../../utils/orgSso').newScimToken(String(req.params.id));
+    if (!token) return res.status(404).json({ error: 'Fournisseur introuvable' });
+    res.json({ token, url: `${String(config.webServerBaseUrl || '').replace(/\/$/, '')}/scim/v2` });
   } catch (err) { next(err); }
 });
 

@@ -30,6 +30,33 @@ router.post('/sso/discover', express.json({ limit: '4kb' }), async (req, res) =>
   } catch (err) { console.error('sso discover:', err.message); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
+// GET /api/auth/sso/context?id= — the organisation's own sign-in page (v11): by its address
+// (request host) or the provider's direct link; public, says only the name, logo and audience
+router.get('/sso/context', async (req, res) => {
+  try { res.json(await O.context({ host: req.hostname, id: typeof req.query.id === 'string' ? req.query.id.slice(0, 40) : '' }) || { none: true }); }
+  catch { res.json({ none: true }); }
+});
+
+router.get('/sso/:id/logo', async (req, res) => {
+  try {
+    const p = await O.get(String(req.params.id));
+    const img = p?.enabled ? await O.logo(p) : null;
+    if (!img) return res.status(404).end();
+    // An SVG is shown as an image only, never run: its own policy forbids any script
+    res.set({ 'Content-Type': img.type, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
+    res.send(img.body);
+  } catch { res.status(404).end(); }
+});
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Sign-in test (v11): what the provider sent back, never a session
+function testPage(res, p, rows, error = null) {
+  res.set('Cache-Control', 'no-store').type('html').send(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Essai de connexion</title></head><body>
+<h1>Essai de connexion — ${esc(p.name)}</h1><p>${esc(error ? `Réponse refusée : ${error}` : 'Réponse reçue et vérifiée.')}</p>
+<table>${(rows || []).map(([k, v]) => `<tr><th align="left">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
+<p>Aucune session n'a été ouverte. <a href="/instance/login">Retour</a></p></body></html>`);
+}
+
 router.get('/sso/:id/login', async (req, res) => {
   const p = await O.get(String(req.params.id)).catch(() => null);
   if (!p || !p.enabled) return res.redirect('/login?error=provider_off');
@@ -75,6 +102,7 @@ async function complete(req, res, p, who) {
     if (err) return res.redirect(backTo('staff', 'oauth_failed'));
     req.session.user = { ...user, role: null };
     req.session.authMethod = 'sso';
+    if (who.slo) req.session.orgSlo = who.slo; // v11: for the single logout
     req.session.lastActivityAt = Date.now();
     req.session.save(() => trackSession(req, account.id));
     res.redirect('/select-guild');
@@ -94,6 +122,10 @@ router.get('/sso/:id/callback', async (req, res) => {
   if (!p || !p.enabled || p.type !== 'oidc') return res.redirect('/login?error=provider_off');
   if (!pending || pending.id !== p.id || !sameText(String(req.query.state || ''), pending.state || '')) return res.redirect(backTo(p.audience, 'invalid_state'));
   if (req.query.error || !req.query.code) return res.redirect(backTo(p.audience, 'oauth_failed'));
+  if (pending.purpose === 'test') { // v11: sign-in test of the owner
+    try { const who = await O.finishOidc(p, pending, String(req.query.code).slice(0, 2000), { test: true }); return testPage(res, p, await O.testReport(p, who)); }
+    catch (err) { return testPage(res, p, [], err.message); }
+  }
   try {
     const who = await O.finishOidc(p, pending, String(req.query.code).slice(0, 2000));
     await complete(req, res, p, who);
@@ -105,10 +137,28 @@ router.post('/sso/:id/acs', express.urlencoded({ extended: false, limit: '512kb'
   if (!p || !p.enabled || p.type !== 'saml') return res.redirect('/login?error=provider_off');
   try {
     if (!(await allowBurst(`ssoacs:${req.ip}`, 30, 10 * 60 * 1000))) return res.redirect(backTo(p.audience, 'too_many'));
+    const relay = String(req.body?.RelayState || '');
+    if (relay.startsWith('test:')) { // v11: sign-in test of the owner, consumed once
+      if (!(await O.consumeTest(p, relay.slice(5)))) return testPage(res, p, [], 'essai expiré ou déjà utilisé');
+      try { const who = await O.finishSaml(p, req.body || {}, { test: true }); return testPage(res, p, await O.testReport(p, who)); }
+      catch (err) { return testPage(res, p, [], err.message); }
+    }
     const who = await O.finishSaml(p, req.body || {});
     delete req.session.orgSso;
     await complete(req, res, p, who);
   } catch (err) { failed(req, res, p, err); }
+});
+
+// GET /api/auth/sso/:id/slo — single logout of a SAML organisation provider (v11): its signed
+// request closes every Datick session of the person; or its answer to ours
+router.get('/sso/:id/slo', async (req, res) => {
+  const p = await O.get(String(req.params.id)).catch(() => null);
+  try {
+    if (!(await allowBurst(`ssoslo:${req.ip}`, 30, 10 * 60 * 1000))) return res.status(429).end();
+    const r = await O.handleSlo(p, req.query || {}, req.originalUrl.split('?')[1] || '');
+    if (r.kind === 'request') return res.redirect(r.responseUrl);
+    res.redirect('/login?logged_out=1');
+  } catch (err) { res.redirect(`/login?error=${err.reason || 'saml_invalid'}`); }
 });
 
 router.get('/sso/:id/metadata', async (req, res) => {

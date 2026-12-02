@@ -89,7 +89,12 @@ Since v10, **Instance → Sign-in → Organisations** connects **as many identit
   - *staff*: signing in opens the dashboard. With **Create the account at the first sign-in**, an account is created (verified address, no password) and added to the team with the role chosen (*New*, to approve, or *Support*; never *Founder*). Otherwise an existing account is needed (invitation). The account's two-factor authentication applies.
 - **Organisation of the space**: the provider's domains are attached to this [organisation](./tickets#organisations); its requesters and their tickets go there (contracts, SLA).
 - The **owner of the instance** cannot sign in through an organisation provider. Secrets and certificates are never sent back.
-- No single logout (SLO) for these providers yet: signing out of Datick closes the Datick session.
+- **Advanced settings** (v11):
+  - **Test** checks the settings without signing in (OpenID Connect discovery, or SAML certificate and its end date); **Sign-in test** opens the provider in a new tab and shows what it sends back (address, groups, account found or created, rules that would apply), without opening a session;
+  - **Groups → role and team** (staff provider): according to the groups sent (claim or attribute `groups`, to change if needed), the person gets the *New* or *Support* role and joins a team; never *Founder*, and a role given by hand is not touched;
+  - **Logo and own addresses**: with `?org=<identifier>` in the address of the sign-in page, or through an **own address** of the organisation (`support.client-a.fr`, to point at Datick in the DNS and the proxy), the page shows the organisation's name and logo and offers its provider straight away;
+  - **Single logout (SLO)**, SAML providers: with the provider's logout address, signing out of Datick signs out there too, and a **signed** request of the provider closes the person's Datick sessions; Datick's logout address is to declare there;
+  - **SCIM token of the organisation**: the organisation's provider provisions its own accounts (SCIM address of the instance, its own token, shown only once); this token only acts on its domains, and not on groups (kept for the instance token). An account it creates joins the team as at the first sign-in.
 
 ### SCIM 2.0 provisioning
 

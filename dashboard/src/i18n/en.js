@@ -1146,6 +1146,21 @@ export const ENTRIES = [
   ['Une durée propre aux fondateurs, qui ont plus de droits : elle remplace pour eux celle du dessus.', 'A duration of their own for the founders, who have more rights: it replaces the one above for them.'],
   ['Comme tout le staff', 'Like the whole staff'],
   ['Sans clic, frappe ni défilement pendant cette durée, le compte est déconnecté (un avertissement s\'affiche une minute avant). S\'applique à tout le staff, fondateurs compris (sauf durée propre ci-dessous).', 'Without a click, keystroke or scroll for this long, the account is signed out (a warning shows one minute before). Applies to the whole staff, founders included (unless a duration of their own below).'],
+  // ── v11.1 organisations ──
+  ['Réglages avancés', 'Advanced settings'],
+  ['Logo de l\'organisation (https://…)', 'Logo of the organisation (https://…)'],
+  ['Adresses propres (séparées par des virgules)', 'Own addresses (comma separated)'],
+  ['Attribut ou réclamation des groupes', 'Groups attribute or claim'],
+  ['Adresse de déconnexion du fournisseur (SLO, https://…)', 'Logout address of the provider (SLO, https://…)'],
+  ['Adresse de déconnexion de Datick (SLO)', 'Logout address of Datick (SLO)'],
+  ['Groupes du fournisseur → rôle et équipe (jamais fondateur)', 'Provider groups → role and team (never founder)'],
+  ['Retirer la règle', 'Remove the rule'],
+  ['Ajouter une règle de groupe', 'Add a group rule'],
+  ['Nouveau jeton SCIM', 'New SCIM token'],
+  ['Jeton SCIM de l\'organisation', 'SCIM token of the organisation'],
+  ['Jeton SCIM, affiché une seule fois', 'SCIM token, shown only once'],
+  ['Connexion pour', 'Sign-in for'],
+  ['Continuer avec le compte de mon organisation', 'Continue with my organisation\'s account'],
 ];
 
 export const TEMPLATES = [

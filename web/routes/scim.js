@@ -11,7 +11,14 @@ router.use((req, res, next) => { res.type('application/scim+json'); res.set('Cac
 router.use(async (req, res, next) => {
   try {
     if (!(await allowBurst(`scim:${req.ip}`, 600, 60 * 1000))) return res.status(429).json(S.errorBody(new S.ScimError(429, 'Trop de requêtes')));
-    if (!(await S.authorized(req.headers.authorization))) return res.status(401).set('WWW-Authenticate', 'Bearer').json(S.errorBody(new S.ScimError(401, 'Jeton SCIM absent ou invalide')));
+    req.scimScope = null;
+    if (!(await S.authorized(req.headers.authorization))) {
+      // v11: the token of one organisation provider — its users only, within its domains
+      const m = /^Bearer\s+(\S{20,200})$/i.exec(String(req.headers.authorization || ''));
+      req.scimScope = m ? await require('../../utils/orgSso').providerForScimToken(m[1]) : null;
+      if (!req.scimScope) return res.status(401).set('WWW-Authenticate', 'Bearer').json(S.errorBody(new S.ScimError(401, 'Jeton SCIM absent ou invalide')));
+      if (/^\/Groups/.test(req.path)) return res.status(403).json(S.errorBody(new S.ScimError(403, 'Les groupes se gèrent avec le jeton SCIM de l\'instance')));
+    }
     if (req.body === undefined) req.body = {};
     next();
   } catch (err) { next(err); }
@@ -30,12 +37,16 @@ router.get('/ServiceProviderConfig', h((req, res) => res.json(S.serviceProviderC
 router.get('/ResourceTypes', h((req, res) => { const list = S.resourceTypes(); res.json({ schemas: [S.SCHEMA.list], totalResults: list.length, Resources: list }); }));
 router.get('/Schemas', h((req, res) => { const list = S.schemas(); res.json({ schemas: [S.SCHEMA.list], totalResults: list.length, Resources: list }); }));
 
-router.get('/Users', h(async (req, res) => res.json(await S.listUsers(req.query || {}))));
-router.post('/Users', h(async (req, res) => res.status(201).json(await S.createUser(req.body))));
-router.get('/Users/:id', h(async (req, res) => { const r = await S.userRow(req.params.id); res.json(r ? S.userResource(r) : notFound('Utilisateur')); }));
-router.put('/Users/:id', h(async (req, res) => res.json(await S.replaceUser(req.params.id, req.body))));
-router.patch('/Users/:id', h(async (req, res) => res.json(await S.patchUser(req.params.id, req.body))));
-router.delete('/Users/:id', h(async (req, res) => { await S.deleteUser(req.params.id); res.status(204).end(); }));
+router.get('/Users', h(async (req, res) => res.json(await S.listUsers(req.query || {}, req.scimScope))));
+router.post('/Users', h(async (req, res) => {
+  const user = await S.createUser(req.body, req.scimScope);
+  if (req.scimScope) await require('../../utils/orgSso').grantStaff(req.scimScope, user.id, user.displayName); // v11
+  res.status(201).json(user);
+}));
+router.get('/Users/:id', h(async (req, res) => { const r = await S.userRow(req.params.id); const ok = r && (!req.scimScope || req.scimScope.domains.includes(String(r.email || '').split('@')[1])); res.json(ok ? S.userResource(r) : notFound('Utilisateur')); }));
+router.put('/Users/:id', h(async (req, res) => res.json(await S.replaceUser(req.params.id, req.body, req.scimScope))));
+router.patch('/Users/:id', h(async (req, res) => res.json(await S.patchUser(req.params.id, req.body, req.scimScope))));
+router.delete('/Users/:id', h(async (req, res) => { await S.deleteUser(req.params.id, req.scimScope); res.status(204).end(); }));
 
 router.get('/Groups', h(async (req, res) => res.json(await S.listGroups(req.query || {}))));
 router.post('/Groups', h(async (req, res) => res.status(201).json(await S.createGroup(req.body))));

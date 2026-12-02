@@ -24,9 +24,12 @@ function Copyable({ label, value }) {
 export default function OrgSsoSettings() {
   const [list, setList] = useState(null);
   const [orgs, setOrgs] = useState([]);
+  const [teams, setTeams] = useState([]);
+  const [diag, setDiag] = useState({}); // id → checks (v11)
+  const [scimToken, setScimToken] = useState({}); // id → token shown once (v11)
   const [secrets, setSecrets] = useState({}); // index → { clientSecret, idpCert }
   const [busy, setBusy] = useState(false);
-  const load = () => api.get('/instance/org-sso').then(r => { setList(r.data.providers); setOrgs(r.data.organizations || []); setSecrets({}); }).catch(() => setList(false));
+  const load = () => api.get('/instance/org-sso').then(r => { setList(r.data.providers); setOrgs(r.data.organizations || []); setTeams(r.data.teams || []); setSecrets({}); }).catch(() => setList(false));
   useEffect(() => { load(); }, []);
   if (!Array.isArray(list)) return null;
   const set = (i, patch) => setList(l => l.map((p, j) => (j === i ? { ...p, ...patch } : p)));
@@ -111,6 +114,59 @@ export default function OrgSsoSettings() {
               <Copyable label="Lien de connexion direct (à donner à l'organisation)" value={p.urls.login} />
               {p.type === 'oidc' ? <Copyable label="Adresse de retour (redirect URI)" value={p.urls.callback} />
                 : <><Copyable label="Identifiant et métadonnées (entity ID)" value={p.urls.issuer} /><Copyable label="Adresse de retour (ACS)" value={p.urls.acs} /></>}
+            </div>
+          )}
+          <details className="rounded-lg border border-overlay/6 px-3 py-2">
+            <summary className="text-xs text-ink-2 cursor-pointer">Réglages avancés</summary>
+            <div className="grid gap-2 sm:grid-cols-2 mt-2">
+              {field('Logo de l\'organisation (https://…)', p.logoUrl, v => set(i, { logoUrl: v }))}
+              {field('Adresses propres (séparées par des virgules)', Array.isArray(p.hosts) ? p.hosts.join(', ') : p.hosts, v => set(i, { hosts: v }), { placeholder: 'support.client-a.fr' })}
+              {field('Attribut ou réclamation des groupes', p.groupsAttribute || 'groups', v => set(i, { groupsAttribute: v }))}
+              {p.type === 'saml' && field('Adresse de déconnexion du fournisseur (SLO, https://…)', p.logoutUrl, v => set(i, { logoutUrl: v }))}
+              {p.type === 'saml' && p.urls?.slo && <Copyable label="Adresse de déconnexion de Datick (SLO)" value={p.urls.slo} />}
+            </div>
+            {p.audience === 'staff' && (
+              <fieldset className="mt-2 space-y-1.5">
+                <legend className="text-[11px] text-ink-3">Groupes du fournisseur → rôle et équipe (jamais fondateur)</legend>
+                {(p.groupRules || []).map((g, k) => (
+                  <div key={k} className="grid gap-2 grid-cols-[1fr_auto_1fr_auto] items-end">
+                    {field('Groupe', g.group, v => set(i, { groupRules: p.groupRules.map((x, m) => (m === k ? { ...x, group: v } : x)) }))}
+                    <label className="block text-[11px] text-ink-3">Rôle
+                      <select value={g.role} onChange={e => set(i, { groupRules: p.groupRules.map((x, m) => (m === k ? { ...x, role: e.target.value } : x)) })} className={`${INPUT} mt-0.5`}>
+                        <option value="nouveau">Nouveau</option><option value="support">Support</option>
+                      </select>
+                    </label>
+                    <label className="block text-[11px] text-ink-3">Équipe
+                      <select value={g.teamId || ''} onChange={e => set(i, { groupRules: p.groupRules.map((x, m) => (m === k ? { ...x, teamId: e.target.value ? Number(e.target.value) : null } : x)) })} className={`${INPUT} mt-0.5`}>
+                        <option value="">—</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      </select>
+                    </label>
+                    <button type="button" onClick={() => set(i, { groupRules: p.groupRules.filter((_, m) => m !== k) })} aria-label="Retirer la règle" className="p-2 text-ink-4 hover:text-red-400"><Trash2 size={13} /></button>
+                  </div>
+                ))}
+                <button type="button" onClick={() => set(i, { groupRules: [...(p.groupRules || []), { group: '', role: 'support', teamId: null }] })} className="text-xs text-primary-light inline-flex items-center gap-1"><Plus size={12} />Ajouter une règle de groupe</button>
+              </fieldset>
+            )}
+          </details>
+          {!p.isNew && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => api.get(`/instance/org-sso/${p.id}/diagnose`).then(r => setDiag(d => ({ ...d, [p.id]: r.data.checks }))).catch(err => toast.error(err.response?.data?.error || 'Erreur'))}
+                className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:bg-overlay/4">Tester</button>
+              <button type="button" onClick={() => api.post(`/instance/org-sso/${p.id}/test-login`).then(r => window.open(r.data.url, '_blank', 'noopener')).catch(err => toast.error(err.response?.data?.error || 'Erreur'))}
+                className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:bg-overlay/4">Connexion d'essai</button>
+              <button type="button" onClick={() => api.post(`/instance/org-sso/${p.id}/scim-token`).then(r => setScimToken(t => ({ ...t, [p.id]: r.data }))).catch(err => toast.error(err.response?.data?.error || 'Erreur'))}
+                className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:bg-overlay/4">{p.scimTokenSet ? 'Nouveau jeton SCIM' : 'Jeton SCIM de l\'organisation'}</button>
+            </div>
+          )}
+          {diag[p.id] && (
+            <ul className="text-xs space-y-0.5">
+              {diag[p.id].map(c => <li key={c.label} className={c.ok ? (c.warn ? 'text-amber-400' : 'text-emerald-400') : 'text-red-400'}><span>{c.label}</span> : <span translate="no">{c.detail}</span></li>)}
+            </ul>
+          )}
+          {scimToken[p.id] && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Copyable label="Adresse SCIM (Tenant URL)" value={scimToken[p.id].url} />
+              <Copyable label="Jeton SCIM, affiché une seule fois" value={scimToken[p.id].token} />
             </div>
           )}
           <div className="flex justify-end">
