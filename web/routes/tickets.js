@@ -536,6 +536,18 @@ router.post('/:id/split', async (req, res) => {
   }
 });
 
+// GET /api/tickets/:id/kb-suggestions — knowledge base articles matching the ticket (v11, utils/kbSuggest.js)
+router.get('/:id/kb-suggestions', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (!ticket) return;
+    res.json(await require('../../utils/kbSuggest').suggest(req.guildDb, req.guildId, ticket));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 router.patch('/:id/priority', async (req, res) => {
   try {
     const { priority } = req.body;
@@ -1766,7 +1778,7 @@ router.delete('/:id/voice', async (req, res) => {
 // Permission needed by each bulk action (on top of view_tickets); tickets the user cannot see are ignored
 const BULK_PERMS = {
   priority: 'reply_ticket', stage: 'reply_ticket', add_tag: 'reply_ticket', remove_tag: 'reply_ticket', send_template: 'reply_ticket',
-  assign: 'claim_ticket', close: 'close_ticket', reopen: 'close_ticket',
+  assign: 'claim_ticket', close: 'close_ticket', reopen: 'close_ticket', merge: 'close_ticket',
 };
 
 router.post('/bulk', async (req, res) => {
@@ -1782,6 +1794,23 @@ router.post('/bulk', async (req, res) => {
     const vis = await visibilityFilter(req);
     cleanIds = (await req.guildDb(`SELECT id FROM tickets WHERE id IN (?) AND ${vis.sql}`, [cleanIds, ...vis.params])).map(t => t.id);
     if (!cleanIds.length) return res.json({ ok: true, affected: 0 });
+    // v11: merge every selected open ticket of the same requester into the most recent one
+    if (action === 'merge') {
+      if (!hasPerm(req, 'reply_ticket')) return res.status(403).json({ error: 'Permission insuffisante' });
+      const rows = await req.guildDb("SELECT id, owner_id FROM tickets WHERE id IN (?) AND status = 'open' ORDER BY id DESC", [cleanIds]);
+      if (rows.length < 2) return res.status(400).json({ error: 'Choisis au moins deux tickets ouverts' });
+      if (new Set(rows.map(r => r.owner_id)).size > 1) return res.status(400).json({ error: 'Les tickets doivent appartenir au même demandeur' });
+      const into = rows[0].id;
+      const tm = getManager(req);
+      let affected = 0;
+      const errors = new Set();
+      for (const r of rows.slice(1)) {
+        const m = await tm.mergeTickets(r.id, into, dashboardActor(req)).catch(err => ({ ok: false, error: err.message }));
+        if (m.ok) { affected++; broadcast('ticket', { id: r.id, status: 'closed', merged_into: into }, req.guildId); } else errors.add(m.error);
+      }
+      broadcast('ticket', { id: into }, req.guildId);
+      return res.json({ ok: true, affected, into, ...(errors.size ? { errors: [...errors] } : {}) });
+    }
     if (action === 'stage') {
       if (!(await isStage(req.guildDb, value))) return res.status(400).json({ error: 'Étape invalide' });
       const tm = getManager(req);

@@ -15,6 +15,7 @@ const shape = r => ({
   fields: parseJsonField(r.fields, []) || [],
   template: { subject: r.subject || null, type: r.ticket_type || null, teamId: r.team_id || null, priority: r.priority || null },
   organizationIds: (parseJsonField(r.organization_ids, []) || []).map(Number).filter(Boolean), // v8: [] = everyone
+  orgApproval: !!Number(r.org_approval), // v11: the organisation's manager agrees before the support
 });
 async function listServices(db, { activeOnly = false } = {}) {
   return (await db(`SELECT * FROM catalog_services ${activeOnly ? 'WHERE active = 1' : ''} ORDER BY category, position, name`).catch(() => [])).map(shape);
@@ -65,7 +66,7 @@ async function clean(db, input = {}) {
   return { value: {
     name, description: typeof input.description === 'string' ? input.description.trim().slice(0, 300) : '',
     icon: typeof input.icon === 'string' ? [...input.icon.trim()].slice(0, 4).join('') : '', category: typeof input.category === 'string' ? input.category.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
-    active: input.active !== false, fields: fields.value, organizationIds,
+    active: input.active !== false, fields: fields.value, organizationIds, orgApproval: !!input.orgApproval,
     subject, type: ['incident', 'request'].includes(t.type) ? t.type : null, teamId, priority: ['low', 'normal', 'urgent'].includes(t.priority) ? t.priority : null,
   } };
 }
@@ -73,15 +74,15 @@ async function saveService(db, id, input) {
   const r = await clean(db, input);
   if (r.error) return r;
   const v = r.value;
-  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null];
+  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null, v.orgApproval ? 1 : 0];
   if (id) {
-    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ? WHERE id = ?', [...vals, id]);
+    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ?, org_approval = ? WHERE id = ?', [...vals, id]);
     if (!res.affectedRows) return { error: 'Service introuvable', status: 404 };
     return { ok: true, id };
   }
   const [n] = await db('SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS pos FROM catalog_services');
   if (Number(n.n) >= MAX_SERVICES) return { error: `${MAX_SERVICES} services au plus` };
-  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1]);
+  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, org_approval, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1]);
   return { ok: true, id: ins.insertId };
 }
 async function deleteService(db, id) {
@@ -136,6 +137,7 @@ async function applyTemplate({ db, client, guildId, ticketId, service }) {
     if (row) await require('./teams').routeTicket({ db, tm, ticket: row, teamId: t.teamId, actor });
   }
   await db('UPDATE tickets SET catalog_service_id = ? WHERE id = ?', [service.id, ticketId]);
+  if (service.orgApproval) await require('./orgApproval').request({ db, client, guildId, ticketId, service, tm });
 }
 
 // v8: the services a requester sees — those for everyone, and those of their organisations

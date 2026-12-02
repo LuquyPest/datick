@@ -107,6 +107,27 @@ router.post('/auth/email/verify', async (req, res) => {
 
 router.get('/me', requireMember, (req, res) => res.json(req.member));
 
+// Push notifications of the requester (v11, utils/memberPush.js): a staff reply shows on the browser
+router.get('/push/key', requireMember, (req, res) => {
+  const key = require('../../utils/config').config.vapid?.publicKey;
+  if (!key) return res.status(501).json({ error: 'Notifications non configurées sur cette instance' });
+  res.json({ publicKey: key });
+});
+router.post('/push/subscribe', requireMember, async (req, res, next) => {
+  try {
+    const r = await require('../../utils/memberPush').subscribe(memberIds(req.member), req.body);
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { next(err); }
+});
+router.post('/push/unsubscribe', requireMember, async (req, res, next) => {
+  try {
+    const r = await require('../../utils/memberPush').unsubscribe(memberIds(req.member), req.body?.endpoint);
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { next(err); }
+});
+
 // POST /api/member/logout — ends the member session (a dashboard session stays open)
 router.post('/logout', (req, res) => {
   delete req.session.member;

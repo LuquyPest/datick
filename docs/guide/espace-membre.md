@@ -30,6 +30,7 @@ Dès que l'**e-mail de l'instance** est configuré (Instance → Santé), la pag
 
 - **Où elle peut ouvrir un ticket** : dans les espaces **ouverts à tous par e-mail** (Réglages → Fonctionnalités → Espace membre web → « Ouvert à tous par e-mail »). Un espace créé sans Discord l'est d'office ; un serveur Discord ne l'est pas tant qu'un fondateur ne l'a pas coché.
 - **Les réponses du staff** lui arrivent par l'e-mail de l'instance, avec un lien vers la conversation ; elle répond depuis la page (les réponses à l'e-mail ne sont pas lues).
+- **Notifications du navigateur** : la cloche en haut de l'espace membre (instance avec clés VAPID) affiche une notification à chaque réponse du staff, sans son contenu, qui ouvre la conversation. Valable aussi pour un compte Discord.
 - **Ses tickets envoyés par e-mail** à la boîte de support, depuis la même adresse, apparaissent aussi : le lien prouve qu'elle lit cette boîte.
 - Côté staff, elle a une **fiche contact** avec une identité « Web » et son adresse ; on peut la fusionner avec son compte Discord (voir [Contacts](./tickets#les-contacts)).
 
@@ -61,6 +62,8 @@ Les pages de la base publique (`/aide/<espace>` et chaque article) sont envoyée
 | **Le ticket devient** | Un sujet (sinon le nom du service), un type, une priorité, une équipe : appliqués à l'ouverture, avant que le staff ne le voie |
 
 Un service peut être **réservé à des organisations** (cases « Réservé à ces organisations ») : seuls leurs contacts le voient dans le catalogue et peuvent l'ouvrir ; les services d'une organisation parente valent pour ses sous-organisations. Aucune case cochée : tout le monde le voit.
+
+**Accord du responsable de l'organisation d'abord** : la demande ouverte depuis ce service passe **En attente**, et le responsable côté client (contact coché « responsable » sur sa fiche, avec une adresse e-mail ; celui de l'organisation parente à défaut) reçoit une [validation](./tickets#les-validations) par e-mail. Accordée, la demande revient **Ouverte** pour le support ; refusée, elle se ferme avec son commentaire. Sans responsable joignable, la demande suit son cours avec une note dans le ticket.
 
 Les réponses arrivent dans le premier message du ticket, sous le nom du service. Le serveur vérifie chaque réponse (champ obligatoire, liste, date, nombre) ; un service retiré du catalogue ne s'ouvre plus. Les **formulaires d'ouverture** d'avant ont été repris comme services ; ils restent utilisés sur Discord.
 

@@ -28,6 +28,7 @@ As soon as the **instance e-mail** is set up (Instance → Santé), the sign-in 
 
 - **Where they can open a ticket**: in the spaces **open to everyone by e-mail** (Settings → Features → Member web space → « Open to everyone by e-mail »). A space created without Discord is open from the start; a Discord server is not until a founder ticks it.
 - **Staff answers** reach them through the instance e-mail, with a link to the conversation; they answer from the page (replies to the e-mail are not read).
+- **Browser notifications**: the bell at the top of the member space (instance with VAPID keys) shows a notification on each staff reply, without its content, that opens the conversation. Also works for a Discord account.
 - **Their tickets sent by e-mail** to the support mailbox from the same address show up too: the link proves they read that mailbox.
 - On the staff side, they get a **contact card** with a « Web » identity and their address; it can be merged with their Discord account (see [Contacts](./tickets#contacts)).
 
@@ -59,6 +60,8 @@ The pages of the public base (`/aide/<space>` and each article) are sent **ready
 | **The ticket becomes** | A subject (else the service name), a type, a priority, a team: applied at the opening, before the staff sees it |
 
 A service can be **reserved to organisations** (« Reserved to these organisations » boxes): only their contacts see it in the catalogue and can open it; a parent organisation's services count for its sub-organisations. No box ticked: everyone sees it.
+
+**Organisation manager's approval first**: the request opened from this service goes to **Waiting**, and the manager on the client side (contact ticked « manager » on their card, with an e-mail address; the parent organisation's otherwise) gets an [approval](./tickets#approvals) by e-mail. Approved, the request goes back to **Open** for the support; refused, it is closed with their comment. With no manager to reach, the request goes on with a note in the ticket.
 
 The answers arrive in the ticket's first message, under the service name. The server checks each answer (required field, list, date, number); a service removed from the catalogue no longer opens. The **opening forms** of before were carried over as services; they are still used on Discord.
 

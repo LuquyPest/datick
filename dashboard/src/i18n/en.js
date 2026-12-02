@@ -1192,6 +1192,15 @@ export const ENTRIES = [
   ['Fichier de réglages invalide', 'Invalid settings file'],
   ['Non enregistré', 'Not saved'],
   ['Des modifications de cette page ne sont pas enregistrées. Les abandonner ?', 'Changes on this page are not saved. Discard them?'],
+  // ── v11 modèles par organisation ──
+  ['Réservé aux tickets de', 'Only for tickets of'],
+  ['cette organisation', 'this organisation'],
+  // ── v11 rapport d'organisation ──
+  ['Envoyer chaque mois le rapport de l\'organisation à son responsable (e-mail, le 1er du mois)', 'Send the organisation\'s report to its manager every month (e-mail, on the 1st)'],
+  ['Rapport du mois dernier (PDF)', 'Last month\'s report (PDF)'],
+  // ── v11 accord du responsable ──
+  ['Accord du responsable de l\'organisation d\'abord', 'Organisation manager\'s approval first'],
+  ['Le responsable de l\'organisation du demandeur (coché sur sa fiche contact) reçoit un e-mail ; la demande reste en attente jusqu\'à son accord, et se ferme s\'il refuse.', 'The requester\'s organisation manager (ticked on their contact card) gets an e-mail; the request waits for their approval, and is closed if they refuse.'],
 ];
 
 export const TEMPLATES = [

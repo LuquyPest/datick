@@ -164,6 +164,8 @@ module.exports = {
   'adopted.title': '🔄 Seu ticket continua aqui',
   'adopted.body': 'O suporte de **{guild}** agora usa este bot. Seu ticket (#{id}) continua aberto: é só responder a esta mensagem privada para continuar a conversa.',
   'portal.notSignedIn': 'Não conectado',
+  'portal.push.title': 'Ticket #{id}: nova resposta',
+  'portal.push.body': 'O suporte respondeu-te. Abre a conversa para a ler.',
   'portal.serverError': 'Erro do servidor',
   'portal.ticketNotFound': 'Ticket não encontrado',
   'portal.guildNotFound': 'Servidor não encontrado',

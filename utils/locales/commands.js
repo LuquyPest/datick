@@ -27,6 +27,9 @@ const T = {
   'gettranscript.transcriptid': ['Transcript ID', 'ID de la transcripción', 'ID des Transkripts', 'ID della trascrizione', 'ID da transcrição'],
   'merge': ['Merges this ticket into another open ticket of the same member', 'Fusiona este ticket con otro ticket abierto del mismo miembro', 'Führt dieses Ticket mit einem anderen offenen Ticket desselben Mitglieds zusammen', 'Unisce questo ticket a un altro ticket aperto dello stesso membro', 'Mescla este ticket em outro ticket aberto do mesmo membro'],
   'merge.ticket': ['Ticket that receives this conversation', 'Ticket que recibe esta conversación', 'Ticket, das dieses Gespräch erhält', 'Ticket che riceve questa conversazione', 'Ticket que recebe esta conversa'],
+  'decouper': ['Makes a new ticket of the requester\'s last messages', 'Crea un nuevo ticket con los últimos mensajes del solicitante', 'Macht aus den letzten Nachrichten des Anfragenden ein neues Ticket', 'Crea un nuovo ticket dagli ultimi messaggi del richiedente', 'Cria um novo ticket com as últimas mensagens do solicitante'],
+  'decouper.sujet': ['Subject of the new ticket', 'Asunto del nuevo ticket', 'Betreff des neuen Tickets', 'Oggetto del nuovo ticket', 'Assunto do novo ticket'],
+  'decouper.messages': ['How many of their last messages to take (1 by default)', 'Cuántos de sus últimos mensajes tomar (1 por defecto)', 'Wie viele seiner letzten Nachrichten übernommen werden (standardmäßig 1)', 'Quanti dei suoi ultimi messaggi riprendere (1 di default)', 'Quantas das últimas mensagens retomar (1 por padrão)'],
   'mestickets': ['See the status of my open tickets', 'Ver el estado de mis tickets abiertos', 'Status meiner offenen Tickets ansehen', 'Vedi lo stato dei miei ticket aperti', 'Ver o status dos meus tickets abertos'],
   'moveticket': ['Changes the stage of the ticket (moves the channel to the matching category)', 'Cambia la etapa del ticket (mueve el canal a la categoría asociada)', 'Ändert die Phase des Tickets (verschiebt den Kanal in die zugehörige Kategorie)', 'Cambia la fase del ticket (sposta il canale nella categoria associata)', 'Muda a etapa do ticket (move o canal para a categoria associada)'],
   'moveticket.etape': ['New stage', 'Nueva etapa', 'Neue Phase', 'Nuova fase', 'Nova etapa'],
@@ -100,6 +103,7 @@ const NAMES = {
   serveur: ['server', 'servidor', 'server', 'server', 'servidor'],
   prix_max: ['max_price', 'precio_max', 'hoechstpreis', 'prezzo_max', 'preco_max'],
   salon: ['channel', 'canal', 'kanal', 'canale', 'canal'],
+  messages: ['messages', 'mensajes', 'nachrichten', 'messaggi', 'mensagens'],
 };
 
 // Discord locale codes for each translation column (en is also the default)

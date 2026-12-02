@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import OrgContextBanner from '../components/OrgContextBanner';
 import OrgSsoForm from '../components/OrgSsoForm';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Download, LogOut, Inbox, Loader2, Star, Users, Ticket, Send, Search, HelpCircle, Plus, Languages, Mail, BookOpen, Paperclip, X, FileText, Building2 } from 'lucide-react';
+import { ArrowLeft, Bell, BellOff, Download, LogOut, Inbox, Loader2, Star, Users, Ticket, Send, Search, HelpCircle, Plus, Languages, Mail, BookOpen, Paperclip, X, FileText, Building2 } from 'lucide-react';
 import Recorder from '../components/Recorder';
 import api from '../api';
 import MessageContent from '../components/MessageContent';
@@ -60,6 +60,50 @@ function GuildBanner({ guild }) {
   );
 }
 
+// v11: browser notification when the support replies (utils/memberPush.js)
+function urlKey(b64) {
+  const s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(window.atob(s), c => c.charCodeAt(0));
+}
+function PushToggle() {
+  const supported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    if (!supported) return;
+    api.get('/member/push/key').then(() => setAvailable(true)).catch(() => {});
+    navigator.serviceWorker.getRegistration('/sw.js').then(r => r?.pushManager.getSubscription()).then(s => setOn(!!s)).catch(() => {});
+  }, [supported]);
+  if (!supported || !available) return null;
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      const existing = await reg.pushManager.getSubscription();
+      if (on && existing) {
+        await api.post('/member/push/unsubscribe', { endpoint: existing.endpoint });
+        await existing.unsubscribe();
+        setOn(false);
+      } else {
+        if (await Notification.requestPermission() !== 'granted') return;
+        const { data } = await api.get('/member/push/key');
+        const sub = existing || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlKey(data.publicKey) });
+        await api.post('/member/push/subscribe', sub.toJSON());
+        setOn(true);
+      }
+    } catch { /* refused or unavailable */ } finally { setBusy(false); }
+  };
+  const label = on ? STR.pushOff : STR.pushOn;
+  return (
+    <button onClick={toggle} disabled={busy} aria-label={label} title={label} aria-pressed={on}
+      className={`p-1.5 rounded-lg hover:bg-overlay/6 ${on ? 'text-primary-light' : 'text-ink-3 hover:text-ink-1'}`}>
+      {on ? <Bell size={14} /> : <BellOff size={14} />}
+    </button>
+  );
+}
+
 function Shell({ me, onLogout, children, hasOrg = false }) {
   const info = useInstanceInfo();
   return (
@@ -68,8 +112,9 @@ function Shell({ me, onLogout, children, hasOrg = false }) {
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
           <Ticket size={18} className="text-primary-light" />
           <Link to="/espace" className="text-sm font-bold text-ink-1">{STR.title}</Link>
+          {me && <div className={me.viaDashboard ? 'ml-auto' : 'ml-auto -mr-1'}><PushToggle /></div>}
           {me && !me.viaDashboard && (
-            <div className="ml-auto flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5">
               {me.avatar && <img src={`https://cdn.discordapp.com/avatars/${me.id}/${me.avatar}.webp?size=32`} alt="" className="w-6 h-6 rounded-full" />}
               <span className="text-xs text-ink-2 hidden sm:inline">{me.username}</span>
               <button onClick={onLogout} aria-label={STR.logout} title={STR.logout}

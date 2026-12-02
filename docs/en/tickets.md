@@ -44,10 +44,11 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 |---|---|
 | **Real time** | New messages without reloading; colleagues looking at the ticket or typing a reply shown live; confirmation if someone replied while you were typing |
 | **Replies** | *Reply* or *Internal note* mode, anonymous or signed, preview of the Discord rendering, drafts kept when you change page, edit or withdraw a reply already sent; screenshot, screen video or voice message recorded from the browser and attached to the reply |
-| **Templates and macros** | Ready replies with variables (`{{username}}`, `{{ticket_id}}`, custom fields…), suggested by subject; for you, for the server's staff, or — owner of the instance — for **all your servers** at once; a macro also applies actions (assign yourself, priority, tag, stage, close) |
+| **Templates and macros** | Ready replies with variables (`{{username}}`, `{{ticket_id}}`, custom fields…), suggested by subject; for you, for the server's staff, or — owner of the instance — for **all your servers** at once; a macro also applies actions (assign yourself, priority, tag, stage, close) ; a template can be **kept for one organisation** (« Only for tickets of … » box when saving): it comes first on its tickets and does not show on those of other organisations |
 | **Organisation** | Assignment to several people, priority, stage, tags, title (the Discord channel follows), participants, linked tickets, merging two tickets of the same member, [splitting](#splitting-a-ticket) a ticket in two |
 | **Follow-up** | Follow a ticket without being in charge, personal reminders (« Remind me »), `@name` or `@grade` mentions in notes, pinned notes |
 | **Help** | Similar tickets already solved with their answer, per-subject checklists, the requester's [contact card](#contacts) (labels, history, staff thread) |
+| **Suggested articles** | The knowledge base articles whose words match the subject and first message (a word search, no AI); **Insert** puts the link (public article) or the text in the reply |
 | **Time** | Per-ticket timer and time added by hand, per-stage deadline (SLA) with time left and an « Overdue » alert |
 
 ## Splitting a ticket
@@ -58,6 +59,10 @@ When a requester asks several things in the same ticket, **Split** (right panel 
 - The ticked messages are **copied** into it with their author and date, and so are their kept attachments. They **stay** in the original ticket: its history loses nothing.
 - Both tickets are **linked** (*related to*), each gets a « ✂️ » line and the split is in the log of both. The requester is told on their channel, in their language.
 - A closed or confidential ticket cannot be split; 50 messages at most at a time; automatic lines (merge, closing…) are not copied. Blocked in the demo.
+
+On Discord, **`/decouper`** in the ticket's channel does the same with the **requester's last messages** (1 by default, 20 at most).
+
+The other way round, **Merge** in the action bar of the ticket list (several open tickets ticked, **of the same requester**) merges them all into the most recent one, like `/merge` one by one.
 
 ## Linked tickets
 
@@ -317,6 +322,7 @@ The link works once and expires after 30 days; the page only shows the ticket's 
 | **Team, manager** | Its tickets go to its team (if neither the subject nor a tag names one); its account manager can be notified (« the organisation's manager » recipient of notifications) |
 | **Fields and notes** | Contract, phone… (20 free fields) and internal notes |
 | **Portal** | Who sees the organisation's tickets in the [member space](./member-space#the-tickets-of-one-s-organisation): nobody, its managers or all its members |
+| **Monthly report** | A month's report (tickets opened and closed, first response, resolution, satisfaction, subjects, contract; sub-organisations included) downloads as a PDF from its card; ticked, it goes **on the 1st of each month by e-mail** to its manager (verified address of their account), computed with what they see |
 
 ### Contracts
 

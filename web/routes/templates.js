@@ -10,7 +10,7 @@ const SCOPES = ['personal', 'shared', 'instance'];
 const it = require('../../utils/instanceTemplates');
 const { isOwner } = require('../../utils/instance');
 const ownerOf = async req => !req.session.user.demo && await isOwner(req.app.locals.client, req.session.user.id);
-const COLUMNS = 'id, name, content, subject, scope, use_count, actions, created_by_id, created_by_tag, created_at';
+const COLUMNS = 'id, name, content, subject, scope, use_count, actions, created_by_id, created_by_tag, created_at, organization_id';
 const { parseJsonField } = require('../../utils/jsonField');
 const withActions = t => ({ ...t, actions: t.actions ? parseJsonField(t.actions, null) : null });
 
@@ -65,6 +65,11 @@ function cleanFields(body, partial = false) {
     if (a.error) return { error: a.error };
     out.actions = a.value ? JSON.stringify(a.value) : null;
   }
+  // v11: a template kept for one organisation's tickets
+  if (!partial || body.organizationId !== undefined) {
+    const o = parseInt(body.organizationId);
+    out.organization_id = Number.isInteger(o) && o > 0 ? o : null;
+  }
   if (!partial || body.scope !== undefined) {
     const scope = body.scope === undefined ? 'personal' : body.scope;
     if (!SCOPES.includes(scope)) return { error: 'Portée invalide' };
@@ -77,19 +82,21 @@ function cleanFields(body, partial = false) {
 router.get('/', async (req, res) => {
   try {
     const subject = typeof req.query.subject === 'string' ? req.query.subject : null;
+    const orgId = parseInt(req.query.organizationId) || null; // v11: the ticket's organisation
     const rows = await req.guildDb(
       `SELECT ${COLUMNS} FROM reply_templates WHERE scope = 'shared' OR created_by_id = ? ORDER BY name ASC`,
       [req.session.user.id]
     );
     const all = [...rows, ...(await it.listInstanceTemplates(req.guildId))];
     const owner = await ownerOf(req);
-    const templates = all.map(t => ({
+    const templates = all.filter(t => !orgId || !t.organization_id || Number(t.organization_id) === orgId).map(t => ({
       ...withActions(t),
       mine: t.created_by_id === req.session.user.id,
       editable: t.scope === 'instance' ? owner : (req.userIsFondateur || t.created_by_id === req.session.user.id),
       suggested: subject ? matchesSubject(t.subject, subject) : false,
+      forOrganization: !!orgId && Number(t.organization_id) === orgId,
     }));
-    templates.sort((a, b) => (b.suggested - a.suggested) || (b.use_count - a.use_count) || a.name.localeCompare(b.name));
+    templates.sort((a, b) => (b.forOrganization - a.forOrganization) || (b.suggested - a.suggested) || (b.use_count - a.use_count) || a.name.localeCompare(b.name));
     res.json(templates);
   } catch (err) {
     console.error(err);
@@ -103,6 +110,7 @@ router.post('/', async (req, res) => {
     const { fields, error } = cleanFields(req.body);
     if (error) return res.status(400).json({ error });
     if (fields.scope === 'instance') {
+      delete fields.organization_id; // instance templates are shared by every space
       if (!(await ownerOf(req))) return res.status(403).json({ error: 'Seul le propriétaire de l\'instance partage un modèle avec tous les serveurs' });
       if (fields.actions && JSON.parse(fields.actions).tagId) return res.status(400).json({ error: 'Un modèle de l\'instance ne peut pas ajouter de tag (les tags sont propres à chaque serveur)' });
       const id = await it.createInstanceTemplate(fields, req.session.user);
@@ -110,8 +118,8 @@ router.post('/', async (req, res) => {
       return res.json({ ...withActions(await it.getInstanceTemplate(req.guildId, id)), mine: true, editable: true, suggested: false });
     }
     const result = await req.guildDb(
-      'INSERT INTO reply_templates (name, content, subject, scope, actions, created_by_id, created_by_tag) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [fields.name, fields.content, fields.subject, fields.scope, fields.actions, req.session.user.id, req.session.user.username]
+      'INSERT INTO reply_templates (name, content, subject, scope, actions, created_by_id, created_by_tag, organization_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [fields.name, fields.content, fields.subject, fields.scope, fields.actions, req.session.user.id, req.session.user.username, fields.organization_id ?? null]
     );
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'template_create', targetType: 'template', targetId: result.insertId, details: { name: fields.name, scope: fields.scope } });
     res.json({
@@ -134,6 +142,7 @@ router.patch('/:id', async (req, res) => {
     if (tpl.scope === 'instance') {
       // The scope of an instance template does not change (it would move between databases)
       delete fields.scope;
+      delete fields.organization_id;
       if (fields.actions && JSON.parse(fields.actions).tagId) return res.status(400).json({ error: 'Un modèle de l\'instance ne peut pas ajouter de tag (les tags sont propres à chaque serveur)' });
       await it.updateInstanceTemplate(tpl.id, fields);
       await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'template_update', targetType: 'template', targetId: null, details: { name: fields.name || tpl.name, scope: 'instance', id: tpl.id, fields: Object.keys(fields) } });

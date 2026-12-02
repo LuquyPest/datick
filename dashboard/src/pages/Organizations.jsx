@@ -9,14 +9,14 @@ import ContractsPanel from '../components/ContractsPanel';
 // Organisations (v5.3, utils/organizations.js): contacts grouped by e-mail domain or by hand,
 // with their own hours, SLA (Paramètres → Horaires → objectifs), team and account manager
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
-const EMPTY = { name: '', portalVisibility: 'none', parentId: null, domains: [], teamId: null, managerId: null, calendarId: null, fields: {}, notes: '' };
+const EMPTY = { name: '', portalVisibility: 'none', parentId: null, domains: [], teamId: null, managerId: null, calendarId: null, fields: {}, notes: '', monthlyReport: false };
 
 function OrgForm({ initial, ctx, orgs, busy, onSave, onDelete }) {
   const [o, setO] = useState({ ...initial, domainsText: (initial.domains || []).join(', '), fieldRows: Object.entries(initial.fields || {}) });
   const set = (k, v) => setO(x => ({ ...x, [k]: v }));
   const [contacts, setContacts] = useState(null);
   const body = () => ({ name: o.name, portalVisibility: o.portalVisibility || 'none', parentId: o.parentId || null, domains: o.domainsText, teamId: o.teamId || null, managerId: o.managerId || null, calendarId: o.calendarId || null,
-    fields: Object.fromEntries(o.fieldRows.filter(([k, v]) => k.trim() && String(v).trim())), notes: o.notes });
+    fields: Object.fromEntries(o.fieldRows.filter(([k, v]) => k.trim() && String(v).trim())), notes: o.notes, monthlyReport: !!o.monthlyReport });
   const parents = orgs.filter(x => !x.parentId && x.id !== initial.id);
   return (
     <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-2.5">
@@ -47,6 +47,10 @@ function OrgForm({ initial, ctx, orgs, busy, onSave, onDelete }) {
           <option value="">Horaires : ceux de l'équipe ou de l'espace</option>{ctx.calendars.map(c => <option key={c.id} value={c.id}>{`Horaires : ${c.name}`}</option>)}
         </select>
       </div>
+      <label className={`flex items-center gap-2 text-xs text-ink-2 ${o.managerId ? 'cursor-pointer' : 'opacity-50'}`}>
+        <input type="checkbox" checked={!!o.monthlyReport && !!o.managerId} disabled={!o.managerId} onChange={e => set('monthlyReport', e.target.checked)} className="accent-primary" />
+        Envoyer chaque mois le rapport de l'organisation à son responsable (e-mail, le 1er du mois)
+      </label>
       <div className="space-y-1">
         <p className="text-[11px] font-semibold text-ink-3">Champs</p>
         {o.fieldRows.map(([k, v], i) => (
@@ -66,6 +70,7 @@ function OrgForm({ initial, ctx, orgs, busy, onSave, onDelete }) {
         </button>
         {onDelete && <button onClick={onDelete} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs text-ink-3 hover:text-red-400 border border-overlay/8 inline-flex items-center gap-1.5"><Trash2 size={12} /> Supprimer</button>}
         {initial.id && <Link to={`/tickets?organization=${initial.id}`} className="text-xs text-primary-light hover:underline">{`${initial.openTickets} ticket(s) ouvert(s)`}</Link>}
+        {initial.id && <a href={`/api/organizations/${initial.id}/report`} className="text-xs text-ink-3 hover:text-ink-1">Rapport du mois dernier (PDF)</a>}
         {initial.id && <button type="button" onClick={() => api.get(`/organizations/${initial.id}/contacts`).then(r => setContacts(r.data))} className="text-xs text-ink-3 hover:text-ink-1">{`${initial.contacts} contact(s)`}</button>}
       </div>
       {contacts && (
