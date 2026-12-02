@@ -98,6 +98,8 @@ async function main() {
                      VALUES (?, 'Test', ?, 'f', 'active', ?)`, [G, U.F, 'ticketbot_guild_' + G]);
   await ensureTenantSchema(G);
   const db = getTenantDb(G);
+  // The suite creates several spaces: « multi » (v10); the « single » mode has its own block below
+  await app('./utils/instanceSettings').setSetting('space_mode', { mode: 'multi', guildId: null });
   await db("INSERT INTO guild_config (id) VALUES (1) ON DUPLICATE KEY UPDATE id = id");
   for (const [k, role] of [['F', 'fondateur'], ['S1', 'support'], ['S2', 'support'], ['S3', 'support']]) {
     await db('INSERT INTO dashboard_users (user_id, username, role) VALUES (?, ?, ?)', [U[k], k, role]);
@@ -8130,6 +8132,57 @@ async function main() {
     check('propriétaire: fondateur sur chaque serveur de l instance', r.status === 200 && r.body.role === 'fondateur' && ownRole.role === 'fondateur', JSON.stringify([r.body, ownRole]));
     await globalQuery('DELETE FROM guilds WHERE guild_id IN (?, ?)', [G5, G6]);
     await globalQuery(`DROP DATABASE IF EXISTS \`ticketbot_guild_${G5}\``).catch(() => null);
+  }
+
+  // ── One space (utils/spaceMode.js, v10) ──
+  {
+    const SM = app('./utils/spaceMode');
+    const IS = app('./utils/instanceSettings');
+    const GX = '323456789012345670', GY = '323456789012345671';
+    // Default without a setting: « single » with one real space, « multi » with several
+    await globalQuery("DELETE FROM instance_settings WHERE k = 'space_mode'"); SM.clearCache();
+    const realActive = (await globalQuery("SELECT COUNT(*) AS n FROM guilds WHERE status = 'active' AND guild_id <> ?", [app('./utils/demo').DEMO_GUILD_ID]))[0].n;
+    const def1 = await SM.current();
+    check('un seul espace: par défaut selon le nombre d espaces réels', def1.mode === (Number(realActive) > 1 ? 'multi' : 'single'), JSON.stringify([def1, realActive]));
+    await globalQuery("INSERT INTO guilds (guild_id, guild_name, owner_discord_id, owner_discord_tag, status, db_name, discord, discord_guild_id) VALUES (?, 'Autre espace', ?, 'f', 'active', ?, 1, ?)", [GX, U.F, 'ticketbot_guild_' + GX, GX]);
+    await ensureTenantSchema(GX);
+    await getTenantDb(GX)("INSERT INTO dashboard_users (user_id, username, role) VALUES (?, 'S1', 'support')", [U.S1]);
+    SM.clearCache();
+    check('un seul espace: une instance qui a déjà plusieurs espaces reste en « plusieurs »', (await SM.current()).mode === 'multi', '');
+    r = await req('PUT', '/api/instance/space-mode', { sid: sessions.NOWN, body: { mode: 'single', guildId: G } });
+    check('un seul espace: changement réservé au propriétaire', r.status === 403, r.status);
+    r = await req('PUT', '/api/instance/space-mode', { sid: sessions.OWN, body: { mode: 'single', guildId: G } });
+    const [gx] = await globalQuery('SELECT status, suspension_reason FROM guilds WHERE guild_id = ?', [GX]);
+    const [gxTickets] = await getTenantDb(GX)('SELECT COUNT(*) AS n FROM dashboard_users');
+    check('un seul espace: les autres espaces suspendus, rien de supprimé', r.status === 200 && r.body.mode === 'single' && r.body.guildId === G && gx.status === 'suspended' && gx.suspension_reason === 'single_space' && Number(gxTickets.n) === 1, JSON.stringify([r.body.mode, gx]));
+    await mk('SMs1', { user: { id: U.S1, username: 'S1', role: null } });
+    await globalQuery('INSERT INTO accounts (id, email, email_verified, display_name) VALUES (?, NULL, 0, ?) ON DUPLICATE KEY UPDATE id = id', [U.S1, 'S1']).catch(() => null);
+    r = await req('GET', '/api/auth/me', { sid: sessions.SMs1 });
+    check('un seul espace: /me l indique au dashboard', r.status === 200 && r.body.spaceMode === 'single', JSON.stringify(r.body).slice(0, 200));
+    r = await req('POST', '/api/auth/select-guild', { sid: sessions.SMs1, body: { guildId: GX } });
+    check('un seul espace: impossible d entrer dans un autre espace', r.status === 404, JSON.stringify(r.body));
+    r = await req('POST', '/api/instance/guilds', { sid: sessions.OWN, body: { name: 'Encore un' } });
+    check('un seul espace: pas de second espace', r.status === 409, JSON.stringify(r.body));
+    // A new Discord server: left (the space has its server); servers already known stay
+    let leftY = false;
+    const mkG = (id, onLeave) => ({ id, name: 'Nouveau serveur', ownerId: '300000000000000001', memberCount: 3, iconURL: () => null, leave: async () => { onLeave(); },
+      fetchOwner: async () => ({ id: '300000000000000001', user: { username: 'founder1' } }), fetchAuditLogs: async () => ({ entries: new Map() }) });
+    await globalQuery('UPDATE guilds SET discord = 1, discord_guild_id = ? WHERE guild_id = ?', [G, G]);
+    const outcome = await app('./utils/guildActivation').registerGuild(fakeClient, mkG(GY, () => { leftY = true; }), { notify: false });
+    const [gyRow] = await globalQuery('SELECT COUNT(*) AS n FROM guilds WHERE guild_id = ?', [GY]);
+    const [leftLog] = await globalQuery("SELECT COUNT(*) AS n FROM instance_audit_log WHERE action = 'single_space_left' AND guild_id = ?", [GY]);
+    check('un seul espace: le bot quitte un nouveau serveur Discord, au journal', outcome === 'left' && leftY && Number(gyRow.n) === 0 && Number(leftLog.n) === 1, JSON.stringify([outcome, leftY, gyRow]));
+    let leftX = false;
+    await app('./utils/guildActivation').registerGuild(fakeClient, mkG(GX, () => { leftX = true; }), { notify: false });
+    const [gxStill] = await globalQuery('SELECT status FROM guilds WHERE guild_id = ?', [GX]);
+    check('un seul espace: un serveur déjà connu n est pas quitté, son espace reste suspendu', !leftX && gxStill.status === 'suspended', JSON.stringify(gxStill));
+    // Back to several spaces: the suspended ones come back
+    r = await req('PUT', '/api/instance/space-mode', { sid: sessions.OWN, body: { mode: 'multi' } });
+    const [gxBack] = await globalQuery('SELECT status, suspension_reason FROM guilds WHERE guild_id = ?', [GX]);
+    check('un seul espace: retour à plusieurs espaces, les espaces suspendus reviennent', r.status === 200 && r.body.mode === 'multi' && gxBack.status === 'active' && !gxBack.suspension_reason, JSON.stringify(gxBack));
+    await globalQuery('DELETE FROM guilds WHERE guild_id = ?', [GX]);
+    await globalQuery(`DROP DATABASE IF EXISTS \`ticketbot_guild_${GX}\``).catch(() => null);
+    await IS.setSetting('space_mode', { mode: 'multi', guildId: null }); SM.clearCache();
   }
 
   // ── Inactivity and escalation become rules « when time passes » (migration 82, v6): same effect ──

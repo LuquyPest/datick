@@ -12,6 +12,19 @@ The **owner of the instance** is the Discord account that owns the bot's applica
 
 ## Spaces
 
+### One space (the default since v10)
+
+An instance serves **one space**: you enter it straight after signing in, with no choice page, and the menu no longer has « All my spaces ». **Instance → Spaces → Mode of the spaces** shows it and lets you change it.
+
+- **Instance → Spaces** no longer offers to create a second space (unless the instance has none yet).
+- **Discord**: the space is linked to one server. If the bot is added to another server, it leaves it, and the instance log says so. If the space has no Discord server yet, the first server the bot arrives on is linked to it, with all its content.
+- An instance that **already had several spaces** at the update stays on « several spaces »: nobody loses access. **Switch to one space** asks for the space to keep; the others are **suspended, not deleted**, and **Switch to several spaces** gives them back.
+- The [demonstration](#demonstration) stays apart.
+
+The rest of this section describes the **several spaces** mode.
+
+### Several spaces
+
 A space is where tickets, a team and settings live (up to v3 it was called a « server »). Inviting the bot to a Discord server **creates a space linked to that server, active as soon as the bot arrives**: its database is created, the person who invited the bot becomes its founder and gets a DM with the link to the dashboard. There is no approval step.
 
 ::: warning Private bot

@@ -12,6 +12,19 @@ Le **propriétaire de l'instance** est le compte Discord qui possède l'applicat
 
 ## Les espaces
 
+### Un seul espace (par défaut depuis la v10)
+
+Une instance sert **un seul espace** : on y entre directement après la connexion, sans page de choix, et le menu n'a plus « Tous mes espaces ». **Instance → Espaces → Mode des espaces** l'affiche et permet d'en changer.
+
+- **Instance → Espaces** ne propose plus de créer un second espace (sauf si l'instance n'en a encore aucun).
+- **Discord** : l'espace est relié à un seul serveur. Si le bot est ajouté à un autre serveur, il le quitte, et le journal de l'instance l'indique. Si l'espace n'a pas encore de serveur Discord, le premier serveur où le bot arrive lui est relié, avec tout son contenu.
+- Une instance qui avait **déjà plusieurs espaces** à la mise à jour reste en « plusieurs espaces » : personne ne perd son accès. **Passer à un seul espace** demande l'espace à garder ; les autres sont **suspendus, pas supprimés**, et **Passer à plusieurs espaces** les rend.
+- La [démonstration](#demonstration) reste à part.
+
+Le reste de cette section décrit le mode **plusieurs espaces**.
+
+### Plusieurs espaces
+
 Un espace, c'est l'endroit où vivent des tickets, une équipe et des réglages (jusqu'à la v3, on parlait de « serveur »). Inviter le bot sur un serveur Discord **crée un espace relié à ce serveur, actif dès son arrivée** : sa base est créée, la personne qui a invité le bot en devient fondateur et reçoit un MP avec le lien du dashboard. Il n'y a pas de validation.
 
 ::: warning Bot privé

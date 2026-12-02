@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import SpaceModeCard from '../../components/SpaceModeCard';
 import SpaceRestoreModal from '../../components/SpaceRestoreModal';
 import { uiLocale } from '../../i18n';
 import {
@@ -260,9 +261,11 @@ export default function Guilds() {
   const [restoreOf, setRestoreOf] = useState(null); // v8: restore a space backup
   const [discordOf, setDiscordOf] = useState(null);   // space to link to / unlink from Discord
 
+  const [mode, setMode] = useState(null); // v10: { mode, guildId, spaces }
   const load = () => {
     setLoading(true);
     api.get('/instance/guilds').then(r => setGuilds(r.data)).catch(() => toast.error('Erreur chargement')).finally(() => setLoading(false));
+    api.get('/instance/space-mode').then(r => setMode(r.data)).catch(() => {});
   };
 
   useEffect(() => { load(); }, []);
@@ -341,7 +344,7 @@ export default function Guilds() {
           <p className="text-sm text-ink-3">{guilds.length} espace(s) enregistré(s)</p>
         </div>
         <div className="flex items-center gap-2">
-          <NewSpace onCreated={load} spaces={guilds} />
+          {!(mode?.mode === 'single' && mode.guildId) && <NewSpace onCreated={load} spaces={guilds} />}
           <button onClick={load} disabled={loading}
             className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm text-ink-3
                        hover:text-ink-1 hover:bg-overlay/5 transition-all border border-overlay/6">
@@ -350,6 +353,8 @@ export default function Guilds() {
           </button>
         </div>
       </div>
+
+      <SpaceModeCard key={`${mode?.mode}-${mode?.guildId}`} mode={mode} onChange={m => { setMode(m); load(); }} />
 
       {/* Tabs + search */}
       <div className="flex items-center gap-3 flex-wrap">

@@ -27,7 +27,7 @@ const NAV_GROUPS = [
     { to: '/tickets',     label: 'Tickets',      icon: Ticket,          roles: ['support','fondateur'] },
     { to: '/boite',       label: 'Boîte d\'équipe', icon: Inbox,        roles: ['support','fondateur'] },
     { to: '/kanban',      label: 'Kanban',       icon: Kanban,          roles: ['support','fondateur'] },
-    { to: '/tous-mes-espaces', label: 'Tous mes espaces', icon: Layers, roles: ['support','fondateur'] },
+    { to: '/tous-mes-espaces', label: 'Tous mes espaces', icon: Layers, roles: ['support','fondateur'], multiSpace: true },
     { to: '/planning',    label: 'Planning',     icon: CalendarDays,    roles: ['support','fondateur'] },
     { to: '/problemes',   label: 'Problèmes',    icon: Bug,             roles: ['support','fondateur'] },
     { to: '/changements', label: 'Changements',  icon: GitPullRequestArrow, roles: ['support','fondateur'] },
@@ -121,6 +121,7 @@ export default function Sidebar() {
 
   const allowed = item => {
     if (item.owner) return !!user?.isOwner;
+    if (item.multiSpace && user?.spaceMode === 'single') return false; // v10: one space, nothing to gather
     // Discord features: hidden in a space without a linked Discord server
     if (item.discord && user?.discord === false) return false;
     if (item.feature && !user?.[item.feature]) return false; // optional feature of the space

@@ -198,11 +198,24 @@ router.put('/mail-oauth', async (req, res, next) => {
 
 // ─── GUILDS ──────────────────────────────────────────────────────────────────
 
+// GET / PUT /api/instance/space-mode { mode: single|multi, guildId } (v10, utils/spaceMode.js)
+router.get('/space-mode', async (req, res, next) => { try { res.json(await require('../../utils/spaceMode').status()); } catch (err) { next(err); } });
+router.put('/space-mode', async (req, res, next) => {
+  try {
+    const r = await require('../../utils/spaceMode').setMode({ mode: req.body?.mode, guildId: req.body?.guildId || null }, req.owner);
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r.value);
+  } catch (err) { next(err); }
+});
+
 // POST /api/instance/guilds { name, templateId } — a space without a Discord server (v4); v6: with
 // the configuration of another space (statuses, subjects, fields, grades, tags, forms, SLA, rules,
 // catalogue, task and reply templates, knowledge base), never its people, tickets or Discord ids
 router.post('/guilds', async (req, res) => {
   try {
+    // One space (v10): no second space
+    const m = await require('../../utils/spaceMode').current();
+    if (m.mode === 'single' && m.guildId) return res.status(409).json({ error: 'L\'instance n\'a qu\'un espace : passe en mode « plusieurs espaces » pour en créer un autre' });
     const templateId = req.body?.templateId ? String(req.body.templateId) : null;
     if (templateId && !(/^\d{17,20}$/.test(templateId) && (await globalQuery("SELECT 1 FROM guilds WHERE guild_id = ? AND status = 'active'", [templateId])).length)) return res.status(400).json({ error: 'Espace modèle introuvable' });
     const r = await require('../../utils/spaces').createSpace({ name: req.body?.name, by: req.owner });

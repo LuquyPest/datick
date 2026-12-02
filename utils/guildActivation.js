@@ -54,6 +54,25 @@ async function registerGuild(client, guild, { inviter = null, notify = true } = 
   const ownerTag = owner?.user?.username || guild.ownerId;
   let [existing] = await globalQuery('SELECT * FROM guilds WHERE guild_id = ?', [guild.id]);
 
+  // One space (v10, utils/spaceMode.js): a new Discord server is linked to the space of the instance
+  // when it has none yet; otherwise the bot leaves it. Servers already known stay as they are.
+  if (!existing) {
+    const mode = await require('./spaceMode').current();
+    if (mode.mode === 'single' && mode.guildId) {
+      const [space] = await globalQuery('SELECT guild_id, discord FROM guilds WHERE guild_id = ?', [mode.guildId]);
+      if (space && Number(space.discord) === 0) {
+        await require('./spaces').rekeySpace(space.guild_id, guild);
+        [existing] = await globalQuery('SELECT * FROM guilds WHERE guild_id = ?', [guild.id]);
+        logger.info('Un seul espace : serveur Discord relié à l\'espace de l\'instance', { guildId: guild.id, from: space.guild_id });
+      } else {
+        logger.warn('Un seul espace : le bot quitte un serveur qui n\'est pas celui de l\'espace', { guildId: guild.id, guildName: guild.name });
+        await globalQuery('INSERT INTO instance_audit_log (actor_id, actor_name, action, guild_id, details) VALUES (?, ?, ?, ?, ?)',
+          ['system', 'Système', 'single_space_left', guild.id, JSON.stringify({ name: guild.name })]).catch(() => null);
+        await guild.leave().catch(err => logger.error('Impossible de quitter le serveur', { guildId: guild.id, err: err.message }));
+        return 'left';
+      }
+    }
+  }
   // A space without Discord was waiting for this server (Instance → Serveurs → Relier à Discord):
   // the space becomes the space of this server, instead of a new one (utils/spaces.js)
   if (!existing) {
