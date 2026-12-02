@@ -141,6 +141,12 @@ const b64url = buf => buf.toString('base64url');
 async function authorizeUrl(key) {
   const p = await providerConfig(key);
   if (!p) return null;
+  return oidcAuthorize({ ...p, redirectUri: `${base()}/api/auth/oidc/${key}/callback`, prompt: key === 'google' ? 'select_account' : null, loginHint: null });
+}
+// Any OpenID Connect provider (v10: also the organisations' ones, utils/orgSso.js):
+// p = { key, issuer, clientId, redirectUri, prompt?, loginHint? }
+async function oidcAuthorize(p) {
+  const key = p.key;
   const doc = await discovery(p.issuer);
   const state = b64url(crypto.randomBytes(24));
   const nonce = b64url(crypto.randomBytes(24));
@@ -149,12 +155,13 @@ async function authorizeUrl(key) {
   url.searchParams.set('client_id', p.clientId);
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('scope', 'openid email profile');
-  url.searchParams.set('redirect_uri', `${base()}/api/auth/oidc/${key}/callback`);
+  url.searchParams.set('redirect_uri', p.redirectUri);
   url.searchParams.set('state', state);
   url.searchParams.set('nonce', nonce);
   url.searchParams.set('code_challenge', b64url(crypto.createHash('sha256').update(verifier).digest()));
   url.searchParams.set('code_challenge_method', 'S256');
-  if (key === 'google') url.searchParams.set('prompt', 'select_account');
+  if (p.prompt) url.searchParams.set('prompt', p.prompt);
+  if (p.loginHint) url.searchParams.set('login_hint', p.loginHint);
   return { url: url.toString(), pending: { provider: key, state, nonce, verifier, at: Date.now() } };
 }
 
@@ -171,10 +178,17 @@ const verifiedFlag = v => v === true || v === 'true';
 async function finish(key, pending, code) {
   const p = await providerConfig(key);
   if (!p) throw Object.assign(new Error('off'), { reason: 'provider_off' });
+  return oidcFinish({ ...p, redirectUri: `${base()}/api/auth/oidc/${key}/callback`, trustEmail: key === 'microsoft' ? 'xms_edov' : 'email_verified' }, pending, code);
+}
+// p = { key, issuer, clientId, clientSecret, redirectUri, label, trustEmail: 'email_verified' | 'xms_edov' | 'domain' }
+// « domain » (v10, organisation providers): the provider is the directory of these domains, its
+// address is taken as verified — utils/orgSso.js checks that it is one of its domains
+async function oidcFinish(p, pending, code) {
+  const key = p.key;
   if (!pending || pending.provider !== key || Date.now() - pending.at > 10 * 60 * 1000) throw Object.assign(new Error('state'), { reason: 'invalid_state' });
   const doc = await discovery(p.issuer);
   const { data: token } = await axios.post(doc.token_endpoint, new URLSearchParams({
-    grant_type: 'authorization_code', code: String(code), redirect_uri: `${base()}/api/auth/oidc/${key}/callback`,
+    grant_type: 'authorization_code', code: String(code), redirect_uri: p.redirectUri,
     client_id: p.clientId, client_secret: p.clientSecret, code_verifier: pending.verifier,
   }), { ...HTTP, headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' } });
   const claims = decodeJwt(token?.id_token);
@@ -196,7 +210,7 @@ async function finish(key, pending, code) {
   }
   const email = typeof info.email === 'string' ? info.email.trim().toLowerCase().slice(0, 254) : '';
   // Microsoft does not vouch for the address, except for a domain the directory owns (xms_edov)
-  const emailVerified = !!email && (key === 'microsoft' ? verifiedFlag(info.xms_edov) : verifiedFlag(info.email_verified));
+  const emailVerified = !!email && (p.trustEmail === 'domain' ? true : p.trustEmail === 'xms_edov' ? verifiedFlag(info.xms_edov) : verifiedFlag(info.email_verified));
   const name = String(info.name || info.preferred_username || email || p.label).slice(0, 100);
   return { subject: String(claims.sub), email, emailVerified, name };
 }
@@ -204,6 +218,7 @@ async function finish(key, pending, code) {
 const resetCache = () => discoveryCache.clear();
 
 module.exports = {
+  oidcAuthorize, oidcFinish, discovery,
   OIDC_KEYS, LABELS, load, activeProviders, isActive, discordLoginActive, publicSettings, prepare, save,
   usableWith, methodsLeft, authorizeUrl, finish, labelOf, resetCache,
 };

@@ -4,6 +4,7 @@ import api from '../../api';
 import toast from 'react-hot-toast';
 import LdapDirectory from '../../components/LdapDirectory';
 import SamlSettings from '../../components/SamlSettings';
+import OrgSsoSettings from '../../components/OrgSsoSettings';
 import ScimSettings from '../../components/ScimSettings';
 
 const INPUT = 'w-full bg-surface border border-overlay/8 rounded-lg px-2.5 py-1.5 text-xs text-ink-1';
@@ -168,6 +169,8 @@ export default function LoginProviders() {
       </button>
 
       <LdapDirectory />
+
+      <OrgSsoSettings />
 
       <SamlSettings />
 

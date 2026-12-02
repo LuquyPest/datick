@@ -77,15 +77,16 @@ function cacheProvider() {
     },
   };
 }
-function spFor(s) {
+// u: Datick's own addresses for this provider (v10: one set per organisation provider, utils/orgSso.js)
+function spFor(s, u = { issuer: spIssuer(), acs: acsUrl(), slo: sloUrl() }) {
   const { SAML, ValidateInResponseTo } = require('@node-saml/node-saml');
   return new SAML({
-    entryPoint: s.entryPoint, issuer: spIssuer(), callbackUrl: acsUrl(), audience: spIssuer(), idpCert: s.idpCert, idpIssuer: s.idpIssuer || undefined,
+    entryPoint: s.entryPoint, issuer: u.issuer, callbackUrl: u.acs, audience: u.issuer, idpCert: s.idpCert, idpIssuer: s.idpIssuer || undefined,
     wantAssertionsSigned: true, wantAuthnResponseSigned: true, acceptedClockSkewMs: 3 * 60 * 1000, maxAssertionAgeMs: 10 * 60 * 1000,
     validateInResponseTo: ValidateInResponseTo.always, requestIdExpirationPeriodMs: 10 * 60 * 1000, rejectReplayedAssertions: true, cacheProvider: cacheProvider(),
     identifierFormat: null, disableRequestedAuthnContext: true, signatureAlgorithm: 'sha256', digestAlgorithm: 'sha256',
     // v8: single logout (Redirect binding)
-    ...(s.logoutUrl ? { logoutUrl: s.logoutUrl, logoutCallbackUrl: sloUrl() } : {}),
+    ...(s.logoutUrl ? { logoutUrl: s.logoutUrl, logoutCallbackUrl: u.slo } : {}),
     ...(s.spKey ? { privateKey: require('./secretBox').open(s.spKey) } : {}),
   });
 }
@@ -183,4 +184,4 @@ async function consumeTest(relayState) {
   return !!m && !!(await require('./redis').getRedis().getdel(`saml:test:${m[1]}`));
 }
 
-module.exports = { logoutUrlFor, handleSlo, sloUrl, diagnose, testLoginUrl, consumeTest, KEY, DEFAULTS, load, active, publicSettings, prepare, save, loginUrl, metadata, check, spIssuer, acsUrl };
+module.exports = { spFor, attr, certBody, PEM_RE, logoutUrlFor, handleSlo, sloUrl, diagnose, testLoginUrl, consumeTest, KEY, DEFAULTS, load, active, publicSettings, prepare, save, loginUrl, metadata, check, spIssuer, acsUrl };

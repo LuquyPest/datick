@@ -25,6 +25,8 @@ export function setMemberLang(next) {
 }
 
 const fr = {
+  orgLogin: 'Continuer avec l\'adresse de mon organisation', orgEmail: 'Adresse e-mail professionnelle', orgSubmit: 'Continuer', orgNone: 'Aucune connexion d\'organisation pour cette adresse : reçois plutôt un lien par e-mail.',
+  ssoError: { sso_domain: 'Le fournisseur de ton organisation a renvoyé une adresse qu\'il ne couvre pas : connexion refusée.', saml_invalid: 'La réponse du fournisseur de ton organisation a été refusée, réessaie.', oidc_invalid: 'La réponse du fournisseur de ton organisation a été refusée, réessaie.', provider_off: 'Ce moyen de connexion n\'est pas activé.', too_many: 'Trop d\'essais, réessaie dans quelques minutes.' },
   loginEmail: 'Recevoir un lien de connexion', emailLabel: 'Adresse e-mail', or: 'ou',
   linkSent: 'C\'est envoyé : ouvre le lien reçu par e-mail (valable 15 minutes). Pense à regarder dans les indésirables.',
   emailHint: 'Un lien à usage unique t\'est envoyé par e-mail, sans mot de passe.', noLogin: 'Aucun moyen de connexion n\'est encore configuré sur cette instance.',
@@ -54,6 +56,8 @@ const fr = {
 };
 
 const en = {
+  orgLogin: 'Continue with my organisation\'s address', orgEmail: 'Work e-mail address', orgSubmit: 'Continue', orgNone: 'No organisation sign-in for this address: get a link by e-mail instead.',
+  ssoError: { sso_domain: 'Your organisation\'s provider sent back an address it does not cover: sign-in refused.', saml_invalid: 'Your organisation\'s provider answer was refused, please try again.', oidc_invalid: 'Your organisation\'s provider answer was refused, please try again.', provider_off: 'This sign-in method is not turned on.', too_many: 'Too many attempts, try again in a few minutes.' },
   loginEmail: 'Get a sign-in link', emailLabel: 'E-mail address', or: 'or',
   linkSent: 'Sent: open the link you received by e-mail (valid for 15 minutes). Check your spam folder too.',
   emailHint: 'A single-use link is sent to you by e-mail, no password needed.', noLogin: 'No sign-in method is set up on this instance yet.',
@@ -83,6 +87,8 @@ const en = {
 };
 
 const es = {
+  orgLogin: 'Continuar con la dirección de mi organización', orgEmail: 'Dirección de correo profesional', orgSubmit: 'Continuar', orgNone: 'No hay inicio de sesión de organización para esta dirección: recibe mejor un enlace por correo.',
+  ssoError: { sso_domain: 'El proveedor de tu organización devolvió una dirección que no cubre: inicio de sesión rechazado.', saml_invalid: 'Se rechazó la respuesta del proveedor de tu organización, inténtalo de nuevo.', oidc_invalid: 'Se rechazó la respuesta del proveedor de tu organización, inténtalo de nuevo.', provider_off: 'Este método de inicio de sesión no está activado.', too_many: 'Demasiados intentos, vuelve a intentarlo en unos minutos.' },
   loginEmail: 'Recibir un enlace de inicio de sesión', emailLabel: 'Dirección de correo', or: 'o',
   linkSent: 'Enviado: abre el enlace recibido por correo (válido 15 minutos). Revisa también la carpeta de spam.',
   emailHint: 'Te enviamos por correo un enlace de un solo uso, sin contraseña.', noLogin: 'Todavía no hay ningún método de inicio de sesión configurado en esta instancia.',
@@ -112,6 +118,8 @@ const es = {
 };
 
 const de = {
+  orgLogin: 'Mit der Adresse meiner Organisation fortfahren', orgEmail: 'Geschäftliche E-Mail-Adresse', orgSubmit: 'Weiter', orgNone: 'Für diese Adresse gibt es keine Anmeldung der Organisation: Lass dir stattdessen einen Link per E-Mail schicken.',
+  ssoError: { sso_domain: 'Der Anbieter deiner Organisation hat eine Adresse geliefert, die er nicht abdeckt: Anmeldung abgelehnt.', saml_invalid: 'Die Antwort des Anbieters deiner Organisation wurde abgelehnt, versuch es erneut.', oidc_invalid: 'Die Antwort des Anbieters deiner Organisation wurde abgelehnt, versuch es erneut.', provider_off: 'Diese Anmeldemethode ist nicht aktiviert.', too_many: 'Zu viele Versuche, versuch es in ein paar Minuten erneut.' },
   loginEmail: 'Anmeldelink erhalten', emailLabel: 'E-Mail-Adresse', or: 'oder',
   linkSent: 'Gesendet: Öffne den Link aus der E-Mail (15 Minuten gültig). Sieh auch im Spam-Ordner nach.',
   emailHint: 'Du erhältst einen Einmal-Link per E-Mail, ganz ohne Passwort.', noLogin: 'Auf dieser Instanz ist noch keine Anmeldemethode eingerichtet.',
@@ -141,6 +149,8 @@ const de = {
 };
 
 const it = {
+  orgLogin: 'Continua con l\'indirizzo della mia organizzazione', orgEmail: 'Indirizzo e-mail di lavoro', orgSubmit: 'Continua', orgNone: 'Nessun accesso dell\'organizzazione per questo indirizzo: ricevi invece un link via e-mail.',
+  ssoError: { sso_domain: 'Il fornitore della tua organizzazione ha restituito un indirizzo che non copre: accesso rifiutato.', saml_invalid: 'La risposta del fornitore della tua organizzazione è stata rifiutata, riprova.', oidc_invalid: 'La risposta del fornitore della tua organizzazione è stata rifiutata, riprova.', provider_off: 'Questo metodo di accesso non è attivo.', too_many: 'Troppi tentativi, riprova tra qualche minuto.' },
   loginEmail: 'Ricevi un link di accesso', emailLabel: 'Indirizzo e-mail', or: 'oppure',
   linkSent: 'Inviato: apri il link ricevuto via e-mail (valido 15 minuti). Controlla anche lo spam.',
   emailHint: 'Ricevi via e-mail un link monouso, senza bisogno di password.', noLogin: 'Nessun metodo di accesso è ancora configurato su questa istanza.',
@@ -170,6 +180,8 @@ const it = {
 };
 
 const pt = {
+  orgLogin: 'Continuar com o endereço da minha organização', orgEmail: 'Endereço de e-mail profissional', orgSubmit: 'Continuar', orgNone: 'Não há login de organização para este endereço: receba um link por e-mail.',
+  ssoError: { sso_domain: 'O provedor da sua organização devolveu um endereço que não cobre: login recusado.', saml_invalid: 'A resposta do provedor da sua organização foi recusada, tente de novo.', oidc_invalid: 'A resposta do provedor da sua organização foi recusada, tente de novo.', provider_off: 'Este método de login não está ativado.', too_many: 'Tentativas demais, tente de novo em alguns minutos.' },
   loginEmail: 'Receber um link de login', emailLabel: 'Endereço de e-mail', or: 'ou',
   linkSent: 'Enviado: abra o link recebido por e-mail (válido por 15 minutos). Verifique também o spam.',
   emailHint: 'Um link de uso único é enviado para você por e-mail, sem precisar de senha.', noLogin: 'Nenhum método de login está configurado nesta instância ainda.',

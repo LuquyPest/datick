@@ -78,6 +78,19 @@ Chaque fournisseur affiche son **adresse de retour**, à déclarer telle quelle 
 - **Vérifier le réglage** lit le certificat (et sa date de fin) et joint l'adresse du fournisseur ; **Connexion d'essai** ouvre le fournisseur dans un nouvel onglet et affiche ce qu'il renvoie (identifiant, adresse, groupes, compte Datick trouvé), sans ouvrir de session.
 - **Déconnexion unique (SLO)**, facultative : avec l'adresse de déconnexion du fournisseur (liaison HTTP-Redirect), se déconnecter de Datick renvoie vers celle du fournisseur, et une demande de déconnexion **signée** du fournisseur ferme toutes les sessions Datick de la personne (une demande non signée est refusée). L'adresse `…/api/auth/saml/slo` est alors à déclarer chez le fournisseur et figure dans les métadonnées. Si le fournisseur exige des demandes signées, donne une clé privée et un certificat propres à Datick (la clé est chiffrée, jamais renvoyée).
 
+### Organisations (fournisseurs d'identité)
+
+Depuis la v10, **Instance → Connexion → Organisations** branche **autant de fournisseurs d'identité qu'il y a d'organisations clientes** (Entra ID, Okta, Google Workspace, Keycloak…), chacun pour **ses propres domaines** d'adresse (`client-a.fr`, `client-a.com`). Sur la page de connexion du dashboard et sur celle de l'espace membre, **Continuer avec l'adresse de mon organisation** demande l'adresse et envoie la personne vers le fournisseur de son domaine. Le **lien de connexion direct** de chaque fournisseur peut aussi être donné à l'organisation.
+
+- **Protocole** : OpenID Connect (émetteur, identifiant et secret client ; adresse de retour à déclarer chez le fournisseur) ou SAML 2.0 (adresse de connexion, certificat de signature ; identifiant et adresse de retour ACS propres à ce fournisseur, à déclarer chez lui).
+- **Un fournisseur n'est cru que pour ses domaines** : une réponse dont l'adresse n'est pas dans un de ses domaines est refusée, même signée. Un domaine n'a qu'un fournisseur, et les messageries publiques (Gmail, Outlook…) ne peuvent pas être couvertes.
+- **Ces personnes sont** :
+  - *des demandeurs* : la connexion ouvre l'**espace membre**, exactement comme le lien reçu par e-mail ; aucun compte du staff n'est créé ;
+  - *du staff* : la connexion ouvre le dashboard. Avec **Créer le compte à la première connexion**, un compte est créé (adresse vérifiée, sans mot de passe) et ajouté à l'équipe avec le rôle choisi (*Nouveau*, à valider, ou *Support* ; jamais *Fondateur*). Sinon, il faut un compte existant (invitation). La double authentification du compte s'applique.
+- **Organisation de l'espace** : les domaines du fournisseur sont rattachés à cette [organisation](./tickets#les-organisations) ; ses demandeurs et leurs tickets y sont rangés (contrats, SLA).
+- Le **propriétaire de l'instance** ne peut pas se connecter par un fournisseur d'organisation. Les secrets et certificats ne sont jamais renvoyés.
+- Pas encore de déconnexion unique (SLO) pour ces fournisseurs : se déconnecter de Datick ferme la session Datick.
+
 ### Provisionnement SCIM 2.0
 
 Depuis la v9, **Instance → Connexion → SCIM 2.0** laisse le fournisseur d'identité (Entra ID, Okta, Authentik, Keycloak…) **créer, modifier et désactiver** les comptes du staff, au lieu de les inviter un par un. Les comptes ainsi créés se connectent par [SAML](#saml-2-0) : il faut les deux.

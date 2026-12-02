@@ -57,7 +57,8 @@ router.get('/auth/discord', (req, res) => {
 router.get('/login-options', async (req, res) => {
   const { config } = require('../../utils/config');
   const mail = await require('../../utils/instanceMail').mailSettings().catch(() => ({ enabled: false }));
-  res.json({ discord: !!(config.clientId && config.dashboard?.discordClientSecret), email: !!mail.enabled });
+  const orgSso = await require('../../utils/orgSso').anyFor('members').catch(() => false); // v10
+  res.json({ discord: !!(config.clientId && config.dashboard?.discordClientSecret), email: !!mail.enabled, orgSso });
 });
 
 // POST /api/member/auth/email { email } — sends a sign-in link (15 min, single use). Same answer

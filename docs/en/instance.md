@@ -78,6 +78,19 @@ Each provider shows its **redirect address**, to declare as is on its side (`htt
 - **Check the settings** reads the certificate (and its end date) and reaches the provider's address; **Test sign-in** opens the provider in a new tab and shows what it sends back (identifier, address, groups, Datick account found), without opening a session.
 - **Single logout (SLO)**, optional: with the provider's logout address (HTTP-Redirect binding), signing out of Datick goes on to the provider's, and a **signed** logout request of the provider closes all the person's Datick sessions (an unsigned request is refused). The address `…/api/auth/saml/slo` is then to be declared at the provider and is in the metadata. If the provider requires signed requests, give a private key and a certificate of Datick's own (the key is encrypted, never sent back).
 
+### Organisations (identity providers)
+
+Since v10, **Instance → Sign-in → Organisations** connects **as many identity providers as there are client organisations** (Entra ID, Okta, Google Workspace, Keycloak…), each one for **its own address domains** (`client-a.fr`, `client-a.com`). On the dashboard sign-in page and on the member space's, **Continue with my organisation's address** asks for the address and sends the person to the provider of their domain. Each provider's **direct sign-in link** can also be given to the organisation.
+
+- **Protocol**: OpenID Connect (issuer, client ID and secret; return address to declare at the provider) or SAML 2.0 (sign-in address, signing certificate; identifier and ACS return address of this provider, to declare there).
+- **A provider is only believed for its domains**: an answer whose address is not in one of them is refused, even signed. A domain has one provider only, and public mailboxes (Gmail, Outlook…) cannot be covered.
+- **These people are**:
+  - *requesters*: signing in opens the **member space**, exactly like the link received by e-mail; no staff account is created;
+  - *staff*: signing in opens the dashboard. With **Create the account at the first sign-in**, an account is created (verified address, no password) and added to the team with the role chosen (*New*, to approve, or *Support*; never *Founder*). Otherwise an existing account is needed (invitation). The account's two-factor authentication applies.
+- **Organisation of the space**: the provider's domains are attached to this [organisation](./tickets#organisations); its requesters and their tickets go there (contracts, SLA).
+- The **owner of the instance** cannot sign in through an organisation provider. Secrets and certificates are never sent back.
+- No single logout (SLO) for these providers yet: signing out of Datick closes the Datick session.
+
 ### SCIM 2.0 provisioning
 
 Since v9, **Instance → Sign-in → SCIM 2.0** lets the identity provider (Entra ID, Okta, Authentik, Keycloak…) **create, change and disable** the staff accounts, instead of inviting them one by one. The accounts created this way sign in with [SAML](#saml-2-0): both are needed.

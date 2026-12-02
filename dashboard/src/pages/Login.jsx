@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import OrgSsoForm from '../components/OrgSsoForm';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bot, AlertCircle, Zap, Loader2, KeyRound } from 'lucide-react';
 import { useAuth } from '../App';
@@ -21,6 +22,11 @@ const ERROR_MESSAGES = {
   saml_off: 'La connexion SAML n\'est pas activée.', saml_invalid: 'La réponse du fournisseur d\'identité a été refusée (signature, destinataire, délai ou réponse déjà utilisée).',
   saml_no_account: 'Aucun compte n\'utilise cette adresse. Demande une invitation au propriétaire de l\'instance.', saml_group: 'Ton compte du fournisseur d\'identité n\'est pas dans le groupe autorisé.',
   oidc_invalid:  "Réponse du fournisseur refusée. Réessaie, ou préviens le propriétaire de l'instance.",
+  // v10: identity provider of one's organisation
+  sso_domain: "Le fournisseur de ton organisation a renvoyé une adresse qu'il ne couvre pas : connexion refusée.",
+  sso_no_account: "Aucun compte du staff n'utilise cette adresse. Demande une invitation au propriétaire de l'instance.",
+  sso_owner: "Le propriétaire de l'instance se connecte par un autre moyen que le fournisseur d'une organisation.",
+  too_many: 'Trop d\'essais, réessaie dans quelques minutes.',
 };
 const EXPIRED_MESSAGES = { idle: 'Tu as été déconnecté après une période d\'inactivité. Reconnecte-toi pour continuer.' };
 
@@ -186,8 +192,9 @@ export default function Login() {
           </div>
           </>)}
 
-          {(info?.providers?.length > 0 || info?.ldap || info?.saml) && (<>
+          {(info?.providers?.length > 0 || info?.ldap || info?.saml || info?.orgSso) && (<>
             <div className={`space-y-2 ${info?.discordLogin !== false ? 'mt-5' : ''}`}>
+              {info.orgSso && <OrgSsoForm audience="staff" text={{ button: 'Continuer avec l\'adresse de mon organisation', email: 'Adresse e-mail professionnelle', submit: 'Continuer', none: 'Aucune connexion d\'organisation pour cette adresse : utilise un autre moyen ci-dessous.', failed: 'Erreur, réessaie.' }} />}
               {info.ldap && <LdapForm label={info.ldap.label} onError={setError} />}
               {info.saml && (
                 <a href="/api/auth/saml/login" className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border border-overlay/10 text-sm font-semibold text-ink-1 hover:bg-overlay/5">
