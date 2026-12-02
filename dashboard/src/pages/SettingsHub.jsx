@@ -1,9 +1,10 @@
-import React, { Suspense, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Search, ExternalLink, Loader2, Settings as SettingsIcon } from 'lucide-react';
 import { useAuth } from '../App';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { CATEGORIES, Settings, searchPages, visiblePages } from '../settings/registry';
+import { isDirty, onDirty, setDirty } from './settings/dirty';
 
 // Réglages (v10, conception/v10.md §3.3): one screen for every setting — a sidebar by category, a
 // search, and one page per subject with the same header everywhere. The pages are the existing
@@ -14,6 +15,14 @@ export default function SettingsHub() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const searchRef = useRef(null);
+  // v11: a page with unsaved changes is marked, and leaving it asks first
+  const [dirty, setDirtyState] = useState(isDirty());
+  useEffect(() => onDirty(setDirtyState), []);
+  const leave = e => {
+    if (!isDirty()) return;
+    if (window.confirm('Des modifications de cette page ne sont pas enregistrées. Les abandonner ?')) setDirty(false);
+    else e.preventDefault();
+  };
   const pages = useMemo(() => visiblePages(user), [user]);
   const shown = useMemo(() => searchPages(pages, query), [pages, query]);
   const current = pages.find(p => p.id === pageId);
@@ -51,13 +60,14 @@ export default function SettingsHub() {
                 {items.map(p => (
                   <li key={p.id}>
                     {p.href ? (
-                      <a href={p.href} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-sm text-ink-2 hover:text-ink-1 hover:bg-overlay/4">
+                      <a href={p.href} onClick={leave} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-sm text-ink-2 hover:text-ink-1 hover:bg-overlay/4">
                         <span>{p.label}</span><ExternalLink size={12} className="text-ink-4" aria-hidden="true" />
                       </a>
                     ) : (
-                      <NavLink to={`/reglages/${p.id}`} onClick={() => setQuery('')}
-                        className={({ isActive }) => `block px-2.5 py-1.5 rounded-lg text-sm ${isActive ? 'bg-primary/10 text-primary-light font-medium' : 'text-ink-2 hover:text-ink-1 hover:bg-overlay/4'}`}>
-                        {p.label}
+                      <NavLink to={`/reglages/${p.id}`} onClick={e => { leave(e); if (!e.defaultPrevented) setQuery(''); }}
+                        className={({ isActive }) => `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-sm ${isActive ? 'bg-primary/10 text-primary-light font-medium' : 'text-ink-2 hover:text-ink-1 hover:bg-overlay/4'}`}>
+                        <span>{p.label}</span>
+                        {dirty && p.id === current.id && <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="Non enregistré" aria-label="Non enregistré" role="img" />}
                       </NavLink>
                     )}
                   </li>

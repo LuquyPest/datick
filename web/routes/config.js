@@ -406,12 +406,41 @@ router.patch('/', async (req, res) => {
   }
 });
 
+// GET /api/config/setup-status — the setting-up checklist of Réglages (v11), from the real state
+router.get('/setup-status', async (req, res) => {
+  if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const db = req.guildDb;
+    const one = async (sql, params = []) => (await db(sql, params).catch(() => [{}]))[0] || {};
+    const cfg = await one('SELECT support_role_ids, ticket_category_id, require_2fa, sla_open_hours FROM guild_config WHERE id = 1');
+    const discord = await require('../../utils/spaces').hasDiscord(req.guildId);
+    const roles = (() => { try { return JSON.parse(cfg.support_role_ids || '[]').length > 0; } catch { return false; } })();
+    const email = !!Number((await one('SELECT enabled FROM email_settings WHERE id = 1')).enabled);
+    const staff = Number((await one("SELECT COUNT(*) AS n FROM dashboard_users WHERE role IN ('support','fondateur')")).n) || 0;
+    const sla = Number((await one('SELECT COUNT(*) AS n FROM sla_policies')).n) > 0 || Number(cfg.sla_open_hours) > 0;
+    const backup = !!Number((await one('SELECT enabled FROM backup_schedule WHERE id = 1')).enabled);
+    const items = [
+      discord ? { id: 'discord', label: 'Discord : rôles du staff et catégorie des tickets', done: roles && !!cfg.ticket_category_id, page: 'salons' } : null,
+      { id: 'email', label: 'Tickets par e-mail', done: email, page: 'integrations' },
+      { id: 'team', label: 'Au moins deux personnes dans l\'équipe', done: staff >= 2, page: 'equipe' },
+      { id: 'sla', label: 'Délais de traitement (SLA)', done: sla, page: 'tickets' },
+      { id: 'backup', label: 'Sauvegarde planifiée hors du serveur', done: backup, page: 'sauvegarde' },
+      { id: 'security', label: 'Double authentification exigée', done: (cfg.require_2fa || 'none') !== 'none', page: 'acces' },
+    ].filter(Boolean);
+    res.json({ items, done: items.filter(i => i.done).length, total: items.length });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 // GET /api/config/history?page= — who changed which setting, with before/after values
 router.get('/history', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
     const page = Math.max(1, Math.min(100, parseInt(req.query.page) || 1));
-    res.json(await listHistory(req.guildDb, { page }));
+    const fields = typeof req.query.fields === 'string' ? req.query.fields.split(',').filter(f => f in FIELD_MAP).slice(0, 100) : null; // v11: one page
+    res.json(await listHistory(req.guildDb, { page, fields }));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -427,7 +456,9 @@ router.post('/history/:id/restore', async (req, res) => {
     const plan = id > 0 && await restorePlan(req.guildDb, id);
     if (!plan) return res.status(404).json({ error: 'Version introuvable' });
     const current = await snapshot(req.guildDb);
-    const updates = Object.fromEntries(Object.entries(plan.updates).filter(([k, v]) => k in FIELD_MAP && JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null)));
+    // v11: restored from one settings page → only its fields
+    const only = Array.isArray(req.body?.fields) ? req.body.fields.filter(f => f in FIELD_MAP) : null;
+    const updates = Object.fromEntries(Object.entries(plan.updates).filter(([k, v]) => k in FIELD_MAP && (!only || only.includes(k)) && JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null)));
     if (!Object.keys(updates).length) return res.json({ ok: true, restored: [], skipped: plan.skipped, message: 'Les paramètres sont déjà dans cet état' });
     const r = await applyConfigUpdates(req, updates, { source: 'restore', restoredFrom: id });
     if (r.error) return res.status(r.status).json({ error: `Restauration impossible : ${r.error}` });

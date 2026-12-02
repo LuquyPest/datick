@@ -58,6 +58,8 @@ const PAGES = [
   ['ticket-resolu', '/tickets/8', 'Accès rétabli sur le partage Compta', false, true],
   ['settings', '/settings', 'Réglages'],
   ['reglages-recherche', '/reglages/equipe', 'Rechercher un réglage'],
+  ['reglages-mise-en-route', '/reglages/mise-en-route', 'Sauvegarde planifiée hors du serveur'],
+  ['reglages-page-outils', '/reglages/general', 'Historique de cette page'],
   ['settings-salons', '/settings?tab=salons', 'Statistiques publiques'],
   ['settings-tickets', '/settings?tab=tickets', 'Tickets sur Discord'],
   ['settings-retention', '/settings?tab=tickets', 'Rétention et archives'],

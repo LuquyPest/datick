@@ -1,0 +1,66 @@
+import React from 'react';
+import BackupKey from '../../components/BackupKey';
+import { Section, Field, BASE, RoleMultiPicker } from './shared';
+
+// Réglages → page « acces » (v11: split out of pages/Settings.jsx; the state stays in Settings)
+export default function AccesTab(props) {
+  const { user, cfg, roles, grades, discordLoading, discord, panel, set } = props;
+  return (
+    <div {...panel('acces')} className="space-y-5">
+  {/* Access roles + category */}
+  {discord && (
+  <Section title="Rôles d'accès" description="Rôles Discord ayant accès au bot et au dashboard. Leurs membres obtiennent automatiquement un compte dashboard avec le grade associé (retiré s'ils perdent le rôle).">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <Field label="Rôles support" hint="Accès standard aux tickets">
+        <RoleMultiPicker value={cfg.supportRoleIds} onChange={v => set('supportRoleIds', v)}
+          roles={roles} loading={discordLoading} />
+      </Field>
+      <Field label="Rôles chef support" hint="Accès étendu : blacklist, transcripts, stats">
+        <RoleMultiPicker value={cfg.chiefRoleIds} onChange={v => set('chiefRoleIds', v)}
+          roles={roles} loading={discordLoading} />
+      </Field>
+    </div>
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      {[['supportGradeId', 'Grade des rôles support'], ['chiefGradeId', 'Grade des rôles chef support']].map(([key, label]) => (
+        <Field key={key} label={label} hint="Créé automatiquement à la première connexion si aucun n'est choisi">
+          <select value={cfg[key] || ''} onChange={e => set(key, e.target.value ? parseInt(e.target.value) : null)}
+            className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary">
+            <option value="">Automatique</option>
+            {grades.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+        </Field>
+      ))}
+    </div>
+  </Section>
+  )}
+
+  <Section title="Sécurité">
+    <Field label="Double authentification obligatoire" hint="Les comptes concernés sans 2FA ne peuvent plus accéder au dashboard tant qu'ils ne l'ont pas activée (depuis leur profil). Active d'abord la tienne.">
+      <select value={cfg.require2fa || 'none'} onChange={e => set('require2fa', e.target.value)} className={BASE}>
+        <option value="none">Non imposée</option>
+        <option value="founders">Imposée aux fondateurs</option>
+        <option value="staff">Imposée à tout le staff</option>
+      </select>
+    </Field>
+    <Field label="Déconnexion après inactivité" hint="Sans clic, frappe ni défilement pendant cette durée, le compte est déconnecté (un avertissement s'affiche une minute avant). S'applique à tout le staff, fondateurs compris (sauf durée propre ci-dessous).">
+      <select value={cfg.idleTimeoutMinutes ?? 0} onChange={e => set('idleTimeoutMinutes', Number(e.target.value))} className={BASE}>
+        <option value={0}>Jamais</option>
+        {[15, 30, 60, 120, 240, 480].map(m => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} heure${m > 60 ? 's' : ''}`}</option>)}
+      </select>
+    </Field>
+    <Field label="Déconnexion des fondateurs après inactivité" hint="Une durée propre aux fondateurs, qui ont plus de droits : elle remplace pour eux celle du dessus.">
+      <select value={cfg.idleTimeoutFounderMinutes ?? 0} onChange={e => set('idleTimeoutFounderMinutes', Number(e.target.value))} className={BASE}>
+        <option value={0}>Comme tout le staff</option>
+        {[5, 15, 30, 60, 120, 240].map(m => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} heure${m > 60 ? 's' : ''}`}</option>)}
+      </select>
+    </Field>
+    {user?.isOwner && (
+      <Field label="Clé des sauvegardes" hint="Déchiffre les sauvegardes nocturnes de l'instance (tous les espaces). Réservée au propriétaire de l'instance ; chaque affichage est inscrit au journal de l'instance. Garde-la hors du serveur : sans elle, une sauvegarde est perdue.">
+        <BackupKey />
+      </Field>
+    )}
+  </Section>
+
+    </div>
+  );
+}

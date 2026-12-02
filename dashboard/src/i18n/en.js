@@ -1174,6 +1174,24 @@ export const ENTRIES = [
   ['Se connecter avec une passkey', 'Sign in with a passkey'],
   ['Utiliser une passkey', 'Use a passkey'],
   ['Connexion par passkey impossible', 'Passkey sign-in failed'],
+  // ── v11.2 settings ──
+  ['Mise en route', 'Getting started'],
+  ['Ce qui est réglé et ce qui reste à faire, d\'après l\'état réel de l\'espace.', 'What is set and what is left, from the real state of the space.'],
+  ['Fait', 'Done'],
+  ['À faire', 'To do'],
+  ['Discord : rôles du staff et catégorie des tickets', 'Discord: staff roles and ticket category'],
+  ['Au moins deux personnes dans l\'équipe', 'At least two people in the team'],
+  ['Délais de traitement (SLA)', 'Handling times (SLA)'],
+  ['Sauvegarde planifiée hors du serveur', 'Scheduled backup off the server'],
+  ['Double authentification exigée', 'Two-factor authentication required'],
+  ['Historique de cette page', 'History of this page'],
+  ['Exporter cette page', 'Export this page'],
+  ['Importer', 'Import'],
+  ['Fichier de réglages à importer', 'Settings file to import'],
+  ['Ce fichier ne contient aucun réglage de cette page', 'This file has no setting of this page'],
+  ['Fichier de réglages invalide', 'Invalid settings file'],
+  ['Non enregistré', 'Not saved'],
+  ['Des modifications de cette page ne sont pas enregistrées. Les abandonner ?', 'Changes on this page are not saved. Discard them?'],
 ];
 
 export const TEMPLATES = [
@@ -1522,4 +1540,5 @@ export const TEMPLATES = [
   ['{} autre(s) espace(s) seront suspendus (rien n\'est supprimé, le retour à plusieurs espaces les rend). Continuer ?', '{1} other space(s) will be suspended (nothing is deleted, going back to several spaces gives them back). Continue?'],
   ['Copier : {}', 'Copy: {1}'],
   ['Réglages › {}', 'Settings › {1}'],
+  ['{} sur {}', '{1} of {2}'], ['{} réglage(s) repris : vérifie puis enregistre', '{1} setting(s) taken: check then save'],
 ];

@@ -18,6 +18,7 @@ const GuestInvites = lazy(() => import('../pages/GuestInvites'));
 const Members      = lazy(() => import('../pages/Members'));
 const Blacklist    = lazy(() => import('../pages/Blacklist'));
 const Health       = lazy(() => import('../pages/Health'));
+const SetupChecklist = lazy(() => import('../pages/settings/SetupChecklist'));
 
 export const CATEGORIES = [
   { id: 'compte',       label: 'Mon compte' },
@@ -34,6 +35,7 @@ const founder = { roles: ['fondateur'] };
 export const PAGES = [
   { id: 'profil', category: 'compte', label: 'Profil et connexion', description: 'Ton nom, ta photo, tes moyens de connexion, la double authentification, tes notifications et ta signature.', page: Profile, roles: ['nouveau', 'support', 'fondateur'], keywords: 'compte mot de passe 2fa double authentification signature notifications avatar langue thème' },
 
+  { id: 'mise-en-route', category: 'espace', label: 'Mise en route', description: 'Ce qui est réglé et ce qui reste à faire, d\'après l\'état réel de l\'espace.', page: SetupChecklist, ...founder, keywords: 'démarrer installation checklist premiers pas' },
   { id: 'general', category: 'espace', label: 'Général', description: 'Le nom et l\'apparence de l\'espace, la langue du bot, la résolution et la clôture des tickets.', tab: 'general', ...founder, keywords: 'nom langue bot apparence clôture résolution espace membre logo couleur' },
   { id: 'acces', category: 'espace', label: 'Accès et sécurité', description: 'Qui entre dans le dashboard, la double authentification exigée, les adresses autorisées, l\'inactivité.', tab: 'acces', ...founder, keywords: 'sécurité 2fa ip inactivité déconnexion webhooks' },
   { id: 'horaires', category: 'espace', label: 'Horaires', description: 'Les heures d\'ouverture, les jours fériés et les calendriers du support.', tab: 'horaires', ...founder, keywords: 'calendrier ouverture fermé fériés' },

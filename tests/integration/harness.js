@@ -10427,6 +10427,22 @@ async function main() {
     await globalQuery('DELETE FROM accounts WHERE id = ?', [PKA]);
   }
 
+  // ── v11: settings pages — setting-up checklist, history and restore limited to a page ──
+  {
+    r = await req('GET', '/api/config/setup-status', { sid: sessions.F });
+    const noPerm = await req('GET', '/api/config/setup-status', { sid: sessions.S1T });
+    check('réglages v11: mise en route d après l état réel (fondateurs)', r.status === 200 && r.body.total >= 5 && r.body.items.some(i => i.id === 'backup' && i.done === false) && noPerm.status === 403, JSON.stringify([r.body, noPerm.status]));
+    await req('PATCH', '/api/config', { sid: sessions.F, body: { ticketPrefix: 'av11' } });
+    await req('PATCH', '/api/config', { sid: sessions.F, body: { maxTicketsPerDay: 7 } });
+    await req('PATCH', '/api/config', { sid: sessions.F, body: { ticketPrefix: 'v11b' } });
+    const page = await req('GET', '/api/config/history', { sid: sessions.F, query: { fields: 'maxTicketsPerDay' } });
+    check('réglages v11: historique d une page = ses champs seulement', page.status === 200 && page.body.entries.length >= 1 && page.body.entries.every(e => Object.keys(e.changes).every(k => k === 'maxTicketsPerDay')), JSON.stringify(page.body.entries?.slice(0, 2)));
+    const target = page.body.entries[0];
+    r = await req('POST', `/api/config/history/${target.id}/restore`, { sid: sessions.F, body: { fields: ['maxTicketsPerDay'] } });
+    const cfgNow = (await req('GET', '/api/config', { sid: sessions.F })).body;
+    check('réglages v11: « revenir » depuis une page ne touche que ses champs', r.status === 200 && r.body.restored.join() === 'maxTicketsPerDay' && cfgNow.ticketPrefix === 'v11b', JSON.stringify([r.body, cfgNow.ticketPrefix, cfgNow.maxTicketsPerDay]));
+  }
+
   // ── OVH Eco stock watch (utils/ecoWatch.js) ──
   {
     const E = app('./utils/ecoWatch');
