@@ -58,6 +58,8 @@ Générés par `setup.sh` (`openssl rand -hex 32` à la main). **Garde une copie
 | `BACKUP_REMOTE` | Destination rclone de la copie hors du serveur (`b2:mon-bucket/ticketbot`), avec `docker-compose.offsite.yml` |
 | `EMAIL_ALLOW_PRIVATE_HOSTS` | `true` : autorise un serveur IMAP/SMTP sur ton réseau local pour les [tickets par e-mail](./integrations#tickets-par-e-mail) |
 | `BACKUP_ALLOW_PRIVATE_HOSTS` | `true` : autorise une destination de [sauvegarde planifiée](./sauvegardes#sauvegarde-planifiee-vers-s3-ou-sftp) sur ton réseau local (et `http://` pour S3) |
+| `BACKUP_PASSPHRASE_KEY` | Clé à part qui scelle une seconde fois la phrase de passe des sauvegardes planifiées ([une clé à part](./sauvegardes#une-cle-a-part-pour-la-phrase-de-passe)) |
+| `SIEM_ALLOW_PRIVATE_HOSTS` | `true` : autorise un [SIEM](./instance#journal-vers-un-siem) sur ton réseau local (et `http://` pour le webhook) |
 | `CLAMAV_HOST`, `CLAMAV_PORT`, `CLAMAV_FAIL_CLOSED` | [Antivirus](./antivirus) des pièces jointes : adresse et port de `clamd` (`3310`) ; `1` pour refuser un fichier quand `clamd` ne répond pas |
 | `UPDATE_CHECK` | `off` : ne jamais vérifier les nouvelles versions sur GitHub |
 | `UPDATER_TOKEN` / `PROJECT_DIR` | Bouton « Mettre à jour » : jeton partagé avec le service `updater` et chemin absolu du dossier d'installation — [Mises à jour](./mise-a-jour#mettre-a-jour-depuis-le-dashboard) |

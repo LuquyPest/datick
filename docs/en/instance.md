@@ -183,6 +183,22 @@ scrape_configs:
 
 Numbers only: no ticket subject, no member name. Values are computed at most every 15 seconds. **Uptime Kuma**: *HTTP(s) - Keyword* monitor on `/metrics`, header `Authorization: Bearer tbm_…`, keyword `ticketbot_discord_connected 1`.
 
+### Grafana dashboard and alerts
+
+The repository provides, in `deploy/monitoring/`:
+
+- `grafana-dashboard.json`: a dashboard ready to import (**Dashboards → New → Import**, then pick the Prometheus source): state of Discord, MariaDB and Redis, tickets per space, oldest unanswered ticket, latencies, database connections, memory, scheduled jobs, antivirus.
+- `prometheus-rules.yml`: alert rules (bot unreachable, Discord disconnected, database or Redis down, saturated connections, backup problem or missing backup, ticket unanswered for 4 h, virus detected, failing jobs, memory, new version). Load it with `rule_files:`; the job name expected by the first one is `datick`. The thresholds are a starting point.
+
+## Journal to a SIEM
+
+**Instance → Health → Journal to a SIEM** (owner of the instance) sends each event of the **spaces' journal** and of the **instance journal** to your SIEM (Splunk, Elastic, Wazuh, Graylog, Sentinel…), read every minute:
+
+- **Syslog**: RFC 5424 messages (facility 13 « log audit », severity « info »), framed by their length (RFC 6587), over **TCP** or **TLS** (server certificate checked; an own authority can be given in PEM). Each message carries `[datick@32473 source=… id=… space=… actor=…]` then the event in JSON.
+- **Signed webhook**: `POST` JSON `{ source: "datick", events: [...] }`, with `X-Datick-Timestamp` and `X-Datick-Signature: sha256=<HMAC-SHA256(secret, timestamp + "." + body)>`. `https://` only.
+
+Turning it on starts from **now**: the past journal is not sent. If the SIEM does not answer, the failure is shown and **nothing is lost**: sending resumes at the last event sent (500 per journal and per minute at most). **Send a test event** checks the destination. Like the other destinations, the address must be public, unless `SIEM_ALLOW_PRIVATE_HOSTS=true`.
+
 ## Privacy
 
 A privacy page is built in (`/confidentialite`, in French) and linked from the sign-in page and the member space: what is stored, why, who can access it, for how long. Give a contact e-mail with `CONTACT_EMAIL`, or replace the page with your own with `PRIVACY_URL`.

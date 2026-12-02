@@ -78,19 +78,43 @@ async function updateState() {
   };
 }
 
-// Owner clicked « Mettre à jour »
-async function requestUpdate(owner) {
+// v11: before the update, the backup of the whole instance when it is set (Instance → Santé), so that
+// going back is always possible; the updater only gets the request once it is sent
+async function backupFirst() {
+  const SB = require('./scheduledBackup');
+  const scope = SB.instanceScope();
+  const s = await SB.settings(scope).catch(() => null);
+  if (!s?.passphraseSet) return { skipped: true };
+  return SB.runBackup(scope, 'manual', { id: 'system', username: 'Avant mise à jour' });
+}
+
+// Owner clicked « Mettre à jour » (skipBackup: update without the backup first)
+async function requestUpdate(owner, { skipBackup = false } = {}) {
   const state = await updateState();
   if (!state.updater.connected) throw Object.assign(new Error('Le service de mise à jour n\'est pas en marche'), { status: 409 });
   if (state.updater.pinned) throw Object.assign(new Error(`Version épinglée (DATICK_VERSION=${state.updater.pinned}) : change-la dans .env`), { status: 409 });
-  if (state.status && ['requested', 'running'].includes(state.status.state) && Date.now() - state.status.at < RUNNING_TIMEOUT_MS) {
+  if (state.status && ['backup', 'requested', 'running'].includes(state.status.state) && Date.now() - state.status.at < RUNNING_TIMEOUT_MS) {
     throw Object.assign(new Error('Une mise à jour est déjà en cours'), { status: 409 });
   }
   const r = await redis();
   const payload = { at: Date.now(), by: owner.username, from: state.current, to: state.latest };
-  await r.set(REQUEST_KEY, JSON.stringify(payload), 'EX', 600);
-  await r.set(STATUS_KEY, JSON.stringify({ state: 'requested', ...payload }), 'EX', 30 * 86400);
-  return payload;
+  if (skipBackup) {
+    await r.set(REQUEST_KEY, JSON.stringify(payload), 'EX', 600);
+    await r.set(STATUS_KEY, JSON.stringify({ state: 'requested', ...payload }), 'EX', 30 * 86400);
+    return payload;
+  }
+  await r.set(STATUS_KEY, JSON.stringify({ state: 'backup', ...payload }), 'EX', 30 * 86400);
+  // In the background: the request goes to the updater once the backup is sent
+  (async () => {
+    const b = await backupFirst().catch(err => ({ ok: false, error: err.message }));
+    if (b.skipped || b.ok) {
+      await r.set(REQUEST_KEY, JSON.stringify({ ...payload, backup: b.ok ? b.name : null }), 'EX', 600);
+      await r.set(STATUS_KEY, JSON.stringify({ state: 'requested', ...payload, backup: b.ok ? b.name : null, at: Date.now() }), 'EX', 30 * 86400);
+    } else {
+      await r.set(STATUS_KEY, JSON.stringify({ state: 'failed', ...payload, at: Date.now(), log: `Sauvegarde avant mise à jour en échec, mise à jour non faite : ${b.error}` }), 'EX', 30 * 86400);
+    }
+  })().catch(err => logger.warn('Mise à jour : sauvegarde préalable', { err: err.message }));
+  return { ...payload, backingUp: true };
 }
 
 // Bearer UPDATER_TOKEN, compared in constant time; never through the public proxy

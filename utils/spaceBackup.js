@@ -36,10 +36,11 @@ const attachmentsBase = () => require('./config').config.attachmentsDir || proce
 const fileDirs = guildId => [['files', path.join(attachmentsBase(), String(guildId))], ['kb', path.join(attachmentsBase(), 'kb', String(guildId))]];
 
 // A connection of its own: dates and big numbers as written, JSON as text, binary as Buffer
-async function connect(guildId) {
+// (database: another database than the space's — the global one, for the instance backup, v11)
+async function connect(guildId, database = null) {
   const cfg = require('./config').config.database;
   const mysql = require('mysql2/promise');
-  return mysql.createConnection({ host: cfg.host, port: cfg.port, user: cfg.user, password: cfg.password, database: require('./tenantDb').getDbName(guildId),
+  return mysql.createConnection({ host: cfg.host, port: cfg.port, user: cfg.user, password: cfg.password, database: database || require('./tenantDb').getDbName(guildId),
     charset: 'utf8mb4', dateStrings: true, supportBigNumbers: true, bigNumberStrings: true, decimalNumbers: false, multipleStatements: false,
     typeCast: (field, next) => (field.type === 'JSON' ? field.string() : next()) });
 }
@@ -97,26 +98,34 @@ async function* lines(guildId, meta) {
   yield `${JSON.stringify({ end: true, rows, files })}\n`;
 }
 
-// → a Readable of the encrypted archive
-async function exportSpace(guildId, passphrase, meta = {}) {
+// An async generator of JSON lines → a Readable of the encrypted file (magic: the format's 8 bytes)
+async function encrypt(gen, passphrase, magic = MAGIC) {
   const bad = checkPassphrase(passphrase);
   if (bad) throw Object.assign(new Error(bad), { status: 400 });
   const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
   const key = await deriveKey(passphrase, salt);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const gzip = zlib.createGzip({ level: 6 });
-  const src = Readable.from(lines(guildId, { appVersion: require('../package.json').version, schemaVersion: await require('./tenantMigrations').schemaVersion(require('./tenantDb').getTenantDb(guildId)).catch(() => null), createdAt: new Date().toISOString(), ...meta }));
+  const src = Readable.from(gen);
   async function* out() {
-    yield Buffer.concat([MAGIC, salt, iv]);
+    yield Buffer.concat([magic, salt, iv]);
     for await (const chunk of src.pipe(gzip).pipe(cipher)) yield chunk;
     yield cipher.getAuthTag();
   }
   return Readable.from(out());
 }
+const spaceMeta = async (guildId, meta = {}) => ({ appVersion: require('../package.json').version, schemaVersion: await require('./tenantMigrations').schemaVersion(require('./tenantDb').getTenantDb(guildId)).catch(() => null), createdAt: new Date().toISOString(), ...meta });
+
+// → a Readable of the encrypted archive
+async function exportSpace(guildId, passphrase, meta = {}) {
+  const bad = checkPassphrase(passphrase);
+  if (bad) throw Object.assign(new Error(bad), { status: 400 });
+  return encrypt(lines(guildId, await spaceMeta(guildId, meta)), passphrase);
+}
 
 // ── Reading an archive: decrypts and checks it in full before anything is changed ──
-async function decrypt(buf, passphrase) {
-  if (!Buffer.isBuffer(buf) || buf.length < MAGIC.length + 16 + 12 + 16 || !buf.subarray(0, 8).equals(MAGIC)) throw Object.assign(new Error('Ce fichier n\'est pas une sauvegarde d\'espace Datick'), { status: 400 });
+async function decrypt(buf, passphrase, magic = MAGIC) {
+  if (!Buffer.isBuffer(buf) || buf.length < magic.length + 16 + 12 + 16 || !buf.subarray(0, 8).equals(magic)) throw Object.assign(new Error('Ce fichier n\'est pas une sauvegarde d\'espace Datick'), { status: 400 });
   const salt = buf.subarray(8, 24), iv = buf.subarray(24, 36), tag = buf.subarray(buf.length - 16), body = buf.subarray(36, buf.length - 16);
   const key = await deriveKey(passphrase, salt);
   const d = crypto.createDecipheriv('aes-256-gcm', key, iv);
@@ -139,7 +148,11 @@ async function inspect(buf, passphrase) {
 
 // ── Restore into a space of this instance ──
 async function restoreSpace(targetGuildId, buf, passphrase, actor) {
-  const { header, end, plain } = await inspect(buf, passphrase);
+  return restoreChecked(targetGuildId, await inspect(buf, passphrase), actor);
+}
+// A space already decrypted and checked ({ header, end, plain }): from a space archive, or taken out
+// of an instance archive (utils/instanceBackup.js, v11)
+async function restoreChecked(targetGuildId, { header, end, plain }, actor) {
   const { LATEST_VERSION } = require('./tenantMigrations');
   if (header.version > FORMAT_VERSION) throw Object.assign(new Error('Sauvegarde d\'un format plus récent : mets Datick à jour d\'abord'), { status: 400 });
   if (Number(header.schemaVersion) > LATEST_VERSION) throw Object.assign(new Error(`Sauvegarde d'une version plus récente (schéma ${header.schemaVersion}, ici ${LATEST_VERSION}) : mets Datick à jour d'abord`), { status: 400 });
@@ -200,4 +213,4 @@ async function restoreSpace(targetGuildId, buf, passphrase, actor) {
   return { ok: true, rows: Object.values(counts).reduce((a, b) => a + b, 0), tables: Object.keys(counts).length, files, from: { guildId: header.guildId || null, name: header.guildName || null, createdAt: header.createdAt || null, appVersion: header.appVersion || null } };
 }
 
-module.exports = { MAGIC, MIN_PASSPHRASE, checkPassphrase, exportSpace, decrypt, inspect, restoreSpace };
+module.exports = { MAGIC, FORMAT, MIN_PASSPHRASE, checkPassphrase, exportSpace, decrypt, inspect, restoreSpace, restoreChecked, encrypt, lines, spaceMeta, connect, baseTables, encodeRow, parseLines };

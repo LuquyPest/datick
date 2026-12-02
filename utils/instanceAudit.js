@@ -26,6 +26,12 @@ const ACTIONS = {
   'PUT /login-providers': 'login_providers_update',
   'POST /email/test': 'instance_email_test',
   'POST /restore': 'guild_restore_request',
+  'PUT /backup': 'instance_backup_schedule',
+  'PUT /siem': 'siem_update',
+  'POST /siem/test': 'siem_test',
+  'POST /backup/test': 'instance_backup_test',
+  'POST /backup/run': 'instance_backup_run',
+  'POST /guilds/:guildId/restore-remote': 'guild_restore_remote',
   'POST /restore/:guildId/rollback': 'guild_restore_rollback',
   'DELETE /restore/:guildId/previous': 'guild_restore_drop_prev',
 };

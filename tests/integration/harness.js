@@ -10543,6 +10543,162 @@ async function main() {
     await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [mOther]);
   }
 
+  // ── v11.4: backup of the whole instance, restore from the destination, separate key, SIEM,
+  // reversible update (fake S3, syslog and webhook servers) ──
+  {
+    const http = require('http'), netS = require('net'), cryptoI = require('crypto');
+    const SB = app('./utils/scheduledBackup'), IB = app('./utils/instanceBackup');
+    const { setSetting, getSetting } = app('./utils/instanceSettings');
+    process.env.BACKUP_ALLOW_PRIVATE_HOSTS = 'true';
+    const objects = new Map();
+    let deny = false;
+    const s3 = http.createServer((rq, rs) => {
+      const chunks = [];
+      rq.on('data', c => chunks.push(c));
+      rq.on('end', () => {
+        const u = new URL(rq.url, 'http://x');
+        if (deny || !/^AWS4-HMAC-SHA256 /.test(String(rq.headers.authorization || ''))) { rs.writeHead(403); return rs.end('<Error><Code>AccessDenied</Code></Error>'); }
+        if (rq.method === 'PUT') { objects.set(decodeURIComponent(u.pathname), Buffer.concat(chunks)); rs.writeHead(200); return rs.end(); }
+        if (rq.method === 'DELETE') { objects.delete(decodeURIComponent(u.pathname)); rs.writeHead(204); return rs.end(); }
+        if (rq.method === 'GET' && u.searchParams.get('list-type') === '2') {
+          const pre = `/${u.pathname.split('/')[1]}/${u.searchParams.get('prefix') || ''}`;
+          const keys = [...objects.keys()].filter(k => k.startsWith(pre)).map(k => k.split('/').slice(2).join('/'));
+          rs.writeHead(200, { 'Content-Type': 'application/xml' });
+          return rs.end(`<ListBucketResult><IsTruncated>false</IsTruncated>${keys.map(k => `<Contents><Key>${k}</Key></Contents>`).join('')}</ListBucketResult>`);
+        }
+        if (rq.method === 'GET' && objects.has(decodeURIComponent(u.pathname))) { const b = objects.get(decodeURIComponent(u.pathname)); rs.writeHead(200, { 'Content-Length': b.length }); return rs.end(b); }
+        rs.writeHead(404); rs.end();
+      });
+    });
+    await new Promise(res => s3.listen(0, '127.0.0.1', res));
+    const PASS = `instance-${cryptoI.randomBytes(8).toString('hex')}`;
+    const body = { enabled: true, frequency: 'daily', hour: 3, keep: 3, target: 's3', passphrase: PASS,
+      s3: { endpoint: `http://127.0.0.1:${s3.address().port}`, region: 'eu-west-3', bucket: 'datick-inst', prefix: 'instance', accessKey: 'AKINST', secret: cryptoI.randomBytes(12).toString('hex') } };
+    let r = await req('PUT', '/api/instance/backup', { sid: sessions.NOWN, body });
+    const denied = r.status;
+    r = await req('PUT', '/api/instance/backup', { sid: sessions.OWN, body });
+    check('sauvegarde instance v11: réglée par le propriétaire seulement, secrets jamais renvoyés', denied === 403 && r.status === 200 && r.body.enabled && r.body.passphraseSet && !JSON.stringify(r.body).includes(PASS), JSON.stringify([denied, r.body]).slice(0, 300));
+    const [{ n: ticketsAtBackup }] = await db('SELECT COUNT(*) AS n FROM tickets');
+    r = await req('POST', '/api/instance/backup/run', { sid: sessions.OWN });
+    const key = [...objects.keys()].find(k => /^\/datick-inst\/instance\/datick-instance-\d{8}-\d{9}\.datick$/.test(k));
+    check('sauvegarde instance v11: archive envoyée sur S3', r.status === 200 && r.body.ok && !!key && key.endsWith(r.body.name), JSON.stringify([r.body, [...objects.keys()]]));
+    const whole = await IB.inspect(objects.get(key), PASS);
+    let globalGuilds = 0;
+    for (const l of whole.plain.toString('utf8').split('\n')) if (l.startsWith('{"g":"guilds"')) globalGuilds++;
+    check('sauvegarde instance v11: base commune et chaque espace, sans ses propres réglages', whole.header.format === 'datick-instance' && whole.header.spaces.some(s => s.guildId === G) && whole.header.globalTables.includes('guilds')
+      && !whole.header.globalTables.includes('instance_backup_schedule') && globalGuilds >= 1 && whole.end.spaces >= 1, JSON.stringify([whole.header.spaces.length, whole.header.globalTables.length, globalGuilds]));
+    const part = await IB.spaceOf(whole, G);
+    check('sauvegarde instance v11: un espace se reprend seul de l archive', part.header.format === 'datick-space' && part.header.guildId === G && part.end.rows > 0, JSON.stringify(part.header).slice(0, 200));
+
+    // Restore from the destination into another space
+    const G4 = '423456789012345671';
+    await globalQuery(`INSERT INTO guilds (guild_id, guild_name, owner_discord_id, owner_discord_tag, status, db_name) VALUES (?, 'G4 distante', '1', 'o', 'active', ?) ON DUPLICATE KEY UPDATE status = 'active'`, [G4, 'ticketbot_guild_' + G4]);
+    await ensureTenantSchema(G4);
+    const db4 = getTenantDb(G4);
+    await db4("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('1', 'x', 'g4-avant', 'open', 'Avant')");
+    r = await req('GET', '/api/instance/backup/remote', { sid: sessions.OWN, query: { from: 'instance' } });
+    check('restauration distante v11: les archives de la destination sont listées', r.status === 200 && r.body.archives.some(a => a.kind === 'instance' && key.endsWith(a.name)), JSON.stringify(r.body));
+    const name = key.split('/').pop();
+    const bad = await req('POST', `/api/instance/guilds/${G4}/restore-remote`, { sid: sessions.OWN, body: { from: 'instance', name, space: G, confirm: 'non' } });
+    const nOwn = await req('POST', `/api/instance/guilds/${G4}/restore-remote`, { sid: sessions.NOWN, body: { from: 'instance', name, space: G, confirm: G4 } });
+    const evil = await req('POST', `/api/instance/guilds/${G4}/restore-remote`, { sid: sessions.OWN, body: { from: 'instance', name: '../../etc/passwd', space: G, confirm: G4 } });
+    check('restauration distante v11: confirmation, propriétaire, nom d archive contrôlés', bad.status === 400 && nOwn.status === 403 && evil.status === 400 && (await db4("SELECT 1 FROM tickets WHERE channel_id = 'g4-avant'")).length === 1, JSON.stringify([bad.status, nOwn.status, evil.status]));
+    r = await req('POST', `/api/instance/guilds/${G4}/restore-remote`, { sid: sessions.OWN, body: { from: 'instance', name, space: G, confirm: G4 } });
+    const [{ n: n4 }] = await db4('SELECT COUNT(*) AS n FROM tickets');
+    check('restauration distante v11: un espace de la sauvegarde d instance restauré depuis S3, avec la phrase enregistrée', r.status === 200 && Number(n4) === Number(ticketsAtBackup) && (await db4("SELECT 1 FROM tickets WHERE channel_id = 'g4-avant'")).length === 0, JSON.stringify([r.body, n4, ticketsAtBackup]));
+
+    // BACKUP_PASSPHRASE_KEY: sealed again with it, and needed to open it
+    process.env.BACKUP_PASSPHRASE_KEY = cryptoI.randomBytes(24).toString('hex');
+    r = await req('PUT', '/api/instance/backup', { sid: sessions.OWN, body: { ...body, passphrase: '' } });
+    const sealed = r.body.passphraseKey;
+    const withKey = await SB.runBackup(SB.instanceScope(), 'manual');
+    const savedKey = process.env.BACKUP_PASSPHRASE_KEY;
+    delete process.env.BACKUP_PASSPHRASE_KEY;
+    const withoutKey = await SB.runBackup(SB.instanceScope(), 'manual');
+    process.env.BACKUP_PASSPHRASE_KEY = savedKey;
+    const [rowK] = await globalQuery('SELECT passphrase FROM instance_backup_schedule WHERE id = 1');
+    check('clé à part v11: phrase de passe scellée une seconde fois, inutilisable sans BACKUP_PASSPHRASE_KEY', sealed?.env && sealed.sealed && withKey.ok && !withoutKey.ok && /BACKUP_PASSPHRASE_KEY/.test(withoutKey.error) && !String(app('./utils/secretBox').open(rowK.passphrase)).includes(PASS),
+      JSON.stringify([sealed, withKey.ok, withoutKey.error]));
+    const reopened = await IB.inspect(objects.get(`/datick-inst/instance/${withKey.name}`), PASS);
+    check('clé à part v11: l archive reste lisible avec la seule phrase de passe', reopened.header.format === 'datick-instance', reopened.header.format);
+
+    // Reversible update: the instance backup goes first, then the updater gets the request
+    const UP = app('./utils/updates');
+    const waitState = async states => { for (let i = 0; i < 80; i++) { const st = (await UP.updateState()).status; if (states.includes(st?.state)) return st; await new Promise(res => setTimeout(res, 250)); } return (await UP.updateState()).status; };
+    await redis.del('updater:status', 'updater:request');
+    await UP.poll('latest');
+    const before = objects.size;
+    const rq1 = await UP.requestUpdate({ username: 'OWN' });
+    const early = await UP.poll('latest');
+    const st1 = await waitState(['requested', 'failed']);
+    const go = await UP.poll('latest');
+    check('mise à jour v11: sauvegarde de l instance d abord, la demande part ensuite au service', rq1.backingUp && early.update === false && st1.state === 'requested' && /^datick-instance-/.test(st1.backup || '') && go.update === true && objects.size >= before, JSON.stringify([rq1, early, st1, go]));
+    await UP.result({ ok: true, log: 'ok' });
+    deny = true;
+    await UP.requestUpdate({ username: 'OWN' });
+    const st2 = await waitState(['failed', 'requested']);
+    const noGo = await UP.poll('latest');
+    deny = false;
+    check('mise à jour v11: sauvegarde préalable en échec → pas de mise à jour', st2.state === 'failed' && /Sauvegarde avant mise à jour en échec/.test(st2.log) && noGo.update === false, JSON.stringify([st2, noGo]));
+    const upd = require('fs').readFileSync(path.join(__dirname, '../../docker/updater.sh'), 'utf8');
+    check('mise à jour v11: le service note l image en cours et y revient si le bot ne redevient pas sain', /old="\$\(docker inspect -f '\{\{\.Image\}\}'/.test(upd) && /docker tag "\$old" "\$ref"/.test(upd), 'updater.sh');
+    await redis.del('updater:status', 'updater:request', 'updater:seen');
+
+    // SIEM: syslog (RFC 5424, octet counting) then a signed webhook; nothing lost while it is down
+    process.env.SIEM_ALLOW_PRIVATE_HOSTS = 'true';
+    const SI = app('./utils/siem');
+    let syslogIn = '';
+    const syslog = netS.createServer(sock => sock.on('data', d => { syslogIn += d.toString('utf8'); }));
+    await new Promise(res => syslog.listen(0, '127.0.0.1', res));
+    r = await req('PUT', '/api/instance/siem', { sid: sessions.OWN, body: { enabled: true, mode: 'syslog', host: '127.0.0.1', port: syslog.address().port, tls: false } });
+    const sDenied = await req('PUT', '/api/instance/siem', { sid: sessions.NOWN, body: { enabled: false } });
+    check('SIEM v11: réglé par le propriétaire seulement', r.status === 200 && r.body.enabled && r.body.mode === 'syslog' && sDenied.status === 403, JSON.stringify([r.body, sDenied.status]));
+    await SI.forward(); // first run: cursors of the spaces set to now
+    syslogIn = '';
+    await app('./utils/audit').recordEvent(db, { actor: { id: '1', tag: 'Testeur' }, action: 'ticket_close', ticketId: 1, details: { reason: 'siem' } });
+    await globalQuery("INSERT INTO instance_audit_log (actor_id, actor_name, action, details) VALUES ('1', 'Propriétaire', 'demo_toggle', '{}')");
+    const f1 = await SI.forward();
+    await new Promise(res => setTimeout(res, 200));
+    const frames = []; let rest = syslogIn;
+    while (rest.length) { const m = /^(\d+) /.exec(rest); if (!m) break; const len = Number(m[1]); const start = m[0].length; frames.push(Buffer.from(rest.slice(start)).subarray(0, len).toString('utf8')); rest = Buffer.from(rest.slice(start)).subarray(len).toString('utf8'); }
+    check('SIEM v11: syslog RFC 5424 avec cadrage par longueur, événements de l espace et de l instance', f1.sent >= 2 && frames.some(f => /^<110>1 \d{4}-\d{2}-\d{2}T[\d:.]+Z \S+ datick - ticket_close \[datick@32473 source="space"/.test(f) && f.includes(`space="${G}"`))
+      && frames.some(f => /demo_toggle \[datick@32473 source="instance"/.test(f)), syslogIn.slice(0, 400));
+    const f2 = await SI.forward();
+    check('SIEM v11: rien n est envoyé deux fois', f2.sent === 0, JSON.stringify(f2));
+    // Down: the event waits, then goes to the webhook once it is set
+    await new Promise(res => syslog.close(res));
+    await app('./utils/audit').recordEvent(db, { actor: { id: '1', tag: 'Testeur' }, action: 'ticket_reopen', ticketId: 1 });
+    const f3 = await SI.forward();
+    const st3 = await SI.settings();
+    const SECRET = cryptoI.randomBytes(16).toString('hex');
+    const hooks = [];
+    const hook = http.createServer((rq, rs) => { const c = []; rq.on('data', d => c.push(d)); rq.on('end', () => { hooks.push({ h: rq.headers, b: Buffer.concat(c).toString('utf8') }); rs.writeHead(204); rs.end(); }); });
+    await new Promise(res => hook.listen(0, '127.0.0.1', res));
+    r = await req('PUT', '/api/instance/siem', { sid: sessions.OWN, body: { enabled: true, mode: 'webhook', url: `http://127.0.0.1:${hook.address().port}/siem`, secret: SECRET } });
+    const f4 = await SI.forward();
+    const sigOk = hooks.length > 0 && hooks.every(x => x.h['x-datick-signature'] === `sha256=${cryptoI.createHmac('sha256', SECRET).update(`${x.h['x-datick-timestamp']}.${x.b}`).digest('hex')}`);
+    const reopenSent = hooks.some(x => JSON.parse(x.b).events.some(e => e.action === 'ticket_reopen' && e.guildId === G));
+    check('SIEM v11: SIEM injoignable → échec noté, rien de perdu ; repris par le webhook signé', !!f3.error && !!st3.lastError && f4.sent >= 1 && sigOk && reopenSent, JSON.stringify([f3, st3.lastError, f4, hooks.map(x => x.b.slice(0, 120))]));
+    r = await req('POST', '/api/instance/siem/test', { sid: sessions.OWN });
+    check('SIEM v11: événement de test', r.status === 200 && hooks.some(x => x.b.includes('siem_test')), JSON.stringify(r.body));
+    await new Promise(res => hook.close(res));
+    await setSetting('siem', { enabled: false });
+    delete process.env.SIEM_ALLOW_PRIVATE_HOSTS;
+
+    // Monitoring files of the repository
+    const dash = JSON.parse(require('fs').readFileSync(path.join(__dirname, '../../deploy/monitoring/grafana-dashboard.json'), 'utf8'));
+    const rules = require('fs').readFileSync(path.join(__dirname, '../../deploy/monitoring/prometheus-rules.yml'), 'utf8');
+    const metricsSrc = require('fs').readFileSync(path.join(__dirname, '../../utils/metrics.js'), 'utf8');
+    const used = [...new Set([...JSON.stringify(dash).matchAll(/ticketbot_[a-z0-9_]+/g), ...rules.matchAll(/ticketbot_[a-z0-9_]+/g)].map(m => m[0]))];
+    check('Grafana et Prometheus v11: tableau de bord et règles ne citent que des métriques exposées', dash.panels.length >= 10 && used.length >= 10 && used.every(m => metricsSrc.includes(`'${m}'`)), used.filter(m => !metricsSrc.includes(`'${m}'`)).join());
+    void getSetting;
+
+    await new Promise(res => s3.close(res));
+    await globalQuery('DELETE FROM instance_backup_schedule'); await globalQuery('DELETE FROM instance_backup_runs');
+    delete process.env.BACKUP_PASSPHRASE_KEY;
+    delete process.env.BACKUP_ALLOW_PRIVATE_HOSTS;
+  }
+
   // ── OVH Eco stock watch (utils/ecoWatch.js) ──
   {
     const E = app('./utils/ecoWatch');

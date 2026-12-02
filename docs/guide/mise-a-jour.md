@@ -10,6 +10,11 @@ Une fois par jour, l'instance regarde la dernière version publiée sur GitHub. 
 
 Avec le service `updater`, un bouton **Mettre à jour** apparaît dans **Instance → Santé** quand une version est disponible. Un clic : l'image est téléchargée, le bot redémarre (une minute environ) et le résultat s'affiche.
 
+Depuis la v11, la mise à jour est **réversible** :
+
+- si la [sauvegarde de l'instance](./sauvegardes#sauvegarde-de-l-instance-entiere) est réglée, elle part **d'abord** ; la mise à jour n'a lieu qu'une fois l'archive envoyée (en échec, rien n'est mis à jour et la raison s'affiche) ;
+- le service note l'image en cours avant de tirer la nouvelle ; si le bot n'est pas en bonne santé **5 minutes** après, il remet cette image et recrée le bot avec : tu retrouves la version d'avant, et le détail s'affiche dans **Instance → Santé**.
+
 `scripts/setup.sh` l'active par défaut. Sur une installation faite sans lui (ou avant la v3.2.1) :
 
 1. Dans `.env` :

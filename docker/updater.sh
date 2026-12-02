@@ -4,6 +4,8 @@
 # If so: pulls the bot image and recreates the bot container only, waits until it is healthy, then
 # reports the result (POST /api/updater/result). It never runs anything the bot sends: the answer
 # is only « update or not ».
+# v11: reversible. The image in use is noted before the pull; if the new bot is not healthy within
+# 5 minutes, that image is put back under the same name and the bot recreated with it.
 set -u
 : "${UPDATER_TOKEN:?UPDATER_TOKEN manquant dans .env (openssl rand -hex 32)}"
 BOT="${UPDATER_BOT_URL:-http://bot:3000}"
@@ -21,11 +23,7 @@ report() { # report true|false LOG — retried while the new bot starts
   echo "Résultat non transmis au bot" >&2
 }
 
-update() {
-  echo "Mise à jour demandée : docker compose pull bot"
-  if ! log="$(docker compose pull bot 2>&1 && docker compose up -d --no-deps --no-build bot 2>&1)"; then
-    echo "$log" >&2; report false "$log"; return
-  fi
+wait_healthy() { # → prints healthy | none | the last state
   cid="$(docker compose ps -q bot)"
   i=0
   while [ $i -lt 60 ]; do
@@ -33,11 +31,31 @@ update() {
     [ "$h" = healthy ] || [ "$h" = none ] && break
     i=$((i + 1)); sleep 5
   done
+  printf '%s' "$h"
+}
+
+update() {
+  cid="$(docker compose ps -q bot)"
+  ref="$(docker inspect -f '{{.Config.Image}}' "$cid" 2>/dev/null)"
+  old="$(docker inspect -f '{{.Image}}' "$cid" 2>/dev/null)"
+  echo "Mise à jour demandée : docker compose pull bot (image actuelle ${old:-inconnue})"
+  if ! log="$(docker compose pull bot 2>&1 && docker compose up -d --no-deps --no-build bot 2>&1)"; then
+    echo "$log" >&2; report false "$log"; return
+  fi
+  h="$(wait_healthy)"
   if [ "$h" = healthy ] || [ "$h" = none ]; then
-    echo "Bot redémarré ($h)"; report true "$log"
+    echo "Bot redémarré ($h)"; report true "$log"; return
+  fi
+  echo "Le bot ne répond pas après la mise à jour ($h) : retour à l'image précédente" >&2
+  if [ -n "$old" ] && [ -n "$ref" ] && back="$(docker tag "$old" "$ref" 2>&1 && docker compose up -d --no-deps --no-build bot 2>&1)"; then
+    h2="$(wait_healthy)"
+    report false "$log
+Le bot n'était pas en bonne santé après la mise à jour ($h) : retour à la version précédente ($h2).
+$back"
   else
-    echo "Le bot ne répond pas après la mise à jour ($h)" >&2; report false "$log
-Le bot n'est pas en bonne santé après la mise à jour ($h) : docker compose logs bot"
+    report false "$log
+Le bot n'est pas en bonne santé après la mise à jour ($h), et le retour en arrière a échoué : docker compose logs bot
+${back:-image précédente inconnue}"
   fi
 }
 

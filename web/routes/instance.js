@@ -697,6 +697,90 @@ router.get('/backup-key', async (req, res) => {
   res.json({ configured: !!key, key });
 });
 
+// ─── SCHEDULED BACKUP OF THE WHOLE INSTANCE (v11, utils/instanceBackup.js) ───
+const SBK = () => require('../../utils/scheduledBackup');
+const ownerActor = req => ({ id: req.session.user.id, tag: req.session.user.username, username: req.session.user.username });
+router.get('/backup', async (req, res, next) => { try { res.json(await SBK().settings(SBK().instanceScope())); } catch (err) { next(err); } });
+router.put('/backup', async (req, res, next) => {
+  try {
+    const r = await SBK().save(SBK().instanceScope(), req.body || {}, ownerActor(req));
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r.value);
+  } catch (err) { next(err); }
+});
+router.post('/backup/test', async (req, res, next) => {
+  try {
+    if (!(await require('../../utils/rateLimit').allowBurst('instancebackuptest', 10, 10 * 60 * 1000))) return res.status(429).json({ error: 'Trop d\'essais, réessaie dans quelques minutes' });
+    const r = await SBK().testDestination(SBK().instanceScope());
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+router.post('/backup/run', async (req, res, next) => {
+  try {
+    if (!(await require('../../utils/rateLimit').allowBurst('instancebackuprun', 5, 60 * 60 * 1000))) return res.status(429).json({ error: 'Cinq envois au plus par heure' });
+    const r = await SBK().runBackup(SBK().instanceScope(req.app.locals.client), 'manual', ownerActor(req));
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { next(err); }
+});
+
+// ─── AUDIT JOURNAL TO A SIEM (v11, utils/siem.js) ─────────────────────────────
+router.get('/siem', async (req, res, next) => { try { res.json(await require('../../utils/siem').settings()); } catch (err) { next(err); } });
+router.put('/siem', async (req, res, next) => {
+  try {
+    const r = await require('../../utils/siem').save(req.body || {}, ownerActor(req));
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r.value);
+  } catch (err) { next(err); }
+});
+router.post('/siem/test', async (req, res, next) => {
+  try {
+    if (!(await require('../../utils/rateLimit').allowBurst('siemtest', 10, 10 * 60 * 1000))) return res.status(429).json({ error: 'Trop d\'essais, réessaie dans quelques minutes' });
+    const r = await require('../../utils/siem').test();
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// GET /api/instance/backup/remote?from=instance|<space id> — the archives at that schedule's destination
+const scopeFrom = from => (from === 'instance' ? SBK().instanceScope() : /^\d{17,20}$/.test(String(from || '')) ? SBK().spaceScope(String(from)) : null);
+router.get('/backup/remote', async (req, res) => {
+  const scope = scopeFrom(req.query.from);
+  if (!scope) return res.status(400).json({ error: 'Destination inconnue' });
+  try {
+    const r = await SBK().remoteList(scope);
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { res.status(502).json({ error: String(err.message || err).slice(0, 300) }); }
+});
+
+// POST /api/instance/guilds/:guildId/restore-remote { from, name, space?, passphrase?, confirm } — restores
+// this space from an archive at a destination: a space archive, or one space of an instance archive
+router.post('/guilds/:guildId/restore-remote', async (req, res) => {
+  const { from, name, space, passphrase, confirm } = req.body || {};
+  if (!/^\d{17,20}$/.test(req.params.guildId)) return res.status(404).json({ error: 'Espace introuvable' });
+  if (String(confirm || '') !== req.params.guildId) return res.status(400).json({ error: 'Confirme en recopiant l\'identifiant de l\'espace' });
+  const scope = scopeFrom(from);
+  if (!scope) return res.status(400).json({ error: 'Destination inconnue' });
+  try {
+    if (!(await require('../../utils/rateLimit').allowBurst(`spacerestore:${req.session.user.id}`, 5, 60 * 60 * 1000))) return res.status(429).json({ error: 'Cinq restaurations au plus par heure' });
+    const got = await SBK().remoteFetch(scope, String(name || ''), { passphrase: typeof passphrase === 'string' && passphrase ? passphrase : null });
+    const IB = require('../../utils/instanceBackup'), SPB = require('../../utils/spaceBackup');
+    const kind = IB.kindOf(got.buffer);
+    let r;
+    if (kind === 'instance') {
+      const whole = await IB.inspect(got.buffer, got.passphrase);
+      r = await SPB.restoreChecked(req.params.guildId, await IB.spaceOf(whole, /^\d{17,20}$/.test(String(space || '')) ? String(space) : req.params.guildId), ownerActor(req));
+    } else if (kind === 'space') r = await SPB.restoreSpace(req.params.guildId, got.buffer, got.passphrase, ownerActor(req));
+    else return res.status(400).json({ error: 'Ce fichier n\'est pas une sauvegarde Datick' });
+    res.json({ ...r, archive: String(name) });
+  } catch (err) {
+    if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
+    res.status(500).json({ error: String(err.message || 'Erreur serveur').slice(0, 300) });
+  }
+});
+
 // ─── RESTORING ONE SERVER (utils/backupRestore.js, docker/backup.sh) ─────────
 
 // GET /api/instance/restore — archives, restore in progress, last result, copies from before a restore
@@ -765,9 +849,10 @@ router.post('/update/check', async (req, res) => {
   catch (err) { res.status(502).json({ error: `Vérification impossible : ${err.message}` }); }
 });
 
-// POST /api/instance/update — asks the updater service to pull the image and restart the bot
+// POST /api/instance/update { skipBackup? } — asks the updater service to pull the image and restart
+// the bot, after a backup of the instance when one is set (v11)
 router.post('/update', async (req, res) => {
-  try { res.json(await require('../../utils/updates').requestUpdate(req.owner)); }
+  try { res.json(await require('../../utils/updates').requestUpdate(req.owner, { skipBackup: req.body?.skipBackup === true })); }
   catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'Erreur serveur' }); }
 });
 
