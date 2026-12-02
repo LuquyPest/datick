@@ -25,7 +25,7 @@ Split files over 10 MB or 5,000 rows.
 
 ## 2. Import
 
-**Settings → Backup → Import from another tool**, tool **Zendesk** or **Freshdesk**:
+**Settings → Backup and import → Import from another tool**, tool **Zendesk** or **Freshdesk**:
 
 1. **Organisations**, then **Contacts**, then **Tickets**, then **Articles**.
 2. **Dry run** for each file: the number of rows and the first row as understood. Then **Import**.

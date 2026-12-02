@@ -4,11 +4,11 @@ Un SLA, ici, ce sont des **délais tenus ou non** sur chaque ticket : prise en c
 
 ## 1. Les heures ouvrées
 
-**Paramètres → Horaires** : jours et heures d'ouverture, fuseau horaire, jours fériés. Les délais se comptent dans ces heures : 8 h ouvrées ouvertes le vendredi à 17 h tombent le lundi après-midi. Une équipe qui travaille à d'autres heures a ses propres horaires (**Équipe → Équipes**).
+**Réglages → Horaires** : jours et heures d'ouverture, fuseau horaire, jours fériés. Les délais se comptent dans ces heures : 8 h ouvrées ouvertes le vendredi à 17 h tombent le lundi après-midi. Une équipe qui travaille à d'autres heures a ses propres horaires (**Équipe → Équipes**).
 
 ## 2. Les objectifs
 
-**Paramètres → Horaires → Objectifs SLA**. Un exemple courant :
+**Réglages → Horaires → Objectifs SLA**. Un exemple courant :
 
 | Objectif | Critères | Prise en charge | Résolution |
 |---|---|---|---|

@@ -121,7 +121,7 @@ Under the providers, **LDAP / Active Directory directory** lets the staff sign i
 
 **Test** checks the service account and counts the people found, before saving. At sign-in, the person is looked up with the service account, then their password is checked by the directory itself: Datick does not keep it. As with the other providers, nobody gets an account: the directory account is linked to the account with **the same confirmed e-mail address**, then recognised by its stable identifier (`entryUUID`, `objectGUID`). The account's two-factor authentication applies; 10 failures in a quarter of an hour lock the login.
 
-Founders also import the directory's people as **contacts**, attached to their organisation: **Settings → Backup → Import from another tool → LDAP / AD directory** (instance owner only), with the contacts base and filter set here.
+Founders also import the directory's people as **contacts**, attached to their organisation: **Settings → Backup and import → Import from another tool → LDAP / AD directory** (instance owner only), with the contacts base and filter set here.
 
 **Sync**: pick a frequency (**every hour**, **every day**, or by hand) and the spaces that receive the contacts; the directory's people become contacts there, and those already imported are **updated** (name, organisation). **Sync now** runs it right away; the date and result of the last sync are shown below.
 

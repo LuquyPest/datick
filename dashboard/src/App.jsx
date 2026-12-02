@@ -14,6 +14,7 @@ import { adoptAccountLang } from './i18n';
 import WhatsNew, { useWhatsNew } from './components/WhatsNew';
 
 const InstanceApp = lazy(() => import('./pages/instance/InstanceApp'));
+const SettingsHub = lazy(() => import('./pages/SettingsHub'));
 const Login       = lazy(() => import('./pages/Login'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Invitation = lazy(() => import('./pages/Invitation'));
@@ -29,30 +30,18 @@ const Dashboard   = lazy(() => import('./pages/Dashboard'));
 const Tickets     = lazy(() => import('./pages/Tickets'));
 const TicketDetail = lazy(() => import('./pages/TicketDetail'));
 const Staff       = lazy(() => import('./pages/Staff'));
-const Blacklist   = lazy(() => import('./pages/Blacklist'));
 const Transcripts = lazy(() => import('./pages/Transcripts'));
-const Settings    = lazy(() => import('./pages/Settings'));
 const Patchnotes  = lazy(() => import('./pages/Patchnotes'));
-const Grades      = lazy(() => import('./pages/Grades'));
-const Roles       = lazy(() => import('./pages/Roles'));
 const Audit       = lazy(() => import('./pages/Audit'));
 const Kanban      = lazy(() => import('./pages/Kanban'));
-const Equipe      = lazy(() => import('./pages/Equipe'));
-const Tags        = lazy(() => import('./pages/Tags'));
 const Faq         = lazy(() => import('./pages/Faq'));
-const Members     = lazy(() => import('./pages/Members'));
 const Queue       = lazy(() => import('./pages/Queue'));
-const Fields      = lazy(() => import('./pages/Fields'));
 const TotpVerify  = lazy(() => import('./pages/TotpVerify'));
-const Profile     = lazy(() => import('./pages/Profile'));
 const Analytics   = lazy(() => import('./pages/Analytics'));
 const Search      = lazy(() => import('./pages/Search'));
 const Messages    = lazy(() => import('./pages/Messages'));
-const ApiKeys     = lazy(() => import('./pages/ApiKeys'));
 const Newsletter  = lazy(() => import('./pages/Newsletter'));
 const LoginLogs   = lazy(() => import('./pages/LoginLogs'));
-const Panels      = lazy(() => import('./pages/Panels'));
-const Forms       = lazy(() => import('./pages/Forms'));
 const MemberPortal = lazy(() => import('./pages/MemberPortal'));
 const Activity    = lazy(() => import('./pages/Activity'));
 const EcoWatch    = lazy(() => import('./pages/EcoWatch'));
@@ -71,8 +60,6 @@ const Releases    = lazy(() => import('./pages/Releases'));
 const Cab         = lazy(() => import('./pages/Cab'));
 const Changes     = lazy(() => import('./pages/Changes'));
 const Boards      = lazy(() => import('./pages/Boards'));
-const GuestInvites = lazy(() => import('./pages/GuestInvites'));
-const Health      = lazy(() => import('./pages/Health'));
 const GuestView   = lazy(() => import('./pages/GuestView'));
 const Privacy     = lazy(() => import('./pages/Privacy'));
 const DemoStart   = lazy(() => import('./pages/DemoStart'));
@@ -118,6 +105,21 @@ function RequireAuth({ children }) {
   }
 
   return children;
+}
+
+// v10: the settings pages moved to Réglages (pages/SettingsHub.jsx); the old addresses lead there,
+// with their query (?tab=… for the former Settings tabs, ?link=… back from a provider)
+function LegacySettings({ to = null }) {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  let target = to;
+  if (!target) {
+    const tab = params.get('tab');
+    target = { general: 'general', acces: 'acces', tickets: 'tickets', horaires: 'horaires', catalogue: 'catalogue', regles: 'regles', notifications: 'notifications', salons: 'salons', fonctions: 'fonctions', integrations: 'integrations', sauvegarde: 'sauvegarde' }[tab] || 'general';
+    params.delete('tab');
+  }
+  const qs = params.toString();
+  return <Navigate to={`/reglages/${target}${qs ? `?${qs}` : ''}${location.hash || ''}`} replace />;
 }
 
 function RequireRole({ role, perm, children }) {
@@ -262,22 +264,16 @@ export default function App() {
                         <Route path="tickets"    element={<ErrorBoundary><Tickets /></ErrorBoundary>} />
                         <Route path="tickets/:id" element={<ErrorBoundary><TicketDetail /></ErrorBoundary>} />
                         <Route path="staff"      element={<ErrorBoundary><Staff /></ErrorBoundary>} />
-                        <Route path="blacklist"  element={
-                          <RequireRole role="fondateur"><ErrorBoundary><Blacklist /></ErrorBoundary></RequireRole>
-                        } />
+                        <Route path="blacklist" element={<LegacySettings to="blacklist" />} />
                         <Route path="transcripts" element={
                           <RequireRole role="fondateur" perm="view_transcripts"><ErrorBoundary><Transcripts /></ErrorBoundary></RequireRole>
                         } />
-                        <Route path="settings"   element={
-                          <RequireRole role="fondateur"><ErrorBoundary><Settings /></ErrorBoundary></RequireRole>
-                        } />
-                        <Route path="equipe"     element={
-                          <RequireRole role="fondateur"><ErrorBoundary><Equipe /></ErrorBoundary></RequireRole>
-                        } />
+                        <Route path="settings" element={<LegacySettings />} />
+                        <Route path="equipe" element={<LegacySettings to="equipe" />} />
                         <Route path="queue"      element={<ErrorBoundary><Queue /></ErrorBoundary>} />
                         <Route path="activite"   element={<ErrorBoundary><Activity /></ErrorBoundary>} />
-                        <Route path="acces-invites" element={<RequireRole role="fondateur"><ErrorBoundary><GuestInvites /></ErrorBoundary></RequireRole>} />
-                        <Route path="sante" element={<RequireRole role="fondateur" perm="manage_settings"><RequireDiscord><ErrorBoundary><Health /></ErrorBoundary></RequireDiscord></RequireRole>} />
+                        <Route path="acces-invites" element={<LegacySettings to="invites" />} />
+                        <Route path="sante" element={<LegacySettings to="sante" />} />
                         <Route path="profils" element={<ErrorBoundary><Profiles /></ErrorBoundary>} />
                         <Route path="profils/:memberId" element={<ErrorBoundary><Profiles /></ErrorBoundary>} />
                         <Route path="organisations" element={<ErrorBoundary><Organizations /></ErrorBoundary>} />
@@ -299,29 +295,21 @@ export default function App() {
                         <Route path="procedures" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Procedures /></ErrorBoundary></RequireRole>} />
                         <Route path="incidents"  element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Incidents /></ErrorBoundary></RequireRole>} />
                         <Route path="veille-ovh" element={<RequireDiscord><ErrorBoundary><EcoWatch /></ErrorBoundary></RequireDiscord>} />
-                        <Route path="fields"     element={
-                          <RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Fields /></ErrorBoundary></RequireRole>
-                        } />
-                        <Route path="members"    element={
-                          <RequireRole role="fondateur"><ErrorBoundary><Members /></ErrorBoundary></RequireRole>
-                        } />
+                        <Route path="fields" element={<LegacySettings to="champs" />} />
+                        <Route path="members" element={<LegacySettings to="membres" />} />
                         <Route path="faq"        element={
                           <RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Faq /></ErrorBoundary></RequireRole>
                         } />
-                        <Route path="tags"       element={
-                          <RequireRole role="fondateur"><ErrorBoundary><Tags /></ErrorBoundary></RequireRole>
-                        } />
-                        <Route path="grades"     element={
-                          <RequireRole role="fondateur" perm="manage_grades"><ErrorBoundary><Grades /></ErrorBoundary></RequireRole>
-                        } />
-                        <Route path="roles"      element={
-                          <RequireRole role="fondateur"><RequireDiscord><ErrorBoundary><Roles /></ErrorBoundary></RequireDiscord></RequireRole>
-                        } />
+                        <Route path="tags" element={<LegacySettings to="tags" />} />
+                        <Route path="grades" element={<LegacySettings to="grades" />} />
+                        <Route path="roles" element={<LegacySettings to="roles" />} />
                         <Route path="audit"      element={
                           <RequireRole role="fondateur" perm="view_audit"><ErrorBoundary><Audit /></ErrorBoundary></RequireRole>
                         } />
                         <Route path="kanban"     element={<ErrorBoundary><Kanban /></ErrorBoundary>} />
-                        <Route path="profile"    element={<ErrorBoundary><Profile /></ErrorBoundary>} />
+                        <Route path="profile" element={<LegacySettings to="profil" />} />
+                        <Route path="reglages" element={<ErrorBoundary><SettingsHub /></ErrorBoundary>} />
+                        <Route path="reglages/:pageId" element={<ErrorBoundary><SettingsHub /></ErrorBoundary>} />
                         <Route path="analytics"  element={
                           <RequireRole role={['support','fondateur']}><ErrorBoundary><Analytics /></ErrorBoundary></RequireRole>
                         } />
@@ -335,21 +323,15 @@ export default function App() {
                         <Route path="docs-api" element={
                           <RequireRole role="fondateur"><ErrorBoundary><ApiDocs /></ErrorBoundary></RequireRole>
                         } />
-                        <Route path="api-keys" element={
-                          <RequireRole role="fondateur"><ErrorBoundary><ApiKeys /></ErrorBoundary></RequireRole>
-                        } />
+                        <Route path="api-keys" element={<LegacySettings to="api" />} />
                         <Route path="newsletter" element={
                           <RequireRole role="fondateur"><RequireDiscord><ErrorBoundary><Newsletter /></ErrorBoundary></RequireDiscord></RequireRole>
                         } />
                         <Route path="login-logs" element={
                           <RequireRole role={['support','fondateur']}><ErrorBoundary><LoginLogs /></ErrorBoundary></RequireRole>
                         } />
-                        <Route path="panels" element={
-                          <RequireRole role="fondateur"><RequireDiscord><ErrorBoundary><Panels /></ErrorBoundary></RequireDiscord></RequireRole>
-                        } />
-                        <Route path="forms" element={
-                          <RequireRole role="fondateur"><ErrorBoundary><Forms /></ErrorBoundary></RequireRole>
-                        } />
+                        <Route path="panels" element={<LegacySettings to="panels" />} />
+                        <Route path="forms" element={<LegacySettings to="formulaires" />} />
                       </Routes>
                     </Suspense>
                   </main>

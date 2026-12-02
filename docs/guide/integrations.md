@@ -6,7 +6,7 @@
 
 ## API publique
 
-Activable par espace (**Paramètres → Intégrations → API publique**), avec des **clés API** (page **Clés API**) créées par les fondateurs : permissions au choix, date d'expiration facultative. Seule une empreinte de la clé est conservée. Les mêmes clés servent pour les deux versions.
+Activable par espace (**Réglages → Services branchés → API publique**), avec des **clés API** (page **Clés API**) créées par les fondateurs : permissions au choix, date d'expiration facultative. Seule une empreinte de la clé est conservée. Les mêmes clés servent pour les deux versions.
 
 **v3** (recommandée : la v2 plus l'écriture) — toutes les routes de la v2 sous `/api/v3/…`, et :
 
@@ -49,7 +49,7 @@ La clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La description 
 
 ## Webhooks sortants
 
-**Paramètres → Intégrations** : une adresse HTTPS prévenue à l'ouverture, à la fermeture et à la prise en charge d'un ticket (`ticket_open`, `ticket_close`, `ticket_claim`).
+**Réglages → Services branchés** : une adresse HTTPS prévenue à l'ouverture, à la fermeture et à la prise en charge d'un ticket (`ticket_open`, `ticket_close`, `ticket_claim`).
 
 - En-tête `X-TicketBot-Event`, et signature `X-TicketBot-Signature-256` (HMAC-SHA256) si un secret est défini.
 - Adresses privées et internes refusées (protection anti-SSRF), délai de 5 secondes.
@@ -69,7 +69,7 @@ Le dashboard **s'installe comme une application** (PWA), sur Android, iPhone et 
 
 ## Tickets par e-mail
 
-Pour les personnes qui ne sont pas sur Discord : chaque e-mail reçu sur l'adresse du support ouvre un ticket, exactement comme un MP au bot (même salon, ou fil, ou aucun salon ; mêmes sujets, règles et automatismes). **Paramètres → Intégrations → Tickets par e-mail**, fondateurs :
+Pour les personnes qui ne sont pas sur Discord : chaque e-mail reçu sur l'adresse du support ouvre un ticket, exactement comme un MP au bot (même salon, ou fil, ou aucun salon ; mêmes sujets, règles et automatismes). **Réglages → Services branchés → Tickets par e-mail**, fondateurs :
 
 | | |
 |---|---|
@@ -127,7 +127,7 @@ La **quarantaine** liste les messages mis de côté, avec la raison, pendant **3
 
 | | |
 |---|---|
-| **Sujet** | Le sujet du ticket (parmi ceux de Paramètres → Tickets) ; l'objet de l'e-mail reste en tête du premier message. Sans sujet : l'objet de l'e-mail, comme pour l'adresse principale |
+| **Sujet** | Le sujet du ticket (parmi ceux de Réglages → Tickets) ; l'objet de l'e-mail reste en tête du premier message. Sans sujet : l'objet de l'e-mail, comme pour l'adresse principale |
 | **Tag** | Ajouté au ticket à son ouverture : avec les [rôles rattachés à des tags](./equipe#les-roles-rattaches-a-des-tags), le ticket va à cette équipe |
 | **Répondre depuis cette adresse** | Les réponses du ticket partent de cette adresse, avec son nom affiché. Ton serveur d'envoi doit accepter cette adresse comme expéditeur ; sinon, laisse décoché : les réponses partent de l'adresse principale, dans le même fil |
 
@@ -152,7 +152,7 @@ Par sécurité, les serveurs IMAP et SMTP doivent avoir une adresse publique (le
 
 ## Widget web
 
-Un formulaire de ticket à coller sur **ton site**, pour les personnes sans compte Discord. **Paramètres → Intégrations → Widget web** :
+Un formulaire de ticket à coller sur **ton site**, pour les personnes sans compte Discord. **Réglages → Services branchés → Widget web** :
 
 1. Coche **Activer le widget**. Indique éventuellement les **sites autorisés** à l'afficher (un par ligne, `https://exemple.com`) ; vide, n'importe quel site peut l'afficher.
 2. **Enregistrer** donne le code à coller avant la fin de la balise `<body>` :
@@ -177,7 +177,7 @@ Sous les réglages du widget, **Arbre de questions** (sans IA) : des **étapes**
 
 ## Slack et Microsoft Teams
 
-**Paramètres → Intégrations → Slack et Microsoft Teams** (fondateurs) relie un canal de chaque outil ; **Paramètres → Notifications** choisit ce qui y part (canal « Slack » ou « Teams » : un message par événement, quels que soient les destinataires). Un ticket confidentiel n'y donne que son numéro.
+**Réglages → Services branchés → Slack et Microsoft Teams** (fondateurs) relie un canal de chaque outil ; **Réglages → Notifications** choisit ce qui y part (canal « Slack » ou « Teams » : un message par événement, quels que soient les destinataires). Un ticket confidentiel n'y donne que son numéro.
 
 | | Slack | Microsoft Teams |
 |---|---|---|
@@ -189,7 +189,7 @@ Chaque appel de Slack est vérifié (signature HMAC de l'app, 5 minutes au plus)
 
 ## CRM : HubSpot ou Salesforce
 
-**Paramètres → Intégrations → CRM** (fondateurs) branche le CRM de l'espace, **en lecture seule** :
+**Réglages → Services branchés → CRM** (fondateurs) branche le CRM de l'espace, **en lecture seule** :
 
 - **Fiche du demandeur** sur chaque ticket : nom, poste, société (secteur, chiffre d'affaires), propriétaire, étape, téléphone et un lien vers la fiche. Elle est cherchée par l'adresse e-mail du demandeur (ticket par e-mail ou web, ou adresse de sa fiche contact) et gardée 10 minutes ; seuls ceux qui voient le ticket la voient.
 - **Synchronisation** des sociétés vers les **organisations** (avec le domaine de leur site) et des contacts vers les **contacts** (rattachés à leur société), à la main (**Synchroniser maintenant**, trois fois au plus en 10 minutes) ou chaque nuit. Une seconde synchronisation met à jour ce qu'elle a déjà créé, sans doublon ; chaque passage est au journal.
@@ -203,7 +203,7 @@ Le jeton et le secret sont **chiffrés** et jamais renvoyés au navigateur ; Dat
 
 ## Jira, GitHub et GitLab
 
-**Paramètres → Intégrations → Jira, GitHub et GitLab** (fondateurs) : depuis la fiche d'un ticket, **Développement → Créer une issue** (titre et description repris du ticket, modifiables) ou **Lier une issue** existante (`#34`, `ABC-12`). L'issue s'affiche sur le ticket avec son état ; quand elle est **fermée** (ou rouverte), une note interne le dit.
+**Réglages → Services branchés → Jira, GitHub et GitLab** (fondateurs) : depuis la fiche d'un ticket, **Développement → Créer une issue** (titre et description repris du ticket, modifiables) ou **Lier une issue** existante (`#34`, `ABC-12`). L'issue s'affiche sur le ticket avec son état ; quand elle est **fermée** (ou rouverte), une note interne le dit.
 
 | Outil | Ce qu'il faut | Webhook (pour l'état) |
 |---|---|---|
@@ -215,7 +215,7 @@ Les jetons sont chiffrés et jamais renvoyés au navigateur ; **Nouveau secret**
 
 ## Alertes de supervision
 
-**Paramètres → Intégrations → Supervision** (fondateurs et permission **Paramètres**) : chaque **source** a une adresse secrète à coller comme webhook dans l'outil, un sujet, une équipe, une priorité (urgente par défaut) et le choix de **fermer le ticket à la fin de l'alerte**.
+**Réglages → Services branchés → Supervision** (fondateurs et permission **Paramètres**) : chaque **source** a une adresse secrète à coller comme webhook dans l'outil, un sujet, une équipe, une priorité (urgente par défaut) et le choix de **fermer le ticket à la fin de l'alerte**.
 
 | Outil | Réglage dans l'outil |
 |---|---|
@@ -229,7 +229,7 @@ Une alerte qui se déclenche **ouvre un ticket** (« Supervision · *source* »)
 
 ## Extensions
 
-**Paramètres → Intégrations → Extensions** (fondateurs) installe une extension à partir de son **manifeste** (collé, ou son adresse https) :
+**Réglages → Services branchés → Extensions** (fondateurs) installe une extension à partir de son **manifeste** (collé, ou son adresse https) :
 
 ```json
 {
@@ -252,13 +252,13 @@ Seules les adresses des panneaux installés peuvent être affichées en cadre pa
 
 ## Sauvegarde de la configuration
 
-**Paramètres → Sauvegarde** : export JSON de la configuration (paramètres, grades, tags, formulaires, panels, champs, FAQ et articles, modèles et macros, règles, procédures, statuts personnalisés, équipes) et import sur ce serveur ou un autre. Les secrets ne sont jamais exportés.
+**Réglages → Sauvegarde et import** : export JSON de la configuration (paramètres, grades, tags, formulaires, panels, champs, FAQ et articles, modèles et macros, règles, procédures, statuts personnalisés, équipes) et import sur ce serveur ou un autre. Les secrets ne sont jamais exportés.
 
 Depuis la v6, l'export contient aussi les **objectifs SLA** (sans leurs niveaux d'escalade, qui nomment des personnes), le **catalogue de services** et les **modèles de tâches** ; les organisations, champs et objectifs cités par les règles le sont par leur nom. L'import fusionne par nom et ne supprime rien. Une macro qui change le statut retrouve le statut du même nom dans l'espace d'arrivée. La catégorie Discord d'un statut n'est reprise que si tu coches la reprise des salons. Les équipes arrivent avec leurs réglages, leurs sujets et leurs tags, mais sans membres : ce sont des comptes propres à chaque espace, et une équipe déjà présente garde les siens.
 
 ## Venir d'un autre bot de tickets
 
-**Paramètres → Sauvegarde → Importer depuis un autre bot** reprend les tickets **encore ouverts** d'un autre bot (Ticket Tool, Tickets, Helper.gg…), sans rien supprimer :
+**Réglages → Sauvegarde et import → Importer depuis un autre bot** reprend les tickets **encore ouverts** d'un autre bot (Ticket Tool, Tickets, Helper.gg…), sans rien supprimer :
 
 1. choisis la catégorie Discord où l'autre bot range ses tickets, puis **Analyser** ;
 2. pour chaque salon, le dashboard retrouve le membre qui l'a ouvert (dans les permissions du salon, ou une mention dans son sujet) ; les salons sans membre identifiable sont signalés ;
@@ -270,7 +270,7 @@ Les anciens tickets **déjà fermés** ne sont pas importés : aucun de ces bots
 
 ## Venir d'un autre outil d'assistance
 
-**Paramètres → Sauvegarde → Importer depuis un autre outil** (fondateurs) reprend un export de **Zendesk, Freshdesk, GLPI, osTicket, Zammad**, ou n'importe quel CSV / JSON aux colonnes courantes :
+**Réglages → Sauvegarde et import → Importer depuis un autre outil** (fondateurs) reprend un export de **Zendesk, Freshdesk, GLPI, osTicket, Zammad**, ou n'importe quel CSV / JSON aux colonnes courantes :
 
 1. exporte depuis l'autre outil (CSV, JSON, ou un objet JSON par ligne) ; découpe les exports de plus de 10 Mo ou 5 000 lignes ;
 2. choisis l'outil et ce que contient le fichier : **tickets**, **contacts**, **organisations** ou **articles** de la base ;

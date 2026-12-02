@@ -2,10 +2,9 @@ import React, { useState, useEffect } from 'react';
 import LanguageToggle from './LanguageToggle';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Rocket, Gavel,
-  LayoutDashboard, Ticket, Users, ShieldBan,
-  FileText, Settings, LogOut, Bot, ScrollText, Shield, ClipboardList,
-  Kanban, Tag, BarChart2, Menu, X, Command, Sun, Moon,
-  Search, TrendingUp, Key, Mail, History, LayoutTemplate, ClipboardCheck, Clock, HelpCircle, UserSearch, ListTodo, ListPlus, Gauge, Megaphone, ListChecks, Contact, KeyRound, HeartPulse, UserCog, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox } from 'lucide-react';
+  LayoutDashboard, Ticket, FileText, Settings, LogOut, Bot, ScrollText, ClipboardList,
+  Kanban, BarChart2, Menu, X, Command, Sun, Moon,
+  Search, TrendingUp, Mail, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox } from 'lucide-react';
 import { useAuth } from '../App';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
 import { useSSECtx } from '../context/SSEContext';
@@ -20,6 +19,8 @@ import api from '../api';
 import toast from 'react-hot-toast';
 
 const HOME = { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['support','fondateur'] };
+// v10: every setting, in one place (pages/SettingsHub.jsx)
+const SETTINGS = { to: '/reglages', label: 'Réglages', icon: Settings, roles: ['support','fondateur'] };
 
 const NAV_GROUPS = [
   { id: 'support', label: 'Support', items: [
@@ -49,28 +50,14 @@ const NAV_GROUPS = [
     { to: '/audit',       label: 'Journal',      icon: ClipboardList,   roles: ['fondateur'], perm: 'view_audit' },
     { to: '/login-logs',  label: 'Connexions',   icon: History,         roles: ['support','fondateur'] },
   ] },
-  { id: 'equipe', label: 'Équipe', items: [
-    { to: '/equipe',      label: 'Équipe',       icon: Users,           roles: ['fondateur'] },
-    { to: '/grades',      label: 'Grades',       icon: Shield,          roles: ['fondateur'], perm: 'manage_grades' },
-    { to: '/roles',       label: 'Rôles',        icon: UserCog,         roles: ['fondateur'], discord: true },
-  ] },
-  { id: 'config', label: 'Configuration', items: [
-    { to: '/settings',    label: 'Paramètres',   icon: Settings,        roles: ['fondateur'] },
-    { to: '/tags',        label: 'Tags',         icon: Tag,             roles: ['fondateur'] },
-    { to: '/panels',      label: 'Panels',       icon: LayoutTemplate,  roles: ['fondateur'], discord: true },
-    { to: '/forms',       label: 'Formulaires',  icon: ClipboardCheck,  roles: ['fondateur'] },
-    { to: '/fields',      label: 'Champs',       icon: ListPlus,        roles: ['fondateur'], perm: 'manage_settings' },
+  // v10: the settings live in Réglages (pages/SettingsHub.jsx); what is used day to day stays here
+  { id: 'contenu', label: 'Contenu', items: [
     { to: '/faq',         label: 'FAQ',          icon: HelpCircle,      roles: ['fondateur'], perm: 'manage_settings' },
     { to: '/procedures',  label: 'Procédures',   icon: ListChecks,      roles: ['fondateur'], perm: 'manage_settings' },
     { to: '/incidents',   label: 'Incidents',    icon: Megaphone,       roles: ['fondateur'], perm: 'manage_settings' },
-    { to: '/sante',       label: 'Santé du serveur', icon: HeartPulse,  roles: ['fondateur'], perm: 'manage_settings', discord: true },
   ] },
   { id: 'admin', label: 'Administration', items: [
-    { to: '/blacklist',   label: 'Blacklist',    icon: ShieldBan,       roles: ['fondateur'] },
-    { to: '/members',     label: 'Données membres', icon: UserSearch,   roles: ['fondateur'] },
-    { to: '/acces-invites', label: 'Accès invités', icon: KeyRound,     roles: ['fondateur'] },
     { to: '/transcripts', label: 'Transcripts',  icon: FileText,        roles: ['fondateur'], perm: 'view_transcripts' },
-    { to: '/api-keys',    label: 'Clés API',     icon: Key,             roles: ['fondateur'] },
     { to: '/newsletter',  label: 'Newsletter',   icon: Mail,            roles: ['fondateur'], discord: true },
     { to: '/patchnotes',  label: 'Patchnotes',   icon: ScrollText,      roles: ['fondateur'] },
     { to: '/instance',    label: 'Instance',     icon: Server,          owner: true },
@@ -280,6 +267,7 @@ export default function Sidebar() {
         {/* Navigation */}
         <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
           {allowed(HOME) && navItem(HOME)}
+          {allowed(SETTINGS) && navItem(SETTINGS)}
           {groups.map(g => {
             const open = !!openGroups[g.id];
             const ticketsBadge = !open && unclaimedCount > 0 && g.items.some(i => i.to === '/tickets');

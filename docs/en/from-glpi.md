@@ -40,7 +40,7 @@ GLPI headers are recognised as they are, in English or French, and so is the `;`
 
 ## 3. Import, in this order
 
-**Settings → Backup → Import from another tool**, tool **GLPI**:
+**Settings → Backup and import → Import from another tool**, tool **GLPI**:
 
 1. **Organisations**, then **Contacts** (attached to their organisation), then **Tickets**, then **Articles**.
 2. For each file: **Dry run** first. It counts the rows and shows how it understood the first one; fix the header if a column is missing, then **Import**.

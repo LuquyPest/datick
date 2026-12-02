@@ -14,7 +14,7 @@ For **founders** (and the owner of the instance), visible to members who have *M
 2. **Categories**: one per stage (*Open*, *Waiting*, *In progress*), existing ones or **created by the bot**, hidden from everyone but the staff;
 3. **Panel**: a message with an « Open a ticket » button in the chosen channel, or nothing.
 
-The settings go through the same checks as the dashboard and show up in **Settings → Backup → History** (source « /setup wizard »). The rest — subjects, messages, grades, FAQ — is set in the dashboard.
+The settings go through the same checks as the dashboard and show up in **Settings → Backup and import → History** (source « /setup wizard »). The rest — subjects, messages, grades, FAQ — is set in the dashboard.
 
 ## In a ticket
 

@@ -25,7 +25,7 @@ Découpe les fichiers de plus de 10 Mo ou de 5 000 lignes.
 
 ## 2. Importer
 
-**Paramètres → Sauvegarde → Importer depuis un autre outil**, outil **Zendesk** ou **Freshdesk** :
+**Réglages → Sauvegarde et import → Importer depuis un autre outil**, outil **Zendesk** ou **Freshdesk** :
 
 1. **Organisations**, puis **Contacts**, puis **Tickets**, puis **Articles**.
 2. **Essai à blanc** pour chaque fichier : le nombre de lignes et la première ligne telle que comprise. Puis **Importer**.

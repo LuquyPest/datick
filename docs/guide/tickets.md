@@ -16,11 +16,11 @@ Le membre peut aussi ouvrir un ticket depuis un **panel** à boutons publié dan
 Au moment du sujet, le membre peut demander un ticket **confidentiel** (signalement d'un membre du staff, harcèlement…). Seuls les **fondateurs** le voient, partout : liste, fiche, recherche, statistiques, notifications, salon Discord fermé au staff avant le premier message. Chaque consultation est inscrite au journal.
 :::
 
-**Langue** : les messages du bot suivent le réglage du serveur (**Paramètres → Général → Langue du bot**) — français, anglais, espagnol, allemand, italien, portugais, ou **automatique** : la langue Discord du membre si elle est l'une de celles-ci, l'anglais sinon. Les textes personnalisés (bienvenue, fermeture, FAQ) et les réponses du staff restent tels qu'écrits.
+**Langue** : les messages du bot suivent le réglage du serveur (**Réglages → Général → Langue du bot**) — français, anglais, espagnol, allemand, italien, portugais, ou **automatique** : la langue Discord du membre si elle est l'une de celles-ci, l'anglais sinon. Les textes personnalisés (bienvenue, fermeture, FAQ) et les réponses du staff restent tels qu'écrits.
 
 ### Catégories et sous-catégories
 
-Les sujets se rangent en **catégories** et **sous-catégories** (**Paramètres → Général → Sujets de ticket**) : « Facturation », puis « Facturation › Remboursement », « Facturation › Changement d'offre »… Deux niveaux, jusqu'à 60 sujets ; les sujets déjà en place sont des catégories. Sur Discord, le membre choisit la catégorie, puis la sous-catégorie (ou « autre demande » dans la catégorie) ; l'espace membre et le widget les listent avec leur chemin.
+Les sujets se rangent en **catégories** et **sous-catégories** (**Réglages → Général → Sujets de ticket**) : « Facturation », puis « Facturation › Remboursement », « Facturation › Changement d'offre »… Deux niveaux, jusqu'à 60 sujets ; les sujets déjà en place sont des catégories. Sur Discord, le membre choisit la catégorie, puis la sous-catégorie (ou « autre demande » dans la catégorie) ; l'espace membre et le widget les listent avec leur chemin.
 
 Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règles par sujet, champs personnalisés, formulaire d'ouverture, procédures, modèles suggérés, incidents, équipe. Ce qui est réglé sur la sous-catégorie ne s'applique qu'à elle. Chaque sujet peut avoir un **délai** : il remplace celui de chaque étape qui en a un (une étape sans délai reste sans), la sous-catégorie prenant celui de sa catégorie si elle n'a pas le sien.
 
@@ -63,13 +63,13 @@ Quand un demandeur pose plusieurs questions dans le même ticket, **Découper** 
 
 Dans **Tickets liés** sur la fiche (permission **Répondre**), un ticket se lie à un autre ticket de l'espace avec une **relation** : *lié à*, *doublon de*, *bloque*, *bloqué par*, *parent de*, *enfant de*. Le lien se voit des deux côtés, dans le bon sens (« doublon de #12 » d'un côté, « a pour doublon #31 » de l'autre) ; une paire n'a qu'une relation, la nouvelle remplace l'ancienne. Un ticket encore ouvert qui en bloque un autre est marqué en rouge.
 
-- **Parent et enfants** : un ticket a un parent au plus, sans boucle. Le parent montre combien de ses enfants sont fermés. Avec **Paramètres → Général → Résolution et clôture → Fermer les tickets enfants encore ouverts quand leur ticket parent est fermé**, fermer le parent (quel que soit le moyen : dashboard, Discord, règle, API, inactivité) ferme ses enfants, puis les leurs.
+- **Parent et enfants** : un ticket a un parent au plus, sans boucle. Le parent montre combien de ses enfants sont fermés. Avec **Réglages → Général → Résolution et clôture → Fermer les tickets enfants encore ouverts quand leur ticket parent est fermé**, fermer le parent (quel que soit le moyen : dashboard, Discord, règle, API, inactivité) ferme ses enfants, puis les leurs.
 - **Doublons ouverts** : quand le demandeur a un autre ticket **ouvert** (depuis moins de 60 jours, avec n'importe laquelle des identités de sa fiche contact) au **même sujet**, ou avec au moins deux mots distinctifs en commun, la fiche affiche **Doublon possible** : **Fusionner** dans l'autre (même identité seulement), **Marquer doublon**, ou **Ce n'est pas un doublon** (le bandeau disparaît, au journal). Dans l'[espace membre](./espace-membre), la personne voit ses tickets ouverts sur le même sujet avant d'en ouvrir un nouveau, avec un lien pour y répondre.
 - Seuls les tickets qu'on voit sont montrés ; chaque lien et retrait est au journal des deux tickets. L'[API v3](./integrations#api-publique) lit les liens d'un ticket et en crée.
 
 ## Les types : incident ou demande
 
-Dans **Paramètres → Général → Types de tickets**, un espace peut distinguer les **incidents** (quelque chose ne marche plus) des **demandes** (on demande quelque chose : un accès, un matériel, une information), et les renommer (« Panne », « Commande »…).
+Dans **Réglages → Général → Types de tickets**, un espace peut distinguer les **incidents** (quelque chose ne marche plus) des **demandes** (on demande quelque chose : un accès, un matériel, une information), et les renommer (« Panne », « Commande »…).
 
 - **À l'ouverture**, le type vient du **sujet** (réglage par sujet ; une sous-catégorie prend celui de sa catégorie si elle n'a pas le sien), sinon c'est une demande. L'[API v3](./integrations#api-publique) peut le donner.
 - Le staff le **change depuis la fiche** (permission de répondre), au journal. La liste se **filtre par type**, et [Analytiques → Rapports](./equipe#les-rapports) regroupe **par type**.
@@ -77,7 +77,7 @@ Dans **Paramètres → Général → Types de tickets**, un espace peut distingu
 
 ## La résolution et la clôture
 
-Dans **Paramètres → Général → Résolution et clôture**, un espace **résout avant de fermer** :
+Dans **Réglages → Général → Résolution et clôture**, un espace **résout avant de fermer** :
 
 1. Le staff clique **Résoudre** (fiche → Actions, permission de fermer) et écrit la **solution**. Elle part au demandeur par son canal ; le ticket reste ouvert, marqué **Résolu, en attente du demandeur**, et son délai (SLA) s'arrête, comme les relances d'inactivité.
 2. Le demandeur **confirme** : bouton **C'est résolu** en MP, bandeau de l'[espace membre](./espace-membre), ou **lien à usage unique** reçu par e-mail (il ne montre que la solution). Le ticket se ferme comme d'habitude : transcript, demande de note.
@@ -88,13 +88,13 @@ Le staff peut **annuler la résolution**. Chaque étape est au journal. Un espac
 
 ## La priorité : urgence × impact
 
-Dans **Paramètres → Général → Priorité : urgence × impact**, la priorité se **calcule** : l'**urgence** (pour le demandeur) et l'**impact** (combien de personnes, quelle gravité), chacun de *Très basse* à *Très haute*, donnent par une **matrice** réglable l'un des **6 niveaux** : Très basse, Basse, Moyenne, Haute, Très haute, Majeure. Sur la fiche, on règle l'urgence et l'impact, ou on **force** un niveau (*Majeure* se choisit ainsi).
+Dans **Réglages → Général → Priorité : urgence × impact**, la priorité se **calcule** : l'**urgence** (pour le demandeur) et l'**impact** (combien de personnes, quelle gravité), chacun de *Très basse* à *Très haute*, donnent par une **matrice** réglable l'un des **6 niveaux** : Très basse, Basse, Moyenne, Haute, Très haute, Majeure. Sur la fiche, on règle l'urgence et l'impact, ou on **force** un niveau (*Majeure* se choisit ainsi).
 
 Les **3 priorités** d'avant (basse, normale, urgente) restent et suivent le niveau : Très basse et Basse = basse, Moyenne = normale, Haute et au-delà = urgente. Ce qui les utilise ne change pas (`/priority` sur Discord, macros, règles par sujet, API v1 et v2, ordre de la file) ; réglées à l'ancienne, elles déplacent le niveau (basse → Basse, normale → Moyenne, urgente → Haute) s'il n'est pas déjà dans la bonne tranche. L'[API v3](./integrations#api-publique) accepte `urgency`, `impact` et `priority_level`. Coupée sur un espace existant tant qu'on ne l'active pas ; activée pour un nouvel espace.
 
 ## Les horaires d'ouverture
 
-**Paramètres → Horaires** : les **calendriers** du support. Sans calendrier, le support est ouvert tout le temps (comme avant).
+**Réglages → Horaires** : les **calendriers** du support. Sans calendrier, le support est ouvert tout le temps (comme avant).
 
 | Réglage | |
 |---|---|
@@ -107,7 +107,7 @@ L'espace choisit son calendrier ; une **équipe** peut avoir le sien (**Équipe 
 
 ## Les objectifs de délai (SLA)
 
-**Paramètres → Horaires → Objectifs SLA** : deux délais par ticket, comptés en heures ouvrées du calendrier de son équipe (sinon de l'espace) ou en heures pleines.
+**Réglages → Horaires → Objectifs SLA** : deux délais par ticket, comptés en heures ouvrées du calendrier de son équipe (sinon de l'espace) ou en heures pleines.
 
 | Objectif | |
 |---|---|
@@ -116,7 +116,7 @@ L'espace choisit son calendrier ; une **équipe** peut avoir le sien (**Équipe 
 
 Un objectif s'applique aux tickets qui remplissent **tous** ses critères : priorités, types, sujets (une catégorie couvre ses sous-catégories), canaux (Discord, e-mail, web) ; un critère vide les prend tous. Quand plusieurs conviennent, le **plus précis** l'emporte, puis le premier de la liste (flèches pour l'ordre). Changer la priorité, le sujet, le type, l'équipe ou un calendrier recalcule les échéances des tickets ouverts.
 
-La fiche montre les deux échéances (dans les temps, bientôt dépassé, dépassé, tenu, manqué, en pause) ; la liste signale un objectif dépassé et le filtre **SLA dépassé** le trouve ; les rapports par sujet, équipe ou type donnent le **taux d'objectifs tenus** (et l'export CSV). Les délais par étape (**Paramètres → Tickets**) restent à part.
+La fiche montre les deux échéances (dans les temps, bientôt dépassé, dépassé, tenu, manqué, en pause) ; la liste signale un objectif dépassé et le filtre **SLA dépassé** le trouve ; les rapports par sujet, équipe ou type donnent le **taux d'objectifs tenus** (et l'export CSV). Les délais par étape (**Réglages → Tickets**) restent à part.
 
 ### L'escalade
 
@@ -134,7 +134,7 @@ La vérification tourne toutes les 5 minutes ; chaque niveau ne joue **qu'une fo
 
 ## Les statuts
 
-Un ticket ouvert est dans un **statut** : **Ouvert**, **En attente** ou **En cours** par défaut. Dans **Paramètres → Tickets → Statuts**, un fondateur en ajoute d'autres, propres à l'espace (« Attente fournisseur », « À valider »…), jusqu'à 20 :
+Un ticket ouvert est dans un **statut** : **Ouvert**, **En attente** ou **En cours** par défaut. Dans **Réglages → Tickets → Statuts**, un fondateur en ajoute d'autres, propres à l'espace (« Attente fournisseur », « À valider »…), jusqu'à 20 :
 
 | Réglage | |
 |---|---|
@@ -175,7 +175,7 @@ Sur un **changement**, une **mise en production** ou un **ticket** (une livraiso
 
 ## Rétention, archives et données personnelles
 
-**Paramètres → Tickets → Rétention et archives** (fondateurs) :
+**Réglages → Tickets → Rétention et archives** (fondateurs) :
 
 - **Tickets clos depuis plus de N mois** (1 à 240) : **conservés** (par défaut), **anonymisés** ou **supprimés**, chaque nuit. Anonymiser retire le demandeur, le sujet, le contenu des messages, les transcripts, les pièces jointes, les copies, les champs personnalisés, le commentaire de la note et les réponses à l'enquête (ses liens sont fermés) ; restent les dates, le statut, le type, l'équipe, les personnes assignées, les temps et les coûts, pour que les statistiques gardent leur sens. Supprimer efface le ticket et tout ce qui s'y rattache. Le réglage affiche combien de tickets sont concernés aujourd'hui ; **Appliquer maintenant** les traite tout de suite, par lots (une confirmation d'abord). Chaque nuit, la rétention traite ce qui est dû, jusqu'à 5 000 tickets ; chaque passage est inscrit au journal.
 - **Archiver les tickets clos depuis plus de M mois** (0 : jamais) : ils sortent de la liste des tickets par défaut, mais une **recherche** les retrouve toujours, et le filtre **Archives** (« Avec les archives », « Archives seules ») les affiche.
@@ -194,7 +194,7 @@ Une tâche peut avoir des **sous-tâches** (bouton à côté d'elle ; un seul ni
 
 Le **temps passé** se rattache à une tâche : le chronomètre d'une tâche, ou le temps ajouté à la main en la choisissant ; il compte aussi pour le ticket. Supprimer une tâche laisse son temps sur le ticket.
 
-Les **modèles de tâches** (**Paramètres → Catalogue → Modèles de tâches** ; « arrivée d'un salarié » = 6 tâches) s'appliquent depuis la fiche ou par une [règle automatique](./automatismes#les-regles-automatiques) (action **Modèle de tâches**) ; chaque tâche peut avoir une échéance « J+n ». Dans l'[espace membre](./espace-membre), le demandeur voit les tâches visibles et leur état, jamais qui s'en occupe. Chaque ajout, état et suppression est au journal du ticket.
+Les **modèles de tâches** (**Réglages → Catalogue de services → Modèles de tâches** ; « arrivée d'un salarié » = 6 tâches) s'appliquent depuis la fiche ou par une [règle automatique](./automatismes#les-regles-automatiques) (action **Modèle de tâches**) ; chaque tâche peut avoir une échéance « J+n ». Dans l'[espace membre](./espace-membre), le demandeur voit les tâches visibles et leur état, jamais qui s'en occupe. Chaque ajout, état et suppression est au journal du ticket.
 
 ### Le planning
 
@@ -293,7 +293,7 @@ Le filtre **Expire bientôt** montre ce qui finit dans les 30 jours (ou est déj
 
 ## L'enquête de satisfaction
 
-Quand un ticket est fermé, le demandeur reçoit l'**enquête de satisfaction** (**Paramètres → Tickets → Enquête de satisfaction**) :
+Quand un ticket est fermé, le demandeur reçoit l'**enquête de satisfaction** (**Réglages → Tickets → Enquête de satisfaction**) :
 
 | | |
 |---|---|
@@ -313,7 +313,7 @@ Menu **Organisations** : les sociétés clientes, services ou sites de tes conta
 | **Rattachement** | Par les **domaines** d'adresse e-mail de l'organisation (`acme.fr` : tout contact `@acme.fr` la rejoint) ; **à la main** depuis la fiche du contact (le domaine ne le déplace plus ; « Par le domaine » revient à l'automatique) ; ou par **import** (`nom;domaines`, une ligne par organisation). Les messageries publiques (gmail.com, outlook.com…) sont refusées comme domaine |
 | **Sous-organisations** | Un niveau (« Acme » → « Acme Lyon ») : ce qui vise une organisation couvre ses sous-organisations |
 | **Horaires** | Un calendrier propre (son contrat), qui passe avant celui de l'équipe et de l'espace pour les délais en heures ouvrées |
-| **SLA** | Un objectif avec le critère **organisation** (Paramètres → Horaires → Objectifs SLA) |
+| **SLA** | Un objectif avec le critère **organisation** (Réglages → Horaires → Objectifs SLA) |
 | **Équipe, responsable** | Ses tickets vont à son équipe (si ni le sujet ni un tag n'en désignent une) ; son responsable de compte peut être prévenu (destinataire « le responsable de l'organisation » des notifications) |
 | **Champs et notes** | Contrat, téléphone… (20 champs libres) et des notes internes |
 | **Portail** | Qui voit les tickets de l'organisation dans l'[espace membre](./espace-membre#les-tickets-de-son-organisation) : personne, ses responsables ou tous ses membres |

@@ -50,10 +50,10 @@ Chaque service tiers a un bouton qui fait un **vrai appel** avec les clés enreg
 
 | Service | Où | Ce que fait l'essai |
 |---|---|---|
-| HubSpot, Salesforce | Paramètres → Intégrations → CRM → **Tester** | Lit les contacts |
-| GitHub, GitLab, Jira | Paramètres → Intégrations → Jira, GitHub et GitLab → **Tester** | Lit le dépôt ou le projet ; pour Jira, le compte et le type de ticket |
-| Supervision | Paramètres → Intégrations → Supervision → **Envoyer une alerte de test** | Ouvre un ticket « Alerte de test » puis le ferme (ou y ajoute une note), comme une vraie alerte |
-| Extensions | Paramètres → Intégrations → Extensions → **Tester le webhook** | Envoie un événement `ping` signé et donne la réponse |
+| HubSpot, Salesforce | Réglages → Services branchés → CRM → **Tester** | Lit les contacts |
+| GitHub, GitLab, Jira | Réglages → Services branchés → Jira, GitHub et GitLab → **Tester** | Lit le dépôt ou le projet ; pour Jira, le compte et le type de ticket |
+| Supervision | Réglages → Services branchés → Supervision → **Envoyer une alerte de test** | Ouvre un ticket « Alerte de test » puis le ferme (ou y ajoute une note), comme une vraie alerte |
+| Extensions | Réglages → Services branchés → Extensions → **Tester le webhook** | Envoie un événement `ping` signé et donne la réponse |
 | SMS | Instance → Santé → SMS → **Envoyer un SMS de test** | Numéro laissé vide : ton propre numéro vérifié |
 | SAML | Instance → Connexion → SAML 2.0 → **Vérifier le réglage**, **Connexion d'essai** | Lit le certificat (validité) et joint l'adresse du fournisseur ; la connexion d'essai affiche ce que le fournisseur renvoie, sans ouvrir de session |
 
@@ -68,7 +68,7 @@ Tu n'es pas connecté avec le compte propriétaire de l'application Discord. Ajo
 Un fondateur doit t'attribuer un grade dans **Équipe**.
 
 **Un membre du staff ne voit pas le serveur**
-Vérifie que son rôle Discord est dans **Paramètres → Accès et sécurité**, puis qu'il se reconnecte.
+Vérifie que son rôle Discord est dans **Réglages → Accès et sécurité**, puis qu'il se reconnecte.
 
 **« Permission insuffisante » partout**
 Un support n'a aucun droit sans grade : vérifie le grade associé à son rôle, ou attribue-lui un grade avec au moins `view_tickets`.

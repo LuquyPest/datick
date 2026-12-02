@@ -150,13 +150,13 @@ Le serveur est **prêt dès que le bot arrive** : tu en es fondateur et tu reço
 
 **Sur Discord**, le plus rapide : tape `/setup` sur ton serveur. L'assistant te fait choisir les rôles du staff, crée les catégories des tickets si tu veux, et publie un panel. Ou, **sur le dashboard** :
 
-**Paramètres → Accès et sécurité** : choisis les rôles Discord de ton staff.
+**Réglages → Accès et sécurité** : choisis les rôles Discord de ton staff.
 
-![Paramètres → Accès et sécurité : rôles support et chef support](/images/install-roles.png)
+![Réglages → Accès et sécurité : rôles support et chef support](/images/install-roles.png)
 
-**Paramètres → Tickets** : choisis les catégories où ranger les tickets, une par étape, puis **Sauvegarder**.
+**Réglages → Tickets** : choisis les catégories où ranger les tickets, une par étape, puis **Sauvegarder**.
 
-![Paramètres → Tickets : format des tickets, catégories et délais des étapes](/images/install-categories.png)
+![Réglages → Tickets : format des tickets, catégories et délais des étapes](/images/install-categories.png)
 
 Puis envoie un message privé au bot depuis un autre compte : le ticket apparaît dans **Tickets** et dans la catégorie « Ouvert » de ton serveur. **C'est installé.**
 

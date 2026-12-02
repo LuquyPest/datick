@@ -6,13 +6,17 @@ Le bot vient d'arriver sur ton serveur et tu es connecté au dashboard comme **f
 La commande `/setup` règle en trois clics les rôles du staff, les catégories (le bot peut les créer) et un panel. Le détail de chaque réglage suit ci-dessous.
 :::
 
+## Où sont les réglages
+
+Depuis la v10, tous les réglages sont dans **Réglages** (menu de gauche, ou `g` puis `s`) : une barre latérale par catégorie (*Mon compte*, *Espace*, *Tickets*, *Discord*, *Équipe et accès*, *Intégrations*, *Données*, et *Instance* pour le propriétaire), une page par sujet, et une **recherche** (« sla », « 2fa », « s3 »…) qui mène directement à la bonne page. La palette (`⌘K` ou `Ctrl+K`) trouve aussi chaque page de réglage. Les anciennes adresses (`/settings`, `/equipe`, `/profile`…) mènent à leur nouvelle page.
+
 ## 1. Rôles d'accès et catégories
 
-**Paramètres → Accès et sécurité** :
+**Réglages → Accès et sécurité** :
 
 - **Rôles support** et **rôles chef support** : les membres Discord qui ont ces rôles obtiennent un compte sur le dashboard à leur connexion, avec le grade correspondant (*Support* ou *Chef support*, créés automatiquement). S'ils perdent le rôle, l'accès leur est retiré.
 
-**Paramètres → Tickets** :
+**Réglages → Tickets** :
 
 - **Catégories des étapes** : une catégorie Discord par étape (*Ouvert*, *En attente*, *En cours*). Changer l'étape d'un ticket déplace son salon.
 - **Format des tickets sur Discord** : un salon par ticket (par défaut, avec des fils privés au-delà de 500 salons), salons uniquement, ou fils privés uniquement.
@@ -23,11 +27,11 @@ Le bot a besoin de **Gérer les salons** et **Gérer les rôles** pour créer de
 
 ## 2. Sujets de ticket
 
-**Paramètres → Général → Sujets de ticket** : la liste proposée au membre en boutons (« Paiement », « Compte », « Signalement »…). Pour chaque sujet, des **règles automatiques** peuvent ajouter un tag, fixer une priorité ou réserver le ticket à un grade. Une règle se déclenche par sujet ou par mots-clés du premier message.
+**Réglages → Général → Sujets de ticket** : la liste proposée au membre en boutons (« Paiement », « Compte », « Signalement »…). Pour chaque sujet, des **règles automatiques** peuvent ajouter un tag, fixer une priorité ou réserver le ticket à un grade. Une règle se déclenche par sujet ou par mots-clés du premier message.
 
 ## 3. Messages et langue
 
-Dans **Paramètres → Général** :
+Dans **Réglages → Général** :
 - **Messages** : message de bienvenue envoyé en MP à l'ouverture, message de fermeture ;
 - **Langue du bot** : langue des messages aux membres — français, anglais, espagnol, allemand, italien, portugais, ou automatique (celle de leur Discord) ;
 - **Apparence du bot sur ce serveur** : pseudo et photo du bot, visibles sur ce serveur uniquement.
@@ -46,8 +50,8 @@ Dans **Paramètres → Général** :
 | **Formulaires** | Un questionnaire étape par étape avant la création du ticket |
 | **Panels** | Publier dans un salon un message à boutons pour ouvrir un ticket sans passer par les MP |
 | **Tags** et **Rôles** | Classer les tickets, et réserver certains tags à une partie de l'équipe |
-| **Paramètres → Salons** | Garder une trace des ouvertures, fermetures et escalades dans des salons |
-| **Paramètres → Accès et sécurité** | Imposer la 2FA, déconnecter après inactivité, voir la clé des sauvegardes (propriétaire) |
+| **Réglages → Salons et catégories** | Garder une trace des ouvertures, fermetures et escalades dans des salons |
+| **Réglages → Accès et sécurité** | Imposer la 2FA, déconnecter après inactivité, voir la clé des sauvegardes (propriétaire) |
 
 ## 6. Tester
 
