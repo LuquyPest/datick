@@ -10232,7 +10232,7 @@ async function main() {
     check('inactivité v11: durée propre aux fondateurs, celle du staff pour les autres', r.status === 200 && bad.status === 400 && (await IT.idleMinutes(db, G, 'fondateur')) === 15 && (await IT.idleMinutes(db, G, 'support')) === 120, JSON.stringify([r.status, bad.status]));
     await req('PATCH', '/api/config', { sid: sessions.F, body: { idleTimeoutMinutes: 0, idleTimeoutFounderMinutes: 0 } });
     IT.clearIdleCache(G);
-    const h = await req('GET', '/login');
+    const h = await req('GET', '/api/instance/info'); // helmet sets the CSP on every answer (no built dashboard needed)
     check('CSP v11: aucune page dans le cadre d un autre site (frame-ancestors self)', /frame-ancestors 'self'/.test(String(h.headers['content-security-policy'])), String(h.headers['content-security-policy']).slice(0, 120));
   }
 
