@@ -12,6 +12,7 @@
     "docs:screenshots": "node tests/readme-shots.mjs"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "^14.0.0",
     "axios": "^1.21.1",
     "lucide-react": "^1.83.0",
     "react": "^19.3.1",

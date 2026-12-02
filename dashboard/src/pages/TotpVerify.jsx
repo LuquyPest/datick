@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PasskeyButton } from '../components/Passkeys';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, Loader2, LogOut } from 'lucide-react';
 import { useAuth } from '../App';
@@ -58,6 +59,9 @@ export default function TotpVerify() {
           <p className="text-xs text-ink-3 text-center">
             Code de ton application ou code de secours
           </p>
+
+          {/* v11: a passkey of this account completes the sign-in instead of the code */}
+          <PasskeyButton label="Utiliser une passkey" onError={setError} />
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">

@@ -494,4 +494,24 @@ router.post('/2fa/recovery-codes', requireAuth, async (req, res) => {
   }
 });
 
+// ── Passkeys (v11, utils/passkeys.js) ──
+const PK = () => require('../../utils/passkeys');
+const pkErr = (res, err) => (err.expose ? res.status(err.status || 400).json({ error: err.message }) : (console.error('passkeys:', err.message), res.status(500).json({ error: 'Erreur serveur' })));
+router.get('/passkeys', requireAuth, async (req, res) => { try { res.json(await PK().list(req.session.user.id)); } catch (err) { pkErr(res, err); } });
+router.post('/passkeys/options', requireAuth, async (req, res) => {
+  if (req.session.user.demo) return res.status(403).json({ error: 'Indisponible dans la démonstration' });
+  try { res.json(await PK().registrationOptions(req.session.user)); } catch (err) { pkErr(res, err); }
+});
+router.post('/passkeys', requireAuth, async (req, res) => {
+  if (req.session.user.demo) return res.status(403).json({ error: 'Indisponible dans la démonstration' });
+  try {
+    const r = await PK().register(req.session.user, req.body?.response, req.body?.name);
+    await globalQuery('INSERT INTO instance_audit_log (actor_id, actor_name, action, details) VALUES (?, ?, ?, ?)', [req.session.user.id, String(req.session.user.username || '').slice(0, 100), 'passkey_added', JSON.stringify({ name: r.name })]).catch(() => null);
+    res.json(r);
+  } catch (err) { pkErr(res, err); }
+});
+router.delete('/passkeys/:id', requireAuth, async (req, res) => {
+  try { res.json({ ok: await PK().remove(req.session.user.id, String(req.params.id).slice(0, 512)) }); } catch (err) { pkErr(res, err); }
+});
+
 module.exports = router;

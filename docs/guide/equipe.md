@@ -77,7 +77,7 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 
 ## Double authentification
 
-- Chacun peut activer la **2FA** (application TOTP) dans son **Profil**, avec 10 codes de secours.
+- Chacun peut activer la **2FA** (application TOTP) dans son **Profil**, avec 10 codes de secours, et y ajouter des **passkeys** (v11) : empreinte, visage, code de l'appareil ou clé de sécurité, pour se connecter sans mot de passe ou à la place du code.
 - Un fondateur peut l'**imposer** aux fondateurs ou à tout le staff (**Réglages → Accès et sécurité**).
 - **Déconnexion après inactivité** réglable (15 minutes à 8 heures).
 - Une connexion depuis un **nouvel appareil** envoie un MP au titulaire du compte.

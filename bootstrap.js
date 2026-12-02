@@ -254,6 +254,19 @@ async function ensureGlobalTables(config) {
       `ALTER TABLE guilds ADD COLUMN IF NOT EXISTS suspension_reason VARCHAR(32) DEFAULT NULL`,
       // Old session table (sessions live in Redis)
       `DROP TABLE IF EXISTS web_sessions`,
+      // Passkeys (v11, utils/passkeys.js): WebAuthn credentials of the dashboard accounts
+      `CREATE TABLE IF NOT EXISTS webauthn_credentials (
+        id           VARCHAR(512) NOT NULL,
+        user_id      VARCHAR(32) NOT NULL,
+        public_key   VARBINARY(1024) NOT NULL,
+        counter      BIGINT NOT NULL DEFAULT 0,
+        transports   VARCHAR(255) DEFAULT NULL,
+        name         VARCHAR(60) NOT NULL,
+        created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_used_at DATETIME DEFAULT NULL,
+        PRIMARY KEY (id(255)),
+        INDEX idx_webauthn_user (user_id)
+      )`,
       // SCIM provisioning (v9, utils/scim.js): accounts and groups of the identity provider
       `CREATE TABLE IF NOT EXISTS scim_users (
         account_id  VARCHAR(32) PRIMARY KEY,

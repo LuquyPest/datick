@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PasskeyButton } from '../components/Passkeys';
 import OrgContextBanner from '../components/OrgContextBanner';
 import OrgSsoForm from '../components/OrgSsoForm';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -216,6 +217,7 @@ export default function Login() {
               <div className="h-px flex-1 bg-overlay/6" />
             </div>
           </>)}
+          <PasskeyButton label="Se connecter avec une passkey" onError={setError} className="mb-2" />
           <PasswordForm onError={setError} />
 
           <div className="flex items-center gap-2 mt-5">

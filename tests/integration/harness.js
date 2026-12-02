@@ -9507,6 +9507,67 @@ async function main() {
         }
         await db('DELETE FROM teams WHERE id = ?', [teamId]);
       }
+      // ── v11: end to end against a real Keycloak (tests/integration/keycloak-server.sh), when available ──
+      if (process.env.KEYCLOAK_TEST_URL) {
+        const KC = process.env.KEYCLOAK_TEST_URL, REALM = `${KC}/realms/datick`;
+        // A browser: follows Keycloak's pages with its cookies; Datick's own addresses are answered by the local server
+        const jar = new Map();
+        const keep = res => { for (const c of res.headers.getSetCookie?.() || []) { const [kv] = c.split(';'); const i = kv.indexOf('='); jar.set(kv.slice(0, i), kv.slice(i + 1)); } };
+        const kcFetch = async (url, opts = {}) => { const res = await fetch(url, { redirect: 'manual', ...opts, headers: { ...(opts.headers || {}), Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') } }); keep(res); return res; };
+        const unesc = t => t.replace(/&amp;/g, '&').replace(/&#x3d;/gi, '=').replace(/&quot;/g, '"');
+        const signIn = async authorizeUrl => {
+          const page = await kcFetch(authorizeUrl);
+          const html = await page.text();
+          const action = unesc(/<form[^>]+id="kc-form-login"[^>]+action="([^"]+)"/.exec(html)?.[1] || '');
+          if (!action) throw new Error(`page de connexion Keycloak introuvable (${page.status})`);
+          return kcFetch(action, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ username: 'kc.user', password: process.env.KEYCLOAK_TEST_PASSWORD, credentialId: '' }) });
+        };
+        const local = (u, extra = {}) => { const x = new URL(u); return req('GET', x.pathname + x.search, extra); };
+        const certPem = /<(?:ds:|dsig:)?X509Certificate>([^<]+)</.exec(await (await fetch(`${REALM}/protocol/saml/descriptor`)).text())?.[1];
+        const cur2 = (await req('GET', '/api/instance/org-sso', { sid: sessions.OWN })).body.providers;
+        r = await req('PUT', '/api/instance/org-sso', { sid: sessions.OWN, body: { providers: [...cur2, 
+          { id: 'kcoidc', name: 'Keycloak OIDC', type: 'oidc', enabled: true, domains: ['client-k.example'], audience: 'members', oidc: { issuer: REALM, clientId: 'datick-oidc', clientSecret: process.env.KEYCLOAK_TEST_SECRET } },
+          { id: 'kcsaml', name: 'Keycloak SAML', type: 'saml', enabled: true, domains: ['client-k.fr'], audience: 'staff', autoCreate: true, role: 'nouveau', groupRules: [{ group: 'helpdesk', role: 'support' }], saml: { entryPoint: `${REALM}/protocol/saml`, idpIssuer: REALM, idpCert: certPem } }] } });
+        check('Keycloak: fournisseurs OIDC et SAML réglés contre un vrai Keycloak', r.status === 200 && !!certPem, JSON.stringify(r.body).slice(0, 200));
+        const dg = await req('GET', '/api/instance/org-sso/kcoidc/diagnose', { sid: sessions.OWN });
+        check('Keycloak: Tester lit la vraie découverte OpenID Connect', dg.body.checks?.find(c => /Découverte/.test(c.label))?.ok === true, JSON.stringify(dg.body));
+        // OIDC, requester: Datick → Keycloak's sign-in page → back with a code → member space
+        await mk('KCO', {});
+        let st = await req('GET', '/api/auth/sso/kcoidc/login?hint=kc.user%40client-k.example', { sid: sessions.KCO });
+        let back = await signIn(st.headers.location);
+        const cb = back.headers.get('location') || '';
+        r = await local(cb, { sid: sessions.KCO });
+        const ckK = (r.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ');
+        const meK = await req('GET', '/api/member/me', { headers: { Cookie: ckK } });
+        check('Keycloak OIDC: parcours complet (connexion Keycloak, code échangé, jeton vérifié) → espace membre', /\/api\/auth\/sso\/kcoidc\/callback\?/.test(cb) && /\/espace$/.test(r.headers.location || '') && meK.body.email === 'kc.user@client-k.example', JSON.stringify([cb.slice(0, 80), r.headers.location, meK.body]));
+        // SAML, staff: the address domain differs (client-k.fr): Keycloak's user is client-k.example → refused, as it should
+        jar.clear();
+        st = await req('GET', '/api/auth/sso/kcsaml/login');
+        back = await signIn(st.headers.location);
+        const formHtml = await back.text();
+        const samlResponse = unesc(/name="SAMLResponse" value="([^"]+)"/.exec(formHtml)?.[1] || '');
+        const relay = unesc(/name="RelayState" value="([^"]*)"/.exec(formHtml)?.[1] || '');
+        const postAcs = body => new Promise((resolve, reject) => {
+          const b = new URLSearchParams(body).toString();
+          const x = http.request({ host: '127.0.0.1', port: config.webServerPort, method: 'POST', path: '/api/auth/sso/kcsaml/acs', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(b), 'X-Forwarded-For': '10.99.2.1' } },
+            res2 => { res2.resume(); resolve({ status: res2.statusCode, location: res2.headers.location || '' }); });
+          x.on('error', reject); x.end(b);
+        });
+        r = await postAcs({ SAMLResponse: samlResponse, RelayState: relay });
+        check('Keycloak SAML: réponse signée réelle vérifiée, mais adresse hors des domaines du fournisseur → refusée', !!samlResponse && /error=sso_domain/.test(r.location), `${r.location} ${formHtml.slice(0, 80)}`);
+        // Same provider, its domain fixed: the staff member gets in, the group « helpdesk » gives « support »
+        const cur3 = (await req('GET', '/api/instance/org-sso', { sid: sessions.OWN })).body.providers.map(x => (x.id === 'kcsaml' ? { ...x, domains: ['client-k.example'] } : x.id === 'kcoidc' ? { ...x, domains: ['client-k.org'] } : x));
+        await req('PUT', '/api/instance/org-sso', { sid: sessions.OWN, body: { providers: cur3 } });
+        jar.clear();
+        st = await req('GET', '/api/auth/sso/kcsaml/login');
+        back = await signIn(st.headers.location);
+        const form2 = await back.text();
+        r = await postAcs({ SAMLResponse: unesc(/name="SAMLResponse" value="([^"]+)"/.exec(form2)?.[1] || ''), RelayState: unesc(/name="RelayState" value="([^"]*)"/.exec(form2)?.[1] || '') });
+        const [kcAcc] = await globalQuery("SELECT id FROM accounts WHERE email = 'kc.user@client-k.example'");
+        const [kcStaff] = kcAcc ? await db('SELECT role FROM dashboard_users WHERE user_id = ?', [kcAcc.id]) : [];
+        check('Keycloak SAML: parcours complet → staff créé, groupe helpdesk → support', /\/select-guild/.test(r.location) && kcStaff?.role === 'support', JSON.stringify([r.location, kcStaff]));
+        if (kcAcc) { await db('DELETE FROM dashboard_users WHERE user_id = ?', [kcAcc.id]); await globalQuery('DELETE FROM account_identities WHERE account_id = ?', [kcAcc.id]); await globalQuery('DELETE FROM accounts WHERE id = ?', [kcAcc.id]); }
+      }
       axios.get = realGet2; axios.post = realPost2;
       await app('./utils/instanceSettings').setSetting('org_sso', { providers: [] });
       if (carol) { await db('DELETE FROM dashboard_users WHERE user_id = ?', [carol.id]); await globalQuery('DELETE FROM account_identities WHERE account_id = ?', [carol.id]); await globalQuery('DELETE FROM accounts WHERE id = ?', [carol.id]); }
@@ -10298,6 +10359,72 @@ async function main() {
     IT.clearIdleCache(G);
     const h = await req('GET', '/api/instance/info'); // helmet sets the CSP on every answer (no built dashboard needed)
     check('CSP v11: aucune page dans le cadre d un autre site (frame-ancestors self)', /frame-ancestors 'self'/.test(String(h.headers['content-security-policy'])), String(h.headers['content-security-policy']).slice(0, 120));
+  }
+
+  // ── Passkeys (utils/passkeys.js, v11): a software authenticator (P-256, « none » attestation) ──
+  {
+    const { isoCBOR } = require('@simplewebauthn/server/helpers');
+    const b64u = b => Buffer.from(b).toString('base64url');
+    const ORIGIN = 'http://localhost:39123', RPID = 'localhost';
+    const rpHash = crypto.createHash('sha256').update(RPID).digest();
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const jwk = publicKey.export({ format: 'jwk' });
+    const cose = Buffer.from(isoCBOR.encode(new Map([[1, 2], [3, -7], [-1, 1], [-2, Buffer.from(jwk.x, 'base64url')], [-3, Buffer.from(jwk.y, 'base64url')]])));
+    const credId = crypto.randomBytes(32);
+    const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+    const attest = challenge => {
+      const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge, origin: ORIGIN, crossOrigin: false }));
+      const len = Buffer.alloc(2); len.writeUInt16BE(credId.length);
+      const authData = Buffer.concat([rpHash, Buffer.from([0x45]), u32(0), Buffer.alloc(16), len, credId, cose]);
+      const attestationObject = Buffer.from(isoCBOR.encode(new Map([['fmt', 'none'], ['attStmt', new Map()], ['authData', authData]])));
+      return { id: b64u(credId), rawId: b64u(credId), type: 'public-key', response: { clientDataJSON: b64u(clientDataJSON), attestationObject: b64u(attestationObject), transports: ['internal'] }, clientExtensionResults: {} };
+    };
+    const assertion = (challenge, counter, { uv = true } = {}) => {
+      const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge, origin: ORIGIN, crossOrigin: false }));
+      const authData = Buffer.concat([rpHash, Buffer.from([uv ? 0x05 : 0x01]), u32(counter)]);
+      const signature = crypto.sign('sha256', Buffer.concat([authData, crypto.createHash('sha256').update(clientDataJSON).digest()]), privateKey);
+      return { id: b64u(credId), rawId: b64u(credId), type: 'public-key', response: { clientDataJSON: b64u(clientDataJSON), authenticatorData: b64u(authData), signature: b64u(signature) }, clientExtensionResults: {} };
+    };
+    const PKA = 'u_passkey000000000000000001';
+    await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name) VALUES (?, 'pk@example.test', 1, 'Personne passkey')", [PKA]);
+    await mk('PK', { user: { id: PKA, username: 'Personne passkey', role: null } });
+    r = await req('POST', '/api/profile/passkeys/options', { sid: sessions.PK });
+    const regChallenge = r.body.challenge;
+    const wrong = await req('POST', '/api/profile/passkeys', { sid: sessions.PK, body: { response: attest('autre-defi'), name: 'x' } });
+    r = await req('POST', '/api/profile/passkeys/options', { sid: sessions.PK });
+    const reg = await req('POST', '/api/profile/passkeys', { sid: sessions.PK, body: { response: attest(r.body.challenge), name: 'Ordinateur' } });
+    const listed = await req('GET', '/api/profile/passkeys', { sid: sessions.PK });
+    check('passkeys: ajout vérifié (défi, origine), mauvais défi refusé, listée sans la clé', !!regChallenge && wrong.status === 400 && reg.status === 200 && listed.body.length === 1 && listed.body[0].name === 'Ordinateur' && !('public_key' in listed.body[0]), JSON.stringify([wrong.body, reg.body, listed.body]));
+    const login = async (counter, opts) => {
+      const o = await req('POST', '/api/auth/passkey/options');
+      return req('POST', '/api/auth/passkey/verify', { body: { challengeId: o.body.challengeId, response: assertion(o.body.options.challenge, counter, opts) } });
+    };
+    r = await login(5);
+    const ck = (r.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ');
+    const me = await req('GET', '/api/auth/me', { headers: { Cookie: ck } });
+    const [pkRow] = await globalQuery('SELECT counter, last_used_at FROM webauthn_credentials WHERE user_id = ?', [PKA]);
+    check('passkeys: connexion sans mot de passe (personne vérifiée), compteur gardé', r.status === 200 && r.body.redirect === '/select-guild' && me.body.id === PKA && Number(pkRow.counter) === 5 && !!pkRow.last_used_at, JSON.stringify([r.body, me.body?.id, pkRow]));
+    r = await login(3);
+    check('passkeys: compteur qui recule (clé copiée) refusé', r.status === 401, JSON.stringify(r.body));
+    const o2 = await req('POST', '/api/auth/passkey/options');
+    const once = assertion(o2.body.options.challenge, 6);
+    await req('POST', '/api/auth/passkey/verify', { body: { challengeId: o2.body.challengeId, response: once } });
+    r = await req('POST', '/api/auth/passkey/verify', { body: { challengeId: o2.body.challengeId, response: once } });
+    check('passkeys: un défi ne sert qu une fois', r.status === 400 && /expirée/.test(r.body.error), JSON.stringify(r.body));
+    // With TOTP: a passkey that did not check the person still asks for the code; a waiting sign-in is completed by the passkey
+    await globalQuery("INSERT INTO user_totp (user_id, totp_secret, totp_enabled) VALUES (?, 'x', 1)", [PKA]);
+    r = await login(7, { uv: false });
+    check('passkeys: sans vérification de la personne et avec TOTP → le code reste demandé', r.status === 200 && r.body.totp === true, JSON.stringify(r.body));
+    const ckP = (r.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; ');
+    const o3 = await req('POST', '/api/auth/passkey/options', { headers: { Cookie: ckP } });
+    r = await req('POST', '/api/auth/passkey/verify', { headers: { Cookie: ckP }, body: { challengeId: o3.body.challengeId, response: assertion(o3.body.options.challenge, 8, { uv: false }) } });
+    check('passkeys: une passkey du même compte termine une connexion qui attend son second facteur', r.status === 200 && r.body.redirect === '/select-guild', JSON.stringify(r.body));
+    await globalQuery('DELETE FROM user_totp WHERE user_id = ?', [PKA]);
+    check('passkeys: comptent comme second facteur pour la double authentification exigée', await app('./utils/twoFactorPolicy').hasTotp(PKA), '');
+    r = await req('DELETE', `/api/profile/passkeys/${encodeURIComponent(b64u(credId))}`, { sid: sessions.PK });
+    const after = await login(9);
+    check('passkeys: retirée, elle ne connecte plus', r.status === 200 && r.body.ok && after.status === 401, JSON.stringify([r.body, after.body]));
+    await globalQuery('DELETE FROM accounts WHERE id = ?', [PKA]);
   }
 
   // ── OVH Eco stock watch (utils/ecoWatch.js) ──

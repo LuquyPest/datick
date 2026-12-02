@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import Passkeys from '../components/Passkeys';
 import { uiLocale } from '../i18n';
 import LanguageToggle from '../components/LanguageToggle';
 import InterfacePrefs from '../components/InterfacePrefs';
@@ -578,6 +579,11 @@ export default function Profile() {
         {/* Ways to sign in to this account (v4) */}
         <Section title="Connexion">
           <LoginMethods />
+        </Section>
+
+        {/* v11: passkeys */}
+        <Section title="Passkeys">
+          <Passkeys />
         </Section>
 
         {/* Security / 2FA */}
