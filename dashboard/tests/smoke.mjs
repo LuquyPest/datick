@@ -138,6 +138,34 @@ const PAGES = [
   ['veille-ovh', '/veille-ovh', 'KS-A'],
   ['faq-retours', '/faq', 'Il manque le lien vers le transporteur'],
   ['aide-avis', '/aide/123456789012345678/3', 'Cet article t\'a-t-il aidé ?', true],
+  // v11.5: accessibility audit of every v9–v11 screen (each page here goes through axe)
+  ['reglages-profil', '/reglages/profil', 'Profil et connexion'],
+  ['reglages-acces', '/reglages/acces', 'Accès et sécurité'],
+  ['reglages-horaires', '/reglages/horaires', 'Horaires'],
+  ['reglages-notifications', '/reglages/notifications', 'Notifications'],
+  ['reglages-fonctions', '/reglages/fonctions', 'Fonctionnalités'],
+  ['reglages-tickets', '/reglages/tickets', 'Tickets'],
+  ['reglages-catalogue', '/reglages/catalogue', 'Catalogue de services'],
+  ['reglages-regles', '/reglages/regles', 'Règles et automatismes'],
+  ['reglages-formulaires', '/reglages/formulaires', 'Formulaires'],
+  ['reglages-champs', '/reglages/champs', 'Champs personnalisés'],
+  ['reglages-tags', '/reglages/tags', 'Tags'],
+  ['reglages-salons', '/reglages/salons', 'Salons et catégories'],
+  ['reglages-roles', '/reglages/roles', 'Rôles Discord'],
+  ['reglages-sante', '/reglages/sante', 'Santé du serveur'],
+  ['reglages-grades', '/reglages/grades', 'Grades et permissions'],
+  ['reglages-invites', '/reglages/invites', 'Accès invités'],
+  ['reglages-integrations', '/reglages/integrations', 'Services branchés'],
+  ['reglages-api', '/reglages/api', 'Clés API'],
+  ['reglages-sauvegarde', '/reglages/sauvegarde', 'Sauvegarde et import'],
+  ['reglages-membres', '/reglages/membres', 'Données des membres'],
+  ['reglages-blacklist', '/reglages/blacklist', 'Blacklist'],
+  ['instance-journal', '/instance/journal', 'Journal de l\'instance'],
+  ['instance-erreurs', '/instance/errors', 'Erreurs'],
+  ['problemes-liste', '/problemes', 'Problèmes'],
+  ['changements-liste', '/changements', 'Changements'],
+  ['comite-liste', '/comite', 'Comité des changements'],
+  ['mises-en-production-liste', '/mises-en-production', 'Mises en production'],
 ];
 // EventSource has no mock: its connection errors are expected
 const IGNORED = /EventSource|text\/event-stream|MIME type|\/api\/events|status of 401/;
@@ -164,7 +192,7 @@ if (unknown.length) { console.error(`SMOKE_RUNS inconnus : ${unknown.join(', ')}
 
 for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RUNS.filter(r => !ONLY.length || ONLY.includes(r.run))) {
   const page = await browser.newPage({ viewport, isMobile: !!mobile, hasTouch: !!mobile, locale: 'fr-FR' });
-  await page.addInitScript(([t, l, sk]) => { localStorage.setItem('theme', t); if (l) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
+  await page.addInitScript(([t, l, sk]) => { localStorage.setItem('theme', t); if (l && !sessionStorage.getItem('smokeLang')) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
   let expect403 = false; // a test that asks for a refusal on purpose
   page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(expect403 && /status of 403/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
   page.on('pageerror', e => failures.push(`[${theme}] page: ${e.message}`));
@@ -199,6 +227,19 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
       await page.screenshot({ path: path.join(OUT, `en-${name}.png`) });
       console.log(`${missing.length || left.length ? 'FAIL' : 'PASS'}  en ${name}`);
     }
+    // The other languages load their own dictionary the same way: one page each is enough here
+    // (tests/i18n-check.mjs checks that they cover every text of en.js)
+    for (const [l, wanted] of [['es', ['Ajustes', 'Prefijo de los tickets']], ['de', ['Einstellungen', 'Ticket-Präfix']]]) {
+      await page.evaluate(v => { sessionStorage.setItem('smokeLang', '1'); localStorage.setItem('uiLang', v); }, l);
+      await page.goto(base + '/settings', { waitUntil: 'networkidle' });
+      await page.waitForTimeout(800);
+      const text = await page.evaluate(() => document.body.innerText);
+      const missing = wanted.filter(w => !text.includes(w));
+      const left = text.includes('Préfixe des tickets');
+      if (missing.length || left) failures.push(`[en] ${l} settings: manquant ${JSON.stringify(missing)}${left ? ', encore en français' : ''}`);
+      console.log(`${missing.length || left ? 'FAIL' : 'PASS'}  ${l} settings`);
+    }
+    await page.evaluate(() => { sessionStorage.removeItem('smokeLang'); localStorage.setItem('uiLang', 'en'); });
     anonymous = true;
     await page.goto(base + '/espace', { waitUntil: 'networkidle' });
     const portalFr = await page.getByText('Se connecter avec Discord').first().isVisible().catch(() => false);

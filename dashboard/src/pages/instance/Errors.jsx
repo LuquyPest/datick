@@ -236,16 +236,16 @@ export default function Errors() {
             <div className="flex gap-1 p-1 rounded-xl bg-overlay/4 border border-overlay/6">
               {PERIODS.map(([h, label]) => (
                 <button key={h} onClick={() => set('hours', h)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${filters.hours === h ? 'bg-primary/15 text-ink-1' : 'text-ink-4 hover:text-ink-2'}`}>
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${filters.hours === h ? 'bg-primary/15 text-ink-1' : 'text-ink-3 hover:text-ink-2'}`}>
                   {label}
                 </button>
               ))}
             </div>
-            <select value={filters.guild_id} onChange={e => set('guild_id', e.target.value)} className={input} aria-label="Espace">
+            {guilds.length > 1 && <select value={filters.guild_id} onChange={e => set('guild_id', e.target.value)} className={input} aria-label="Espace">
               <option value="">Tous les espaces</option>
               <option value="none">Global (sans espace)</option>
               {guilds.map(g => <option key={g.guild_id} value={g.guild_id}>{g.guild_name}</option>)}
-            </select>
+            </select>}
             <div className={`${input} flex items-center gap-2 flex-1 min-w-48 max-w-xs`}>
               <Search size={13} className="text-ink-4" />
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher dans les messages…"

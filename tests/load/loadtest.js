@@ -78,7 +78,7 @@ function fakeClient() {
   const channels = new Map();
   let seq = 0n;
   const mkChannel = id => ({
-    id, guildId: G, type: 0, name: 'ticket', isTextBased: () => true,
+    id, guildId: G, type: 0, name: 'ticket', isTextBased: () => true, isThread: () => false,
     send: async () => ({ id: 'm', attachments: { first: () => undefined } }),
     setTopic: async () => {}, setName: async function () { return this; }, setParent: async () => {}, delete: async () => {},
     messages: { fetch: async q => (q && typeof q === 'object' ? new Map() : null) },
@@ -170,7 +170,7 @@ async function main() {
       const i = next++;
       const user = { id: String(300000000000000000n + BigInt(i)), username: `nouveau${i}`, tag: `nouveau${i}`, send: async () => ({}) };
       const s = Date.now();
-      try { await createManager(db, client, G).createTicket(user, sentence(15), [], subjects[i % 4], { forceNew: true }); creation.push(Date.now() - s); } catch { creationErrors++; }
+      try { await createManager(db, client, G).createTicket(user, sentence(15), [], subjects[i % 4], { forceNew: true }); creation.push(Date.now() - s); } catch (err) { if (!creationErrors++) console.error('Première erreur de création :', err?.stack || err); }
     }
   }));
   const creationMs = Date.now() - t0;
@@ -249,11 +249,25 @@ async function main() {
   child.kill(process.env.PROFILE ? 'SIGINT' : 'SIGTERM');
   await new Promise(r => child.once('exit', r));
   agent.destroy();
-  // Optional thresholds (CI or before a release): MAX_P95_MS, MAX_ERROR_RATE
-  const fail = (process.env.MAX_P95_MS && report.load.p95 > Number(process.env.MAX_P95_MS))
-    || (process.env.MAX_ERROR_RATE && report.load.errorRate > Number(process.env.MAX_ERROR_RATE));
-  if (fail) console.error('Seuils dépassés');
-  process.exit(fail ? 1 : 0);
+  // Optional thresholds (weekly CI run, or before a release). Each one that is set and exceeded is
+  // listed, and the run fails: MAX_P95_MS, MAX_ERROR_RATE (%), MAX_CREATION_ERRORS,
+  // MAX_SSE_P95_MS, MIN_SSE_DELIVERED (% of the requested streams), MAX_LAG_P99_MS
+  const limit = (k, value, over) => {
+    if (process.env[k] === undefined || process.env[k] === '') return null;
+    const max = Number(process.env[k]);
+    return over(value, max) ? `${k} : ${value} pour ${max}` : null;
+  };
+  const gt = (v, m) => v > m;
+  const failed = [
+    limit('MAX_P95_MS', report.load.p95, gt),
+    limit('MAX_ERROR_RATE', report.load.errorRate, gt),
+    limit('MAX_CREATION_ERRORS', report.creation.errors, gt),
+    limit('MAX_SSE_P95_MS', report.sse.p95, gt),
+    limit('MIN_SSE_DELIVERED', +(100 * report.sse.delivered / Math.max(1, report.sse.requested)).toFixed(1), (v, m) => v < m),
+    limit('MAX_LAG_P99_MS', report.server.eventLoopLagP99Ms, gt),
+  ].filter(Boolean);
+  if (failed.length) console.error(`Seuils dépassés :\n  ${failed.join('\n  ')}`);
+  process.exit(failed.length ? 1 : 0);
 }
 
 // Child process: the web server only, driven by the parent over IPC

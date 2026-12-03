@@ -1651,7 +1651,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                                        rounded-lg px-3 py-2 text-xs focus:outline-hidden focus:border-primary/50
                                        transition-all" />
                           <div className="flex gap-1 p-0.5 rounded-lg bg-surface border border-overlay/6" role="radiogroup" aria-label="Portée du modèle">
-                            {[['personal', 'Pour moi'], ['shared', 'Pour tout le staff'], ...(user?.isOwner ? [['instance', 'Tous les espaces']] : [])].map(([v, label]) => (
+                            {[['personal', 'Pour moi'], ['shared', 'Pour tout le staff'], ...(user?.isOwner && user?.spaceMode !== 'single' ? [['instance', 'Tous les espaces']] : [])].map(([v, label]) => (
                               <button key={v} type="button" role="radio" aria-checked={newTemplateScope === v} onClick={() => setNewTemplateScope(v)}
                                 className={`flex-1 py-1 rounded-md text-[11px] font-medium ${newTemplateScope === v ? 'bg-primary/15 text-ink-1' : 'text-ink-4 hover:text-ink-2'}`}>
                                 {label}

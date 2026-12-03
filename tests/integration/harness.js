@@ -2214,6 +2214,9 @@ async function main() {
     const seen = await req('GET', '/api/profile/whats-new', { sid: sessions.FV });
     check('langue: la version vue est conservée', seen.body.seen === 'v2.17', JSON.stringify(seen.body));
     r = await req('PUT', '/api/profile/language', { sid: sessions.FV, body: { lang: 'de' } });
+    check('langue: allemand accepté (v11.5)', r.status === 200 && (await req('GET', '/api/profile/language', { sid: sessions.FV })).body.lang === 'de', r.status);
+    await req('PUT', '/api/profile/language', { sid: sessions.FV, body: { lang: 'en' } });
+    r = await req('PUT', '/api/profile/language', { sid: sessions.FV, body: { lang: 'nl' } });
     check('langue: langue inconnue refusée', r.status === 400, r.status);
     check('langue: réservé aux comptes connectés', (await req('PUT', '/api/profile/language', { body: { lang: 'fr' } })).status === 401);
   }

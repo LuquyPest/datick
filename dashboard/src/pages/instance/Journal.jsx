@@ -57,7 +57,7 @@ export default function Journal() {
         ) : data.rows.length === 0 ? (
           <p className="py-12 text-center text-xs text-ink-4">Aucune action enregistrée</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Journal de l'instance">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left text-[11px] text-ink-4 border-b border-overlay/6">

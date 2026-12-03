@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test:smoke": "node tests/smoke.mjs",
     "test:smoke:docker": "bash tests/smoke-docker.sh",
-    "docs:screenshots": "node tests/readme-shots.mjs"
+    "docs:screenshots": "node tests/readme-shots.mjs",
+    "test:i18n": "node tests/i18n-check.mjs"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.0.0",

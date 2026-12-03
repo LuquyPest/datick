@@ -12,7 +12,7 @@ const MONTHS = { janvier: 'January', février: 'February', mars: 'March', avril:
 export const TAG_EN = { new: 'New', fix: 'Fix', impr: 'Improvement', tech: 'Technical' };
 export const dateEn = d => (d === 'à venir' ? 'upcoming' : String(d).replace(/^1er /, '1 ').replace(/[a-zéû]+/g, m => MONTHS[m] || m));
 export function localizedVersion(v, lang) {
-  if (lang !== 'en' || !v.titleEn) return v;
+  if (lang === 'fr' || !v.titleEn) return v; // the release notes exist in French and English: English for the other languages
   return { ...v, title: v.titleEn, date: dateEn(v.date), changes: v.changes.map(c => ({ ...c, text: c.en || c.text })) };
 }
 
@@ -38,6 +38,11 @@ export const VERSIONS = [
       { type: 'new', text: 'Journal vers un SIEM : les événements des espaces et de l\'instance en syslog RFC 5424 (TCP ou TLS) ou par webhook signé, sans rien perdre si le SIEM ne répond pas', en: 'Journal to a SIEM: the events of the spaces and of the instance in syslog RFC 5424 (TCP or TLS) or through a signed webhook, losing nothing while the SIEM does not answer' },
       { type: 'impr', text: 'Mise à jour réversible : sauvegarde de l\'instance avant, et retour seul à la version précédente si le bot ne redémarre pas correctement', en: 'Reversible update: instance backup first, and back to the previous version on its own if the bot does not restart properly' },
       { type: 'tech', text: 'Tableau de bord Grafana et règles d\'alerte Prometheus prêts à l\'emploi (deploy/monitoring/)', en: 'Ready-made Grafana dashboard and Prometheus alert rules (deploy/monitoring/)' },
+      { type: 'new', text: 'Dashboard en espagnol, allemand, italien et portugais : la langue se choisit dans le profil ou par le sélecteur en haut de page, et suit celle du navigateur par défaut', en: 'Dashboard in Spanish, German, Italian and Portuguese: the language is chosen in the profile or with the selector at the top of the page, and follows the browser\'s by default' },
+      { type: 'fix', text: 'Ouverture de nombreux tickets en même temps : plus d\'interblocage de la base au rattachement des demandeurs à leur organisation', en: 'Many tickets opened at once: no more database deadlock when requesters are attached to their organisation' },
+      { type: 'impr', text: 'Accessibilité : boutons à icône nommés sur la page des grades, et contrôle automatique (WCAG AA) étendu à toutes les pages de Réglages et aux pages ITIL et instance', en: 'Accessibility: icon buttons named on the grades page, and automatic check (WCAG AA) extended to every Settings page and to the ITIL and instance pages' },
+      { type: 'impr', text: 'Mode « un seul espace » : les modèles partagés entre espaces et le filtre par espace des erreurs disparaissent de l\'interface', en: '« Single space » mode: templates shared across spaces and the per-space filter of the errors leave the interface' },
+      { type: 'tech', text: 'Test de charge chaque semaine dans la CI, avec des seuils (p95, erreurs, SSE, boucle Node) et le rapport en artefact', en: 'Weekly load test in the CI, with thresholds (p95, errors, SSE, Node event loop) and the report as an artifact' },
       { type: 'new', text: 'Déconnexion après inactivité propre aux fondateurs (Réglages → Accès et sécurité)', en: 'Sign-out after inactivity of their own for the founders (Settings → Access and security)' },
       { type: 'impr', text: 'Sécurité : aucune page de Datick ne peut être affichée dans le cadre d\'un autre site (frame-ancestors), sauf le widget, limité aux sites déclarés', en: 'Security: no page of Datick can be shown inside another site\'s frame (frame-ancestors), except the widget, limited to the sites declared' },
       { type: 'tech', text: 'npm run test:smoke:docker : le test de fumée du dashboard en local, dans le conteneur officiel de Playwright', en: 'npm run test:smoke:docker: the dashboard smoke test locally, in the official Playwright container' },

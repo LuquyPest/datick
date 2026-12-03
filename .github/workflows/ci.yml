@@ -134,6 +134,8 @@ jobs:
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - run: npm ci
+      - name: Traductions (es, de, it, pt) alignées sur en.js
+        run: npm run test:i18n
       - run: npm run build
       - name: Navigateur headless pour le test de fumée
         run: npx playwright-core install --with-deps --only-shell chromium

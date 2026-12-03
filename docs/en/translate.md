@@ -10,7 +10,7 @@ The bot talks to members in **six languages**: French, English, Spanish, German,
 | Replies of the bot to the staff (commands, buttons, channels) | 6 | [`utils/locales/staff.js`](https://github.com/LuquyPest/datick/blob/main/utils/locales/staff.js) |
 | Discord commands (descriptions, options, choices) | 6 | [`utils/locales/commands.js`](https://github.com/LuquyPest/datick/blob/main/utils/locales/commands.js) |
 | Member space (`/espace`) | 6 | [`dashboard/src/i18n/member.js`](https://github.com/LuquyPest/datick/blob/main/dashboard/src/i18n/member.js) |
-| Staff dashboard | French, English | [`dashboard/src/i18n/en.js`](https://github.com/LuquyPest/datick/blob/main/dashboard/src/i18n/en.js) |
+| Staff dashboard | 6 | [`dashboard/src/i18n/`](https://github.com/LuquyPest/datick/tree/main/dashboard/src/i18n) (`en.js`, `es.js`, `de.js`, `it.js`, `pt.js`) |
 | Release notes | French, English | [`dashboard/src/data/patchnotes.js`](https://github.com/LuquyPest/datick/blob/main/dashboard/src/data/patchnotes.js) (`titleEn`, `en`) |
 | Documentation | French, English | [`docs/guide/`](https://github.com/LuquyPest/datick/tree/main/docs/guide) and [`docs/en/`](https://github.com/LuquyPest/datick/tree/main/docs/en) |
 
@@ -27,7 +27,7 @@ The bot talks to members in **six languages**: French, English, Spanish, German,
 - In `commands.js`, a description is **100 characters at most**, and an option name is **lowercase, without spaces**.
 - Address the member informally where the language allows it, in a simple and warm tone.
 
-The test suite checks that no key is missing and that the variables are the same in every language.
+The test suite checks that no key is missing and that the variables are the same in every language. For the dashboard, each file takes the French texts of `en.js`, in the same order: a text added to `en.js` is added to the four others too (`npm run test:i18n` checks it). The release notes stay in English in these four languages.
 
 ## A new language?
 

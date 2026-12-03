@@ -2,7 +2,7 @@
 
 One server, Docker, a domain name: **about twenty minutes**, step by step. Every install is independent — your bot, your database, your data, no link to the author or to any other instance. You are its only administrator: no account to create, you sign in with your Discord account.
 
-*Version française : [Installation](../guide/installation).* Screenshots show the French interface; the dashboard follows your browser language (English or French).
+*Version française : [Installation](../guide/installation).* Screenshots show the French interface; the dashboard follows your browser language (French, English, Spanish, German, Italian or Portuguese; English when it is another one).
 
 ::: tip Without Discord?
 Discord is optional. `scripts/setup.sh` asks separately for the **Discord bot** (tickets by DM and channels) and the **Discord sign-in**. Without the Discord sign-in, it generates an install token and shows the address `https://your-domain/installation?token=…`: there you create the owner's account (e-mail, name, password). Without the bot, step 3 is only for the sign-in, or is skipped altogether.
