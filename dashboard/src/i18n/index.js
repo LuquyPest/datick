@@ -1,5 +1,6 @@
-// Dashboard language (French source, English translation). The interface is written in French;
-// in English, a French → English dictionary is applied to what is displayed — text nodes and the
+// Dashboard language (French source; English, Spanish, German, Italian and Portuguese
+// translations, v11.5). The interface is written in French; in another language, a French → that
+// language dictionary is applied to what is displayed — text nodes and the
 // placeholder / title / aria-label / alt attributes — including what React renders later
 // (MutationObserver). User content is never translated: messages, subjects, names and notes are
 // rendered inside [translate="no"] (MessageContent, data cells), and the member space, guest and
@@ -8,17 +9,25 @@ const KEY = 'uiLang';
 const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'INPUT']);
 
-// Nobody chose yet: the browser language (French for a French browser, English otherwise)
-const browserLang = () => { try { return /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en'; } catch { return 'fr'; } };
+export const LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt'];
+export const LANG_NAMES = { fr: 'Français', en: 'English', es: 'Español', de: 'Deutsch', it: 'Italiano', pt: 'Português' };
+const LOCALES = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', de: 'de-DE', it: 'it-IT', pt: 'pt-PT' };
+const DICTS = { en: () => import('./en.js'), es: () => import('./es.js'), de: () => import('./de.js'), it: () => import('./it.js'), pt: () => import('./pt.js') };
+const supported = l => LANGS.includes(l);
+
+// Nobody chose yet: the browser language when it is one of ours, English otherwise
+const browserLang = () => {
+  try { const l = String(navigator.language || '').slice(0, 2).toLowerCase(); return supported(l) ? l : 'en'; } catch { return 'fr'; }
+};
 let lang = 'fr';
-try { const saved = localStorage.getItem(KEY); lang = saved === 'en' || saved === 'fr' ? saved : browserLang(); } catch { lang = browserLang(); }
+try { const saved = localStorage.getItem(KEY); lang = supported(saved) ? saved : browserLang(); } catch { lang = browserLang(); }
 
 export const getLang = () => lang;
-export const uiLocale = () => (lang === 'en' ? 'en-GB' : 'fr-FR');
+export const uiLocale = () => LOCALES[lang] || 'fr-FR';
 
 // Saves the choice and reloads the page (every text and date is rendered again in that language)
 export async function setLang(next, { persist } = {}) {
-  if (next !== 'fr' && next !== 'en') return;
+  if (!supported(next)) return;
   try { localStorage.setItem(KEY, next); } catch { /* storage unavailable */ }
   if (persist) await persist(next).catch(() => {});
   if (next !== lang) window.location.reload();
@@ -26,7 +35,7 @@ export async function setLang(next, { persist } = {}) {
 
 // Account preference read at sign-in (another browser, or after clearing the storage)
 export function adoptAccountLang(accountLang) {
-  if ((accountLang === 'fr' || accountLang === 'en') && accountLang !== lang) {
+  if (supported(accountLang) && accountLang !== lang) {
     try { localStorage.setItem(KEY, accountLang); } catch { /* storage unavailable */ }
     window.location.reload();
   }
@@ -96,12 +105,12 @@ function translateTree(root) {
   }
 }
 
-// Starts translating the whole page (English only)
+// Starts translating the whole page (any language but French)
 export async function startTranslation() {
-  if (lang !== 'en') return;
-  const { ENTRIES, TEMPLATES } = await import('./en.js');
+  if (!DICTS[lang]) return;
+  const { ENTRIES, TEMPLATES } = await DICTS[lang]();
   compile(ENTRIES, TEMPLATES);
-  document.documentElement.lang = 'en';
+  document.documentElement.lang = lang;
   translateTree(document.body);
   const titleEn = translateString(document.title);
   if (titleEn) document.title = titleEn;

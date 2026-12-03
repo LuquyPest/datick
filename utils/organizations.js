@@ -118,14 +118,38 @@ async function refreshOpenTickets(db, { contactId = null, organizationId = null 
 }
 
 // At the opening (utils/ticketManager.js): the requester's contact, then its organisation
-async function assignTicket(db, ticketId, { sync = true } = {}) {
-  if (sync) {
-    await require('./contacts').sync(db);
-    await attachByDomain(db);
+// MariaDB deadlock (1213) or lock wait timeout (1205): the statement is simply run again
+async function retryLocked(fn, tries = 3) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); } catch (err) {
+      if (i >= tries || ![1213, 1205].includes(err?.errno)) throw err;
+      await new Promise(r => setTimeout(r, 25 * i + Math.floor(Math.random() * 25)));
+    }
   }
+}
+// The contact sync and the domain attachment rewrite whole tables: tickets opened at the same
+// time ran them in parallel and deadlocked (load test, v11.5). One run at a time per space; a
+// call that arrives while one runs waits for the next one, which covers every ticket waiting.
+const syncRuns = new Map(); // guildId → { tail, queued }
+function syncContacts(db) {
+  const run = () => retryLocked(async () => { await require('./contacts').sync(db); await attachByDomain(db); });
+  const key = db.guildId;
+  if (!key) return run();
+  let st = syncRuns.get(key);
+  if (!st) { st = { tail: Promise.resolve(), queued: null }; syncRuns.set(key, st); }
+  if (st.queued) return st.queued;
+  const next = st.tail.catch(() => {}).then(() => { st.queued = null; return run(); });
+  st.queued = next;
+  st.tail = next;
+  next.finally(() => { if (st.tail === next && !st.queued) syncRuns.delete(key); }).catch(() => {});
+  return next;
+}
+
+async function assignTicket(db, ticketId, { sync = true } = {}) {
+  if (sync) await syncContacts(db);
   const [before] = await db('SELECT organization_id FROM tickets WHERE id = ?', [ticketId]);
-  await db(`UPDATE tickets t LEFT JOIN contact_identities ci ON ci.value = t.owner_id LEFT JOIN contacts c ON c.id = ci.contact_id
-    SET t.organization_id = c.organization_id WHERE t.id = ?`, [ticketId]);
+  await retryLocked(() => db(`UPDATE tickets t LEFT JOIN contact_identities ci ON ci.value = t.owner_id LEFT JOIN contacts c ON c.id = ci.contact_id
+    SET t.organization_id = c.organization_id WHERE t.id = ?`, [ticketId]));
   const [after] = await db('SELECT organization_id FROM tickets WHERE id = ?', [ticketId]);
   if ((before?.organization_id || null) !== (after?.organization_id || null)) await require('./slaPolicies').refreshQuietly(db, ticketId);
   return after?.organization_id || null;

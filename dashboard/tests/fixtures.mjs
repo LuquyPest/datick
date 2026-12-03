@@ -262,6 +262,10 @@ export const MOCK = {
     perGuild: [{ guild_id: '1', guild_name: 'Sunset FA', status: 'active', maintenance_mode: false, openTickets: 9, staff: 5, opened30d: 50, avgRating: 4.5 }] },
   '/api/instance/guilds': [{ guild_id: '9123456789012345678', guild_name: 'Support e-mail', guild_icon: null, owner_discord_id: '1', owner_discord_tag: 'Daryu', status: 'active', maintenance_mode: 0, member_count: null, discord: 0, created_at: iso(60) }, { guild_id: '1', guild_name: 'Sunset FA', discord: 1, guild_icon: null, owner_discord_id: '1', owner_discord_tag: 'Daryu', status: 'active', maintenance_mode: 0, member_count: 1200, created_at: iso(60 * 24 * 30) }],
   '/api/instance/blocked': { ips: [] },
+  // v11.5: instance journal and error log (axe audit of these pages)
+  '/api/instance/audit': { page: 1, pages: 1, rows: [{ id: 1, created_at: iso(30), actor_name: 'Daryu', action: 'backup.run', guild_id: null, details: { kind: 'instance' }, ip: '203.0.113.4' }] },
+  '/api/instance/error-logs': { total: 1, hourly: [{ ago: 2, n: 1 }], contexts: [{ context: 'jobs', n: 1 }],
+    rows: [{ id: 1, created_at: iso(120), context: 'jobs', guild_id: null, guild_name: null, message: 'Délai dépassé', stack: null }] },
   '/api/my-spaces/tickets': { spaces: [{ guildId: '123456789012345678', name: 'Daryu', role: 'fondateur', open: 2, tickets: [
     { id: 41, subject: 'Panne VPN siège', priority: 'urgent', stage: 'open', owner_tag: 'claire', created_at: new Date().toISOString(), last_message_at: new Date().toISOString(), resolved_at: null, mine: true },
     { id: 39, subject: 'Accès imprimante', priority: 'normal', stage: 'waiting', owner_tag: 'paul', created_at: new Date().toISOString(), last_message_at: null, resolved_at: null, mine: false }] }],

@@ -10,7 +10,7 @@ Le bot parle aux membres en **six langues** : français, anglais, espagnol, alle
 | Réponses du bot au staff (commandes, boutons, salons) | 6 | [`utils/locales/staff.js`](https://github.com/LuquyPest/datick/blob/main/utils/locales/staff.js) |
 | Commandes Discord (descriptions, options, choix) | 6 | [`utils/locales/commands.js`](https://github.com/LuquyPest/datick/blob/main/utils/locales/commands.js) |
 | Espace membre (`/espace`) | 6 | [`dashboard/src/i18n/member.js`](https://github.com/LuquyPest/datick/blob/main/dashboard/src/i18n/member.js) |
-| Dashboard du staff | français, anglais | [`dashboard/src/i18n/en.js`](https://github.com/LuquyPest/datick/blob/main/dashboard/src/i18n/en.js) |
+| Dashboard du staff | 6 | [`dashboard/src/i18n/`](https://github.com/LuquyPest/datick/tree/main/dashboard/src/i18n) (`en.js`, `es.js`, `de.js`, `it.js`, `pt.js`) |
 | Notes de version | français, anglais | [`dashboard/src/data/patchnotes.js`](https://github.com/LuquyPest/datick/blob/main/dashboard/src/data/patchnotes.js) (`titleEn`, `en`) |
 | Documentation | français, anglais | [`docs/guide/`](https://github.com/LuquyPest/datick/tree/main/docs/guide) et [`docs/en/`](https://github.com/LuquyPest/datick/tree/main/docs/en) |
 
@@ -27,7 +27,7 @@ Le bot parle aux membres en **six langues** : français, anglais, espagnol, alle
 - Dans `commands.js`, une description fait **100 caractères au plus**, et un nom d'option est **en minuscules, sans espace**.
 - On tutoie le membre dans les langues qui le permettent, sur un ton simple et chaleureux.
 
-La suite de tests vérifie qu'aucune clé ne manque et que les variables sont les mêmes dans chaque langue.
+La suite de tests vérifie qu'aucune clé ne manque et que les variables sont les mêmes dans chaque langue. Pour le dashboard, chaque fichier reprend les textes français de `en.js`, dans le même ordre : un texte ajouté à `en.js` s'ajoute aussi aux quatre autres (`npm run test:i18n` le vérifie). Les notes de version restent en anglais dans ces quatre langues.
 
 ## Une nouvelle langue ?
 

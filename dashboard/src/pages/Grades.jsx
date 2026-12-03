@@ -69,8 +69,8 @@ function GradeModal({ grade, grades, onClose, onSave }) {
       <div className="bg-surface-card border border-overlay/8 rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-overlay/6">
           <h2 className="font-bold text-ink-1">{grade ? 'Modifier le grade' : 'Nouveau grade'}</h2>
-          <button onClick={onClose} className="text-ink-3 hover:text-ink-2 p-1 rounded-lg hover:bg-surface transition-colors">
-            <X size={16} />
+          <button onClick={onClose} aria-label="Fermer" className="text-ink-3 hover:text-ink-2 p-1 rounded-lg hover:bg-surface transition-colors">
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
@@ -209,7 +209,7 @@ function GradeCard({ grade, grades, onEdit, onDelete, onToggleDefault }) {
             <Star size={13} fill={grade.is_default ? 'currentColor' : 'none'} />
           </button>
           <button
-            onClick={() => onEdit(grade)}
+            onClick={() => onEdit(grade)} aria-label="Modifier le grade" title="Modifier le grade"
             className="p-1.5 rounded-lg text-ink-4 hover:text-ink-2 hover:bg-surface transition-colors"
           >
             <Pencil size={13} />
@@ -312,7 +312,7 @@ export default function Grades() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={load}
+            onClick={load} aria-label="Actualiser" title="Actualiser"
             className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />

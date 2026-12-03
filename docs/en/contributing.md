@@ -23,10 +23,12 @@ cd dashboard && npm run dev   # Vite dashboard with hot reload, proxied to the A
 ```bash
 npm run lint                                             # static analysis (undefined variables and components…)
 npm run test:integration                                 # integration suite (throwaway MariaDB + Redis + OpenLDAP + Keycloak; SKIP_KEYCLOAK=1 to skip it)
+cd dashboard && npm run test:i18n                        # dashboard translations (es, de, it, pt) in line with en.js
 cd dashboard && npm run test:smoke:docker                # dashboard pages, accessibility (axe-core), in the Playwright container
+npm run test:load                                        # load: 300 ticket openings, SSE, latency (throwaway MariaDB + Redis)
 ```
 
-The CI runs all three on every push, and the suite also sends malformed bodies to every public and staff route (none may answer 500), plus `npm audit` and the builds of the documentation site and of the Docker image. A PR is merged once it passes the CI and has been reviewed.
+The CI runs all three on every push, and the suite also sends malformed bodies to every public and staff route (none may answer 500), plus `npm audit` and the builds of the documentation site and of the Docker image. The load test runs every Monday (*Actions → Charge*) and fails when a threshold is crossed (request p95, errors, SSE latency, Node event loop lag); its report stays 90 days as an artifact. A PR is merged once it passes the CI and has been reviewed.
 
 Rules of the repository:
 
@@ -35,7 +37,7 @@ Rules of the repository:
 - Any change to the schema of a server database is a **new migration** at the end of `utils/tenantMigrations.js`; a version already published is never modified. Global tables change in `bootstrap.js` (`ADD COLUMN IF NOT EXISTS`).
 - API calls that change something require the `X-Requested-With: XMLHttpRequest` header.
 - A visible feature comes with an entry in `dashboard/src/data/patchnotes.js` (source of the release notes and of the site's Versions page) and its page in the documentation, in French (`docs/guide/`) and English (`docs/en/`) — local preview: `cd docs && npm ci && npm run dev`.
-- Interface texts are in French in the code; the English translation is in `dashboard/src/i18n/en.js`. The bot's messages to members exist in six languages: French and English in `utils/i18n.js`, the others in `utils/locales/` — a new key goes into all of them (the integration suite checks it).
+- Interface texts are in French in the code; the English translation is in `dashboard/src/i18n/en.js`, and Spanish, German, Italian and Portuguese in `es.js`, `de.js`, `it.js`, `pt.js` next to it (same keys, same order: `npm run test:i18n`). The bot's messages to members exist in six languages: French and English in `utils/i18n.js`, the others in `utils/locales/` — a new key goes into all of them (the integration suite checks it).
 
 ## Publishing a version (maintainers)
 
