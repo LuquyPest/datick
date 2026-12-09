@@ -2951,6 +2951,9 @@ export const ENTRIES = [
   ["Chaque appel au webhook de l'espace et à ceux des extensions, avec sa réponse. Sans réponse 2xx, il est renvoyé seul, de plus en plus espacé, pendant près de deux jours, avec le même identifiant (en-tête X-Datick-Delivery). Après 10 livraisons abandonnées d'affilée, le webhook de l'espace est coupé. Historique gardé 30 jours.", "Ogni chiamata al webhook dello spazio e a quelli delle estensioni, con la sua risposta. Senza risposta 2xx, viene reinviata da sola, a intervalli sempre più lunghi, per quasi due giorni, con lo stesso identificativo (intestazione X-Datick-Delivery). Dopo 10 consegne abbandonate di fila, il webhook dello spazio viene disattivato. Cronologia conservata 30 giorni."],
   ["Aucune livraison de webhook.", "Nessuna consegna di webhook."],
   ["Filtrer les livraisons", "Filtra le consegne"],
+  // v12 : collisions sur la fiche ticket
+  ["Quelqu'un modifie ce ticket en ce moment : réessaie dans un instant", "Qualcuno sta modificando questo ticket in questo momento: riprova tra un attimo"],
+  ["Le ticket a été modifié entre-temps : la fiche est à jour, vérifie avant de recommencer", "Il ticket è stato modificato nel frattempo: la scheda è aggiornata, controlla prima di riprovare"],
 ];
 
 export const TEMPLATES = [
@@ -4158,4 +4161,7 @@ export const TEMPLATES = [
   ["prochain essai {}", "prossimo tentativo {1}"],
   // v12 : livraisons des webhooks
   ["{} en attente · {} abandonnée(s) · {} livrée(s) sur 30 jours", "{1} in attesa · {2} abbandonata/e · {3} consegnata/e in 30 giorni"],
+  // v12 : collisions sur la fiche ticket
+  ["{} a modifié le ticket entre-temps : la fiche est à jour, vérifie avant de recommencer", "{1} ha modificato il ticket nel frattempo: la scheda è aggiornata, controlla prima di riprovare"],
+  ["{} a écrit pendant que tu rédigeais. Envoyer quand même ?", "{1} ha scritto mentre stavi scrivendo. Inviare comunque?"],
 ];
