@@ -2148,6 +2148,20 @@ const MIGRATIONS = [
       'ALTER TABLE email_settings ADD COLUMN IF NOT EXISTS reopen_days SMALLINT NOT NULL DEFAULT 0',
     ],
   },
+  {
+    version: 115,
+    name: 'Tickets épinglés, tickets marqués comme spam',
+    statements: [
+      // utils/ticketPins.js: each staff member's pinned tickets
+      `CREATE TABLE IF NOT EXISTS ticket_pins (
+        user_id VARCHAR(64) NOT NULL, ticket_id INT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, ticket_id), KEY idx_ticket_pins_ticket (ticket_id)
+      )`,
+      // utils/ticketSpam.js
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS spam_at DATETIME DEFAULT NULL',
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS spam_by VARCHAR(100) DEFAULT NULL',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

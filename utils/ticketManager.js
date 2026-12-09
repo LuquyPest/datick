@@ -410,7 +410,8 @@ function createManager(db, client, guildId) {
         [ticket.id, String(closedByUser.id), closedByUser.tag]).catch(() => null);
     }
     // Closures by the API, the automations or the member themselves do not count in staff stats
-    const byStaff = !closedByUser.api && closedByUser.source !== 'system' && !closedByUser.member;
+    // v12: a ticket closed as spam (silent) neither counts nor tells the requester
+    const byStaff = !closedByUser.api && closedByUser.source !== 'system' && !closedByUser.member && !closedByUser.silent;
     await db(
       `UPDATE tickets SET status='closed', closed_at=NOW(), closed_by_tag=?, closed_by_id=? WHERE id=?`,
       [closedByUser.tag, byStaff ? closedByUser.id : null, ticket.id]
@@ -450,7 +451,7 @@ function createManager(db, client, guildId) {
       );
     // The owner can reopen the ticket for a few days (guild setting member_reopen_days)
     const reopenDays = Number(cfg.member_reopen_days ?? 7);
-    for (const uid of linkedIds) {
+    for (const uid of closedByUser.silent ? [] : linkedIds) {
       const canReopen = uid === ticket.owner_id && reopenDays > 0;
       await sendToMember(client, uid, gid, () => {
         const embed = closeDmEmbed();
@@ -464,7 +465,7 @@ function createManager(db, client, guildId) {
     }
 
     // Satisfaction survey (utils/surveys.js): now or after the space's delay, built-in or external
-    await require('./surveys').onClose({ db, client, guildId: gid, ticket }).catch(err => console.error('enquête: fermeture', gid, ticket.id, err.message));
+    if (!closedByUser.silent) await require('./surveys').onClose({ db, client, guildId: gid, ticket }).catch(err => console.error('enquête: fermeture', gid, ticket.id, err.message));
 
     if (cfg.close_log_channel_id) {
       const logCh = await fetchGuildChannel(client, gid, cfg.close_log_channel_id);
