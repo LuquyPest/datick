@@ -158,6 +158,10 @@ Depuis la fiche, **Mettre en attente** (Demain 9 h, Dans 3 j, Dans 1 sem. ou une
 
 **Épingler** (en-tête de la fiche) met le ticket en tête de **ta** liste de tickets, dans la bande **Épinglés** ; c'est personnel, 50 tickets au plus. **Marquer comme spam** (permission de fermer) ferme le ticket **sans message ni enquête** au demandeur, hors des statistiques de clôture, avec la raison « spam » au journal ; un fondateur peut **bloquer aussi le demandeur** (blacklist : Discord, e-mail et espace membre), jamais un membre du staff. **Pas un spam** retire la marque : le ticket reste fermé et un blocage se lève depuis la blacklist.
 
+### Corbeille
+
+**Mettre à la corbeille** (fiche d'un ticket **fermé**, permission de fermer) le retire de partout : listes, recherche, rapports, espace membre et API. Le bouton **Corbeille** de la liste des tickets montre ceux que tu vois encore, avec la date de leur anonymisation : **Restaurer** les remet à leur place. Au bout de **30 jours**, un ticket de la corbeille est anonymisé comme le fait la rétention (demandeur, objet, messages, pièces jointes) ; la ligne reste pour les statistiques déjà calculées. Un fondateur peut **Supprimer définitivement** un ticket tout de suite. Chaque action est au journal d'audit.
+
 ## Les validations
 
 Un ticket peut demander **l'accord d'une personne** avant d'avancer (un remboursement, un accès exceptionnel…) : **fiche ticket → Validation → Demander une validation** (permission de répondre).

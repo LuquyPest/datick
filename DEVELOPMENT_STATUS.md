@@ -23,6 +23,7 @@ Phase 1 — Fondamentaux du ticketing. Lots 1 à 8 codés (e-mail fiable, webhoo
 | Épingler un ticket (personnel), marquer comme spam (fermeture silencieuse, blocage au choix du fondateur) (branche `feat/v12-epingle`, migration 115) | 1.11 |
 | Rattrapage du temps réel après reconnexion : événements numérotés, journal Redis court, rejeu filtré, `resync` (branche `feat/v12-sse`) | 1.6 |
 | Diagnostic e-mail dans Réglages : voyant, contrôles, compteurs, erreurs fréquentes (branche `feat/v12-diag-email`) | 1.3 |
+| Corbeille des tickets fermés : masqués partout (listes, rapports, espace membre, API), restauration, anonymisation après 30 jours ou tout de suite par un fondateur (branche `feat/v12-corbeille`, migration 116) | 1.10 |
 
 Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et v11.0.0 datée (PR #291, branche `docs/readme-v11`), puis publication de la v11.0.0.
 
@@ -46,6 +47,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
 | Suite d'intégration, lot 2 (webhooks) | 2371 réussies, 0 échec (17 nouvelles vérifications « webhooks v12 ») |
 | Suite d'intégration, lot 3 (collisions) | 2382 réussies, 0 échec (11 nouvelles vérifications « collisions v12 ») |
+| Suite d'intégration, lot 9 (corbeille) | 2442 réussies, 0 échec (10 nouvelles vérifications « corbeille v12 »). Premier passage : arrêt de la suite dû au test (session membre déjà déconnectée à cet endroit du harness), corrigé avec une session membre dédiée |
 | Suite d'intégration, lot 8 (diagnostic e-mail) | 2432 réussies, 0 échec (6 nouvelles vérifications). Premier passage : 3 échecs et arrêt de la suite, dus au test (session fondateur `F` déjà déconnectée à cet endroit du harness), corrigé avec la session `FV` |
 | Suite d'intégration, lot 7 (rattrapage SSE) | 2426 réussies, 0 échec (8 nouvelles vérifications « SSE v12 ») |
 | Suite d'intégration, lot 6 (épingler, spam) | 2418 réussies, 0 échec (10 nouvelles vérifications « épingle v12 » / « spam v12 »). Premier passage : 1 échec dû au test (le support choisi avait reçu un grade plus tôt dans le harness), corrigé avec un ticket restreint à un grade que personne n'a |
@@ -53,8 +55,10 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 4 (attente, réouverture) | 2400 réussies, 0 échec (12 « attente v12 », 6 « e-mail v12 » de réouverture). Premier passage : 2 échecs, dus au test (salon Discord inexistant pour le faux client), corrigés en utilisant un ticket sans salon |
 | Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
 | `npm run lint` | réussi, 0 avertissement |
-| `npm run test:i18n` | réussi (2938 textes, 1201 modèles) |
+| `npm run test:i18n` | réussi (3036 textes, 1216 modèles au lot 9) |
 | `npx vite build` | réussi |
+| Test de fumée du dashboard (dark), lot 9, dans l'image Playwright | 154 réussis, 0 échec |
+| CI des PR #292 à #299 après la réécriture de l'historique (attribution retirée) | toutes vertes, test de fumée (dark) compris |
 | Test de fumée du dashboard (dark), CI des PR #292 et #293 | **échec** : la page E-mail plantait (`/api/email/outbox` absent des données de test → `items` indéfini). Corrigé : données de test pour la file d'envoi et les livraisons de webhooks, composants tolérants. Relancé en local dans l'image Playwright (`npm run test:smoke:docker`) |
 
 ## Problèmes connus
@@ -77,5 +81,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 1. PR #292 (lot 1) puis la PR du lot 2 (empilée sur `feat/v12-audit`) : CI, relecture, fusion par le mainteneur.
 2. PR du lot 3 (empilée sur le lot 2).
-3. PR des lots 4 (#295), 5 (#296), 6 (#297), 7 (rattrapage SSE) et 8 (diagnostic e-mail), empilées dans cet ordre.
-4. Ensuite : corbeille (1.10), recherche (1.12), vues (1.13).
+3. PR des lots 4 (#295), 5 (#296), 6 (#297), 7 (#298, rattrapage SSE), 8 (#299, diagnostic e-mail) et 9 (corbeille), empilées dans cet ordre.
+4. Ensuite : recherche (1.12), vues (1.13), onglets (1.14).

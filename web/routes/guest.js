@@ -43,7 +43,7 @@ router.get('/me', requireGuest, async (req, res) => {
 
 router.get('/tickets', requireGuest, async (req, res, next) => {
   try {
-    const rows = await req.guestDb('SELECT id, subject, status, owner_tag, created_at, closed_at FROM tickets WHERE id IN (?) ORDER BY id DESC', [req.invite.ticket_ids]);
+    const rows = await req.guestDb('SELECT id, subject, status, owner_tag, created_at, closed_at FROM tickets WHERE id IN (?) AND deleted_at IS NULL ORDER BY id DESC', [req.invite.ticket_ids]);
     res.json(rows);
   } catch (err) { next(err); }
 });
@@ -52,7 +52,7 @@ router.get('/tickets/:id', requireGuest, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id);
     if (!req.invite.ticket_ids.includes(id)) return res.status(404).json({ error: 'Ticket introuvable' });
-    const [ticket] = await req.guestDb('SELECT id, subject, status, owner_tag, created_at, closed_at FROM tickets WHERE id = ?', [id]);
+    const [ticket] = await req.guestDb('SELECT id, subject, status, owner_tag, created_at, closed_at FROM tickets WHERE id = ? AND deleted_at IS NULL', [id]);
     if (!ticket) return res.status(404).json({ error: 'Ticket introuvable' });
     const messages = await req.guestDb(
       'SELECT id, author_tag, content, source, created_at, deleted_at FROM ticket_notes WHERE ticket_id = ? AND source IN (?) ORDER BY created_at ASC, id ASC',

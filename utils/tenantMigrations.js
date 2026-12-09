@@ -2162,6 +2162,16 @@ const MIGRATIONS = [
       'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS spam_by VARCHAR(100) DEFAULT NULL',
     ],
   },
+  {
+    version: 116,
+    name: 'Corbeille des tickets',
+    statements: [
+      // utils/ticketTrash.js: a closed ticket in the trash is hidden everywhere; anonymised after 30 days
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS deleted_at DATETIME DEFAULT NULL',
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS deleted_by VARCHAR(100) DEFAULT NULL',
+      'ALTER TABLE tickets ADD INDEX IF NOT EXISTS idx_tickets_deleted (deleted_at)',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -3031,6 +3031,21 @@ export const ENTRIES = [
   ["Un message attend d'être envoyé depuis plus d'une heure", "Eine Nachricht wartet seit über einer Stunde auf den Versand"],
   ["File d'envoi à jour", "Postausgang aktuell"],
   ["Messages mis en quarantaine sur 7 jours", "In 7 Tagen in Quarantäne gestellte Nachrichten"],
+  // v12 : corbeille
+  ["Corbeille", "Papierkorb"],
+  ["Mettre à la corbeille", "In den Papierkorb"],
+  ["Masqué partout, restaurable 30 jours depuis la liste des tickets, puis anonymisé.", "Überall ausgeblendet, 30 Tage lang aus der Ticketliste wiederherstellbar, danach anonymisiert."],
+  ["Mettre ce ticket à la corbeille ? Il disparaît des listes, des rapports et de l'espace membre, et reste restaurable 30 jours.", "Dieses Ticket in den Papierkorb verschieben? Es verschwindet aus Listen, Berichten und dem Mitgliederbereich und bleibt 30 Tage wiederherstellbar."],
+  ["Ticket mis à la corbeille", "Ticket in den Papierkorb verschoben"],
+  ["Ticket restauré de la corbeille", "Ticket aus dem Papierkorb wiederhergestellt"],
+  ["Ticket supprimé définitivement (anonymisé)", "Ticket endgültig gelöscht (anonymisiert)"],
+  ["La corbeille est vide.", "Der Papierkorb ist leer."],
+  ["Seul un ticket fermé peut aller à la corbeille", "Nur ein geschlossenes Ticket kann in den Papierkorb"],
+  ["Ticket déjà à la corbeille", "Ticket bereits im Papierkorb"],
+  ["Ce ticket n'est pas à la corbeille", "Dieses Ticket ist nicht im Papierkorb"],
+  ["Ticket déjà purgé : il ne peut plus être restauré", "Ticket bereits endgültig gelöscht: Es kann nicht mehr wiederhergestellt werden"],
+  ["Ticket déjà purgé", "Ticket bereits endgültig gelöscht"],
+  ["Supprimer définitivement est réservé au fondateur", "Endgültiges Löschen ist dem Gründer vorbehalten"],
 ];
 
 export const TEMPLATES = [
@@ -4251,4 +4266,11 @@ export const TEMPLATES = [
   ["{} tickets épinglés au plus", "Höchstens {1} angeheftete Tickets"],
   // v12 : diagnostic e-mail
   ["Dernier envoi réussi : {}", "Letzter erfolgreicher Versand: {1}"],
+  // v12 : corbeille
+  ["Ticket #{} restauré", "Ticket #{1} wiederhergestellt"],
+  ["Ticket #{} supprimé définitivement", "Ticket #{1} endgültig gelöscht"],
+  ["Supprimer définitivement le ticket #{} ? Son contenu et son demandeur sont anonymisés, sans retour possible.", "Ticket #{1} endgültig löschen? Inhalt und Anfragender werden anonymisiert, ohne Rückweg."],
+  ["Les tickets restent ici {} jours, puis sont anonymisés.", "Tickets bleiben hier {1} Tage und werden dann anonymisiert."],
+  ["Mis à la corbeille le {}", "Am {1} in den Papierkorb verschoben"],
+  ["Anonymisé le {}", "Anonymisiert am {1}"],
 ];

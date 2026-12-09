@@ -49,7 +49,8 @@ async function apiKeyAuth(req, res, next) {
   }
 }
 
-const NOT_CONFIDENTIAL = `(visibility_grade_id IS NULL OR visibility_grade_id <> ${require('../../utils/gradePermissions').CONFIDENTIAL})`;
+// v12: neither confidential nor in the trash
+const NOT_CONFIDENTIAL = `((visibility_grade_id IS NULL OR visibility_grade_id <> ${require('../../utils/gradePermissions').CONFIDENTIAL}) AND deleted_at IS NULL)`;
 
 const requirePerm = perm => (req, res, next) =>
   req.apiKey.permissions.has(perm) ? next() : res.status(403).json({ error: `Permission requise : ${perm}` });

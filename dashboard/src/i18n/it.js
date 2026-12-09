@@ -3031,6 +3031,21 @@ export const ENTRIES = [
   ["Un message attend d'être envoyé depuis plus d'une heure", "Un messaggio attende di essere inviato da più di un'ora"],
   ["File d'envoi à jour", "Coda di invio aggiornata"],
   ["Messages mis en quarantaine sur 7 jours", "Messaggi messi in quarantena in 7 giorni"],
+  // v12 : corbeille
+  ["Corbeille", "Cestino"],
+  ["Mettre à la corbeille", "Sposta nel cestino"],
+  ["Masqué partout, restaurable 30 jours depuis la liste des tickets, puis anonymisé.", "Nascosto ovunque, ripristinabile per 30 giorni dall'elenco dei ticket, poi anonimizzato."],
+  ["Mettre ce ticket à la corbeille ? Il disparaît des listes, des rapports et de l'espace membre, et reste restaurable 30 jours.", "Spostare questo ticket nel cestino? Scompare da elenchi, report e area membri, e resta ripristinabile per 30 giorni."],
+  ["Ticket mis à la corbeille", "Ticket spostato nel cestino"],
+  ["Ticket restauré de la corbeille", "Ticket ripristinato dal cestino"],
+  ["Ticket supprimé définitivement (anonymisé)", "Ticket eliminato definitivamente (anonimizzato)"],
+  ["La corbeille est vide.", "Il cestino è vuoto."],
+  ["Seul un ticket fermé peut aller à la corbeille", "Solo un ticket chiuso può andare nel cestino"],
+  ["Ticket déjà à la corbeille", "Ticket già nel cestino"],
+  ["Ce ticket n'est pas à la corbeille", "Questo ticket non è nel cestino"],
+  ["Ticket déjà purgé : il ne peut plus être restauré", "Ticket già eliminato: non può più essere ripristinato"],
+  ["Ticket déjà purgé", "Ticket già eliminato"],
+  ["Supprimer définitivement est réservé au fondateur", "L'eliminazione definitiva è riservata al fondatore"],
 ];
 
 export const TEMPLATES = [
@@ -4251,4 +4266,11 @@ export const TEMPLATES = [
   ["{} tickets épinglés au plus", "Al massimo {1} ticket fissati"],
   // v12 : diagnostic e-mail
   ["Dernier envoi réussi : {}", "Ultimo invio riuscito: {1}"],
+  // v12 : corbeille
+  ["Ticket #{} restauré", "Ticket #{1} ripristinato"],
+  ["Ticket #{} supprimé définitivement", "Ticket #{1} eliminato definitivamente"],
+  ["Supprimer définitivement le ticket #{} ? Son contenu et son demandeur sont anonymisés, sans retour possible.", "Eliminare definitivamente il ticket #{1}? Contenuto e richiedente vengono anonimizzati, senza possibilità di ritorno."],
+  ["Les tickets restent ici {} jours, puis sont anonymisés.", "I ticket restano qui {1} giorni, poi vengono anonimizzati."],
+  ["Mis à la corbeille le {}", "Spostato nel cestino il {1}"],
+  ["Anonymisé le {}", "Anonimizzato il {1}"],
 ];
