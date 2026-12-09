@@ -332,6 +332,7 @@ export default function Tickets() {
   };
 
   useSSE({
+    resync: () => load(), // v12: events missed while disconnected
     presence: (d) => setPresence(p => ({ ...p, [d.ticketId]: d.viewers })),
     ticket: (d) => {
       setData(prev => ({

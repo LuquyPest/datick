@@ -24,7 +24,7 @@ export default function ApprovalPanel({ ticketId, open, me, canAsk, isFounder, s
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => api.get(`/tickets/${ticketId}/approvals`).then(r => setList(r.data)).catch(() => setList([])), [ticketId]);
   useEffect(() => { load(); }, [load]);
-  useSSE({ approval: d => { if (d.ticketId === ticketId) load(); }, ticket: d => { if (d.id === ticketId && d.approval) load(); } });
+  useSSE({ resync: () => load(), approval: d => { if (d.ticketId === ticketId) load(); }, ticket: d => { if (d.id === ticketId && d.approval) load(); } });
   const run = async (fn, ok) => {
     setBusy(true);
     try { await fn(); if (ok) toast.success(ok); setComment(''); await load(); onChange?.(); return true; }

@@ -7,6 +7,7 @@ const KNOWN_TYPES = [
   'ticket', 'new_ticket', 'note',
   'participant_add', 'participant_remove', 'connected', 'assigned', 'mention', 'typing', 'low_rating', 'reminder', 'availability',
   'note_update', 'presence', 'procedure', 'followed', 'stages', 'approval',
+  'resync', // v12: events were missed and are no longer kept: reload the data
 ];
 
 export function SSEProvider({ children }) {
@@ -17,11 +18,15 @@ export function SSEProvider({ children }) {
     let es = null;
     let retryTimer = null;
     let alive = true;
+    // v12: the last event seen, sent back when a new stream opens, and the recent ids (an event
+    // replayed and also received live is handled once; one arriving late is still handled)
+    let lastId = null;
+    const seen = new Set();
 
     function connect() {
       if (!alive) return;
       setStatus('connecting');
-      es = new EventSource('/api/events');
+      es = new EventSource(lastId !== null ? `/api/events?lastEventId=${lastId}` : '/api/events');
 
       es.onopen = () => setStatus('connected');
       es.onerror = () => {
@@ -32,6 +37,13 @@ export function SSEProvider({ children }) {
 
       KNOWN_TYPES.forEach(type => {
         es.addEventListener(type, (e) => {
+          const id = Number(e.lastEventId);
+          if (e.lastEventId && Number.isInteger(id)) {
+            if (seen.has(id)) return;
+            seen.add(id);
+            if (seen.size > 1000) seen.delete(seen.values().next().value);
+            if (lastId === null || id > lastId) lastId = id;
+          }
           try {
             const detail = JSON.parse(e.data);
             busRef.current.dispatchEvent(new CustomEvent(type, { detail }));

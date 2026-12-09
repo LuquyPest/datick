@@ -32,7 +32,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 1.3 | E-mail : diagnostic (file, erreurs, statistiques) dans Réglages | PARTIAL | PARTIAL | 1.1, 1.2 | |
 | 1.4 | Webhooks : historique des livraisons, nouvelles tentatives, rejeu, désactivation après échecs, en-têtes horodatage + signature | PARTIAL | TESTED | 1.2 (même mécanique de file) | |
 | 1.5 | Verrouillage optimiste sur la fiche ticket (valeur attendue par champ, 409, message clair ; réponses vérifiées côté serveur) | MISSING | TESTED | — | |
-| 1.6 | Rattrapage SSE après reconnexion (`Last-Event-ID`) | PARTIAL | PARTIAL | — | |
+| 1.6 | Rattrapage SSE après reconnexion (`Last-Event-ID`) | PARTIAL | TESTED | — | journal Redis par espace, 500 événements / 15 min, `resync` au-delà |
 | 1.7 | Événement SSE `assigned` filtré par visibilité | défaut | IMPLEMENTED | — | correctif d'une ligne |
 | 1.8 | Mise en attente jusqu'à une date, réveil automatique | MISSING | TESTED | — | réveil aussi sur message du demandeur |
 | 1.9 | Réouverture automatique d'un ticket fermé sur réponse e-mail du demandeur (délai réglable) | PARTIAL | TESTED | 1.1 | 0 par défaut (comportement d'avant) |

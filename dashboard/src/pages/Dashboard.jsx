@@ -108,6 +108,7 @@ export default function Dashboard() {
   }, []);
 
   useSSE({
+    resync: () => loadData(), // v12
     new_ticket: (data) => {
       loadData();
       if ('Notification' in window && Notification.permission === 'granted') {
