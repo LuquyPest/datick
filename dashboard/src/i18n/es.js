@@ -3031,6 +3031,21 @@ export const ENTRIES = [
   ["Un message attend d'être envoyé depuis plus d'une heure", "Un mensaje espera ser enviado desde hace más de una hora"],
   ["File d'envoi à jour", "Cola de envío al día"],
   ["Messages mis en quarantaine sur 7 jours", "Mensajes en cuarentena en 7 días"],
+  // v12 : corbeille
+  ["Corbeille", "Papelera"],
+  ["Mettre à la corbeille", "Mover a la papelera"],
+  ["Masqué partout, restaurable 30 jours depuis la liste des tickets, puis anonymisé.", "Oculto en todas partes, restaurable durante 30 días desde la lista de tickets y después anonimizado."],
+  ["Mettre ce ticket à la corbeille ? Il disparaît des listes, des rapports et de l'espace membre, et reste restaurable 30 jours.", "¿Mover este ticket a la papelera? Desaparece de las listas, los informes y el espacio de miembros, y se puede restaurar durante 30 días."],
+  ["Ticket mis à la corbeille", "Ticket movido a la papelera"],
+  ["Ticket restauré de la corbeille", "Ticket restaurado de la papelera"],
+  ["Ticket supprimé définitivement (anonymisé)", "Ticket eliminado definitivamente (anonimizado)"],
+  ["La corbeille est vide.", "La papelera está vacía."],
+  ["Seul un ticket fermé peut aller à la corbeille", "Solo un ticket cerrado puede ir a la papelera"],
+  ["Ticket déjà à la corbeille", "El ticket ya está en la papelera"],
+  ["Ce ticket n'est pas à la corbeille", "Este ticket no está en la papelera"],
+  ["Ticket déjà purgé : il ne peut plus être restauré", "Ticket ya purgado: ya no se puede restaurar"],
+  ["Ticket déjà purgé", "Ticket ya purgado"],
+  ["Supprimer définitivement est réservé au fondateur", "La eliminación definitiva está reservada al fundador"],
 ];
 
 export const TEMPLATES = [
@@ -4251,4 +4266,11 @@ export const TEMPLATES = [
   ["{} tickets épinglés au plus", "{1} tickets fijados como máximo"],
   // v12 : diagnostic e-mail
   ["Dernier envoi réussi : {}", "Último envío correcto: {1}"],
+  // v12 : corbeille
+  ["Ticket #{} restauré", "Ticket #{1} restaurado"],
+  ["Ticket #{} supprimé définitivement", "Ticket #{1} eliminado definitivamente"],
+  ["Supprimer définitivement le ticket #{} ? Son contenu et son demandeur sont anonymisés, sans retour possible.", "¿Eliminar definitivamente el ticket #{1}? Su contenido y su solicitante se anonimizan, sin vuelta atrás."],
+  ["Les tickets restent ici {} jours, puis sont anonymisés.", "Los tickets permanecen aquí {1} días y después se anonimizan."],
+  ["Mis à la corbeille le {}", "Movido a la papelera el {1}"],
+  ["Anonymisé le {}", "Anonimizado el {1}"],
 ];

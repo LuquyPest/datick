@@ -158,6 +158,10 @@ From the ticket view, **Snooze** (Tomorrow 9 am, In 3 days, In 1 week or a preci
 
 **Pin** (ticket view header) puts the ticket on top of **your** ticket list, in the **Pinned** strip; it is personal, 50 tickets at most. **Mark as spam** (permission to close) closes the ticket **without a message or survey** to the requester, left out of the closing statistics, with the reason « spam » in the journal; a founder can **also block the requester** (blacklist: Discord, e-mail and member space), never a staff member. **Not spam** removes the mark: the ticket stays closed and a block is lifted from the blacklist.
 
+### Trash
+
+**Move to trash** (view of a **closed** ticket, permission to close) removes it from everywhere: lists, search, reports, member space and API. The **Trash** button of the ticket list shows the ones you can still see, with the date they will be anonymised: **Restore** puts them back. After **30 days**, a ticket in the trash is anonymised the way retention does it (requester, subject, messages, attachments); the row stays for the statistics already computed. A founder can **Delete permanently** a ticket at once. Each action is in the audit log.
+
 ## Approvals
 
 A ticket can ask for **a person's approval** before it moves on (a refund, an exceptional access…): **ticket view → Approval → Ask for an approval** (reply permission).

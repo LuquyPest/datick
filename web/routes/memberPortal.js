@@ -281,11 +281,11 @@ router.get('/guilds/:guildId/organization', requireMember, async (req, res) => {
       const assets = (await db(`SELECT a.id, a.name, a.status, a.serial, a.location, t.name AS type FROM assets a JOIN asset_types t ON t.id = a.type_id
         WHERE a.owner_org_id = ? AND (SELECT assets_enabled FROM guild_config WHERE id = 1) = 1 ORDER BY t.name, a.name LIMIT 500`, [orgId]).catch(() => []))
         .map(a => ({ id: a.id, name: a.name, type: a.type, status: a.status, serial: a.serial || null, location: a.location || null }));
-      const tickets = (await db(`SELECT id, subject, status, created_at, closed_at, owner_tag FROM tickets WHERE organization_id = ? AND visibility_grade_id IS NULL ORDER BY id DESC LIMIT 200`, [orgId]))
+      const tickets = (await db(`SELECT id, subject, status, created_at, closed_at, owner_tag FROM tickets WHERE organization_id = ? AND visibility_grade_id IS NULL AND deleted_at IS NULL ORDER BY id DESC LIMIT 200`, [orgId]))
         .map(t => ({ id: t.id, subject: t.subject || null, status: t.status, createdAt: t.created_at, closedAt: t.closed_at, by: t.owner_tag || null }));
       const [st] = await db(`SELECT SUM(status = 'open') AS open, SUM(status = 'closed' AND closed_at >= NOW() - INTERVAL 90 DAY) AS closed90,
           AVG(CASE WHEN status = 'closed' AND closed_at >= NOW() - INTERVAL 90 DAY THEN TIMESTAMPDIFF(MINUTE, created_at, closed_at) END) AS avgMin
-        FROM tickets WHERE organization_id = ? AND visibility_grade_id IS NULL`, [orgId]);
+        FROM tickets WHERE organization_id = ? AND visibility_grade_id IS NULL AND deleted_at IS NULL`, [orgId]);
       out.push({ id: o.id, name: o.name, contracts, assets, tickets, stats: { open: Number(st?.open || 0), closed90: Number(st?.closed90 || 0), avgHours: st?.avgMin == null ? null : Math.round(Number(st.avgMin) / 6) / 10 } });
     }
     res.json({ organizations: out });

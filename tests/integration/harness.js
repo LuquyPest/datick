@@ -4841,6 +4841,69 @@ async function main() {
     await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[tP, tP2, tStaff, tHidden]]);
   }
 
+  // ── v12: trash (utils/ticketTrash.js) — closed tickets only, hidden everywhere, restorable, anonymised later ──
+  {
+    const VC = app('./utils/virtualChannel');
+    const T = app('./utils/ticketTrash');
+    await mk('MEMCB', { member: { id: '500000000000000077', username: 'membre77', avatar: null } });
+    const meR = await req('GET', '/api/member/me', { sid: sessions.MEMCB });
+    const me = { id: '500000000000000077' }; // the member of the « espace membre » block
+    const newT = async (status, subject, owner = me.id) => (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, closed_at) VALUES (?, 'membre-cb', ?, ?, ?, IF(? = 'closed', NOW(), NULL))", [owner, VC.newVirtualChannelId(), status, subject, status])).insertId;
+    const tOpen = await newT('open', 'Corbeille ouverte');
+    r = await req('POST', `/api/tickets/${tOpen}/trash`, { sid: sessions.F });
+    check('corbeille v12: un ticket ouvert n y va pas', r.status === 400, JSON.stringify(r.body));
+    const tC = await newT('closed', 'CORBEILLE-SUJET-v12');
+    await db('INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, ?)', [tC, me.id, 'membre-cb', 'CORBEILLE-CONTENU', 'user']);
+    await db('INSERT INTO ticket_pins (user_id, ticket_id) VALUES (?, ?)', [U.F, tC]);
+    r = await req('POST', `/api/tickets/${tC}/trash`, { sid: sessions.S1 });
+    check('corbeille v12: sans la permission de fermer → refusé', r.status === 403, r.status);
+    r = await req('POST', `/api/tickets/${tC}/trash`, { sid: sessions.F });
+    const [rowC] = await db('SELECT deleted_at, deleted_by FROM tickets WHERE id = ?', [tC]);
+    const [evT] = await db("SELECT 1 AS x FROM audit_log WHERE action = 'ticket_trash' AND ticket_id = ?", [tC]);
+    const [pinLeft] = await db('SELECT 1 AS x FROM ticket_pins WHERE ticket_id = ?', [tC]);
+    check('corbeille v12: mis à la corbeille, au journal, retiré des épingles', r.status === 200 && !!rowC.deleted_at && !!rowC.deleted_by && !!evT && !pinLeft, JSON.stringify([r.body, rowC, evT, pinLeft]));
+    const again = await req('POST', `/api/tickets/${tC}/trash`, { sid: sessions.F });
+    const det = await req('GET', `/api/tickets/${tC}`, { sid: sessions.F });
+    const list = await req('GET', '/api/tickets?status=closed&subject=CORBEILLE-SUJET-v12&limit=100', { sid: sessions.F });
+    check('corbeille v12: la fiche et la liste ne le montrent plus, même au fondateur', again.status === 404 && det.status === 404 && list.status === 200 && !(list.body.tickets || []).some(t => t.id === tC), JSON.stringify([again.status, det.status, (list.body.tickets || []).map(t => t.id)]));
+    const mem = await req('GET', '/api/member/tickets', { sid: sessions.MEMCB });
+    const memOne = await req('GET', `/api/member/tickets/${G}/${tC}`, { sid: sessions.MEMCB });
+    const memIds = (mem.body.find?.(g => g.guild.id === G)?.tickets || []).map(x => x.id);
+    check('corbeille v12: absent de l espace membre', meR.status === 200 && mem.status === 200 && !memIds.includes(tC) && memOne.status === 404, JSON.stringify([meR.status, meR.body, memIds, memOne.status]));
+    await db('UPDATE guild_config SET api_keys_enabled = 1 WHERE id = 1');
+    const k = (await req('POST', '/api/api-keys', { sid: sessions.F, body: { name: 'corbeille', permissions: ['read_tickets'] } })).body.key;
+    const api1 = await req('GET', `/api/v1/tickets/${tC}`, { headers: { Authorization: 'Bearer ' + k } });
+    check('corbeille v12: absent de l API', api1.status === 404, api1.status);
+    const tr = await req('GET', '/api/tickets/trash', { sid: sessions.F });
+    const trS1 = await req('GET', '/api/tickets/trash', { sid: sessions.S1 });
+    check('corbeille v12: listé dans la corbeille avec sa date de purge (30 j), refusé sans la permission', tr.status === 200 && tr.body.days === 30 && tr.body.items.some(t => t.id === tC && t.purge_at) && trS1.status === 403, JSON.stringify([tr.body.days, tr.body.items?.map(t => t.id), trS1.status]));
+    r = await req('POST', `/api/tickets/${tC}/restore`, { sid: sessions.F });
+    const back = await req('GET', `/api/tickets/${tC}`, { sid: sessions.F });
+    const [evR] = await db("SELECT 1 AS x FROM audit_log WHERE action = 'ticket_restore' AND ticket_id = ?", [tC]);
+    const notTrashed = await req('POST', `/api/tickets/${tC}/restore`, { sid: sessions.F });
+    const memBack = await req('GET', `/api/member/tickets/${G}/${tC}`, { sid: sessions.MEMCB });
+    check('corbeille v12: restauré, de nouveau visible (fiche et espace membre), au journal', r.status === 200 && back.status === 200 && memBack.status === 200 && !!evR && notTrashed.status === 404, JSON.stringify([r.body, back.status, memBack.status, notTrashed.status]));
+    // Purge at once: founder only, anonymised, gone from the trash, no longer restorable
+    await req('POST', `/api/tickets/${tC}/trash`, { sid: sessions.F });
+    const pS1 = await req('DELETE', `/api/tickets/${tC}/trash`, { sid: sessions.S1 });
+    r = await req('DELETE', `/api/tickets/${tC}/trash`, { sid: sessions.F });
+    const [rowP] = await db('SELECT owner_id, subject, anonymized_at, deleted_at FROM tickets WHERE id = ?', [tC]);
+    const [noteP] = await db('SELECT content FROM ticket_notes WHERE ticket_id = ?', [tC]);
+    const tr2 = await req('GET', '/api/tickets/trash', { sid: sessions.F });
+    const rest2 = await req('POST', `/api/tickets/${tC}/restore`, { sid: sessions.F });
+    check('corbeille v12: suppression définitive réservée au fondateur, anonymisée, plus restaurable', pS1.status === 403 && r.status === 200 && !!rowP.anonymized_at && !!rowP.deleted_at && rowP.subject !== 'CORBEILLE-SUJET-v12' && rowP.owner_id !== me.id && noteP.content !== 'CORBEILLE-CONTENU' && !tr2.body.items.some(t => t.id === tC) && rest2.status === 400, JSON.stringify([pS1.status, r.body, rowP, noteP, rest2.body]));
+    // Automatic purge after 30 days, not before
+    const tOld = await newT('closed', 'Vieille corbeille');
+    const tNew = await newT('closed', 'Corbeille récente');
+    await db('UPDATE tickets SET deleted_at = DATE_SUB(NOW(), INTERVAL 31 DAY), deleted_by = ? WHERE id = ?', ['ci', tOld]);
+    await db('UPDATE tickets SET deleted_at = DATE_SUB(NOW(), INTERVAL 29 DAY), deleted_by = ? WHERE id = ?', ['ci', tNew]);
+    const n = await T.purgeDue(db, G);
+    const [o] = await db('SELECT anonymized_at FROM tickets WHERE id = ?', [tOld]);
+    const [nw] = await db('SELECT anonymized_at FROM tickets WHERE id = ?', [tNew]);
+    check('corbeille v12: anonymisé au bout de 30 jours, pas avant (tâche trash-purge)', n >= 1 && !!o.anonymized_at && nw.anonymized_at === null && !!app('./utils/jobQueue').JOBS?.['trash-purge'], JSON.stringify([n, o, nw]));
+    await db('UPDATE tickets SET deleted_at = NULL, deleted_by = NULL WHERE id = ?', [tNew]);
+  }
+
   // ── Spaces without a Discord server (utils/spaces.js, v4 PR 7a) ──
   {
     const spaces = app('./utils/spaces');

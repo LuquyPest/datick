@@ -103,12 +103,15 @@ async function discordStaffCanSee(db, userId, ticket) {
 // SQL fragment restricting a ticket query to what req's user may see.
 // `col` is the visibility_grade_id column (e.g. 't.visibility_grade_id'); the ticket id is the
 // `id` column of the same table (`tickets.id` when not aliased).
-async function visibilityFilter(req, col = 'visibility_grade_id') {
-  if (req.userIsFondateur) return { sql: '1=1', params: [] };
+// v12: tickets in the trash (utils/ticketTrash.js) are left out everywhere; { trashed: true } keeps only them
+async function visibilityFilter(req, col = 'visibility_grade_id', { trashed = false } = {}) {
+  const delCol = col.includes('.') ? col.replace(/visibility_grade_id$/, 'deleted_at') : 'tickets.deleted_at';
+  const trash = `${delCol} IS ${trashed ? 'NOT ' : ''}NULL`;
+  if (req.userIsFondateur) return { sql: trash, params: [] };
   const userId = req.session.user.id;
   const ids = await getVisibleGradeIds(userId, req.guildDb);
   const idCol = col.includes('.') ? col.replace(/visibility_grade_id$/, 'id') : 'tickets.id';
-  const sql = `(${col} IS NULL OR ${col} IN (?))`
+  const sql = `${trash} AND (${col} IS NULL OR ${col} IN (?))`
     + ` AND (NOT EXISTS (SELECT 1 FROM ticket_tag_assignments vta JOIN access_role_tags vrt ON vrt.tag_id = vta.tag_id WHERE vta.ticket_id = ${idCol})`
     + ` OR EXISTS (SELECT 1 FROM ticket_tag_assignments vta JOIN access_role_tags vrt ON vrt.tag_id = vta.tag_id`
     + ` JOIN access_role_members vrm ON vrm.role_id = vrt.role_id WHERE vta.ticket_id = ${idCol} AND vrm.user_id = ?))`;
