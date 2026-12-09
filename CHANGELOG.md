@@ -8,12 +8,16 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - File d'envoi des e-mails (`email_outbox`, tâche `email-outbox`) : nouvelles tentatives avec attente croissante, erreurs temporaires et définitives distinguées, même `Message-ID` à chaque essai, « Renvoyer » et « Annuler » dans Réglages → E-mail, historique de 30 jours. API : `GET /api/email/outbox`, `POST /api/email/outbox/:id/retry`, `DELETE /api/email/outbox/:id` (fondateurs).
 - Fichiers de suivi : `AUDIT.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `DEVELOPMENT_STATUS.md`, ce fichier, `conception/v12.md`.
 
+- Livraisons des webhooks (`webhook_deliveries`, tâche `webhook-retry`) : chaque appel du webhook de l'espace et des extensions enregistré, nouvelles tentatives avec attente croissante, même identifiant `X-Datick-Delivery` à chaque essai, signature horodatée `X-Datick-Signature: t=…,v1=…` (les anciennes signatures restent), coupure du webhook de l'espace après 10 échecs d'affilée. API : `GET /api/webhook-deliveries`, `POST /api/webhook-deliveries/test`, `POST /api/webhook-deliveries/:id/retry`, `DELETE /api/webhook-deliveries/:id` (fondateurs).
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
-- Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi est vidée aussi.
+- Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.
+- Code : la vérification « ticket confidentiel » n'est plus faite deux fois dans `fireTicketWebhook` ; `emitWebhook`, devenu inutile, est retiré.
 
 ### Corrigé
 - Événement temps réel `assigned` filtré selon la visibilité du ticket (il était diffusé à tout le staff de l'espace).
 
 ### Migrations
 - 112 : tables `email_inbound_seen` et `email_outbox`.
+- 113 : table `webhook_deliveries`.

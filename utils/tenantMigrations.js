@@ -2107,6 +2107,35 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 113,
+    name: 'Webhooks : livraisons enregistrées, nouvelles tentatives',
+    statements: [
+      // utils/webhookDeliveries.js: one row per call of the space's webhook or of an extension's
+      `CREATE TABLE IF NOT EXISTS webhook_deliveries (
+        id              INT AUTO_INCREMENT PRIMARY KEY,
+        delivery_id     CHAR(36) NOT NULL,
+        target          VARCHAR(20) NOT NULL,
+        ticket_id       INT DEFAULT NULL,
+        url             VARCHAR(500) NOT NULL,
+        event           VARCHAR(40) NOT NULL,
+        body            MEDIUMTEXT NOT NULL,
+        status          VARCHAR(10) NOT NULL DEFAULT 'pending',
+        attempts        INT NOT NULL DEFAULT 0,
+        response_status SMALLINT DEFAULT NULL,
+        last_error      VARCHAR(300) DEFAULT NULL,
+        next_attempt_at DATETIME DEFAULT NULL,
+        created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        delivered_at    DATETIME DEFAULT NULL,
+        UNIQUE KEY uq_wd_delivery (delivery_id),
+        INDEX idx_wd_due (status, next_attempt_at),
+        INDEX idx_wd_target (target, id),
+        INDEX idx_wd_ticket (ticket_id),
+        INDEX idx_wd_created (created_at)
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
