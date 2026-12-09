@@ -94,7 +94,7 @@ export default function Sidebar() {
     api.get('/dashboard/stats').then(r => setUnclaimedCount(r.data.unclaimedTickets || 0)).catch(() => {});
   };
   useEffect(() => { fetchUnclaimed(); }, []);
-  useSSE({ new_ticket: fetchUnclaimed, ticket: fetchUnclaimed });
+  useSSE({ new_ticket: fetchUnclaimed, ticket: fetchUnclaimed, resync: fetchUnclaimed });
 
   const handleLogout = async () => {
     await logout();

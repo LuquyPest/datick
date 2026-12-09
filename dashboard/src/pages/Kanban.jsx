@@ -76,7 +76,8 @@ export default function Kanban() {
 
   useSSE({
     ticket: (d) => setTickets(prev => prev.map(t => t.id === d.id ? { ...t, ...d } : t)),
-    new_ticket: load
+    new_ticket: load,
+    resync: load, // v12
   });
 
 

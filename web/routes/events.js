@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { addClient } = require('../../utils/sse');
+const { addClient, replay } = require('../../utils/sse');
 
 router.get('/', (req, res) => {
   const remove = addClient(res, req.session?.user?.id, req.guildId);
@@ -13,6 +13,10 @@ router.get('/', (req, res) => {
   res.flushHeaders();
 
   res.write('event: connected\ndata: {}\n\n');
+  // v12: what was missed since the last event seen (EventSource sends Last-Event-ID itself when it
+  // reconnects; the dashboard passes ?lastEventId= when it opens a new stream)
+  const last = Number(req.get('Last-Event-ID') ?? req.query.lastEventId);
+  if (Number.isInteger(last) && last >= 0) replay(res, req.session?.user?.id, req.guildId, last).catch(() => null);
 
   const keepAlive = setInterval(() => {
     try { res.write(':ping\n\n'); } catch { clearInterval(keepAlive); }
