@@ -1316,6 +1316,32 @@ export const ENTRIES = [
   ["Le demandeur fait partie du staff : il n'est pas bloqué", "The requester is part of the staff: not blocked"],
   ["Bloquer le demandeur est réservé au fondateur (comme la blacklist)", "Blocking the requester is for the founder only (like the blacklist)"],
   ["Ce ticket n'est pas marqué comme spam", "This ticket is not marked as spam"],
+  // v12 : diagnostic e-mail
+  ["Diagnostic", "Diagnostics"],
+  ["Diagnostic indisponible.", "Diagnostics unavailable."],
+  ["Tout va bien", "All good"],
+  ["À surveiller", "To watch"],
+  ["En quarantaine", "In quarantine"],
+  ["Reçus (24 h)", "Received (24 h)"],
+  ["Reçus (7 jours)", "Received (7 days)"],
+  ["Tickets ouverts par e-mail (7 jours)", "Tickets opened by e-mail (7 days)"],
+  ["Envoyés (24 h)", "Sent (24 h)"],
+  ["Envoyés (7 jours)", "Sent (7 days)"],
+  ["Abandonnés (7 jours)", "Given up (7 days)"],
+  ["En attente d'envoi", "Waiting to be sent"],
+  ["Aucun envoi réussi enregistré", "No successful sending recorded"],
+  ["Erreurs d'envoi les plus fréquentes (7 jours)", "Most frequent sending errors (7 days)"],
+  ["Tickets par e-mail désactivés", "Tickets by e-mail turned off"],
+  ["Réception par webhook : dernier message reçu", "Receiving by webhook: last message received"],
+  ["Réception par webhook : aucun message reçu pour l'instant", "Receiving by webhook: no message received yet"],
+  ["Boîte jamais lue", "Mailbox never read"],
+  ["Boîte lue récemment", "Mailbox read recently"],
+  ["La boîte n'est plus lue depuis plus de 10 minutes", "The mailbox has not been read for more than 10 minutes"],
+  ["Messages abandonnés sur 7 jours (voir la file d'envoi)", "Messages given up over 7 days (see the outbox)"],
+  ["Aucun message abandonné sur 7 jours", "No message given up over 7 days"],
+  ["Un message attend d'être envoyé depuis plus d'une heure", "A message has been waiting to be sent for more than an hour"],
+  ["File d'envoi à jour", "Outbox up to date"],
+  ["Messages mis en quarantaine sur 7 jours", "Messages quarantined over 7 days"],
 ];
 
 export const TEMPLATES = [
@@ -1683,4 +1709,6 @@ export const TEMPLATES = [
   // v12 : épingler, spam
   ["Marqué comme spam le {}", "Marked as spam on {1}"],
   ["{} tickets épinglés au plus", "{1} pinned tickets at most"],
+  // v12 : diagnostic e-mail
+  ["Dernier envoi réussi : {}", "Last successful sending: {1}"],
 ];

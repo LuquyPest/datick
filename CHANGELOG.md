@@ -22,6 +22,8 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 
 - Temps réel : événements numérotés par espace (`id:`), journal Redis court (`sse:log:<espace>`, 500 événements, 15 min) ; `GET /api/events` accepte `Last-Event-ID` ou `?lastEventId=` et renvoie ce qui a été manqué (mêmes filtres de visibilité), ou `resync` quand ce n'est plus gardé.
 
+- Diagnostic e-mail : `GET /api/email/diagnostics` (fondateurs), bloc « Diagnostic » dans Réglages → E-mail.
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
 - Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.

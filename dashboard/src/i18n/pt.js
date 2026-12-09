@@ -3005,6 +3005,32 @@ export const ENTRIES = [
   ["Le demandeur fait partie du staff : il n'est pas bloqué", "O solicitante faz parte do staff: não é bloqueado"],
   ["Bloquer le demandeur est réservé au fondateur (comme la blacklist)", "Bloquear o solicitante é reservado ao fundador (como a lista negra)"],
   ["Ce ticket n'est pas marqué comme spam", "Este ticket não está marcado como spam"],
+  // v12 : diagnostic e-mail
+  ["Diagnostic", "Diagnóstico"],
+  ["Diagnostic indisponible.", "Diagnóstico indisponível."],
+  ["Tout va bien", "Tudo bem"],
+  ["À surveiller", "A vigiar"],
+  ["En quarantaine", "Em quarentena"],
+  ["Reçus (24 h)", "Recebidos (24 h)"],
+  ["Reçus (7 jours)", "Recebidos (7 dias)"],
+  ["Tickets ouverts par e-mail (7 jours)", "Tickets abertos por e-mail (7 dias)"],
+  ["Envoyés (24 h)", "Enviados (24 h)"],
+  ["Envoyés (7 jours)", "Enviados (7 dias)"],
+  ["Abandonnés (7 jours)", "Abandonados (7 dias)"],
+  ["En attente d'envoi", "A aguardar envio"],
+  ["Aucun envoi réussi enregistré", "Nenhum envio bem-sucedido registado"],
+  ["Erreurs d'envoi les plus fréquentes (7 jours)", "Erros de envio mais frequentes (7 dias)"],
+  ["Tickets par e-mail désactivés", "Tickets por e-mail desativados"],
+  ["Réception par webhook : dernier message reçu", "Receção por webhook: última mensagem recebida"],
+  ["Réception par webhook : aucun message reçu pour l'instant", "Receção por webhook: nenhuma mensagem recebida por agora"],
+  ["Boîte jamais lue", "Caixa nunca lida"],
+  ["Boîte lue récemment", "Caixa lida recentemente"],
+  ["La boîte n'est plus lue depuis plus de 10 minutes", "A caixa não é lida há mais de 10 minutos"],
+  ["Messages abandonnés sur 7 jours (voir la file d'envoi)", "Mensagens abandonadas em 7 dias (ver a fila de envio)"],
+  ["Aucun message abandonné sur 7 jours", "Nenhuma mensagem abandonada em 7 dias"],
+  ["Un message attend d'être envoyé depuis plus d'une heure", "Uma mensagem aguarda envio há mais de uma hora"],
+  ["File d'envoi à jour", "Fila de envio em dia"],
+  ["Messages mis en quarantaine sur 7 jours", "Mensagens em quarentena em 7 dias"],
 ];
 
 export const TEMPLATES = [
@@ -4223,4 +4249,6 @@ export const TEMPLATES = [
   // v12 : épingler, spam
   ["Marqué comme spam le {}", "Marcado como spam em {1}"],
   ["{} tickets épinglés au plus", "{1} tickets fixados no máximo"],
+  // v12 : diagnostic e-mail
+  ["Dernier envoi réussi : {}", "Último envio bem-sucedido: {1}"],
 ];

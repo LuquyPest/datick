@@ -3005,6 +3005,32 @@ export const ENTRIES = [
   ["Le demandeur fait partie du staff : il n'est pas bloqué", "Der Anfragende gehört zum Staff: nicht gesperrt"],
   ["Bloquer le demandeur est réservé au fondateur (comme la blacklist)", "Den Anfragenden sperren ist dem Gründer vorbehalten (wie die Blacklist)"],
   ["Ce ticket n'est pas marqué comme spam", "Dieses Ticket ist nicht als Spam markiert"],
+  // v12 : diagnostic e-mail
+  ["Diagnostic", "Diagnose"],
+  ["Diagnostic indisponible.", "Diagnose nicht verfügbar."],
+  ["Tout va bien", "Alles in Ordnung"],
+  ["À surveiller", "Im Auge behalten"],
+  ["En quarantaine", "In Quarantäne"],
+  ["Reçus (24 h)", "Empfangen (24 Std.)"],
+  ["Reçus (7 jours)", "Empfangen (7 Tage)"],
+  ["Tickets ouverts par e-mail (7 jours)", "Per E-Mail eröffnete Tickets (7 Tage)"],
+  ["Envoyés (24 h)", "Gesendet (24 Std.)"],
+  ["Envoyés (7 jours)", "Gesendet (7 Tage)"],
+  ["Abandonnés (7 jours)", "Aufgegeben (7 Tage)"],
+  ["En attente d'envoi", "Warten auf Versand"],
+  ["Aucun envoi réussi enregistré", "Kein erfolgreicher Versand erfasst"],
+  ["Erreurs d'envoi les plus fréquentes (7 jours)", "Häufigste Versandfehler (7 Tage)"],
+  ["Tickets par e-mail désactivés", "Tickets per E-Mail deaktiviert"],
+  ["Réception par webhook : dernier message reçu", "Empfang per Webhook: letzte empfangene Nachricht"],
+  ["Réception par webhook : aucun message reçu pour l'instant", "Empfang per Webhook: noch keine Nachricht empfangen"],
+  ["Boîte jamais lue", "Postfach nie gelesen"],
+  ["Boîte lue récemment", "Postfach kürzlich gelesen"],
+  ["La boîte n'est plus lue depuis plus de 10 minutes", "Das Postfach wurde seit über 10 Minuten nicht gelesen"],
+  ["Messages abandonnés sur 7 jours (voir la file d'envoi)", "Aufgegebene Nachrichten in 7 Tagen (siehe Postausgang)"],
+  ["Aucun message abandonné sur 7 jours", "Keine aufgegebene Nachricht in 7 Tagen"],
+  ["Un message attend d'être envoyé depuis plus d'une heure", "Eine Nachricht wartet seit über einer Stunde auf den Versand"],
+  ["File d'envoi à jour", "Postausgang aktuell"],
+  ["Messages mis en quarantaine sur 7 jours", "In 7 Tagen in Quarantäne gestellte Nachrichten"],
 ];
 
 export const TEMPLATES = [
@@ -4223,4 +4249,6 @@ export const TEMPLATES = [
   // v12 : épingler, spam
   ["Marqué comme spam le {}", "Als Spam markiert am {1}"],
   ["{} tickets épinglés au plus", "Höchstens {1} angeheftete Tickets"],
+  // v12 : diagnostic e-mail
+  ["Dernier envoi réussi : {}", "Letzter erfolgreicher Versand: {1}"],
 ];
