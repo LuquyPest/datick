@@ -2789,6 +2789,35 @@ async function main() {
   for (const st of Object.values(streams)) st.req.destroy();
   await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[ta, ta2]]);
 
+  // ── v12: e-mail diagnostic (utils/emailDiagnostics.js) ──
+  {
+    const [savedES] = await db('SELECT enabled, inbound_mode, last_fetch_at, last_error FROM email_settings WHERE id = 1');
+    r = await req('GET', '/api/email/diagnostics', { sid: sessions.S1 });
+    check('diagnostic e-mail v12: réservé aux fondateurs', r.status === 403, r.status);
+    const crypto = require('crypto');
+    const fp = () => crypto.randomBytes(32).toString('hex');
+    await db('INSERT INTO email_inbound_seen (fingerprint) VALUES (?), (?)', [fp(), fp()]);
+    await db("INSERT INTO email_quarantine (from_address, subject, reason) VALUES ('diag@pub.example', 'Promo diag', 'test diag')");
+    const ob = async (status, extra = '') => (await db(`INSERT INTO email_outbox (to_address, subject, message_id, status, last_error, created_at, sent_at) VALUES ('diag@ext.test', 'Diag', ?, ?, ?, ${extra || 'NOW()'}, ?)`,
+      [`<diag-${Math.random()}@x>`, status, status === 'failed' ? '550 test diag inconnu' : null, status === 'sent' ? new Date() : null])).insertId;
+    const ids = [await ob('failed'), await ob('pending', 'NOW() - INTERVAL 2 HOUR'), await ob('sent')];
+    await db("UPDATE email_settings SET enabled = 1, inbound_mode = 'imap', last_fetch_at = NOW() - INTERVAL 30 MINUTE, last_error = NULL WHERE id = 1");
+    r = await req('GET', '/api/email/diagnostics', { sid: sessions.FV });
+    const ck = k => r.body.checks?.find(c => c.key === k);
+    check('diagnostic e-mail v12: compteurs de réception, d envoi et de quarantaine', r.status === 200 && r.body.inbound.received24h >= 2 && r.body.inbound.quarantineNow >= 1 && r.body.outbound.failed7d >= 1 && r.body.outbound.pendingNow >= 1 && r.body.outbound.sent24h >= 1 && !!r.body.outbound.lastSentAt, JSON.stringify(r.body).slice(0, 400));
+    check('diagnostic e-mail v12: messages abandonnés et message en attente depuis plus d une heure signalés, erreur la plus fréquente donnée', ck('failed')?.level === 'bad' && ck('pending')?.level === 'warn' && r.body.outbound.topErrors.some(e => e.error.includes('550 test diag')) && r.body.level === 'bad', JSON.stringify(r.body.checks));
+    check('diagnostic e-mail v12: boîte IMAP pas lue depuis 30 minutes → problème', ck('inbound')?.level === 'bad', JSON.stringify(ck('inbound')));
+    await db("UPDATE email_settings SET last_fetch_at = NOW() WHERE id = 1");
+    await db('DELETE FROM email_outbox WHERE id IN (?)', [ids]);
+    await db("DELETE FROM email_quarantine WHERE reason = 'test diag'");
+    r = await req('GET', '/api/email/diagnostics', { sid: sessions.FV });
+    check('diagnostic e-mail v12: boîte lue à l instant, rien d abandonné → vert', r.body.checks.find(c => c.key === 'inbound')?.level === 'ok' && r.body.checks.find(c => c.key === 'failed')?.level === 'ok', JSON.stringify(r.body.checks));
+    await db("UPDATE email_settings SET last_error = 'Réception : identifiants refusés' WHERE id = 1");
+    r = await req('GET', '/api/email/diagnostics', { sid: sessions.FV });
+    check('diagnostic e-mail v12: la dernière erreur enregistrée est montrée', r.body.checks.some(c => c.key === 'last_error' && c.level === 'bad' && c.detail.includes('identifiants')), JSON.stringify(r.body.checks));
+    await db('UPDATE email_settings SET enabled = ?, inbound_mode = ?, last_fetch_at = ?, last_error = ? WHERE id = 1', [savedES?.enabled ?? 0, savedES?.inbound_mode || 'imap', savedES?.last_fetch_at ?? null, savedES?.last_error ?? null]);
+  }
+
   // ── v12: live events numbered, missed ones replayed on reconnection (utils/sse.js) ──
   {
     const SSE = app('./utils/sse');

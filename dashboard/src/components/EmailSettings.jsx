@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { uiLocale } from '../i18n';
 import EmailAddresses from './EmailAddresses';
 import EmailQuarantine from './EmailQuarantine';
+import EmailDiagnostics from './EmailDiagnostics';
 import EmailOutbox from './EmailOutbox';
 
 // Reception by webhook (utils/inboundEmail.js): where to paste the address at each provider
@@ -249,6 +250,10 @@ export default function EmailSettings() {
           <p className="text-xs font-semibold text-ink-2">Quarantaine{s.quarantineCount ? ` (${s.quarantineCount})` : ''}</p>
           <p className="text-[11px] text-ink-4">Gardés 30 jours. Libérer un message le traite comme s'il venait d'arriver.</p>
           <EmailQuarantine onCount={n => setS(x => (x && x.quarantineCount !== n ? { ...x, quarantineCount: n } : x))} />
+        </div>
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-ink-2">Diagnostic</p>
+          <EmailDiagnostics />
         </div>
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-ink-2">File d'envoi</p>

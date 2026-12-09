@@ -143,6 +143,12 @@ La **quarantaine** liste les messages mis de côté, avec la raison, pendant **3
 
 **Chaque message n'est traité qu'une fois** : un e-mail reçu deux fois (un service de réception qui renvoie son webhook, un message relu dans la boîte) est reconnu par son `Message-ID`, ou à défaut par son expéditeur, sa date, son objet et son texte, et ignoré la seconde fois (empreintes gardées 30 jours). Un message dont le traitement échoue (base momentanément indisponible…) n'est pas perdu : il est relu à la minute suivante, cinq fois par jour au plus.
 
+Le **diagnostic** (Réglages → E-mail, fondateurs) résume la santé des tickets par e-mail :
+- un voyant **Tout va bien / À surveiller / Problème** ;
+- les contrôles : boîte lue dans les 10 dernières minutes (ou dernier message reçu par webhook), dernière erreur enregistrée, messages abandonnés sur 7 jours, message en attente depuis plus d'une heure, quarantaine ;
+- les compteurs : reçus sur 24 h et 7 jours, tickets ouverts par e-mail, envoyés, abandonnés, en attente ;
+- les erreurs d'envoi les plus fréquentes de la semaine.
+
 La **file d'envoi** garde les e-mails que le serveur d'envoi n'a pas pris (panne, refus temporaire `4xx`, identifiants à revoir) et les renvoie seule, de plus en plus espacés (1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h, 24 h), avant de les marquer **abandonnés**. Un refus définitif (`5xx` : adresse inconnue…) les abandonne tout de suite. Le message garde son `Message-ID` d'un essai à l'autre : le fil du ticket reste juste et la personne ne reçoit pas de doublon. **Renvoyer** retente un message en attente ou abandonné, **Annuler** le retire ; les deux sont au journal. L'historique des envois (sans leur contenu une fois envoyés) est gardé 30 jours ; réservé aux fondateurs. L'effacement des données d'un demandeur vide aussi ses messages de la file.
 
 **Réponse à un ticket fermé** : par défaut (0), une réponse dans le fil d'un ticket fermé ouvre un nouveau ticket. Avec un délai (1 à 90 jours), la réponse du demandeur dans le fil d'un ticket fermé depuis moins longtemps **le rouvre** et y ajoute son message (raison « email_reply » au journal). Seule l'adresse du demandeur rouvre le ticket ; un ticket anonymisé n'est jamais rouvert.
