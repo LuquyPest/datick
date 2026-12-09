@@ -28,6 +28,8 @@ const ERROR_MESSAGES = {
   sso_domain: "Le fournisseur de ton organisation a renvoyé une adresse qu'il ne couvre pas : connexion refusée.",
   sso_no_account: "Aucun compte du staff n'utilise cette adresse. Demande une invitation au propriétaire de l'instance.",
   sso_owner: "Le propriétaire de l'instance se connecte par un autre moyen que le fournisseur d'une organisation.",
+  sso_unverified_domain: "Un compte existe déjà avec cette adresse, mais le domaine de l'organisation n'est pas encore vérifié : connecte-toi par ton moyen habituel, ou demande au propriétaire de l'instance de vérifier le domaine.",
+  sso_founder: "Un fondateur d'espace se connecte par son moyen habituel, pas par le fournisseur d'une organisation.",
   too_many: 'Trop d\'essais, réessaie dans quelques minutes.',
 };
 const EXPIRED_MESSAGES = { idle: 'Tu as été déconnecté après une période d\'inactivité. Reconnecte-toi pour continuer.' };

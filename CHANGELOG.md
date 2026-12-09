@@ -15,10 +15,15 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - Mise en attente jusqu'à une date (`utils/snooze.js`, tâche `ticket-wake`) : `POST /api/tickets/:id/snooze { until }`, `DELETE /api/tickets/:id/snooze` (permission « répondre ») ; réveil à la date, sur message du demandeur ou à la main ; événements `ticket_snooze` et `ticket_wake` au journal.
 - Réouverture d'un ticket fermé par la réponse e-mail du demandeur dans son fil, pendant `reopenDays` jours (`PUT /api/email`, 0 à 90, 0 par défaut).
 
+- Preuve des domaines des fournisseurs d'organisation par DNS TXT (`_datick-challenge.<domaine>`), « Vérifier les domaines » dans Instance → Connexion → Organisations. API : `POST /api/instance/org-sso/:id/verify-domains` (propriétaire de l'instance).
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
 - Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.
 - Code : la vérification « ticket confidentiel » n'est plus faite deux fois dans `fireTicketWebhook` ; `emitWebhook`, devenu inutile, est retiré.
+
+### Sécurité
+- Fournisseur d'organisation (SSO) : un compte existant n'est plus rattaché par son adresse sur un domaine non prouvé, ni jamais s'il est fondateur d'un espace (nouvelles raisons de refus `sso_unverified_domain`, `sso_founder`). Le jeton SCIM d'une organisation n'adopte plus un compte existant dans ces mêmes cas. **Changement de comportement** : sur une instance existante, le propriétaire doit vérifier les domaines pour que des comptes déjà créés se connectent par le fournisseur de leur organisation pour la première fois (les comptes déjà rattachés ne sont pas touchés).
 
 ### Corrigé
 - Événement temps réel `assigned` filtré selon la visibilité du ticket (il était diffusé à tout le staff de l'espace).

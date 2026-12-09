@@ -2970,6 +2970,20 @@ export const ENTRIES = [
   ["Fin de la mise en attente", "Fin de la espera"],
   ["Le demandeur a répondu : fin de la mise en attente", "El solicitante respondió: fin de la espera"],
   ["Réponse à un ticket fermé : le rouvrir pendant (jours, 0 = ouvrir un nouveau ticket)", "Respuesta a un ticket cerrado: reabrirlo durante (días, 0 = abrir un ticket nuevo)"],
+  // v12 : preuve des domaines SSO
+  ["Preuve des domaines : l'organisation ajoute cet enregistrement TXT dans la zone DNS de chaque domaine. Tant qu'un domaine n'est pas vérifié, un compte qui existe déjà n'y est pas rattaché par son adresse (le fournisseur marche pour les nouveaux comptes et les demandeurs).", "Prueba de los dominios: la organización añade este registro TXT en la zona DNS de cada dominio. Mientras un dominio no esté verificado, una cuenta que ya existe no se vincula por su dirección (el proveedor funciona para las cuentas nuevas y los solicitantes)."],
+  ["Nom (devant chaque domaine)", "Nombre (delante de cada dominio)"],
+  ["Valeur TXT", "Valor TXT"],
+  [" : vérifié", ": verificado"],
+  [" : non vérifié", ": no verificado"],
+  ["Vérifier les domaines", "Verificar los dominios"],
+  ["Domaines vérifiés", "Dominios verificados"],
+  ["Domaines vérifiés (DNS TXT)", "Dominios verificados (DNS TXT)"],
+  ["aucun enregistrement TXT", "ningún registro TXT"],
+  ["enregistrement trouvé", "registro encontrado"],
+  ["enregistrement TXT présent mais différent", "registro TXT presente pero distinto"],
+  ["Un compte existe déjà avec cette adresse, mais le domaine de l'organisation n'est pas encore vérifié : connecte-toi par ton moyen habituel, ou demande au propriétaire de l'instance de vérifier le domaine.", "Ya existe una cuenta con esta dirección, pero el dominio de la organización aún no está verificado: inicia sesión de la forma habitual, o pide al propietario de la instancia que verifique el dominio."],
+  ["Un fondateur d'espace se connecte par son moyen habituel, pas par le fournisseur d'une organisation.", "Un fundador de espacio inicia sesión de la forma habitual, no con el proveedor de una organización."],
 ];
 
 export const TEMPLATES = [
@@ -4183,4 +4197,6 @@ export const TEMPLATES = [
   // v12 : mise en attente
   ["En attente jusqu'au {}", "En espera hasta el {1}"],
   ["Un an au plus ({} jours)", "Un año como máximo ({1} días)"],
+  // v12 : preuve des domaines SSO
+  ["Non vérifié : {}", "No verificado: {1}"],
 ];

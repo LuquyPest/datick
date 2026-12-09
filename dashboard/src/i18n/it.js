@@ -2970,6 +2970,20 @@ export const ENTRIES = [
   ["Fin de la mise en attente", "Fine dell'attesa"],
   ["Le demandeur a répondu : fin de la mise en attente", "Il richiedente ha risposto: fine dell'attesa"],
   ["Réponse à un ticket fermé : le rouvrir pendant (jours, 0 = ouvrir un nouveau ticket)", "Risposta a un ticket chiuso: riaprirlo per (giorni, 0 = apri un nuovo ticket)"],
+  // v12 : preuve des domaines SSO
+  ["Preuve des domaines : l'organisation ajoute cet enregistrement TXT dans la zone DNS de chaque domaine. Tant qu'un domaine n'est pas vérifié, un compte qui existe déjà n'y est pas rattaché par son adresse (le fournisseur marche pour les nouveaux comptes et les demandeurs).", "Prova dei domini: l'organizzazione aggiunge questo record TXT nella zona DNS di ogni dominio. Finché un dominio non è verificato, un account già esistente non vi viene collegato tramite il suo indirizzo (il provider funziona per i nuovi account e i richiedenti)."],
+  ["Nom (devant chaque domaine)", "Nome (davanti a ogni dominio)"],
+  ["Valeur TXT", "Valore TXT"],
+  [" : vérifié", ": verificato"],
+  [" : non vérifié", ": non verificato"],
+  ["Vérifier les domaines", "Verifica i domini"],
+  ["Domaines vérifiés", "Domini verificati"],
+  ["Domaines vérifiés (DNS TXT)", "Domini verificati (DNS TXT)"],
+  ["aucun enregistrement TXT", "nessun record TXT"],
+  ["enregistrement trouvé", "record trovato"],
+  ["enregistrement TXT présent mais différent", "record TXT presente ma diverso"],
+  ["Un compte existe déjà avec cette adresse, mais le domaine de l'organisation n'est pas encore vérifié : connecte-toi par ton moyen habituel, ou demande au propriétaire de l'instance de vérifier le domaine.", "Esiste già un account con questo indirizzo, ma il dominio dell'organizzazione non è ancora verificato: accedi nel modo abituale, o chiedi al proprietario dell'istanza di verificare il dominio."],
+  ["Un fondateur d'espace se connecte par son moyen habituel, pas par le fournisseur d'une organisation.", "Un fondatore di spazio accede nel modo abituale, non tramite il provider di un'organizzazione."],
 ];
 
 export const TEMPLATES = [
@@ -4183,4 +4197,6 @@ export const TEMPLATES = [
   // v12 : mise en attente
   ["En attente jusqu'au {}", "In attesa fino al {1}"],
   ["Un an au plus ({} jours)", "Al massimo un anno ({1} giorni)"],
+  // v12 : preuve des domaines SSO
+  ["Non vérifié : {}", "Non verificato: {1}"],
 ];

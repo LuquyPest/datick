@@ -110,7 +110,7 @@ async function complete(req, res, p, who) {
 }
 function failed(req, res, p, err) {
   const reason = err?.reason || 'oauth_failed';
-  if (!['sso_domain', 'sso_no_account', 'sso_owner', 'account_disabled', 'invalid_state', 'oidc_invalid', 'saml_invalid'].includes(reason)) console.error(`sso ${p?.id}:`, err?.message);
+  if (!['sso_domain', 'sso_no_account', 'sso_owner', 'sso_unverified_domain', 'sso_founder', 'account_disabled', 'invalid_state', 'oidc_invalid', 'saml_invalid'].includes(reason)) console.error(`sso ${p?.id}:`, err?.message);
   helpers().logLogin(req, 'inconnu', `sso:${p?.id || '?'}`, 'blocked');
   res.redirect(backTo(p?.audience || 'staff', reason));
 }
