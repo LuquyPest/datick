@@ -303,8 +303,7 @@ async function sendToEmailOwner(guildId, ownerId, build, ticketId = null, opts =
   const fromName = (via && via.display_name) || s.display_name;
   const messageId = `<ticket-${ticket?.id || 0}.${ticket ? tokenFor(guildId, ticket.id) : 'x'}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}@${domainOf(fromAddress)}>`;
   try {
-    const transport = await smtpTransport(s);
-    const info = await transport.sendMail({
+    const msg = {
       from: fromName ? { name: fromName, address: fromAddress } : fromAddress,
       to: contact.name ? { name: contact.name, address: contact.address } : contact.address,
       subject: ticket ? `${subjectTag(guildId, ticket.id)} ${ticket.subject || 'Support'}` : 'Support',
@@ -314,10 +313,17 @@ async function sendToEmailOwner(guildId, ownerId, build, ticketId = null, opts =
       ...(thread?.last_message_id ? { inReplyTo: thread.last_message_id, references: [thread.last_message_id] } : {}),
       // X-Loop: our mark, to recognise our own message if a robot sends it back (utils/mailFilter.js)
       headers: { 'Auto-Submitted': 'auto-replied', 'X-Loop': fromAddress },
-    });
-    transport.close?.();
+    };
+    // v12: through the outbox — sent at once, or kept and sent again later (utils/emailOutbox.js)
+    const r = await require('./emailOutbox').send(db, msg, { ticketId: ticket?.id || null, transportOf: () => smtpTransport(s) });
+    if (r.failed) {
+      await db('UPDATE email_settings SET last_error = ? WHERE id = 1', [`Envoi : ${r.error}`.slice(0, 300)]).catch(() => null);
+      return null;
+    }
+    if (r.queued) await db('UPDATE email_settings SET last_error = ? WHERE id = 1', [`Envoi (nouvel essai prévu) : ${r.error}`.slice(0, 300)]).catch(() => null);
+    // Queued too: the next message of the thread refers to this one, whose Message-ID will not change
     if (ticket) await db('INSERT INTO email_threads (ticket_id, last_message_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_message_id = VALUES(last_message_id)', [ticket.id, messageId]);
-    return { id: info?.messageId || messageId, channelId: null, email: true, attachments: { first: () => null } };
+    return { id: messageId, channelId: null, email: true, ...(r.queued ? { queued: true } : {}), attachments: { first: () => null } };
   } catch (err) {
     await db('UPDATE email_settings SET last_error = ? WHERE id = 1', [`Envoi : ${err.message}`.slice(0, 300)]).catch(() => null);
     return null;
@@ -354,7 +360,28 @@ function newText(mail) {
 // opts.release: a message let out of the quarantine by a founder (the filters are not run again)
 async function processEmail(client, guildId, mail, s, opts = {}) {
   const address = String(mail.from?.value?.[0]?.address || '').trim().toLowerCase();
-  return require('./i18n').inMemberLang(ownerIdFor(address), guildId, client, () => processEmailInLang(client, guildId, mail, s, opts));
+  // v12: each message is handled once — a webhook the provider sends again, or a message read
+  // twice, is recognised by its Message-ID (else its sender, date, subject and text). A message let
+  // out of the quarantine was seen already: it goes through. The fingerprint is freed when the
+  // handling fails, so that the provider's next try is not lost.
+  const db = getTenantDb(guildId);
+  const fp = opts.release ? null : fingerprint(mail);
+  if (fp && !(await db('INSERT IGNORE INTO email_inbound_seen (fingerprint) VALUES (?)', [fp])).affectedRows) return { skipped: 'doublon' };
+  try {
+    const res = await require('./i18n').inMemberLang(ownerIdFor(address), guildId, client, () => processEmailInLang(client, guildId, mail, s, opts));
+    if (fp && res?.ticketId) await db('UPDATE email_inbound_seen SET ticket_id = ? WHERE fingerprint = ?', [res.ticketId, fp]).catch(() => null);
+    return res;
+  } catch (err) {
+    if (fp) await db('DELETE FROM email_inbound_seen WHERE fingerprint = ?', [fp]).catch(() => null);
+    throw err;
+  }
+}
+
+// What makes an incoming message the same message, whatever the way it came in
+function fingerprint(mail) {
+  const id = String(mail.messageId || '').trim().toLowerCase();
+  const basis = id ? `id:${id}` : `fields:${String(mail.from?.value?.[0]?.address || '').toLowerCase()}|${mail.date ? new Date(mail.date).toISOString() : ''}|${mail.subject || ''}|${String(mail.text || mail.html || '').slice(0, 2000)}`;
+  return crypto.createHash('sha256').update(basis).digest('hex');
 }
 
 async function processEmailInLang(client, guildId, mail, s, opts = {}) {
@@ -471,8 +498,17 @@ async function fetchMailbox(client, guildId) {
         if (!msg?.source || msg.size > MAX_BYTES) continue;
         const mail = await simpleParser(msg.source);
         mail._raw = msg.source; // kept if the message goes to the quarantine
-        await processEmail(client, guildId, mail, s).catch(err => console.error('email: message', guildId, err.message));
-        handled++;
+        try {
+          await processEmail(client, guildId, mail, s);
+          handled++;
+        } catch (err) {
+          // v12: not lost — unread again for the next run (5 tries a day at most); the fingerprint
+          // (email_inbound_seen) was freed, and a part already done is not done twice
+          console.error('email: message', guildId, err.message);
+          const tries = await getRedis().incr(`emailretry:${guildId}:${uid}`).catch(() => 99);
+          await getRedis().expire(`emailretry:${guildId}:${uid}`, 86400).catch(() => null);
+          if (tries <= 5) await imap.messageFlagsRemove(String(uid), ['\\Seen'], { uid: true }).catch(() => null);
+        }
       }
     } finally { lock.release(); }
     await db('UPDATE email_settings SET last_fetch_at = NOW(), last_error = NULL WHERE id = 1');
@@ -492,7 +528,11 @@ async function runEmailFetch(client) {
   let handled = 0;
   for (const { guild_id: guildId } of guilds) {
     // The quarantine keeps 30 days (checked once an hour per space)
-    if (await require('./redis').getRedis().set(`lock:eqpurge:${guildId}`, '1', 'EX', 3600, 'NX').catch(() => null)) await require('./mailFilter').purgeQuarantine(getTenantDb(guildId));
+    if (await require('./redis').getRedis().set(`lock:eqpurge:${guildId}`, '1', 'EX', 3600, 'NX').catch(() => null)) {
+      await require('./mailFilter').purgeQuarantine(getTenantDb(guildId));
+      // Fingerprints of the messages received (v12): 30 days are enough to recognise a message sent again
+      await getTenantDb(guildId)('DELETE FROM email_inbound_seen WHERE created_at < NOW() - INTERVAL 30 DAY').catch(() => null);
+    }
     // A box whose e-mails arrive by webhook is not read over IMAP
     const [on] = await getTenantDb(guildId)("SELECT enabled FROM email_settings WHERE id = 1 AND enabled = 1 AND inbound_mode = 'imap'").catch(() => []);
     if (!on) continue;
@@ -506,5 +546,5 @@ module.exports = {
   listAddresses, recipientsOf, routeOf,
   isEmailOwner, isExternalOwner, ownerIdFor, userFor, requesterTicket, emailLook, emailSettings, saveEmailSettings, testEmailSettings, sendToEmailOwner, processEmail,
   fetchMailbox, runEmailFetch, upsertContact, threadTicketId, subjectTag, tokenFor, renderPayload, newText, contactOf,
-  smtpTransport, imapClient, EMAIL_RE, SMTP_PORTS,
+  smtpTransport, imapClient, EMAIL_RE, SMTP_PORTS, fingerprint,
 };

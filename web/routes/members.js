@@ -127,6 +127,8 @@ router.delete('/:userId', async (req, res) => {
     if (owns) {
       counts.copies = (await db('DELETE FROM ticket_cc WHERE address = ?', [address]).catch(() => ({ affectedRows: 0 }))).affectedRows;
       counts.quarantined = (await db('DELETE FROM email_quarantine WHERE from_address = ?', [address]).catch(() => ({ affectedRows: 0 }))).affectedRows;
+      // Messages sent to them, waiting or in the delivery history (v12)
+      counts.outbox = (await db('DELETE FROM email_outbox WHERE to_address = ?', [address]).catch(() => ({ affectedRows: 0 }))).affectedRows;
     }
   }
   await db('DELETE FROM eco_alerts WHERE user_id = ?', [userId]).catch(() => null);

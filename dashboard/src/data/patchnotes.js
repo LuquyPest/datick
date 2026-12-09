@@ -18,6 +18,17 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v12.0.0',
+    date: 'à venir',
+    title: 'Fiabilité et confort du support',
+    titleEn: 'Reliability and comfort of the support',
+    changes: [
+      { type: 'impr', text: 'E-mail : chaque message reçu n\'est traité qu\'une fois (même Message-ID, ou mêmes expéditeur, date, objet et texte) : un webhook renvoyé par le service de réception ou un message relu ne crée plus de doublon ; un message dont le traitement échoue est relu au lieu d\'être perdu', en: 'E-mail: each message received is handled once (same Message-ID, or same sender, date, subject and text): a webhook sent again by the inbound service or a message read again no longer makes a duplicate; a message whose handling fails is read again instead of being lost' },
+      { type: 'new', text: 'File d\'envoi des e-mails (Réglages → E-mail) : un message que le serveur d\'envoi ne prend pas est gardé et renvoyé seul, de plus en plus espacé, avec le même Message-ID ; refus définitif abandonné tout de suite ; « Renvoyer » et « Annuler », historique des envois sur 30 jours. Avant, une réponse du staff pouvait se perdre sans trace', en: 'E-mail outbox (Settings → E-mail): a message the sending server does not take is kept and sent again on its own, further and further apart, with the same Message-ID; a permanent refusal is given up at once; « Send again » and « Cancel », sending history over 30 days. Before, a staff reply could be lost without a trace' },
+      { type: 'fix', text: 'Temps réel : l\'attribution d\'un ticket n\'est plus annoncée aux membres du staff qui ne peuvent pas le voir (ticket confidentiel)', en: 'Live updates: the assignment of a ticket is no longer announced to the staff members who cannot see it (confidential ticket)' },
+    ],
+  },
+  {
     version: 'v11.0.0',
     date: '9 décembre 2026',
     title: 'Finir, protéger, servir chaque organisation',

@@ -121,6 +121,29 @@ router.delete('/quarantine/:id', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// v12: the outbox — messages waiting for a retry, given up, and the delivery history (utils/emailOutbox.js)
+const outbox = require('../../utils/emailOutbox');
+router.get('/outbox', async (req, res, next) => {
+  try { res.json(await outbox.list(req.guildDb, { status: String(req.query.status || '') })); } catch (err) { next(err); }
+});
+router.post('/outbox/:id/retry', async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id) || 0;
+    const r = await outbox.retryNow(req.guildDb, id);
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'email_outbox_retry', details: { id, status: r.status } });
+    res.json({ ok: true, status: r.status, ...(await outbox.list(req.guildDb)) });
+  } catch (err) { next(err); }
+});
+router.delete('/outbox/:id', async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id) || 0;
+    if (!(await outbox.cancel(req.guildDb, id))) return res.status(404).json({ error: 'Message introuvable ou déjà envoyé' });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'email_outbox_cancel', details: { id } });
+    res.json({ ok: true, ...(await outbox.list(req.guildDb)) });
+  } catch (err) { next(err); }
+});
+
 router.post('/test', async (req, res, next) => {
   try { res.json(await email.testEmailSettings(req.guildDb)); } catch (err) { next(err); }
 });
