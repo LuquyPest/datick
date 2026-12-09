@@ -31,6 +31,7 @@ export default function WebhookDeliveries() {
     setBusy(false);
   };
   const c = data.counts || {};
+  const items = Array.isArray(data.items) ? data.items : [];
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Filtrer les livraisons">
@@ -42,9 +43,9 @@ export default function WebhookDeliveries() {
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-overlay/8 text-ink-2 hover:text-ink-1 disabled:opacity-50"><Zap size={12} aria-hidden="true" />Tester le webhook</button>
         <span className="text-ink-4 ml-auto">{`${c.pending || 0} en attente · ${c.failed || 0} abandonnée(s) · ${c.delivered || 0} livrée(s) sur 30 jours`}</span>
       </div>
-      {!data.items.length ? <p className="text-xs text-ink-4">Aucune livraison de webhook.</p> : (
+      {!items.length ? <p className="text-xs text-ink-4">Aucune livraison de webhook.</p> : (
         <ul className="divide-y divide-overlay/5 rounded-xl border border-overlay/8">
-          {data.items.map(d => {
+          {items.map(d => {
             const st = STATUS[d.status] || STATUS.pending;
             const Icon = st.icon;
             return (

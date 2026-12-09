@@ -31,6 +31,7 @@ export default function EmailOutbox() {
     setBusy(false);
   };
   const c = data.counts || {};
+  const items = Array.isArray(data.items) ? data.items : [];
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Filtrer la file d'envoi">
@@ -40,9 +41,9 @@ export default function EmailOutbox() {
         ))}
         <span className="text-ink-4 ml-auto">{`${c.pending || 0} en attente · ${c.failed || 0} abandonné(s) · ${c.sent || 0} envoyé(s) sur 30 jours`}</span>
       </div>
-      {!data.items.length ? <p className="text-xs text-ink-4">Aucun message dans la file d'envoi.</p> : (
+      {!items.length ? <p className="text-xs text-ink-4">Aucun message dans la file d'envoi.</p> : (
         <ul className="divide-y divide-overlay/5 rounded-xl border border-overlay/8">
-          {data.items.map(m => {
+          {items.map(m => {
             const st = STATUS[m.status] || STATUS.pending;
             const Icon = st.icon;
             return (
