@@ -20,7 +20,7 @@ Seule la dernière version publiée ([Releases](https://github.com/LuquyPest/dat
 
 ## Exigences et mécanismes (pour les contributeurs)
 
-Ce qui suit décrit les règles que le code doit respecter ; l'état détaillé et les écarts connus sont dans [AUDIT.md](AUDIT.md), section 3.15.
+Ce qui suit décrit les règles que le code doit respecter ; l'état détaillé et les écarts connus sont dans [AUDIT.md](https://github.com/LuquyPest/datick/blob/main/AUDIT.md), section 3.15.
 
 - **Isolation** : une base MariaDB par espace ; une route n'accède qu'à `req.guildDb`. Un jeton public porte l'identifiant de son espace et n'est vérifié que dans sa base. Les clés Redis sont préfixées par l'espace.
 - **Visibilité** : toute lecture d'un ticket, toute recherche, tout export et tout événement temps réel lié à un ticket passent par `visibilityFilter` ou `canUserSeeTicket` (`utils/gradePermissions.js`). Refus par défaut.
