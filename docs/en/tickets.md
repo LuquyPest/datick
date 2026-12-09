@@ -42,7 +42,7 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 
 | | |
 |---|---|
-| **Real time** | New messages without reloading; colleagues looking at the ticket or typing a reply shown live; confirmation if someone replied while you were typing |
+| **Real time** | New messages without reloading; colleagues looking at the ticket or typing a reply shown live; confirmation if someone replied while you were typing, checked by the server too (even when a live update was missed); **no overwriting**: if a colleague (or a rule) changed the priority, stage, team, type or title while you were looking, your change is refused, the page updates and says who changed it |
 | **Replies** | *Reply* or *Internal note* mode, anonymous or signed, preview of the Discord rendering, drafts kept when you change page, edit or withdraw a reply already sent; screenshot, screen video or voice message recorded from the browser and attached to the reply |
 | **Templates and macros** | Ready replies with variables (`{{username}}`, `{{ticket_id}}`, custom fields…), suggested by subject; for you, for the server's staff, or — owner of the instance — for **all your servers** at once; a macro also applies actions (assign yourself, priority, tag, stage, close) ; a template can be **kept for one organisation** (« Only for tickets of … » box when saving): it comes first on its tickets and does not show on those of other organisations |
 | **Organisation** | Assignment to several people, priority, stage, tags, title (the Discord channel follows), participants, linked tickets, merging two tickets of the same member, [splitting](#splitting-a-ticket) a ticket in two |

@@ -4575,6 +4575,48 @@ async function main() {
     await db('UPDATE guild_config SET webhooks_enabled = ?, webhook_url = ?, webhook_secret = ?, webhook_events = ? WHERE id = 1', [savedCfg.webhooks_enabled, savedCfg.webhook_url, savedCfg.webhook_secret, typeof savedCfg.webhook_events === 'string' ? savedCfg.webhook_events : JSON.stringify(savedCfg.webhook_events)]);
   }
 
+  // ── v12: collisions on a ticket — expected value per field, lock per ticket, replies (utils/ticketEditGuard.js) ──
+  {
+    const tC = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, priority) VALUES ('200000000000000072', 'collision', 'col12-1', 'open', 'Collisions v12', 'normal')")).insertId;
+    r = await req('PATCH', `/api/tickets/${tC}/priority`, { sid: sessions.F, body: { priority: 'urgent', expected: 'normal' } });
+    check('collisions v12: valeur attendue juste → modification faite', r.status === 200 && (await db('SELECT priority FROM tickets WHERE id = ?', [tC]))[0].priority === 'urgent', JSON.stringify(r.body));
+    r = await req('PATCH', `/api/tickets/${tC}/priority`, { sid: sessions.F, body: { priority: 'low', expected: 'normal' } });
+    const [pNow] = await db('SELECT priority FROM tickets WHERE id = ?', [tC]);
+    check('collisions v12: valeur changée entre-temps → 409 avec la valeur actuelle et l auteur, rien écrit', r.status === 409 && r.body.conflict?.field === 'priority' && r.body.conflict.current === 'urgent' && r.body.conflict.by === 'F' && pNow.priority === 'urgent', JSON.stringify(r.body));
+    r = await req('PATCH', `/api/tickets/${tC}/priority`, { sid: sessions.F, body: { priority: 'low' } });
+    check('collisions v12: sans valeur attendue (API, anciennes pages) → comme avant', r.status === 200 && (await db('SELECT priority FROM tickets WHERE id = ?', [tC]))[0].priority === 'low', r.status);
+    r = await req('PATCH', `/api/tickets/${tC}/subject`, { sid: sessions.F, body: { subject: 'Autre titre', expected: 'Titre périmé' } });
+    const r2 = await req('PATCH', `/api/tickets/${tC}/subject`, { sid: sessions.F, body: { subject: 'Titre revu', expected: 'Collisions v12' } });
+    check('collisions v12: le titre aussi (périmé → 409, juste → modifié)', r.status === 409 && r.body.conflict.current === 'Collisions v12' && r2.status === 200, JSON.stringify([r.body, r2.status]));
+    r = await req('PATCH', `/api/tickets/${tC}/team`, { sid: sessions.F, body: { teamId: null, expected: 999 } });
+    check('collisions v12: l équipe aussi (aucune équipe, 999 attendue → 409)', r.status === 409 && r.body.conflict.field === 'team' && r.body.conflict.current === null, JSON.stringify(r.body));
+    // Two people at the same moment, both seeing « low »: one wins, the other is told
+    const both = await Promise.all([
+      req('PATCH', `/api/tickets/${tC}/priority`, { sid: sessions.F, body: { priority: 'urgent', expected: 'low' } }),
+      req('PATCH', `/api/tickets/${tC}/priority`, { sid: sessions.F, body: { priority: 'normal', expected: 'low' } }),
+    ]);
+    const codes = both.map(x => x.status).sort();
+    const [pBoth] = await db('SELECT priority FROM tickets WHERE id = ?', [tC]);
+    const winner = both.find(x => x.status === 200);
+    check('collisions v12: deux modifications simultanées sur la même valeur → une passe, l autre reçoit 409', codes.join() === '200,409' && pBoth.priority === (winner === both[0] ? 'urgent' : 'normal'), JSON.stringify([codes, pBoth]));
+    const redisKeys = await redis.keys(`lock:tedit:${G}:${tC}`);
+    check('collisions v12: le verrou du ticket est rendu après la réponse', redisKeys.length === 0, redisKeys.join());
+
+    // Replies: messages that came after the last one the page showed
+    const [last] = await db('SELECT COALESCE(MAX(id), 0) AS id FROM ticket_notes WHERE ticket_id = ?', [tC]);
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, '200000000000000072', 'collision', 'Finalement c est réglé, merci !', 'user')", [tC]);
+    r = await req('POST', `/api/tickets/${tC}/reply`, { sid: sessions.F, body: { content: 'Voici la procédure…', since: last.id } });
+    check('collisions v12: un message arrivé pendant la rédaction → 409 avec ce message, rien envoyé', r.status === 409 && r.body.conflict?.field === 'reply' && r.body.conflict.notes?.[0]?.excerpt.includes('réglé') && !(await db("SELECT 1 FROM ticket_notes WHERE ticket_id = ? AND content LIKE 'Voici la procédure%'", [tC])).length, JSON.stringify(r.body).slice(0, 200));
+    r = await req('POST', `/api/tickets/${tC}/reply`, { sid: sessions.F, body: { content: 'Parfait, je ferme.', since: last.id, force: true } });
+    check('collisions v12: « Envoyer quand même » (force) → envoyé', r.status === 200, JSON.stringify(r.body).slice(0, 120));
+    const [mine] = await db('SELECT MAX(id) AS id FROM ticket_notes WHERE ticket_id = ?', [tC]);
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, 'F', 'Note interne', 'web')", [tC, U.F]);
+    r = await req('POST', `/api/tickets/${tC}/reply`, { sid: sessions.F, body: { content: 'Encore un mot.', since: mine.id - 1 } });
+    check('collisions v12: ses propres réponses et les notes internes ne bloquent pas', r.status === 200, JSON.stringify(r.body).slice(0, 120));
+    r = await req('POST', `/api/tickets/${tC}/reply`, { sid: sessions.F, body: { content: 'Sans repère.' } });
+    check('collisions v12: réponse sans repère (API, anciennes pages) → comme avant', r.status === 200, r.status);
+  }
+
   // ── Spaces without a Discord server (utils/spaces.js, v4 PR 7a) ──
   {
     const spaces = app('./utils/spaces');
