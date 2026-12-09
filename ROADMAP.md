@@ -42,7 +42,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 1.13 | Vues : partage par rôle et global, conditions OR, compteurs temps réel, épinglage dans la barre latérale | PARTIAL | PARTIAL | 1.12 | |
 | 1.14 | Onglets internes de tickets persistants | MISSING | MISSING | — | |
 | 1.15 | Brouillons synchronisés entre appareils | PARTIAL | PARTIAL | — | aujourd'hui localStorage |
-| 1.16 | SSO : preuve de domaine par DNS TXT, pas de rattachement par adresse d'un compte fondateur | risque | MISSING | — | sécurité |
+| 1.16 | SSO : preuve de domaine par DNS TXT, pas de rattachement par adresse d'un compte fondateur | risque | TESTED | — | sécurité ; SCIM d'organisation couvert aussi |
 
 ## Phase 2 — Personnalisation
 
