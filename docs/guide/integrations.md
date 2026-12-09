@@ -51,9 +51,29 @@ La clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La description 
 
 **Réglages → Services branchés** : une adresse HTTPS prévenue à l'ouverture, à la fermeture et à la prise en charge d'un ticket (`ticket_open`, `ticket_close`, `ticket_claim`).
 
-- En-tête `X-TicketBot-Event`, et signature `X-TicketBot-Signature-256` (HMAC-SHA256) si un secret est défini.
+- En-tête `X-TicketBot-Event`, et signature `X-TicketBot-Signature-256` (HMAC-SHA256 du corps) si un secret est défini.
 - Adresses privées et internes refusées (protection anti-SSRF), délai de 5 secondes.
 - Ticket confidentiel : seulement `{ ticketId, confidential: true }`.
+
+**Livraisons (v12)** : chaque appel, au webhook de l'espace comme à ceux des [extensions](#extensions), est enregistré avec sa réponse. Sans réponse `2xx` (erreur, délai dépassé), il est **renvoyé seul** après 1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h et 24 h, puis **abandonné** ; une adresse refusée l'abandonne tout de suite. Après **10 livraisons abandonnées d'affilée**, le webhook de l'espace est **coupé** (au journal) : le réactiver est un choix du fondateur. La liste (Réglages → Intégrations, fondateurs) permet de **Renvoyer** une livraison, d'en **Annuler** une en attente et de **Tester le webhook** ; l'historique est gardé 30 jours, effacé avec le ticket qu'il nomme (anonymisation, effacement RGPD).
+
+Chaque appel porte aussi :
+
+| En-tête | Valeur |
+|---|---|
+| `X-Datick-Delivery` | Identifiant de la livraison, **le même à chaque essai** : ignore une livraison déjà reçue |
+| `X-Datick-Event` | L'événement |
+| `X-Datick-Timestamp` | Heure Unix de cet essai |
+| `X-Datick-Signature` | Si un secret est défini : `t=<timestamp>,v1=<HMAC-SHA256 hex de "<timestamp>.<corps>">` |
+
+Pour refuser un appel rejoué, vérifie `v1` avec ton secret et refuse un `t` de plus de 5 minutes. Le secret est relu à chaque essai : après un changement de secret, les nouveaux essais sont signés avec le nouveau. Exemple en Node.js :
+
+```js
+const [, t, v1] = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(req.get('X-Datick-Signature')) || [];
+const expected = crypto.createHmac('sha256', SECRET).update(`${t}.${rawBody}`).digest('hex');
+const ok = t && Math.abs(Date.now() / 1000 - Number(t)) < 300
+  && crypto.timingSafeEqual(Buffer.from(v1, 'hex'), Buffer.from(expected, 'hex'));
+```
 
 ## Notifications push
 

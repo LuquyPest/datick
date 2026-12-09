@@ -37,7 +37,8 @@
 |---|---|---|
 | Techniciens qui consultent un ticket | EXISTING | `utils/ticketPresence.js`, `POST /api/tickets/:id/presence` (battement 20 s) |
 | Techniciens qui rédigent | EXISTING | `POST /:id/typing`, événement SSE `typing` filtré par visibilité |
-| Détection des réponses simultanées / collisions | MISSING | aucun contrôle de version : deux modifications concurrentes s'écrasent sans avertissement |
+| Détection des réponses simultanées | PARTIAL | côté navigateur seulement : avant d'envoyer, la fiche signale une réponse reçue en temps réel pendant la rédaction ou un collègue en train d'écrire ; rien côté serveur (un événement temps réel manqué laisse passer) |
+| Collisions sur les champs (priorité, étape, équipe…) | MISSING | aucun contrôle : deux modifications concurrentes s'écrasent sans avertissement |
 | Verrouillage optimiste | MISSING | `tickets.updated_at` existe mais n'est jamais comparé |
 | Actualisation temps réel | EXISTING | SSE `ticket`, `note`, `note_update`, `participant_*` |
 | Reconnexion temps réel | PARTIAL | `EventSource` se reconnecte seul ; pas de rattrapage des événements manqués (pas de `Last-Event-ID`) |

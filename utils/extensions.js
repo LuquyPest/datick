@@ -113,14 +113,15 @@ async function uninstall(db, guildId, id, actor) {
 // Webhooks of the extensions (called with the space's own, utils/webhookEmitter.js)
 async function deliver(db, event, payload) {
   const rows = await db('SELECT * FROM extensions WHERE active = 1 AND webhook_secret IS NOT NULL').catch(() => []);
-  const { safePostJson } = require('./webhookEmitter');
+  const jobs = [];
   for (const e of rows) {
-    const m = JSON.parse(e.manifest || '{}');
+    let m = {};
+    try { m = JSON.parse(e.manifest || '{}'); } catch { continue; }
     if (!m.webhook?.url || !(m.webhook.events || []).includes(event)) continue;
-    const body = JSON.stringify({ event, timestamp: new Date().toISOString(), ...payload });
-    const sig = `sha256=${crypto.createHmac('sha256', e.webhook_secret).update(body).digest('hex')}`;
-    safePostJson(m.webhook.url, body, { 'X-Datick-Event': event, 'X-Datick-Signature-256': sig, 'X-Datick-Extension': String(e.id) }).catch(() => null);
+    // v12: recorded and sent again on failure (utils/webhookDeliveries.js), same signature as before
+    jobs.push(require('./webhookDeliveries').deliver(db, `ext:${e.id}`, event, payload).catch(err => console.error('webhook extension', e.id, err.message)));
   }
+  await Promise.all(jobs);
 }
 
 // « Tester » (v8): a signed « ping » to the extension's webhook, waiting for its answer

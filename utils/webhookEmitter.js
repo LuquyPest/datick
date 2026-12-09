@@ -1,7 +1,6 @@
 const https  = require('https');
 const dns    = require('dns').promises;
 const net    = require('net');
-const crypto = require('crypto');
 
 // SSRF blocklist: loopback, RFC1918 (incl. Docker networks), link-local / cloud metadata, CGNAT,
 // documentation/benchmark ranges, multicast and reserved. net.BlockList does the matching —
@@ -32,16 +31,6 @@ async function resolveAndPin(hostname) {
     if (results.some(r => isPrivateIp(r.address))) return null;
     return results[0].address;
   } catch { return null; }
-}
-
-async function emitWebhook(webhookUrl, event, payload, secret) {
-  if (!webhookUrl) return;
-  const body = JSON.stringify({ event, timestamp: new Date().toISOString(), ...payload });
-  const headers = { 'X-TicketBot-Event': event };
-  if (secret) {
-    headers['X-TicketBot-Signature-256'] = 'sha256=' + crypto.createHmac('sha256', secret).update(body).digest('hex');
-  }
-  return safePostJson(webhookUrl, body, headers);
 }
 
 // POST a JSON body to an external HTTPS URL with the SSRF protections (public IP only, DNS pinned).
@@ -88,6 +77,7 @@ async function safePostJson(webhookUrl, body, extraHeaders = {}) {
 }
 
 // Fire webhook if enabled for this guild
+// v12: each call is a recorded delivery, sent again when the receiver fails (utils/webhookDeliveries.js)
 async function fireTicketWebhook(db, event, payload) {
   try {
     // Confidential ticket: the outside service only learns that ticket N moved, never who or what
@@ -96,21 +86,16 @@ async function fireTicketWebhook(db, event, payload) {
       const [t] = await db('SELECT visibility_grade_id FROM tickets WHERE id = ?', [payload.ticketId]);
       if (t?.visibility_grade_id === require('./gradePermissions').CONFIDENTIAL) safe = { ticketId: payload.ticketId, confidential: true };
     }
-    // The extensions of the space (v7), each with its own signature
-    await require('./extensions').deliver(db, event, safe).catch(() => null);
-    const [cfg] = await db('SELECT webhooks_enabled, webhook_url, webhook_secret, webhook_events FROM guild_config LIMIT 1');
-    if (!cfg?.webhooks_enabled || !cfg.webhook_url) return;
-
-    let events = [];
-    try { events = Array.isArray(cfg.webhook_events) ? cfg.webhook_events : JSON.parse(cfg.webhook_events || '[]'); } catch {}
-    if (events.length && !events.includes(event)) return;
-
-    // Confidential ticket: the outside service only learns that ticket N moved, never who or what
-    if (payload?.ticketId) {
-      const [t] = await db('SELECT visibility_grade_id FROM tickets WHERE id = ?', [payload.ticketId]);
-      if (t?.visibility_grade_id === require('./gradePermissions').CONFIDENTIAL) payload = { ticketId: payload.ticketId, confidential: true };
+    const deliveries = require('./webhookDeliveries');
+    // The extensions of the space (v7), each with its own signature, side by side with the space's webhook
+    const jobs = [require('./extensions').deliver(db, event, safe).catch(() => null)];
+    const [cfg] = await db('SELECT webhooks_enabled, webhook_url, webhook_events FROM guild_config LIMIT 1');
+    if (cfg?.webhooks_enabled && cfg.webhook_url) {
+      let events = [];
+      try { events = Array.isArray(cfg.webhook_events) ? cfg.webhook_events : JSON.parse(cfg.webhook_events || '[]'); } catch {}
+      if (!events.length || events.includes(event)) jobs.push(deliveries.deliver(db, 'space', event, safe).catch(err => console.error('webhook', err.message)));
     }
-    await emitWebhook(cfg.webhook_url, event, payload, cfg.webhook_secret || null);
+    await Promise.all(jobs);
   } catch {}
 }
 
