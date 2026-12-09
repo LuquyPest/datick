@@ -17,3 +17,16 @@ Une réponse est apportée dès que possible, et le correctif est publié avant 
 ## Versions prises en charge
 
 Seule la dernière version publiée ([Releases](https://github.com/LuquyPest/datick/releases), image `latest`) reçoit des correctifs de sécurité. Mets à jour avec `docker compose pull && docker compose up -d` (voir [Mises à jour](https://docs.bot.daryu.xyz/guide/mise-a-jour)).
+
+## Exigences et mécanismes (pour les contributeurs)
+
+Ce qui suit décrit les règles que le code doit respecter ; l'état détaillé et les écarts connus sont dans [AUDIT.md](AUDIT.md), section 3.15.
+
+- **Isolation** : une base MariaDB par espace ; une route n'accède qu'à `req.guildDb`. Un jeton public porte l'identifiant de son espace et n'est vérifié que dans sa base. Les clés Redis sont préfixées par l'espace.
+- **Visibilité** : toute lecture d'un ticket, toute recherche, tout export et tout événement temps réel lié à un ticket passent par `visibilityFilter` ou `canUserSeeTicket` (`utils/gradePermissions.js`). Refus par défaut.
+- **Écritures** : l'en-tête `X-Requested-With: XMLHttpRequest` est exigé (CSRF) ; les champs acceptés sont listés explicitement (pas d'affectation en masse du corps de la requête).
+- **Requêtes sortantes** vers une adresse fournie par un utilisateur : uniquement par `utils/webhookEmitter.js` (`safePostJson`, `resolveAndPin`) — adresses privées refusées, DNS épinglé.
+- **Fichiers** : analysés par ClamAV quand il est branché ; servis en `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`.
+- **Secrets** : chiffrés au repos (`utils/secretBox.js`), jamais renvoyés par l'API ni écrits dans les journaux ; les tests génèrent leurs mots de passe au hasard.
+- **E-mail** : un message n'entre dans un ticket existant qu'avec le jeton HMAC du ticket **et** l'adresse du demandeur (ou d'une personne en copie) ; jamais sur le seul numéro dans l'objet.
+- **Identités** : un compte externe est lié par (fournisseur, sujet) ; un fournisseur d'organisation n'est cru que pour ses domaines, jamais pour une messagerie publique.

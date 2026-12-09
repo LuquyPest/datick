@@ -121,6 +121,10 @@ Les réponses automatiques (absences, robots, retours d'erreur) sont toujours ig
 
 La **quarantaine** liste les messages mis de côté, avec la raison, pendant **30 jours** (500 au plus). **Libérer** traite le message comme s'il venait d'arriver (un ticket, ou la réponse à un ticket) ; **Supprimer** l'efface. Les deux sont au journal ; réservé aux fondateurs.
 
+**Chaque message n'est traité qu'une fois** : un e-mail reçu deux fois (un service de réception qui renvoie son webhook, un message relu dans la boîte) est reconnu par son `Message-ID`, ou à défaut par son expéditeur, sa date, son objet et son texte, et ignoré la seconde fois (empreintes gardées 30 jours). Un message dont le traitement échoue (base momentanément indisponible…) n'est pas perdu : il est relu à la minute suivante, cinq fois par jour au plus.
+
+La **file d'envoi** garde les e-mails que le serveur d'envoi n'a pas pris (panne, refus temporaire `4xx`, identifiants à revoir) et les renvoie seule, de plus en plus espacés (1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h, 24 h), avant de les marquer **abandonnés**. Un refus définitif (`5xx` : adresse inconnue…) les abandonne tout de suite. Le message garde son `Message-ID` d'un essai à l'autre : le fil du ticket reste juste et la personne ne reçoit pas de doublon. **Renvoyer** retente un message en attente ou abandonné, **Annuler** le retire ; les deux sont au journal. L'historique des envois (sans leur contenu une fois envoyés) est gardé 30 jours ; réservé aux fondateurs. L'effacement des données d'un demandeur vide aussi ses messages de la file.
+
 **Ignorés** : réponses automatiques (absence, `Auto-Submitted`), retours d'erreur, listes de diffusion, l'adresse du support elle-même ; au-delà de 10 e-mails par heure d'un même expéditeur. Le texte cité de l'ancien message est retiré. La personne peut aussi suivre ses tickets dans l'[espace membre](./espace-membre), connectée par un lien reçu par e-mail.
 
 **Plusieurs adresses** : sous **Autres adresses**, ajoute des adresses qui arrivent dans **la même boîte** (alias ou redirections : `facturation@`, `technique@`…), jusqu'à 20. Pour chacune :

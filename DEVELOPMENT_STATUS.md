@@ -1,0 +1,59 @@
+# État de développement — dernière session
+
+> À lire en premier à chaque reprise, puis vérifier la cohérence avec `git log` et `git status`.
+
+**Session** : 9 décembre 2026 · **Branche** : `feat/v12-audit` (worktree `/opt/docker/sunset/datick-v12`), partie de `main` à `3c35d3e` · **Rien n'est poussé** : la mission demande une autorisation avant tout push. Rebasée sur `main` à `8d60387` (v11.0.0 publiée).
+
+## Phase actuelle
+
+Phase 1 — Fondamentaux du ticketing. Lot 1 (e-mail fiable) codé.
+
+## Terminé dans cette session
+
+| Élément | ROADMAP |
+|---|---|
+| Audit initial, fichiers de suivi | 0.1 – 0.3 |
+| Déduplication des e-mails entrants (Message-ID ou empreinte des champs), retenter un message IMAP dont le traitement échoue | 1.1 |
+| File d'envoi persistante des e-mails : nouvelles tentatives, backoff, erreurs temporaires / définitives, renvoi et annulation, historique 30 jours, écran dans Réglages → E-mail (6 langues) | 1.2 |
+| Événement SSE `assigned` filtré par visibilité | 1.7 |
+
+Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et v11.0.0 datée (PR #291, branche `docs/readme-v11`), puis publication de la v11.0.0.
+
+## Fichiers modifiés (lot 1)
+
+- Nouveaux : `utils/emailOutbox.js`, `dashboard/src/components/EmailOutbox.jsx`, `conception/v12.md`, `AUDIT.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `DEVELOPMENT_STATUS.md`
+- Modifiés : `utils/emailTickets.js`, `utils/tenantMigrations.js`, `utils/jobQueue.js`, `utils/sse.js`, `utils/ticketRetention.js`, `web/routes/emailSettings.js`, `web/routes/members.js`, `dashboard/src/components/EmailSettings.jsx`, `dashboard/src/i18n/{en,es,de,it,pt}.js`, `dashboard/src/data/patchnotes.js`, `docs/guide/integrations.md`, `docs/en/integrations.md`, `SECURITY.md`, `tests/integration/harness.js`
+
+## Migrations créées
+
+- 112 : `email_inbound_seen`, `email_outbox`
+
+## Tests exécutés (résultats réels)
+
+| Contrôle | Résultat |
+|---|---|
+| Suite d'intégration sur `main` avant tout changement | 2336 réussies, 0 échec |
+| Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
+| `npm run lint` | réussi, 0 avertissement |
+| `npm run test:i18n` | réussi (2938 textes, 1201 modèles) |
+| `npx vite build` | réussi |
+| Test de fumée du dashboard | non exécuté en local (passera dans la CI de la PR) |
+
+## Problèmes connus
+
+- La déduplication sans `Message-ID` ni date repose sur l'expéditeur, l'objet et le texte : deux messages identiques envoyés volontairement sans ces en-têtes seraient fusionnés. Cas très rare (tous les clients de messagerie posent un `Message-ID`).
+- Les rebonds (NDR) ne sont toujours pas reliés aux messages de la file (ROADMAP 1.3).
+
+## Blocages
+
+Aucun.
+
+## Décisions techniques
+
+Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et [conception/v12.md](conception/v12.md) § 3.1.
+
+## Prochaine action
+
+1. Obtenir l'autorisation de pousser `feat/v12-audit` et d'ouvrir sa PR (CI : intégration, test de fumée, image).
+2. Lot 2 : webhooks fiables (ROADMAP 1.4) en réutilisant la mécanique de `utils/emailOutbox.js`, puis diagnostic e-mail (1.3).
+3. Lot 3 : verrouillage optimiste de la fiche ticket (1.5).

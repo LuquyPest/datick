@@ -2929,6 +2929,18 @@ export const ENTRIES = [
   ["Espace restauré depuis la destination", "Espaço restaurado a partir do destino"],
   ["Journal vers un SIEM réglé", "Registo para um SIEM definido"],
   ["Événement de test envoyé au SIEM", "Evento de teste enviado ao SIEM"],
+  // v12 : file d'envoi des e-mails
+  ["File d'envoi", "Fila de envio"],
+  ["Un message que le serveur d'envoi refuse ou ne reçoit pas est gardé et renvoyé seul, de plus en plus espacé, pendant près de deux jours. Un refus définitif (adresse inconnue…) l'arrête tout de suite. L'historique des envois est gardé 30 jours.", "Uma mensagem que o servidor de envio recusa ou não recebe é guardada e reenviada sozinha, cada vez mais espaçada, durante quase dois dias. Uma recusa definitiva (endereço desconhecido…) interrompe-a de imediato. O histórico de envios é guardado 30 dias."],
+  ["Envoi en cours", "A enviar"],
+  ["Envoyé", "Enviado"],
+  ["Abandonné", "Abandonado"],
+  ["Abandonnés", "Abandonados"],
+  ["Envoyés", "Enviados"],
+  ["Renvoyer", "Reenviar"],
+  ["Toujours en échec", "Continua a falhar"],
+  ["Aucun message dans la file d'envoi.", "Nenhuma mensagem na fila de envio."],
+  ["Filtrer la file d'envoi", "Filtrar a fila de envio"],
 ];
 
 export const TEMPLATES = [
@@ -4130,4 +4142,8 @@ export const TEMPLATES = [
   ["Sauvegarde de l'instance avant la mise à jour vers {}…", "Cópia da instância antes da atualização para {1}…"],
   ["Mise à jour vers {} en cours : le bot redémarre, cette page se recharge seule.", "Atualização para {1} em curso: o bot reinicia e esta página recarrega sozinha."],
   ["Sauvegarde avant mise à jour : {}", "Cópia antes da atualização: {1}"],
+  // v12 : file d'envoi des e-mails
+  ["{} en attente · {} abandonné(s) · {} envoyé(s) sur 30 jours", "{1} em espera · {2} abandonada(s) · {3} enviada(s) em 30 dias"],
+  ["{} essais", "{1} tentativas"],
+  ["prochain essai {}", "próxima tentativa {1}"],
 ];
