@@ -213,6 +213,26 @@ router.get('/search', async (req, res) => {
   }
 });
 
+// v12: POST /api/tickets/:id/snooze { until } — waiting until a date (utils/snooze.js); DELETE: wake up now
+router.post('/:id/snooze', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    const r = await require('../../utils/snooze').snooze({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticket, until: req.body?.until, actor: dashboardActor(req) });
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.delete('/:id/snooze', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    const woke = await require('../../utils/snooze').wake({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticketId: ticket.id, actor: dashboardActor(req), reason: 'manual' });
+    if (!woke) return res.status(400).json({ error: 'Ce ticket n\'est pas en attente' });
+    res.json({ ok: true });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 // GET /api/tickets/presence — { ticketId: [viewers] } for the visible tickets open in a dashboard
 router.get('/presence', async (req, res) => {
   if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
@@ -254,7 +274,7 @@ router.get('/queue', async (req, res) => {
               first_response_at, resolved_at, closed_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, team_since, ola_due_at,
               (SELECT MAX(created_at) FROM ticket_notes n WHERE n.ticket_id = tickets.id AND n.source = 'user') AS last_member_at,
               (SELECT MAX(created_at) FROM ticket_notes n WHERE n.ticket_id = tickets.id AND n.source IN ('reply', 'scheduled')) AS last_staff_at
-       FROM tickets WHERE status = 'open' AND ${where} AND ${vis.sql} LIMIT 300`,
+       FROM tickets WHERE status = 'open' AND snoozed_until IS NULL AND ${where} AND ${vis.sql} LIMIT 300`,
       [...(scope === 'mine' ? [req.session.user.id] : scope === 'team' && teamIds.length ? [teamIds] : []), ...vis.params]
     );
     const slaCfg = await require('../../utils/stages').withStageSla(req.guildDb, (await req.guildDb('SELECT sla_open_hours, sla_waiting_hours, sla_in_progress_hours FROM guild_config WHERE id = 1'))[0]);

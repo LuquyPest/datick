@@ -14,6 +14,7 @@ const view = async (s, db) => ({
   filters: require('../../utils/mailFilter').view(s),
   quarantineCount: Number((await db('SELECT COUNT(*) AS n FROM email_quarantine').catch(() => [{ n: 0 }]))[0].n),
   signature: s.signature || '', branded: s.branded === undefined ? true : !!Number(s.branded),
+  reopenDays: Number(s.reopen_days) || 0,
   authMode: s.auth_mode || 'password', oauthAccount: s.oauth_account || null, oauthConnected: !!s.oauth_refresh_set,
   oauthAvailable: await mailOAuth.available(), oauthCallbacks: Object.fromEntries(mailOAuth.KEYS.map(k => [k, mailOAuth.callbackUrl(k)])),
   attachments: { ...attach.attachSettings(s), usage: await attach.usage(db) },

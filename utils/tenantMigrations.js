@@ -2136,6 +2136,18 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 114,
+    name: 'Mise en attente jusqu\'à une date, réouverture sur réponse par e-mail',
+    statements: [
+      // utils/snooze.js: wake-up time and the stage to come back to
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS snoozed_until DATETIME DEFAULT NULL',
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS snooze_prev_stage VARCHAR(16) DEFAULT NULL',
+      'ALTER TABLE tickets ADD INDEX IF NOT EXISTS idx_tickets_snoozed (snoozed_until)',
+      // utils/emailTickets.js: an answer in the thread of a ticket closed less than N days ago reopens it (0: a new ticket, as before)
+      'ALTER TABLE email_settings ADD COLUMN IF NOT EXISTS reopen_days SMALLINT NOT NULL DEFAULT 0',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

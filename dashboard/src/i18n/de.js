@@ -2954,6 +2954,22 @@ export const ENTRIES = [
   // v12 : collisions sur la fiche ticket
   ["Quelqu'un modifie ce ticket en ce moment : réessaie dans un instant", "Jemand ändert dieses Ticket gerade: versuche es gleich noch einmal"],
   ["Le ticket a été modifié entre-temps : la fiche est à jour, vérifie avant de recommencer", "Das Ticket wurde zwischenzeitlich geändert: die Ansicht ist aktuell, prüfe sie, bevor du es erneut versuchst"],
+  // v12 : mise en attente, réouverture par e-mail
+  ["Mettre en attente", "Zurückstellen"],
+  ["Le ticket sort de la file et revient à la date choisie, ou dès que le demandeur répond.", "Das Ticket verlässt die Warteschlange und kommt zum gewählten Datum zurück oder sobald der Anfragende antwortet."],
+  ["Demain 9 h", "Morgen 9 Uhr"],
+  ["Dans 3 j", "In 3 Tagen"],
+  ["Date de fin de la mise en attente", "Ende der Zurückstellung"],
+  ["Réveiller", "Aufwecken"],
+  ["Ticket réveillé", "Ticket aufgeweckt"],
+  ["Ticket mis en attente", "Ticket zurückgestellt"],
+  ["Date invalide", "Ungültiges Datum"],
+  ["Ticket fermé", "Ticket geschlossen"],
+  ["Choisis une date dans le futur", "Wähle ein Datum in der Zukunft"],
+  ["Ce ticket n'est pas en attente", "Dieses Ticket ist nicht zurückgestellt"],
+  ["Fin de la mise en attente", "Ende der Zurückstellung"],
+  ["Le demandeur a répondu : fin de la mise en attente", "Der Anfragende hat geantwortet: Ende der Zurückstellung"],
+  ["Réponse à un ticket fermé : le rouvrir pendant (jours, 0 = ouvrir un nouveau ticket)", "Antwort auf ein geschlossenes Ticket: wieder öffnen während (Tage, 0 = neues Ticket öffnen)"],
 ];
 
 export const TEMPLATES = [
@@ -4164,4 +4180,7 @@ export const TEMPLATES = [
   // v12 : collisions sur la fiche ticket
   ["{} a modifié le ticket entre-temps : la fiche est à jour, vérifie avant de recommencer", "{1} hat das Ticket zwischenzeitlich geändert: die Ansicht ist aktuell, prüfe sie, bevor du es erneut versuchst"],
   ["{} a écrit pendant que tu rédigeais. Envoyer quand même ?", "{1} hat geschrieben, während du geschrieben hast. Trotzdem senden?"],
+  // v12 : mise en attente
+  ["En attente jusqu'au {}", "Zurückgestellt bis {1}"],
+  ["Un an au plus ({} jours)", "Höchstens ein Jahr ({1} Tage)"],
 ];

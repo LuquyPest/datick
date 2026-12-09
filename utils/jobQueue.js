@@ -16,6 +16,7 @@ const JOBS = {
   'email-fetch':         { every: 60 * 1000,      run: client => require('./emailTickets').runEmailFetch(client) },
   'email-outbox':        { every: 60 * 1000,      run: () => require('./emailOutbox').runOutbox() },
   'webhook-retry':       { every: 60 * 1000,      run: () => require('./webhookDeliveries').runRetries() },
+  'ticket-wake':         { every: 60 * 1000,      run: client => require('./snooze').runWakeups(client) },
   'escalation-check':    { every: 30 * 60 * 1000, run: client => require('./escalationChecker').runEscalationCheck(client) },
   'sla-escalation':      { every: 5 * 60 * 1000,  run: client => require('./slaEscalation').runSlaEscalation(client) },
   'rule-timers':         { every: 5 * 60 * 1000,  run: client => require('./ruleTimers').runRuleTimers(client) },

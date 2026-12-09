@@ -1265,6 +1265,22 @@ export const ENTRIES = [
   // v12 : collisions sur la fiche ticket
   ["Quelqu'un modifie ce ticket en ce moment : réessaie dans un instant", "Someone is changing this ticket right now: try again in a moment"],
   ["Le ticket a été modifié entre-temps : la fiche est à jour, vérifie avant de recommencer", "The ticket was changed meanwhile: the page is up to date, check before trying again"],
+  // v12 : mise en attente, réouverture par e-mail
+  ["Mettre en attente", "Snooze"],
+  ["Le ticket sort de la file et revient à la date choisie, ou dès que le demandeur répond.", "The ticket leaves the queue and comes back at the chosen date, or as soon as the requester answers."],
+  ["Demain 9 h", "Tomorrow 9 am"],
+  ["Dans 3 j", "In 3 days"],
+  ["Date de fin de la mise en attente", "Snooze end date"],
+  ["Réveiller", "Wake up"],
+  ["Ticket réveillé", "Ticket woken up"],
+  ["Ticket mis en attente", "Ticket snoozed"],
+  ["Date invalide", "Invalid date"],
+  ["Ticket fermé", "Ticket closed"],
+  ["Choisis une date dans le futur", "Pick a date in the future"],
+  ["Ce ticket n'est pas en attente", "This ticket isn't snoozed"],
+  ["Fin de la mise en attente", "End of the snooze"],
+  ["Le demandeur a répondu : fin de la mise en attente", "The requester answered: end of the snooze"],
+  ["Réponse à un ticket fermé : le rouvrir pendant (jours, 0 = ouvrir un nouveau ticket)", "Answer to a closed ticket: reopen it for (days, 0 = open a new ticket)"],
 ];
 
 export const TEMPLATES = [
@@ -1624,4 +1640,7 @@ export const TEMPLATES = [
   // v12 : collisions sur la fiche ticket
   ["{} a modifié le ticket entre-temps : la fiche est à jour, vérifie avant de recommencer", "{1} changed the ticket meanwhile: the page is up to date, check before trying again"],
   ["{} a écrit pendant que tu rédigeais. Envoyer quand même ?", "{1} wrote while you were writing. Send anyway?"],
+  // v12 : mise en attente
+  ["En attente jusqu'au {}", "Snoozed until {1}"],
+  ["Un an au plus ({} jours)", "One year at most ({1} days)"],
 ];

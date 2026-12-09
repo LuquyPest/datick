@@ -241,6 +241,9 @@ export default function EmailSettings() {
             <input type="number" min={1} max={10} value={s.filters?.maxMb ?? 10} onChange={e => set('filters', { ...s.filters, maxMb: Number(e.target.value) })} className={`${INPUT} mt-1`} />
           </label>
         </div>
+        <label className="block text-xs text-ink-3 max-w-md">Réponse à un ticket fermé : le rouvrir pendant (jours, 0 = ouvrir un nouveau ticket)
+          <input type="number" min={0} max={90} value={s.reopenDays ?? 0} onChange={e => set('reopenDays', Number(e.target.value))} className={`${INPUT} mt-1`} />
+        </label>
         <p className="text-[11px] text-ink-4">Les réponses automatiques et les messages qui tournent en boucle (le même message reçu plus de 3 fois en 24 h) sont toujours ignorés.</p>
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-ink-2">Quarantaine{s.quarantineCount ? ` (${s.quarantineCount})` : ''}</p>
