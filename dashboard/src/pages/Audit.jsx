@@ -35,6 +35,7 @@ function describe(row) {
     case 'ticket_open':     return d.subject ? `Sujet : ${d.subject}` : '';
     case 'ticket_close':    return [d.reason && `Raison : ${d.reason}`, d.transcriptId && `transcript #${d.transcriptId}`].filter(Boolean).join(' · ');
     case 'ticket_reopen':   return d.reason ? `Raison : ${d.reason}` : '';
+    case 'ticket_snooze':   return d.until ? `En attente jusqu'au ${fmtDate(d.until, { dateStyle: 'medium', timeStyle: 'short' })}` : '';
     case 'ticket_reply':    return `${d.anonymous ? '(anonyme) ' : ''}${quote(d.excerpt)}`;
     case 'ticket_note':
     case 'note_delete':     return [d.author && `de ${d.author}`, quote(d.excerpt)].filter(Boolean).join(' ');

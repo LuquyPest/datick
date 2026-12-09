@@ -712,6 +712,21 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
 
+  // v12: waiting until a date (snooze): out of the queue, back with a reminder at the date or when the requester answers
+  const [snoozeAt, setSnoozeAt] = useState('');
+  const snoozeUntil = async until => {
+    try {
+      const { data } = await api.post(`/tickets/${id}/snooze`, { until: until.toISOString() });
+      toast.success(`En attente jusqu'au ${fmtDate(data.until, { dateStyle: 'medium', timeStyle: 'short' })}`);
+      setSnoozeAt(''); loadTicket();
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+  const snoozePreset = days => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(9, 0, 0, 0); snoozeUntil(d); };
+  const wakeNow = async () => {
+    try { await api.delete(`/tickets/${id}/snooze`); toast.success('Ticket réveillé'); loadTicket(); }
+    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+
   // Follow-up after a low rating
   const [followupText, setFollowupText] = useState('');
   const [sendingFollowup, setSendingFollowup] = useState(false);
@@ -2070,6 +2085,36 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                     className="flex-1 min-w-0 bg-surface border border-overlay/[0.07] text-ink-1 placeholder-ink-4 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden focus:border-primary/50" />
                   <button onClick={addLink} className="px-2.5 rounded-xl text-xs text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Lier</button>
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* MISE EN ATTENTE (v12) */}
+          {ticket.status === 'open' && can('reply_ticket') && (
+            <div className={panelCard}>
+              <SectionTitle>Mettre en attente</SectionTitle>
+              {ticket.snoozed_until ? (
+                <div className="flex items-center gap-2 text-xs text-ink-2">
+                  <Clock size={12} className="text-amber-300 shrink-0" aria-hidden="true" />
+                  <span className="flex-1">{`En attente jusqu'au ${fmtDate(ticket.snoozed_until, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>
+                  <button onClick={wakeNow} className="px-2.5 py-1 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Réveiller</button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-[11px] text-ink-4 mb-2">Le ticket sort de la file et revient à la date choisie, ou dès que le demandeur répond.</p>
+                  <div className="grid grid-cols-3 gap-1.5 mb-2">
+                    {[[1, 'Demain 9 h'], [3, 'Dans 3 j'], [7, 'Dans 1 sem.']].map(([d, label]) => (
+                      <button key={d} onClick={() => snoozePreset(d)}
+                        className="py-1.5 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">{label}</button>
+                    ))}
+                  </div>
+                  <div className="flex gap-1.5">
+                    <input type="datetime-local" value={snoozeAt} onChange={e => setSnoozeAt(e.target.value)} aria-label="Date de fin de la mise en attente"
+                      className="flex-1 min-w-0 bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary/50" />
+                    <button onClick={() => snoozeAt && snoozeUntil(new Date(snoozeAt))} disabled={!snoozeAt}
+                      className="px-2.5 rounded-xl text-xs text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4 disabled:opacity-50">Valider</button>
+                  </div>
+                </>
               )}
             </div>
           )}

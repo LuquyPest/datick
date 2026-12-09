@@ -2954,6 +2954,22 @@ export const ENTRIES = [
   // v12 : collisions sur la fiche ticket
   ["Quelqu'un modifie ce ticket en ce moment : réessaie dans un instant", "Qualcuno sta modificando questo ticket in questo momento: riprova tra un attimo"],
   ["Le ticket a été modifié entre-temps : la fiche est à jour, vérifie avant de recommencer", "Il ticket è stato modificato nel frattempo: la scheda è aggiornata, controlla prima di riprovare"],
+  // v12 : mise en attente, réouverture par e-mail
+  ["Mettre en attente", "Metti in attesa"],
+  ["Le ticket sort de la file et revient à la date choisie, ou dès que le demandeur répond.", "Il ticket esce dalla coda e torna alla data scelta, o appena il richiedente risponde."],
+  ["Demain 9 h", "Domani ore 9"],
+  ["Dans 3 j", "Tra 3 giorni"],
+  ["Date de fin de la mise en attente", "Data di fine dell'attesa"],
+  ["Réveiller", "Riattiva"],
+  ["Ticket réveillé", "Ticket riattivato"],
+  ["Ticket mis en attente", "Ticket messo in attesa"],
+  ["Date invalide", "Data non valida"],
+  ["Ticket fermé", "Ticket chiuso"],
+  ["Choisis une date dans le futur", "Scegli una data futura"],
+  ["Ce ticket n'est pas en attente", "Questo ticket non è in attesa"],
+  ["Fin de la mise en attente", "Fine dell'attesa"],
+  ["Le demandeur a répondu : fin de la mise en attente", "Il richiedente ha risposto: fine dell'attesa"],
+  ["Réponse à un ticket fermé : le rouvrir pendant (jours, 0 = ouvrir un nouveau ticket)", "Risposta a un ticket chiuso: riaprirlo per (giorni, 0 = apri un nuovo ticket)"],
 ];
 
 export const TEMPLATES = [
@@ -4164,4 +4180,7 @@ export const TEMPLATES = [
   // v12 : collisions sur la fiche ticket
   ["{} a modifié le ticket entre-temps : la fiche est à jour, vérifie avant de recommencer", "{1} ha modificato il ticket nel frattempo: la scheda è aggiornata, controlla prima di riprovare"],
   ["{} a écrit pendant que tu rédigeais. Envoyer quand même ?", "{1} ha scritto mentre stavi scrivendo. Inviare comunque?"],
+  // v12 : mise en attente
+  ["En attente jusqu'au {}", "In attesa fino al {1}"],
+  ["Un an au plus ({} jours)", "Al massimo un anno ({1} giorni)"],
 ];

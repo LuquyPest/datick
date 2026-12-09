@@ -12,6 +12,9 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 
 - Collisions sur la fiche ticket (`utils/ticketEditGuard.js`) : champ `expected` accepté par `PATCH /api/tickets/:id/{priority,subject,team,type,move}` (409 `conflict` avec la valeur actuelle et l'auteur, verrou Redis par ticket) ; `since` / `force` acceptés par `POST /api/tickets/:id/{reply,reply-file,apply-template}` (409 avec les messages arrivés depuis). Facultatifs : sans eux, comportement inchangé.
 
+- Mise en attente jusqu'à une date (`utils/snooze.js`, tâche `ticket-wake`) : `POST /api/tickets/:id/snooze { until }`, `DELETE /api/tickets/:id/snooze` (permission « répondre ») ; réveil à la date, sur message du demandeur ou à la main ; événements `ticket_snooze` et `ticket_wake` au journal.
+- Réouverture d'un ticket fermé par la réponse e-mail du demandeur dans son fil, pendant `reopenDays` jours (`PUT /api/email`, 0 à 90, 0 par défaut).
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
 - Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.
@@ -23,3 +26,4 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 ### Migrations
 - 112 : tables `email_inbound_seen` et `email_outbox`.
 - 113 : table `webhook_deliveries`.
+- 114 : colonnes `tickets.snoozed_until`, `tickets.snooze_prev_stage` (index), `email_settings.reopen_days`.

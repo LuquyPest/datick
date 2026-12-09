@@ -4473,6 +4473,37 @@ async function main() {
       check('e-mail v12: effacement RGPD du demandeur → ses messages quittent la file d envoi', r.status === 200 && Number(left) === 0, JSON.stringify([r.status, r.body, left]));
       nodemailer.createTransport = () => ({ sendMail: async m => { sent.push(m); return { messageId: m.messageId }; }, verify: async () => true, close: () => {} });
     }
+    // ── v12: an answer in the thread of a ticket closed less than reopen_days ago reopens it ──
+    {
+      await db('UPDATE email_settings SET enabled = 1 WHERE id = 1');
+      const first = await email.processEmail(fakeClient, G, mail('reo@mail.test', 'Réo', 'Imprimante en panne', 'Elle ne marche plus.'), await email.emailSettings(db, { withSecrets: true }));
+      const tR = first.ticketId;
+      const inThread = text => mail('reo@mail.test', 'Réo', `RE: ${email.subjectTag(G, tR)} Imprimante en panne`, text, { inReplyTo: `<ticket-${tR}.${email.tokenFor(G, tR)}.1.ab@example.com>` });
+      await db("UPDATE tickets SET status = 'closed', closed_at = NOW() - INTERVAL 2 DAY WHERE id = ?", [tR]);
+      r = await req('PUT', '/api/email', { sid: sessions.F, body: { reopenDays: 500 } });
+      check('e-mail v12: délai de réouverture enregistré, borné à 90 jours', r.status === 200 && r.body.reopenDays === 90, JSON.stringify(r.body.reopenDays));
+      await req('PUT', '/api/email', { sid: sessions.F, body: { reopenDays: 0 } });
+      let res0 = await email.processEmail(fakeClient, G, inThread('Toujours en panne (réglage à 0).'), await email.emailSettings(db, { withSecrets: true }));
+      check('e-mail v12: réouverture coupée (0) → la réponse ouvre un nouveau ticket, comme avant', res0.created && res0.ticketId !== tR && (await db('SELECT status FROM tickets WHERE id = ?', [tR]))[0].status === 'closed', JSON.stringify(res0));
+      await req('PUT', '/api/email', { sid: sessions.F, body: { reopenDays: 7 } });
+      const s7 = await email.emailSettings(db, { withSecrets: true });
+      res0 = await email.processEmail(fakeClient, G, inThread('Toujours en panne, désolé.'), s7);
+      const [tAfter] = await db('SELECT status, closed_at FROM tickets WHERE id = ?', [tR]);
+      const [evR] = await db("SELECT details FROM audit_log WHERE action = 'ticket_reopen' AND ticket_id = ? ORDER BY id DESC LIMIT 1", [tR]);
+      const noteR = (await db("SELECT COUNT(*) AS n FROM ticket_notes WHERE ticket_id = ? AND content LIKE '%Toujours en panne, désolé%'", [tR]))[0].n;
+      check('e-mail v12: réponse dans le fil d un ticket fermé depuis 2 jours (délai 7) → ticket rouvert, message dedans', res0.reopened && res0.ticketId === tR && tAfter.status === 'open' && tAfter.closed_at === null && Number(noteR) === 1 && JSON.stringify(evR?.details).includes('email_reply'), JSON.stringify([res0, tAfter, evR, noteR]));
+      await db("UPDATE tickets SET status = 'closed', closed_at = NOW() - INTERVAL 10 DAY WHERE id = ?", [tR]);
+      res0 = await email.processEmail(fakeClient, G, inThread('Encore, dix jours après.'), s7);
+      check('e-mail v12: fermé depuis plus longtemps que le délai → nouveau ticket', res0.created && res0.ticketId !== tR, JSON.stringify(res0));
+      await db("UPDATE tickets SET closed_at = NOW() - INTERVAL 1 DAY WHERE id = ?", [tR]);
+      const stranger = { ...inThread('Je ne suis pas le demandeur.'), from: { value: [{ address: 'autre@mail.test', name: 'Autre' }] } };
+      res0 = await email.processEmail(fakeClient, G, stranger, s7);
+      check('e-mail v12: une autre adresse dans le fil ne rouvre pas le ticket', !res0.reopened && (await db('SELECT status FROM tickets WHERE id = ?', [tR]))[0].status === 'closed', JSON.stringify(res0));
+      await db("UPDATE tickets SET anonymized_at = NOW() WHERE id = ?", [tR]);
+      res0 = await email.processEmail(fakeClient, G, inThread('Après anonymisation.'), s7);
+      check('e-mail v12: un ticket anonymisé n est jamais rouvert', !res0.reopened && (await db('SELECT status FROM tickets WHERE id = ?', [tR]))[0].status === 'closed', JSON.stringify(res0));
+      await req('PUT', '/api/email', { sid: sessions.F, body: { reopenDays: 0 } });
+    }
     await db("UPDATE tickets SET status = 'closed' WHERE owner_id LIKE 'mail:%'");
     await db('UPDATE email_settings SET enabled = 0 WHERE id = 1');
     delete process.env.EMAIL_ALLOW_PRIVATE_HOSTS;
@@ -4615,6 +4646,62 @@ async function main() {
     check('collisions v12: ses propres réponses et les notes internes ne bloquent pas', r.status === 200, JSON.stringify(r.body).slice(0, 120));
     r = await req('POST', `/api/tickets/${tC}/reply`, { sid: sessions.F, body: { content: 'Sans repère.' } });
     check('collisions v12: réponse sans repère (API, anciennes pages) → comme avant', r.status === 200, r.status);
+  }
+
+  // ── v12: waiting until a date (utils/snooze.js) ──
+  {
+    const SN = app('./utils/snooze');
+    // A ticket without a Discord channel (virtual channel): the stage can always be moved
+    const tS = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, stage) VALUES ('200000000000000073', 'attente', ?, 'open', 'Attente v12', 'in_progress')", [app('./utils/virtualChannel').newVirtualChannelId()])).insertId;
+    await db('INSERT INTO ticket_assignees (ticket_id, user_id) VALUES (?, ?)', [tS, U.F]);
+    r = await req('POST', `/api/tickets/${tS}/snooze`, { sid: sessions.F, body: { until: new Date(Date.now() - 3600000).toISOString() } });
+    const r2 = await req('POST', `/api/tickets/${tS}/snooze`, { sid: sessions.F, body: { until: 'pas une date' } });
+    const r3 = await req('POST', `/api/tickets/${tS}/snooze`, { sid: sessions.F, body: { until: new Date(Date.now() + 400 * 86400000).toISOString() } });
+    check('attente v12: date passée, invalide ou à plus d un an refusée', r.status === 400 && r2.status === 400 && r3.status === 400, [r.status, r2.status, r3.status].join());
+    const until = new Date(Date.now() + 2 * 86400000);
+    r = await req('POST', `/api/tickets/${tS}/snooze`, { sid: sessions.F, body: { until: until.toISOString() } });
+    let [row] = await db('SELECT snoozed_until, snooze_prev_stage, stage FROM tickets WHERE id = ?', [tS]);
+    check('attente v12: mise en attente → date gardée, étape « En attente », étape d avant retenue', r.status === 200 && Math.abs(new Date(row.snoozed_until) - until) < 2000 && row.stage === 'waiting' && row.snooze_prev_stage === 'in_progress' && r.body.moved === true, JSON.stringify([r.body, row]));
+    const [evS] = await db("SELECT details FROM audit_log WHERE action = 'ticket_snooze' AND ticket_id = ? ORDER BY id DESC LIMIT 1", [tS]);
+    check('attente v12: inscrite au journal du ticket', !!evS && JSON.stringify(evS.details).includes(until.toISOString().slice(0, 16)), JSON.stringify(evS));
+    r = await req('GET', '/api/tickets/queue', { sid: sessions.F });
+    check('attente v12: un ticket en attente sort de « Ma file »', r.status === 200 && !r.body.tickets.some(t => t.id === tS), r.status);
+    r = await req('GET', `/api/tickets/${tS}`, { sid: sessions.F });
+    check('attente v12: la fiche donne la date de fin', r.status === 200 && !!r.body.snoozed_until, JSON.stringify(r.body.snoozed_until));
+    // Snoozed again: the stage to come back to stays the first one
+    await req('POST', `/api/tickets/${tS}/snooze`, { sid: sessions.F, body: { until: new Date(Date.now() + 3 * 86400000).toISOString() } });
+    [row] = await db('SELECT snooze_prev_stage FROM tickets WHERE id = ?', [tS]);
+    check('attente v12: reportée → l étape d avant reste la première', row.snooze_prev_stage === 'in_progress', JSON.stringify(row));
+    // The date came: the job wakes it up, back to its stage
+    await db('UPDATE tickets SET snoozed_until = NOW() - INTERVAL 1 MINUTE WHERE id = ?', [tS]);
+    const out = await SN.runWakeups(fakeClient);
+    [row] = await db('SELECT snoozed_until, snooze_prev_stage, stage FROM tickets WHERE id = ?', [tS]);
+    const [evW] = await db("SELECT details FROM audit_log WHERE action = 'ticket_wake' AND ticket_id = ? ORDER BY id DESC LIMIT 1", [tS]);
+    check('attente v12: à la date, la tâche le réveille et le remet à son étape', out.woken >= 1 && row.snoozed_until === null && row.snooze_prev_stage === null && row.stage === 'in_progress' && JSON.stringify(evW?.details).includes('time'), JSON.stringify([out, row, evW]));
+    check('attente v12: un ticket réveillé ne l est qu une fois', (await SN.wake({ db, client: fakeClient, guildId: G, ticketId: tS })) === false, '');
+    // The requester writes: woken up at once
+    await req('POST', `/api/tickets/${tS}/snooze`, { sid: sessions.F, body: { until: new Date(Date.now() + 86400000).toISOString() } });
+    const [tFull] = await db('SELECT * FROM tickets WHERE id = ?', [tS]);
+    await createManager(db, fakeClient, G).relayToTicket(tFull, { id: '200000000000000073', username: 'attente', tag: 'attente' }, 'Je suis de retour', []).catch(() => null);
+    [row] = await db('SELECT snoozed_until, stage FROM tickets WHERE id = ?', [tS]);
+    const [evR] = await db("SELECT details FROM audit_log WHERE action = 'ticket_wake' AND ticket_id = ? ORDER BY id DESC LIMIT 1", [tS]);
+    check('attente v12: le demandeur répond → réveillé tout de suite', row.snoozed_until === null && row.stage === 'in_progress' && JSON.stringify(evR?.details).includes('reply'), JSON.stringify([row, evR]));
+    // By hand
+    await req('POST', `/api/tickets/${tS}/snooze`, { sid: sessions.F, body: { until: new Date(Date.now() + 86400000).toISOString() } });
+    r = await req('DELETE', `/api/tickets/${tS}/snooze`, { sid: sessions.F });
+    const again = await req('DELETE', `/api/tickets/${tS}/snooze`, { sid: sessions.F });
+    [row] = await db('SELECT snoozed_until FROM tickets WHERE id = ?', [tS]);
+    check('attente v12: « Réveiller » à la main, puis refusé quand il ne l est plus', r.status === 200 && again.status === 400 && row.snoozed_until === null, [r.status, again.status].join());
+    // Already in a waiting stage: it stays there and comes back there
+    await db("UPDATE tickets SET stage = 'waiting' WHERE id = ?", [tS]);
+    r = await req('POST', `/api/tickets/${tS}/snooze`, { sid: sessions.F, body: { until: new Date(Date.now() + 86400000).toISOString() } });
+    await db('UPDATE tickets SET snoozed_until = NOW() - INTERVAL 1 MINUTE WHERE id = ?', [tS]);
+    await SN.runWakeups(fakeClient);
+    [row] = await db('SELECT stage, snoozed_until FROM tickets WHERE id = ?', [tS]);
+    check('attente v12: déjà « En attente » → ni déplacé à la mise en attente ni au réveil', r.body.moved === false && row.stage === 'waiting' && row.snoozed_until === null, JSON.stringify([r.body, row]));
+    await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [tS]);
+    r = await req('POST', `/api/tickets/${tS}/snooze`, { sid: sessions.F, body: { until: new Date(Date.now() + 86400000).toISOString() } });
+    check('attente v12: un ticket fermé ne se met pas en attente', r.status === 400, r.status);
   }
 
   // ── Spaces without a Discord server (utils/spaces.js, v4 PR 7a) ──
