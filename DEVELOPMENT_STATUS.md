@@ -6,7 +6,7 @@
 
 ## Phase actuelle
 
-Phase 1 — Fondamentaux du ticketing. Lots 1 à 5 codés (e-mail fiable, webhooks, collisions, mise en attente et réouverture, preuve des domaines SSO). CI verte sur #292 à #295.
+Phase 1 — Fondamentaux du ticketing. Lots 1 à 6 codés (e-mail fiable, webhooks, collisions, mise en attente et réouverture, preuve des domaines SSO, épingler / spam). CI verte sur #292 à #296.
 
 ## Terminé dans cette session
 
@@ -20,6 +20,7 @@ Phase 1 — Fondamentaux du ticketing. Lots 1 à 5 codés (e-mail fiable, webhoo
 | Collisions sur la fiche ticket : valeur attendue par champ (priorité, étape, équipe, type, titre), verrou Redis par ticket, 409 avec l'auteur ; réponses vérifiées côté serveur (`since` / `force`) (branche `feat/v12-collisions`) | 1.5 |
 | Mise en attente jusqu'à une date (réveil à la date, sur message du demandeur ou à la main, retour au statut d'avant, rappel aux responsables) ; réouverture d'un ticket fermé par la réponse e-mail du demandeur, délai réglable (branche `feat/v12-attente`, migration 114) | 1.8, 1.9 |
 | SSO : preuve des domaines par DNS TXT ; un compte existant n'est rattaché par son adresse (connexion ou SCIM d'organisation) que sur un domaine prouvé, jamais celui d'un fondateur (branche `feat/v12-sso`) | 1.16 |
+| Épingler un ticket (personnel), marquer comme spam (fermeture silencieuse, blocage au choix du fondateur) (branche `feat/v12-epingle`, migration 115) | 1.11 |
 
 Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et v11.0.0 datée (PR #291, branche `docs/readme-v11`), puis publication de la v11.0.0.
 
@@ -33,6 +34,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 - 112 : `email_inbound_seen`, `email_outbox`
 - 113 : `webhook_deliveries`
 - 114 : `tickets.snoozed_until`, `tickets.snooze_prev_stage`, `email_settings.reopen_days`
+- 115 : `ticket_pins`, `tickets.spam_at`, `tickets.spam_by`
 
 ## Tests exécutés (résultats réels)
 
@@ -42,6 +44,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
 | Suite d'intégration, lot 2 (webhooks) | 2371 réussies, 0 échec (17 nouvelles vérifications « webhooks v12 ») |
 | Suite d'intégration, lot 3 (collisions) | 2382 réussies, 0 échec (11 nouvelles vérifications « collisions v12 ») |
+| Suite d'intégration, lot 6 (épingler, spam) | 2418 réussies, 0 échec (10 nouvelles vérifications « épingle v12 » / « spam v12 »). Premier passage : 1 échec dû au test (le support choisi avait reçu un grade plus tôt dans le harness), corrigé avec un ticket restreint à un grade que personne n'a |
 | Suite d'intégration, lot 5 (SSO) | 2408 réussies, 0 échec (8 nouvelles vérifications « SSO v12 ») |
 | Suite d'intégration, lot 4 (attente, réouverture) | 2400 réussies, 0 échec (12 « attente v12 », 6 « e-mail v12 » de réouverture). Premier passage : 2 échecs, dus au test (salon Discord inexistant pour le faux client), corrigés en utilisant un ticket sans salon |
 | Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
@@ -70,5 +73,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 1. PR #292 (lot 1) puis la PR du lot 2 (empilée sur `feat/v12-audit`) : CI, relecture, fusion par le mainteneur.
 2. PR du lot 3 (empilée sur le lot 2).
-3. PR du lot 4 (#295, empilée sur le lot 3), puis celle du lot 5 (empilée sur le lot 4).
-4. Ensuite : diagnostic e-mail (1.3), corbeille (1.10), épingler / spam (1.11).
+3. PR du lot 4 (#295), du lot 5 (#296) et du lot 6 (épingler / spam), empilées dans cet ordre.
+4. Ensuite : diagnostic e-mail (1.3), corbeille (1.10), rattrapage SSE (1.6).

@@ -154,6 +154,10 @@ On change de statut depuis la fiche, en masse depuis la liste, par une macro, ou
 
 Depuis la fiche, **Mettre en attente** (Demain 9 h, Dans 3 j, Dans 1 sem. ou une date précise, un an au plus) : le ticket passe au statut **En attente** (l'objectif de résolution est mis en pause, comme pour tout statut d'attente) et sort de **Ma file**. À la date choisie, ou dès que le demandeur écrit (Discord, e-mail, espace membre), il est **réveillé** : il revient au statut qu'il avait, et ses responsables reçoivent un rappel (cloche, notification push). **Réveiller** le fait tout de suite. Un ticket déjà dans un statut d'attente y reste. La mise en attente et le réveil sont au journal du ticket.
 
+### Épingler, marquer comme spam
+
+**Épingler** (en-tête de la fiche) met le ticket en tête de **ta** liste de tickets, dans la bande **Épinglés** ; c'est personnel, 50 tickets au plus. **Marquer comme spam** (permission de fermer) ferme le ticket **sans message ni enquête** au demandeur, hors des statistiques de clôture, avec la raison « spam » au journal ; un fondateur peut **bloquer aussi le demandeur** (blacklist : Discord, e-mail et espace membre), jamais un membre du staff. **Pas un spam** retire la marque : le ticket reste fermé et un blocage se lève depuis la blacklist.
+
 ## Les validations
 
 Un ticket peut demander **l'accord d'une personne** avant d'avancer (un remboursement, un accès exceptionnel…) : **fiche ticket → Validation → Demander une validation** (permission de répondre).

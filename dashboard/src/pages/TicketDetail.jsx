@@ -1005,6 +1005,28 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
 
+  // v12: personal pin (top of the ticket list), « spam » (closed silently, requester blocked if asked)
+  const toggleTicketPin = async () => {
+    try {
+      const { data } = ticket.pinned ? await api.delete(`/tickets/${id}/pin`) : await api.post(`/tickets/${id}/pin`);
+      setTicket(t => ({ ...t, pinned: data.pinned }));
+      toast.success(data.pinned ? 'Ticket épinglé en haut de ta liste' : 'Ticket désépinglé');
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+  const [spamBlock, setSpamBlock] = useState(false);
+  const markSpam = async () => {
+    if (!await confirmToast(spamBlock ? 'Marquer ce ticket comme spam et bloquer le demandeur ? Il sera fermé sans message au demandeur.' : 'Marquer ce ticket comme spam ? Il sera fermé sans message au demandeur.')) return;
+    try {
+      const { data } = await api.post(`/tickets/${id}/spam`, { block: spamBlock });
+      toast.success(data.blocked ? 'Marqué comme spam, demandeur bloqué' : 'Marqué comme spam');
+      setSpamBlock(false); loadTicket();
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+  const unmarkSpam = async () => {
+    try { await api.delete(`/tickets/${id}/spam`); toast.success('Ticket retiré du spam'); loadTicket(); }
+    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+
   const [voiceBusy, setVoiceBusy] = useState(false);
   const openVoice = async () => {
     setVoiceBusy(true);
@@ -1181,6 +1203,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
           <div className="h-4 w-px bg-overlay/8 shrink-0" />
           <span className="text-sm font-bold text-ink-1 tabular-nums">Ticket #{ticket.id}</span>
           <Badge label={ticket.status} variant={ticket.status} />
+          {ticket.spam_at && <span className="text-[11px] font-semibold rounded-md border border-red-400/30 text-red-300 px-1.5 py-0.5">Spam</span>}
           <Badge label={ticket.priorityMatrix?.enabled ? LEVEL_LABELS[ticket.priority_level] || PRIORITY_LABELS[ticket.priority] : PRIORITY_LABELS[ticket.priority] || ticket.priority} variant={ticket.priority} />
           {/* Incident or request (v5.1), when the space uses types */}
           {ticket.types?.enabled && (
@@ -1238,6 +1261,11 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all
                           ${ticket.following ? 'bg-primary/10 text-primary-light border-primary/30' : 'text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border-overlay/[0.07]'}`}>
               {ticket.following ? <BellRing size={12} /> : <Bell size={12} />} <span className="hidden sm:inline">{ticket.following ? 'Suivi' : 'Suivre'}</span>
+            </button>
+            <button onClick={toggleTicketPin} aria-pressed={!!ticket.pinned} title={ticket.pinned ? 'Désépingler' : 'Épingler en haut de ma liste de tickets'}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all
+                          ${ticket.pinned ? 'bg-primary/10 text-primary-light border-primary/30' : 'text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border-overlay/[0.07]'}`}>
+              {ticket.pinned ? <PinOff size={12} /> : <Pin size={12} />} <span className="hidden sm:inline">{ticket.pinned ? 'Épinglé' : 'Épingler'}</span>
             </button>
             {ticket.status === 'open' && can('reply_ticket') && (ticket.voiceUrl ? (
               <span className="flex items-center rounded-lg border border-emerald-500/30 bg-emerald-500/8 text-xs font-medium">
@@ -2085,6 +2113,30 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                     className="flex-1 min-w-0 bg-surface border border-overlay/[0.07] text-ink-1 placeholder-ink-4 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden focus:border-primary/50" />
                   <button onClick={addLink} className="px-2.5 rounded-xl text-xs text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Lier</button>
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* SPAM (v12) */}
+          {can('close_ticket') && (ticket.spam_at || ticket.status === 'open') && (
+            <div className={panelCard}>
+              <SectionTitle>Spam</SectionTitle>
+              {ticket.spam_at ? (
+                <div className="flex items-center gap-2 text-xs text-ink-2">
+                  <span className="flex-1">{`Marqué comme spam le ${fmtDate(ticket.spam_at, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>
+                  <button onClick={unmarkSpam} className="px-2.5 py-1 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Pas un spam</button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-[11px] text-ink-4 mb-2">Fermé sans message ni enquête au demandeur, hors des statistiques de clôture.</p>
+                  {user?.role === 'fondateur' && (
+                    <label className="flex items-center gap-2 text-xs text-ink-2 mb-2">
+                      <input type="checkbox" checked={spamBlock} onChange={e => setSpamBlock(e.target.checked)} className="accent-primary" />
+                      Bloquer aussi le demandeur (blacklist)
+                    </label>
+                  )}
+                  <button onClick={markSpam} className="w-full py-1.5 rounded-lg text-xs text-red-300 border border-red-400/30 hover:bg-red-500/10">Marquer comme spam</button>
+                </>
               )}
             </div>
           )}

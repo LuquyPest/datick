@@ -2984,6 +2984,27 @@ export const ENTRIES = [
   ["enregistrement TXT présent mais différent", "TXT-Eintrag vorhanden, aber anders"],
   ["Un compte existe déjà avec cette adresse, mais le domaine de l'organisation n'est pas encore vérifié : connecte-toi par ton moyen habituel, ou demande au propriétaire de l'instance de vérifier le domaine.", "Mit dieser Adresse existiert bereits ein Konto, aber die Domain der Organisation ist noch nicht verifiziert: Melde dich wie gewohnt an oder bitte den Eigentümer der Instanz, die Domain zu verifizieren."],
   ["Un fondateur d'espace se connecte par son moyen habituel, pas par le fournisseur d'une organisation.", "Ein Gründer eines Bereichs meldet sich wie gewohnt an, nicht über den Anbieter einer Organisation."],
+  // v12 : épingler, spam
+  ["Ticket épinglé en haut de ta liste", "Ticket oben in deiner Liste angeheftet"],
+  ["Ticket désépinglé", "Ticket losgelöst"],
+  ["Épingler en haut de ma liste de tickets", "Oben in meiner Ticketliste anheften"],
+  ["Épinglés", "Angeheftet"],
+  ["Tickets épinglés", "Angeheftete Tickets"],
+  ["Spam", "Spam"],
+  ["Pas un spam", "Kein Spam"],
+  ["Fermé sans message ni enquête au demandeur, hors des statistiques de clôture.", "Ohne Nachricht oder Umfrage an den Anfragenden geschlossen, nicht in der Abschlussstatistik."],
+  ["Bloquer aussi le demandeur (blacklist)", "Auch den Anfragenden sperren (Blacklist)"],
+  ["Marquer comme spam", "Als Spam markieren"],
+  ["Marqué comme spam", "Als Spam markiert"],
+  ["Marqué comme spam, demandeur bloqué", "Als Spam markiert, Anfragender gesperrt"],
+  ["Ticket retiré du spam", "Ticket aus dem Spam entfernt"],
+  ["Ticket marqué comme spam", "Ticket als Spam markiert"],
+  ["Marquer ce ticket comme spam ? Il sera fermé sans message au demandeur.", "Dieses Ticket als Spam markieren? Es wird ohne Nachricht an den Anfragenden geschlossen."],
+  ["Marquer ce ticket comme spam et bloquer le demandeur ? Il sera fermé sans message au demandeur.", "Dieses Ticket als Spam markieren und den Anfragenden sperren? Es wird ohne Nachricht an den Anfragenden geschlossen."],
+  ["Ticket déjà marqué comme spam", "Ticket bereits als Spam markiert"],
+  ["Le demandeur fait partie du staff : il n'est pas bloqué", "Der Anfragende gehört zum Staff: nicht gesperrt"],
+  ["Bloquer le demandeur est réservé au fondateur (comme la blacklist)", "Den Anfragenden sperren ist dem Gründer vorbehalten (wie die Blacklist)"],
+  ["Ce ticket n'est pas marqué comme spam", "Dieses Ticket ist nicht als Spam markiert"],
 ];
 
 export const TEMPLATES = [
@@ -4199,4 +4220,7 @@ export const TEMPLATES = [
   ["Un an au plus ({} jours)", "Höchstens ein Jahr ({1} Tage)"],
   // v12 : preuve des domaines SSO
   ["Non vérifié : {}", "Nicht verifiziert: {1}"],
+  // v12 : épingler, spam
+  ["Marqué comme spam le {}", "Als Spam markiert am {1}"],
+  ["{} tickets épinglés au plus", "Höchstens {1} angeheftete Tickets"],
 ];

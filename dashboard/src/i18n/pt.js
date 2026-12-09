@@ -2984,6 +2984,27 @@ export const ENTRIES = [
   ["enregistrement TXT présent mais différent", "registo TXT presente mas diferente"],
   ["Un compte existe déjà avec cette adresse, mais le domaine de l'organisation n'est pas encore vérifié : connecte-toi par ton moyen habituel, ou demande au propriétaire de l'instance de vérifier le domaine.", "Já existe uma conta com este endereço, mas o domínio da organização ainda não está verificado: inicia sessão da forma habitual, ou pede ao proprietário da instância para verificar o domínio."],
   ["Un fondateur d'espace se connecte par son moyen habituel, pas par le fournisseur d'une organisation.", "Um fundador de espaço inicia sessão da forma habitual, não pelo fornecedor de uma organização."],
+  // v12 : épingler, spam
+  ["Ticket épinglé en haut de ta liste", "Ticket fixado no topo da tua lista"],
+  ["Ticket désépinglé", "Ticket desafixado"],
+  ["Épingler en haut de ma liste de tickets", "Fixar no topo da minha lista de tickets"],
+  ["Épinglés", "Fixados"],
+  ["Tickets épinglés", "Tickets fixados"],
+  ["Spam", "Spam"],
+  ["Pas un spam", "Não é spam"],
+  ["Fermé sans message ni enquête au demandeur, hors des statistiques de clôture.", "Fechado sem mensagem nem inquérito ao solicitante, fora das estatísticas de fecho."],
+  ["Bloquer aussi le demandeur (blacklist)", "Bloquear também o solicitante (lista negra)"],
+  ["Marquer comme spam", "Marcar como spam"],
+  ["Marqué comme spam", "Marcado como spam"],
+  ["Marqué comme spam, demandeur bloqué", "Marcado como spam, solicitante bloqueado"],
+  ["Ticket retiré du spam", "Ticket retirado do spam"],
+  ["Ticket marqué comme spam", "Ticket marcado como spam"],
+  ["Marquer ce ticket comme spam ? Il sera fermé sans message au demandeur.", "Marcar este ticket como spam? Será fechado sem mensagem ao solicitante."],
+  ["Marquer ce ticket comme spam et bloquer le demandeur ? Il sera fermé sans message au demandeur.", "Marcar este ticket como spam e bloquear o solicitante? Será fechado sem mensagem ao solicitante."],
+  ["Ticket déjà marqué comme spam", "Ticket já marcado como spam"],
+  ["Le demandeur fait partie du staff : il n'est pas bloqué", "O solicitante faz parte do staff: não é bloqueado"],
+  ["Bloquer le demandeur est réservé au fondateur (comme la blacklist)", "Bloquear o solicitante é reservado ao fundador (como a lista negra)"],
+  ["Ce ticket n'est pas marqué comme spam", "Este ticket não está marcado como spam"],
 ];
 
 export const TEMPLATES = [
@@ -4199,4 +4220,7 @@ export const TEMPLATES = [
   ["Un an au plus ({} jours)", "Um ano no máximo ({1} dias)"],
   // v12 : preuve des domaines SSO
   ["Non vérifié : {}", "Não verificado: {1}"],
+  // v12 : épingler, spam
+  ["Marqué comme spam le {}", "Marcado como spam em {1}"],
+  ["{} tickets épinglés au plus", "{1} tickets fixados no máximo"],
 ];

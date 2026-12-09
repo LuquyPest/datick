@@ -122,6 +122,7 @@ export const MOCK = {
   '/api/dashboard/activity': { opened: days(14), closed: days(14), unclaimed: days(14) },
   '/api/dashboard/heatmap': Array.from({ length: 24 }, (_, hour) => ({ hour, count: (hour * 3) % 7 })),
   '/api/email/quarantine': [{ id: 1, from_address: 'promo@pub.example', from_name: 'Promo', subject: 'Gagnez un voyage', excerpt: 'Cliquez ici pour gagner', reason: 'Signalé comme spam par le serveur de messagerie (score 9.1)', score: 9.1, received_at: new Date(Date.now() - 3600000).toISOString() }],
+  '/api/tickets/pinned': [{ id: 8, subject: 'Commande 1287', status: 'open', priority: 'high', stage: 'open', owner_tag: 'client@ext.test' }],
   '/api/email/outbox': { counts: { pending: 1, sending: 0, sent: 12, failed: 1, cancelled: 0 }, items: [
     { id: 3, ticket_id: 8, to_address: 'client@ext.test', subject: 'Re: [Ticket #8] Commande 1287', status: 'pending', attempts: 2, next_attempt_at: new Date(Date.now() + 900000).toISOString(), last_error: 'connect ETIMEDOUT 203.0.113.5:587', created_at: new Date(Date.now() - 1200000).toISOString(), sent_at: null },
     { id: 2, ticket_id: 5, to_address: 'ancien@ext.test', subject: 'Re: [Ticket #5] Accès VPN', status: 'failed', attempts: 1, next_attempt_at: null, last_error: '550 5.1.1 User unknown', created_at: new Date(Date.now() - 7200000).toISOString(), sent_at: null },
