@@ -228,6 +228,7 @@ module.exports = {
   'portal.openFailed': 'No se pudo abrir el ticket, inténtalo de nuevo o escribe al bot por MD',
   'portal.badEmail': 'Dirección de correo no válida',
   'portal.emailOff': 'El inicio de sesión por correo no está disponible en esta instancia',
+  'portal.ssoRequired': 'Tu organización pide que inicies sesión con « {name} »: usa « Continuar con la dirección de mi organización »',
   'portal.mailFailed': 'No se pudo enviar el correo, inténtalo más tarde',
   'portal.linkInvalid': 'Este enlace de inicio de sesión ha caducado o ya se ha usado: pide uno nuevo',
   'portal.messageLength': 'Mensaje vacío o demasiado largo (2000 caracteres como máximo)',

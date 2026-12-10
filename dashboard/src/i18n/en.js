@@ -1542,6 +1542,17 @@ export const ENTRIES = [
   ["Rattachement inconnu (type, sujet, service, équipe ou organisation)", "Unknown scope (type, subject, service, team or organisation)"],
   ["Permis", "Allowed"],
   ["Refusé", "Refused"],
+  // v12 : SSO des organisations
+  ["SSO de l'organisation exigé", "Organisation SSO required"],
+  ["Ton organisation demande de te connecter par son fournisseur d'identité : utilise « Continuer avec l'adresse de mon organisation ».", "Your organisation asks you to sign in through its identity provider: use « Continue with my organisation's address »."],
+  ["Choisis le fournisseur de ton organisation :", "Choose your organisation's provider:"],
+  ["SSO obligatoire sur les domaines vérifiés", "SSO required on the verified domains"],
+  ["Un compte dont l'adresse confirmée est sur un domaine vérifié ne se connecte plus que par ce fournisseur (ou un autre de la même organisation) : ni mot de passe, ni passkey, ni LDAP, ni Discord. Le propriétaire de l'instance et les fondateurs d'espace ne sont jamais concernés.", "An account whose confirmed address is on a verified domain only signs in through this provider (or another one of the same organisation): no password, passkey, LDAP or Discord. The instance owner and the space founders are never affected."],
+  ["Un demandeur dont l'adresse est sur un domaine vérifié ne reçoit plus de lien par e-mail : il passe par ce fournisseur.", "A requester whose address is on a verified domain no longer gets a link by e-mail: they go through this provider."],
+  ["Aucun domaine vérifié : l'obligation ne s'applique pas encore.", "No verified domain: the requirement does not apply yet."],
+  ["Comptes de secours (identifiants de compte, séparés par des virgules, 10 au plus)", "Break-glass accounts (account IDs, separated by commas, 10 at most)"],
+  ["Ils se connectent comme d'habitude si le fournisseur est en panne ; chaque connexion est inscrite au journal de l'instance.", "They sign in as usual if the provider is down; each sign-in is written in the instance journal."],
+  ["Une organisation peut avoir plusieurs fournisseurs pour les mêmes domaines : la personne choisit le sien après avoir tapé son adresse.", "An organisation can have several providers for the same domains: the person chooses theirs after typing their address."],
 ];
 
 export const TEMPLATES = [
@@ -1963,4 +1974,8 @@ export const TEMPLATES = [
   ["Version {}", "Version {1}"],
   ["{} transition(s)", "{1} transition(s)"],
   ["{} éléments au plus par condition de rattachement", "{1} items at most per scope condition"],
+  // v12 : SSO des organisations
+  ["Ton organisation demande de te connecter par « {} » : utilise « Continuer avec l'adresse de mon organisation »", "Your organisation asks you to sign in through « {1} »: use « Continue with my organisation's address »"],
+  ["« {} » : {} comptes de secours au plus", "« {1} »: {2} break-glass accounts at most"],
+  ["« {} » : compte de secours invalide", "« {1} »: invalid break-glass account"],
 ];

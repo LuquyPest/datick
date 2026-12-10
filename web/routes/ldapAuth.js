@@ -57,6 +57,9 @@ router.post('/ldap-login', async (req, res) => {
       return res.status(403).json({ error: 'Aucun compte n\'utilise l\'adresse de ton compte de l\'annuaire. Demande une invitation, ou connecte-toi autrement puis confirme cette adresse dans Profil → Connexion.' });
     }
     if (account.disabled) { logLogin(req, account.id, account.display_name, 'disabled'); return res.status(403).json({ error: 'Ce compte est désactivé. Contacte le propriétaire de l\'instance.' }); }
+    // v12 (2.7): an organisation that requires its SSO (break-glass accounts excepted)
+    const ssoBlock = await require('../../utils/orgSso').signInBlocked(account.id, 'ldap');
+    if (ssoBlock) { logLogin(req, account.id, account.display_name, 'sso_required'); return res.status(403).json({ error: ssoBlock.error, ssoRequired: ssoBlock.provider }); }
     await accounts.linkIdentity(PROVIDER, who.subject, account.id); // last use
     await accounts.touchLogin(account.id);
 

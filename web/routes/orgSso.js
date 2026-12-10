@@ -1,5 +1,5 @@
 // Sign-in through the identity provider of one's organisation (utils/orgSso.js, v10):
-//   POST /api/auth/sso/discover { email, for: staff|members } → { url } of the provider of its domain, or { none }
+//   POST /api/auth/sso/discover { email, for: staff|members } → { url, providers } of its domain, or { none }
 //   GET  /api/auth/sso/:id/login?hint=…   → to the provider (OIDC or SAML)
 //   GET  /api/auth/sso/:id/callback        ← OpenID Connect return
 //   POST /api/auth/sso/:id/acs             ← SAML signed response (HTTP-POST, a plain form)
@@ -24,9 +24,11 @@ router.post('/sso/discover', express.json({ limit: '4kb' }), async (req, res) =>
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : '';
     const audience = req.body?.for === 'members' ? 'members' : 'staff';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Adresse e-mail invalide' });
-    const p = await O.forEmail(email, audience);
-    if (!p) return res.json({ none: true });
-    res.json({ url: `/api/auth/sso/${p.id}/login?hint=${encodeURIComponent(email)}`, name: p.name });
+    // v12 (2.7): several providers for one organisation → the choice (the first one stays in url/name)
+    const list = await O.forEmailAll(email, audience);
+    if (!list.length) return res.json({ none: true });
+    const providers = list.map(p => ({ id: p.id, name: p.name, url: `/api/auth/sso/${p.id}/login?hint=${encodeURIComponent(email)}` }));
+    res.json({ url: providers[0].url, name: providers[0].name, providers });
   } catch (err) { console.error('sso discover:', err.message); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 

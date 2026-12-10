@@ -67,6 +67,9 @@ router.get('/oidc/:provider/callback', async (req, res) => {
       return fail(who.email && !who.emailVerified ? 'oidc_unverified' : 'oidc_no_account');
     }
     if (account.disabled) { logLogin(req, account.id, account.display_name, 'disabled'); return fail('account_disabled'); }
+    // v12 (2.7): an organisation that requires its SSO (break-glass accounts excepted)
+    const ssoBlock = await require('../../utils/orgSso').signInBlocked(account.id, 'oidc');
+    if (ssoBlock) { logLogin(req, account.id, account.display_name, 'sso_required'); return fail('sso_required'); }
     await accounts.linkIdentity(provider, who.subject, account.id); // last use
     await accounts.touchLogin(account.id);
 

@@ -3555,6 +3555,84 @@ async function main() {
   await worker.close();
   await getQueue().close();
 
+  // ── v12 (2.7): several providers per organisation, SSO required, break-glass accounts ──
+  {
+    const { setSetting, getSetting } = app('./utils/instanceSettings');
+    const O = app('./utils/orgSso');
+    const pwd = app('./utils/passwords');
+    const before = await getSetting('org_sso', {});
+    // The organisation of a provider is looked up in « the » space: one space for this block
+    const modeBefore = await getSetting('space_mode', { mode: 'multi', guildId: null });
+    await setSetting('space_mode', { mode: 'single', guildId: G });
+    app('./utils/spaceMode').clearCache();
+    const orgA = (await db("INSERT INTO organizations (name) VALUES ('Org SSO multi')")).insertId;
+    const prov = (id, extra = {}) => ({ id, name: `Fournisseur ${id}`, type: 'oidc', enabled: true, domains: ['acme-sso.test'], audience: 'staff', autoCreate: false, role: 'nouveau', organizationId: orgA,
+      oidc: { issuer: 'https://idp.acme-sso.test', clientId: 'c', clientSecret: 's' }, domainToken: 'a'.repeat(32), verifiedDomains: {}, groupRules: [], hosts: [], ...extra });
+    await setSetting('org_sso', { providers: [prov('acme-entra', { required: true }), prov('acme-okta'), prov('acme-membres', { audience: 'members', domains: ['acme-sso.test'], required: true })] });
+    r = await req('POST', '/api/auth/sso/discover', { body: { email: 'jo@acme-sso.test', for: 'staff' } });
+    check('SSO organisations v12: plusieurs fournisseurs d une organisation → le choix', r.status === 200 && r.body.providers?.map(p => p.id).join() === 'acme-entra,acme-okta' && r.body.url === r.body.providers[0].url, JSON.stringify(r.body));
+
+    // Saving: a domain shared by one organisation only
+    const base = { type: 'oidc', enabled: false, audience: 'staff', oidc: { issuer: '', clientId: '' } };
+    const orgB = (await db("INSERT INTO organizations (name) VALUES ('Org SSO autre')")).insertId;
+    const put = providers => req('PUT', '/api/instance/org-sso', { sid: sessions.OWN, body: { providers } });
+    const rSame = await put([{ ...base, id: 'multi-a', name: 'A', domains: ['multi-sso.test'], organizationId: orgA }, { ...base, id: 'multi-b', name: 'B', domains: ['multi-sso.test'], organizationId: orgA }]);
+    const rOther = await put([{ ...base, id: 'multi-a', name: 'A', domains: ['multi-sso.test'], organizationId: orgA }, { ...base, id: 'multi-b', name: 'B', domains: ['multi-sso.test'], organizationId: orgB }]);
+    const rNone = await put([{ ...base, id: 'multi-a', name: 'A', domains: ['multi-sso.test'] }, { ...base, id: 'multi-b', name: 'B', domains: ['multi-sso.test'] }]);
+    check('SSO organisations v12: un domaine partagé par les fournisseurs d une même organisation, jamais de deux', rSame.status === 200 && rOther.status === 400 && /déjà couvert/.test(rOther.body.error) && rNone.status === 400, JSON.stringify([rSame.status, rOther.body, rNone.status]));
+    const rReq = await put([{ ...base, id: 'multi-a', name: 'A', domains: ['multi-sso.test'], required: true, breakGlass: 'u_secours1, u_secours2' }, { ...base, id: 'multi-m', name: 'M', audience: 'members', domains: ['membres-sso.test'], required: true, breakGlass: ['u_x'] }]);
+    const rMany = await put([{ ...base, id: 'multi-a', name: 'A', domains: ['multi-sso.test'], breakGlass: Array.from({ length: 11 }, (_, i) => `u_${i}`) }]);
+    const rBadId = await put([{ ...base, id: 'multi-a', name: 'A', domains: ['multi-sso.test'], breakGlass: ['u_ok', 'pas un id !'] }]);
+    const savedA = rReq.body.providers?.find(p => p.id === 'multi-a'), savedM = rReq.body.providers?.find(p => p.id === 'multi-m');
+    check('SSO organisations v12: SSO obligatoire et comptes de secours enregistrés (10 au plus, staff seulement)', rReq.status === 200 && savedA?.required === true && savedA.breakGlass.join() === 'u_secours1,u_secours2' && savedM?.breakGlass.length === 0
+      && rMany.status === 400 && /10 comptes de secours/.test(rMany.body.error) && rBadId.status === 400, JSON.stringify([rReq.status, savedA, savedM, rMany.body, rBadId.body]));
+
+    // Signing in with a password: held while the domain is proven and SSO required
+    await setSetting('org_sso', { providers: [prov('acme-entra', { required: true }), prov('acme-okta'), prov('acme-membres', { audience: 'members', required: true })] });
+    const hash = await pwd.hashPassword('Une-phrase-longue 77'); // ggignore
+    const mkAcc = async (id, email) => globalQuery('INSERT INTO accounts (id, email, email_verified, display_name, password_hash) VALUES (?, ?, 1, ?, ?)', [id, email, id, hash]);
+    await mkAcc('u_ssoreq000000000000000001', 'jo@acme-sso.test');
+    const login = email => req('POST', '/api/auth/password-login', { headers: { 'X-Forwarded-For': '10.7.0.77' }, body: { email, password: 'Une-phrase-longue 77' } }); // ggignore
+    r = await login('jo@acme-sso.test');
+    check('SSO organisations v12: obligatoire mais domaine non prouvé → la connexion habituelle marche encore', r.status === 200, JSON.stringify([r.status, r.body]));
+    await setSetting('org_sso', { providers: [prov('acme-entra', { required: true, verifiedDomains: { 'acme-sso.test': new Date().toISOString() } }), prov('acme-okta'),
+      prov('acme-membres', { audience: 'members', required: true, verifiedDomains: { 'acme-sso.test': new Date().toISOString() } })] });
+    r = await login('jo@acme-sso.test');
+    const [ll] = await globalQuery("SELECT status FROM login_logs WHERE user_id = 'u_ssoreq000000000000000001' ORDER BY id DESC LIMIT 1");
+    check('SSO organisations v12: domaine prouvé → mot de passe refusé, le fournisseur est nommé, au journal des connexions', r.status === 403 && r.body.ssoRequired?.id === 'acme-entra' && /Fournisseur acme-entra/.test(r.body.error) && ll?.status === 'sso_required', JSON.stringify([r.status, r.body, ll]));
+    const bDiscord = await O.signInBlocked('u_ssoreq000000000000000001', 'discord');
+    const bOther = await O.signInBlocked(U.S1, 'discord');
+    check('SSO organisations v12: même règle pour les autres moyens (Discord, LDAP, OIDC, SAML, passkey) ; sans adresse sur le domaine, rien ne change', bDiscord?.provider?.id === 'acme-entra' && bOther === null, JSON.stringify([bDiscord, bOther]));
+
+    // Break-glass account: allowed, in the instance journal
+    await mkAcc('u_ssoreq000000000000000002', 'secours@acme-sso.test');
+    const list = (await getSetting('org_sso', {})).providers;
+    list[0].breakGlass = ['u_ssoreq000000000000000002'];
+    await setSetting('org_sso', { providers: list });
+    r = await login('secours@acme-sso.test');
+    const [bg] = await globalQuery("SELECT details FROM instance_audit_log WHERE action = 'sso_break_glass' ORDER BY id DESC LIMIT 1");
+    check('SSO organisations v12: compte de secours → connexion habituelle permise, inscrite au journal de l instance', r.status === 200 && !!bg && JSON.stringify(bg.details).includes('u_ssoreq000000000000000002') && JSON.stringify(bg.details).includes('password'), JSON.stringify([r.status, bg]));
+    // Never the instance owner nor a founder
+    await mkAcc('u_ssoreq000000000000000003', 'patron@acme-sso.test');
+    await globalQuery("UPDATE accounts SET instance_owner = 1 WHERE id = 'u_ssoreq000000000000000003'");
+    await mkAcc('u_ssoreq000000000000000004', 'fondatrice@acme-sso.test');
+    await db("INSERT INTO dashboard_users (user_id, username, role) VALUES ('u_ssoreq000000000000000004', 'Fondatrice', 'fondateur')");
+    check('SSO organisations v12: jamais le propriétaire de l instance ni un fondateur d espace', await O.signInBlocked('u_ssoreq000000000000000003', 'password') === null && await O.signInBlocked('u_ssoreq000000000000000004', 'password') === null, '');
+    // Requesters: no e-mail link for the domain
+    r = await req('POST', '/api/member/auth/email', { body: { email: 'client@acme-sso.test' } });
+    const rElse = await req('POST', '/api/member/auth/email', { body: { email: 'client@ailleurs-sso.test' } });
+    check('SSO organisations v12: demandeur d un domaine prouvé → pas de lien par e-mail, le fournisseur est nommé', r.status === 403 && r.body.ssoRequired?.id === 'acme-membres' && /acme-membres/.test(r.body.error) && rElse.status !== 403, JSON.stringify([r.status, r.body, rElse.status]));
+
+    await db("DELETE FROM dashboard_users WHERE user_id = 'u_ssoreq000000000000000004'");
+    await globalQuery("DELETE FROM accounts WHERE id LIKE 'u_ssoreq%'");
+    await setSetting('org_sso', before);
+    await db('DELETE FROM organization_domains WHERE organization_id IN (?)', [[orgA, orgB]]).catch(() => null);
+    await db('UPDATE contacts SET organization_id = NULL WHERE organization_id IN (?)', [[orgA, orgB]]).catch(() => null);
+    await db('DELETE FROM organizations WHERE id IN (?)', [[orgA, orgB]]);
+    await setSetting('space_mode', modeBefore);
+    app('./utils/spaceMode').clearCache();
+  }
+
   // ── Instance: blocked IPs ──
   r = await req('GET', '/api/instance/blocked', { sid: sessions.NOWN });
   check('blocages: réservé au propriétaire', r.status === 403, r.status);

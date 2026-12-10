@@ -6,7 +6,7 @@
 
 ## Phase actuelle
 
-Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : en cours. Faits : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.8 (portail). En cours : 2.4 (SLA des contrats), 2.6 (permissions par champ et pièce jointe). Reste : 2.5, 2.7.
+Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : en cours. Faits : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.8 (portail). Fait aussi : 2.7 (SSO des organisations). En cours : 2.4 (SLA des contrats), 2.6 (permissions par champ et pièce jointe). Reste : 2.5.
 
 ## Terminé dans cette session
 
@@ -28,6 +28,7 @@ Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR
 | Recherche : opérateurs organisation, équipe, SLA, type, champ ; OU par virgules, SAUF par « - » ; recherche globale de la palette (tickets, articles, organisations, parc) (branche `feat/v12-recherche`) | 1.12 |
 | Portail personnalisé : nom, icône d'onglet, liens, CGU et confidentialité par espace et par organisation (héritée par les sous-organisations) ; espace membre, base publique, widget (branche `feat/v12-portail`, migration 120) | 2.8 |
 | Workflows : transitions de statut permises, permission de grade, personne assignée et champs obligatoires par transition, vérifiés partout où une personne ou l'API change le statut ; statuts inaccessibles signalés (branche `feat/v12-workflows`, migration 121) | 2.1 |
+| SSO des organisations : plusieurs fournisseurs par organisation, SSO obligatoire sur les domaines prouvés, comptes de secours (branche `feat/v12-sso-organisations`, sans migration) | 2.7 |
 | Éditeur de workflow : schéma cliquable, rattachement des transitions (types, sujets, services, équipes, organisations), brouillon serveur, versions, simulation sur un ticket (branche `feat/v12-workflows-editeur`, migration 124) | 2.2 |
 | SLA : prochaine réponse, historique des pauses et dépassements, exceptions justifiées, rapport de conformité, tests de changement d'heure (bug de `zoned()` corrigé) (branche `feat/v12-sla`, migration 119) | 2.3 |
 | Corbeille des tickets fermés : masqués partout (listes, rapports, espace membre, API), restauration, anonymisation après 30 jours ou tout de suite par un fondateur (branche `feat/v12-corbeille`, migration 116) | 1.10 |
@@ -61,6 +62,8 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
 | Suite d'intégration, lot 2 (webhooks) | 2371 réussies, 0 échec (17 nouvelles vérifications « webhooks v12 ») |
 | Suite d'intégration, lot 3 (collisions) | 2382 réussies, 0 échec (11 nouvelles vérifications « collisions v12 ») |
+| Suite d'intégration, lot 2.7 (SSO des organisations) | 2588 réussies, 0 échec (9 nouvelles vérifications « SSO organisations v12 »), au premier passage |
+| Test de fumée du dashboard (dark), lot 2.7 | 160 réussis, 0 échec (SSO obligatoire et comptes de secours dans Instance → Connexion) |
 | Suite d'intégration, lot 2.2 (éditeur de workflow) | 2579 réussies, 0 échec (20 nouvelles vérifications « éditeur workflow v12 »). Premiers passages, dus au test : arrêt dans le nettoyage (`ticket_subjects` relu déjà décodé, renvoyé tel quel), puis 1 échec d'un test plus loin (« types: migration 53 » compte les tickets d'un autre type que « demande » ; le ticket « incident » du bloc est remis en « demande » au nettoyage) |
 | Test de fumée du dashboard (dark), lot 2.2 | 159 réussis, 0 échec (brouillon et simulation de la page Workflow) |
 | Suite d'intégration, Phase 2 empilée (portail + workflows + SLA, après rebase) | 2559 réussies, 0 échec (19 « portail v12 », 24 « workflow v12 », 29 « sla v12 ») ; portail + workflows seuls : 2530 réussies, 0 échec |
@@ -85,13 +88,15 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 4 (attente, réouverture) | 2400 réussies, 0 échec (12 « attente v12 », 6 « e-mail v12 » de réouverture). Premier passage : 2 échecs, dus au test (salon Discord inexistant pour le faux client), corrigés en utilisant un ticket sans salon |
 | Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
 | `npm run lint` | réussi, 0 avertissement |
-| `npm run test:i18n` | réussi (3214 textes, 1254 modèles, lot 2.2) |
+| `npm run test:i18n` | réussi (3224 textes, 1257 modèles, lot 2.7) |
 | `npx vite build` | réussi |
 | Test de fumée du dashboard (dark), lot 9, dans l'image Playwright | 154 réussis, 0 échec |
 | CI des PR #292 à #299 après la réécriture de l'historique (attribution retirée), puis #300 | toutes vertes, test de fumée (dark) compris |
 | Test de fumée du dashboard (dark), CI des PR #292 et #293 | **échec** : la page E-mail plantait (`/api/email/outbox` absent des données de test → `items` indéfini). Corrigé : données de test pour la file d'envoi et les livraisons de webhooks, composants tolérants. Relancé en local dans l'image Playwright (`npm run test:smoke:docker`) |
 
 ## Problèmes connus
+
+- SSO obligatoire (2.7) : une session ouverte avant l'activation reste valable jusqu'à sa fin ; un compte Discord sans adresse confirmée n'est pas reconnu comme appartenant au domaine.
 
 - Test « updater: reçoit la demande une seule fois » instable en CI (échec sur #305, réussi en local et sur les autres PR) : la demande n'est transmise au service de mise à jour qu'après la sauvegarde préalable, faite en arrière-plan, et le test interrogeait trop tôt. Corrigé dans le test (attente de la fin de l'étape « backup », 10 s au plus), sans changer ce qu'il vérifie ; 2579 réussies, 0 échec après correction.
 

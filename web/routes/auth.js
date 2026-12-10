@@ -341,6 +341,11 @@ router.get('/discord/callback', async (req, res) => {
       logLogin(req, discordUser.id, discordUser.username, 'disabled');
       return fail('account_disabled');
     }
+    // v12 (2.7): an organisation that requires its SSO (break-glass accounts excepted)
+    if (account && await require('../../utils/orgSso').signInBlocked(account.id, 'discord')) {
+      logLogin(req, discordUser.id, discordUser.username, 'sso_required');
+      return fail('sso_required');
+    }
 
     const [totpRow] = await globalQuery(
       'SELECT totp_enabled FROM user_totp WHERE user_id = ? AND totp_enabled = 1',
