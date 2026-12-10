@@ -38,11 +38,27 @@ Limites anti-abus : 3 liens par adresse par quart d'heure (au-delà, la réponse
 
 ### Une base gérée
 
-Chaque article a un **état** (brouillon ou publié : un brouillon n'est visible que du staff), une **visibilité** (tout le monde, les membres connectés, une **organisation**, le **staff seulement**, une **équipe** du staff), une date **à relire** et une date d'**expiration** (expiré, il disparaît pour les lecteurs). La réponse a la même **barre de mise en forme** que les réponses aux tickets.
+Chaque article a un **état** (brouillon ou publié : un brouillon n'est visible que du staff), une **visibilité** (tout le monde, les membres connectés, une **organisation**, le **staff seulement**, une **équipe** du staff, **certains grades** du staff), une date **à relire** et une date d'**expiration** (expiré, il disparaît pour les lecteurs). La réponse a la même **barre de mise en forme** que les réponses aux tickets.
 
-Chaque changement du texte garde la **version d'avant** (**Versions précédentes**, **Revenir à celle-ci**). Un article peut être la **traduction** d'un autre dans une des 6 langues : le lecteur voit celle de sa langue, et les autres sont proposées. En bas d'un article public, **Cet article t'a-t-il aidé ?** (oui, ou non avec ce qui manque) ; la page FAQ du staff montre les **avis**, les articles les plus utiles, ce qui est **à relire**, et les **recherches sans résultat** de la base publique (ce qui manque). Depuis un ticket résolu, **Créer un article à partir de la solution** en fait un brouillon.
+Chaque changement du texte garde la **version d'avant** (**Versions précédentes**, **Revenir à celle-ci**). Un article peut être la **traduction** d'un autre dans une des 6 langues : le lecteur voit celle de sa langue, et les autres sont proposées. En bas d'un article public, **Cet article t'a-t-il aidé ?** (oui, ou non avec ce qui manque) ; la page FAQ du staff montre les **avis**, les articles les plus utiles, ce qui est **à relire**, et les **recherches sans résultat** de la base publique (ce qui manque). Depuis un ticket résolu ou fermé, **Créer un article depuis ce ticket** en fait un brouillon réservé au staff (voir plus bas).
 
 **Images** : une fois l'article enregistré, **Ajouter une image** sous la réponse envoie une image (PNG, JPEG, GIF ou WebP, 5 Mo au plus, 30 par article) et l'insère là où se trouve le curseur, sous la forme `![texte](/api/kb/…/images/…)`. Elle suit la visibilité de l'article : tout le monde pour un article public publié, les membres connectés pour un article réservé aux membres, sinon le staff seulement. Dans les e-mails et les pages publiques elle s'affiche ; dans les MP Discord elle devient un lien. Les images d'ailleurs (`![…](https://…)`) ne s'affichent jamais, pour que personne ne suive les lecteurs. Supprimer l'article supprime ses images.
+
+### Responsable, relecture et validation
+
+**Certains grades du staff** : une visibilité de plus, pour les grades choisis et ceux au-dessus d'eux (la même hiérarchie que la visibilité des tickets). Les autres membres du staff ne voient l'article ni dans la page FAQ, ni dans la recherche globale, ni dans les articles suggérés ; les fondateurs voient tout.
+
+Chaque article a un **responsable** (par défaut celui qui l'écrit ; un membre du staff) et peut avoir un **rythme de relecture** (tous les 7 à 730 jours). Le jour de la date **à relire**, son responsable (les fondateurs s'il n'en a pas) reçoit une notification, une seule fois par date. **Marquer comme relu** (le responsable, ou la permission **Paramètres**) fixe la relecture suivante selon le rythme.
+
+**Validation avant publication** (page FAQ, réglage des fondateurs, désactivée par défaut) : quand elle est active, une personne sans la permission **Valider les articles** (page Grades ; les fondateurs l'ont toujours) ne publie plus directement. Un nouvel article passe **en relecture** ; une modification d'un article publié **attend** et le texte en ligne ne change pas tant qu'elle n'est pas validée. Les validateurs sont prévenus et retrouvent tout dans **À valider** : **Valider** publie ou applique la modification (l'ancienne version est gardée), **Refuser** demande une raison et renvoie l'article à son auteur (brouillon, ou modification abandonnée). Valider et refuser sont au journal.
+
+**Depuis un ticket** résolu ou fermé (fiche ticket → **Base de connaissances**, permission **Paramètres**) : **Créer un article depuis ce ticket** ouvre un brouillon réservé au staff avec le sujet et la résolution, ou à défaut les trois dernières réponses du staff (jamais les messages du demandeur). Le brouillon garde le lien vers le ticket ; relis-le et retire ce qui est personnel avant de le publier. Un ticket confidentiel ne devient pas un article.
+
+### Markdown
+
+**Exporter en Markdown** télécharge un `.zip` avec un fichier `.md` par article lisible ; chaque article a aussi son bouton de téléchargement. Le fichier commence par un en-tête (`title`, `category`, `visibility`, l'organisation, l'équipe ou les grades par leur **nom**, `keywords`, `lang`, `status`, `review`, `expires`), puis le texte en Markdown.
+
+**Importer (.md, .zip)** reprend ces fichiers, ou ceux d'un autre outil (sans en-tête, le premier titre `#` devient le titre), 50 fichiers et 500 articles au plus. Chaque fichier crée un article, jamais ne remplace un article existant : un titre déjà présent est ignoré, et le compte rendu le dit. Une organisation, une équipe ou un grade introuvable ici rend l'article visible du **staff seulement**, jamais plus large que prévu. Avec la validation active, les articles importés par quelqu'un qui ne valide pas passent en relecture.
 
 ### L'arborescence
 

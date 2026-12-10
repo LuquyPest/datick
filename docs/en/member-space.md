@@ -36,11 +36,27 @@ Anti-abuse limits: 3 links per address per quarter of an hour (beyond that, the 
 
 ### A managed knowledge base
 
-Each article has a **state** (draft or published: a draft is visible to the staff only), a **visibility** (everyone, signed-in members, an **organisation**, the **staff only**, a staff **team**), a **review** date and an **expiry** date (expired, it disappears for readers). The answer has the same **formatting bar** as ticket replies.
+Each article has a **state** (draft or published: a draft is visible to the staff only), a **visibility** (everyone, signed-in members, an **organisation**, the **staff only**, a staff **team**, **some staff grades**), a **review** date and an **expiry** date (expired, it disappears for readers). The answer has the same **formatting bar** as ticket replies.
 
-Each change of the text keeps the **previous version** (**Previous versions**, **Go back to this one**). An article can be the **translation** of another in one of the 6 languages: readers see the one in their language, and the others are offered. At the bottom of a public article, **Did this article help you?** (yes, or no with what is missing); the staff's FAQ page shows the **feedback**, the most useful articles, what is **to review**, and the public base's **searches without results** (what is missing). From a solved ticket, **Create an article from the solution** makes it a draft.
+Each change of the text keeps the **previous version** (**Previous versions**, **Go back to this one**). An article can be the **translation** of another in one of the 6 languages: readers see the one in their language, and the others are offered. At the bottom of a public article, **Did this article help you?** (yes, or no with what is missing); the staff's FAQ page shows the **feedback**, the most useful articles, what is **to review**, and the public base's **searches without results** (what is missing). From a solved or closed ticket, **Create an article from this ticket** makes it a draft for the staff (see below).
 
 **Images**: once the article is saved, **Add an image** under the answer uploads an image (PNG, JPEG, GIF or WebP, 5 MB at most, 30 per article) and inserts it where the cursor is, as `![text](/api/kb/…/images/…)`. It follows the article's visibility: everyone for a published public article, signed-in members for a members-only article, otherwise the staff only. It is shown in e-mails and public pages; in Discord DMs it becomes a link. Images from elsewhere (`![…](https://…)`) are never shown, so nobody tracks the readers. Deleting the article deletes its images.
+
+### Owner, review and validation
+
+**Some staff grades**: one more visibility, for the chosen grades and the ones above them (the same hierarchy as the ticket visibility). The other staff members see the article neither on the FAQ page, nor in the global search, nor in the suggested articles; founders see everything.
+
+Each article has an **owner** (by default whoever writes it; a staff member) and can have a **review rhythm** (every 7 to 730 days). On the **review** date, its owner (the founders if it has none) gets a notification, once per date. **Mark as reviewed** (the owner, or the **Settings** permission) sets the next review from the rhythm.
+
+**Validation before publication** (FAQ page, a founders' setting, off by default): when it is on, someone without the **Validate articles** permission (Grades page; founders always have it) no longer publishes directly. A new article goes **in review**; a change to a published article **waits** and the online text does not change until it is validated. Validators are notified and find everything under **To validate**: **Validate** publishes or applies the change (the previous version is kept), **Refuse** asks for a reason and sends the article back to its author (a draft, or the change dropped). Validating and refusing are in the log.
+
+**From a ticket** that is solved or closed (ticket view → **Knowledge base**, **Settings** permission): **Create an article from this ticket** opens a draft for the staff only with the subject and the resolution, or else the last three staff replies (never the requester's messages). The draft keeps the link to the ticket; read it again and remove what is personal before publishing it. A confidential ticket does not become an article.
+
+### Markdown
+
+**Export as Markdown** downloads a `.zip` with one `.md` file per readable article; each article also has its own download button. The file starts with a header (`title`, `category`, `visibility`, the organisation, team or grades by their **name**, `keywords`, `lang`, `status`, `review`, `expires`), then the text in Markdown.
+
+**Import (.md, .zip)** takes these files back, or those of another tool (without a header, the first `#` heading becomes the title), 50 files and 500 articles at most. Each file creates an article and never replaces an existing one: a title already there is skipped, and the report says so. An organisation, team or grade not found here makes the article visible to the **staff only**, never wider than intended. With the validation on, the articles imported by someone who does not validate go in review.
 
 ### The tree
 

@@ -3685,6 +3685,157 @@ async function main() {
     await db("UPDATE tickets SET status = 'closed', sla_policy_id = NULL, tto_due_at = NULL WHERE channel_id LIKE 'au12-%'");
   }
 
+  // ── Base de connaissances v12 (ROADMAP 3.1): grades, owner, review, validation, Markdown, article from a ticket ──
+  {
+    const P = 'base connaissances v12: ';
+    const KA = app('./utils/kbAccess');
+    const zlibK = require('zlib');
+    // A .zip with deflated entries (what most archivers write), next to the stored ones of reportExport.zip
+    const deflateZip = files => {
+      const locals = [], centrals = []; let offset = 0;
+      for (const [name, text] of files) {
+        const raw = Buffer.from(text, 'utf8'), data = zlibK.deflateRawSync(raw), fname = Buffer.from(name, 'utf8');
+        const l = Buffer.alloc(30); l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(20, 4); l.writeUInt16LE(8, 8); l.writeUInt32LE(data.length, 18); l.writeUInt32LE(raw.length, 22); l.writeUInt16LE(fname.length, 26);
+        const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(8, 10); c.writeUInt32LE(data.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(fname.length, 28); c.writeUInt32LE(offset, 42);
+        locals.push(l, fname, data); centrals.push(c, fname); offset += 30 + fname.length + data.length;
+      }
+      const cd = Buffer.concat(centrals), e = Buffer.alloc(22);
+      e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(files.length, 8); e.writeUInt16LE(files.length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(offset, 16);
+      return Buffer.concat([...locals, cd, e]);
+    };
+    // Grades: « KB haut v12 » above « KB bas v12 »; S2 writes (Paramètres), S3 will validate
+    const gTop = (await db("INSERT INTO grades (name) VALUES ('KB haut v12')")).insertId;
+    const gLow = (await db("INSERT INTO grades (name, parent_id) VALUES ('KB bas v12', ?)", [gTop])).insertId;
+    const gApp = (await db("INSERT INTO grades (name) VALUES ('KB validation v12')")).insertId;
+    for (const p of ['view_tickets', 'manage_settings']) await db('INSERT INTO grade_permissions VALUES (?, ?)', [gTop, p]);
+    for (const p of ['view_tickets', 'manage_settings', 'approve_kb']) await db('INSERT INTO grade_permissions VALUES (?, ?)', [gApp, p]);
+    await db('INSERT INTO user_grades (user_id, grade_id, assigned_by_id, assigned_by_tag) VALUES (?, ?, "x", "x")', [U.S2, gTop]);
+    const ids = [];
+    const sees = async (sid, id) => ((await req('GET', '/api/faq', { sid })).body.entries || []).some(e => e.id === id);
+    // Visibility by grade
+    r = await req('POST', '/api/faq', { sid: sessions.F, body: { question: 'Procédure grades v12', answer: 'Réservé aux grades.', visibility: 'grades' } });
+    check(P + '« certains grades » demande au moins un grade', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/faq', { sid: sessions.F, body: { question: 'Procédure grades v12', answer: 'Réservé aux grades.', visibility: 'grades', view_grade_ids: [999999] } });
+    check(P + 'un grade inconnu est refusé', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/faq', { sid: sessions.F, body: { question: 'Procédure grades v12', answer: 'Réservé aux grades.', keywords: 'gradesv12', visibility: 'grades', view_grade_ids: [gLow] } });
+    const gArt = r.body.id; ids.push(gArt);
+    check(P + 'article par grade enregistré, le fondateur en responsable par défaut', r.status === 200 && r.body.view_grade_ids[0] === gLow && r.body.owner_id === U.F, JSON.stringify(r.body).slice(0, 300));
+    check(P + 'visible du grade au-dessus, pas d un autre grade', await sees(sessions.S2, gArt) && !(await sees(sessions.S1, gArt)) && await sees(sessions.F, gArt), '');
+    r = await req('GET', `/api/faq/${gArt}/markdown`, { sid: sessions.S1 });
+    const gs = await req('GET', '/api/search', { sid: sessions.S2, query: { q: 'gradesv12' } });
+    await db('INSERT INTO user_grades (user_id, grade_id, assigned_by_id, assigned_by_tag) VALUES (?, ?, "x", "x")', [U.S3, gApp]);
+    const gs3 = await req('GET', '/api/search', { sid: sessions.S3, query: { q: 'gradesv12' } });
+    await db('DELETE FROM user_grades WHERE user_id = ? AND grade_id = ?', [U.S3, gApp]);
+    check(P + 'hors du grade : 404, et absent de la recherche globale', r.status === 404 && gs.body.articles?.some(a => a.id === gArt) && !gs3.body.articles?.some(a => a.id === gArt), JSON.stringify([r.status, gs.body.articles, gs3.body.articles]));
+    // Owner and review
+    r = await req('PATCH', `/api/faq/${gArt}`, { sid: sessions.F, body: { owner_id: U.OUT } });
+    check(P + 'le responsable est un membre du staff', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/faq', { sid: sessions.F, body: { question: 'Relecture v12', answer: 'À relire.', owner_id: U.S1, review_every_days: 5 } });
+    check(P + 'rythme de relecture borné (7 à 730 jours)', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/faq', { sid: sessions.F, body: { question: 'Relecture v12', answer: 'À relire.', owner_id: U.S1, review_every_days: 30, review_at: '2020-01-01' } });
+    const rArt = r.body.id; ids.push(rArt);
+    check(P + 'responsable et rythme enregistrés', r.status === 200 && r.body.owner_id === U.S1 && r.body.owner_tag === 'S1' && r.body.review_every_days === 30, JSON.stringify(r.body).slice(0, 300));
+    const n1 = await KA.remindReviews(db, G);
+    const [nA] = await db('SELECT review_notified_at FROM faq_entries WHERE id = ?', [rArt]);
+    const n2 = await KA.remindReviews(db, G);
+    check(P + 'relance de relecture une seule fois par date', n1 >= 1 && nA.review_notified_at && n2 === 0, JSON.stringify([n1, n2, nA]));
+    r = await req('POST', `/api/faq/${rArt}/reviewed`, { sid: sessions.S3 });
+    check(P + '« marquer comme relu » : ni responsable ni « Paramètres » → 403', r.status === 403, JSON.stringify(r.body));
+    r = await req('POST', `/api/faq/${rArt}/reviewed`, { sid: sessions.S1 });
+    const [rv] = await db('SELECT DATEDIFF(review_at, CURDATE()) AS d, review_notified_at, reviewed_by_tag FROM faq_entries WHERE id = ?', [rArt]);
+    check(P + 'le responsable marque comme relu : prochaine relecture dans 30 jours', r.status === 200 && rv.d === 30 && !rv.review_notified_at && rv.reviewed_by_tag === 'S1', JSON.stringify([r.status, rv]));
+    // Validation before publication
+    r = await req('PUT', '/api/faq/approval', { sid: sessions.S2, body: { enabled: true } });
+    check(P + 'activer la validation : fondateurs seulement', r.status === 403, r.status);
+    await req('PUT', '/api/faq/approval', { sid: sessions.F, body: { enabled: true } });
+    r = await req('POST', '/api/faq', { sid: sessions.S2, body: { question: 'Article soumis v12', answer: 'Version 1.', visibility: 'public' } });
+    const sArt = r.body.id; ids.push(sArt);
+    check(P + 'sans validateur, « publier » devient « en relecture »', r.status === 200 && r.body.status === 'review' && r.body.submitted_by_id === U.S2, JSON.stringify(r.body).slice(0, 300));
+    r = await req('GET', '/api/faq', { sid: sessions.S2 });
+    check(P + 'la page dit si la validation est active et qui valide', r.body.approval === true && r.body.canApprove === false, JSON.stringify([r.body.approval, r.body.canApprove]));
+    r = await req('POST', `/api/faq/${sArt}/approve`, { sid: sessions.S2 });
+    check(P + 'valider sans la permission → 403', r.status === 403, r.status);
+    await db('INSERT INTO user_grades (user_id, grade_id, assigned_by_id, assigned_by_tag) VALUES (?, ?, "x", "x")', [U.S3, gApp]);
+    check(P + 'la permission « Valider les articles » donne le droit', (await req('GET', '/api/faq', { sid: sessions.S3 })).body.canApprove === true && (await KA.approvers(db)).includes(U.S3), '');
+    r = await req('POST', `/api/faq/${sArt}/reject`, { sid: sessions.S3, body: { comment: 'x' } });
+    check(P + 'refuser demande une raison', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', `/api/faq/${sArt}/reject`, { sid: sessions.S3, body: { comment: 'Trop vague, ajoute les étapes.' } });
+    check(P + 'refusé : redevient un brouillon avec le commentaire', r.status === 200 && r.body.status === 'draft' && r.body.review_comment === 'Trop vague, ajoute les étapes.', JSON.stringify(r.body).slice(0, 300));
+    r = await req('PATCH', `/api/faq/${sArt}`, { sid: sessions.S2, body: { answer: 'Version 2, avec les étapes.', status: 'published' } });
+    check(P + 'resoumis après correction', r.body.status === 'review' && r.body.answer === 'Version 2, avec les étapes.' && !r.body.review_comment, JSON.stringify(r.body).slice(0, 300));
+    r = await req('POST', `/api/faq/${sArt}/approve`, { sid: sessions.S3 });
+    check(P + 'validé : publié, avec qui l a validé', r.status === 200 && r.body.status === 'published' && r.body.approved_by_tag === 'S3', JSON.stringify(r.body).slice(0, 300));
+    r = await req('POST', `/api/faq/${sArt}/approve`, { sid: sessions.S3 });
+    check(P + 'rien à valider → 409', r.status === 409, r.status);
+    const revs0 = (await db('SELECT COUNT(*) AS n FROM faq_revisions WHERE faq_id = ?', [sArt]))[0].n;
+    r = await req('PATCH', `/api/faq/${sArt}`, { sid: sessions.S2, body: { answer: 'Version 3, à valider.', status: 'draft' } });
+    check(P + 'modifier un article publié : en attente, le texte en ligne ne change pas', r.body.answer === 'Version 2, avec les étapes.' && r.body.status === 'published' && r.body.pending_changes?.answer === 'Version 3, à valider.' && r.body.pending_changes.byId === U.S2, JSON.stringify(r.body).slice(0, 400));
+    r = await req('POST', `/api/faq/${sArt}/approve`, { sid: sessions.S3 });
+    const revs1 = (await db('SELECT COUNT(*) AS n FROM faq_revisions WHERE faq_id = ?', [sArt]))[0].n;
+    check(P + 'modification validée : appliquée, l ancienne version gardée', r.body.answer === 'Version 3, à valider.' && !r.body.pending_changes && revs1 === revs0 + 1, JSON.stringify([r.body.answer, r.body.pending_changes, revs0, revs1]));
+    await req('PATCH', `/api/faq/${sArt}`, { sid: sessions.S2, body: { question: 'Titre refusé v12' } });
+    r = await req('POST', `/api/faq/${sArt}/reject`, { sid: sessions.S3, body: { comment: 'Garde le titre.' } });
+    check(P + 'modification refusée : abandonnée, l article reste en ligne', r.body.question === 'Article soumis v12' && !r.body.pending_changes && r.body.status === 'published' && r.body.review_comment === 'Garde le titre.', JSON.stringify(r.body).slice(0, 300));
+    r = await req('PATCH', `/api/faq/${sArt}`, { sid: sessions.S3, body: { answer: 'Version 4, par un validateur.' } });
+    check(P + 'un validateur modifie directement', r.body.answer === 'Version 4, par un validateur.' && !r.body.pending_changes, JSON.stringify(r.body).slice(0, 300));
+    check(P + 'au journal', (await db("SELECT COUNT(*) AS n FROM audit_log WHERE action IN ('faq_approve', 'faq_reject') AND target_id = ?", [sArt]))[0].n >= 4, '');
+    // Markdown export and import
+    r = await req('GET', `/api/faq/${gArt}/markdown`, { sid: sessions.F });
+    const md = String(r.body);
+    check(P + 'un article en Markdown, grades par leur nom', r.status === 200 && /text\/markdown/.test(r.headers['content-type']) && md.startsWith('---\ntitle: "Procédure grades v12"') && md.includes('grades: ["KB bas v12"]') && md.trim().endsWith('Réservé aux grades.'), md.slice(0, 300));
+    r = await req('GET', '/api/faq/export', { sid: sessions.S1 });
+    check(P + 'exporter demande « Paramètres »', r.status === 403, r.status);
+    r = await req('GET', '/api/faq/export', { sid: sessions.F, query: { ids: `${gArt},${sArt}` } });
+    check(P + 'export .zip des articles choisis', r.status === 200 && r.headers['content-type'] === 'application/zip' && String(r.body).includes(`${String(gArt).padStart(4, '0')}-procedure-grades-v12.md`) && String(r.body).includes('Version 4, par un validateur.') && !String(r.body).includes('Relecture v12'), String(r.body).slice(0, 200));
+    await req('PUT', '/api/faq/approval', { sid: sessions.F, body: { enabled: false } });
+    const md2 = md.replace('Procédure grades v12', 'Procédure importée v12');
+    r = await reqMultipart('/api/faq/import', { sid: sessions.F, file: { field: 'files', name: 'article.md', content: Buffer.from(md2) } });
+    const imp1 = r.body.created?.[0]?.id; if (imp1) ids.push(imp1);
+    const [i1] = imp1 ? await db('SELECT visibility, view_grade_ids, owner_id, status FROM faq_entries WHERE id = ?', [imp1]) : [];
+    check(P + 'import d un .md : grades retrouvés par leur nom, l importateur responsable', r.status === 200 && i1?.visibility === 'grades' && KA.gradeList(i1.view_grade_ids)[0] === gLow && i1.owner_id === U.F, JSON.stringify([r.body, i1]));
+    const zipped = deflateZip([
+      ['a.md', '# Article zip v12\n\nTexte du zip.'],
+      ['b.md', '---\ntitle: "Équipe absente v12"\nvisibility: team\nteam: "Équipe qui n existe pas"\nstatus: published\n---\nTexte.'],
+      ['c.md', '---\ntitle: "Article soumis v12"\n---\nDoublon.'],
+      ['notes.txt.bin', 'ignoré'],
+    ]);
+    r = await reqMultipart('/api/faq/import', { sid: sessions.F, file: { field: 'files', name: 'base.zip', content: zipped } });
+    for (const c of r.body.created || []) ids.push(c.id);
+    const zA = await db("SELECT question, answer, visibility, status FROM faq_entries WHERE question IN ('Article zip v12', 'Équipe absente v12') ORDER BY question");
+    check(P + 'import d un .zip compressé : titre depuis « # », cible absente → staff, doublon ignoré', r.status === 200 && r.body.created?.length === 2 && r.body.skipped?.length === 1 && r.body.skipped[0].reason === 'Un article porte déjà ce titre'
+      && zA[0]?.answer === 'Texte du zip.' && zA[0].status === 'draft' && zA[1]?.visibility === 'staff' && zA[1].status === 'published', JSON.stringify([r.body, zA]));
+    r = await reqMultipart('/api/faq/import', { sid: sessions.F, file: { field: 'files', name: 'casse.zip', content: Buffer.from('pas un zip') } });
+    check(P + 'archive illisible → 400', r.status === 400 && r.body.error === 'Archive zip illisible', JSON.stringify(r.body));
+    await req('PUT', '/api/faq/approval', { sid: sessions.F, body: { enabled: true } });
+    r = await reqMultipart('/api/faq/import', { sid: sessions.S2, file: { field: 'files', name: 'soumis.md', content: Buffer.from('---\ntitle: "Import soumis v12"\nstatus: published\n---\nÀ valider.') } });
+    const imp2 = r.body.created?.[0]?.id; if (imp2) ids.push(imp2);
+    const [i2] = imp2 ? await db('SELECT status, submitted_by_id FROM faq_entries WHERE id = ?', [imp2]) : [];
+    check(P + 'import sous validation : en relecture', i2?.status === 'review' && i2.submitted_by_id === U.S2, JSON.stringify([r.body, i2]));
+    await req('PUT', '/api/faq/approval', { sid: sessions.F, body: { enabled: false } });
+    // An article from a ticket
+    const tRes = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, resolution, closed_at) VALUES ('200000000000000126', 'client126', 'kb12-1', 'closed', 'Imprimante bloquée v12', 'Redémarrer le spouleur.', NOW())")).insertId;
+    const tRep = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, closed_at) VALUES ('200000000000000126', 'client126', 'kb12-2', 'closed', 'VPN v12', NOW())")).insertId;
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, '200000000000000126', 'client126', 'Mon numéro perso : 0600000000', 'user'), (?, ?, 'S1', 'Réinstalle le client VPN.', 'reply')", [tRep, tRep, U.S1]);
+    const tConf = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, resolution, visibility_grade_id) VALUES ('200000000000000126', 'client126', 'kb12-3', 'closed', 'Signalement v12', 'x', -1)")).insertId;
+    r = await req('POST', '/api/faq/from-ticket', { sid: sessions.S1, body: { ticketId: tRes } });
+    check(P + 'article depuis un ticket : demande « Paramètres »', r.status === 403, r.status);
+    r = await req('POST', '/api/faq/from-ticket', { sid: sessions.F, body: { ticketId: tRes } });
+    if (r.body.id) ids.push(r.body.id);
+    check(P + 'article depuis un ticket : brouillon staff avec la résolution', r.status === 200 && r.body.question === 'Imprimante bloquée v12' && r.body.answer === 'Redémarrer le spouleur.' && r.body.status === 'draft' && r.body.visibility === 'staff' && r.body.source_ticket_id === tRes && r.body.owner_id === U.F, JSON.stringify(r.body).slice(0, 300));
+    r = await req('POST', '/api/faq/from-ticket', { sid: sessions.F, body: { ticketId: tRep } });
+    if (r.body.id) ids.push(r.body.id);
+    check(P + 'sans résolution : les réponses du staff, jamais les messages du demandeur', r.body.answer === 'Réinstalle le client VPN.' && !JSON.stringify(r.body).includes('0600000000') && !JSON.stringify(r.body).includes('client126'), JSON.stringify(r.body).slice(0, 300));
+    r = await req('POST', '/api/faq/from-ticket', { sid: sessions.F, body: { ticketId: tConf } });
+    check(P + 'un ticket confidentiel ne devient pas un article', r.status === 400, JSON.stringify(r.body));
+    await db('DELETE FROM faq_revisions WHERE faq_id IN (?)', [ids]);
+    await db('DELETE FROM faq_entries WHERE id IN (?)', [ids]);
+    await db('DELETE FROM ticket_notes WHERE ticket_id IN (?)', [[tRes, tRep, tConf]]);
+    await db('DELETE FROM tickets WHERE id IN (?)', [[tRes, tRep, tConf]]);
+    await db('DELETE FROM user_grades WHERE grade_id IN (?)', [[gTop, gLow, gApp]]);
+    await db('DELETE FROM grade_permissions WHERE grade_id IN (?)', [[gTop, gLow, gApp]]);
+    await db('DELETE FROM grades WHERE id IN (?)', [[gLow, gTop, gApp]]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);
