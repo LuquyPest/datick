@@ -29,7 +29,7 @@ const attr = s => escapeHtml(String(s ?? '')).replace(/\n/g, ' ');
 // JSON inside <script>: no closing tag can sneak in
 const ldJson = o => JSON.stringify(o).replace(/</g, '\\u003c');
 
-function page({ title, description, canonical, lang = 'fr', body, alternates = [], ld = null, status = 200 }) {
+function page({ title, description, canonical, lang = 'fr', body, alternates = [], ld = null, status = 200, favicon = null }) {
   const html = indexHtml();
   if (!html) return null;
   const head = [
@@ -40,8 +40,10 @@ function page({ title, description, canonical, lang = 'fr', body, alternates = [
     `<meta property="og:title" content="${attr(title)}">`, `<meta property="og:description" content="${attr(description.slice(0, 300))}">`, `<meta property="og:type" content="article">`,
     canonical ? `<meta property="og:url" content="${attr(canonical)}">` : '',
     ld ? `<script type="application/ld+json">${ldJson(ld)}</script>` : '',
+    // The space's tab icon (v12, utils/portalBranding.js: a checked image data URL)
+    favicon ? `<link rel="icon" href="${attr(favicon)}">` : '',
   ].filter(Boolean).join('\n    ');
-  return { status, html: html.replace(/<html lang="[^"]*">/, `<html lang="${LANGS.includes(lang) ? lang : 'fr'}">`).replace(/<title>[^<]*<\/title>/, head)
+  return { status, html: (favicon ? html.replace(/<link rel="icon"[^>]*>/g, '') : html).replace(/<html lang="[^"]*">/, `<html lang="${LANGS.includes(lang) ? lang : 'fr'}">`).replace(/<title>[^<]*<\/title>/, head)
     .replace('<div id="root"></div>', `<div id="root"><main style="max-width:760px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;line-height:1.55">${body}</main></div>`) };
 }
 const send = (res, p, next) => (p ? res.status(p.status).set('Cache-Control', 'public, max-age=300').type('html').send(p.html) : next());
@@ -69,7 +71,7 @@ router.get('/aide/:guildId', async (req, res, next) => {
     const groups = new Map();
     for (const a of articles) { const k = a.category || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(a); }
     const body = `<h1>${escapeHtml(space.name)} · Aide</h1>${[...groups.entries()].map(([c, list]) => `${c ? `<h2>${escapeHtml(c)}</h2>` : ''}<ul>${list.map(a => `<li><a href="/aide/${encodeURIComponent(space.id)}/${a.id}">${escapeHtml(a.question)}</a></li>`).join('')}</ul>`).join('')}`;
-    send(res, page({ title: `${space.name} · Aide`, description: `Les réponses aux questions fréquentes de ${space.name} : ${articles.slice(0, 5).map(a => a.question).join(' · ')}`, canonical: url, lang: lang || 'fr', body,
+    send(res, page({ favicon: space.favicon, title: `${space.name} · Aide`, description: `Les réponses aux questions fréquentes de ${space.name} : ${articles.slice(0, 5).map(a => a.question).join(' · ')}`, canonical: url, lang: lang || 'fr', body,
       ld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: articles.slice(0, 50).map(a => ({ '@type': 'Question', name: a.question, acceptedAnswer: { '@type': 'Answer', text: markdownToText(a.answer).slice(0, 1000) } })) } }), next);
   } catch (err) { next(err); }
 });
@@ -84,7 +86,7 @@ router.get('/aide/:guildId/:articleId', async (req, res, next) => {
     if (!a) return send(res, page({ title: 'Article introuvable', description: '', body: '<h1>Article introuvable</h1>', status: 404 }), next);
     const url = `${base()}/aide/${encodeURIComponent(space.id)}/${a.id}`;
     const body = `<p><a href="/aide/${encodeURIComponent(space.id)}">${escapeHtml(space.name)} · Aide</a></p>${a.category ? `<p>${escapeHtml(a.category)}</p>` : ''}<h1>${escapeHtml(a.question)}</h1>${markdownToHtml(a.answer)}`;
-    send(res, page({ title: `${a.question} · ${space.name}`, description: markdownToText(a.answer).replace(/\s+/g, ' '), canonical: url, lang: a.lang || 'fr', body,
+    send(res, page({ favicon: space.favicon, title: `${a.question} · ${space.name}`, description: markdownToText(a.answer).replace(/\s+/g, ' '), canonical: url, lang: a.lang || 'fr', body,
       alternates: (a.translations || []).filter(t => t.lang).map(t => ({ lang: t.lang, href: `${base()}/aide/${encodeURIComponent(space.id)}/${t.id}` })),
       ld: { '@context': 'https://schema.org', '@type': 'Article', headline: a.question.slice(0, 110), dateModified: new Date(a.updated_at || a.created_at).toISOString(), datePublished: new Date(a.created_at).toISOString(), inLanguage: a.lang || 'fr', mainEntityOfPage: url } }), next);
   } catch (err) { next(err); }

@@ -55,7 +55,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 2.5 | Automatisations : groupes OR imbriqués, IF/ELSE, nouveaux déclencheurs (tag, attribution, SLA proche, webhook entrant), versions, simulation, limite d'exécutions | PARTIAL | 1.4 |
 | 2.6 | Permissions par champ et par pièce jointe | PARTIAL | — |
 | 2.7 | SSO : plusieurs fournisseurs par organisation, SSO obligatoire, comptes de secours | PARTIAL | 1.16 |
-| 2.8 | Portail : nom, favicon, liens, CGU, politique de confidentialité par espace et organisation | PARTIAL | — |
+| 2.8 | Portail : nom, favicon, liens, CGU, politique de confidentialité par espace et organisation | PARTIAL → **TESTED** (colonnes `portal_*`, table `organization_portal`, migration 120 ; espace membre, base publique, widget ; surcharge par organisation et sous-organisation) | — |
 
 ## Phase 3 — Collaboration et expérience
 
