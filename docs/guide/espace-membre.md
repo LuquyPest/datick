@@ -86,3 +86,16 @@ La connexion Discord ne demande que l'identité (scope `identify`) ; la connexio
 ## Aux couleurs du serveur
 
 **Réglages → Fonctionnalités → Espace membre web** : l'activer ou le désactiver pour ce serveur (activé par défaut), et choisir son logo, sa couleur d'accent (le texte passe en noir ou en blanc selon le contraste) et son message d'accueil.
+
+Dans le même encadré (v12) :
+
+- **Nom affiché** : remplace le nom du serveur dans l'espace membre, la base de connaissances publique et le formulaire web.
+- **Icône de l'onglet** : une petite image (réduite à 64 px, 50 Ko au plus) qui remplace l'icône Datick dans l'onglet du navigateur quand une page ne montre que cet espace.
+- **Liens** : 5 au plus, chacun avec un libellé et une adresse `https://` (statut du service, site, contact…), affichés au pied des pages de l'espace.
+- **Conditions d'utilisation** et **politique de confidentialité** : une adresse `https://` (le portail affiche un lien) ou le texte lui-même, en texte brut, qui se déplie au pied des pages. Elles apparaissent aussi sous le bouton d'ouverture d'un ticket et sous le formulaire web.
+
+Seules les adresses `https://` sont acceptées, et aucun HTML n'est interprété : ce qui est saisi s'affiche tel quel.
+
+### Le portail d'une organisation
+
+**Organisations → une organisation → Portail de l'organisation** (fondateurs et permission **Paramètres**) : le même ensemble (nom, logo, icône, couleur, accueil, liens, conditions, confidentialité) pour les membres rattachés à cette organisation. Un champ laissé vide garde la valeur de l'espace ; une sous-organisation reprend ce que sa parente a réglé, sauf ce qu'elle règle elle-même. La base de connaissances publique et le formulaire web, ouverts à tous sans connexion, gardent toujours le portail de l'espace. Les membres voient le changement au plus tard 5 minutes après l'enregistrement.

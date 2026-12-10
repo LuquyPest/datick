@@ -11,7 +11,7 @@ const VERSION = 1;
 // widget_token: the public code of this space's web widget, never carried to another space
 const SKIP_CONFIG = new Set(['id', 'updated_at', 'webhook_secret', 'support_grade_id', 'chief_grade_id', 'require_2fa', 'public_stats_message_id', 'widget_token']);
 const isDiscordIdColumn = c => /_channel_id$|_category_id$|_role_ids$/.test(c);
-const JSON_COLUMNS = new Set(['ticket_subjects', 'support_role_ids', 'chief_role_ids', 'webhook_events', 'subject_welcome_messages', 'ip_allowlist', 'subject_sla', 'ticket_type_labels', 'subject_types', 'priority_matrix']);
+const JSON_COLUMNS = new Set(['ticket_subjects', 'support_role_ids', 'chief_role_ids', 'webhook_events', 'subject_welcome_messages', 'ip_allowlist', 'subject_sla', 'ticket_type_labels', 'subject_types', 'priority_matrix', 'portal_links']);
 
 async function exportConfig(db) {
   const [cfgRow] = await db('SELECT * FROM guild_config WHERE id = 1');

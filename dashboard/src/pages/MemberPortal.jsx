@@ -9,6 +9,7 @@ import MessageContent from '../components/MessageContent';
 import { readableText } from '../utils/color';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
 import { privacyHref } from './Privacy';
+import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 
 import { STR, MEMBER_LANG, MEMBER_LANGS, memberLocale, setMemberLang } from '../i18n/member';
 
@@ -247,7 +248,8 @@ function GuildContract({ guildId }) {
 
 function TicketList({ me }) {
   const [groups, setGroups] = useState(null);
-  useEffect(() => { api.get('/member/tickets').then(r => setGroups(r.data)).catch(() => setGroups([])); }, []);
+  useEffect(() => { api.get('/member/tickets').then(r => setGroups(Array.isArray(r.data) ? r.data : [])).catch(() => setGroups([])); }, []);
+  usePortalHead(groups?.length === 1 ? groups[0].guild : null, STR.title);
   if (!groups) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
   if (!groups.length) return (
     <div className="text-center py-16 space-y-2">
@@ -309,6 +311,7 @@ function TicketList({ me }) {
               </ul>
             </div>
           )}
+          <PortalLegal guild={guild} className="pt-1" />
         </section>
       ))}
     </div>
@@ -394,6 +397,7 @@ function TicketView({ guildId, ticketId, me }) {
   const [files, setFiles] = useState([]);
   const [sending, setSending] = useState(false);
   const [replyError, setReplyError] = useState('');
+  usePortalHead(data?.guild, data?.ticket ? `#${data.ticket.id}` : STR.title);
   const send = async () => {
     setSending(true); setReplyError('');
     try {
@@ -502,6 +506,7 @@ function TicketView({ guildId, ticketId, me }) {
           </div>
         </div>
       ) : <p className="text-xs text-ink-4 text-center">{STR.closedTicket}</p>}
+      <PortalLegal guild={guild} className="pt-2 border-t border-overlay/6" />
     </div>
   );
 }
@@ -512,7 +517,7 @@ const normTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/\p{
 function useGuilds() {
   const [params, setParams] = useSearchParams();
   const [guilds, setGuilds] = useState(null);
-  useEffect(() => { api.get('/member/guilds').then(r => setGuilds(r.data)).catch(() => setGuilds([])); }, []);
+  useEffect(() => { api.get('/member/guilds').then(r => setGuilds(Array.isArray(r.data) ? r.data : [])).catch(() => setGuilds([])); }, []);
   const guildId = params.get('guild') || guilds?.[0]?.id || '';
   const setGuildId = id => setParams(p => { const n = new URLSearchParams(p); n.set('guild', id); return n; }, { replace: true });
   return { guilds, guildId, setGuildId };
@@ -557,6 +562,7 @@ function HelpPage({ me }) {
   const { guilds, guildId, setGuildId } = useGuilds();
   const [entries, setEntries] = useState(null);
   const [query, setQuery] = useState('');
+  usePortalHead(guilds?.find(g => g.id === guildId), STR.faqTitle);
   useEffect(() => {
     if (!guildId) return;
     setEntries(null);
@@ -580,6 +586,7 @@ function HelpPage({ me }) {
       <p className="text-sm text-ink-3 text-center pt-2">
         {STR.stillStuck} <Link to={`/espace/nouveau?guild=${guildId}`} className="text-primary-light underline">{STR.tabs.new}</Link>
       </p>
+      <PortalLegal guild={guilds.find(g => g.id === guildId)} className="pt-2 border-t border-overlay/6" />
     </div>
   );
 }
@@ -654,6 +661,7 @@ function NewTicket({ me }) {
   const [faq, setFaq] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  usePortalHead(guilds?.find(g => g.id === guildId), STR.tabs.new);
 
   useEffect(() => {
     if (!guildId) return;
@@ -786,6 +794,8 @@ function NewTicket({ me }) {
         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold disabled:opacity-50">
         {busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} {STR.open}
       </button>
+      {/* The space's terms and privacy policy, next to where the request is sent (v12) */}
+      <PortalLegal guild={guilds.find(g => g.id === guildId)} />
       </>}
     </div>
   );

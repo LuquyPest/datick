@@ -18,6 +18,7 @@ import IntegrationsTab from './settings/IntegrationsTab';
 import SauvegardeTab from './settings/SauvegardeTab';
 import PageTools from './settings/PageTools';
 import { setDirty } from './settings/dirty';
+import { cleanLinks as cleanPortalLinks } from '../components/PortalBranding';
 
 export default function Settings({ only = null }) {
   const { user, setUser } = useAuth();
@@ -140,6 +141,14 @@ export default function Settings({ only = null }) {
         portalLogo:               cfg.portalLogo || null,
         portalColor:              /^#[0-9a-fA-F]{6}$/.test(cfg.portalColor || '') ? cfg.portalColor : null,
         portalWelcome:            cfg.portalWelcome?.trim() || null,
+        // v12 (ROADMAP 2.8): name, tab icon, links and legal texts of the portal
+        portalName:               cfg.portalName?.trim() || null,
+        portalFavicon:            cfg.portalFavicon || null,
+        portalLinks:              cleanPortalLinks(cfg.portalLinks),
+        portalTermsText:          cfg.portalTermsText?.trim() || null,
+        portalTermsUrl:           cfg.portalTermsUrl?.trim() || null,
+        portalPrivacyText:        cfg.portalPrivacyText?.trim() || null,
+        portalPrivacyUrl:         cfg.portalPrivacyUrl?.trim() || null,
         lowRatingThreshold:       cfg.lowRatingThreshold ?? 2,
         ticketSubjects:           cfg.ticketSubjects || [],
         subjectSla:               cfg.subjectSla && typeof cfg.subjectSla === 'object' ? cfg.subjectSla : {},

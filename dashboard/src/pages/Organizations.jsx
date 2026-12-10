@@ -5,11 +5,47 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
 import ContractsPanel from '../components/ContractsPanel';
+import PortalBranding, { PLAIN_KEYS, cleanLinks } from '../components/PortalBranding';
 
 // Organisations (v5.3, utils/organizations.js): contacts grouped by e-mail domain or by hand,
 // with their own hours, SLA (Paramètres → Horaires → objectifs), team and account manager
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const EMPTY = { name: '', portalVisibility: 'none', parentId: null, domains: [], teamId: null, managerId: null, calendarId: null, fields: {}, notes: '', monthlyReport: false };
+
+// v12 (ROADMAP 2.8): the portal of the organisation's members — loaded when opened, saved on its own
+function OrgPortalPanel({ orgId }) {
+  const [portal, setPortal] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const load = () => {
+    if (portal || failed) return;
+    api.get(`/organizations/${orgId}/portal`).then(r => (r.data?.portal && typeof r.data.portal === 'object' ? setPortal(r.data.portal) : setFailed(true))).catch(() => setFailed(true));
+  };
+  const save = async () => {
+    setSaving(true);
+    try {
+      const body = { ...portal, links: cleanLinks(portal.links) };
+      for (const k of ['name', 'welcome', 'termsText', 'termsUrl', 'privacyText', 'privacyUrl']) body[k] = typeof body[k] === 'string' && body[k].trim() ? body[k].trim() : null;
+      const r = await api.put(`/organizations/${orgId}/portal`, body);
+      setPortal(r.data.portal);
+      toast.success('Portail de l\'organisation enregistré');
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    finally { setSaving(false); }
+  };
+  return (
+    <details onToggle={e => e.currentTarget.open && load()} className="rounded-xl border border-overlay/6 px-3 py-2">
+      <summary className="cursor-pointer text-xs font-semibold text-ink-2">Portail de l'organisation</summary>
+      {failed ? <p className="text-xs text-ink-3 mt-2">Indisponible.</p> : !portal ? <Loader2 size={14} className="animate-spin text-ink-4 mt-2" /> : (
+        <div className="space-y-2">
+          <PortalBranding cfg={portal} set={(k, v) => setPortal(p => ({ ...p, [k]: v }))} keys={PLAIN_KEYS} org title="Ce que voient les membres de l'organisation" />
+          <button type="button" onClick={save} disabled={saving} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50 inline-flex items-center gap-1.5">
+            {saving && <Loader2 size={12} className="animate-spin" />}Enregistrer le portail
+          </button>
+        </div>
+      )}
+    </details>
+  );
+}
 
 function OrgForm({ initial, ctx, orgs, busy, onSave, onDelete }) {
   const [o, setO] = useState({ ...initial, domainsText: (initial.domains || []).join(', '), fieldRows: Object.entries(initial.fields || {}) });
@@ -64,6 +100,7 @@ function OrgForm({ initial, ctx, orgs, busy, onSave, onDelete }) {
       </div>
       <textarea value={o.notes} onChange={e => set('notes', e.target.value)} rows={2} maxLength={5000} placeholder="Notes internes" aria-label="Notes" className={INPUT} />
       {initial.id && <ContractsPanel orgId={initial.id} />}
+      {initial.id && <OrgPortalPanel orgId={initial.id} />}
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => onSave(body())} disabled={busy || !o.name.trim()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50 inline-flex items-center gap-1.5">
           {busy && <Loader2 size={12} className="animate-spin" />}{initial.id ? 'Enregistrer' : 'Créer l\'organisation'}

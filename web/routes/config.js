@@ -10,7 +10,7 @@ const CHANNEL_FIELDS = ['ticketCategoryId', 'waitingCategoryId', 'inProgressCate
 const ROLE_FIELDS = ['supportRoleIds', 'chiefRoleIds'];
 // Never written to the audit log in clear
 // Never written to the history in clear (the logo: too large to keep every version)
-const SECRET_FIELDS = new Set(['webhookSecret', 'portalLogo']);
+const SECRET_FIELDS = new Set(['webhookSecret', 'portalLogo', 'portalFavicon']);
 
 // Allowed fields and their DB column names (all stored in guild_config table)
 const FIELD_MAP = {
@@ -59,6 +59,14 @@ const FIELD_MAP = {
   portalLogo:                'portal_logo',
   portalColor:               'portal_color',
   portalWelcome:             'portal_welcome',
+  // v12 (ROADMAP 2.8): name, favicon, links, terms and privacy policy of the portal (utils/portalBranding.js)
+  portalName:                'portal_name',
+  portalFavicon:             'portal_favicon',
+  portalLinks:               'portal_links',
+  portalTermsText:           'portal_terms_text',
+  portalTermsUrl:            'portal_terms_url',
+  portalPrivacyText:         'portal_privacy_text',
+  portalPrivacyUrl:          'portal_privacy_url',
   publicStatsChannelId:      'public_stats_channel_id',
   publicStatsTargetHours:    'public_stats_target_hours',
   webhookUrl:                'webhook_url',
@@ -163,6 +171,14 @@ const VALIDATORS = {
   portalLogo:               v => v === null || (typeof v === 'string' && v.length <= 200_000 && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)),
   portalColor:              v => v === null || (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)),
   portalWelcome:            v => v === null || (typeof v === 'string' && v.length <= 500),
+  // Already cleaned by utils/portalBranding.js (normalizeConfigUpdates): checked again here
+  portalName:               v => v === null || (typeof v === 'string' && v.length <= 80),
+  portalFavicon:            v => v === null || require('../../utils/portalBranding').validFavicon(v),
+  portalLinks:              v => Array.isArray(v) && !require('../../utils/portalBranding').cleanLinks(v).error,
+  portalTermsText:          v => v === null || (typeof v === 'string' && v.length <= 20000),
+  portalTermsUrl:           v => v === null || !!require('../../utils/portalBranding').cleanUrl(v),
+  portalPrivacyText:        v => v === null || (typeof v === 'string' && v.length <= 20000),
+  portalPrivacyUrl:         v => v === null || !!require('../../utils/portalBranding').cleanUrl(v),
   webhookUrl:               v => v === null || (typeof v === 'string' && v.length <= 500 && /^https:\/\/.{3,}/.test(v)),
   webhookSecret:            v => v === null || (typeof v === 'string' && v.length >= 16 && v.length <= 255),
   // Phase 1 — feature flags
@@ -190,7 +206,7 @@ const VALIDATORS = {
 };
 
 // Fields stored as JSON in the DB
-const JSON_FIELDS = new Set(['ticket_subjects', 'support_role_ids', 'chief_role_ids', 'webhook_events', 'subject_welcome_messages', 'ip_allowlist', 'subject_sla', 'ticket_type_labels', 'subject_types', 'priority_matrix']);
+const JSON_FIELDS = new Set(['ticket_subjects', 'support_role_ids', 'chief_role_ids', 'webhook_events', 'subject_welcome_messages', 'ip_allowlist', 'subject_sla', 'ticket_type_labels', 'subject_types', 'priority_matrix', 'portal_links']);
 
 function dbRow2Api(row) {
   const out = {};
@@ -321,6 +337,10 @@ async function applyConfigUpdates(req, updates, { source = 'settings', restoredF
       }
     }
   }
+
+  // Portal (v12): plain text, https addresses, checked images; the cleaned values are written
+  const portalProblem = require('../../utils/portalBranding').normalizeConfigUpdates(updates);
+  if (portalProblem) return { status: 400, error: portalProblem };
 
   for (const [apiKey, dbCol] of Object.entries(FIELD_MAP)) {
     if (!(apiKey in updates)) continue;
