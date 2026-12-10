@@ -40,8 +40,8 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 1.11 | Épingler un ticket, marquer comme spam | MISSING | TESTED | — | épingles personnelles ; spam = fermeture silencieuse + blacklist au choix |
 | 1.12 | Recherche : clés organisation, équipe, SLA, champ, OR / NOT, recherche globale (articles, organisations, parc) | PARTIAL | TESTED | — | OU par virgules dans un opérateur, SAUF par `-` ; pas d'OU entre opérateurs différents (voir conception § 3.10) ; tolérance aux fautes et historique non faits |
 | 1.13 | Vues : partage par rôle et global, conditions OR, compteurs temps réel, épinglage dans la barre latérale | PARTIAL | TESTED | 1.12 | OU = « au moins un des opérateurs » ; compteurs recomptés sur les événements temps réel (3 s au plus) ; colonnes redimensionnables et tri multiple non faits |
-| 1.14 | Onglets internes de tickets persistants | MISSING | MISSING | — | |
-| 1.15 | Brouillons synchronisés entre appareils | PARTIAL | PARTIAL | — | aujourd'hui localStorage |
+| 1.14 | Onglets internes de tickets persistants | MISSING | TESTED | — | dans les préférences d'interface (`ticketTabs`), 12 au plus, suivis d'un appareil à l'autre |
+| 1.15 | Brouillons synchronisés entre appareils | PARTIAL | TESTED | — | table `ticket_drafts` ; copie locale gardée ; le plus récent l'emporte ; effacés à l'envoi, après 30 jours, à l'anonymisation |
 | 1.16 | SSO : preuve de domaine par DNS TXT, pas de rattachement par adresse d'un compte fondateur | risque | TESTED | — | sécurité ; SCIM d'organisation couvert aussi |
 
 ## Phase 2 — Personnalisation

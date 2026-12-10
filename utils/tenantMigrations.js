@@ -2187,6 +2187,18 @@ const MIGRATIONS = [
         CONSTRAINT fk_tvp_view FOREIGN KEY (view_id) REFERENCES ticket_views(id) ON DELETE CASCADE)`,
     ],
   },
+  {
+    version: 118,
+    name: 'Brouillons synchronisés entre appareils',
+    statements: [
+      // utils/ticketDrafts.js: the unsent reply / note of a person on a ticket
+      `CREATE TABLE IF NOT EXISTS ticket_drafts (
+        user_id VARCHAR(32) NOT NULL, ticket_id INT NOT NULL, kind ENUM('reply','note') NOT NULL,
+        content TEXT NOT NULL, updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        PRIMARY KEY (user_id, ticket_id, kind), INDEX idx_td_ticket (ticket_id), INDEX idx_td_updated (updated_at),
+        CONSTRAINT fk_td_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE)`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

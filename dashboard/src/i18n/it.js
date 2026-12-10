@@ -3074,6 +3074,11 @@ export const ENTRIES = [
   ["Partager avec tout le staff demande la permission « Paramètres »", "Condividere con tutto lo staff richiede il permesso « Impostazioni »"],
   ["Vues attendues", "Viste attese"],
   ["Combinaison des opérateurs", "Combinazione degli operatori"],
+  // v12 : onglets, brouillons
+  ["Onglets de tickets", "Schede dei ticket"],
+  ["(fermé)", "(chiuso)"],
+  ["Type de brouillon inconnu", "Tipo di bozza sconosciuto"],
+  ["Texte attendu", "Testo atteso"],
 ];
 
 export const TEMPLATES = [
@@ -4311,4 +4316,8 @@ export const TEMPLATES = [
   ["Retirer la vue « {} » de la barre latérale", "Rimuovi la vista « {1} » dalla barra laterale"],
   ["Épingler la vue « {} » dans la barre latérale", "Fissa la vista « {1} » nella barra laterale"],
   ["{} vues épinglées au plus", "{1} viste fissate al massimo"],
+  // v12 : onglets, brouillons
+  ["Fermer l'onglet du ticket #{}", "Chiudi la scheda del ticket #{1}"],
+  ["Brouillon trop long ({} caractères au plus)", "Bozza troppo lunga ({1} caratteri al massimo)"],
+  ["Onglets invalides ({} au plus)", "Schede non valide ({1} al massimo)"],
 ];

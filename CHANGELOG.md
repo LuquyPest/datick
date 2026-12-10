@@ -24,6 +24,8 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 
 - Diagnostic e-mail : `GET /api/email/diagnostics` (fondateurs), bloc « Diagnostic » dans Réglages → E-mail.
 
+- Brouillons synchronisés (`utils/ticketDrafts.js`, tâche `draft-purge`) : `GET /api/tickets/drafts`, `GET /api/tickets/:id/drafts`, `PUT /api/tickets/:id/drafts/:kind` (`reply` ou `note`) ; effacés à l'envoi, après 30 jours et à l'anonymisation du ticket.
+- Onglets de tickets : `ticketTabs` dans `PUT /api/profile/ui-prefs` (12 au plus ; chaque clé envoyée remplace la sienne, les autres sont gardées), `GET /api/tickets/brief?ids=`.
 - Vues : partage avec un rôle (`role_id`) ou tout le staff (`shared_all`, permission « Paramètres ») dans `POST`/`PATCH /api/ticket-views` ; `GET /api/ticket-views/share-options` ; épinglage `POST`/`DELETE /api/ticket-views/:id/pin`, `GET /api/ticket-views/pinned` (10 au plus) ; compteurs `POST /api/tickets/counts` ; filtre `match=any` (au moins un des opérateurs) dans `GET /api/tickets` et les vues.
 - Recherche (`utils/searchQuery.js`) : opérateurs `org:` (avec les sous-organisations, `org:aucune`), `équipe:`, `sla:dépassé`, `type:incident|demande`, `champ:"Nom=valeur"` ; OU par virgules dans un opérateur, SAUF par `-` devant un opérateur ou un mot. Recherche globale de la palette : `GET /api/search?q=` (tickets visibles, articles pour qui les gère, organisations, parc s'il est activé).
 
@@ -47,3 +49,4 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - 115 : table `ticket_pins`, colonnes `tickets.spam_at`, `tickets.spam_by`.
 - 116 : colonnes `tickets.deleted_at` (index), `tickets.deleted_by`.
 - 117 : colonnes `ticket_views.role_id` (index), `ticket_views.shared_all`, table `ticket_view_pins`.
+- 118 : table `ticket_drafts`.
