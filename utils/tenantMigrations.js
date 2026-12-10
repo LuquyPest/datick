@@ -2199,7 +2199,26 @@ const MIGRATIONS = [
         CONSTRAINT fk_td_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE)`,
     ],
   },
-  // 119: taken by another v12 lot (the loop skips applied versions, a gap is harmless)
+  {
+    version: 119,
+    name: 'SLA : prochaine réponse, historique des pauses et dépassements, exceptions justifiées',
+    statements: [
+      // utils/slaPolicies.js: the next response time of an objective, and the cycle of a ticket
+      'ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS nrt_minutes INT DEFAULT NULL',
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS nrt_since DATETIME DEFAULT NULL',
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS nrt_due_at DATETIME DEFAULT NULL',
+      'CREATE INDEX IF NOT EXISTS idx_tickets_nrt ON tickets (nrt_due_at)',
+      // utils/slaEvents.js: pauses, resumptions, breaches (once per breach_key), next responses in time
+      `CREATE TABLE IF NOT EXISTS ticket_sla_events (
+        id INT AUTO_INCREMENT PRIMARY KEY, ticket_id INT NOT NULL,
+        kind ENUM('pause','resume','breach','met') NOT NULL, objective VARCHAR(8) DEFAULT NULL, breach_key VARCHAR(40) DEFAULT NULL,
+        at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, due_at DATETIME DEFAULT NULL, minutes INT DEFAULT NULL,
+        policy_id INT DEFAULT NULL, team_id INT DEFAULT NULL,
+        justified_at DATETIME DEFAULT NULL, justified_by VARCHAR(32) DEFAULT NULL, justified_by_tag VARCHAR(100) DEFAULT NULL, justification VARCHAR(500) DEFAULT NULL,
+        UNIQUE KEY uq_tse_breach (ticket_id, breach_key), INDEX idx_tse_ticket (ticket_id, at), INDEX idx_tse_at (at),
+        CONSTRAINT fk_tse_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE)`,
+    ],
+  },
   {
     version: 120,
     name: 'Portail : nom, icône, liens, CGU et confidentialité par espace et par organisation',

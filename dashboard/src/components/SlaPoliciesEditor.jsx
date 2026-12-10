@@ -48,6 +48,7 @@ function PolicyForm({ initial, subjects, teams, staff, orgs = [], onSave, onDele
       <div className="flex flex-wrap gap-4">
         <Duration label="Prise en charge" value={p.ttoMinutes} onChange={v => set('ttoMinutes', v)} />
         <Duration label="Résolution" value={p.ttrMinutes} onChange={v => set('ttrMinutes', v)} />
+        <Duration label="Prochaine réponse" value={p.nrtMinutes} onChange={v => set('nrtMinutes', v)} />
       </div>
       <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={p.businessHours} onChange={e => set('businessHours', e.target.checked)} className="accent-primary" />En heures ouvrées (calendrier de l'équipe du ticket, sinon de l'espace)</label>
       <Chips label="Priorités" options={PRIO} value={p.conditions.priorities} onChange={v => setC('priorities', v)} />
@@ -66,7 +67,7 @@ function PolicyForm({ initial, subjects, teams, staff, orgs = [], onSave, onDele
   );
 }
 
-const NEW = { name: '', ttoMinutes: 240, ttrMinutes: 1440, businessHours: true, active: true, conditions: { priorities: [], types: [], subjects: [], channels: [], organizations: [] }, escalations: [] };
+const NEW = { name: '', ttoMinutes: 240, ttrMinutes: 1440, nrtMinutes: null, businessHours: true, active: true, conditions: { priorities: [], types: [], subjects: [], channels: [], organizations: [] }, escalations: [] };
 
 export default function SlaPoliciesEditor() {
   const [list, setList] = useState(null);
@@ -91,13 +92,14 @@ export default function SlaPoliciesEditor() {
     try { const r = await fn(); setList(r.data.policies); toast.success(ok); setAdding(false); setKey(k => k + 1); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setBusy(false);
   };
-  const body = p => ({ name: p.name, ttoMinutes: p.ttoMinutes, ttrMinutes: p.ttrMinutes, businessHours: p.businessHours, active: p.active, conditions: p.conditions, escalations: p.escalations || [] });
+  const body = p => ({ name: p.name, ttoMinutes: p.ttoMinutes, ttrMinutes: p.ttrMinutes, nrtMinutes: p.nrtMinutes ?? null, businessHours: p.businessHours, active: p.active, conditions: p.conditions, escalations: p.escalations || [] });
   const move = (i, d) => { const ids = list.map(p => p.id); const j = i + d; if (j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; run(() => api.put('/sla-policies/order', { ids }), 'Ordre enregistré'); };
   return (
     <div className="space-y-4 max-w-4xl">
       <p className="text-sm text-ink-3 inline-flex items-start gap-2"><Timer size={16} className="shrink-0 mt-0.5 text-primary-light" aria-hidden="true" />
         Les objectifs SLA : délai de prise en charge (première réponse) et de résolution. La résolution est en pause quand le ticket attend le demandeur. Un objectif prend les tickets qui remplissent tous ses critères (vide = tous) ; le plus précis l'emporte, puis le premier de la liste. Les délais par étape (Paramètres → Tickets) restent à part.
       </p>
+      <p className="text-xs text-ink-3">Prochaine réponse (facultative) : une fois la première réponse donnée, le délai pour répondre à chaque nouveau message du demandeur, compté depuis son plus ancien message sans réponse. Sert aussi d'objectif de fréquence de communication.</p>
       {list.map((p, i) => (
         <PolicyForm key={`${p.id}-${key}`} initial={p} subjects={subjects} teams={teams} staff={staff} orgs={orgs} busy={busy} onMove={list.length > 1 ? d => move(i, d) : null}
           onSave={v => run(() => api.put(`/sla-policies/${p.id}`, body(v)), 'Objectif enregistré')}

@@ -5011,6 +5011,169 @@ async function main() {
     await db('UPDATE tickets SET deleted_at = NULL, deleted_by = NULL WHERE id = ?', [tNew]);
   }
 
+  // ── v12 (ROADMAP 2.3): SLA — next response, history of pauses and breaches, justified exceptions, compliance, change of time ──
+  {
+    const SP = app('./utils/slaPolicies');
+    const C = app('./utils/calendars');
+    const E = app('./utils/slaEscalation');
+    const VC = app('./utils/virtualChannel');
+    const tm = createManager(db, fakeClient, G);
+    const OWN = '200000000000000091';
+    const get = async id => (await db('SELECT * FROM tickets WHERE id = ?', [id]))[0];
+    const mkT = async (subject, created = new Date(), extra = '') => (await db(`INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, priority, created_at${extra ? ', visibility_grade_id' : ''}) VALUES (?, 'slav12', ?, 'open', ?, 'normal', ?${extra ? ', ?' : ''})`,
+      [OWN, VC.newVirtualChannelId(), subject, created, ...(extra ? [extra] : [])])).insertId;
+    const near = (a, b, ms = 5000) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) < ms;
+    const mine = [];
+
+    // Change of time (Europe/Paris: 29 March 2026 02:00 → 03:00, 25 October 2026 03:00 → 02:00)
+    const office = { tz: 'Europe/Paris', hours: C.DEFAULT_HOURS, closed: [] };
+    const every = range => Object.fromEntries(C.DAYS.map(d => [d, [range]]));
+    const iso = ms => (ms == null ? null : new Date(ms).toISOString());
+    check('sla v12: heure d été — vendredi 17 h + 2 h ouvrées → lundi 10 h (heure d été)', iso(C.addBusinessMinutes(office, Date.parse('2026-03-27T16:00:00Z'), 120)) === '2026-03-30T08:00:00.000Z', iso(C.addBusinessMinutes(office, Date.parse('2026-03-27T16:00:00Z'), 120)));
+    check('sla v12: heure d hiver — vendredi 17 h + 2 h ouvrées → lundi 10 h (heure d hiver)', iso(C.addBusinessMinutes(office, Date.parse('2026-10-23T15:00:00Z'), 120)) === '2026-10-26T09:00:00.000Z', iso(C.addBusinessMinutes(office, Date.parse('2026-10-23T15:00:00Z'), 120)));
+    const allDay = { tz: 'Europe/Paris', hours: every(['00:00', '24:00']), closed: [] };
+    check('sla v12: calendrier 24 h/24 — la nuit du passage à l heure d été dure 23 h, celle du retour 25 h',
+      C.businessMinutes(allDay, Date.parse('2026-03-28T23:00:00Z'), Date.parse('2026-03-29T22:00:00Z')) === 1380 && C.businessMinutes(allDay, Date.parse('2026-10-24T22:00:00Z'), Date.parse('2026-10-25T23:00:00Z')) === 1500
+      && iso(C.addBusinessMinutes(allDay, Date.parse('2026-03-28T21:00:00Z'), 240)) === '2026-03-29T01:00:00.000Z', '');
+    // Hours across the change itself: 01:00–05:00 lasts 3 h in spring, 5 h in autumn; 02:00–04:00 1 h, then 3 h
+    const night = { tz: 'Europe/Paris', hours: every(['01:00', '05:00']), closed: [] };
+    const early = { tz: 'Europe/Paris', hours: every(['02:00', '04:00']), closed: [] };
+    const dayMin = (k, d) => C.businessMinutes(k, Date.parse(`${d}T12:00:00Z`) - 864e5, Date.parse(`${d}T12:00:00Z`));
+    check('sla v12: plage ouvrée à cheval sur le changement d heure — durée réelle (3 h / 5 h, 1 h / 3 h)',
+      dayMin(night, '2026-03-29') === 180 && dayMin(night, '2026-10-25') === 300 && dayMin(early, '2026-03-29') === 60 && dayMin(early, '2026-10-25') === 180,
+      JSON.stringify([dayMin(night, '2026-03-29'), dayMin(night, '2026-10-25'), dayMin(early, '2026-03-29'), dayMin(early, '2026-10-25')]));
+    check('sla v12: heure locale du jour du retour à l heure d hiver (01:00 avant le changement, 02:30 la première fois, 03:00 après)',
+      iso(C.zoned(2026, 10, 25, 1, 0, 'Europe/Paris')) === '2026-10-24T23:00:00.000Z' && iso(C.zoned(2026, 10, 25, 2, 30, 'Europe/Paris')) === '2026-10-25T00:30:00.000Z'
+      && iso(C.zoned(2026, 10, 25, 3, 0, 'Europe/Paris')) === '2026-10-25T02:00:00.000Z' && iso(C.zoned(2026, 3, 29, 2, 30, 'Europe/Paris')) === '2026-03-29T01:30:00.000Z',
+      JSON.stringify([1, 2.5, 3].map(h => iso(C.zoned(2026, 10, 25, Math.floor(h), (h % 1) * 60, 'Europe/Paris')))));
+    // The same through the stored deadlines: a calendar of the space, and an objective around the clock
+    const [cfg0] = await db('SELECT calendar_id FROM guild_config WHERE id = 1');
+    r = await req('POST', '/api/calendars', { sid: sessions.F, body: { name: 'Bureau SLA v12', timezone: 'Europe/Paris', hours: C.DEFAULT_HOURS } });
+    const calId = r.body.id;
+    await req('PATCH', '/api/config', { sid: sessions.F, body: { calendarId: calId } });
+    r = await req('POST', '/api/sla-policies', { sid: sessions.F, body: { name: 'DST ouvré v12', ttoMinutes: 120, ttrMinutes: 600, businessHours: true, conditions: { subjects: ['SLA v12 ouvré'] } } });
+    const pBiz = r.body.policies?.find(p => p.name === 'DST ouvré v12');
+    r = await req('POST', '/api/sla-policies', { sid: sessions.F, body: { name: 'DST continu v12', ttoMinutes: 60, ttrMinutes: 1440, businessHours: false, conditions: { subjects: ['SLA v12 continu'] } } });
+    const pCont = r.body.policies?.find(p => p.name === 'DST continu v12');
+    const tSpring = await mkT('SLA v12 ouvré', new Date('2026-03-27T16:00:00Z')), tFall = await mkT('SLA v12 ouvré', new Date('2026-10-23T15:00:00Z'));
+    const tCont = await mkT('SLA v12 continu', new Date('2026-03-28T12:00:00Z'));
+    mine.push(tSpring, tFall, tCont);
+    for (const id of [tSpring, tFall, tCont]) await SP.refreshSla(db, id);
+    const [gS, gF, gC] = [await get(tSpring), await get(tFall), await get(tCont)];
+    check('sla v12: échéances stockées justes à cheval sur le changement d heure, avec calendrier (été, hiver) et sans (24 h réelles)',
+      gS.sla_policy_id === pBiz?.id && iso(gS.tto_due_at) === '2026-03-30T08:00:00.000Z' && iso(gS.ttr_due_at) === '2026-03-30T16:00:00.000Z'
+      && iso(gF.tto_due_at) === '2026-10-26T09:00:00.000Z' && iso(gF.ttr_due_at) === '2026-10-26T17:00:00.000Z'
+      && gC.sla_policy_id === pCont?.id && iso(gC.tto_due_at) === '2026-03-28T13:00:00.000Z' && iso(gC.ttr_due_at) === '2026-03-29T12:00:00.000Z',
+      JSON.stringify([gS.tto_due_at, gS.ttr_due_at, gF.tto_due_at, gF.ttr_due_at, gC.tto_due_at, gC.ttr_due_at]));
+    await req('PATCH', '/api/config', { sid: sessions.F, body: { calendarId: cfg0?.calendar_id || null } });
+    await req('DELETE', `/api/calendars/${calId}`, { sid: sessions.F });
+
+    // Next response: an optional objective of the policy
+    r = await req('POST', '/api/sla-policies', { sid: sessions.F, body: { name: 'NRT v12', ttoMinutes: 60, ttrMinutes: 6000, nrtMinutes: -5, businessHours: false, conditions: { subjects: ['SLA v12'] } } });
+    check('sla v12: prochaine réponse — durée invalide refusée', r.status === 400 && /Prochaine réponse/.test(r.body.error), JSON.stringify(r.body));
+    r = await req('POST', '/api/sla-policies', { sid: sessions.F, body: { name: 'NRT v12', ttoMinutes: 60, ttrMinutes: 6000, nrtMinutes: 30, businessHours: false, conditions: { subjects: ['SLA v12'] } } });
+    const pN = r.body.policies?.find(p => p.name === 'NRT v12');
+    check('sla v12: prochaine réponse enregistrée avec l objectif', r.status === 200 && pN?.nrtMinutes === 30 && pBiz?.nrtMinutes === null, JSON.stringify(pN));
+    const tA = await mkT('SLA v12', new Date(Date.now() - 3 * 3600e3)), tB = await mkT('SLA v12', new Date(Date.now() - 3 * 3600e3)), tC = await mkT('SLA v12');
+    mine.push(tA, tB, tC);
+    for (const id of [tA, tB, tC]) await SP.refreshSla(db, id);
+    // Before the first response, the requester's messages do not start it (the first response time applies)
+    await tm.relayToTicket(await get(tA), { id: OWN, tag: 'slav12', username: 'slav12' }, 'Toujours là ?', []);
+    check('sla v12: avant la première réponse, pas de prochaine réponse', !(await get(tA)).nrt_since, '');
+    await db('UPDATE tickets SET first_response_at = created_at + INTERVAL 10 MINUTE WHERE id = ?', [tA]);
+    await tm.relayToTicket(await get(tA), { id: OWN, tag: 'slav12', username: 'slav12' }, 'Une précision', []);
+    let gA = await get(tA);
+    const since = gA.nrt_since;
+    check('sla v12: message du demandeur après une réponse → échéance de prochaine réponse (+30 min), dans objectives()',
+      !!since && near(gA.nrt_due_at, new Date(since).getTime() + 30 * 60e3) && SP.objectives(gA).nrt?.state === 'ok', JSON.stringify([gA.nrt_since, gA.nrt_due_at, SP.objectives(gA).nrt]));
+    await db('UPDATE tickets SET nrt_since = nrt_since - INTERVAL 1 MINUTE WHERE id = ?', [tA]);
+    await tm.relayToTicket(await get(tA), { id: OWN, tag: 'slav12', username: 'slav12' }, 'Et encore une', []);
+    check('sla v12: un second message ne repousse pas l échéance (compté depuis le plus ancien sans réponse)', near((await get(tA)).nrt_since, new Date(since).getTime() - 60e3, 1500), '');
+    await tm.recordStaffResponse(tA, { id: U.F, tag: 'F', username: 'F' });
+    gA = await get(tA);
+    const [metA] = await db("SELECT * FROM ticket_sla_events WHERE ticket_id = ? AND kind = 'met' AND objective = 'nrt'", [tA]);
+    check('sla v12: la réponse du staff remet à zéro et note « dans les temps »', !gA.nrt_since && !gA.nrt_due_at && !SP.objectives(gA).nrt && !!metA, JSON.stringify([gA.nrt_since, metA]));
+    // Missed: the oldest unanswered message is 2 h old
+    await db('UPDATE tickets SET first_response_at = NOW(), nrt_since = NOW() - INTERVAL 2 HOUR WHERE id = ?', [tB]);
+    await SP.refreshSla(db, tB);
+    r = await req('GET', `/api/tickets/${tB}`, { sid: sessions.F });
+    const inBreached = await db(`SELECT id FROM tickets WHERE id = ? AND ${SP.OBJECTIVE_BREACHED_SQL}`, [tB]);
+    check('sla v12: prochaine réponse dépassée → « Hors délai », état sur la fiche', r.body.objectives?.nrt?.state === 'breached' && inBreached.length === 1, JSON.stringify(r.body.objectives));
+    await E.runForGuild({ db, guildId: G, client: fakeClient });
+    const evB = await db('SELECT kind, objective, breach_key FROM ticket_sla_events WHERE ticket_id = ? ORDER BY id', [tB]);
+    check('sla v12: le contrôle périodique écrit les dépassements (prise en charge, prochaine réponse) une seule fois',
+      evB.filter(e => e.kind === 'breach' && e.objective === 'tto').length === 1 && evB.filter(e => e.kind === 'breach' && e.objective === 'nrt').length === 1, JSON.stringify(evB));
+    await E.runForGuild({ db, guildId: G, client: fakeClient });
+    await tm.recordStaffResponse(tB, { id: U.F, tag: 'F', username: 'F' });
+    const evB2 = await db('SELECT kind, objective FROM ticket_sla_events WHERE ticket_id = ?', [tB]);
+    check('sla v12: répondre en retard ne compte pas « dans les temps », pas de doublon', evB2.length === evB.length && !evB2.some(e => e.kind === 'met') && !(await get(tB)).nrt_since, JSON.stringify(evB2));
+    // Resolved, then the requester writes again: a new cycle starts
+    await db('UPDATE tickets SET resolved_at = NOW(), nrt_since = NOW() - INTERVAL 3 DAY WHERE id = ?', [tA]);
+    await tm.relayToTicket(await get(tA), { id: OWN, tag: 'slav12', username: 'slav12' }, 'Finalement non', []);
+    check('sla v12: ticket résolu puis relancé → nouveau cycle de prochaine réponse', near((await get(tA)).nrt_since, Date.now(), 60e3), JSON.stringify((await get(tA)).nrt_since));
+    await tm.recordStaffResponse(tA, { id: U.F, tag: 'F', username: 'F' });
+
+    // Pauses in the history
+    await SP.onStageChange(db, tC, 'waiting');
+    await db('UPDATE tickets SET sla_paused_at = NOW() - INTERVAL 1 HOUR WHERE id = ?', [tC]);
+    await SP.onStageChange(db, tC, 'in_progress');
+    r = await req('GET', `/api/tickets/${tC}/sla`, { sid: sessions.S1 });
+    const resumeC = (r.body.events || []).find(e => e.kind === 'resume');
+    check('sla v12: historique — pause puis reprise avec sa durée (lisible par le staff qui voit le ticket)', r.status === 200 && r.body.events?.[0]?.kind === 'pause' && resumeC?.minutes >= 59 && resumeC.minutes <= 61 && r.body.canJustify === false, JSON.stringify(r.body));
+
+    // Justified exceptions: permission « Paramètres », a reason, in the journal
+    r = await req('GET', `/api/tickets/${tB}/sla`, { sid: sessions.F });
+    const brTto = (r.body.events || []).find(e => e.kind === 'breach' && e.objective === 'tto');
+    check('sla v12: historique — dépassements datés à leur échéance', r.status === 200 && r.body.canJustify === true && !!brTto && near(brTto.at, (await get(tB)).tto_due_at, 1500), JSON.stringify(r.body.events));
+    r = await req('PUT', `/api/tickets/${tB}/sla/events/${brTto.id}/justification`, { sid: sessions.S1, body: { reason: 'Panne générale' } });
+    check('sla v12: justifier demande la permission Paramètres', r.status === 403, r.status);
+    r = await req('PUT', `/api/tickets/${tB}/sla/events/${brTto.id}/justification`, { sid: sessions.F, body: { reason: 'x' } });
+    check('sla v12: justification sans motif refusée', r.status === 400, JSON.stringify(r.body));
+    r = await req('PUT', `/api/tickets/${tB}/sla/events/${resumeC.id}/justification`, { sid: sessions.F, body: { reason: 'Panne générale' } });
+    check('sla v12: seul un dépassement du ticket se justifie', r.status === 404, r.status);
+    r = await req('PUT', `/api/tickets/${tB}/sla/events/${brTto.id}/justification`, { sid: sessions.F, body: { reason: 'Panne générale de Discord' } });
+    const jus = (r.body.events || []).find(e => e.id === brTto.id);
+    const [audJ] = await db("SELECT details FROM audit_log WHERE action = 'ticket_sla_justified' AND ticket_id = ? ORDER BY id DESC LIMIT 1", [tB]);
+    check('sla v12: dépassement justifié, avec son motif et son auteur, au journal', r.status === 200 && jus?.justified && jus.justification === 'Panne générale de Discord' && jus.justifiedBy === 'F' && JSON.stringify(audJ?.details).includes('Panne'), JSON.stringify([jus, audJ]));
+    r = await req('DELETE', `/api/tickets/${tB}/sla/events/${brTto.id}/justification`, { sid: sessions.F });
+    check('sla v12: justification retirée, au journal', r.status === 200 && !(r.body.events || []).find(e => e.id === brTto.id)?.justified
+      && (await db("SELECT 1 FROM audit_log WHERE action = 'ticket_sla_unjustified' AND ticket_id = ?", [tB])).length === 1, '');
+    await req('PUT', `/api/tickets/${tB}/sla/events/${brTto.id}/justification`, { sid: sessions.F, body: { reason: 'Panne générale de Discord' } });
+    // Visibility: a ticket the reader cannot see has no history for them
+    const gHide = (await db("INSERT INTO grades (name) VALUES ('SLA v12 caché')")).insertId;
+    const tH = await mkT('SLA v12', new Date(Date.now() - 3 * 3600e3), gHide);
+    mine.push(tH);
+    await SP.refreshSla(db, tH);
+    r = await req('GET', `/api/tickets/${tH}/sla`, { sid: sessions.S1 });
+    check('sla v12: historique d un ticket invisible refusé', r.status === 403, r.status);
+
+    // Compliance report of the policy: A first response met, two next responses met; B first response missed (justified), next response missed;
+    // C nothing decided yet; H first response missed, not visible to S1
+    const from = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10), to = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    r = await req('GET', '/api/analytics/sla-compliance', { sid: sessions.F, query: { from, to, policy: pN.id } });
+    const o = r.body.objectives || {};
+    check('sla v12: conformité — tenus, dépassés, justifiés exclus du taux', r.status === 200 && r.body.tickets === 4
+      && o.tto?.met === 1 && o.tto.missed === 2 && o.tto.justified === 1 && o.tto.rate === 50 && o.nrt?.met === 2 && o.nrt.missed === 1 && o.nrt.rate === 66.7 && o.ttr?.met === 0 && o.ttr.rate === null
+      && r.body.byPolicy?.length === 1 && r.body.byPolicy[0].name === 'NRT v12', JSON.stringify(r.body));
+    r = await req('GET', '/api/analytics/sla-compliance', { sid: sessions.S1, query: { from, to, policy: pN.id } });
+    check('sla v12: conformité — seulement les tickets visibles', r.status === 200 && r.body.tickets === 3 && r.body.objectives?.tto?.missed === 1 && r.body.objectives.tto.rate === 100, JSON.stringify(r.body.objectives));
+    r = await req('GET', '/api/analytics/sla-compliance', { sid: sessions.F, query: { from: '2026-13-01', to } });
+    // A support member without any grade (so without view_tickets)
+    const NOG = '300000000000000091';
+    await db("INSERT INTO dashboard_users (user_id, username, role) VALUES (?, 'slav12', 'support') ON DUPLICATE KEY UPDATE role = 'support'", [NOG]);
+    await mk('SLANOG', { user: { id: NOG, username: 'slav12', role: null }, currentGuildId: G });
+    const r2 = await req('GET', '/api/analytics/sla-compliance', { sid: sessions.SLANOG, query: { from, to } });
+    check('sla v12: conformité — période invalide refusée, lecture réservée à qui voit les tickets', r.status === 400 && r2.status === 403, [r.status, r2.status].join());
+
+    // Cleanup: the policies (their tickets lose their deadlines), the tickets (their history with them)
+    for (const p of [pN, pBiz, pCont]) if (p) await req('DELETE', `/api/sla-policies/${p.id}`, { sid: sessions.F });
+    check('sla v12: sans objectif, plus d échéance de prochaine réponse', !(await get(tA)).nrt_due_at && !(await get(tB)).sla_policy_id, '');
+    await db('DELETE FROM tickets WHERE id IN (?)', [mine]);
+    await db('DELETE FROM grades WHERE id = ?', [gHide]);
+    await db('DELETE FROM dashboard_users WHERE user_id = ?', [NOG]);
+    check('sla v12: l historique part avec le ticket', !(await db('SELECT 1 FROM ticket_sla_events WHERE ticket_id IN (?)', [mine])).length, '');
+  }
+
   // ── Spaces without a Discord server (utils/spaces.js, v4 PR 7a) ──
   {
     const spaces = app('./utils/spaces');

@@ -23,13 +23,17 @@ function parts(ms, tz) {
   return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour, mi: +o.minute, s: +o.second, wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday) };
 }
 const offsetAt = (ms, tz) => { const p = parts(ms, tz); return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000; };
-// The instant of a local wall time in tz (a time skipped by daylight saving moves to after the jump)
+// The instant of a local wall time in tz. Around a change of time (v12, ROADMAP 2.3), the offsets
+// in force a day before and a day after are both tried: a time that exists once is found whichever
+// side of the change it is on; a time that exists twice (the hour repeated in autumn) is its first
+// occurrence; a time skipped in spring moves to after the jump (offset from before the change).
+// The former two-step guess took the second occurrence, and on the autumn day placed the times
+// between the change in UTC and the change in local time an hour late (01:00 in Paris).
 function zoned(y, m, d, h, mi, tz) {
   const guess = Date.UTC(y, m - 1, d, h, mi);
-  let t = guess - offsetAt(guess, tz);
-  const t2 = guess - offsetAt(t, tz);
-  if (t2 !== t) t = Math.max(t, t2);
-  return t;
+  const before = offsetAt(guess - 864e5, tz), after = offsetAt(guess + 864e5, tz);
+  const found = [...new Set([before, after])].map(o => guess - o).filter(t => guess - offsetAt(t, tz) === t);
+  return found.length ? Math.min(...found) : guess - before;
 }
 const dateKey = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 

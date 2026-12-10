@@ -16,6 +16,7 @@ import {} from '../utils/format';
 import Badge from '../components/Badge';
 import { SkeletonCard } from '../components/Skeleton';
 import { fmtMinutes } from '../components/SlaBadge';
+import SlaCompliance from '../components/SlaCompliance';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -245,6 +246,8 @@ function TabSLA() {
 
   return (
     <div className="space-y-5">
+      {/* v12 (ROADMAP 2.3): compliance over a period */}
+      <SlaCompliance />
       {/* Summary badges */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
