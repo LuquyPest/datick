@@ -6,7 +6,7 @@
 
 ## API publique
 
-Activable par espace (**Réglages → Services branchés → API publique**), avec des **clés API** (page **Clés API**) créées par les fondateurs : permissions au choix, date d'expiration facultative. Seule une empreinte de la clé est conservée. Les mêmes clés servent pour les deux versions.
+Activable par espace (**Réglages → Services branchés → API publique**), avec des **clés API** (page **Clés API**) créées par les fondateurs : permissions au choix, date d'expiration facultative. Seule une empreinte de la clé est conservée. Les mêmes clés servent pour les deux versions. Un champ personnalisé ou une pièce jointe restreints (voir [Champs et pièces jointes restreints](./tickets#champs-et-pieces-jointes-restreints)) ne sont lus et écrits qu'avec la permission `read_restricted`.
 
 **v3** (recommandée : la v2 plus l'écriture) — toutes les routes de la v2 sous `/api/v3/…`, et :
 

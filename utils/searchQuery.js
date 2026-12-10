@@ -170,9 +170,11 @@ function buildWhere(clauses, ctx = {}) {
         sql = `(${ctx.breached.sql})`; p.push(...ctx.breached.params);
         break;
       case 'field':
-        sql = 'EXISTS (SELECT 1 FROM ticket_field_values fv JOIN ticket_fields f ON f.id = fv.field_id WHERE fv.ticket_id = tickets.id AND f.label = ? AND ('
+        // v12 (ROADMAP 2.6): the fields hidden from this person never match (nor « -champ: » excludes)
+        sql = 'EXISTS (SELECT 1 FROM ticket_field_values fv JOIN ticket_fields f ON f.id = fv.field_id WHERE fv.ticket_id = tickets.id AND f.label = ?'
+          + (ctx.hiddenFields?.length ? ' AND f.id NOT IN (?)' : '') + ' AND ('
           + v.map(() => 'fv.value LIKE ?').join(' OR ') + '))';
-        p.push(c.label, ...v.map(like));
+        p.push(c.label, ...(ctx.hiddenFields?.length ? [ctx.hiddenFields] : []), ...v.map(like));
         break;
       case 'assignee': {
         const ids = [], parts = [];

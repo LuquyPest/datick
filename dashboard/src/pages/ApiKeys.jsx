@@ -15,6 +15,7 @@ const PERM_LABELS = {
   update_tickets: 'Modifier les tickets (API v3)',
   read_assets: 'Lire le parc (API v3)',
   write_assets: 'Inventorier le parc (API v3)',
+  read_restricted: 'Champs et pièces jointes restreints (API v2, v3)',
 };
 
 function CopyButton({ text }) {

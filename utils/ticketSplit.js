@@ -27,8 +27,9 @@ async function copyFiles(db, guildId, fromTicketId, toTicketId, noteMap) {
   for (const r of rows) {
     const stored = crypto.randomBytes(16).toString('hex');
     try { fs.copyFileSync(path.join(dir, r.stored_name), path.join(dir, stored)); } catch { continue; } // file already purged
-    await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [toTicketId, noteMap.get(r.note_id), r.filename, r.content_type, r.size, r.sha256, stored]);
+    // v12 (ROADMAP 2.6): the copy keeps who may open it
+    await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name, access, access_grade_ids, access_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [toTicketId, noteMap.get(r.note_id), r.filename, r.content_type, r.size, r.sha256, stored, r.access || 'all', r.access_grade_ids ?? null, r.access_by ?? null]);
     n++;
   }
   return n;

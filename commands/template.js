@@ -59,7 +59,7 @@ module.exports = {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     await sendDiscordReply({
       client, db, tm, guildId: interaction.guildId, ticket, author: interaction.user, channel: interaction.channel,
-      content: resolveTemplateVars(tpl.content, ticket, interaction.user.username, await require('../utils/ticketFields').fieldsForTicket(db, ticket.id)), anonymous: !!interaction.options.getBoolean('anonyme'),
+      content: await (async () => { const FA = require('../utils/fieldAccess'); const viewer = await FA.viewerOfUser(db, interaction.user.id); return resolveTemplateVars(tpl.content, ticket, interaction.user.username, await require('../utils/ticketFields').fieldsForTicket(db, ticket.id, viewer), (await FA.fieldRights(db, viewer)).hiddenVars); })(), anonymous: !!interaction.options.getBoolean('anonyme'),
     });
     if (tpl.scope === 'instance') await instanceTemplates.countInstanceTemplateUse(tpl.id);
     else await db('UPDATE reply_templates SET use_count = use_count + 1 WHERE id = ?', [tpl.id]);

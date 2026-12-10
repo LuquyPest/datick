@@ -17,9 +17,10 @@ function slugVar(label, id) {
 }
 const fieldVar = f => f.var_name || slugVar(f.label, f.id);
 
-// {{variable}} → value of that field on the ticket ('' when not filled)
-function resolveFieldVars(text, fields = []) {
-  const byVar = new Map(fields.map(f => [fieldVar(f), f.value ?? '']));
+// {{variable}} → value of that field on the ticket ('' when not filled). v12: `hiddenVars`, the
+// variables of the fields the sender may not see, become '' too (never their value)
+function resolveFieldVars(text, fields = [], hiddenVars = []) {
+  const byVar = new Map([...hiddenVars.map(v => [v, '']), ...fields.map(f => [fieldVar(f), f.value ?? ''])]);
   return String(text).replace(/\{\{([a-z][a-z0-9_]*)\}\}/gi, (m, v) => (byVar.has(v.toLowerCase()) ? byVar.get(v.toLowerCase()) : m));
 }
 
@@ -56,14 +57,28 @@ async function saveFieldValues(db, ticketId, values) {
   }
 }
 
-// Active fields with this ticket's values (null when not filled)
-async function fieldsForTicket(db, ticketId) {
-  return db(
+// Active fields with this ticket's values (null when not filled). v12: with a viewer
+// (utils/fieldAccess.js), only the fields they may see, each with « editable »
+async function fieldsForTicket(db, ticketId, viewer = null) {
+  const rows = await db(
+    `SELECT f.id, f.label, f.type, f.var_name, f.view_access, f.view_grade_ids, f.edit_access, f.edit_grade_ids, v.value FROM ticket_fields f
+     LEFT JOIN ticket_field_values v ON v.field_id = f.id AND v.ticket_id = ?
+     WHERE f.active = 1 OR v.value IS NOT NULL ORDER BY f.position ASC, f.id ASC`,
+    [ticketId]
+  ).catch(() => db(
+    // Before migration 122
     `SELECT f.id, f.label, f.type, f.var_name, v.value FROM ticket_fields f
      LEFT JOIN ticket_field_values v ON v.field_id = f.id AND v.ticket_id = ?
      WHERE f.active = 1 OR v.value IS NOT NULL ORDER BY f.position ASC, f.id ASC`,
     [ticketId]
-  ).then(rows => rows.map(r => ({ ...r, variable: fieldVar(r) }))).catch(() => []);
+  )).catch(() => []);
+  const FA = require('./fieldAccess');
+  return rows
+    .filter(r => !viewer || FA.canSeeField(r, viewer))
+    .map(({ view_access, view_grade_ids, edit_access, edit_grade_ids, ...r }) => ({
+      ...r, variable: fieldVar(r),
+      ...(viewer ? { editable: FA.canEditField({ view_access, view_grade_ids, edit_access, edit_grade_ids }, viewer) } : { restricted: (view_access || 'all') !== 'all' }),
+    }));
 }
 
 module.exports = { TYPES, applicableFields, parseFieldAnswer, saveFieldValues, fieldsForTicket, fieldVar, resolveFieldVars, VAR_RE, RESERVED_VARS };

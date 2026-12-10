@@ -6,6 +6,7 @@ const { getVisibleGradeIds, visibilityFilter, canUserSeeTicket, holdsTicketRole,
 const { syncTicketChannel, syncAfterTagChange } = require('../../utils/channelVisibility');
 const { slaStatus, breachedSql } = require('../../utils/sla');
 const { fieldsForTicket, saveFieldValues } = require('../../utils/ticketFields');
+const FA = require('../../utils/fieldAccess');
 const { sendPushToGuild } = require('./push');
 
 const VALID_STATUS   = new Set(['open', 'closed']);
@@ -172,12 +173,15 @@ async function ticketListWhere(req, q) {
   const breached = { sql: `${bSla.sql} OR ${require('../../utils/slaPolicies').OBJECTIVE_BREACHED_SQL}`, params: bSla.params };
   if (sla === 'breached') { where.push(`(${breached.sql})`); params.push(...breached.params); }
   // v12: the operators of the search box (utils/searchQuery.js)
-  const ops = SQ.buildWhere(search.clauses, { me: req.session.user.id, staff, breached });
+  // v12 (ROADMAP 2.6): a field the person may not see filters nothing out of it (no guessing its values)
+  const rights = await FA.fieldRights(req.guildDb, await FA.viewerOfReq(req));
+  const ops = SQ.buildWhere(search.clauses, { me: req.session.user.id, staff, breached, hiddenFields: rights.hidden });
   // v12 (views, ROADMAP 1.13): « match=any » — at least one of the operators instead of all of them
   if (str('match') === 'any' && ops.where.length > 1) where.push(`(${ops.where.join(' OR ')})`);
   else where.push(...ops.where);
   params.push(...ops.params);
-  if (fieldId && fieldValue) {
+  if (fieldId && fieldValue && rights.hidden.includes(fieldId)) where.push('1 = 0');
+  else if (fieldId && fieldValue) {
     where.push('EXISTS (SELECT 1 FROM ticket_field_values fv WHERE fv.ticket_id = tickets.id AND fv.field_id = ? AND fv.value LIKE ?)');
     params.push(fieldId, `%${fieldValue.replace(/[%_\\]/g, '\\$&')}%`);
   }
@@ -627,7 +631,9 @@ router.get('/:id', async (req, res) => {
       nextLevel: ticket.status === 'open' ? await require('../../utils/supportLevels').nextTeam(req.guildDb, ticket) : null,
       liveChat: await require('../../utils/liveChat').stateOf(req.guildDb, ticket.id),
       closeChildrenWithParent: Number((await req.guildDb('SELECT close_children_with_parent FROM guild_config WHERE id = 1').catch(() => []))[0]?.close_children_with_parent) === 1,
-      fields: await fieldsForTicket(req.guildDb, ticket.id),
+      fields: await fieldsForTicket(req.guildDb, ticket.id, await FA.viewerOfReq(req)),
+      // v12: template variables of the fields this person may not see (they become empty, never their value)
+      masked_vars: (await FA.fieldRights(req.guildDb, await FA.viewerOfReq(req))).hiddenVars,
       transcript: transcript[0] || null,
       rating: rating[0] || null,
       // Incident or request (utils/ticketTypes.js): shown only when the space uses types
@@ -847,7 +853,8 @@ router.get('/:id/attachments', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res);
     if (!ticket) return;
-    res.json(await require('../../utils/emailAttachments').listForTicket(req.guildDb, ticket.id));
+    // v12 (ROADMAP 2.6): a restricted file the person may not open is only marked as such
+    res.json(FA.shapeFiles(await require('../../utils/emailAttachments').listForTicket(req.guildDb, ticket.id), await FA.viewerOfReq(req), { canRestrict: hasPerm(req, 'reply_ticket') }));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -862,6 +869,8 @@ router.get('/:id/attachments/:fileId', async (req, res) => {
     await traceConfidential(req, ticket, 'attachment');
     const found = await require('../../utils/emailAttachments').fileFor(req.guildDb, req.guildId, ticket.id, parseInt(req.params.fileId));
     if (!found) return res.status(404).json({ error: 'Fichier introuvable' });
+    // v12: download and preview are both refused for a restricted file
+    if (!FA.canSeeFile(found.row, await FA.viewerOfReq(req))) return res.status(403).json({ error: 'Pièce jointe restreinte' });
     const name = encodeURIComponent(found.row.filename);
     res.set({
       'Content-Type': found.inline ? found.row.content_type : 'application/octet-stream',
@@ -871,6 +880,35 @@ router.get('/:id/attachments/:fileId', async (req, res) => {
       'Cache-Control': 'private, no-store',
     });
     res.sendFile(found.file);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// PUT /api/tickets/:id/attachments/:fileId/access { access: all|staff|grades|founders, gradeIds } — v12
+// (ROADMAP 2.6): who may open a kept file. Staff who can answer and open the file; the new rule must
+// still let them open it (a founder can always undo it).
+router.put('/:id/attachments/:fileId/access', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    const [row] = await req.guildDb('SELECT * FROM email_attachments WHERE id = ? AND ticket_id = ?', [parseInt(req.params.fileId) || 0, ticket.id]);
+    if (!row) return res.status(404).json({ error: 'Fichier introuvable' });
+    const viewer = await FA.viewerOfReq(req);
+    if (!FA.canSeeFile(row, viewer)) return res.status(403).json({ error: 'Pièce jointe restreinte' });
+    const access = req.body?.access;
+    if (!FA.FILE_ACCESS.includes(access)) return res.status(400).json({ error: 'Accès à la pièce jointe invalide' });
+    const grades = access === 'grades' ? await FA.checkGrades(req.guildDb, req.body.gradeIds ?? []) : { value: [] };
+    if (grades.error) return res.status(400).json({ error: grades.error });
+    if (access === 'grades' && !grades.value.length) return res.status(400).json({ error: 'Choisis au moins un grade' });
+    const next = { access, access_grade_ids: JSON.stringify(grades.value) };
+    if (!FA.canSeeFile(next, viewer)) return res.status(403).json({ error: 'Tu ne peux pas donner à une pièce jointe un accès que tu n\'as pas toi-même' });
+    await req.guildDb('UPDATE email_attachments SET access = ?, access_grade_ids = ?, access_by = ? WHERE id = ?',
+      [access, grades.value.length ? next.access_grade_ids : null, access === 'all' ? null : String(req.session.user.username || '').slice(0, 100), row.id]);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_attachment_access', ticketId: ticket.id, targetType: 'attachment', targetId: row.id, details: { file: row.filename, from: row.access || 'all', to: access, grades: grades.value } });
+    const [fresh] = await req.guildDb('SELECT id, note_id, filename, content_type, size, created_at, access, access_grade_ids, access_by FROM email_attachments WHERE id = ?', [row.id]);
+    res.json(FA.shapeFiles([fresh], viewer, { canRestrict: true })[0]);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -1215,16 +1253,22 @@ router.put('/:id/fields', async (req, res) => {
     const values = req.body.values && typeof req.body.values === 'object' ? req.body.values : null;
     if (!values) return res.status(400).json({ error: 'values requis' });
     const known = new Map((await req.guildDb('SELECT id, type FROM ticket_fields')).map(f => [String(f.id), f]));
+    // v12 (ROADMAP 2.6): every value is checked before anything is written; a field the person may
+    // not change (or not see) is refused as a whole
+    const rights = await FA.fieldRights(req.guildDb, await FA.viewerOfReq(req));
     for (const [id, v] of Object.entries(values)) {
       const f = known.get(String(id));
+      if (f && !rights.editable.has(f.id)) return res.status(403).json({ error: 'Tu ne peux pas modifier ce champ' });
       if (!f) return res.status(400).json({ error: `Champ ${id} inconnu` });
       if (v !== '' && v !== null && (typeof v !== 'string' || v.length > 200)) return res.status(400).json({ error: 'Valeur invalide (200 caractères max)' });
       if (v && f.type === 'number' && !Number.isFinite(Number(String(v).replace(',', '.')))) return res.status(400).json({ error: 'Ce champ attend un nombre' });
-      if (v === '' || v === null) await req.guildDb('DELETE FROM ticket_field_values WHERE ticket_id = ? AND field_id = ?', [ticket.id, f.id]);
+    }
+    for (const [id, v] of Object.entries(values)) {
+      if (v === '' || v === null) await req.guildDb('DELETE FROM ticket_field_values WHERE ticket_id = ? AND field_id = ?', [ticket.id, known.get(String(id)).id]);
     }
     await saveFieldValues(req.guildDb, ticket.id, Object.fromEntries(Object.entries(values).filter(([, v]) => v)));
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_fields_update', ticketId: ticket.id, details: { fields: Object.keys(values) } });
-    res.json({ fields: await fieldsForTicket(req.guildDb, ticket.id) });
+    res.json({ fields: await fieldsForTicket(req.guildDb, ticket.id, await FA.viewerOfReq(req)) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

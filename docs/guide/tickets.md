@@ -51,6 +51,15 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 | **Articles suggérés** | Les articles de la base de connaissances dont les mots correspondent au sujet et au premier message (recherche de mots, sans IA) ; **Insérer** met le lien (article public) ou le texte dans la réponse |
 | **Temps** | Chronomètre par ticket et temps ajouté à la main, délai par étape (SLA) avec temps restant et alerte « Hors délai » |
 
+### Champs et pièces jointes restreints
+
+Par défaut, tout le staff qui voit un ticket voit ses champs personnalisés et ses pièces jointes, comme avant. Deux réglages le restreignent :
+
+- **Un champ personnalisé** (page **Champs**, bouton **Accès**, permission de gérer les réglages) : **qui le voit** et **qui peut le modifier** (parmi ceux qui le voient), au choix **tout le staff**, **certains grades** ou **les fondateurs seulement**. « Certains grades » suit la hiérarchie des grades, comme la visibilité des tickets : les grades choisis et ceux au-dessus d'eux. Les fondateurs voient et modifient tout. Pour qui ne le voit pas, le champ n'apparaît nulle part : fiche du ticket, liste des champs, filtre de la liste, opérateur `champ:` de la recherche (un champ masqué ne trouve ni n'exclut aucun ticket), fiche du contact, variables des modèles de réponse (elles restent vides, dans le dashboard comme avec `/template` sur Discord), message d'ouverture posté dans le salon du ticket, message du workflow (« champ restreint »). Modifier un champ sans le droit est refusé (403), sans rien écrire. On ne peut donner à un champ qu'un accès qu'on a soi-même ; un champ masqué ne se règle pas par qui ne le voit pas. Le membre répond toujours aux champs à l'ouverture : c'est lui qui donne l'information.
+- **Une pièce jointe conservée** (fichiers des e-mails et de l'espace membre) : le bouton à côté du fichier, sous son message (permission de répondre), choisit **qui peut l'ouvrir** : **staff et demandeur** (par défaut), **staff seulement**, **certains grades** ou **les fondateurs seulement**. Le contrôle est fait par le serveur, au téléchargement comme à l'aperçu ; pour les autres, le fichier est seulement marqué « Pièce jointe restreinte », sans nom ni taille (le nom reste dans le texte du message). Dès qu'il est restreint, le demandeur ne le voit plus dans son espace. Chaque changement est au journal (« Accès à une pièce jointe modifié ») ; un découpage de ticket garde la restriction sur la copie. Les fichiers envoyés par le staff passent par Discord et ne sont pas concernés.
+
+**API** : une clé voit ce que voit le staff sans grade (champs ouverts à tout le staff, pièces jointes « staff et demandeur » ou « staff seulement »). La permission de clé **Champs et pièces jointes restreints** (`read_restricted`) lui donne l'accès complet ; sans elle, écrire un champ restreint par l'API v3 répond 403.
+
 ## Découper un ticket
 
 Quand un demandeur pose plusieurs questions dans le même ticket, **Découper** (panneau de droite de la fiche, permissions **Fermer** et **Répondre**) en fait un second ticket : coche les messages qui le concernent, donne-lui un sujet, valide.
