@@ -160,6 +160,14 @@ Dans **Réglages → Tickets → Workflow**, un fondateur (ou la permission « P
 | **Quelqu'un d'assigné** | Le ticket doit avoir au moins une personne assignée |
 | **Champs à remplir** | Ces champs personnalisés doivent avoir une valeur |
 
+Le **schéma** au-dessus de la liste montre les statuts et les transitions : clique un statut, puis un autre, pour ajouter une transition ; clique une flèche pour la retrouver dans la liste.
+
+**Rattachement** : une transition peut être réservée à certains tickets (types, sujets, services du catalogue, équipes, organisations). Un sujet vaut aussi pour ses sous-sujets, une organisation pour ses sous-organisations. Rien de coché : elle vaut pour tous les tickets. Quand plusieurs transitions conviennent à un ticket, la plus précise est suivie (depuis le statut exact plutôt que « N'importe quel statut », puis celle qui a le plus de conditions de rattachement). Tu peux ainsi avoir un circuit pour les incidents et un autre pour les demandes.
+
+**Brouillon, publication, versions** : **Enregistrer le brouillon** garde tes changements sur le serveur sans les appliquer (tu les retrouves sur un autre appareil) ; **Publier** les applique et crée une **version**. Les 50 dernières versions sont listées : **Charger dans le brouillon** permet de revenir à l'une d'elles après l'avoir relue (une version qui nomme une équipe ou un statut supprimé depuis est refusée, avec la raison).
+
+**Simuler sur un ticket** : les transitions de l'éditeur (même non publiées) appliquées à un vrai ticket, en tant que toi, un grade ou l'API, sans rien changer. Pour chaque statut : permis (et par quelle transition) ou refusé (et pourquoi).
+
 C'est vérifié depuis la fiche (les statuts refusés sont grisés, la raison s'affiche au survol), l'action groupée (les tickets refusés sont signalés), les macros, `/moveticket` et l'API v3. Les règles automatiques, la mise en attente et les validations ne sont **jamais** bloquées. On ne peut pas activer un workflow sans transition qui part de **Ouvert** ; la page signale les statuts qu'aucune transition n'atteint. Chaque modification est au journal d'audit.
 
 ### Mettre en attente jusqu'à une date

@@ -2254,6 +2254,24 @@ const MIGRATIONS = [
         UNIQUE KEY uq_wf_transition (from_stage, to_stage))`,
     ],
   },
+  {
+    version: 124,
+    name: 'Workflows : rattachement des transitions, brouillon, versions',
+    statements: [
+      // utils/workflow.js (2.2): a transition kept for some tickets (types, subjects, services, teams, organisations)
+      'ALTER TABLE workflow_transitions ADD COLUMN IF NOT EXISTS scope JSON DEFAULT NULL',
+      // Two transitions A → B may now differ by their scope: the unique key becomes a plain index (no row removed)
+      'ALTER TABLE workflow_transitions DROP INDEX IF EXISTS uq_wf_transition',
+      'CREATE INDEX IF NOT EXISTS idx_wf_to ON workflow_transitions (to_stage)',
+      // The draft being written, not applied
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS workflow_draft MEDIUMTEXT DEFAULT NULL',
+      // One row per publication (the last 50 kept)
+      `CREATE TABLE IF NOT EXISTS workflow_versions (
+        id INT AUTO_INCREMENT PRIMARY KEY, enabled TINYINT(1) NOT NULL DEFAULT 0, transitions MEDIUMTEXT NOT NULL,
+        note VARCHAR(120) DEFAULT NULL, created_by VARCHAR(32) DEFAULT NULL, created_by_tag VARCHAR(100) DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

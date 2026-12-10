@@ -39,6 +39,7 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - SLA, exceptions justifiées : un dépassement se marque justifié avec un motif (3 à 500 caractères), permission « Paramètres » ; au journal (`ticket_sla_justified`, `ticket_sla_unjustified`), retirable (`PUT` / `DELETE /api/tickets/:id/sla/events/:eventId/justification`).
 - SLA, rapport de conformité (Analytiques → Vue SLA → Conformité SLA, `GET /api/analytics/sla-compliance?from&to&policy&team`) : sur les tickets ouverts dans la période et visibles du lecteur, objectifs tenus, dépassés, justifiés, taux = tenus ÷ (tenus + dépassés − justifiés), par objectif, par politique et par équipe.
 - Tests de changement d'heure (Europe/Paris) : échéances en heures ouvrées et sans calendrier, plages ouvrées à cheval sur le changement.
+- Éditeur de workflow (ROADMAP 2.2) : schéma des statuts et transitions (clic sur deux statuts pour ajouter une transition) ; rattachement d'une transition à des types, sujets (et sous-sujets), services, équipes, organisations (et sous-organisations), la plus précise étant suivie ; brouillon sur le serveur (`PUT`/`DELETE /api/workflow/draft`) ; une version par publication, 50 gardées (`GET /api/workflow/versions`, `GET /api/workflow/versions/:id`, `POST /api/workflow/versions/:id/restore` vers le brouillon) ; simulation sur un ticket réel (`POST /api/workflow/simulate`, en tant que soi, un grade ou l'API) ; note facultative à la publication.
 
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
@@ -63,3 +64,4 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - 119 : colonnes `sla_policies.nrt_minutes`, `tickets.nrt_since`, `tickets.nrt_due_at` (index), table `ticket_sla_events`.
 - 120 : colonnes `guild_config.portal_name`, `portal_favicon`, `portal_links`, `portal_terms_text`, `portal_terms_url`, `portal_privacy_text`, `portal_privacy_url`, table `organization_portal`.
 - 121 : colonne `guild_config.workflow_enabled`, table `workflow_transitions`.
+- 124 : colonnes `workflow_transitions.scope`, `guild_config.workflow_draft`, table `workflow_versions` ; la clé unique (départ, arrivée) de `workflow_transitions` devient un index simple (deux transitions peuvent différer par leur rattachement ; aucune ligne supprimée).

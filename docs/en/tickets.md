@@ -160,6 +160,14 @@ In **Settings → Tickets → Workflow**, a founder (or the « Settings » permi
 | **Someone assigned** | The ticket must have at least one assignee |
 | **Fields to fill in** | These custom fields must have a value |
 
+The **diagram** above the list shows the statuses and transitions: click a status, then another, to add a transition; click an arrow to find it in the list.
+
+**Scope**: a transition can be kept for some tickets (types, subjects, catalogue services, teams, organisations). A subject also covers its sub-subjects, an organisation its sub-organisations. Nothing ticked: it holds for every ticket. When several transitions fit a ticket, the most specific one is followed (from the exact status rather than « Any status », then the one with the most scope conditions). You can have one path for incidents and another for requests.
+
+**Draft, publishing, versions**: **Save the draft** keeps your changes on the server without applying them (you find them again on another device); **Publish** applies them and creates a **version**. The last 50 versions are listed: **Load into the draft** takes you back to one of them after a look (a version naming a team or status deleted since is refused, with the reason).
+
+**Simulate on a ticket**: the editor's transitions (even unpublished) applied to a real ticket, as yourself, a grade or the API, without changing anything. For each status: allowed (and through which transition) or refused (and why).
+
 It is checked from the ticket view (refused statuses are greyed out, the reason shows on hover), the bulk action (refused tickets are reported), macros, `/moveticket` and API v3. Automatic rules, snoozing and approvals are **never** held back. A workflow cannot be turned on without a transition leaving **Open**; the page points out the statuses no transition reaches. Every change is in the audit log.
 
 ### Snoozing until a date
