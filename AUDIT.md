@@ -158,12 +158,12 @@ C'est le plus gros manque structurel de la mission.
 |---|---|
 | Articles publics / internes, brouillons, traductions, avis, recherches sans résultat | EXISTING (`faq_entries`, `faq_feedback`, `kb_searches`) |
 | Versions et restauration | EXISTING (`faq_revisions`, 50 par article) |
-| Visibilité par organisation, équipe, rôle | MISSING (public / interne seulement) |
-| Responsable, date de révision, articles obsolètes | MISSING |
-| Validation avant publication | MISSING |
+| Visibilité par organisation, équipe, rôle | MISSING (public / interne seulement) → TESTED (v12) : organisation et équipe existaient (v5.6) ; v12 ajoute « certains grades » (hiérarchie des tickets) |
+| Responsable, date de révision, articles obsolètes | MISSING → TESTED (v12) : responsable, rythme de relecture, notification le jour de la relecture ; dates à relire et d'expiration (v5.6) |
+| Validation avant publication | MISSING → TESTED (v12) : réglage par espace, permission `approve_kb`, modification en attente |
 | Suggestion dans la fiche et avant ouverture | EXISTING |
-| Article créé depuis un ticket résolu | MISSING |
-| Import / export Markdown | MISSING |
+| Article créé depuis un ticket résolu | MISSING → TESTED (v12) : brouillon staff depuis un ticket résolu ou fermé |
+| Import / export Markdown | MISSING → TESTED (v12) : `.zip` / `.md`, en-tête avec les cibles par nom |
 
 ### 3.9 Portail (§12)
 

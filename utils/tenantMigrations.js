@@ -2317,6 +2317,26 @@ const MIGRATIONS = [
         created_by VARCHAR(32) DEFAULT NULL, created_by_tag VARCHAR(100) DEFAULT NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY idx_rule_versions (rule_id, id))`,
     ],
+  },  {
+    version: 126,
+    name: 'Base de connaissances : visibilité par grade, responsable, relecture, validation, article depuis un ticket',
+    statements: [
+      // utils/kbAccess.js (3.1): « grades » visibility (the grades in view_grade_ids and the ones above)
+      "ALTER TABLE faq_entries MODIFY COLUMN visibility ENUM('members','public','staff','organization','team','grades') NOT NULL DEFAULT 'members'",
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS view_grade_ids TEXT DEFAULT NULL',
+      // The owner, the review rhythm, the reminder sent, the last review
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS owner_id VARCHAR(32) DEFAULT NULL, ADD COLUMN IF NOT EXISTS owner_tag VARCHAR(100) DEFAULT NULL',
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS review_every_days INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS review_notified_at DATETIME DEFAULT NULL',
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS reviewed_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS reviewed_by_tag VARCHAR(100) DEFAULT NULL',
+      // Validation: a change waiting, who submitted, the refusal comment, who validated
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS pending_changes MEDIUMTEXT DEFAULT NULL',
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS submitted_by_id VARCHAR(32) DEFAULT NULL, ADD COLUMN IF NOT EXISTS submitted_by_tag VARCHAR(100) DEFAULT NULL',
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS review_comment VARCHAR(500) DEFAULT NULL',
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS approved_by_tag VARCHAR(100) DEFAULT NULL, ADD COLUMN IF NOT EXISTS approved_at DATETIME DEFAULT NULL',
+      // The ticket an article was written from
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS source_ticket_id INT DEFAULT NULL',
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS kb_approval TINYINT(1) NOT NULL DEFAULT 0',
+    ],
   },
 ];
 

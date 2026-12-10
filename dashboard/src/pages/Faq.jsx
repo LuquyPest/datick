@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, X, HelpCircle, FlaskConical, Loader2, Globe, Lock, ExternalLink, ImagePlus } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, HelpCircle, FlaskConical, Loader2, Globe, Lock, ExternalLink, ImagePlus, Download, Upload, CheckCircle2, ShieldCheck } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { confirmToast } from '../utils/confirmToast';
@@ -48,23 +48,32 @@ function ArticleImage({ entryId, onAdded }) {
   );
 }
 
-function EntryModal({ entry, categories, originals = [], onClose, onSave }) {
+function EntryModal({ entry, categories, originals = [], approval = false, canApprove = false, onClose, onSave }) {
   const [form, setForm] = useState({ question: entry?.question || '', answer: entry?.answer || '', keywords: entry?.keywords || '', category: entry?.category || '', visibility: entry?.visibility || 'members',
     status: entry?.status || 'published', organization_id: entry?.organization_id || '', team_id: entry?.team_id || '', review_at: entry?.review_at ? String(entry.review_at).slice(0, 10) : '',
-    expires_at: entry?.expires_at ? String(entry.expires_at).slice(0, 10) : '', lang: entry?.lang || '', translation_of: entry?.translation_of || '' });
+    expires_at: entry?.expires_at ? String(entry.expires_at).slice(0, 10) : '', lang: entry?.lang || '', translation_of: entry?.translation_of || '',
+    view_grade_ids: entry?.view_grade_ids || [], owner_id: entry?.owner_id || '', review_every_days: entry?.review_every_days || '' });
   const answerRef = React.useRef(null);
   const [orgs, setOrgs] = useState([]);
   const [teams, setTeams] = useState([]);
+  const [grades, setGrades] = useState([]);
+  const [staff, setStaff] = useState([]);
   useEffect(() => {
     api.get('/organizations').then(r => setOrgs(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     api.get('/teams').then(r => setTeams(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+    api.get('/grades').then(r => setGrades(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+    api.get('/tickets/staff').then(r => setStaff(Array.isArray(r.data) ? r.data : [])).catch(() => {});
   }, []);
+  // v12: with the validation on, someone who does not validate submits instead of publishing
+  const submits = approval && !canApprove;
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const submit = async () => {
     if (!form.question.trim() || !form.answer.trim()) return toast.error('Question et réponse requises');
     setSaving(true);
-    const body = { ...form, organization_id: form.organization_id || null, team_id: form.team_id || null, review_at: form.review_at || null, expires_at: form.expires_at || null, lang: form.lang || null, translation_of: form.translation_of || null };
+    const body = { ...form, organization_id: form.organization_id || null, team_id: form.team_id || null, review_at: form.review_at || null, expires_at: form.expires_at || null, lang: form.lang || null, translation_of: form.translation_of || null,
+      view_grade_ids: form.visibility === 'grades' ? form.view_grade_ids.map(Number) : [], owner_id: form.owner_id || null, review_every_days: form.review_every_days ? Number(form.review_every_days) : null };
+    if (entry?.status === 'review' && form.status === 'review') delete body.status;
     try { await onSave(body); onClose(); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     finally { setSaving(false); }
@@ -103,6 +112,7 @@ function EntryModal({ entry, categories, originals = [], onClose, onSave }) {
               <option value="organization">Une organisation</option>
               <option value="staff">Le staff seulement</option>
               <option value="team">Une équipe du staff</option>
+              <option value="grades">Certains grades du staff</option>
             </select>
           </label>
         </div>
@@ -111,6 +121,16 @@ function EntryModal({ entry, categories, originals = [], onClose, onSave }) {
             <option value="">Choisir l'organisation…</option>{orgs.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         )}
+        {form.visibility === 'grades' && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Grades qui voient l'article">
+            {grades.map(g => {
+              const on = form.view_grade_ids.map(Number).includes(g.id);
+              return <button key={g.id} type="button" aria-pressed={on} onClick={() => set('view_grade_ids', on ? form.view_grade_ids.filter(x => Number(x) !== g.id) : [...form.view_grade_ids, g.id])}
+                className={`px-2 py-1 rounded-lg text-xs border ${on ? 'bg-primary/15 text-primary-light border-primary/40' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>{g.name}</button>;
+            })}
+            <p className="w-full text-[11px] text-ink-3">Les grades choisis et ceux au-dessus d'eux, comme la visibilité des tickets.</p>
+          </div>
+        )}
         {form.visibility === 'team' && (
           <select value={form.team_id} onChange={e => set('team_id', e.target.value)} aria-label="Équipe qui voit l'article" className={input}>
             <option value="">Choisir l'équipe…</option>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -118,7 +138,10 @@ function EntryModal({ entry, categories, originals = [], onClose, onSave }) {
         )}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <label className="block space-y-1.5"><span className="text-xs text-ink-3">État</span>
-            <select value={form.status} onChange={e => set('status', e.target.value)} className={input}><option value="published">Publié</option><option value="draft">Brouillon</option></select></label>
+            <select value={form.status} onChange={e => set('status', e.target.value)} className={input}>
+              <option value="published">{submits && entry?.status !== 'published' ? 'Soumettre pour validation' : 'Publié'}</option><option value="draft">Brouillon</option>
+              {entry?.status === 'review' && <option value="review">En relecture</option>}
+            </select></label>
           <label className="block space-y-1.5"><span className="text-xs text-ink-3">À relire le</span><input type="date" value={form.review_at} onChange={e => set('review_at', e.target.value)} className={input} /></label>
           <label className="block space-y-1.5"><span className="text-xs text-ink-3">Expire le</span><input type="date" value={form.expires_at} onChange={e => set('expires_at', e.target.value)} className={input} /></label>
           <label className="block space-y-1.5"><span className="text-xs text-ink-3">Langue</span>
@@ -130,6 +153,18 @@ function EntryModal({ entry, categories, originals = [], onClose, onSave }) {
               <option value="">— (article original)</option>{originals.filter(o => o.id !== entry?.id).map(o => <option key={o.id} value={o.id}>{o.question}</option>)}
             </select></label>
         )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="block space-y-1.5"><span className="text-xs text-ink-3">Responsable</span>
+            <select value={form.owner_id} onChange={e => set('owner_id', e.target.value)} className={input}>
+              <option value="">—</option>{staff.map(u => <option key={u.user_id} value={u.user_id}>{u.username}</option>)}
+            </select></label>
+          <label className="block space-y-1.5"><span className="text-xs text-ink-3">Relire tous les (jours)</span>
+            <input type="number" min={7} max={730} value={form.review_every_days} onChange={e => set('review_every_days', e.target.value)} placeholder="180" className={input} /></label>
+        </div>
+        <p className="text-[11px] text-ink-3">Le responsable est prévenu le jour de la relecture ; « Marquer comme relu » fixe la suivante selon ce rythme.</p>
+        {submits && <p className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">Les articles passent par une validation : ta modification d'un article publié sera visible des lecteurs une fois validée.</p>}
+        {entry?.review_comment && <p className="text-xs text-red-200 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{`Refusé : ${entry.review_comment}`}</p>}
+        {entry?.pending_changes && <p className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">{`Une modification de ${entry.pending_changes.by || '—'} attend d'être validée.`}</p>}
         {entry?.id && <Revisions entryId={entry.id} onRestored={onClose} />}
         <label className="block space-y-1.5">
           <span className="text-xs text-ink-3">Mots-clés (séparés par des virgules)</span>
@@ -168,10 +203,26 @@ export default function Faq() {
   }, [editId, data]);
 
   const save = async (form) => {
-    if (editing?.id) await api.patch(`/faq/${editing.id}`, form);
-    else await api.post('/faq', form);
-    toast.success('Article enregistré');
+    const { data: saved } = editing?.id ? await api.patch(`/faq/${editing.id}`, form) : await api.post('/faq', form);
+    toast.success(saved?.status === 'review' || (saved?.pending_changes && !editing?.pending_changes) ? 'Envoyé pour validation' : 'Article enregistré');
     load();
+  };
+  // v12 (ROADMAP 3.1): validation, review, Markdown
+  const act = async (fn, ok) => { try { await fn(); toast.success(ok); load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
+  const approve = e => act(() => api.post(`/faq/${e.id}/approve`), 'Validé');
+  const reject = e => { const comment = window.prompt('Pourquoi ? (renvoyé à son auteur)'); if (comment) act(() => api.post(`/faq/${e.id}/reject`, { comment }), 'Renvoyé à son auteur'); };
+  const reviewed = e => act(() => api.post(`/faq/${e.id}/reviewed`), 'Marqué comme relu');
+  const toggleApproval = () => act(() => api.put('/faq/approval', { enabled: !data.approval }), data.approval ? 'Validation désactivée' : 'Validation activée');
+  const importFiles = async ev => {
+    const files = [...(ev.target.files || [])]; ev.target.value = '';
+    if (!files.length) return;
+    const fd = new FormData(); files.forEach(f => fd.append('files', f));
+    try {
+      const { data: r } = await api.post('/faq/import', fd);
+      toast.success(`${r.created.length} article(s) importé(s), ${r.skipped.length} ignoré(s)`);
+      if (r.skipped.length) toast(r.skipped.slice(0, 5).map(x => `${x.name} : ${x.reason}`).join('\n'));
+      load();
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
   const toggleEntry = async (e) => {
     try { await api.patch(`/faq/${e.id}`, { active: !e.active }); load(); }
@@ -201,10 +252,12 @@ export default function Faq() {
   const solved = data.entries.reduce((n, e) => n + e.solved_count, 0);
   const categories = [...new Set(data.entries.map(e => e.category).filter(Boolean))].sort();
   const publicCount = data.entries.filter(e => e.active && e.visibility === 'public').length;
+  const toValidate = data.entries.filter(e => e.status === 'review' || e.pending_changes);
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="p-6 space-y-5 max-w-5xl">
-      {editing && <EntryModal entry={editing.id ? editing : null} categories={categories} originals={data.entries.filter(e => !e.translation_of)} onClose={() => { setEditing(null); load(); }} onSave={save} />}
+      {editing && <EntryModal entry={editing.id ? editing : null} categories={categories} originals={data.entries.filter(e => !e.translation_of)} approval={data.approval} canApprove={data.canApprove} onClose={() => { setEditing(null); load(); }} onSave={save} />}
 
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
@@ -216,6 +269,11 @@ export default function Faq() {
               className={`px-3 py-2 rounded-xl text-xs font-semibold border ${data.enabled ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-overlay/4 text-ink-3 border-overlay/8'}`}>
               {data.enabled ? 'FAQ en MP activée' : 'FAQ en MP désactivée'}
             </button>
+            <a href="/api/faq/export" download className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs text-ink-2 border border-overlay/8 hover:bg-overlay/5"><Download size={13} aria-hidden="true" /> Exporter en Markdown</a>
+            <label className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs text-ink-2 border border-overlay/8 hover:bg-overlay/5 cursor-pointer">
+              <Upload size={13} aria-hidden="true" /> Importer (.md, .zip)
+              <input type="file" accept=".md,.markdown,.zip,text/markdown,application/zip" multiple onChange={importFiles} className="sr-only" />
+            </label>
             <button onClick={() => setEditing({})} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-primary hover:bg-primary-light">
               <Plus size={13} /> Nouvel article
             </button>
@@ -258,6 +316,38 @@ export default function Faq() {
         )}
       </div>
 
+      <div className="bg-overlay/3 rounded-2xl border border-overlay/6 p-4 flex items-center gap-3 flex-wrap">
+        <ShieldCheck size={16} className="text-primary-light shrink-0" aria-hidden="true" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-ink-1">Validation avant publication</p>
+          <p className="text-xs text-ink-3 mt-0.5">{data.approval ? 'Active : un article ou une modification est publié une fois validé par un fondateur ou la permission « Valider les articles ».' : 'Désactivée : les personnes qui gèrent la base publient directement.'}</p>
+        </div>
+        {user?.role === 'fondateur' && (
+          <button onClick={toggleApproval} role="switch" aria-checked={data.approval} aria-label="Validation avant publication"
+            className={`px-3 py-2 rounded-xl text-xs font-semibold border ${data.approval ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-overlay/4 text-ink-3 border-overlay/8'}`}>
+            {data.approval ? 'Active' : 'Désactivée'}
+          </button>
+        )}
+      </div>
+
+      {data.canApprove && toValidate.length > 0 && (
+        <section className="bg-amber-500/5 rounded-2xl border border-amber-500/20 p-4 space-y-2" aria-label="À valider">
+          <h2 className="text-sm font-semibold text-ink-1">{`À valider (${toValidate.length})`}</h2>
+          {toValidate.map(e => (
+            <div key={e.id} className="flex flex-wrap items-start gap-2 text-xs">
+              <div className="flex-1 min-w-0">
+                <p className="text-ink-1 font-medium">{e.pending_changes?.question || e.question}</p>
+                <p className="text-ink-3">{e.pending_changes ? `Modification proposée par ${e.pending_changes.by || '—'}` : `Nouvel article de ${e.submitted_by_tag || e.created_by_tag || '—'}`}</p>
+                {e.pending_changes?.answer !== undefined && <p className="text-ink-2 mt-1 whitespace-pre-wrap line-clamp-4">{e.pending_changes.answer}</p>}
+              </div>
+              <button type="button" onClick={() => setEditing(e)} className="px-2 py-1 rounded-lg border border-overlay/8 text-ink-2 hover:text-ink-1">Ouvrir</button>
+              <button type="button" onClick={() => approve(e)} className="px-2 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 inline-flex items-center gap-1"><CheckCircle2 size={12} aria-hidden="true" /> Valider</button>
+              <button type="button" onClick={() => reject(e)} className="px-2 py-1 rounded-lg border border-red-500/30 text-red-300 hover:bg-red-500/10">Refuser</button>
+            </div>
+          ))}
+        </section>
+      )}
+
       <div className="bg-overlay/3 rounded-2xl border border-overlay/6 p-4 space-y-2">
         <p className="text-xs font-semibold text-ink-2 flex items-center gap-1.5"><FlaskConical size={13} /> Tester un message de membre</p>
         <div className="flex gap-2">
@@ -283,8 +373,11 @@ export default function Faq() {
                   <p className="text-sm font-semibold text-ink-1 flex items-center gap-2 flex-wrap">
                     {e.question}
                     {e.status === 'draft' && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md text-amber-300 border border-amber-500/30">Brouillon</span>}
+                    {e.status === 'review' && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md text-amber-300 border border-amber-500/30">En relecture</span>}
+                    {e.pending_changes && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md text-amber-300 border border-amber-500/30">Modification en attente</span>}
+                    {e.review_at && String(e.review_at).slice(0, 10) <= today && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md text-red-300 border border-red-500/30">À relire</span>}
                     {e.lang && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md text-ink-3 border border-overlay/10">{e.lang.toUpperCase()}</span>}
-                    {['staff', 'team', 'organization'].includes(e.visibility) && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md text-ink-3 border border-overlay/10">{{ staff: 'Staff', team: 'Équipe', organization: 'Organisation' }[e.visibility]}</span>}
+                    {['staff', 'team', 'organization', 'grades'].includes(e.visibility) && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md text-ink-3 border border-overlay/10">{{ staff: 'Staff', team: 'Équipe', organization: 'Organisation', grades: 'Grades' }[e.visibility]}</span>}
                     {(e.helpful_yes > 0 || e.helpful_no > 0) && <span className="text-[10px] text-ink-4">{`👍 ${e.helpful_yes} · 👎 ${e.helpful_no}`}</span>}
                     {e.visibility === 'public'
                       ? <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md text-sky-300 border border-sky-500/30"><Globe size={10} aria-hidden="true" /> Public</span>
@@ -296,12 +389,15 @@ export default function Faq() {
                     {e.keywords ? `Mots-clés : ${e.keywords} · ` : ''}proposée {e.shown_count} fois · a résolu {e.solved_count} question(s){e.visibility === 'public' ? ` · lue ${e.view_count} fois` : ''}
                     {!e.active && ' · désactivée'}
                   </p>
+                  {(e.owner_tag || e.source_ticket_id) && <p className="text-[10px] text-ink-3 mt-0.5">{e.owner_tag && <span>{`Responsable : ${e.owner_tag}`}</span>}{e.owner_tag && e.source_ticket_id && ' · '}{e.source_ticket_id && <a href={`/tickets/${e.source_ticket_id}`} className="text-primary-light hover:underline">{`Écrit depuis le ticket #${e.source_ticket_id}`}</a>}</p>}
                 </div>
                 {canManage && (
                   <div className="flex items-start gap-1 shrink-0">
                     <button onClick={() => toggleEntry(e)} className="px-2 py-1 rounded-lg text-[11px] text-ink-3 hover:text-ink-1 hover:bg-overlay/5">
                       {e.active ? 'Désactiver' : 'Activer'}
                     </button>
+                    {e.review_at && String(e.review_at).slice(0, 10) <= today && <button onClick={() => reviewed(e)} className="px-2 py-1 rounded-lg text-[11px] text-ink-3 hover:text-ink-1 hover:bg-overlay/5">Marquer comme relu</button>}
+                    <a href={`/api/faq/${e.id}/markdown`} download title="Télécharger en Markdown" aria-label={`Télécharger « ${e.question} » en Markdown`} className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/5"><Download size={13} /></a>
                     <button onClick={() => setEditing(e)} title="Modifier" className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/5"><Pencil size={13} /></button>
                     <button onClick={() => remove(e)} title="Supprimer" className="p-1.5 rounded-lg text-ink-3 hover:text-red-400 hover:bg-red-400/10"><Trash2 size={13} /></button>
                   </div>
