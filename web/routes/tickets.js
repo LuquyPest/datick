@@ -297,6 +297,44 @@ router.delete('/:id/pin', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
+// v12 (ROADMAP 1.15): drafts kept on the server — GET /api/tickets/drafts (ids of my tickets with a
+// draft), GET /api/tickets/:id/drafts, PUT /api/tickets/:id/drafts/:kind { text } (empty: removed)
+router.get('/drafts', async (req, res) => {
+  if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
+  try { res.json(await require('../../utils/ticketDrafts').mine(req.guildDb, req.session.user.id, await visibilityFilter(req))); }
+  catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.get('/:id/drafts', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (!ticket) return;
+    res.json(await require('../../utils/ticketDrafts').get(req.guildDb, req.session.user.id, ticket.id));
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.put('/:id/drafts/:kind', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (!ticket) return;
+    const r = await require('../../utils/ticketDrafts').save(req.guildDb, req.session.user.id, ticket.id, req.params.kind, req.body?.text);
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
+// v12 (ROADMAP 1.14): GET /api/tickets/brief?ids=1,2,3 — number, subject and status of the tickets of
+// my tabs that I can still see (in the order asked; the others are left out)
+router.get('/brief', async (req, res) => {
+  if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
+  const ids = [...new Set(String(req.query.ids || '').split(',').map(n => parseInt(n)).filter(n => n > 0))].slice(0, 20);
+  if (!ids.length) return res.json([]);
+  try {
+    const vis = await visibilityFilter(req);
+    const rows = await req.guildDb(`SELECT id, subject, status, owner_tag FROM tickets WHERE id IN (?) AND ${vis.sql}`, [ids, ...vis.params]);
+    const byId = new Map(rows.map(r => [r.id, r]));
+    res.json(ids.filter(id => byId.has(id)).map(id => byId.get(id)));
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 // v12: trash — GET /api/tickets/trash, POST /:id/trash (closed tickets), POST /:id/restore,
 // DELETE /:id/trash (anonymised at once, founder only; otherwise after TRASH_DAYS days)
 router.get('/trash', async (req, res) => {
@@ -844,6 +882,7 @@ router.post('/:id/notes', async (req, res) => {
       'INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, "web")',
       [ticket.id, req.session.user.id, req.session.user.username, trimmed]
     );
+    await require('../../utils/ticketDrafts').clear(req.guildDb, req.session.user.id, ticket.id, 'note');
 
     const client = req.app.locals.client;
     if (client && ticket.channel_id && ticket.status === 'open') {
@@ -976,6 +1015,7 @@ router.post('/:id/reply-file', (req, res, next) => uploadOne(req, res, err => {
       content, anonymous: req.body.anonymous === 'true',
       upload: { buffer: req.file.buffer, name: cleanFileName(req.file.originalname) },
     });
+    await require('../../utils/ticketDrafts').clear(req.guildDb, req.session.user.id, ticket.id, 'reply');
     res.json({ ok: true, note });
   } catch (err) {
     console.error(err);
@@ -1200,6 +1240,7 @@ router.post('/:id/reply', async (req, res) => {
 
     if (!(await require('../../utils/ticketEditGuard').checkReply(req, res, ticket))) return;
     const replyNote = await sendStaffReply(req, ticket, { content, file_url, anonymous });
+    await require('../../utils/ticketDrafts').clear(req.guildDb, req.session.user.id, ticket.id, 'reply');
     res.json(replyNote);
   } catch (err) {
     console.error(err);

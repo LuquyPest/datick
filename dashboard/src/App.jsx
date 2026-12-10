@@ -6,6 +6,7 @@ import GuidedTour from './components/GuidedTour';
 import IdleWatcher from './components/IdleWatcher';
 import ErrorBoundary from './components/ErrorBoundary';
 import { clearAllDrafts } from './hooks/useDraft';
+import TicketTabs from './components/TicketTabs';
 import { SSEProvider } from './context/SSEContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -262,7 +263,7 @@ export default function App() {
                       <Routes>
                         <Route index element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
                         <Route path="tickets"    element={<ErrorBoundary><Tickets /></ErrorBoundary>} />
-                        <Route path="tickets/:id" element={<ErrorBoundary><TicketDetail /></ErrorBoundary>} />
+                        <Route path="tickets/:id" element={<ErrorBoundary><div className="flex flex-col flex-1 min-w-0"><TicketTabs /><TicketDetail /></div></ErrorBoundary>} />
                         <Route path="staff"      element={<ErrorBoundary><Staff /></ErrorBoundary>} />
                         <Route path="blacklist" element={<LegacySettings to="blacklist" />} />
                         <Route path="transcripts" element={

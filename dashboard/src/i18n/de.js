@@ -3074,6 +3074,11 @@ export const ENTRIES = [
   ["Partager avec tout le staff demande la permission « Paramètres »", "Teilen mit dem ganzen Team erfordert die Berechtigung « Einstellungen »"],
   ["Vues attendues", "Ansichten erwartet"],
   ["Combinaison des opérateurs", "Verknüpfung der Operatoren"],
+  // v12 : onglets, brouillons
+  ["Onglets de tickets", "Ticket-Tabs"],
+  ["(fermé)", "(geschlossen)"],
+  ["Type de brouillon inconnu", "Unbekannter Entwurfstyp"],
+  ["Texte attendu", "Text erwartet"],
 ];
 
 export const TEMPLATES = [
@@ -4311,4 +4316,8 @@ export const TEMPLATES = [
   ["Retirer la vue « {} » de la barre latérale", "Ansicht « {1} » aus der Seitenleiste entfernen"],
   ["Épingler la vue « {} » dans la barre latérale", "Ansicht « {1} » in der Seitenleiste anheften"],
   ["{} vues épinglées au plus", "Höchstens {1} angeheftete Ansichten"],
+  // v12 : onglets, brouillons
+  ["Fermer l'onglet du ticket #{}", "Tab von Ticket #{1} schließen"],
+  ["Brouillon trop long ({} caractères au plus)", "Entwurf zu lang (höchstens {1} Zeichen)"],
+  ["Onglets invalides ({} au plus)", "Ungültige Tabs (höchstens {1})"],
 ];
