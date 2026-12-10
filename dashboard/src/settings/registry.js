@@ -19,6 +19,7 @@ const Members      = lazy(() => import('../pages/Members'));
 const Blacklist    = lazy(() => import('../pages/Blacklist'));
 const Health       = lazy(() => import('../pages/Health'));
 const SetupChecklist = lazy(() => import('../pages/settings/SetupChecklist'));
+const Workflow     = lazy(() => import('../pages/settings/Workflow'));
 
 export const CATEGORIES = [
   { id: 'compte',       label: 'Mon compte' },
@@ -45,6 +46,7 @@ export const PAGES = [
   { id: 'tickets', category: 'tickets', label: 'Tickets', description: 'Sujets, types, priorités, étapes, délais (SLA) et inactivité des tickets.', tab: 'tickets', ...founder, keywords: 'sla délais étapes priorité sujets types inactivité escalade' },
   { id: 'catalogue', category: 'tickets', label: 'Catalogue de services', description: 'Les services que les demandeurs peuvent demander, et leurs formulaires.', tab: 'catalogue', ...founder, keywords: 'services demande formulaire' },
   { id: 'regles', category: 'tickets', label: 'Règles et automatismes', description: 'Ce qui se passe tout seul à l\'ouverture, à une réponse ou quand le temps passe.', tab: 'regles', ...founder, keywords: 'automatisation règle déclencheur' },
+  { id: 'workflow', category: 'tickets', label: 'Workflow', description: 'Les changements de statut permis et leurs conditions (permission, personne assignée, champs à remplir).', page: Workflow, roles: ['fondateur'], perm: 'manage_settings', keywords: 'transitions statuts étapes conditions circuit' },
   { id: 'formulaires', category: 'tickets', label: 'Formulaires', description: 'Les questions posées à l\'ouverture d\'un ticket.', page: Forms, ...founder, keywords: 'questions ouverture' },
   { id: 'champs', category: 'tickets', label: 'Champs personnalisés', description: 'Les champs ajoutés aux tickets.', page: Fields, roles: ['fondateur'], perm: 'manage_settings', keywords: 'champ personnalisé' },
   { id: 'tags', category: 'tickets', label: 'Tags', description: 'Les étiquettes des tickets.', page: Tags, ...founder, keywords: 'étiquettes' },

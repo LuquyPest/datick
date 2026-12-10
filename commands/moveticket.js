@@ -36,8 +36,12 @@ module.exports = {
       return interaction.reply({ content: L('notTicket'), flags: MessageFlags.Ephemeral });
     }
 
-    const result = await tm.moveToStage(ticket.id, interaction.options.getString('etape', true), interaction.user)
-      .catch(() => ({ ok: false, error: L('move.failed') }));
+    // v12: the workflow of the space (allowed transitions and their conditions)
+    const can = await require('../utils/permissions').staffPermissionChecker(db, interaction.user.id);
+    const wf = await require('../utils/workflow').check(db, ticket, interaction.options.getString('etape', true), can);
+    const result = wf.ok
+      ? await tm.moveToStage(ticket.id, interaction.options.getString('etape', true), interaction.user).catch(() => ({ ok: false, error: L('move.failed') }))
+      : { ok: false, error: wf.error };
     if (!result.ok) return interaction.reply({ content: `❌ ${result.error}`, flags: MessageFlags.Ephemeral });
     await tm.updateChannelTopic(ticket.id).catch(() => null);
     return interaction.reply({ content: L('move.done', { stage: result.label && !require('../utils/stages').BUILTIN.includes(interaction.options.getString('etape', true)) ? result.label : L(`stage.${interaction.options.getString('etape', true)}`) }), flags: MessageFlags.Ephemeral });

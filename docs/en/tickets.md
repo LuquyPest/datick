@@ -150,6 +150,18 @@ An open ticket is in a **status**: **Open**, **Waiting** or **In progress** by d
 
 The status changes from the ticket view, in bulk from the list, through a macro, or on Discord with `/moveticket` (the space's statuses are offered). The order is set with the arrows. **Deleting** a status puts its tickets back in its built-in status, without moving their channel. Every change is in the journal.
 
+### Workflow
+
+In **Settings → Tickets → Workflow**, a founder (or the « Settings » permission) chooses **which paths** a ticket takes from one status to another. Off (the default), every change is allowed. On, a ticket only goes from one status to another through a declared **transition**: **from** a status (or **Any status**) **to** another, with any of:
+
+| Condition | |
+|---|---|
+| **Permission required** | The grade permission needed (« Take charge », « Close »…); founders hold them all |
+| **Someone assigned** | The ticket must have at least one assignee |
+| **Fields to fill in** | These custom fields must have a value |
+
+It is checked from the ticket view (refused statuses are greyed out, the reason shows on hover), the bulk action (refused tickets are reported), macros, `/moveticket` and API v3. Automatic rules, snoozing and approvals are **never** held back. A workflow cannot be turned on without a transition leaving **Open**; the page points out the statuses no transition reaches. Every change is in the audit log.
+
 ### Snoozing until a date
 
 From the ticket view, **Snooze** (Tomorrow 9 am, In 3 days, In 1 week or a precise date, one year at most): the ticket goes to the **Waiting** status (the resolution objective pauses, as for any waiting status) and leaves **My queue**. At the chosen date, or as soon as the requester writes (Discord, e-mail, member area), it **wakes up**: it goes back to the status it had, and its assignees get a reminder (bell, push notification). **Wake up** does it at once. A ticket already in a waiting status stays there. The snooze and the wake-up are in the ticket's journal.
