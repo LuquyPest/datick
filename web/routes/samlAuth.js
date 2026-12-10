@@ -59,6 +59,9 @@ router.post('/saml/acs', express.urlencoded({ extended: false, limit: '512kb' })
     }
     if (!account) { logLogin(req, 'inconnu', PROVIDER, 'blocked'); return fail('saml_no_account'); }
     if (account.disabled) { logLogin(req, account.id, account.display_name, 'disabled'); return fail('account_disabled'); }
+    // v12 (2.7): an organisation that requires its SSO (break-glass accounts excepted)
+    const ssoBlock = await require('../../utils/orgSso').signInBlocked(account.id, 'saml');
+    if (ssoBlock) { logLogin(req, account.id, account.display_name, 'sso_required'); return fail('sso_required'); }
     await accounts.linkIdentity(PROVIDER, who.subject, account.id); // last use
     await accounts.touchLogin(account.id);
     const user = { id: account.id, username: account.display_name, avatar: account.avatar || null };

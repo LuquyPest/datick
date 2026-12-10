@@ -68,6 +68,9 @@ router.post('/auth/email', async (req, res) => {
     const { EMAIL_RE } = require('../../utils/emailTickets');
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     if (!EMAIL_RE.test(email) || email.length > 254) return res.status(400).json({ error: tr(req, 'portal.badEmail') });
+    // v12 (2.7): an organisation that requires its SSO for its (proven) domains: no e-mail link
+    const ssoP = await require('../../utils/orgSso').requiredFor(email, 'members');
+    if (ssoP) return res.status(403).json({ error: tr(req, 'portal.ssoRequired', { name: ssoP.name }), ssoRequired: { id: ssoP.id, name: ssoP.name } });
     const mail = require('../../utils/instanceMail');
     if (!(await mail.mailSettings()).enabled) return res.status(409).json({ error: tr(req, 'portal.emailOff') });
     if (!(await allowBurst(`memberlink:${web.webOwnerIdFor(email)}`, 3, LINK_MINUTES * 60 * 1000))) return res.json({ ok: true });

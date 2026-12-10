@@ -10,7 +10,18 @@
 //   audience: 'members'|'staff', autoCreate, role: 'nouveau'|'support', organizationId,
 //   oidc: { issuer, clientId, clientSecret (sealed) },
 //   saml: { entryPoint, idpIssuer, idpCert, emailAttribute, nameAttribute },
-//   domainToken, verifiedDomains: { domain: ISO date } (v12: proof by DNS TXT) }] }
+//   domainToken, verifiedDomains: { domain: ISO date } (v12: proof by DNS TXT),
+//   required, breakGlass: [account ids] (v12, ROADMAP 2.7) }] }
+//
+// v12 (ROADMAP 2.7):
+//   - several providers for one organisation: a domain may be listed by several providers of the
+//     same organisation (never by two organisations); the sign-in page then offers the choice.
+//   - SSO required (« required »): for its PROVEN domains only, an account whose verified address is
+//     there signs in through its organisation's provider, not with a password, a passkey, LDAP,
+//     Discord or the instance's own OIDC/SAML; for requesters, no e-mail link either.
+//   - break-glass accounts (« breakGlass », staff, 10 at most): still sign in the usual way when the
+//     provider is down; each such sign-in is in the instance journal. The instance owner and the
+//     space founders are never held (as for the take-over by address).
 const crypto = require('crypto');
 const { getSetting, setSetting } = require('./instanceSettings');
 const { globalQuery } = require('./globalDb');
@@ -21,6 +32,7 @@ const MAX = 200;
 const TYPES = ['oidc', 'saml'];
 const AUDIENCES = ['members', 'staff'];
 const ROLES = ['nouveau', 'support'];
+const MAX_BREAK_GLASS = 10;
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,30}$/;
 const DOMAIN_RE = /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const base = () => String(require('./config').config.webServerBaseUrl || '').replace(/\/$/, '');
@@ -58,6 +70,8 @@ async function publicList() {
     logoutUrl: p.saml?.logoutUrl || '', scimTokenSet: !!p.scimTokenHash,
     // v12: the TXT record that proves each domain, and the domains proven
     domainProof: p.domainToken ? { name: TXT_NAME, value: txtValue(p) } : null, verifiedDomains: p.verifiedDomains || {},
+    // v12 (2.7)
+    required: !!p.required, breakGlass: Array.isArray(p.breakGlass) ? p.breakGlass : [],
   }));
 }
 // For the sign-in pages: is there at least one provider for this audience?
@@ -68,6 +82,7 @@ async function save(input) {
   const current = await load();
   const list = Array.isArray(input) ? input.slice(0, MAX) : [];
   const out = [], seen = new Map(), seenHosts = new Map();
+  const orgOf = raw => (Number.isInteger(Number(raw?.organizationId)) && Number(raw.organizationId) > 0 ? Number(raw.organizationId) : null);
   const { PUBLIC_DOMAINS } = require('./organizations');
   for (const raw of list) {
     const name = String(raw?.name || '').trim().slice(0, 80);
@@ -82,8 +97,10 @@ async function save(input) {
     for (const d of domains) {
       if (!DOMAIN_RE.test(d)) return { error: `Domaine invalide : ${d}` };
       if (PUBLIC_DOMAINS.has(d)) return { error: `${d} est une messagerie publique : un fournisseur d'organisation ne peut pas le couvrir` };
-      if (seen.has(d)) return { error: `Le domaine ${d} est déjà couvert par « ${seen.get(d)} »` };
-      seen.set(d, name);
+      // v12 (2.7): shared only between providers of one organisation
+      const prev = seen.get(d);
+      if (prev && (prev.org === null || prev.org !== orgOf(raw))) return { error: `Le domaine ${d} est déjà couvert par « ${prev.name} »` };
+      if (!prev) seen.set(d, { name, org: orgOf(raw) });
     }
     const p = {
       id, name, type, enabled: !!raw?.enabled, domains,
@@ -135,6 +152,12 @@ async function save(input) {
       if (p.saml.logoutUrl) { try { if (new URL(p.saml.logoutUrl).protocol !== 'https:') throw new Error(); } catch { return { error: `« ${name} » : adresse de déconnexion SAML en https://` }; } }
     }
     if (cur.scimTokenHash) p.scimTokenHash = cur.scimTokenHash;
+    // v12 (2.7): SSO required for its proven domains, break-glass accounts (staff)
+    p.required = !!raw?.required;
+    p.breakGlass = [...new Set((Array.isArray(raw?.breakGlass) ? raw.breakGlass : String(raw?.breakGlass || '').split(/[\s,;]+/)).map(x => String(x).trim()).filter(Boolean))];
+    if (p.breakGlass.length > MAX_BREAK_GLASS) return { error: `« ${name} » : ${MAX_BREAK_GLASS} comptes de secours au plus` };
+    if (p.breakGlass.some(x => !/^[\w-]{1,64}$/.test(x))) return { error: `« ${name} » : compte de secours invalide` };
+    if (p.audience !== 'staff') p.breakGlass = [];
     // v12: the token stays; a domain keeps its proof only while it is listed
     p.domainToken = cur.domainToken || crypto.randomBytes(16).toString('hex');
     p.verifiedDomains = Object.fromEntries(Object.entries(cur.verifiedDomains || {}).filter(([d]) => domains.includes(d)));
@@ -162,11 +185,37 @@ async function save(input) {
 }
 
 const domainOf = email => String(email || '').trim().toLowerCase().split('@')[1] || '';
-// The enabled provider of an address, for one audience (null if none)
-async function forEmail(email, audience) {
+// The enabled providers of an address, for one audience (v12: several for one organisation)
+async function forEmailAll(email, audience) {
+  const d = domainOf(email);
+  if (!d) return [];
+  return (await load()).filter(p => p.enabled && p.audience === audience && p.domains.includes(d));
+}
+// The first of them (null if none)
+async function forEmail(email, audience) { return (await forEmailAll(email, audience))[0] || null; }
+
+// v12 (2.7): the provider that requires SSO for this address (enabled, required, domain proven)
+async function requiredFor(email, audience) {
   const d = domainOf(email);
   if (!d) return null;
-  return (await load()).find(p => p.enabled && p.audience === audience && p.domains.includes(d)) || null;
+  return (await load()).find(p => p.enabled && p.required && p.audience === audience && p.domains.includes(d) && p.verifiedDomains?.[d]) || null;
+}
+
+// v12 (2.7): may this account sign in another way than its organisation's provider?
+// → null (yes) or { provider: { id, name }, error }. method: password, passkey, ldap, oidc, saml, discord
+async function signInBlocked(accountId, method) {
+  const account = await require('./accounts').getAccount(accountId).catch(() => null);
+  if (!account?.email || !account.email_verified) return null;
+  const p = await requiredFor(account.email, 'staff');
+  if (!p) return null;
+  const [o] = await globalQuery('SELECT instance_owner FROM accounts WHERE id = ?', [account.id]);
+  const discordOwner = await require('./instance').ownerIds(null).then(ids => ids.includes(String(account.id))).catch(() => false);
+  if (Number(o?.instance_owner) || discordOwner || await foundsASpace(account.id)) return null;
+  if ((p.breakGlass || []).includes(String(account.id))) {
+    await audit('sso_break_glass', { provider: p.id, account: account.id, method });
+    return null;
+  }
+  return { provider: { id: p.id, name: p.name }, error: `Ton organisation demande de te connecter par « ${p.name} » : utilise « Continuer avec l'adresse de mon organisation »` };
 }
 
 // ── Start and return ──
@@ -458,5 +507,5 @@ function memberIdentity(who) {
   return { id: web.webOwnerIdFor(who.email), username: who.name || who.email, avatar: null, email: who.email };
 }
 
-module.exports = { TXT_NAME, resolver, verifyDomains, foundsASpace, KEY, TYPES, AUDIENCES, ROLES, load, get, publicList, anyFor, save, forEmail, startUrl, finishOidc, finishSaml, metadata, staffAccount, memberIdentity, urls, domainOf,
+module.exports = { forEmailAll, requiredFor, signInBlocked, MAX_BREAK_GLASS, TXT_NAME, resolver, verifyDomains, foundsASpace, KEY, TYPES, AUDIENCES, ROLES, load, get, publicList, anyFor, save, forEmail, startUrl, finishOidc, finishSaml, metadata, staffAccount, memberIdentity, urls, domainOf,
   applyGroupRules, grantStaff, logo, diagnose, testStart, consumeTest, testReport, logoutUrlFor, handleSlo, context, newScimToken, providerForScimToken };

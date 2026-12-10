@@ -15,6 +15,7 @@ const ERROR_MESSAGES = {
   no_permission: "Tu n'as pas le rôle requis.",
   oauth_failed:  "Erreur lors de la connexion Discord. Réessaie.",
   account_disabled: "Ce compte est désactivé. Contacte le propriétaire de l'instance.",
+  sso_required: "Ton organisation demande de te connecter par son fournisseur d'identité : utilise « Continuer avec l'adresse de mon organisation ».",
   discord_off: "La connexion avec Discord n'est pas activée sur cette instance.",
   no_code:       "Code OAuth manquant.",
   invalid_state: "La connexion a expiré ou a été lancée depuis un autre onglet. Réessaie.",
@@ -199,7 +200,7 @@ export default function Login() {
           {(info?.providers?.length > 0 || info?.ldap || info?.saml || info?.orgSso) && (<>
             <div className={`space-y-2 ${info?.discordLogin !== false ? 'mt-5' : ''}`}>
               {info.orgSso && <OrgContextBanner audience="staff" text={{ title: 'Connexion pour', button: 'Continuer avec le compte de mon organisation' }} />}
-              {info.orgSso && <OrgSsoForm audience="staff" text={{ button: 'Continuer avec l\'adresse de mon organisation', email: 'Adresse e-mail professionnelle', submit: 'Continuer', none: 'Aucune connexion d\'organisation pour cette adresse : utilise un autre moyen ci-dessous.', failed: 'Erreur, réessaie.' }} />}
+              {info.orgSso && <OrgSsoForm audience="staff" text={{ button: 'Continuer avec l\'adresse de mon organisation', email: 'Adresse e-mail professionnelle', submit: 'Continuer', none: 'Aucune connexion d\'organisation pour cette adresse : utilise un autre moyen ci-dessous.', failed: 'Erreur, réessaie.', choose: 'Choisis le fournisseur de ton organisation :' }} />}
               {info.ldap && <LdapForm label={info.ldap.label} onError={setError} />}
               {info.saml && (
                 <a href="/api/auth/saml/login" className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border border-overlay/10 text-sm font-semibold text-ink-1 hover:bg-overlay/5">

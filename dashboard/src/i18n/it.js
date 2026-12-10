@@ -3231,6 +3231,17 @@ export const ENTRIES = [
   ["Rattachement inconnu (type, sujet, service, équipe ou organisation)", "Ambito sconosciuto (tipo, argomento, servizio, team od organizzazione)"],
   ["Permis", "Consentito"],
   ["Refusé", "Rifiutato"],
+  // v12 : SSO des organisations
+  ["SSO de l'organisation exigé", "SSO dell'organizzazione richiesto"],
+  ["Ton organisation demande de te connecter par son fournisseur d'identité : utilise « Continuer avec l'adresse de mon organisation ».", "La tua organizzazione chiede di accedere con il suo fornitore di identità: usa « Continua con l'indirizzo della mia organizzazione »."],
+  ["Choisis le fournisseur de ton organisation :", "Scegli il fornitore della tua organizzazione:"],
+  ["SSO obligatoire sur les domaines vérifiés", "SSO obbligatorio sui domini verificati"],
+  ["Un compte dont l'adresse confirmée est sur un domaine vérifié ne se connecte plus que par ce fournisseur (ou un autre de la même organisation) : ni mot de passe, ni passkey, ni LDAP, ni Discord. Le propriétaire de l'instance et les fondateurs d'espace ne sont jamais concernés.", "Un account il cui indirizzo confermato è su un dominio verificato accede solo con questo fornitore (o un altro della stessa organizzazione): niente password, passkey, LDAP o Discord. Il proprietario dell'istanza e i fondatori degli spazi non sono mai interessati."],
+  ["Un demandeur dont l'adresse est sur un domaine vérifié ne reçoit plus de lien par e-mail : il passe par ce fournisseur.", "Un richiedente il cui indirizzo è su un dominio verificato non riceve più un link via e-mail: passa da questo fornitore."],
+  ["Aucun domaine vérifié : l'obligation ne s'applique pas encore.", "Nessun dominio verificato: l'obbligo non si applica ancora."],
+  ["Comptes de secours (identifiants de compte, séparés par des virgules, 10 au plus)", "Account di emergenza (identificativi di account, separati da virgole, 10 al massimo)"],
+  ["Ils se connectent comme d'habitude si le fournisseur est en panne ; chaque connexion est inscrite au journal de l'instance.", "Accedono come al solito se il fornitore è fuori servizio; ogni accesso è registrato nel registro dell'istanza."],
+  ["Une organisation peut avoir plusieurs fournisseurs pour les mêmes domaines : la personne choisit le sien après avoir tapé son adresse.", "Un'organizzazione può avere più fornitori per gli stessi domini: la persona sceglie il suo dopo aver digitato il proprio indirizzo."],
 ];
 
 export const TEMPLATES = [
@@ -4503,4 +4514,8 @@ export const TEMPLATES = [
   ["Version {}", "Versione {1}"],
   ["{} transition(s)", "{1} transizione/i"],
   ["{} éléments au plus par condition de rattachement", "{1} elementi al massimo per condizione di ambito"],
+  // v12 : SSO des organisations
+  ["Ton organisation demande de te connecter par « {} » : utilise « Continuer avec l'adresse de mon organisation »", "La tua organizzazione chiede di accedere con « {1} »: usa « Continua con l'indirizzo della mia organizzazione »"],
+  ["« {} » : {} comptes de secours au plus", "« {1} »: {2} account di emergenza al massimo"],
+  ["« {} » : compte de secours invalide", "« {1} »: account di emergenza non valido"],
 ];

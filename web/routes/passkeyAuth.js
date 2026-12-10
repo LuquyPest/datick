@@ -26,6 +26,11 @@ router.post('/passkey/verify', async (req, res) => {
     if (!account) return res.status(401).json({ error: 'Compte introuvable' });
     if (account.disabled) { logLogin(req, account.id, account.display_name, 'disabled'); return res.status(403).json({ error: 'Ce compte est désactivé. Contacte le propriétaire de l\'instance.' }); }
     const pending = req.session.pendingTotp;
+    // v12 (2.7): a primary sign-in with a passkey, for an organisation that requires its SSO
+    if (!(pending && pending.userId === account.id)) {
+      const ssoBlock = await require('../../utils/orgSso').signInBlocked(account.id, 'passkey');
+      if (ssoBlock) { logLogin(req, account.id, account.display_name, 'sso_required'); return res.status(403).json({ error: ssoBlock.error, ssoRequired: ssoBlock.provider }); }
+    }
     const [totpRow] = await globalQuery('SELECT totp_enabled FROM user_totp WHERE user_id = ? AND totp_enabled = 1', [account.id]);
     const user = pending && pending.userId === account.id
       ? { id: pending.userId, username: pending.username, avatar: pending.avatar, discordAccessToken: pending.discordAccessToken, method: pending.method }
