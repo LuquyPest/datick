@@ -8252,6 +8252,79 @@ async function main() {
     r2 = await req('GET', '/api/tickets', { sid: sessions.S1, query: { subject: 'statut:ouvert secret' } });
     check('recherche: les opérateurs respectent la visibilité', r2.status === 200 && !r2.body.tickets.some(t => t.id === t2), JSON.stringify(r2.body.tickets?.map(t => t.id)));
 
+    // v12 (ROADMAP 1.12): new keys, OR with commas, NOT with « - »
+    const orgP = (await db("INSERT INTO organizations (name) VALUES ('Acme op')")).insertId;
+    const orgC = (await db("INSERT INTO organizations (name, parent_id) VALUES ('Acme op Lyon', ?)", [orgP])).insertId;
+    const teamOp = (await db("INSERT INTO teams (name) VALUES ('N2 op')")).insertId;
+    const fOp = (await db("INSERT INTO ticket_fields (label, type, required) VALUES ('Pays op', 'text', 0)")).insertId;
+    const td = await mkT('200000000000000054', 'davesearch', { subject: 'Remboursement chèque' });
+    const gold = (await db("INSERT INTO ticket_tags (name, color) VALUES ('Gold op', '#ffd700')")).insertId;
+    await db('INSERT INTO ticket_tag_assignments (ticket_id, tag_id) VALUES (?, ?)', [td, gold]);
+    await db('UPDATE tickets SET organization_id = ? WHERE id = ?', [orgP, ta]);
+    await db('UPDATE tickets SET organization_id = ?, team_id = ?, ticket_type = ? WHERE id = ?', [orgC, teamOp, 'incident', tb]);
+    await db('INSERT INTO ticket_field_values (ticket_id, field_id, value) VALUES (?, ?, ?), (?, ?, ?)', [ta, fOp, 'France', td, fOp, 'Belgique']);
+    // Other blocks of the harness also have « remboursement » tickets: only this block's ones are compared
+    const mine = new Set([ta, tb, tc, td]);
+    const same = async (q, want) => { const r = await ids(q); const got = Array.isArray(r) ? r.filter(id => mine.has(id)).sort((x, y) => x - y) : r; return { ok: JSON.stringify(got) === JSON.stringify([...want].sort((x, y) => x - y)), got }; };
+    let s2 = await same('org:"Acme op" remboursement', [ta, tb]);
+    check('recherche v12: org: avec ses sous-organisations', s2.ok, JSON.stringify(s2.got));
+    s2 = await same('org:aucune remboursement', [td]);
+    check('recherche v12: org:aucune', s2.ok, JSON.stringify(s2.got));
+    s2 = await same('-org:"Acme op Lyon" remboursement', [ta, td]);
+    check('recherche v12: -org: garde les tickets sans organisation', s2.ok, JSON.stringify(s2.got));
+    s2 = await same('équipe:"N2 op" remboursement', [tb]);
+    check('recherche v12: équipe:', s2.ok, JSON.stringify(s2.got));
+    s2 = await same('tag:"VIP op","Gold op" remboursement', [ta, td]);
+    check('recherche v12: OU entre deux tags (virgule)', s2.ok, JSON.stringify(s2.got));
+    s2 = await same('-tag:"VIP op" remboursement', [tb, td]);
+    check('recherche v12: -tag: exclut', s2.ok, JSON.stringify(s2.got));
+    s2 = await same('remboursement -carte -chèque', [tb]);
+    check('recherche v12: -mot exclut du sujet', s2.ok, JSON.stringify(s2.got));
+    s2 = await same('priorité:urgente,normale -de:alicesearch remboursement', [tb, td]);
+    check('recherche v12: OU sur la priorité, -de:', s2.ok, JSON.stringify(s2.got));
+    s2 = await same('type:incident remboursement', [tb]);
+    check('recherche v12: type:incident', s2.ok, JSON.stringify(s2.got));
+    s2 = await same('champ:"Pays op=France,Belgique" remboursement', [ta, td]);
+    const s3 = await same('champ:"Pays op=Belg"', [td]);
+    check('recherche v12: champ:"Nom=valeur" (OU, valeur contenue)', s2.ok && s3.ok, JSON.stringify([s2.got, s3.got]));
+    await db('UPDATE tickets SET ttr_due_at = DATE_SUB(NOW(), INTERVAL 1 HOUR) WHERE id = ?', [td]);
+    s2 = await same('sla:dépassé remboursement', [td]);
+    const notSla = await ids('-sla:dépassé remboursement');
+    check('recherche v12: sla:dépassé et son contraire', s2.ok && !notSla.includes(td) && notSla.includes(tb), JSON.stringify([s2.got, notSla]));
+    s2 = await same('assigné:moi,personne statut:ouvert remboursement', [ta, tb, td].filter(Boolean));
+    check('recherche v12: assigné:moi,personne', s2.ok, JSON.stringify(s2.got));
+    r2 = await req('GET', '/api/tickets', { sid: sessions.F, query: { subject: 'assigné:inconnu_op' } });
+    const e3 = await req('GET', '/api/tickets', { sid: sessions.F, query: { subject: '-avant:2026-01-01' } });
+    const e4 = await req('GET', '/api/tickets', { sid: sessions.F, query: { subject: 'champ:Pays' } });
+    check('recherche v12: messages clairs (membre inconnu, -avant, champ sans valeur)', r2.status === 400 && /inconnu_op/.test(r2.body.error) && e3.status === 400 && /après/.test(e3.body.error) && e4.status === 400 && /Nom=valeur/.test(e4.body.error), JSON.stringify([r2.body, e3.body, e4.body]));
+    r2 = await req('GET', '/api/tickets', { sid: sessions.S1, query: { subject: '-tag:"VIP op" secret' } });
+    check('recherche v12: une négation ne contourne pas la visibilité', r2.status === 200 && !r2.body.tickets.some(t => t.id === t2), JSON.stringify(r2.body.tickets?.map(t => t.id)));
+
+    // Global search of the palette (GET /api/search)
+    await db("INSERT INTO faq_entries (question, answer, keywords) VALUES ('Remboursement : délais op', 'Sous 14 jours.', 'remboursement')");
+    await db("INSERT INTO faq_entries (question, answer, keywords, visibility, team_id) VALUES ('Remboursement interne N2 op', 'x', '', 'team', ?)", [teamOp]);
+    let gs = await req('GET', '/api/search', { sid: sessions.F, query: { q: `#${tb}` } });
+    check('recherche globale v12: un numéro trouve le ticket en premier', gs.status === 200 && gs.body.tickets[0]?.id === tb, JSON.stringify(gs.body));
+    gs = await req('GET', '/api/search', { sid: sessions.F, query: { q: 'Remboursement' } });
+    check('recherche globale v12: tickets et articles (fondateur)', gs.body.tickets.some(t => t.id === ta) && gs.body.articles.some(a => a.question === 'Remboursement : délais op'), JSON.stringify(gs.body));
+    gs = await req('GET', '/api/search', { sid: sessions.F, query: { q: 'Acme op' } });
+    check('recherche globale v12: organisations', gs.body.organizations.map(o => o.id).sort().join() === [orgP, orgC].sort().join(), JSON.stringify(gs.body.organizations));
+    const gS1 = await req('GET', '/api/search', { sid: sessions.S1, query: { q: 'secret topic' } });
+    const gS1b = await req('GET', '/api/search', { sid: sessions.S1, query: { q: 'Remboursement' } });
+    check('recherche globale v12: visibilité des tickets, articles réservés à qui les gère', gS1.status === 200 && !gS1.body.tickets.some(t => t.id === t2) && gS1b.body.articles.length === 0, JSON.stringify([gS1.body, gS1b.body.articles]));
+    const assetsOn = Number((await db('SELECT assets_enabled FROM guild_config WHERE id = 1'))[0].assets_enabled);
+    gs = await req('GET', '/api/search', { sid: sessions.F, query: { q: 'SN-OP-42' } });
+    const offAssets = gs.body.assets.length;
+    await db('UPDATE guild_config SET assets_enabled = 1 WHERE id = 1');
+    const atype = (await db("INSERT INTO asset_types (name) VALUES ('Portable op')")).insertId;
+    await db("INSERT INTO assets (type_id, name, serial) VALUES (?, 'ThinkPad op', 'SN-OP-42')", [atype]);
+    gs = await req('GET', '/api/search', { sid: sessions.F, query: { q: 'SN-OP-42' } });
+    check('recherche globale v12: parc (numéro de série) seulement quand il est activé', offAssets === 0 && gs.body.assets.some(a => a.name === 'ThinkPad op'), JSON.stringify([offAssets, gs.body.assets]));
+    await db('UPDATE guild_config SET assets_enabled = ? WHERE id = 1', [assetsOn]);
+    gs = await req('GET', '/api/search', { sid: sessions.F, query: { q: 'a' } });
+    check('recherche globale v12: moins de 2 caractères → rien', gs.status === 200 && !gs.body.tickets.length && !gs.body.organizations.length, JSON.stringify(gs.body));
+    await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [td]);
+
     // Following
     r2 = await req('POST', `/api/tickets/${ta}/follow`, { sid: sessions.S1, body: { follow: true } });
     const listF = await req('GET', '/api/tickets', { sid: sessions.S1, query: { following: 'me' } });

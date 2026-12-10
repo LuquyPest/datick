@@ -24,6 +24,8 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 
 - Diagnostic e-mail : `GET /api/email/diagnostics` (fondateurs), bloc « Diagnostic » dans Réglages → E-mail.
 
+- Recherche (`utils/searchQuery.js`) : opérateurs `org:` (avec les sous-organisations, `org:aucune`), `équipe:`, `sla:dépassé`, `type:incident|demande`, `champ:"Nom=valeur"` ; OU par virgules dans un opérateur, SAUF par `-` devant un opérateur ou un mot. Recherche globale de la palette : `GET /api/search?q=` (tickets visibles, articles pour qui les gère, organisations, parc s'il est activé).
+
 - Corbeille (`utils/ticketTrash.js`, tâche `trash-purge`) : `POST /api/tickets/:id/trash` (ticket fermé, permission de fermer), `GET /api/tickets/trash`, `POST /api/tickets/:id/restore`, `DELETE /api/tickets/:id/trash` (anonymisation immédiate, fondateurs) ; anonymisation automatique après 30 jours ; événements `ticket_trash`, `ticket_restore`, `ticket_purge`.
 
 ### Modifié

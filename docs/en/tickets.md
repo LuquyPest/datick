@@ -354,7 +354,8 @@ A ticket keeps its requester's organisation at the opening: it shows on the tick
 ## The ticket list
 
 - **Views**: Open, My tickets, Unassigned, Followed, Waiting, In progress, Urgent, Overdue, Closed, All — and your own saved views.
-- **Search** in subjects with combinable operators: `tag:VIP`, `from:name`, `before:2026-10-01`, `after:2026-10-01`, `stage:waiting`, `priority:urgent`, `status:closed`, `assignee:me`, `subject:"password"` (the French forms work too). Switch to **Messages** to search the whole text of the conversations.
+- **Search** in subjects with combinable operators: `tag:VIP`, `from:name`, `before:2026-10-01`, `after:2026-10-01`, `stage:waiting`, `priority:urgent`, `status:closed`, `assignee:me`, `subject:"password"`, `org:Acme` (with its sub-organisations; `org:none`), `team:N2` (`team:none`), `sla:breached`, `type:incident` or `type:request`, `field:"Country=France"` (custom field, value contained) (the French forms work too). **OR**: several values separated by commas (`tag:VIP,Gold`, `priority:urgent,normal`). **NOT**: a `-` before an operator or a word (`-tag:VIP`, `-team:N2`, `refund -card`). Switch to **Messages** to search the whole text of the conversations.
+- **Global search**: the palette (`⌘K` / `Ctrl+K`) also finds a ticket by its number (`#42`), subject or requester, knowledge base articles (for those who manage them), organisations and the inventory (name, serial number, location), always with your rights.
 - **Bulk actions**: priority, stage, tags, assignment, template, closing — each according to your permissions.
 - **Split view** (Profile → Display): the list on the left, the ticket on the right, on a screen at least 1,280 px wide.
 - **My queue**: your tickets from most to least urgent, with the reason; **Kanban**: tickets in columns by stage.

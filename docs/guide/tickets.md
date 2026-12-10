@@ -354,7 +354,8 @@ Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît 
 ## La liste des tickets
 
 - **Vues** : Ouverts, Mes tickets, Non attribués, Suivis, En attente, En cours, Urgents, Hors délai, Fermés, Tous — et tes propres vues enregistrées.
-- **Recherche** dans les sujets avec opérateurs combinables : `tag:VIP`, `de:pseudo`, `avant:2026-10-01`, `après:01/10/2026`, `étape:attente`, `priorité:urgente`, `statut:fermé`, `assigné:moi`, `sujet:"mot de passe"`. Bascule sur **Messages** pour chercher dans tout le texte des échanges.
+- **Recherche** dans les sujets avec opérateurs combinables : `tag:VIP`, `de:pseudo`, `avant:2026-10-01`, `après:01/10/2026`, `étape:attente`, `priorité:urgente`, `statut:fermé`, `assigné:moi`, `sujet:"mot de passe"`, `org:Acme` (avec ses sous-organisations ; `org:aucune`), `équipe:N2` (`équipe:aucune`), `sla:dépassé`, `type:incident` ou `type:demande`, `champ:"Pays=France"` (champ personnalisé, valeur contenue). **OU** : plusieurs valeurs séparées par des virgules (`tag:VIP,Gold`, `priorité:urgente,normale`). **SAUF** : un `-` devant un opérateur ou un mot (`-tag:VIP`, `-équipe:N2`, `remboursement -carte`). Bascule sur **Messages** pour chercher dans tout le texte des échanges.
+- **Recherche globale** : la palette (`⌘K` / `Ctrl+K`) trouve aussi un ticket par son numéro (`#42`), son sujet ou son demandeur, les articles de la base de connaissances (pour qui les gère), les organisations et le parc (nom, numéro de série, emplacement), toujours avec tes droits.
 - **Actions en masse** : priorité, étape, tags, attribution, modèle, fermeture — chacune selon tes permissions.
 - **Vue fractionnée** (Profil → Affichage) : la liste à gauche, le ticket à droite, sur un écran d'au moins 1 280 px.
 - **Ma file** : tes tickets du plus urgent au moins urgent, avec la raison ; **Kanban** : les tickets en colonnes par étape.
