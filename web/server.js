@@ -318,6 +318,7 @@ app.use('/api/eco-watch',   withGuild(['support', 'fondateur']), require('./rout
 app.use('/api/fields',      withGuild(['support', 'fondateur']), require('./routes/fields'));
 app.use('/api/subject-rules', withGuild(['support', 'fondateur']), require('./routes/subjectRules'));
 app.use('/api/rules',         withGuild(['support', 'fondateur']), require('./routes/rules')); // business rules (v5.2)
+app.use('/api/workflow',      withGuild(['support', 'fondateur']), require('./routes/workflow')); // allowed status changes (v12)
 app.use('/api/notifications', withGuild(['support', 'fondateur']), require('./routes/notifications')); // notifications (v5.2)
 app.use('/api/chat',          withGuild(['support', 'fondateur']), require('./routes/chat')); // Slack, Teams (v5.2)
 app.use('/api/reports',     withGuild(['support', 'fondateur']), require('./routes/reports'));

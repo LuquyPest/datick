@@ -297,6 +297,16 @@ router.delete('/:id/pin', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
+// v12 (ROADMAP 2.1): GET /api/tickets/:id/transitions — the statuses this person can move the ticket
+// to under the workflow of the space, each with the reason when it is refused
+router.get('/:id/transitions', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (!ticket) return;
+    res.json(await require('../../utils/workflow').options(req.guildDb, ticket, p => hasPerm(req, p)));
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 // v12 (ROADMAP 1.15): drafts kept on the server — GET /api/tickets/drafts (ids of my tickets with a
 // draft), GET /api/tickets/:id/drafts, PUT /api/tickets/:id/drafts/:kind { text } (empty: removed)
 router.get('/drafts', async (req, res) => {
@@ -1583,6 +1593,9 @@ router.patch('/:id/move', async (req, res) => {
 
     const { stage } = req.body;
     if (!(await isStage(req.guildDb, stage))) return res.status(400).json({ error: 'Étape invalide' });
+    // v12: the workflow of the space (allowed transitions and their conditions)
+    const wf = await require('../../utils/workflow').check(req.guildDb, ticket, stage, p => hasPerm(req, p));
+    if (!wf.ok) return res.status(wf.status).json({ error: wf.error, workflow: true });
     if (!req.app.locals.client) return res.status(503).json({ error: 'Bot Discord non disponible' });
     if (!(await require('../../utils/ticketEditGuard').claimField(req, res, ticket, 'stage'))) return;
 
@@ -2011,7 +2024,12 @@ router.post('/bulk', async (req, res) => {
       const tm = getManager(req);
       let affected = 0;
       const errors = new Set();
+      const WF = require('../../utils/workflow');
+      const wfCfg = await WF.settings(req.guildDb);
       for (const id of cleanIds) {
+        const [cur] = wfCfg.enabled ? await req.guildDb('SELECT id, stage FROM tickets WHERE id = ?', [id]) : [{ id }];
+        const wf = cur ? await WF.check(req.guildDb, cur, value, p => hasPerm(req, p), wfCfg) : { ok: false, error: 'Ticket introuvable' };
+        if (!wf.ok) { errors.add(wf.error); continue; }
         const r = await tm.moveToStage(id, value, dashboardActor(req)).catch(err => ({ ok: false, error: err.message }));
         if (r.ok) { affected++; broadcast('ticket', { id, stage: value }, req.guildId); } else errors.add(r.error);
       }

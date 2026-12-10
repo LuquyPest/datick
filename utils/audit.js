@@ -14,6 +14,7 @@ const ACTIONS = {
   ticket_trash:             ['Ticket mis à la corbeille', 'tickets'],
   ticket_restore:           ['Ticket restauré de la corbeille', 'tickets'],
   ticket_purge:             ['Ticket supprimé définitivement (anonymisé)', 'tickets'],
+  workflow_update:          ['Workflow modifié', 'config'],
   ticket_merge:             ['Tickets fusionnés', 'tickets'],
   ticket_split:             ['Ticket découpé', 'tickets'],
   ticket_link:              ['Tickets liés', 'tickets'],

@@ -242,6 +242,9 @@ async function applyChanges(req, t, c) {
   // The status first: it is the one change that can still fail (no Discord category for it…),
   // and then nothing else has been written
   if (c.stage && c.stage !== t.stage) {
+    // v12: the workflow of the space (transitions and conditions; the permissions are those of people)
+    const wf = await require('../../utils/workflow').check(db, t, c.stage, null);
+    if (!wf.ok) throw Object.assign(new Error(wf.error), { status: 409 });
     const r = await tm.moveToStage(t.id, c.stage, a);
     if (!r.ok) throw Object.assign(new Error(r.error || 'Changement de statut impossible'), { status: 400 });
   }

@@ -48,7 +48,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 
 | # | Élément | État initial | Dépend de |
 |---|---|---|---|
-| 2.1 | Workflows : transitions autorisées, conditions, champs obligatoires, permissions par transition | MISSING | 1.5 |
+| 2.1 | Workflows : transitions autorisées, conditions, champs obligatoires, permissions par transition | MISSING → **TESTED** (`workflow_transitions`, migration 121 ; désactivé par défaut ; statuts inaccessibles signalés) | 1.5 |
 | 2.2 | Workflows : éditeur graphique, brouillon, versions, simulation, statuts inaccessibles détectés, rattachement (type, catégorie, service, équipe, organisation) | MISSING | 2.1 |
 | 2.3 | SLA : prochaine réponse, fréquence de communication, historique des pauses et dépassements, exceptions justifiées, rapport de conformité, tests changement d'heure | PARTIAL | — |
 | 2.4 | SLA liés aux contrats | PARTIAL | — |
