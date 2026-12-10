@@ -16,6 +16,7 @@ import {} from '../utils/format';
 import Badge from '../components/Badge';
 import { SkeletonCard } from '../components/Skeleton';
 import { fmtMinutes } from '../components/SlaBadge';
+import SlaCompliance from '../components/SlaCompliance';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -245,6 +246,8 @@ function TabSLA() {
 
   return (
     <div className="space-y-5">
+      {/* v12 (ROADMAP 2.3): compliance over a period */}
+      <SlaCompliance />
       {/* Summary badges */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
@@ -268,8 +271,8 @@ function TabSLA() {
       <div className="bg-surface-card border border-overlay/6 rounded-2xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-3 border-b border-overlay/6">
           <h3 className="text-sm font-semibold text-ink-2">Tickets ouverts — Vue SLA</h3>
-          <button onClick={load} className="p-1.5 text-ink-4 hover:text-ink-1 transition-colors rounded-lg hover:bg-overlay/5">
-            <RefreshCw size={13} />
+          <button onClick={load} aria-label="Actualiser" title="Actualiser" className="p-1.5 text-ink-4 hover:text-ink-1 transition-colors rounded-lg hover:bg-overlay/5">
+            <RefreshCw size={13} aria-hidden="true" />
           </button>
         </div>
         {tickets?.length === 0 ? (

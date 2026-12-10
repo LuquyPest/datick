@@ -34,6 +34,12 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - Portail par organisation (Organisations → Portail de l'organisation) : nom, logo, icône, couleur, accueil, liens, conditions et confidentialité pour les membres rattachés, hérités par les sous-organisations, champ par champ. `GET`/`PUT /api/organizations/:id/portal` (événement `organization_portal`, sans les contenus). Jamais montré sur une page publique.
 - Workflows (`utils/workflow.js`, Réglages → Tickets → Workflow) : transitions de statut permises (depuis un statut ou n'importe lequel), chacune avec une permission de grade, une personne assignée et des champs à remplir au choix ; désactivés par défaut. `GET`/`PUT /api/workflow` (permission « Paramètres », événement `workflow_update`), `GET /api/tickets/:id/transitions`. Vérifiés dans `PATCH /api/tickets/:id/move` (409 ou 403, `workflow: true`), l'action groupée « statut » (refus dans `errors`), les macros, `/moveticket` et `PATCH /api/v3/tickets/:id` (409). Les déplacements automatiques (règles, mise en attente, validations) ne sont pas bloqués.
 
+- SLA, prochaine réponse : objectif facultatif d'une politique (`nrtMinutes`). Une fois la première réponse donnée, chaque message du demandeur sans réponse fait courir un délai, compté depuis son plus ancien message sans réponse ; la réponse du staff termine le cycle. Visible sur la fiche (Objectifs SLA), dans la liste (« Prochaine réponse dépassée »), la file personnelle et le filtre « Hors délai ». Couvre aussi la fréquence de communication.
+- SLA, historique par ticket (fiche → Objectifs SLA → Historique SLA, `GET /api/tickets/:id/sla`) : pauses et reprises (avec la durée de la pause), dépassements de chaque objectif (prise en charge, prochaine réponse, résolution, objectif interne) datés à leur échéance, prochaines réponses données à temps.
+- SLA, exceptions justifiées : un dépassement se marque justifié avec un motif (3 à 500 caractères), permission « Paramètres » ; au journal (`ticket_sla_justified`, `ticket_sla_unjustified`), retirable (`PUT` / `DELETE /api/tickets/:id/sla/events/:eventId/justification`).
+- SLA, rapport de conformité (Analytiques → Vue SLA → Conformité SLA, `GET /api/analytics/sla-compliance?from&to&policy&team`) : sur les tickets ouverts dans la période et visibles du lecteur, objectifs tenus, dépassés, justifiés, taux = tenus ÷ (tenus + dépassés − justifiés), par objectif, par politique et par équipe.
+- Tests de changement d'heure (Europe/Paris) : échéances en heures ouvrées et sans calendrier, plages ouvrées à cheval sur le changement.
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
 - Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.
@@ -44,6 +50,7 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 
 ### Corrigé
 - Événement temps réel `assigned` filtré selon la visibilité du ticket (il était diffusé à tout le staff de l'espace).
+- Calendriers : le jour du retour à l'heure d'hiver, une heure locale entre le changement en UTC et le changement local (01:00 à 03:00 à Paris) était placée une heure trop tard, et l'heure répétée prenait sa seconde occurrence. Une plage ouvrée de nuit ce jour-là (ex. 01:00–05:00) comptait 4 h au lieu de 5. `zoned()` essaie maintenant les décalages de la veille et du lendemain (aussi utilisé par les tickets récurrents).
 
 ### Migrations
 - 112 : tables `email_inbound_seen` et `email_outbox`.
@@ -53,5 +60,6 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - 116 : colonnes `tickets.deleted_at` (index), `tickets.deleted_by`.
 - 117 : colonnes `ticket_views.role_id` (index), `ticket_views.shared_all`, table `ticket_view_pins`.
 - 118 : table `ticket_drafts`.
+- 119 : colonnes `sla_policies.nrt_minutes`, `tickets.nrt_since`, `tickets.nrt_due_at` (index), table `ticket_sla_events`.
 - 120 : colonnes `guild_config.portal_name`, `portal_favicon`, `portal_links`, `portal_terms_text`, `portal_terms_url`, `portal_privacy_text`, `portal_privacy_url`, table `organization_portal`.
 - 121 : colonne `guild_config.workflow_enabled`, table `workflow_transitions`.

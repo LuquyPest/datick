@@ -111,7 +111,7 @@ export const MOCK = {
   '/api/tickets': { tickets: [1, 2, 3, 4, 5, 6].map(i => ticket(i, i === 2 ? { ticket_type: 'incident' } : i === 3 ? { objectives: { tto: { state: 'breached', dueAt: new Date(Date.now() - 1800000).toISOString(), minutesLate: 30 }, ttr: null } } : {})), total: 6, page: 1, pages: 1, priorityMatrix: true, types: { enabled: true, labels: { incident: 'Panne', request: 'Demande' } } },
   '/api/tickets/8': { ...ticket(8), resolutionSettings: { enabled: true, autoCloseDays: 7 }, resolved_at: new Date(Date.now() - 3600000).toISOString(), resolution: 'Accès rétabli sur le partage Compta.', resolved_by_tag: 'Daryu', owner_id: 'mail:0123456789abcdef01234567', owner_tag: 'claire@ext.test', subject: 'Accès au partage', participants: [], stages: { open: true, waiting: true, in_progress: true }, transcript: null },
   '/api/tickets/8/cc': { available: true, cc: [{ id: 1, address: 'adjoint@ext.test', name: 'Adjoint', added_by: 'email' }, { id: 2, address: 'rh@ext.test', name: null, added_by: 'Daryu' }] },
-  '/api/tickets/1': { ...ticket(1), objectives: { tto: { state: 'met', dueAt: new Date(Date.now() + 3600000).toISOString() }, ttr: { state: 'warning', dueAt: new Date(Date.now() + 5400000).toISOString(), minutesLeft: 90 }, ola: { state: 'ok', dueAt: new Date(Date.now() + 7200000).toISOString(), minutesLeft: 120, teamId: 1 } }, priorityMatrix: { enabled: true, matrix: [[1, 1, 1, 1, 2], [1, 1, 2, 2, 3], [2, 2, 3, 4, 4], [2, 3, 4, 5, 5], [3, 4, 5, 5, 5]] }, urgency: 4, impact: 3, priority_level: 4, resolutionSettings: { enabled: true, autoCloseDays: 7 }, ticket_type: 'incident', types: { enabled: true, labels: { incident: 'Panne', request: 'Demande' } }, participants: [], stages: { open: true, waiting: true, in_progress: true }, transcript: null,
+  '/api/tickets/1': { ...ticket(1), objectives: { tto: { state: 'met', dueAt: new Date(Date.now() + 3600000).toISOString() }, nrt: { state: 'warning', dueAt: new Date(Date.now() + 900000).toISOString(), minutesLeft: 15 }, ttr: { state: 'warning', dueAt: new Date(Date.now() + 5400000).toISOString(), minutesLeft: 90 }, ola: { state: 'ok', dueAt: new Date(Date.now() + 7200000).toISOString(), minutesLeft: 120, teamId: 1 } }, priorityMatrix: { enabled: true, matrix: [[1, 1, 1, 1, 2], [1, 1, 2, 2, 3], [2, 2, 3, 4, 4], [2, 3, 4, 5, 5], [3, 4, 5, 5, 5]] }, urgency: 4, impact: 3, priority_level: 4, resolutionSettings: { enabled: true, autoCloseDays: 7 }, ticket_type: 'incident', types: { enabled: true, labels: { incident: 'Panne', request: 'Demande' } }, participants: [], stages: { open: true, waiting: true, in_progress: true }, transcript: null,
     rating: { rating: 4, comment: 'Très rapide, merci !', rated_at: iso(5) } },
   '/api/tickets/1/notes': [
     { id: 1, ticket_id: 1, author_id: '20', author_tag: 'membre1', content: 'Bonjour, je n\'arrive pas à payer.', source: 'user', created_at: iso(50) },
@@ -150,6 +150,17 @@ export const MOCK = {
   '/api/analytics/breakdown': { by: 'team', days: 30, total: 31, truncated: false, rows: [
     { key: '1', label: 'Facturation', opened: 18, closed: 15, stillOpen: 3, firstResponseMedianMin: 42, resolutionMedianHours: 6.5, avgRating: 4.6, ratings: 9, timeHours: 7.5 },
     { key: '', label: 'Sans équipe', opened: 13, closed: 9, stillOpen: 4, firstResponseMedianMin: null, resolutionMedianHours: null, avgRating: null, ratings: 0, timeHours: 0 }] },
+  // v12 (ROADMAP 2.3): SLA history of a ticket, compliance report
+  '/api/tickets/1/sla': { canJustify: true, events: [
+    { id: 1, kind: 'pause', objective: null, at: iso(300), dueAt: null, minutes: null, justified: false, justification: null, justifiedBy: null, justifiedAt: null },
+    { id: 2, kind: 'resume', objective: null, at: iso(240), dueAt: null, minutes: 60, justified: false, justification: null, justifiedBy: null, justifiedAt: null },
+    { id: 3, kind: 'breach', objective: 'nrt', at: iso(120), dueAt: iso(120), minutes: null, justified: true, justification: 'Panne du fournisseur, attente de son retour', justifiedBy: 'Daryu', justifiedAt: iso(60) },
+    { id: 4, kind: 'breach', objective: 'tto', at: iso(100), dueAt: iso(100), minutes: null, justified: false, justification: null, justifiedBy: null, justifiedAt: null }] },
+  '/api/analytics/sla-compliance': { from: '2026-11-10', to: '2026-12-09', tickets: 42, truncated: false,
+    objectives: { tto: { met: 38, missed: 4, justified: 1, rate: 92.7 }, nrt: { met: 60, missed: 5, justified: 2, rate: 95.2 }, ttr: { met: 30, missed: 6, justified: 0, rate: 83.3 }, ola: { met: 0, missed: 0, justified: 0, rate: null } },
+    all: { met: 128, missed: 15, justified: 3, rate: 91.4 },
+    byPolicy: [{ id: 1, name: 'Incidents urgents', all: { met: 40, missed: 8, justified: 1, rate: 85.1 } }, { id: 2, name: 'Par défaut', all: { met: 88, missed: 7, justified: 2, rate: 94.6 } }],
+    byTeam: [{ id: null, name: null, all: { met: 20, missed: 2, justified: 0, rate: 90.9 } }, { id: 1, name: 'Support', all: { met: 108, missed: 13, justified: 3, rate: 91.5 } }] },
   '/api/analytics/volume': { opened: days(30), closed: days(30) },
   '/api/analytics/hourly': Array.from({ length: 24 }, (_, hour) => ({ hour, count: (hour * 5) % 9 })),
   '/api/analytics/subjects': [{ subject: 'Paiement', count: 12 }, { subject: 'Connexion', count: 7 }, { subject: 'Autre', count: 3 }],

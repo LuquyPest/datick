@@ -66,6 +66,7 @@ async function anonymize(db, ids) {
   await opt(db('UPDATE survey_requests SET owner_id = ?, pending_token = NULL, expires_at = LEAST(expires_at, NOW()) WHERE ticket_id IN (?)', [ANON_ID, ids]));
   await opt(db('UPDATE survey_responses SET comment = NULL, answers = NULL WHERE ticket_id IN (?)', [ids]));
   await opt(db('UPDATE ticket_approvals SET approver_email = NULL WHERE ticket_id IN (?)', [ids]));
+  await opt(db('UPDATE ticket_sla_events SET justification = NULL WHERE ticket_id IN (?)', [ids])); // v12: free text, may name the requester
   await opt(db('UPDATE audit_log SET details = NULL WHERE ticket_id IN (?)', [ids]));
 }
 
