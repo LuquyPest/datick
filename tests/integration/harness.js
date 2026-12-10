@@ -6624,6 +6624,71 @@ async function main() {
     await req('DELETE', `/api/teams/${team.id}`, { sid: sessions.F });
   }
 
+  // ── v12 (ROADMAP 1.13): views shared with a role or the whole staff, pinned, counted, « any » ──
+  {
+    const role = (await db("INSERT INTO access_roles (name) VALUES ('Rôle vues v12')")).insertId;
+    await db('INSERT INTO access_role_members (role_id, user_id) VALUES (?, ?), (?, ?)', [role, U.S1, role, U.S2]);
+    const optS1 = await req('GET', '/api/ticket-views/share-options', { sid: sessions.S1 });
+    const optF = await req('GET', '/api/ticket-views/share-options', { sid: sessions.F });
+    check('vues v12: options de partage (ses rôles ; tout le staff pour le fondateur)', optS1.status === 200 && optS1.body.roles.some(x => x.id === role) && optF.body.all === true, JSON.stringify([optS1.body, optF.body.all]));
+    r = await req('POST', '/api/ticket-views', { sid: sessions.S3, body: { name: 'Rôle pas à moi', filters: { status: 'open' }, role_id: role } });
+    check('vues v12: on ne partage qu avec un rôle que l on a', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/ticket-views', { sid: sessions.S1, body: { name: 'Vue du rôle', filters: { status: 'open' }, role_id: role } });
+    const vRole = r.body.id;
+    const seenS2 = (await req('GET', '/api/ticket-views', { sid: sessions.S2 })).body.find(v => v.id === vRole);
+    const seenS3 = (await req('GET', '/api/ticket-views', { sid: sessions.S3 })).body.find(v => v.id === vRole);
+    check('vues v12: partagée avec un rôle, vue par ses membres seulement', r.status === 201 && seenS2?.shared === true && seenS2.role_name === 'Rôle vues v12' && !seenS3, JSON.stringify([r.body, seenS2, seenS3]));
+    const optS3 = await req('GET', '/api/ticket-views/share-options', { sid: sessions.S3 });
+    r = await req('POST', '/api/ticket-views', { sid: sessions.S3, body: { name: 'Pour tous ?', filters: { status: 'open' }, shared_all: true } });
+    check('vues v12: tout le staff demande la permission Paramètres', optS3.body.all === false && r.status === 403, JSON.stringify([optS3.body.all, r.status]));
+    r = await req('POST', '/api/ticket-views', { sid: sessions.F, body: { name: 'Vue de tout le staff', filters: { status: 'open', priority: 'urgent' }, shared_all: true } });
+    const vAll = r.body.id;
+    const allS3 = (await req('GET', '/api/ticket-views', { sid: sessions.S3 })).body.find(v => v.id === vAll);
+    check('vues v12: partagée avec tout le staff', r.status === 201 && allS3?.shared === true && allS3.shared_all === true, JSON.stringify(allS3));
+    // Pins
+    r = await req('POST', `/api/ticket-views/${vAll}/pin`, { sid: sessions.S3 });
+    let pinned = await req('GET', '/api/ticket-views/pinned', { sid: sessions.S3 });
+    const notMine = await req('POST', `/api/ticket-views/${vRole}/pin`, { sid: sessions.S3 });
+    check('vues v12: épingler une vue que l on voit, pas une autre', r.status === 200 && pinned.body.some(v => v.id === vAll && v.pinned) && notMine.status === 404, JSON.stringify([r.body, pinned.body.map(v => v.id), notMine.status]));
+    await req('PATCH', `/api/ticket-views/${vAll}`, { sid: sessions.F, body: { shared_all: false } });
+    pinned = await req('GET', '/api/ticket-views/pinned', { sid: sessions.S3 });
+    const [pinLeft] = await db('SELECT 1 AS x FROM ticket_view_pins WHERE view_id = ? AND user_id = ?', [vAll, U.S3]);
+    check('vues v12: plus partagée → plus épinglée chez les autres', !pinned.body.some(v => v.id === vAll) && !pinLeft, JSON.stringify(pinned.body));
+    const many = [];
+    for (let i = 0; i < 11; i++) many.push((await req('POST', '/api/ticket-views', { sid: sessions.S2, body: { name: `Épinglée ${i}`, filters: { status: 'open' } } })).body.id);
+    let last;
+    for (const id of many) last = await req('POST', `/api/ticket-views/${id}/pin`, { sid: sessions.S2 });
+    check('vues v12: 10 vues épinglées au plus', last.status === 400 && (await db('SELECT COUNT(*) AS n FROM ticket_view_pins WHERE user_id = ?', [U.S2]))[0].n === 10, JSON.stringify(last.body));
+    await req('DELETE', `/api/ticket-views/${many[0]}`, { sid: sessions.S2 });
+    check('vues v12: une vue supprimée quitte les épingles', (await db('SELECT COUNT(*) AS n FROM ticket_view_pins WHERE user_id = ?', [U.S2]))[0].n === 9, '');
+    for (const id of many.slice(1)) await req('DELETE', `/api/ticket-views/${id}`, { sid: sessions.S2 });
+    // Counters: the same filters as the list, with the reader's visibility
+    const list = await req('GET', '/api/tickets', { sid: sessions.S1, query: { status: 'open' } });
+    const listF = await req('GET', '/api/tickets', { sid: sessions.F, query: { status: 'open' } });
+    r = await req('POST', '/api/tickets/counts', { sid: sessions.S1, body: { views: { open: { status: 'open' }, bad: { subject: 'étape:nimporte' }, junk: 'x' } } });
+    const rF = await req('POST', '/api/tickets/counts', { sid: sessions.F, body: { views: { open: { status: 'open' } } } });
+    check('vues v12: compteurs = total de la liste, filtre invalide → null', r.status === 200 && r.body.open === list.body.total && r.body.bad === null && r.body.junk === null && rF.body.open === listF.body.total, JSON.stringify([r.body, list.body.total, rF.body, listF.body.total]));
+    r = await req('POST', '/api/tickets/counts', { sid: sessions.S1, body: { views: [] } });
+    check('vues v12: compteurs, corps invalide → 400', r.status === 400, r.status);
+    // « Au moins une condition » (match=any)
+    const VC = app('./utils/virtualChannel');
+    const mkV = async (subject, priority) => (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, priority) VALUES ('200000000000000081', 'vuesany', ?, 'open', ?, ?)", [VC.newVirtualChannelId(), subject, priority])).insertId;
+    const a1 = await mkV('Vues any alpha', 'urgent'), a2 = await mkV('Vues any beta', 'low'), a3 = await mkV('Vues any gamma', 'normal');
+    const tagV = (await db("INSERT INTO ticket_tags (name, color) VALUES ('Tag vues any', '#00ff00')")).insertId;
+    await db('INSERT INTO ticket_tag_assignments (ticket_id, tag_id) VALUES (?, ?)', [a2, tagV]);
+    const idsOf = async q => ((await req('GET', '/api/tickets', { sid: sessions.F, query: q })).body.tickets || []).map(t => t.id).filter(id => [a1, a2, a3].includes(id)).sort((x, y) => x - y);
+    const allOf = await idsOf({ subject: 'priorité:urgente tag:"Tag vues any"' });
+    const anyOf = await idsOf({ subject: 'priorité:urgente tag:"Tag vues any"', match: 'any' });
+    check('vues v12: « au moins une condition » (OU entre opérateurs)', allOf.length === 0 && JSON.stringify(anyOf) === JSON.stringify([a1, a2].sort((x, y) => x - y)), JSON.stringify([allOf, anyOf]));
+    r = await req('POST', '/api/ticket-views', { sid: sessions.S1, body: { name: 'Vue any', filters: { subject: 'tag:x priorité:urgente', match: 'any' } } });
+    check('vues v12: une vue garde le mode « au moins une »', r.status === 201 && r.body.filters.match === 'any', JSON.stringify(r.body));
+    await req('DELETE', `/api/ticket-views/${r.body.id}`, { sid: sessions.S1 });
+    await req('DELETE', `/api/ticket-views/${vRole}`, { sid: sessions.S1 });
+    await req('DELETE', `/api/ticket-views/${vAll}`, { sid: sessions.F });
+    await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[a1, a2, a3]]);
+    await db('DELETE FROM access_roles WHERE id = ?', [role]);
+  }
+
   // ── Costs (utils/costs.js, v5.4) ──
   {
     r = await req('GET', '/api/costs/settings', { sid: sessions.S1 });

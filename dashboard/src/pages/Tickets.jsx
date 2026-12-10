@@ -1,11 +1,12 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { LEVEL_LABELS } from '../utils/priorityLevels';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Search, Download, Inbox, CheckSquare, Square, X, Lock,
   ChevronDown, Calendar, AlertTriangle,
-  FolderOpen, FileText, User, Star, BookmarkPlus, PenLine, Eye, Megaphone, Users, Columns3, Keyboard, GitMerge } from 'lucide-react';
+  FolderOpen, FileText, User, Star, BookmarkPlus, PenLine, Eye, Megaphone, Users, Columns3, Keyboard, GitMerge, Pin } from 'lucide-react';
+import { useViewCounts } from '../hooks/useViewCounts';
 import { hasDraft } from '../hooks/useDraft';
 import api from '../api';
 import ShortcutsHelp from '../components/ShortcutsHelp';
@@ -28,7 +29,7 @@ import MessageSearch from '../components/MessageSearch';
 import { useStages, STAGE_CLS as STAGE_COLOR_CLS } from '../hooks/useStages';
 
 /* ── Quick-filter pills config ────────────────────────────────── */
-const EMPTY_FILTERS = { status: '', priority: '', subject: '', stage: '', claimed: '', assignee: '', dateFrom: '', dateTo: '', tag: '', sla: '', field: '', fieldValue: '', following: '', team: '', type: '', organization: '', archived: '' };
+const EMPTY_FILTERS = { status: '', priority: '', subject: '', stage: '', claimed: '', assignee: '', dateFrom: '', dateTo: '', tag: '', sla: '', field: '', fieldValue: '', following: '', team: '', type: '', organization: '', archived: '', match: '' };
 
 // Operators of the search box (parsed by utils/searchQuery.js on the server)
 const SEARCH_HELP = [
@@ -237,8 +238,11 @@ export default function Tickets() {
     api.put('/profile/ui-prefs', { listColumns: next }).catch(() => {});
   };
   const on = c => cols.includes(c);
-  const [myTeams, setMyTeams] = useState([]);
-  useEffect(() => { api.get('/teams/mine').then(r => setMyTeams(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
+  // v12: where a view can be shared (teams, roles, whole staff)
+  const [shareOpts, setShareOpts] = useState({ teams: [], roles: [], all: false });
+  useEffect(() => {
+    api.get('/ticket-views/share-options').then(r => setShareOpts({ teams: Array.isArray(r.data?.teams) ? r.data.teams : [], roles: Array.isArray(r.data?.roles) ? r.data.roles : [], all: !!r.data?.all })).catch(() => {});
+  }, []);
   const [shareFor, setShareFor] = useState(null);
   const [showKeys, setShowKeys] = useState(false);
   useEffect(() => { api.get('/organizations').then(r => setOrgList(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
@@ -396,6 +400,43 @@ export default function Tickets() {
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
 
+  // v12 (ROADMAP 1.13): sharing with a team, a role or the whole staff; pin in the sidebar; counters
+  const shareValue = v => (v.shared_all ? 'all' : v.role_id ? `r:${v.role_id}` : v.team_id ? `t:${v.team_id}` : '');
+  const shareView = async (v, value) => {
+    const body = { team_id: null, role_id: null, shared_all: value === 'all' };
+    if (value.startsWith('t:')) body.team_id = Number(value.slice(2));
+    if (value.startsWith('r:')) body.role_id = Number(value.slice(2));
+    try {
+      await api.patch(`/ticket-views/${v.id}`, body);
+      setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, ...body } : x)));
+      toast.success(value ? 'Vue partagée' : 'Vue gardée pour toi');
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    setShareFor(null);
+  };
+  const toggleViewPin = async (v) => {
+    try {
+      if (v.pinned) await api.delete(`/ticket-views/${v.id}/pin`); else await api.post(`/ticket-views/${v.id}/pin`);
+      setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, pinned: !v.pinned } : x)));
+      window.dispatchEvent(new Event('datick:view-pins'));
+      toast.success(v.pinned ? 'Vue retirée de la barre latérale' : 'Vue épinglée dans la barre latérale');
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+  const sharedLabel = v => (v.shared_all ? 'tout le staff' : v.role_name || v.team_name || '');
+  const viewCounts = useViewCounts(useMemo(() => Object.fromEntries([
+    ...BUILTIN_VIEWS.map(v => [v.id, v.filters]),
+    ...savedViews.map(v => [`saved:${v.id}`, v.filters]),
+  ]), [savedViews]));
+  const countChip = key => (typeof viewCounts[key] === 'number'
+    ? <span className="ml-1 text-[10px] tabular-nums">{viewCounts[key] > 999 ? '999+' : viewCounts[key]}</span> : null);
+  // « /tickets?view=ID » (sidebar): open that saved view
+  const viewParam = new URLSearchParams(location.search).get('view');
+  useEffect(() => {
+    if (!viewParam) return;
+    const v = savedViews.find(x => String(x.id) === viewParam);
+    if (v) applyView(`saved:${v.id}`, v.filters);
+  }, [viewParam, savedViews]); // eslint-disable-line react-hooks/exhaustive-deps
+  const operatorCount = (filters.subject.match(/(^|\s)-?[^\s:"]+:/g) || []).length;
+
 
   const allIds      = data.tickets.map(t => t.id);
   const allSelected = allIds.length > 0 && allIds.every(id => selected.has(id));
@@ -519,6 +560,7 @@ export default function Tickets() {
                             : 'bg-surface border-overlay/[0.07] text-ink-3 hover:text-ink-1 hover:border-overlay/12'}`}>
               {v.dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${v.dot}`} />}
               {v.label}
+              {countChip(v.id)}
             </button>
           );
         })}
@@ -529,17 +571,22 @@ export default function Tickets() {
             <span key={v.id}
               className={`group flex items-center gap-1 pl-3 pr-1.5 py-1 rounded-xl text-xs font-medium border transition-all
                           ${isActive ? 'bg-violet-500/15 text-violet-200 border-violet-400/40' : 'bg-surface border-overlay/[0.07] text-ink-3 hover:text-ink-1'}`}>
-              <button onClick={() => applyView(`saved:${v.id}`, v.filters)} className="py-0.5" title={v.shared ? `Partagée par ${v.author} avec ${v.team_name}` : undefined}>{v.name}</button>
-              {v.shared ? <Users size={11} className="text-ink-4" aria-label={`Vue partagée par ${v.author} (${v.team_name})`} /> : <>
-              {myTeams.length > 0 && (shareFor === v.id ? (
-                <select autoFocus value={v.team_id || ''} onBlur={() => setShareFor(null)} aria-label={`Partager la vue « ${v.name} »`}
-                  onChange={async e => { const team_id = e.target.value ? Number(e.target.value) : null; try { await api.patch(`/ticket-views/${v.id}`, { team_id }); setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, team_id } : x))); toast.success(team_id ? 'Vue partagée avec l\'équipe' : 'Vue gardée pour toi'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } setShareFor(null); }}
+              <button onClick={() => applyView(`saved:${v.id}`, v.filters)} className="py-0.5" title={v.shared ? `Partagée par ${v.author} avec ${sharedLabel(v)}` : undefined}>{v.name}{countChip(`saved:${v.id}`)}</button>
+              <button onClick={() => toggleViewPin(v)} title={v.pinned ? 'Retirer de la barre latérale' : 'Épingler dans la barre latérale'} aria-label={v.pinned ? `Retirer la vue « ${v.name} » de la barre latérale` : `Épingler la vue « ${v.name} » dans la barre latérale`} aria-pressed={!!v.pinned}
+                className={`p-0.5 rounded-sm ${v.pinned ? 'text-primary-light' : 'text-ink-4 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-primary-light'}`}><Pin size={11} /></button>
+              {v.shared ? <Users size={11} className="text-ink-4" aria-label={`Vue partagée par ${v.author} (${sharedLabel(v)})`} /> : <>
+              {(shareOpts.teams.length > 0 || shareOpts.roles.length > 0 || shareOpts.all) && (shareFor === v.id ? (
+                <select autoFocus value={shareValue(v)} onBlur={() => setShareFor(null)} aria-label={`Partager la vue « ${v.name} »`}
+                  onChange={e => shareView(v, e.target.value)}
                   className="bg-surface border border-overlay/8 rounded-md text-[11px] px-1 py-0.5">
-                  <option value="">Pour moi seul</option>{myTeams.map(t => <option key={t.id} value={t.id}>{`Avec ${t.name}`}</option>)}
+                  <option value="">Pour moi seul</option>
+                  {shareOpts.teams.map(t => <option key={`t${t.id}`} value={`t:${t.id}`}>{`Avec l'équipe ${t.name}`}</option>)}
+                  {shareOpts.roles.map(r => <option key={`r${r.id}`} value={`r:${r.id}`}>{`Avec le rôle ${r.name}`}</option>)}
+                  {shareOpts.all && <option value="all">Avec tout le staff</option>}
                 </select>
               ) : (
-                <button onClick={() => setShareFor(v.id)} title={v.team_id ? 'Partagée avec une équipe' : 'Partager avec une équipe'} aria-label={`Partager la vue « ${v.name} »`}
-                  className={`p-0.5 rounded-sm ${v.team_id ? 'text-sky-300' : 'text-ink-4 opacity-0 group-hover:opacity-100 hover:text-sky-300'}`}><Users size={11} /></button>
+                <button onClick={() => setShareFor(v.id)} title={shareValue(v) ? 'Vue partagée' : 'Partager la vue'} aria-label={`Partager la vue « ${v.name} »`}
+                  className={`p-0.5 rounded-sm ${shareValue(v) ? 'text-sky-300' : 'text-ink-4 opacity-0 group-hover:opacity-100 hover:text-sky-300'}`}><Users size={11} /></button>
               ))}
               <button onClick={() => toggleDefaultView(v)} title={v.is_default ? 'Vue par défaut' : 'Définir comme vue par défaut'}
                 className={`p-0.5 rounded-sm ${v.is_default ? 'text-amber-400' : 'text-ink-4 opacity-0 group-hover:opacity-100 hover:text-amber-400'}`}>
@@ -610,6 +657,17 @@ export default function Tickets() {
             ))}
           </div>
         </div>
+        {searchMode === 'subject' && operatorCount > 1 && (
+          <Select
+            className="w-44"
+            value={filters.match}
+            onChange={v => { setFilter('match', v); setActiveView(''); }}
+            options={[
+              { value: '', label: 'Toutes les conditions' },
+              { value: 'any', label: 'Au moins une condition' },
+            ]}
+          />
+        )}
         <Select
           className="w-40"
           value={filters.status}
