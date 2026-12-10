@@ -53,3 +53,5 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - 116 : colonnes `tickets.deleted_at` (index), `tickets.deleted_by`.
 - 117 : colonnes `ticket_views.role_id` (index), `ticket_views.shared_all`, table `ticket_view_pins`.
 - 118 : table `ticket_drafts`.
+- 120 : colonnes `guild_config.portal_name`, `portal_favicon`, `portal_links`, `portal_terms_text`, `portal_terms_url`, `portal_privacy_text`, `portal_privacy_url`, table `organization_portal`.
+- 121 : colonne `guild_config.workflow_enabled`, table `workflow_transitions`.
