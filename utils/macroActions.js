@@ -23,6 +23,7 @@ async function applyMacroActions({ client, db, guildId, tm, ticket, actions, act
     else if ((await db('INSERT IGNORE INTO ticket_tag_assignments (ticket_id, tag_id) VALUES (?, ?)', [ticket.id, tag.id])).affectedRows) {
       await recordEvent(db, { actor, action: 'ticket_tag_add', ticketId: ticket.id, targetType: 'tag', targetId: tag.id, details: { tag: tag.name } });
       await require('./channelVisibility').syncAfterTagChange(db, client, guildId, ticket.id, tag.id).catch(() => null);
+      require('./ruleEngine').tagChanged({ db, client, guildId, ticketId: ticket.id, tagId: tag.id, added: true, actor });
       applied.push(`Tag ${tag.name}`);
     }
   }
