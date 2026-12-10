@@ -41,6 +41,8 @@ const PAGES = [
   ['organisations', '/organisations', 'Domaines d\'adresse e-mail'],
   ['settings-catalogue', '/settings?tab=catalogue', 'Afficher seulement si'],
   ['settings-workflow', '/reglages/workflow', 'Ajouter une transition'],
+  ['settings-workflow-brouillon', '/reglages/workflow', 'Abandonner le brouillon'],
+  ['settings-workflow-simulation', '/reglages/workflow', 'Simuler sur un ticket'],
   ['settings-recurrents', '/settings?tab=catalogue', 'Attendre que le précédent soit fermé'],
   ['settings-modeles-taches', '/settings?tab=catalogue', 'Nouveau modèle de tâches'],
   ['planning', '/planning', 'Préparer le poste de Léa'],

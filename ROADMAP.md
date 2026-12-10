@@ -49,7 +49,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | # | Élément | État initial | Dépend de |
 |---|---|---|---|
 | 2.1 | Workflows : transitions autorisées, conditions, champs obligatoires, permissions par transition | MISSING → **TESTED** (`workflow_transitions`, migration 121 ; désactivé par défaut ; statuts inaccessibles signalés) | 1.5 |
-| 2.2 | Workflows : éditeur graphique, brouillon, versions, simulation, statuts inaccessibles détectés, rattachement (type, catégorie, service, équipe, organisation) | MISSING | 2.1 |
+| 2.2 | Workflows : éditeur graphique, brouillon, versions, simulation, statuts inaccessibles détectés, rattachement (type, catégorie, service, équipe, organisation) | MISSING → **TESTED** (schéma cliquable + liste ; rattachement par transition ; brouillon serveur ; 50 versions ; simulation en tant que soi, un grade ou l'API ; migration 124) | 2.1 |
 | 2.3 | SLA : prochaine réponse, fréquence de communication, historique des pauses et dépassements, exceptions justifiées, rapport de conformité, tests changement d'heure | PARTIAL → **TESTED** (migration 119 ; fréquence de communication couverte par la prochaine réponse ; pas encore d'escalade ni de notification sur la prochaine réponse ; bug de `zoned()` au passage à l'heure d'hiver corrigé) | — |
 | 2.4 | SLA liés aux contrats | PARTIAL | — |
 | 2.5 | Automatisations : groupes OR imbriqués, IF/ELSE, nouveaux déclencheurs (tag, attribution, SLA proche, webhook entrant), versions, simulation, limite d'exécutions | PARTIAL | 1.4 |
