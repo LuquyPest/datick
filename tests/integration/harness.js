@@ -8330,6 +8330,13 @@ async function main() {
     r = await req('POST', '/api/instance/update', { sid: sessions.OWN, body: {} });
     const again = await req('POST', '/api/instance/update', { sid: sessions.OWN, body: {} });
     check('mise à jour: demandée une seule fois', r.status === 200 && r.body.to === 'v99.0.0' && again.status === 409, JSON.stringify([r.body, again.body]));
+    // The request reaches the updater once the backup first is done (in the background, state « backup »):
+    // wait for it, as the updater does by polling again, or the first poll may come too early
+    for (let i = 0; i < 100; i++) {
+      const s = await req('GET', '/api/instance/update', { sid: sessions.OWN });
+      if (s.body?.status?.state !== 'backup') break;
+      await new Promise(res => setTimeout(res, 100));
+    }
     const p1 = await poll(auth), p2 = await poll(auth);
     let st = await req('GET', '/api/instance/update', { sid: sessions.OWN });
     check('updater: reçoit la demande une seule fois, état « en cours »', p1.body.update === true && p2.body.update === false && st.body.status.state === 'running' && st.body.updater.connected, JSON.stringify([p1.body, p2.body, st.body.status]));

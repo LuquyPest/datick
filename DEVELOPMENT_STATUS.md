@@ -93,6 +93,8 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 
 ## Problèmes connus
 
+- Test « updater: reçoit la demande une seule fois » instable en CI (échec sur #305, réussi en local et sur les autres PR) : la demande n'est transmise au service de mise à jour qu'après la sauvegarde préalable, faite en arrière-plan, et le test interrogeait trop tôt. Corrigé dans le test (attente de la fin de l'étape « backup », 10 s au plus), sans changer ce qu'il vérifie ; 2579 réussies, 0 échec après correction.
+
 - Portail (2.8) : pas de domaine personnalisé ni de CSS ; les e-mails, la page de connexion `/espace` et le widget ne prennent pas le portail de l'organisation ; pas de case « j'accepte les conditions » ; la liste des espaces d'un membre reste en cache 5 minutes.
 - SLA (2.3) : pas encore de niveaux d'escalade ni de notification sur la prochaine réponse ; rapport de conformité sans export ni envoi programmé ; dépassements antérieurs à la migration 119 absents de l'historique (le rapport les voit par les colonnes des tickets).
 
