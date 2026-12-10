@@ -1553,6 +1553,17 @@ export const ENTRIES = [
   ["Comptes de secours (identifiants de compte, séparés par des virgules, 10 au plus)", "Break-glass accounts (account IDs, separated by commas, 10 at most)"],
   ["Ils se connectent comme d'habitude si le fournisseur est en panne ; chaque connexion est inscrite au journal de l'instance.", "They sign in as usual if the provider is down; each sign-in is written in the instance journal."],
   ["Une organisation peut avoir plusieurs fournisseurs pour les mêmes domaines : la personne choisit le sien après avoir tapé son adresse.", "An organisation can have several providers for the same domains: the person chooses theirs after typing their address."],
+  // v12 : SLA des contrats
+  ["Horaires de l'objectif SLA du contrat", "Hours of the contract's SLA objective"],
+  ["Ceux du ticket (organisation, équipe ou espace)", "The ticket's (organisation, team or space)"],
+  ["Délais comptés sur les horaires du contrat", "Deadlines counted on the contract's hours"],
+  ["Contrat", "Contract"],
+  ["Tous les contrats", "All contracts"],
+  ["Par contrat", "By contract"],
+  ["Sans contrat", "No contract"],
+  ["Par contrat : le contrat en vigueur à l'ouverture du ticket qui a fourni son objectif ; l'objectif interne d'équipe n'y est pas compté.", "By contract: the contract in force when the ticket was opened that gave its objective; the team's internal objective is not counted there."],
+  ["Un calendrier de contrat va avec un objectif SLA du contrat", "A contract calendar goes with a contract SLA objective"],
+  ["Calendrier introuvable", "Calendar not found"],
 ];
 
 export const TEMPLATES = [
@@ -1978,4 +1989,10 @@ export const TEMPLATES = [
   ["Ton organisation demande de te connecter par « {} » : utilise « Continuer avec l'adresse de mon organisation »", "Your organisation asks you to sign in through « {1} »: use « Continue with my organisation's address »"],
   ["« {} » : {} comptes de secours au plus", "« {1} »: {2} break-glass accounts at most"],
   ["« {} » : compte de secours invalide", "« {1} »: invalid break-glass account"],
+  // v12 : SLA des contrats
+  ["Objectif SLA : {}", "SLA objective: {1}"],
+  ["Objectif « {} »", "Objective « {1} »"],
+  ["Fourni par le contrat « {} » de {}", "Given by the « {1} » contract of {2}"],
+  ["Fourni par le contrat « {} »", "Given by the « {1} » contract"],
+  ["Contrat terminé le {} : ouvert pendant le contrat, le ticket garde cet objectif", "Contract ended on {1}: opened during the contract, the ticket keeps this objective"],
 ];

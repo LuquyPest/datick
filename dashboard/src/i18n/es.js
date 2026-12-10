@@ -3242,6 +3242,17 @@ export const ENTRIES = [
   ["Comptes de secours (identifiants de compte, séparés par des virgules, 10 au plus)", "Cuentas de emergencia (identificadores de cuenta, separados por comas, 10 como máximo)"],
   ["Ils se connectent comme d'habitude si le fournisseur est en panne ; chaque connexion est inscrite au journal de l'instance.", "Inician sesión como de costumbre si el proveedor falla; cada inicio de sesión queda en el registro de la instancia."],
   ["Une organisation peut avoir plusieurs fournisseurs pour les mêmes domaines : la personne choisit le sien après avoir tapé son adresse.", "Una organización puede tener varios proveedores para los mismos dominios: la persona elige el suyo tras escribir su dirección."],
+  // v12 : SLA des contrats
+  ["Horaires de l'objectif SLA du contrat", "Horario del objetivo SLA del contrato"],
+  ["Ceux du ticket (organisation, équipe ou espace)", "Los del ticket (organización, equipo o espacio)"],
+  ["Délais comptés sur les horaires du contrat", "Plazos contados según el horario del contrato"],
+  ["Contrat", "Contrato"],
+  ["Tous les contrats", "Todos los contratos"],
+  ["Par contrat", "Por contrato"],
+  ["Sans contrat", "Sin contrato"],
+  ["Par contrat : le contrat en vigueur à l'ouverture du ticket qui a fourni son objectif ; l'objectif interne d'équipe n'y est pas compté.", "Por contrato: el contrato vigente al abrir el ticket que aportó su objetivo; el objetivo interno del equipo no se cuenta ahí."],
+  ["Un calendrier de contrat va avec un objectif SLA du contrat", "Un calendario de contrato va con un objetivo SLA del contrato"],
+  ["Calendrier introuvable", "Calendario no encontrado"],
 ];
 
 export const TEMPLATES = [
@@ -4518,4 +4529,10 @@ export const TEMPLATES = [
   ["Ton organisation demande de te connecter par « {} » : utilise « Continuer avec l'adresse de mon organisation »", "Tu organización pide que inicies sesión con « {1} »: usa « Continuar con la dirección de mi organización »"],
   ["« {} » : {} comptes de secours au plus", "« {1} »: {2} cuentas de emergencia como máximo"],
   ["« {} » : compte de secours invalide", "« {1} »: cuenta de emergencia no válida"],
+  // v12 : SLA des contrats
+  ["Objectif SLA : {}", "Objetivo SLA: {1}"],
+  ["Objectif « {} »", "Objetivo « {1} »"],
+  ["Fourni par le contrat « {} » de {}", "Aportado por el contrato « {1} » de {2}"],
+  ["Fourni par le contrat « {} »", "Aportado por el contrato « {1} »"],
+  ["Contrat terminé le {} : ouvert pendant le contrat, le ticket garde cet objectif", "Contrato terminado el {1}: abierto durante el contrato, el ticket conserva este objetivo"],
 ];
