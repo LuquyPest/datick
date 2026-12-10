@@ -27,8 +27,8 @@ Phase 1 — Fondamentaux du ticketing. Lots 1 à 8 codés (e-mail fiable, webhoo
 | Vues : partage par rôle ou avec tout le staff, épinglage dans la barre latérale, compteurs en temps réel, « au moins une condition » (branche `feat/v12-vues`, migration 117) | 1.13 |
 | Recherche : opérateurs organisation, équipe, SLA, type, champ ; OU par virgules, SAUF par « - » ; recherche globale de la palette (tickets, articles, organisations, parc) (branche `feat/v12-recherche`) | 1.12 |
 | Portail personnalisé : nom, icône d'onglet, liens, CGU et confidentialité par espace et par organisation (héritée par les sous-organisations) ; espace membre, base publique, widget (branche `feat/v12-portail`, migration 120) | 2.8 |
-
 | Workflows : transitions de statut permises, permission de grade, personne assignée et champs obligatoires par transition, vérifiés partout où une personne ou l'API change le statut ; statuts inaccessibles signalés (branche `feat/v12-workflows`, migration 121) | 2.1 |
+| SLA : prochaine réponse, historique des pauses et dépassements, exceptions justifiées, rapport de conformité, tests de changement d'heure (bug de `zoned()` corrigé) (branche `feat/v12-sla`, migration 119) | 2.3 |
 | Corbeille des tickets fermés : masqués partout (listes, rapports, espace membre, API), restauration, anonymisation après 30 jours ou tout de suite par un fondateur (branche `feat/v12-corbeille`, migration 116) | 1.10 |
 
 Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et v11.0.0 datée (PR #291, branche `docs/readme-v11`), puis publication de la v11.0.0.
@@ -59,9 +59,10 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 3 (collisions) | 2382 réussies, 0 échec (11 nouvelles vérifications « collisions v12 ») |
 | Suite d'intégration, lot portail (2.8) | 2506 réussies, 0 échec (19 nouvelles vérifications « portail v12 »). Premier passage : arrêt de la suite dû au test (identifiants de membres déjà pris par un contact du harness) ; deuxième : 1 échec dû au test (lecture de la colonne `details` du journal) |
 | Test de fumée du dashboard (dark), lot portail | réussi, 0 échec |
-
 | Suite d'intégration, lot 13 (workflows) | 2511 réussies, 0 échec (24 nouvelles vérifications « workflow v12 »), au premier passage |
 | Test de fumée du dashboard (dark), lot 13 | 155 réussis, 0 échec (nouvelle page « Workflow »). Premier passage : 1 échec dû au test (adresse `/settings?tab=workflow` au lieu de `/reglages/workflow`, la redirection ne connaît que les anciens onglets) |
+| Suite d'intégration, lot SLA (2.3) | 2516 réussies, 0 échec (29 nouvelles vérifications « sla v12 »). Premier passage : 1 échec dû au test (la session S2 avait déjà reçu `view_tickets` à cet endroit du harness), corrigé avec un membre du support sans grade. Les tests de changement d'heure ont révélé un vrai bug de `zoned()`, corrigé |
+| Test de fumée du dashboard (dark), lot SLA | 156 réussis, 0 échec. Premier passage : **échec** d'accessibilité (bouton « Actualiser » existant de la vue SLA sans nom accessible), corrigé |
 | Suite d'intégration, lot 12 (onglets, brouillons) | 2487 réussies, 0 échec (12 nouvelles vérifications « brouillons v12 » / « onglets v12 ») |
 | Test de fumée du dashboard (dark), lot 12 | 154 réussis, 0 échec |
 | Suite d'intégration, lot 11 (vues) | 2475 réussies, 0 échec (13 nouvelles vérifications « vues v12 »). Premier passage : 1 échec dû au test (`de:` est lui-même un opérateur, donc « au moins une condition » le comptait aussi) |
@@ -85,6 +86,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 ## Problèmes connus
 
 - Portail (2.8) : pas de domaine personnalisé ni de CSS ; les e-mails, la page de connexion `/espace` et le widget ne prennent pas le portail de l'organisation ; pas de case « j'accepte les conditions » ; la liste des espaces d'un membre reste en cache 5 minutes.
+- SLA (2.3) : pas encore de niveaux d'escalade ni de notification sur la prochaine réponse ; rapport de conformité sans export ni envoi programmé ; dépassements antérieurs à la migration 119 absents de l'historique (le rapport les voit par les colonnes des tickets).
 
 - Lot 5 : sur une instance déjà en service, un compte créé autrement qu'en SSO ne peut plus faire sa **première** connexion par le fournisseur de son organisation tant que le domaine n'est pas vérifié (voulu, documenté dans les patchnotes).
 - Les textes du diagnostic SSO (« Tester ») venus du serveur ne sont pas traduits (lacune antérieure à la v12).
