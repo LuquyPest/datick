@@ -3056,6 +3056,24 @@ export const ENTRIES = [
   ["valeur d'un champ personnalisé", "valor de un campo personalizado"],
   ["l'un ou l'autre : virgules = OU", "uno u otro: comas = O"],
   ["sans : « - » devant un opérateur ou un mot = SAUF", "sin: « - » delante de un operador o una palabra = EXCEPTO"],
+  // v12 : vues
+  ["Vue partagée", "Vista compartida"],
+  ["Partager la vue", "Compartir la vista"],
+  ["Avec tout le staff", "Con todo el staff"],
+  ["tout le staff", "todo el staff"],
+  ["Retirer de la barre latérale", "Quitar de la barra lateral"],
+  ["Épingler dans la barre latérale", "Fijar en la barra lateral"],
+  ["Vue retirée de la barre latérale", "Vista quitada de la barra lateral"],
+  ["Vue épinglée dans la barre latérale", "Vista fijada en la barra lateral"],
+  ["Vues épinglées", "Vistas fijadas"],
+  ["Toutes les conditions", "Todas las condiciones"],
+  ["Au moins une condition", "Al menos una condición"],
+  ["Vue introuvable", "Vista no encontrada"],
+  ["Rôle introuvable", "Rol no encontrado"],
+  ["On ne partage qu'avec un rôle que l'on a", "Solo se comparte con un rol que se tiene"],
+  ["Partager avec tout le staff demande la permission « Paramètres »", "Compartir con todo el staff requiere el permiso « Ajustes »"],
+  ["Vues attendues", "Se esperaban vistas"],
+  ["Combinaison des opérateurs", "Combinación de los operadores"],
 ];
 
 export const TEMPLATES = [
@@ -4287,4 +4305,10 @@ export const TEMPLATES = [
   ["Champ attendu sous la forme champ:\"Nom=valeur\" : {}", "Campo esperado en la forma champ:\"Nombre=valor\": {1}"],
   ["Membre du staff inconnu : {}", "Miembro del staff desconocido: {1}"],
   ["Valeur inconnue pour « {} » : {}", "Valor desconocido para « {1} »: {2}"],
+  // v12 : vues
+  ["Avec l'équipe {}", "Con el equipo {1}"],
+  ["Avec le rôle {}", "Con el rol {1}"],
+  ["Retirer la vue « {} » de la barre latérale", "Quitar la vista « {1} » de la barra lateral"],
+  ["Épingler la vue « {} » dans la barre latérale", "Fijar la vista « {1} » en la barra lateral"],
+  ["{} vues épinglées au plus", "{1} vistas fijadas como máximo"],
 ];

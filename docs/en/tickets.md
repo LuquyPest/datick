@@ -229,7 +229,7 @@ The **time spent** goes to a task: the stopwatch of a task, or time added by han
 
 The reply and note area has a **formatting bar** (bold, italic, code, link, lists, quote; **Ctrl+B**, **Ctrl+I**, **Ctrl+K**, **Ctrl+E**): the text stays Markdown, which Discord, e-mails and the member space show safely. **?** opens the list of **shortcuts**: on the ticket view, **r** reply, **n** note, **a** assign it to me, **s** change the status, **.** and **,** next or previous open ticket; in the list, **j**/**k** and **Enter**. Everywhere in the dashboard, **g** then a letter changes page: **d** dashboard, **q** my queue, **t** tickets, **b** team inbox, **p** planning, **k** knowledge base, **c** contacts, **a** analytics, **s** settings.
 
-In the list, **Columns** chooses what shows (type, team, organisation, last message…), kept for each person. A **saved view** can be **shared with a team** you belong to: its members see it (read only), each with their own rights on the tickets.
+In the list, **Columns** chooses what shows (type, team, organisation, last message…), kept for each person. A **saved view** can be **shared with a team** you belong to, **with a role** you have, or **with the whole staff** (« Settings » permission): the others see it read only, each with their own rights on the tickets. The pin of a view (yours or a shared one) puts it in the **sidebar**, 10 at most. Each view shows its **number of tickets**, recounted a few seconds after each change. When the search has several operators, **At least one condition** replaces the « and » with an « or » between them (`tag:VIP priority:urgent`: the VIP or urgent tickets); a saved view keeps that choice.
 
 ### Costs
 

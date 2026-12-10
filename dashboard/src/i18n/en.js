@@ -1367,6 +1367,24 @@ export const ENTRIES = [
   ["valeur d'un champ personnalisé", "value of a custom field"],
   ["l'un ou l'autre : virgules = OU", "either one: commas = OR"],
   ["sans : « - » devant un opérateur ou un mot = SAUF", "without: « - » before an operator or a word = NOT"],
+  // v12 : vues
+  ["Vue partagée", "View shared"],
+  ["Partager la vue", "Share the view"],
+  ["Avec tout le staff", "With the whole staff"],
+  ["tout le staff", "the whole staff"],
+  ["Retirer de la barre latérale", "Remove from the sidebar"],
+  ["Épingler dans la barre latérale", "Pin in the sidebar"],
+  ["Vue retirée de la barre latérale", "View removed from the sidebar"],
+  ["Vue épinglée dans la barre latérale", "View pinned in the sidebar"],
+  ["Vues épinglées", "Pinned views"],
+  ["Toutes les conditions", "All conditions"],
+  ["Au moins une condition", "At least one condition"],
+  ["Vue introuvable", "View not found"],
+  ["Rôle introuvable", "Role not found"],
+  ["On ne partage qu'avec un rôle que l'on a", "You can only share with a role you have"],
+  ["Partager avec tout le staff demande la permission « Paramètres »", "Sharing with the whole staff requires the « Settings » permission"],
+  ["Vues attendues", "Views expected"],
+  ["Combinaison des opérateurs", "Combination of the operators"],
 ];
 
 export const TEMPLATES = [
@@ -1747,4 +1765,10 @@ export const TEMPLATES = [
   ["Champ attendu sous la forme champ:\"Nom=valeur\" : {}", "Field expected as champ:\"Name=value\": {1}"],
   ["Membre du staff inconnu : {}", "Unknown staff member: {1}"],
   ["Valeur inconnue pour « {} » : {}", "Unknown value for « {1} »: {2}"],
+  // v12 : vues
+  ["Avec l'équipe {}", "With the team {1}"],
+  ["Avec le rôle {}", "With the role {1}"],
+  ["Retirer la vue « {} » de la barre latérale", "Remove the view « {1} » from the sidebar"],
+  ["Épingler la vue « {} » dans la barre latérale", "Pin the view « {1} » in the sidebar"],
+  ["{} vues épinglées au plus", "{1} pinned views at most"],
 ];

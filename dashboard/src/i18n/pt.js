@@ -3056,6 +3056,24 @@ export const ENTRIES = [
   ["valeur d'un champ personnalisé", "valor de um campo personalizado"],
   ["l'un ou l'autre : virgules = OU", "um ou outro: vírgulas = OU"],
   ["sans : « - » devant un opérateur ou un mot = SAUF", "sem: « - » antes de um operador ou palavra = EXCETO"],
+  // v12 : vues
+  ["Vue partagée", "Visualização compartilhada"],
+  ["Partager la vue", "Compartilhar a visualização"],
+  ["Avec tout le staff", "Com toda a equipe"],
+  ["tout le staff", "toda a equipe"],
+  ["Retirer de la barre latérale", "Remover da barra lateral"],
+  ["Épingler dans la barre latérale", "Fixar na barra lateral"],
+  ["Vue retirée de la barre latérale", "Visualização removida da barra lateral"],
+  ["Vue épinglée dans la barre latérale", "Visualização fixada na barra lateral"],
+  ["Vues épinglées", "Visualizações fixadas"],
+  ["Toutes les conditions", "Todas as condições"],
+  ["Au moins une condition", "Pelo menos uma condição"],
+  ["Vue introuvable", "Visualização não encontrada"],
+  ["Rôle introuvable", "Função não encontrada"],
+  ["On ne partage qu'avec un rôle que l'on a", "Só é possível compartilhar com uma função que você tem"],
+  ["Partager avec tout le staff demande la permission « Paramètres »", "Compartilhar com toda a equipe exige a permissão « Configurações »"],
+  ["Vues attendues", "Visualizações esperadas"],
+  ["Combinaison des opérateurs", "Combinação dos operadores"],
 ];
 
 export const TEMPLATES = [
@@ -4287,4 +4305,10 @@ export const TEMPLATES = [
   ["Champ attendu sous la forme champ:\"Nom=valeur\" : {}", "Campo esperado no formato champ:\"Nome=valor\": {1}"],
   ["Membre du staff inconnu : {}", "Membro da equipe desconhecido: {1}"],
   ["Valeur inconnue pour « {} » : {}", "Valor desconhecido para « {1} »: {2}"],
+  // v12 : vues
+  ["Avec l'équipe {}", "Com a equipe {1}"],
+  ["Avec le rôle {}", "Com a função {1}"],
+  ["Retirer la vue « {} » de la barre latérale", "Remover a visualização « {1} » da barra lateral"],
+  ["Épingler la vue « {} » dans la barre latérale", "Fixar a visualização « {1} » na barra lateral"],
+  ["{} vues épinglées au plus", "{1} visualizações fixadas no máximo"],
 ];
