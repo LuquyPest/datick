@@ -124,7 +124,7 @@ async function postToChannel(channel, rows) {
 }
 
 const listForTicket = (db, ticketId) => db(
-  'SELECT id, note_id, filename, content_type, size, created_at FROM email_attachments WHERE ticket_id = ? ORDER BY id', [ticketId]
+  'SELECT id, note_id, filename, content_type, size, created_at, access, access_grade_ids, access_by FROM email_attachments WHERE ticket_id = ? ORDER BY id', [ticketId]
 );
 
 async function fileFor(db, guildId, ticketId, id) {

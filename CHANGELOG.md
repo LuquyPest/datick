@@ -47,6 +47,11 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - **Conformité SLA** (Analytiques → Vue SLA) : filtre **Contrat** et tableau **Par contrat** (« Sans contrat » pour les objectifs choisis autrement). `GET /api/analytics/sla-compliance` accepte `contract=<id>` et renvoie `byContract` et `contracts` (les contrats proposés au filtre).
 - Organisations → Contrats : la ligne d'un contrat affiche son objectif SLA.
 
+- **Permissions par champ personnalisé** (page **Champs**, bouton **Accès**) : qui **voit** le champ et qui peut le **modifier** (parmi ceux qui le voient) — tout le staff (par défaut), certains grades (et les grades au-dessus, comme la visibilité des tickets) ou les fondateurs seulement. Un champ masqué n'apparaît nulle part pour qui ne le voit pas : fiche du ticket, liste des champs, filtre de la liste, opérateur `champ:` de la recherche (ni trouvé ni exclu), fiche contact, variables des modèles de réponse (vides, dashboard et `/template`), message d'ouverture posté dans le salon Discord, message du workflow (« champ restreint »), API. Modifier sans le droit : 403, rien n'est écrit (contrôle de toutes les valeurs avant écriture).
+- **Pièces jointes restreintes** : sous son message, chaque fichier conservé (e-mails, espace membre) a un bouton d'accès — staff et demandeur (par défaut), staff seulement, certains grades, fondateurs seulement. Contrôle serveur au téléchargement **et** à l'aperçu (403) ; pour les autres, le fichier est seulement marqué « Pièce jointe restreinte » (sans nom ni taille) ; le demandeur ne le voit plus dans l'espace membre (liste et téléchargement, 404). Au journal : « Accès à une pièce jointe modifié ». Le découpage d'un ticket garde la restriction sur la copie.
+- **Permission de clé API `read_restricted`** (« Champs et pièces jointes restreints (API v2, v3) ») : sans elle, une clé voit ce que voit un membre du staff sans grade ; avec, l'accès complet.
+- Routes : `PUT /api/tickets/:id/attachments/:fileId/access` ; `POST/PATCH /api/fields` acceptent `view_access`, `view_grade_ids`, `edit_access`, `edit_grade_ids`.
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
 - Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.
@@ -56,6 +61,12 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - Un contrat **renouvelé** automatiquement recalcule les tickets ouverts de l'organisation (ceux ouverts entre la fin du précédent et le passage de la tâche quotidienne prennent l'objectif du nouveau). Le renouvellement recopie le calendrier.
 - Supprimer un calendrier le retire des contrats qui l'utilisaient.
 - Sans contrat lié, le choix de l'objectif est inchangé (règle, puis critères).
+- `GET /api/tickets/:id` : `fields` ne contient que les champs visibles, chacun avec `editable` ; nouveau `masked_vars` (variables des champs masqués, sans valeur).
+- `GET /api/fields` : sans les champs masqués pour la personne ; chaque champ porte ses règles et `editable`. Un gestionnaire non fondateur ne peut régler que des accès qu'il a lui-même, et ne peut pas toucher à un champ qu'il ne voit pas (404) ou ne peut pas modifier (403).
+- `PUT /api/tickets/:id/fields` : toutes les valeurs vérifiées avant d'écrire (avant : les effacements passaient avant une éventuelle erreur).
+- `GET /api/tickets/:id/attachments` : liste aussi les fichiers des tickets qui ne sont pas venus par e-mail (fichiers de l'espace membre) ; champs `access`, `access_grade_ids`, `can_restrict` ; entrée `{ id, note_id, restricted: true }` pour un fichier masqué. La fiche ticket les affiche désormais pour tous les tickets.
+- API v2 (`GET /tickets/{id}` et téléchargement) et v3 (champs de la réponse, `fields` en écriture → 403) suivent la permission `read_restricted`.
+- Export / import de configuration : les règles d'accès des champs sont exportées (grades par nom) et réappliquées.
 
 ### Sécurité
 - Fournisseur d'organisation (SSO) : un compte existant n'est plus rattaché par son adresse sur un domaine non prouvé, ni jamais s'il est fondateur d'un espace (nouvelles raisons de refus `sso_unverified_domain`, `sso_founder`). Le jeton SCIM d'une organisation n'adopte plus un compte existant dans ces mêmes cas. **Changement de comportement** : sur une instance existante, le propriétaire doit vérifier les domaines pour que des comptes déjà créés se connectent par le fournisseur de leur organisation pour la première fois (les comptes déjà rattachés ne sont pas touchés).
@@ -76,5 +87,6 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - 120 : colonnes `guild_config.portal_name`, `portal_favicon`, `portal_links`, `portal_terms_text`, `portal_terms_url`, `portal_privacy_text`, `portal_privacy_url`, table `organization_portal`.
 - 121 : colonne `guild_config.workflow_enabled`, table `workflow_transitions`.
 - Base commune : `login_logs.status` accepte `sso_required` (liste étendue au démarrage, rien de supprimé).
+- 122 : colonnes `ticket_fields.view_access`, `view_grade_ids`, `edit_access`, `edit_grade_ids` ; `email_attachments.access`, `access_grade_ids`, `access_by`. Ajouts uniquement ; sans réglage, comportement inchangé.
 - 123 : colonnes `contracts.calendar_id`, `tickets.sla_contract_id` (index `idx_tickets_sla_contract`). Ajouts uniquement.
 - 124 : colonnes `workflow_transitions.scope`, `guild_config.workflow_draft`, table `workflow_versions` ; la clé unique (départ, arrivée) de `workflow_transitions` devient un index simple (deux transitions peuvent différer par leur rattachement ; aucune ligne supprimée).

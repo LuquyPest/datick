@@ -36,7 +36,9 @@ router.get('/', async (req, res, next) => {
 router.get('/:memberId', async (req, res, next) => {
   try {
     const { card } = req;
-    const p = await mp.profile(req.guildDb, card.identities.map(i => i.value), await visibilityFilter(req, 't.visibility_grade_id'), card.primary);
+    const FA = require('../../utils/fieldAccess');
+    const p = await mp.profile(req.guildDb, card.identities.map(i => i.value), await visibilityFilter(req, 't.visibility_grade_id'), card.primary,
+      (await FA.fieldRights(req.guildDb, await FA.viewerOfReq(req))).hidden);
     const discordId = card.identities.find(i => i.kind === 'discord')?.value;
     res.json({
       ...p, ...(await avatarOf(req.app.locals.client, discordId)),

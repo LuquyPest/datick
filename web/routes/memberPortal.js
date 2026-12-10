@@ -162,7 +162,9 @@ router.get('/tickets/:guildId/:ticketId', requireMember, async (req, res) => {
     if (data.access === 'org') return res.json({ ...data, files: [], upload: { enabled: false } });
     // The files of the conversation, and what may be sent (v5.0)
     const db = getTenantDb(data.guild.id);
+    // v12 (ROADMAP 2.6): the files the staff restricted are not shown to the requester
     const files = (await require('../../utils/emailAttachments').listForTicket(db, data.ticket.id).catch(() => []))
+      .filter(f => !f.access || f.access === 'all')
       .map(f => ({ id: f.id, filename: f.filename, size: f.size, created_at: f.created_at }));
     res.json({ ...data, files, upload: await require('../../utils/requesterFiles').uploadRules(db) });
   } catch (err) {
@@ -408,7 +410,7 @@ router.get('/tickets/:guildId/:ticketId/files/:fileId', requireMember, async (re
     const data = await loadOwn(req, res);
     if (!data) return;
     const found = await require('../../utils/emailAttachments').fileFor(getTenantDb(data.guild.id), data.guild.id, data.ticket.id, parseInt(req.params.fileId) || 0);
-    if (!found) return res.status(404).json({ error: tr(req, 'portal.ticketNotFound') });
+    if (!found || (found.row.access && found.row.access !== 'all')) return res.status(404).json({ error: tr(req, 'portal.ticketNotFound') });
     res.set({ 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(found.row.filename)}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' });
     res.sendFile(found.file);
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
