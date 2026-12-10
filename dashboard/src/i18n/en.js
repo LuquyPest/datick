@@ -1357,6 +1357,16 @@ export const ENTRIES = [
   ["Ticket déjà purgé : il ne peut plus être restauré", "Ticket already purged: it can no longer be restored"],
   ["Ticket déjà purgé", "Ticket already purged"],
   ["Supprimer définitivement est réservé au fondateur", "Permanent deletion is reserved for the founder"],
+  // v12 : recherche
+  ["Article", "Article"],
+  ["Rechercher une page, un ticket, un article…", "Search a page, a ticket, an article…"],
+  ["organisation et ses sous-organisations (org:aucune)", "organisation and its sub-organisations (org:aucune for none)"],
+  ["équipe (équipe:aucune)", "team (équipe:aucune for none)"],
+  ["hors délai", "overdue"],
+  ["incident ou demande", "incident or request"],
+  ["valeur d'un champ personnalisé", "value of a custom field"],
+  ["l'un ou l'autre : virgules = OU", "either one: commas = OR"],
+  ["sans : « - » devant un opérateur ou un mot = SAUF", "without: « - » before an operator or a word = NOT"],
 ];
 
 export const TEMPLATES = [
@@ -1733,4 +1743,8 @@ export const TEMPLATES = [
   ["Les tickets restent ici {} jours, puis sont anonymisés.", "Tickets stay here {1} days, then are anonymised."],
   ["Mis à la corbeille le {}", "Moved to trash on {1}"],
   ["Anonymisé le {}", "Anonymised on {1}"],
+  // v12 : recherche
+  ["Champ attendu sous la forme champ:\"Nom=valeur\" : {}", "Field expected as champ:\"Name=value\": {1}"],
+  ["Membre du staff inconnu : {}", "Unknown staff member: {1}"],
+  ["Valeur inconnue pour « {} » : {}", "Unknown value for « {1} »: {2}"],
 ];

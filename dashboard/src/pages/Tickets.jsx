@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { LEVEL_LABELS } from '../utils/priorityLevels';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Search, Download, Inbox, CheckSquare, Square, X, Lock,
   ChevronDown, Calendar, AlertTriangle,
@@ -36,6 +36,10 @@ const SEARCH_HELP = [
   ['avant:2026-10-01', 'créés avant cette date'], ['après:01/10/2026', 'créés à partir de cette date'],
   ['étape:attente', 'ouvert, attente ou cours'], ['priorité:urgente', 'faible, normale ou urgente'],
   ['statut:fermé', 'ouvert ou fermé'], ['assigné:moi', 'moi, personne ou un pseudo du staff'], ['sujet:"mot de passe"', 'dans le sujet'],
+  // v12
+  ['org:Acme', 'organisation et ses sous-organisations (org:aucune)'], ['équipe:N2', 'équipe (équipe:aucune)'],
+  ['sla:dépassé', 'hors délai'], ['type:incident', 'incident ou demande'], ['champ:"Pays=France"', 'valeur d\'un champ personnalisé'],
+  ['tag:VIP,Gold', 'l\'un ou l\'autre : virgules = OU'], ['-tag:VIP', 'sans : « - » devant un opérateur ou un mot = SAUF'],
 ];
 
 /* ── Built-in views (the default one shows open tickets) ─────── */
@@ -214,6 +218,12 @@ export default function Tickets() {
   const [page, setPage]   = useState(1);
   // ?organization=<id> (Organisations page): its tickets, sub-organisations included
   const [filters, setFilters] = useState(() => ({ ...EMPTY_FILTERS, status: 'open', organization: new URLSearchParams(window.location.search).get('organization') || '' }));
+  // v12: an organisation chosen in the palette while this page is already open
+  const location = useLocation();
+  useEffect(() => {
+    const org = new URLSearchParams(location.search).get('organization');
+    if (org) setFilters(f => (f.organization === org ? f : { ...f, organization: org }));
+  }, [location.search]);
   const [teamList, setTeamList] = useState([]);
   useEffect(() => { api.get('/teams').then(r => setTeamList(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
   const [orgList, setOrgList] = useState([]);
