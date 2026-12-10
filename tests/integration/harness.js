@@ -3418,6 +3418,116 @@ async function main() {
   check('SSRF: 172.17/192.168/169.254 bloqués, IP publique autorisée',
     ['172.17.0.1', '192.168.1.1', '169.254.169.254'].every(wh.exports.isPrivateIp) && !wh.exports.isPrivateIp('8.8.8.8'), '');
 
+  // ── v12: SLA liés aux contrats ──
+  {
+    await mk('SLAC', { user: { id: U.F, username: 'F', role: null }, currentGuildId: G });
+    const sid = sessions.SLAC;
+    const S = app('./utils/slaPolicies'), K = app('./utils/contracts'), VC = app('./utils/virtualChannel');
+    const dayAt = n => { const d = new Date(); d.setDate(d.getDate() + n); return K.ymd(d); };
+    const ids = { tickets: [], policies: [], calendars: [], orgs: [] };
+    const org = (await db("INSERT INTO organizations (name) VALUES ('Contrats SLA v12')")).insertId;
+    const sub = (await db("INSERT INTO organizations (name, parent_id) VALUES ('Contrats SLA v12 Nord', ?)", [org])).insertId;
+    ids.orgs.push(sub, org);
+    const pol = async (name, tto, businessHours, conditions = {}) => { const id = (await db('INSERT INTO sla_policies (name, tto_minutes, ttr_minutes, conditions, business_hours, active, position) VALUES (?, ?, NULL, ?, ?, 1, 98)', [name, tto, JSON.stringify(conditions), businessHours ? 1 : 0])).insertId; ids.policies.push(id); return id; };
+    const pContract = await pol('Contrat Platine v12', 30, true);
+    const pCriteria = await pol('Critères org v12', 600, false, { organizations: [org] });
+    const pSub = await pol('Contrat Nord v12', 45, false);
+    const calendar = async (name, hours) => { const id = (await db("INSERT INTO calendars (name, timezone, hours, closed_days) VALUES (?, 'UTC', ?, '[]')", [name, JSON.stringify(hours)])).insertId; ids.calendars.push(id); return id; };
+    const allDay = Object.fromEntries(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map(d => [d, [['00:00', '24:00']]]));
+    const cal247 = await calendar('Contrat 24/7 v12', allDay);
+    const calNarrow = await calendar('Org dimanche v12', { sun: [['03:00', '03:30']], mon: [], tue: [], wed: [], thu: [], fri: [], sat: [] });
+    await db('UPDATE organizations SET calendar_id = ? WHERE id IN (?)', [calNarrow, [org, sub]]);
+    const newTicket = async (orgId, ago = 0) => { const id = (await db(`INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, organization_id, created_at) VALUES ('200000000000000123', 'slac', ?, 'open', 'SLA contrat v12', ?, DATE_SUB(NOW(), INTERVAL ? DAY))`, [VC.newVirtualChannelId(), orgId, ago])).insertId; ids.tickets.push(id); await S.refreshSla(db, id); return id; };
+    const row = async id => (await db('SELECT sla_policy_id, sla_contract_id, sla_forced, created_at, tto_due_at FROM tickets WHERE id = ?', [id]))[0];
+
+    // Without a contract: the usual choice, nothing recorded
+    const tA = await newTicket(sub, 3);
+    let a = await row(tA);
+    check('sla contrats v12: sans contrat, le choix habituel (critères) et aucun contrat noté', Number(a.sla_policy_id) === pCriteria && a.sla_contract_id === null, JSON.stringify(a));
+
+    // Validation of the calendar of a contract
+    let r = await req('POST', `/api/organizations/${org}/contracts`, { sid, body: { name: 'Sans objectif', kind: 'unlimited', startsOn: dayAt(-10), calendarId: cal247 } });
+    const rBad = await req('POST', `/api/organizations/${org}/contracts`, { sid, body: { name: 'Calendrier inconnu', kind: 'unlimited', startsOn: dayAt(-10), slaPolicyId: pContract, calendarId: 999999 } });
+    check('sla contrats v12: calendrier sans objectif ou inconnu → refusé', r.status === 400 && /objectif SLA/.test(r.body.error) && rBad.status === 400 && /Calendrier introuvable/.test(rBad.body.error), `${r.status} ${JSON.stringify(r.body)} ${rBad.status}`);
+
+    // A contract of the parent organisation with an objective and a calendar: the open ticket opened during it follows it
+    r = await req('POST', `/api/organizations/${org}/contracts`, { sid, body: { name: 'Platine v12', kind: 'unlimited', startsOn: dayAt(-10), endsOn: dayAt(5), slaPolicyId: pContract, calendarId: cal247 } });
+    const cid = r.body.contracts?.find(c => c.name === 'Platine v12')?.id;
+    check('sla contrats v12: contrat enregistré avec son objectif et son calendrier', r.status === 200 && r.body.contracts.find(c => c.id === cid)?.calendarId === cal247 && r.body.contracts.find(c => c.id === cid).slaPolicyId === pContract, JSON.stringify(r.body).slice(0, 300));
+    a = await row(tA);
+    const expected = new Date(a.created_at).getTime() + 30 * 60000;
+    check('sla contrats v12: le contrat (de l organisation parente) passe avant les critères, et il est noté sur le ticket', Number(a.sla_policy_id) === pContract && Number(a.sla_contract_id) === cid, JSON.stringify(a));
+    check('sla contrats v12: les délais sont comptés sur le calendrier du contrat (pas celui de l organisation)', new Date(a.tto_due_at).getTime() === expected, `${a.tto_due_at} ${new Date(expected)}`);
+
+    // Ticket view: the objective's name and the contract that gave it
+    r = await req('GET', `/api/tickets/${tA}`, { sid });
+    const ob = r.body.objectives;
+    check('sla contrats v12: la fiche ticket dit quel contrat a fourni l objectif', r.status === 200 && ob?.policyName === 'Contrat Platine v12' && ob.contractId === cid && ob.contract?.name === 'Platine v12' && ob.contract.organization === 'Contrats SLA v12' && ob.contract.calendar === true && ob.contract.ended === false, JSON.stringify(ob));
+
+    // The sub-organisation's own contract comes before its parent's
+    const rs = await req('POST', `/api/organizations/${sub}/contracts`, { sid, body: { name: 'Nord v12', kind: 'tickets', quota: 50, startsOn: dayAt(-2), slaPolicyId: pSub } });
+    const cSub = rs.body.contracts?.find(c => c.name === 'Nord v12')?.id;
+    const tD = await newTicket(sub, 0);
+    const tParentOnly = await newTicket(org, 0);
+    a = await row(tA);
+    const d = await row(tD), po = await row(tParentOnly);
+    check('sla contrats v12: le contrat propre de la sous-organisation passe avant celui de la parente (ticket ouvert après son début)', Number(d.sla_policy_id) === pSub && Number(d.sla_contract_id) === cSub && Number(po.sla_contract_id) === cid, JSON.stringify([d, po]));
+    check('sla contrats v12: un contrat commencé après l ouverture du ticket ne s applique pas', Number(a.sla_contract_id) === cid, JSON.stringify(a));
+    await req('DELETE', `/api/organizations/${sub}/contracts/${cSub}`, { sid });
+
+    // A contract not started yet: no effect on a ticket opened today
+    await req('POST', `/api/organizations/${org}/contracts`, { sid, body: { name: 'Futur v12', kind: 'unlimited', startsOn: dayAt(2), slaPolicyId: pSub } });
+    const tF = await newTicket(org, 0);
+    const f = await row(tF);
+    check('sla contrats v12: contrat pas encore commencé → la règle ne s applique pas', Number(f.sla_contract_id) === cid && Number(f.sla_policy_id) === pContract, JSON.stringify(f));
+
+    // The contract ends: the ticket opened during it keeps its objective; a ticket opened after follows the usual choice
+    await db('UPDATE contracts SET ends_on = ? WHERE id = ?', [dayAt(-1), cid]);
+    await S.refreshSla(db, tA);
+    a = await row(tA);
+    const tB = await newTicket(org, 0);
+    const b = await row(tB);
+    check('sla contrats v12: contrat expiré → le ticket ouvert pendant le contrat garde son objectif', Number(a.sla_policy_id) === pContract && Number(a.sla_contract_id) === cid && new Date(a.tto_due_at).getTime() === expected, JSON.stringify(a));
+    check('sla contrats v12: contrat expiré → un nouveau ticket suit le choix habituel', Number(b.sla_policy_id) === pCriteria && b.sla_contract_id === null, JSON.stringify(b));
+    r = await req('GET', `/api/tickets/${tA}`, { sid });
+    check('sla contrats v12: la fiche dit que le contrat est terminé', r.body.objectives?.contract?.ended === true && r.body.objectives.contract.endsOn === dayAt(-1), JSON.stringify(r.body.objectives));
+
+    // Compliance report: filtered and broken down by contract
+    await db('UPDATE tickets SET first_response_at = NOW() WHERE id = ?', [tB]); // an objective met without a contract: the « Sans contrat » row
+    const from = dayAt(-20), to = dayAt(0);
+    r = await req('GET', '/api/analytics/sla-compliance', { sid, query: { from, to, contract: cid } });
+    const r2 = await req('GET', '/api/analytics/sla-compliance', { sid, query: { from, to } });
+    const [{ n: nContract }] = await db('SELECT COUNT(*) AS n FROM tickets WHERE sla_contract_id = ?', [cid]);
+    check('sla contrats v12: conformité filtrée par contrat (seulement ses tickets)', r.status === 200 && Number(nContract) >= 2 && r.body.tickets === Number(nContract) && r.body.byContract.length === 1 && r.body.byContract[0].id === cid && /Platine v12 · Contrats SLA v12/.test(r.body.byContract[0].name), `${nContract} ${JSON.stringify(r.body).slice(0, 400)}`);
+    check('sla contrats v12: conformité ventilée par contrat, contrats proposés au filtre', r2.status === 200 && r2.body.byContract.some(x => x.id === cid) && r2.body.byContract.some(x => x.id === null) && r2.body.contracts.some(c => c.id === cid && c.organization === 'Contrats SLA v12'), JSON.stringify(r2.body.byContract).slice(0, 300));
+
+    // A rule's objective still comes first; an inactive objective of the contract is passed over
+    await S.forcePolicy(db, tF, pCriteria);
+    const fr = await row(tF);
+    check('sla contrats v12: l objectif imposé par une règle passe avant le contrat', Number(fr.sla_policy_id) === pCriteria && fr.sla_contract_id === null, JSON.stringify(fr));
+    await db('UPDATE contracts SET ends_on = NULL WHERE id = ?', [cid]);
+    await db('UPDATE sla_policies SET active = 0 WHERE id = ?', [pContract]);
+    await S.refreshSla(db, tA);
+    a = await row(tA);
+    check('sla contrats v12: objectif du contrat désactivé → choix habituel', Number(a.sla_policy_id) === pCriteria && a.sla_contract_id === null, JSON.stringify(a));
+    await db('UPDATE sla_policies SET active = 1 WHERE id = ?', [pContract]);
+
+    // Deleting the calendar frees the contract; deleting the contract gives the usual choice back
+    await app('./utils/calendars').deleteCalendar(db, cal247);
+    const [kc] = await db('SELECT calendar_id FROM contracts WHERE id = ?', [cid]);
+    check('sla contrats v12: calendrier supprimé → retiré du contrat', kc.calendar_id === null, JSON.stringify(kc));
+    r = await req('DELETE', `/api/organizations/${org}/contracts/${cid}`, { sid });
+    a = await row(tA);
+    check('sla contrats v12: contrat supprimé → le ticket ouvert revient au choix habituel', r.status === 200 && Number(a.sla_policy_id) === pCriteria && a.sla_contract_id === null, JSON.stringify(a));
+
+    // Cleaning up
+    await db('DELETE FROM tickets WHERE id IN (?)', [ids.tickets]);
+    await db('DELETE FROM contracts WHERE organization_id IN (?)', [ids.orgs]);
+    await db('DELETE FROM organizations WHERE id IN (?)', [ids.orgs]);
+    await db('DELETE FROM sla_policies WHERE id IN (?)', [ids.policies]);
+    await db('DELETE FROM calendars WHERE id IN (?)', [ids.calendars]);
+  }
+
   // ── Journal (audit) ──
   r = await req('PATCH', `/api/tickets/${st1.id}/subject`, { sid: sessions.F, body: { subject: 'Nouveau titre' } });
   const [subjEv] = await db("SELECT source, ticket_id, details FROM audit_log WHERE action = 'ticket_subject' ORDER BY id DESC LIMIT 1");

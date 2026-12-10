@@ -363,7 +363,8 @@ Under each organisation, **Contracts**: a **block of hours**, a **number of tick
 | | |
 |---|---|
 | **Consumption** | Computed: the time spent on the tickets of the organisation and its sub-organisations during the contract, or the tickets opened during the contract; a bar shows the balance |
-| **Contract SLA objective** | The organisation's tickets get this objective while the contract is in force (an objective chosen by a rule comes first) |
+| **Contract SLA objective** | The organisation's tickets opened during the contract get this objective, and keep it even after the contract ends (an objective chosen by a rule comes first); see [Setting up an SLA](./setting-up-sla#contract-objectives) |
+| **Hours of the SLA objective** | Optional, with an objective: the calendar its deadlines are counted on (else the organisation's, the team's or the space's) |
 | **Alerts** | At the consumption threshold (80 % by default) and N days before the end (30 by default): a notification to the founders and the account manager, once each, in the log |
 | **Renewal** | A contract **renewed at the end** is followed, the day after it ends, by a contract of the same length and the same block |
 

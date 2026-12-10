@@ -104,12 +104,14 @@ const counter = () => ({ met: 0, missed: 0, justified: 0 });
 const rateOf = c => { const n = c.met + c.missed - c.justified; return n > 0 ? Math.round(c.met / n * 1000) / 10 : null; };
 const finish = c => ({ ...c, rate: rateOf(c) });
 
-async function compliance(db, { from, to, policyId = null, teamId = null, vis = { sql: '1 = 1', params: [] }, now = Date.now() }) {
+async function compliance(db, { from, to, policyId = null, teamId = null, contractId = null, vis = { sql: '1 = 1', params: [] }, now = Date.now() }) {
   const where = ['(t.sla_policy_id IS NOT NULL OR t.ola_due_at IS NOT NULL)', 't.created_at >= ?', 't.created_at < DATE_ADD(?, INTERVAL 1 DAY)', vis.sql];
   const params = [from, to, ...vis.params];
   if (policyId) { where.push('t.sla_policy_id = ?'); params.push(policyId); }
   if (teamId) { where.push('t.team_id = ?'); params.push(teamId); }
-  const tickets = await db(`SELECT t.id, t.sla_policy_id, t.team_id, t.team_since, t.created_at, t.first_response_at, t.resolved_at, t.closed_at, t.sla_paused_at,
+  // v12 (ROADMAP 2.4): the tickets whose objective a contract gave
+  if (contractId) { where.push('t.sla_contract_id = ?'); params.push(contractId); }
+  const tickets = await db(`SELECT t.id, t.sla_policy_id, t.sla_contract_id, t.team_id, t.team_since, t.created_at, t.first_response_at, t.resolved_at, t.closed_at, t.sla_paused_at,
       t.tto_due_at, t.ttr_due_at, t.nrt_since, t.nrt_due_at, t.ola_due_at FROM tickets t WHERE ${where.join(' AND ')} ORDER BY t.id DESC LIMIT 20001`, params);
   const truncated = tickets.length > 20000;
   if (truncated) tickets.pop();
@@ -122,7 +124,7 @@ async function compliance(db, { from, to, policyId = null, teamId = null, vis = 
     }
   }
   const total = Object.fromEntries(OBJECTIVES.map(o => [o, counter()]));
-  const groups = { policy: new Map(), team: new Map() };
+  const groups = { policy: new Map(), team: new Map(), contract: new Map() };
   const add = (map, id, objective, field) => {
     if (!map.has(id)) map.set(id, Object.fromEntries(OBJECTIVES.map(o => [o, counter()])));
     map.get(id)[objective][field]++;
@@ -131,6 +133,8 @@ async function compliance(db, { from, to, policyId = null, teamId = null, vis = 
     total[objective][field]++;
     if (t.sla_policy_id) add(groups.policy, t.sla_policy_id, objective, field);
     add(groups.team, t.team_id || 0, objective, field);
+    // v12: per contract (0: an objective not given by a contract), the OLA left out (a team's own)
+    if (t.sla_policy_id && objective !== 'ola') add(groups.contract, t.sla_contract_id || 0, objective, field);
   };
   for (const t of tickets) {
     const ev = events.get(t.id) || [];
@@ -152,6 +156,7 @@ async function compliance(db, { from, to, policyId = null, teamId = null, vis = 
   const names = async (sql, ids) => (ids.length ? Object.fromEntries((await db(sql, [ids]).catch(() => [])).map(r => [r.id, r.name])) : {});
   const policyNames = await names('SELECT id, name FROM sla_policies WHERE id IN (?)', [...groups.policy.keys()]);
   const teamNames = await names('SELECT id, name FROM teams WHERE id IN (?)', [...groups.team.keys()].filter(Boolean));
+  const contractNames = await names("SELECT c.id, CONCAT(c.name, ' · ', COALESCE(o.name, '')) AS name FROM contracts c LEFT JOIN organizations o ON o.id = c.organization_id WHERE c.id IN (?)", [...groups.contract.keys()].filter(Boolean));
   const rows = (map, label) => [...map.entries()].map(([id, c]) => {
     const all = OBJECTIVES.reduce((s, o) => ({ met: s.met + c[o].met, missed: s.missed + c[o].missed, justified: s.justified + c[o].justified }), counter());
     return { id: id || null, name: label(id), ...Object.fromEntries(OBJECTIVES.map(o => [o, finish(c[o])])), all: finish(all) };
@@ -162,6 +167,8 @@ async function compliance(db, { from, to, policyId = null, teamId = null, vis = 
     objectives: Object.fromEntries(OBJECTIVES.map(o => [o, finish(total[o])])), all: finish(all),
     byPolicy: rows(groups.policy, id => policyNames[id] || `#${id}`),
     byTeam: rows(groups.team, id => (id ? teamNames[id] || `#${id}` : null)),
+    // v12: name « contract · organisation »; null: an objective chosen without a contract
+    byContract: rows(groups.contract, id => (id ? contractNames[id] || `#${id}` : null)),
   };
 }
 

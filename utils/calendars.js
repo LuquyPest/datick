@@ -187,6 +187,7 @@ async function saveCalendar(db, id, input) {
 async function deleteCalendar(db, id) {
   await db('UPDATE guild_config SET calendar_id = NULL WHERE calendar_id = ?', [id]);
   await db('UPDATE teams SET calendar_id = NULL WHERE calendar_id = ?', [id]).catch(() => null);
+  await db('UPDATE contracts SET calendar_id = NULL WHERE calendar_id = ?', [id]).catch(() => null); // v12: a contract's hours
   const r = await db('DELETE FROM calendars WHERE id = ?', [id]);
   return r.affectedRows ? { ok: true } : { error: 'Calendrier introuvable', status: 404 };
 }
