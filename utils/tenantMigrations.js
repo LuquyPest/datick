@@ -2298,6 +2298,26 @@ const MIGRATIONS = [
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
     ],
   },
+  {
+    version: 125,
+    name: 'Automatisations : branche sinon, limite d\'exécutions, webhook entrant, versions des règles',
+    statements: [
+      // utils/ruleEngine.js (2.5): actions when the conditions do not hold, runs per ticket, secret of the incoming webhook
+      'ALTER TABLE ticket_rules ADD COLUMN IF NOT EXISTS else_actions JSON DEFAULT NULL',
+      'ALTER TABLE ticket_rules ADD COLUMN IF NOT EXISTS max_runs INT DEFAULT NULL',
+      'ALTER TABLE ticket_rules ADD COLUMN IF NOT EXISTS hook_secret VARCHAR(64) DEFAULT NULL',
+      // How many times a rule acted on a ticket, and in the current hour (guard against loops)
+      `CREATE TABLE IF NOT EXISTS ticket_rule_runs (
+        rule_id INT NOT NULL, ticket_id INT NOT NULL, runs INT NOT NULL DEFAULT 0,
+        window_start DATETIME DEFAULT NULL, window_runs INT NOT NULL DEFAULT 0, last_run_at DATETIME DEFAULT NULL,
+        PRIMARY KEY (rule_id, ticket_id), KEY idx_rule_runs_ticket (ticket_id))`,
+      // One row per save of a rule (the last 20 kept)
+      `CREATE TABLE IF NOT EXISTS ticket_rule_versions (
+        id INT AUTO_INCREMENT PRIMARY KEY, rule_id INT NOT NULL, data MEDIUMTEXT NOT NULL,
+        created_by VARCHAR(32) DEFAULT NULL, created_by_tag VARCHAR(100) DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY idx_rule_versions (rule_id, id))`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

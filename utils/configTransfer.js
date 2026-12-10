@@ -132,17 +132,23 @@ async function exportRules(db, { tagName, gradeName, stageLabel }) {
   const slaName = new Map((await db('SELECT id, name FROM sla_policies').catch(() => [])).map(p => [p.id, p.name]));
   const skillName = new Map((await db('SELECT id, name FROM skills').catch(() => [])).map(x => [x.id, x.name]));
   const stage = v => stageLabel.get(v) ? { stageLabel: stageLabel.get(v) } : { value: v };
-  return (await require('./ruleEngine').listRules(db)).filter(r => r.origin !== 'subject').map(r => ({
-    name: r.name, active: r.active, triggers: r.triggers, timer: r.timer, match: r.match, stop: r.stop,
-    conditions: r.conditions.map(c => (c.field === 'tag' ? { ...c, values: c.values.map(id => tagName.get(Number(id))).filter(Boolean) }
+  const isGroup = require('./ruleEngine').isGroup;
+  const expConds = list => list.map(c => (isGroup(c) ? { match: c.match, conditions: expConds(c.conditions) }
+    : c.field === 'tag' || c.field === 'eventTag' ? { ...c, values: c.values.map(id => tagName.get(Number(id))).filter(Boolean) }
       : c.field === 'stage' ? { ...c, values: c.values.map(v => stageLabel.get(v) || v) }
         : c.field === 'organization' ? { ...c, values: c.values.map(id => orgName.get(Number(id))).filter(Boolean) }
-          : c.field === 'customField' ? { field: c.field, not: c.not, fieldLabel: fieldLabel.get(Number(c.fieldId)) || null, values: c.values } : c)).filter(c => c.field !== 'customField' || c.fieldLabel),
-    actions: r.actions.filter(a => !PERSONAL.includes(a.type)).map(a => (['tagAdd', 'tagRemove'].includes(a.type) ? { type: a.type, value: tagName.get(a.value) || null }
-      : a.type === 'sla' ? { type: a.type, value: slaName.get(a.value) || null }
-      : a.type === 'skill' ? { type: a.type, value: skillName.get(a.value) || null }
-      : a.type === 'team' ? { type: a.type, value: teamName.get(a.value) || null } : a.type === 'grade' ? { type: a.type, value: gradeName.get(a.value) || null }
-        : a.type === 'stage' ? { type: a.type, ...stage(a.value) } : a)).filter(a => a.value !== null),
+          : c.field === 'customField' ? { field: c.field, not: c.not, fieldLabel: fieldLabel.get(Number(c.fieldId)) || null, values: c.values } : c))
+    // A person (assignee) is personal to the space: not exported
+    .filter(c => (isGroup(c) ? c.conditions.length : c.field !== 'assignee' && (c.field !== 'customField' || c.fieldLabel)));
+  const expActions = list => list.filter(a => !PERSONAL.includes(a.type)).map(a => (['tagAdd', 'tagRemove'].includes(a.type) ? { type: a.type, value: tagName.get(a.value) || null }
+    : a.type === 'sla' ? { type: a.type, value: slaName.get(a.value) || null }
+    : a.type === 'skill' ? { type: a.type, value: skillName.get(a.value) || null }
+    : a.type === 'team' ? { type: a.type, value: teamName.get(a.value) || null } : a.type === 'grade' ? { type: a.type, value: gradeName.get(a.value) || null }
+      : a.type === 'stage' ? { type: a.type, ...stage(a.value) } : a)).filter(a => a.value !== null);
+  return (await require('./ruleEngine').listRules(db)).filter(r => r.origin !== 'subject').map(r => ({
+    name: r.name, active: r.active, triggers: r.triggers, timer: r.timer, match: r.match, stop: r.stop,
+    // v12: groups of conditions (recursively), SINON actions, runs per ticket
+    conditions: expConds(r.conditions), actions: expActions(r.actions), elseActions: expActions(r.elseActions || []), maxRuns: r.maxRuns || null,
   }));
 }
 
@@ -343,20 +349,25 @@ async function importConfig(db, data, { includeDiscordIds = false, actor = null,
     const merged = { ...(await S.subjectMap(db)), ...map };
     if ((await S.saveSubjectMap(db, merged)).ok) count('skills', 'updated');
   }
-  for (const r of Array.isArray(data.rules) ? data.rules.slice(0, engine.MAX_RULES || 100) : []) {
-    if (!r || typeof r !== 'object' || !str(r.name, 80)) continue;
-    const conditions = (Array.isArray(r.conditions) ? r.conditions : []).map(c => (c?.field === 'tag' ? { ...c, values: (c.values || []).map(n => tagId.get(n)).filter(Boolean) }
+  // v12: groups of conditions (recursively) and SINON actions
+  const impConds = list => (Array.isArray(list) ? list : []).map(c => (engine.isGroup(c) ? { match: c.match, conditions: impConds(c.conditions) }
+    : c?.field === 'tag' || c?.field === 'eventTag' ? { ...c, values: (c.values || []).map(n => tagId.get(n)).filter(Boolean) }
       : c?.field === 'stage' ? { ...c, values: (c.values || []).map(v => stageKeyOf.get(String(v).toLowerCase()) || v) }
         : c?.field === 'organization' ? { ...c, values: (c.values || []).map(n => orgIdOf.get(n)).filter(Boolean) }
-          : c?.field === 'customField' ? (fieldIdOf.has(c.fieldLabel) ? { field: c.field, not: !!c.not, fieldId: fieldIdOf.get(c.fieldLabel), values: c.values || [] } : null) : c))
-      .filter(c => c && (!Array.isArray(c.values) || c.values.length));
-    const actions = (Array.isArray(r.actions) ? r.actions : []).filter(a => a && !PERSONAL.includes(a.type)).map(a => (['tagAdd', 'tagRemove'].includes(a.type) ? { type: a.type, value: tagId.get(a.value) }
-      : a.type === 'team' ? { type: a.type, value: teamIdOf.get(a.value) } : a.type === 'grade' ? { type: a.type, value: gradeId.get(a.value) }
-        : a.type === 'sla' ? { type: a.type, value: slaIdOf.get(a.value) }
-        : a.type === 'skill' ? { type: a.type, value: skillIdOf.get(a.value) }
-        : a.type === 'stage' ? { type: a.type, value: a.stageLabel ? stageKeyOf.get(String(a.stageLabel).toLowerCase()) : a.value } : a)).filter(a => a.value !== undefined && a.value !== null);
+          : c?.field === 'customField' ? (fieldIdOf.has(c.fieldLabel) ? { field: c.field, not: !!c.not, fieldId: fieldIdOf.get(c.fieldLabel), values: c.values || [] } : null)
+            : c?.field === 'assignee' ? null : c))
+    .filter(c => c && (engine.isGroup(c) ? c.conditions.length : !Array.isArray(c.values) || c.values.length));
+  const impActions = list => (Array.isArray(list) ? list : []).filter(a => a && !PERSONAL.includes(a.type)).map(a => (['tagAdd', 'tagRemove'].includes(a.type) ? { type: a.type, value: tagId.get(a.value) }
+    : a.type === 'team' ? { type: a.type, value: teamIdOf.get(a.value) } : a.type === 'grade' ? { type: a.type, value: gradeId.get(a.value) }
+      : a.type === 'sla' ? { type: a.type, value: slaIdOf.get(a.value) }
+      : a.type === 'skill' ? { type: a.type, value: skillIdOf.get(a.value) }
+      : a.type === 'stage' ? { type: a.type, value: a.stageLabel ? stageKeyOf.get(String(a.stageLabel).toLowerCase()) : a.value } : a)).filter(a => a.value !== undefined && a.value !== null);
+  for (const r of Array.isArray(data.rules) ? data.rules.slice(0, engine.MAX_RULES || 100) : []) {
+    if (!r || typeof r !== 'object' || !str(r.name, 80)) continue;
+    const conditions = impConds(r.conditions);
+    const actions = impActions(r.actions), elseActions = impActions(r.elseActions);
     const [row] = await db("SELECT id FROM ticket_rules WHERE name = ? AND (origin IS NULL OR origin <> 'subject')", [str(r.name, 80)]);
-    const res = await engine.saveRule(db, row?.id || null, { ...r, conditions, actions }, { canGrade: true });
+    const res = await engine.saveRule(db, row?.id || null, { ...r, conditions, actions, elseActions: conditions.length ? elseActions : [] }, { canGrade: true });
     if (res.ok) count('rules', row ? 'updated' : 'created');
   }
 

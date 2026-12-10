@@ -2116,6 +2116,7 @@ router.post('/bulk', async (req, res) => {
           affected++;
           await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_tag_remove', ticketId: id, targetType: 'tag', targetId: tag.id, details: { tag: tag.name } });
           syncAfterTagChange(req.guildDb, req.app.locals.client, req.guildId, id, tag.id).catch(() => null);
+          require('../../utils/ruleEngine').tagChanged({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticketId: id, tagId: tag.id, added: false, actor: dashboardActor(req) });
         }
       }
       return res.json({ ok: true, affected });
@@ -2170,6 +2171,7 @@ router.post('/bulk', async (req, res) => {
           affected++;
           await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_tag_add', ticketId: id, targetType: 'tag', targetId: tag.id, details: { tag: tag.name } });
           syncAfterTagChange(req.guildDb, req.app.locals.client, req.guildId, id, tag.id).catch(() => null);
+          require('../../utils/ruleEngine').tagChanged({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticketId: id, tagId: tag.id, added: true, actor: dashboardActor(req) });
         }
       }
       return res.json({ ok: true, affected });
