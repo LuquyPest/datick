@@ -2338,6 +2338,34 @@ const MIGRATIONS = [
       'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS kb_approval TINYINT(1) NOT NULL DEFAULT 0',
     ],
   },
+  {
+    version: 127,
+    name: 'Incident majeur : état, périmètre (organisations, services, composants), chronologie, tickets liés à la main',
+    statements: [
+      // utils/incidents.js (3.2): the state while it is open, and its scope
+      "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS state VARCHAR(16) NOT NULL DEFAULT 'investigating'",
+      'ALTER TABLE incidents ADD COLUMN IF NOT EXISTS organization_ids JSON DEFAULT NULL, ADD COLUMN IF NOT EXISTS service_ids JSON DEFAULT NULL, ADD COLUMN IF NOT EXISTS component_ids JSON DEFAULT NULL',
+      // How a ticket was linked: when it opened (auto) or by someone (manual)
+      "ALTER TABLE incident_tickets ADD COLUMN IF NOT EXISTS source VARCHAR(8) NOT NULL DEFAULT 'auto', ADD COLUMN IF NOT EXISTS linked_by_tag VARCHAR(100) DEFAULT NULL",
+      'ALTER TABLE incident_tickets ADD INDEX IF NOT EXISTS idx_it_ticket (ticket_id)',
+      // The timeline: opened, edited, state, update (propagated), linked, unlinked, resolved
+      `CREATE TABLE IF NOT EXISTS incident_updates (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        incident_id INT NOT NULL,
+        kind        VARCHAR(16) NOT NULL,
+        state       VARCHAR(16) DEFAULT NULL,
+        message     TEXT DEFAULT NULL,
+        public      TINYINT(1) NOT NULL DEFAULT 0,
+        ticket_id   INT DEFAULT NULL,
+        propagated  VARCHAR(255) DEFAULT NULL,
+        author_id   VARCHAR(32) DEFAULT NULL,
+        author_tag  VARCHAR(100) DEFAULT NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_iu_incident (incident_id, id),
+        CONSTRAINT fk_iu_incident FOREIGN KEY (incident_id) REFERENCES incidents(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
