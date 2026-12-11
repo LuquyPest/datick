@@ -93,6 +93,8 @@ const PAGES = [
   ['analytics-rapports', '/analytics?tab=reports', 'Sans équipe'],
   ['analytics-sla-conformite', '/analytics?tab=sla', 'Conformité SLA'], // v12 (ROADMAP 2.3)
   ['analytics-programmes', '/analytics?tab=reports', 'Hebdo direction'],
+  ['analytics-constructeur', '/analytics?tab=builder', 'Période précédente :'], // v12 (ROADMAP 3.7)
+  ['noc', '/noc', 'Panne de la messagerie'], // v12 (ROADMAP 3.7)
   ['analytics-enquete', '/analytics?tab=reports', 'taux de réponse 65 %'],
   ['settings-enquete', '/settings?tab=tickets', 'Ajouter une question'],
   ['tickets-types', '/tickets', 'Tous types'],

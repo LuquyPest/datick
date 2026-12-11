@@ -166,6 +166,18 @@ export const MOCK = {
   '/api/analytics/breakdown': { by: 'team', days: 30, total: 31, truncated: false, rows: [
     { key: '1', label: 'Facturation', opened: 18, closed: 15, stillOpen: 3, firstResponseMedianMin: 42, resolutionMedianHours: 6.5, avgRating: 4.6, ratings: 9, timeHours: 7.5 },
     { key: '', label: 'Sans équipe', opened: 13, closed: 9, stillOpen: 4, firstResponseMedianMin: null, resolutionMedianHours: null, avgRating: null, ratings: 0, timeHours: 0 }] },
+  // v12 (ROADMAP 3.7): report builder (with the previous period) and NOC mode
+  '/api/analytics/builder': { rows: 'team', cols: null, measures: ['opened', 'firstResponseMedianMin', 'firstResponseP90Min'], compare: true,
+    period: { from: iso(43200), to: iso(0) }, previous: { from: iso(86400), to: iso(43200), tickets: 25 }, total: 31, truncated: false, columns: null, moreLines: 0,
+    lines: [
+      { key: '1', label: 'Facturation', tickets: 18, total: { opened: 18, firstResponseMedianMin: 42, firstResponseP90Min: 185 }, prev: { opened: 14, firstResponseMedianMin: 55, firstResponseP90Min: 170 }, cells: null, prevCells: null },
+      { key: '', label: 'Sans équipe', tickets: 13, total: { opened: 13, firstResponseMedianMin: null, firstResponseP90Min: null }, prev: { opened: 11, firstResponseMedianMin: null, firstResponseP90Min: null }, cells: null, prevCells: null }],
+    grand: { total: { opened: 31, firstResponseMedianMin: 42, firstResponseP90Min: 185 }, prev: { opened: 25, firstResponseMedianMin: 55, firstResponseP90Min: 170 } } },
+  '/api/analytics/noc': { generatedAt: iso(0), soonMinutes: 60, open: 27, unassigned: 6, waiting: 4, oldestWaitingAt: iso(95), breached: 2, atRisk: 3, urgent: 1,
+    today: { opened: 12, closed: 9, answered: 10, firstResponseMedianMin: 18, firstResponseP90Min: 64 },
+    oldest: [{ id: 41, subject: 'Imprimante du 2e étage hors service', createdAt: iso(95), team: 'Support N1' }],
+    teams: [{ id: 1, name: 'Support N1', open: 19, unassigned: 4, breached: 2 }, { id: null, name: null, open: 8, unassigned: 2, breached: 0 }],
+    incidents: [{ id: 3, title: 'Panne de la messagerie', state: 'identified', createdAt: iso(50), tickets: 7 }] },
   // v12 (ROADMAP 2.3): SLA history of a ticket, compliance report
   '/api/tickets/1/sla': { canJustify: true, events: [
     { id: 1, kind: 'pause', objective: null, at: iso(300), dueAt: null, minutes: null, justified: false, justification: null, justifiedBy: null, justifiedAt: null },
