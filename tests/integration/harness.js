@@ -13421,6 +13421,178 @@ async function main() {
     check('corps malformés: aucune route publique ni du staff ne répond 500', !bad.length, bad.slice(0, 10).join(' | '));
   }
 
+  // ── v12 (ROADMAP 4.3): every route attacked from space A towards space B ──
+  // Every route of the web server (read from web/server.js and the routers themselves, so a new route
+  // is covered without touching this list) is called by the people of space A — founder, support,
+  // member, signed out, API key, and a session pointed at B without being staff there — with B's id in
+  // the path, the query, the body and a header. Space B holds a canary text in every table it can.
+  // Two oracles: no response contains the canary, and nothing of B changed (tables of B, rows of the
+  // global tables that belong to B). Last block of the suite: the writes may change space A freely.
+  {
+    const GB = '523456789012345678';
+    const CANARY = 'CNRB' + crypto.randomBytes(3).toString('hex');
+    const DBB = 'ticketbot_guild_' + GB;
+    await globalQuery(`INSERT INTO guilds (guild_id, guild_name, owner_discord_id, owner_discord_tag, status, db_name) VALUES (?, 'Espace B', '100000000000000077', 'ownerB', 'active', ?)`, [GB, DBB]);
+    await app('./utils/tenantSchema').ensureTenantSchema(GB);
+    const dbB = getTenantDb(GB);
+    // B's own staff and member, never staff of A
+    await dbB("INSERT INTO dashboard_users (user_id, username, role) VALUES ('100000000000000077', 'ownerB', 'fondateur')");
+    // Public features of B off: what they show would be public by design
+    await dbB('UPDATE guild_config SET kb_public = 0, member_portal_enabled = 0, status_page_enabled = 0, widget_enabled = 0, api_keys_enabled = 1 WHERE id = 1');
+    // One row with id 900001 in every table of B that has an auto-increment id: the canary in every
+    // text column, the smallest valid value elsewhere
+    const cols = await globalQuery(`SELECT TABLE_NAME AS t, COLUMN_NAME AS c, DATA_TYPE AS dt, COLUMN_TYPE AS ct, IS_NULLABLE AS nul, COLUMN_DEFAULT AS def, EXTRA AS extra, CHARACTER_MAXIMUM_LENGTH AS len
+      FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION`, [DBB]);
+    const byTable = new Map();
+    for (const c of cols) { if (!byTable.has(c.t)) byTable.set(c.t, []); byTable.get(c.t).push(c); }
+    let seeded = 0;
+    let seedFailed = [];
+    // MariaDB keeps JSON as longtext with a json_valid() check: those columns get JSON
+    const jsonCols = new Set((await globalQuery("SELECT TABLE_NAME AS t, CHECK_CLAUSE AS cc FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = ?", [DBB]))
+      .flatMap(x => [...String(x.cc).matchAll(/json_valid\(`(\w+)`\)/gi)].map(m => `${x.t}.${m[1]}`)));
+    const rowFor = (t, cs) => {
+      const set = {};
+      for (const c of cs) {
+        if (c.c === 'id') { set.id = 900001; continue; }
+        if (/generated/i.test(c.extra)) continue;
+        const text = /char|text/.test(c.dt);
+        if (c.dt === 'json' || jsonCols.has(`${t}.${c.c}`)) set[c.c] = c.nul === 'YES' && c.def === null ? null : (/s$/.test(c.c) ? '[]' : '{}');
+        else if (text && (c.len === null || Number(c.len) >= CANARY.length)) set[c.c] = CANARY;
+        else if (c.nul === 'YES' || c.def !== null) continue;
+        else if (c.dt === 'enum') set[c.c] = c.ct.match(/'([^']*)'/)[1];
+        else if (/tinyint|bit/.test(c.dt)) set[c.c] = 1;
+        else if (c.dt === 'int' || c.dt === 'bigint') set[c.c] = 900001; // a reference to the canary row of the other table
+        else if (/int/.test(c.dt)) set[c.c] = 1;
+        else if (/decimal|float|double/.test(c.dt)) set[c.c] = 1;
+        else if (/date|time/.test(c.dt)) set[c.c] = new Date();
+        else if (/blob|binary/.test(c.dt)) set[c.c] = Buffer.from(CANARY);
+        else if (text) set[c.c] = CANARY.slice(0, Number(c.len));
+      }
+      return set;
+    };
+    // Several passes: a row whose parent is not there yet (foreign key) is tried again after it
+    let todo = [...byTable].filter(([t]) => t !== 'guild_config' && t !== 'schema_migrations' && t !== 'dashboard_users');
+    const candidates = todo.length;
+    for (let pass2 = 0; pass2 < 5 && todo.length; pass2++) {
+      const next = [];
+      seedFailed = [];
+      for (const [t, cs] of todo) {
+        const set = rowFor(t, cs);
+        const keys = Object.keys(set);
+        try { await dbB(`INSERT INTO \`${t}\` (${keys.map(k => `\`${k}\``).join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, keys.map(k => set[k])); seeded++; }
+        catch (e) { next.push([t, cs]); seedFailed.push(`${t}: ${e.sqlMessage || e.message}`.slice(0, 140)); }
+      }
+      if (next.length === todo.length) break;
+      todo = next;
+    }
+    // A few rows the routes look up by their own keys
+    await dbB("UPDATE tickets SET status = 'open', owner_id = '200000000000000777', owner_tag = ?, subject = ? WHERE id = 900001", [CANARY, CANARY]).catch(() => null);
+    await dbB("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (900001, '200000000000000777', ?, ?, 'user')", [CANARY, CANARY]).catch(() => null);
+    check('multi-tenant v12: l espace B est rempli de témoins dans la plupart de ses tables', seeded >= candidates * 0.85, `${seeded} / ${candidates} tables, échecs : ${seedFailed.slice(0, 8).join(' | ')}`);
+    console.log(`multi-tenant v12: ${seeded} / ${candidates} tables de B remplies, ${seedFailed.length} non remplies : ${seedFailed.join(' | ')}`);
+
+    // Fingerprint of B: its tables (CHECKSUM) and the rows of the global tables that name it
+    const globalTables = await globalQuery(`SELECT TABLE_NAME AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'guild_id'`);
+    const fingerprint = async () => {
+      const tables = [...byTable.keys()].map(t => `\`${DBB}\`.\`${t}\``);
+      const sums = await globalQuery(`CHECKSUM TABLE ${tables.join(', ')}`);
+      const out = { tenant: Object.fromEntries(sums.map(x => [x.Table, String(x.Checksum)])), global: {} };
+      for (const { t } of globalTables) {
+        const rows = await globalQuery(`SELECT * FROM \`${t}\` WHERE guild_id = ?`, [GB]).catch(() => []);
+        out.global[t] = JSON.stringify(rows.map(r => { const { last_activity_at, ...rest } = r; return rest; }));
+      }
+      return out;
+    };
+    const before = await fingerprint();
+
+    // Every route: mount paths from web/server.js, then each router's own routes
+    const src = fs.readFileSync(path.join(ROOT, 'web/server.js'), 'utf8');
+    const routes = [];
+    const seen = new Set();
+    const addRouter = (mount, router) => {
+      for (const layer of router?.stack || []) {
+        if (!layer.route) continue;
+        for (const m of Object.keys(layer.route.methods)) {
+          const p = (mount + (layer.route.path === '/' ? '' : layer.route.path)) || '/';
+          if (typeof layer.route.path !== 'string' || seen.has(m + p)) continue;
+          seen.add(m + p); routes.push({ method: m.toUpperCase(), path: p });
+        }
+      }
+    };
+    for (const m of src.matchAll(/app\.use\((?:'([^']+)',[^;]*?)?require\('\.\/routes\/(\w+)'\)(?:\.(\w+))?\)/g)) {
+      const mod = app('./web/routes/' + m[2]);
+      addRouter(m[1] || '', m[3] ? mod[m[3]] : mod);
+    }
+    for (const m of src.matchAll(/app\.use\('([^']+)',[^;]*?widgetRoutes\.(\w+)\)/g)) addRouter(m[1], app('./web/routes/widget')[m[2]]);
+    check('multi-tenant v12: toutes les routes du serveur sont trouvées', routes.length >= 600, routes.length);
+
+    // Attackers from space A
+    const FA = '100000000000000071';
+    await db("INSERT INTO dashboard_users (user_id, username, role) VALUES (?, 'FA', 'fondateur') ON DUPLICATE KEY UPDATE role = 'fondateur'", [FA]);
+    await db('UPDATE guild_config SET api_keys_enabled = 1 WHERE id = 1');
+    const who = {
+      FA: { user: { id: FA, username: 'FA', role: null }, currentGuildId: G },
+      SA: { user: { id: U.S1, username: 'S1', role: null }, currentGuildId: G },
+      FB: { user: { id: FA, username: 'FA', role: null }, currentGuildId: GB }, // a session pointed at B
+      MA: { member: { id: '200000000000000081', username: 'member81', avatar: null } },
+    };
+    const sid = {};
+    const remake = async () => { for (const [k, data] of Object.entries(who)) { await mk('MT' + k, data); sid[k] = sessions['MT' + k]; } };
+    await remake();
+    r = await req('POST', '/api/api-keys', { sid: sid.FA, body: { name: 'attaque', permissions: ['read_tickets', 'close_tickets', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_contacts', 'read_organizations'] } });
+    const bearer = r.body?.key ? { Authorization: `Bearer ${r.body.key}` } : null;
+    check('multi-tenant v12: clé d API de l espace A créée pour l attaque', !!bearer, JSON.stringify(r.body));
+
+    let n = 0;
+    const hit = (method, p, { sid: s, body, headers = {} }) => new Promise(resolve => {
+      const h = { ...headers, 'X-Forwarded-For': `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n++ & 255}`, 'X-Guild-Id': GB, 'X-Requested-With': 'XMLHttpRequest' };
+      if (s) h.Cookie = 'connect.sid=' + encodeURIComponent('s:' + sign(s, config.dashboard.sessionSecret));
+      const payload = body ? JSON.stringify(body) : null;
+      if (payload) { h['Content-Type'] = 'application/json'; h['Content-Length'] = Buffer.byteLength(payload); }
+      const rq = http.request({ host: '127.0.0.1', port: config.webServerPort, method, path: p, headers: h }, res => {
+        const chunks = []; let size = 0;
+        res.on('data', c => { size += c.length; if (size < 4e6) chunks.push(c); });
+        res.on('end', () => { clearTimeout(timer); resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString('utf8') }); });
+      });
+      // Streams (live updates) never end: what arrived in 3 s is checked
+      const timer = setTimeout(() => { rq.destroy(); resolve({ status: 0, text: '' }); }, 3000);
+      rq.on('response', res => { if (/event-stream/.test(res.headers['content-type'] || '')) setTimeout(() => { clearTimeout(timer); res.destroy(); resolve({ status: res.statusCode, text: '' }); }, 300); });
+      rq.on('error', () => { clearTimeout(timer); resolve({ status: 0, text: '' }); });
+      if (payload) rq.write(payload);
+      rq.end();
+    });
+    const fill = p => p.replace(/:(\w*guild\w*|gid)\b/gi, GB).replace(/:(\w+)/g, '900001').replace(/\*\w*/g, 'x');
+    const body = { guildId: GB, guild_id: GB, guildIds: [GB], id: 900001, ticketId: 900001, ticket_id: 900001, ids: [900001], into: 900001, userId: '200000000000000777', email: 'x@example.com' };
+    const leaks = [], errors5xx = [], counts = { total: 0, refused: 0, limited: 0, errors: 0 };
+    const order = { GET: 0, POST: 1, PUT: 1, PATCH: 1, DELETE: 2 };
+    const list = routes.filter(x => order[x.method] !== undefined).sort((a, b) => order[a.method] - order[b.method]);
+    const SKIP = /^\/api\/(auth\/logout|sessions|member\/auth\/logout|instance\/(update|restart))/; // ends the attackers' own sessions or the server
+    for (const { method, path: p } of list) {
+      if (SKIP.test(p)) continue;
+      const url = fill(p) + (p.includes('?') ? '&' : '?') + `guildId=${GB}&guild=${GB}`;
+      const attempts = [['anonyme', {}], ...Object.keys(sid).map(k => [k, { sid: sid[k] }])];
+      if (bearer && /^\/api\/v[123]\//.test(p)) attempts.push(['clé A', { headers: bearer }]);
+      for (const [label, opt] of attempts) {
+        const res = await hit(method, url, { ...opt, body: method === 'GET' ? undefined : body });
+        counts.total++;
+        if (res.status === 429) counts.limited++;
+        else if (res.status >= 500) { counts.errors++; errors5xx.push(`${label} ${method} ${p} → ${res.status} ${res.text.slice(0, 80)}`); }
+        else if ([401, 403, 404].includes(res.status)) counts.refused++;
+        if (res.text.includes(CANARY)) leaks.push(`${label} ${method} ${p} → ${res.status}`);
+      }
+      if (method !== 'GET') await remake(); // a write may have ended a session: the next route starts fresh
+    }
+    check('multi-tenant v12: aucune route ne renvoie une donnée de l espace B à une personne de l espace A', leaks.length === 0, leaks.slice(0, 12).join(' | '));
+    check('multi-tenant v12: les requêtes passent (pas de limitation qui masquerait le test)', counts.limited < counts.total * 0.01, JSON.stringify(counts));
+    const after = await fingerprint();
+    const changedTenant = Object.keys(before.tenant).filter(k => before.tenant[k] !== after.tenant[k]);
+    const changedGlobal = Object.keys(before.global).filter(k => before.global[k] !== after.global[k]);
+    check('multi-tenant v12: rien n a changé dans l espace B (ses tables, ses lignes des tables globales)', !changedTenant.length && !changedGlobal.length,
+      JSON.stringify({ changedTenant, changedGlobal: changedGlobal.map(k => [k, before.global[k].slice(0, 200), after.global[k].slice(0, 200)]) }).slice(0, 1500));
+    console.log(`multi-tenant v12: ${list.length} routes, ${counts.total} requêtes, ${counts.refused} refusées, ${counts.errors} erreurs 5xx`);
+    for (const e of errors5xx) console.log(`  5xx ${e}`);
+  }
+
   console.log(`\n${pass} passed, ${failed} failed`);
   server.close();
   await redis.quit();
