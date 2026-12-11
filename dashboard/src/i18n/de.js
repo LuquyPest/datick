@@ -3579,6 +3579,8 @@ export const ENTRIES = [
   ["Raccourcis à une touche", "Ein-Tasten-Kürzel"],
   ["j, k, r, n, a, ?, « g » puis une lettre… Décoche si tu utilises la commande vocale ou si une touche part par erreur. Ctrl+K, les flèches, Entrée et Échap restent.", "j, k, r, n, a, ?, « g » und dann ein Buchstabe… Deaktiviere das, wenn du die Sprachsteuerung nutzt oder versehentlich Tasten drückst. Strg+K, die Pfeiltasten, Eingabe und Esc bleiben."],
   ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Ein-Tasten-Kürzel lassen sich unter Profil → Anzeige ausschalten."],
+  // v12 : charge
+  ["Trop de messages contiennent ces mots : ajoute un mot plus précis, ou cherche dans un seul statut ou un seul auteur", "Zu viele Nachrichten enthalten diese Wörter: Füge ein genaueres Wort hinzu oder suche nur in einem Status oder bei einem Autor"],
 ];
 
 export const TEMPLATES = [

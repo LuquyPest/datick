@@ -258,7 +258,7 @@ C'est le plus gros manque structurel de la mission.
 |---|---|
 | Tâches répétées BullMQ avec verrous Redis, leader unique | EXISTING |
 | Santé, métriques Prometheus, alertes, Grafana | EXISTING |
-| Test de charge hebdomadaire avec seuils | EXISTING (300 ouvertures) ; pas de jeux de 100 000 / 1 000 000 tickets |
+| Test de charge hebdomadaire avec seuils | EXISTING (300 ouvertures) ; pas de jeux de 100 000 / 1 000 000 tickets → **TESTED (v12)** : trois volumes avec objectifs, phase « Rapports », `docs/guide/performances.md` |
 | Sauvegardes chiffrées, vérifiées, hors site, restauration d'un espace | EXISTING |
 | Mise à jour réversible | EXISTING |
 | File de messages persistante pour e-mails et webhooks, file d'échecs | MISSING |
@@ -279,6 +279,8 @@ MISSING, et volontairement hors priorité (phase 5).
 7. **Version** : `package.json` en 10.0.0 alors que la v11 est fusionnée (corrigé par la publication de la v11.0.0).
 8. **CI** : pas d'analyse SAST (CodeQL), d'analyse d'image, ni de SBOM ; la détection de secrets est externe (GitGuardian).
 9. **Diffusion SSE** : `canUserSeeTicket` est évalué pour chaque client à chaque événement (coût linéaire en nombre de connexions).
+10. **Charge (relevé au lot 4.1, corrigé)** : à 1 000 000 de tickets, chaque ouverture de ticket relisait tous les tickets de l'espace pour la fiche contact (3 ouvertures par seconde) ; « Ma file » lisait jusqu'à 30 millions de messages ; la recherche comparait le sujet de chaque ticket (`LIKE '%…%'`, plus de 30 s pour des mots courants, sans limite de durée) ; les rapports filtraient les dates sans index ; l'export CSV chargeait toute la table en mémoire.
+11. **Charge (restant)** : la fiche ticket fait une trentaine de requêtes ; les moyennes « depuis toujours » des chiffres du dashboard et les compteurs des vues lisent toute la table (0,6 à 0,9 s à 1 000 000 de tickets) ; 5 connexions par espace dans `config.example.json` limitent un espace très actif.
 
 ## 5. Contrôles exécutés
 
@@ -287,7 +289,7 @@ MISSING, et volontairement hors priorité (phase 5).
 | `npm run lint` | réussi, 0 avertissement |
 | `npm run test:integration` (MariaDB, Redis, OpenLDAP, Keycloak) | voir [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) (résultat réel de la session) |
 | Test de fumée du dashboard | non exécuté dans cette session (passe en CI ; en local via `npm run test:smoke:docker`) |
-| Test de charge | non exécuté dans cette session (CI hebdomadaire verte le 7 décembre 2026) |
+| Test de charge | non exécuté à l'audit (CI hebdomadaire verte le 7 décembre 2026) ; lot 4.1 : 10 000, 100 000 et 1 000 000 de tickets en local, objectifs tenus (voir `docs/guide/performances.md`) |
 
 ## 6. Conclusion
 

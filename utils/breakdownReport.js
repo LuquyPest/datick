@@ -35,7 +35,7 @@ async function fetchTickets(db, vis, { days, from = null, to = null }) {
             (SELECT COALESCE(SUM(COALESCE(tt.seconds, 0)), 0) FROM ticket_time tt WHERE tt.ticket_id = t.id) AS seconds
      FROM tickets t
      WHERE ${period} AND t.merged_into IS NULL AND ${vis.sql}
-     ORDER BY t.id LIMIT ${MAX_TICKETS}`, [...periodParams, ...vis.params]);
+     ORDER BY t.created_at, t.id LIMIT ${MAX_TICKETS}`, [...periodParams, ...vis.params]); // v12 (4.1): by date, so the date index is used
   return tickets;
 }
 
