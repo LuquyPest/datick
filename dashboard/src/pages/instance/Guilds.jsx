@@ -9,6 +9,7 @@ import api from '../../api';
 import toast from 'react-hot-toast';
 import { confirmToast } from '../../utils/confirmToast';
 import { fmtDay } from '../../utils/format';
+import useDialog from '../../hooks/useDialog';
 
 const STATUS = {
   active:    { label: 'Actif',    cls: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20', icon: CheckCircle },
@@ -38,9 +39,10 @@ function GuildIcon({ guild }) {
 }
 
 function ConfirmModal({ message, onConfirm, onCancel, danger }) {
+  const dialogRef = useDialog(onCancel);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-      <div className="glass-dark rounded-2xl border border-overlay/8 p-6 w-full max-w-sm space-y-4
+      <div ref={dialogRef} className="glass-dark rounded-2xl border border-overlay/8 p-6 w-full max-w-sm space-y-4
                       shadow-2xl">
         <div className="flex items-start gap-3">
           <AlertTriangle size={20} className={danger ? 'text-red-400 shrink-0 mt-0.5' : 'text-amber-400 shrink-0 mt-0.5'} />
@@ -65,6 +67,7 @@ function ConfirmModal({ message, onConfirm, onCancel, danger }) {
 
 // Founders of a tenant's dashboard; the owner of the instance can appoint new ones by Discord ID.
 function FoundersModal({ guild, onClose }) {
+  const dialogRef = useDialog(onClose);
   const [founders, setFounders] = useState(null);
   const [discordId, setDiscordId] = useState('');
   const [saving, setSaving] = useState(false);
@@ -105,7 +108,7 @@ function FoundersModal({ guild, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-      <div className="glass-dark rounded-2xl border border-overlay/8 p-6 w-full max-w-md space-y-4 shadow-2xl">
+      <div ref={dialogRef} className="glass-dark rounded-2xl border border-overlay/8 p-6 w-full max-w-md space-y-4 shadow-2xl">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
             <Crown size={15} className="text-amber-400" /> Fondateurs — {guild.guild_name}
@@ -166,6 +169,7 @@ function DiscordModal({ guild, onClose, onDone }) {
   const [serverId, setServerId] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  const dialogRef = useDialog(onClose, { busy });
   const [url, setUrl] = useState(null);
   const link = async () => {
     setBusy(true);
@@ -184,7 +188,7 @@ function DiscordModal({ guild, onClose, onDone }) {
   };
   const input = 'w-full bg-surface border border-overlay/8 rounded-xl px-3 py-2 text-sm text-ink-1';
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={linking ? 'Relier à Discord' : 'Délier de Discord'}>
+    <div ref={dialogRef} className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={linking ? 'Relier à Discord' : 'Délier de Discord'}>
       <div className="w-full max-w-md bg-surface-card border border-overlay/8 rounded-2xl p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink-1">{linking ? 'Relier à un serveur Discord' : 'Délier du serveur Discord'} — {guild.guild_name}</h2>

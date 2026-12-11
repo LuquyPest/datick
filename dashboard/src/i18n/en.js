@@ -1874,6 +1874,22 @@ export const ENTRIES = [
   ["Attendent une réponse depuis le plus longtemps", "Waiting the longest for a reply"],
   ["Aucun ticket en attente", "No waiting ticket"],
   ["Autres", "Others"],
+  // v12 : accessibilité
+  ["Aller au contenu", "Skip to content"],
+  ["Jour précédent", "Previous day"],
+  ["Jour suivant", "Next day"],
+  ["Panneau d'informations du ticket", "Ticket information panel"],
+  ["Liste à côté d'un ticket (vue partagée)", "List next to a ticket (split view)"],
+  ["Étroit", "Narrow"],
+  ["Large", "Wide"],
+  ["Très large", "Very wide"],
+  ["Étroite", "Narrow"],
+  ["Ces réglages, le thème, les sections ouvertes du menu et la largeur des panneaux suivent ton compte sur tous tes appareils. Les panneaux se règlent aussi en faisant glisser la barre qui les sépare, ou avec les flèches du clavier sur cette barre.", "These settings, the theme, the open sections of the menu and the width of the panels follow your account on all your devices. Panels can also be resized by dragging the bar between them, or with the arrow keys on that bar."],
+  ["Supprimer le grade", "Delete the grade"],
+  // v12 : accessibilité (raccourcis)
+  ["Raccourcis à une touche", "Single-key shortcuts"],
+  ["j, k, r, n, a, ?, « g » puis une lettre… Décoche si tu utilises la commande vocale ou si une touche part par erreur. Ctrl+K, les flèches, Entrée et Échap restent.", "j, k, r, n, a, ?, « g » then a letter… Untick if you use voice control or if a key gets pressed by mistake. Ctrl+K, the arrows, Enter and Escape stay."],
+  ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Single-key shortcuts can be turned off in Profile → Display."],
 ];
 
 export const TEMPLATES = [
@@ -2389,4 +2405,11 @@ export const TEMPLATES = [
   ["{} ticket(s) ayant reçu leur 1re réponse aujourd'hui", "{1} ticket(s) that received their 1st response today"],
   ["{} · depuis {} · {} ticket(s) lié(s)", "{1} · for {2} · {3} linked ticket(s)"],
   ["Semaine du {}", "Week of {1}"],
+  // v12 : accessibilité
+  ["Décaler « {} » au jour précédent", "Move « {1} » to the previous day"],
+  ["Décaler « {} » au jour suivant", "Move « {1} » to the next day"],
+  ["Retirer « {} » comme grade par défaut", "Remove « {1} » as the default grade"],
+  ["Définir « {} » comme grade par défaut", "Set « {1} » as the default grade"],
+  ["Modifier le grade « {} »", "Edit the grade « {1} »"],
+  ["Supprimer le grade « {} »", "Delete the grade « {1} »"],
 ];

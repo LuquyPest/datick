@@ -9,6 +9,7 @@ import Absences from '../components/Absences';
 import StarRating from '../components/StarRating';
 import TeamsEditor from '../components/TeamsEditor';
 import SkillsEditor from '../components/SkillsEditor';
+import useDialog from '../hooks/useDialog';
 
 // ─── Grade tag component ───────────────────────────────────────────
 function GradeTag({ grade, onRemove, canManage }) {
@@ -332,6 +333,7 @@ function GestionTab({ me }) {
 
 // ─── Staff Detail Modal ────────────────────────────────────────────
 function StaffDetailModal({ adminId, onClose }) {
+  const dialogRef = useDialog(onClose);
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -347,7 +349,7 @@ function StaffDetailModal({ adminId, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-surface-card border border-overlay/8 rounded-2xl w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-overlay/6 sticky top-0 bg-surface-card z-10">
           <div>
             <h2 className="text-sm font-semibold text-ink-1">{loading ? '...' : detail?.admin_tag || 'Membre'}</h2>

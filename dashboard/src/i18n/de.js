@@ -3563,6 +3563,22 @@ export const ENTRIES = [
   ["Attendent une réponse depuis le plus longtemps", "Warten am längsten auf eine Antwort"],
   ["Aucun ticket en attente", "Kein wartendes Ticket"],
   ["Autres", "Andere"],
+  // v12 : accessibilité
+  ["Aller au contenu", "Zum Inhalt springen"],
+  ["Jour précédent", "Vorheriger Tag"],
+  ["Jour suivant", "Nächster Tag"],
+  ["Panneau d'informations du ticket", "Infobereich des Tickets"],
+  ["Liste à côté d'un ticket (vue partagée)", "Liste neben einem Ticket (geteilte Ansicht)"],
+  ["Étroit", "Schmal"],
+  ["Large", "Breit"],
+  ["Très large", "Sehr breit"],
+  ["Étroite", "Schmal"],
+  ["Ces réglages, le thème, les sections ouvertes du menu et la largeur des panneaux suivent ton compte sur tous tes appareils. Les panneaux se règlent aussi en faisant glisser la barre qui les sépare, ou avec les flèches du clavier sur cette barre.", "Diese Einstellungen, das Design, die geöffneten Bereiche des Menüs und die Breite der Bereiche folgen deinem Konto auf allen deinen Geräten. Die Bereiche lassen sich auch durch Ziehen der Trennleiste oder mit den Pfeiltasten auf dieser Leiste anpassen."],
+  ["Supprimer le grade", "Rang löschen"],
+  // v12 : accessibilité (raccourcis)
+  ["Raccourcis à une touche", "Ein-Tasten-Kürzel"],
+  ["j, k, r, n, a, ?, « g » puis une lettre… Décoche si tu utilises la commande vocale ou si une touche part par erreur. Ctrl+K, les flèches, Entrée et Échap restent.", "j, k, r, n, a, ?, « g » und dann ein Buchstabe… Deaktiviere das, wenn du die Sprachsteuerung nutzt oder versehentlich Tasten drückst. Strg+K, die Pfeiltasten, Eingabe und Esc bleiben."],
+  ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Ein-Tasten-Kürzel lassen sich unter Profil → Anzeige ausschalten."],
 ];
 
 export const TEMPLATES = [
@@ -4929,4 +4945,11 @@ export const TEMPLATES = [
   ["{} ticket(s) ayant reçu leur 1re réponse aujourd'hui", "{1} Ticket(s) mit erster Antwort heute"],
   ["{} · depuis {} · {} ticket(s) lié(s)", "{1} · seit {2} · {3} verknüpfte(s) Ticket(s)"],
   ["Semaine du {}", "Woche vom {1}"],
+  // v12 : accessibilité
+  ["Décaler « {} » au jour précédent", "« {1} » auf den vorherigen Tag verschieben"],
+  ["Décaler « {} » au jour suivant", "« {1} » auf den nächsten Tag verschieben"],
+  ["Retirer « {} » comme grade par défaut", "« {1} » als Standardrang entfernen"],
+  ["Définir « {} » comme grade par défaut", "« {1} » als Standardrang festlegen"],
+  ["Modifier le grade « {} »", "Rang « {1} » bearbeiten"],
+  ["Supprimer le grade « {} »", "Rang « {1} » löschen"],
 ];

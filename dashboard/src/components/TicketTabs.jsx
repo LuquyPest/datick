@@ -59,7 +59,7 @@ export default function TicketTabs() {
             {t.status !== 'open' && <span className="sr-only">(fermé)</span>}
             {t.subject && <span className="truncate" translate="no">{t.subject}</span>}
             <button type="button" onClick={e => close(e, t)} aria-label={`Fermer l'onglet du ticket #${t.id}`}
-              className="p-0.5 rounded-sm text-ink-4 hover:text-ink-1 hover:bg-overlay/8"><X size={11} /></button>
+              className="tap rounded-sm text-ink-4 hover:text-ink-1 hover:bg-overlay/8"><X size={11} /></button>
           </NavLink>
         );
       })}

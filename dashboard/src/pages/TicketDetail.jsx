@@ -45,7 +45,8 @@ import { confirmToast } from '../utils/confirmToast';
 import AccessPicker, { accessSummary, FILE_ALL_LABEL } from '../components/AccessPicker';
 import { availabilityLabel } from '../utils/availability';
 import Splitter from '../components/Splitter';
-import { updateDisplayPrefs, useDisplayPrefs } from '../utils/displayPrefs';
+import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '../utils/displayPrefs';
+import useDialog from '../hooks/useDialog';
 
 const SIDE_MIN = 220, SIDE_MAX = 640, SIDE_DEFAULT = 288; // px, same bounds as the server (web/routes/profile.js)
 
@@ -235,6 +236,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const [userHistory, setUserHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
   const [showReopenModal, setShowReopenModal] = useState(false);
+  const reopenRef = useDialog(() => setShowReopenModal(false), { open: showReopenModal });
+  const historyRef = useDialog(() => setShowHistory(false), { open: showHistory });
   const [reopenReason, setReopenReason] = useState('');
   const [editingTitle, setEditingTitle] = useState(false);
   const [subjectInput, setSubjectInput] = useState('');
@@ -437,6 +440,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   useEffect(() => {
     function handler(e) {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (isSingleKey(e) && !singleKeysOn()) return;
       if (e.key === 'Escape') { goBack(); return; }
       if (e.key === 'r' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
@@ -639,6 +643,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     }
     function handler(e) {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isSingleKey(e) && !singleKeysOn()) return;
       const { ticket: t, user: u, addAssignee: assign } = shortcutState.current;
       if (e.key === '?') { e.preventDefault(); setShowKeys(true); return; }
       if (!t) return;
@@ -1135,7 +1140,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       {/* ── Modal: réouvrir ─────────────────────────────────── */}
       {showReopenModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4">
-          <div className="bg-surface-card border border-overlay/10 rounded-2xl p-6 w-full max-w-sm
+          <div ref={reopenRef} className="bg-surface-card border border-overlay/10 rounded-2xl p-6 w-full max-w-sm
                           shadow-[0_24px_80px_rgba(0,0,0,0.8)] animate-scale-in">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-sm font-semibold text-ink-1">Réouvrir le ticket</h2>
@@ -1188,7 +1193,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       {/* ── Modal: historique ───────────────────────────────── */}
       {showHistory && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4">
-          <div className="bg-surface-card border border-overlay/10 rounded-2xl p-6 w-full max-w-lg
+          <div ref={historyRef} className="bg-surface-card border border-overlay/10 rounded-2xl p-6 w-full max-w-lg
                           shadow-[0_24px_80px_rgba(0,0,0,0.8)] animate-scale-in">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-sm font-semibold text-ink-1">Historique de {ticket.owner_tag}</h2>

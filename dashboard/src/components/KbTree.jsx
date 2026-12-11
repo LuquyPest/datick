@@ -49,8 +49,8 @@ export default function KbTree({ canEdit, onOpenArticle, onChange }) {
       {a.status === 'draft' && <span className="text-[10px] text-ink-4">brouillon</span>}
       {canEdit && (
         <span className="ml-auto flex items-center gap-0.5 shrink-0">
-          <button type="button" disabled={index === 0} onClick={() => move('article', a.id, parentId, index - 1)} aria-label={`Monter « ${a.question} »`} className="p-0.5 text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowUp size={11} /></button>
-          <button type="button" disabled={index === articlesOf(parentId).length - 1} onClick={() => move('article', a.id, parentId, index + 1)} aria-label={`Descendre « ${a.question} »`} className="p-0.5 text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowDown size={11} /></button>
+          <button type="button" disabled={index === 0} onClick={() => move('article', a.id, parentId, index - 1)} aria-label={`Monter « ${a.question} »`} className="tap text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowUp size={11} /></button>
+          <button type="button" disabled={index === articlesOf(parentId).length - 1} onClick={() => move('article', a.id, parentId, index + 1)} aria-label={`Descendre « ${a.question} »`} className="tap text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowDown size={11} /></button>
           <select onChange={moveTo('article', a.id)} defaultValue="" aria-label={`Déplacer « ${a.question} » vers`} className="bg-transparent text-[10px] text-ink-4 w-5">
             <option value="" disabled>Déplacer vers…</option><option value="root">Sans catégorie</option>
             {all.map(c => <option key={c.id} value={c.id}>{`${'· '.repeat(c.depth)}${c.name}`}</option>)}
@@ -73,11 +73,11 @@ export default function KbTree({ canEdit, onOpenArticle, onChange }) {
           <span className="text-[10px] text-ink-4">{arts.length}</span>
           {canEdit && (
             <span className="ml-auto flex items-center gap-0.5 shrink-0">
-              <button type="button" disabled={index === 0} onClick={() => move('category', c.id, c.parentId, index - 1)} aria-label={`Monter « ${c.name} »`} className="p-0.5 text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowUp size={11} /></button>
-              <button type="button" disabled={index === sibs.length - 1} onClick={() => move('category', c.id, c.parentId, index + 1)} aria-label={`Descendre « ${c.name} »`} className="p-0.5 text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowDown size={11} /></button>
-              {c.depth < 2 && <button type="button" onClick={() => add(c.id)} aria-label={`Sous-catégorie dans « ${c.name} »`} className="p-0.5 text-ink-4 hover:text-ink-1"><FolderPlus size={11} /></button>}
-              <button type="button" onClick={() => rename(c)} aria-label={`Renommer « ${c.name} »`} className="p-0.5 text-ink-4 hover:text-ink-1"><Pencil size={11} /></button>
-              <button type="button" onClick={() => remove(c)} aria-label={`Supprimer « ${c.name} »`} className="p-0.5 text-ink-4 hover:text-red-400"><Trash2 size={11} /></button>
+              <button type="button" disabled={index === 0} onClick={() => move('category', c.id, c.parentId, index - 1)} aria-label={`Monter « ${c.name} »`} className="tap text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowUp size={11} /></button>
+              <button type="button" disabled={index === sibs.length - 1} onClick={() => move('category', c.id, c.parentId, index + 1)} aria-label={`Descendre « ${c.name} »`} className="tap text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowDown size={11} /></button>
+              {c.depth < 2 && <button type="button" onClick={() => add(c.id)} aria-label={`Sous-catégorie dans « ${c.name} »`} className="tap text-ink-4 hover:text-ink-1"><FolderPlus size={11} /></button>}
+              <button type="button" onClick={() => rename(c)} aria-label={`Renommer « ${c.name} »`} className="tap text-ink-4 hover:text-ink-1"><Pencil size={11} /></button>
+              <button type="button" onClick={() => remove(c)} aria-label={`Supprimer « ${c.name} »`} className="tap text-ink-4 hover:text-red-400"><Trash2 size={11} /></button>
             </span>
           )}
         </div>
