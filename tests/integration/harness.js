@@ -4240,6 +4240,113 @@ async function main() {
     await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id IN (?)', [[U.S1, U.S2]]);
   }
 
+  // ── Rapports v12 (ROADMAP 3.7) : constructeur, percentiles, mode NOC ──
+  {
+    const P = 'rapports v12: ';
+    const teamA = (await db("INSERT INTO teams (name) VALUES ('Constr-A')")).insertId;
+    const teamB = (await db("INSERT INTO teams (name) VALUES ('Constr-B')")).insertId;
+    const teamC = (await db("INSERT INTO teams (name) VALUES ('Noc-C')")).insertId;
+    const ids = [];
+    const at = (s, min = 0) => new Date(new Date(s.replace(' ', 'T')).getTime() + min * 60e3);
+    // created: 'YYYY-MM-DD HH:MM' (server time); frt / closed / tto / ttr: minutes after creation
+    const mkT = async ({ created, team, frt = null, closed = null, tto = null, ttr = null, prio = 'normal', vis = null, createdAt = null }) => {
+      const c = createdAt || at(created);
+      const id = (await db(
+        `INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, team_id, priority, created_at, first_response_at, closed_at, tto_due_at, ttr_due_at, visibility_grade_id)
+         VALUES ('200000000000000093', 'constr', ?, ?, 'Constr-Zq', ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [`constr-${Math.random().toString(36).slice(2, 12)}`, closed != null ? 'closed' : 'open', team, prio, c,
+          frt != null ? new Date(c.getTime() + frt * 60e3) : null, closed != null ? new Date(c.getTime() + closed * 60e3) : null,
+          tto != null ? new Date(c.getTime() + tto * 60e3) : null, ttr != null ? new Date(c.getTime() + ttr * 60e3) : null, vis])).insertId;
+      ids.push(id);
+      return id;
+    };
+    // March 2019 (31 days) and the 31 days before it
+    const a1 = await mkT({ created: '2019-03-10 10:00', team: teamA, frt: 10, closed: 120, tto: 30, ttr: 60, prio: 'urgent' });
+    await mkT({ created: '2019-03-12 10:00', team: teamA, frt: 30, closed: 240 });
+    await mkT({ created: '2019-03-14 10:00', team: teamA, frt: 60 });
+    await mkT({ created: '2019-03-20 10:00', team: teamA, frt: 100, prio: 'low' });
+    await mkT({ created: '2019-03-11 10:00', team: teamB, frt: 20, closed: 60 });
+    await mkT({ created: '2019-03-11 11:00', team: teamB, vis: -1 }); // confidential
+    await mkT({ created: '2019-02-10 10:00', team: teamA, frt: 50 });
+    await mkT({ created: '2019-02-12 10:00', team: teamA, frt: 70 });
+    await db("INSERT INTO ticket_ratings (ticket_id, owner_id, rating) VALUES (?, '200000000000000093', 5)", [a1]);
+    await db("INSERT INTO ticket_ratings (ticket_id, owner_id, rating) VALUES (?, '200000000000000093', 3)", [ids[1]]);
+    const period = { from: '2019-03-01', to: '2019-03-31' };
+    const line = (body, label) => (body.lines || []).find(l => l.label === label);
+
+    r = await req('GET', '/api/analytics/builder', { sid: sessions.F, query: { ...period, rows: 'team', measures: 'opened,closed,firstResponseMedianMin,firstResponseP90Min,resolutionMedianHours,resolutionP90Hours,avgRating,ttoMetPct,ttrMetPct', compare: '1' } });
+    let A = line(r.body, 'Constr-A');
+    check(P + 'constructeur : mesures par équipe (médiane, 90e centile, note, délais SLA)', r.status === 200 && A && A.total.opened === 4 && A.total.closed === 2
+      && A.total.firstResponseMedianMin === 45 && A.total.firstResponseP90Min === 100 && A.total.resolutionMedianHours === 3 && A.total.resolutionP90Hours === 4
+      && A.total.avgRating === 4 && A.total.ttoMetPct === 100 && A.total.ttrMetPct === 0, JSON.stringify(A));
+    check(P + 'comparaison : même groupe sur les 31 jours précédents', A?.prev?.opened === 2 && A.prev.firstResponseMedianMin === 60 && r.body.previous?.tickets >= 2
+      && new Date(r.body.previous.to).getTime() === new Date(r.body.period.from).getTime(), JSON.stringify([A?.prev, r.body.previous, r.body.period]));
+    check(P + 'total recalculé sur tous les tickets (pas une somme de médianes)', r.body.grand?.total.opened >= 6 && line(r.body, 'Constr-B')?.total.opened === 2, JSON.stringify(r.body.grand));
+
+    r = await req('GET', '/api/analytics/builder', { sid: sessions.S1, query: { ...period, rows: 'team', measures: 'opened' } });
+    check(P + 'ticket confidentiel hors des chiffres du support', r.status === 200 && line(r.body, 'Constr-B')?.total.opened === 1, JSON.stringify(line(r.body, 'Constr-B')));
+
+    r = await req('GET', '/api/analytics/builder', { sid: sessions.F, query: { ...period, rows: 'team', cols: 'priority', measures: 'opened,closed', compare: '1' } });
+    A = line(r.body, 'Constr-A');
+    const colKeys = (r.body.columns || []).map(c => c.key);
+    check(P + 'tableau croisé équipe × priorité (une seule mesure)', r.status === 200 && r.body.measures.join() === 'opened' && A?.cells.urgent.opened === 1 && A.cells.normal.opened === 2 && A.cells.low.opened === 1 && A.total.opened === 4
+      && colKeys.includes('urgent') && (r.body.columns.find(c => c.key === 'urgent')?.label === 'Urgente') && A.prevCells?.normal.opened === 2 && r.body.grand.cells.urgent.opened >= 1, JSON.stringify([r.body.columns, A]));
+
+    r = await req('GET', '/api/analytics/builder', { sid: sessions.F, query: { ...period, rows: 'month', cols: 'status', measures: 'opened', compare: '1' } });
+    const m = (r.body.lines || []).find(l => l.key === '2019-03');
+    check(P + 'dimension de temps (mois × état) : seul le total est comparé', r.status === 200 && m && m.cells.open.opened >= 3 && m.cells.closed.opened >= 3 && m.prev === null && r.body.grand.prev?.opened >= 2, JSON.stringify([m, r.body.grand]));
+    r = await req('GET', '/api/analytics/builder', { sid: sessions.F, query: { ...period, rows: 'week', measures: 'opened' } });
+    check(P + 'par semaine, dans l ordre', r.status === 200 && r.body.lines.length >= 3 && r.body.lines.every((l, i, a) => !i || a[i - 1].key < l.key) && /^Semaine du 2019-03-/.test(r.body.lines[1].label), JSON.stringify(r.body.lines?.map(l => l.label)));
+
+    r = await req('GET', '/api/analytics/builder', { sid: sessions.F, query: { rows: 'x; DROP TABLE tickets', cols: 'team', measures: 'opened,nope', days: 99999 } });
+    check(P + 'options inconnues ramenées aux valeurs par défaut (lignes par équipe, colonnes identiques retirées, 365 jours)', r.status === 200 && r.body.rows === 'team' && r.body.cols === null && r.body.measures.join() === 'opened' && r.body.days === 365, JSON.stringify([r.body.rows, r.body.cols, r.body.measures, r.body.days]));
+
+    r = await req('GET', '/api/analytics/export/builder.csv', { sid: sessions.F, query: { ...period, rows: 'team', measures: 'opened,firstResponseP90Min', compare: '1' } });
+    const csv = String(r.body);
+    check(P + 'export CSV (mesures et période précédente)', r.status === 200 && /rapport-team-2019-03-01-2019-03-31-/.test(r.headers['content-disposition'] || '') && csv.includes('Équipe,Tickets ouverts,"Tickets ouverts, période précédente","1re réponse, 90e centile (min)"') && csv.includes('Constr-A,4,2,100,') && /\r\nTotal,/.test(csv), csv.slice(0, 300));
+    r = await req('GET', '/api/analytics/export/builder.csv', { sid: sessions.F, query: { ...period, rows: 'team', cols: 'priority', measures: 'opened' } });
+    check(P + 'export CSV du tableau croisé', r.status === 200 && /Constr-A,.*,4\r?\n/.test(String(r.body)) && String(r.body).includes('Urgente'), String(r.body).slice(0, 300));
+    r = await req('GET', '/api/analytics/builder', { query: { rows: 'team' } });
+    check(P + 'constructeur réservé au staff connecté', r.status === 401 || r.status === 403, r.status);
+
+    r = await req('GET', '/api/analytics/breakdown', { sid: sessions.F, query: { by: 'team', ...period } });
+    const bA = (r.body.rows || []).find(x => x.label === 'Constr-A');
+    check(P + 'rapports par groupe : 90e centile de 1re réponse et de résolution', bA?.firstResponseP90Min === 100 && bA.resolutionP90Hours === 4 && bA.firstResponseMedianMin === 45, JSON.stringify(bA));
+    r = await req('GET', '/api/analytics/export/breakdown.csv', { sid: sessions.F, query: { by: 'team', ...period } });
+    check(P + 'rapports par groupe : 90e centile dans l export', String(r.body).includes('1re réponse, 90e centile (min)') && String(r.body).includes('Constr-A,4,2,2,45,3,100,4,'), String(r.body).slice(0, 400));
+    r = await req('GET', '/api/analytics/quality', { sid: sessions.F, query: { days: 30 } });
+    check(P + 'qualité : 90e centile de 1re réponse et par étape', r.status === 200 && 'p90Minutes' in r.body.firstResponse && r.body.stages.every(s => 'p90Minutes' in s), JSON.stringify(r.body.firstResponse));
+    r = await req('GET', '/api/analytics/compare', { sid: sessions.F, query: { period: '30d' } });
+    check(P + 'comparaison de périodes : 90e centiles', r.status === 200 && 'firstResponseP90Min' in r.body.current && 'resolutionP90Hours' in r.body.previous, JSON.stringify(r.body.current));
+    const SS = app('./utils/stageStats');
+    check(P + '90e centile au rang le plus proche', SS.percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 90) === 9 && SS.percentile([7], 90) === 7 && SS.percentile([], 90) === null && SS.percentile([10, 30, 60, 100], 50) === 30, '');
+
+    // NOC: what changes when tickets open, wait, miss an objective
+    const noc = async sid => (await req('GET', '/api/analytics/noc', { sid })).body;
+    const [b0, s0] = [await noc(sessions.F), await noc(sessions.S1)];
+    const now = Date.now();
+    await mkT({ createdAt: new Date(now - 10 * 60e3), team: teamC, tto: 5, prio: 'urgent' }); // waiting, objective missed
+    const n2 = await mkT({ createdAt: new Date(now - 8 * 60e3), team: teamC, frt: 8, ttr: 38 }); // answered now, due in 30 min
+    await db("INSERT INTO ticket_assignees (ticket_id, user_id) VALUES (?, ?)", [n2, U.S1]);
+    await mkT({ createdAt: new Date(now - 6 * 60e3), team: teamC, frt: 1, closed: 5 }); // closed today
+    await mkT({ createdAt: new Date(now - 5 * 60e3), team: teamC, vis: -1 }); // confidential
+    const inc = (await db("INSERT INTO incidents (title, message, created_by_id, created_by_tag, state) VALUES ('Panne NOC v12', 'x', ?, 'F', 'identified')", [U.F])).insertId;
+    const [b1, s1] = [await noc(sessions.F), await noc(sessions.S1)];
+    const C = (b1.teams || []).find(t => t.name === 'Noc-C');
+    check(P + 'NOC : ouverts, sans réponse, hors délai, bientôt hors délai, urgents', b1.open - b0.open === 3 && b1.waiting - b0.waiting === 2 && b1.breached - b0.breached === 1 && b1.atRisk - b0.atRisk === 1 && b1.urgent - b0.urgent === 1 && b1.unassigned - b0.unassigned === 2,
+      JSON.stringify([b0, b1].map(b => [b.open, b.waiting, b.breached, b.atRisk, b.urgent, b.unassigned])));
+    check(P + 'NOC : aujourd hui (ouverts, fermés, 1re réponse médiane et 90e centile)', b1.today.opened - b0.today.opened === 4 && b1.today.closed - b0.today.closed === 1 && b1.today.answered - b0.today.answered === 2 && b1.today.firstResponseP90Min != null, JSON.stringify([b0.today, b1.today]));
+    check(P + 'NOC : par équipe et incident majeur en cours', C && C.open === 3 && C.unassigned === 2 && C.breached === 1 && b1.incidents.some(i => i.id === inc && i.state === 'identified' && i.tickets === 0) && Array.isArray(b1.oldest), JSON.stringify([C, b1.incidents]));
+    check(P + 'NOC : ticket confidentiel hors du support', s1.open - s0.open === 2, JSON.stringify([s0.open, s1.open]));
+    r = await req('GET', '/api/analytics/noc', {});
+    check(P + 'NOC réservé au staff connecté', r.status === 401 || r.status === 403, r.status);
+
+    await db('DELETE FROM incidents WHERE id = ?', [inc]);
+    await db('DELETE FROM ticket_ratings WHERE ticket_id IN (?)', [ids]);
+    await db('DELETE FROM tickets WHERE id IN (?)', [ids]);
+    await db('DELETE FROM teams WHERE id IN (?)', [[teamA, teamB, teamC]]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);

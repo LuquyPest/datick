@@ -86,7 +86,7 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 
 - **Availability** (available, busy, away) under one's name in the menu, **holiday mode** and **planned absences** (Profile for oneself, Team for others).
 - **My activity**: one's figures over 7, 30 or 90 days compared with the team.
-- **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), CSV exports and a monthly PDF report.
+- **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), [report builder](#the-report-builder), [NOC mode](#noc-mode), CSV exports and a monthly PDF report.
 
 ## Dashboards
 
@@ -111,6 +111,39 @@ A board is **personal**, **shared with a team** you belong to, or (founders) **w
 | **By person** | The first assigned person, plus « Unassigned » |
 | **By priority** | Low, normal, urgent |
 
-For each group: tickets opened, closed, still open, median first response time, median time to close, average rating (and number of ratings), time spent, escalated, and **first contact resolution**: the share of the closed tickets that were closed with **a single answer** of the staff (internal notes do not count) and never reopened, among the closed tickets that got at least one answer. The same table downloads as **CSV**, **XLSX** (Excel, LibreOffice, Numbers workbook) or **PDF**. **Scheduled reports** (founders and the **Audit log** permission) send it by e-mail **every Monday** or **on the 1st of the month**, at the chosen time, attached; computed with what their author sees; founders send them to any address, the others to their own verified address. The figures only count the tickets the person may see: a confidential ticket or one restricted to a grade stays out for the others; tickets merged into another are counted once.
+For each group: tickets opened, closed, still open, median and **90th percentile** first response time, median and 90th percentile time to close, average rating (and number of ratings), time spent, escalated, and **first contact resolution**: the share of the closed tickets that were closed with **a single answer** of the staff (internal notes do not count) and never reopened, among the closed tickets that got at least one answer. The same table downloads as **CSV**, **XLSX** (Excel, LibreOffice, Numbers workbook) or **PDF**. **Scheduled reports** (founders and the **Audit log** permission) send it by e-mail **every Monday** or **on the 1st of the month**, at the chosen time, attached; computed with what their author sees; founders send them to any address, the others to their own verified address. The figures only count the tickets the person may see: a confidential ticket or one restricted to a grade stays out for the others; tickets merged into another are counted once.
 - **Public statistics**: a message refreshed every hour in a channel of your choice — see [Automations](./automations#public-statistics).
 - **Log**: every action, with its author and its source (dashboard, Discord, automation, API), filterable and exportable.
+
+### The report builder
+
+**Analytics → Builder** puts together your own table:
+
+- **Rows**: a grouping, those of the reports plus **State** (open, closed), **Month**, **Week** and **Day of the week** (opening date).
+- **Columns**: the chosen **measures** side by side, or a **second grouping** for a **cross table** (for instance team × priority), with one measure. Beyond 20 columns, the smallest ones are gathered in « Others ».
+- **Measures**: tickets opened, closed, still open, first response and resolution (**median** and **90th percentile**), average rating, response and resolution **on time** against the SLA, time spent.
+- **Compare with the previous period**: each figure shows its value over the period of the same length just before, and the change (green when it improves, red otherwise). Grouped by month, week or day, only the **Total** row is compared.
+
+The choice is in the page's address: **Copy link** shares or keeps the report. The table exports as **CSV**. Like the other reports, it only counts the tickets you may see.
+
+### NOC mode
+
+**Analytics → NOC mode** opens a screen without the menu, readable from a distance, for a wall screen: open tickets and those with nobody assigned, **without a first response** (and how long the oldest has waited), **SLA objective missed** and less than an hour from the deadline, urgent priorities, tickets opened and closed **today** with today's median and 90th percentile first response, **major incidents** in progress, load **per team** and the tickets waiting the longest. It refreshes every 30 seconds and a few seconds after a ticket changes. **Full screen** (or the **F** key) fills the screen; **Esc** leaves it.
+
+### Calculation methods
+
+| Figure | Calculation |
+|---|---|
+| Tickets counted | Those **opened** during the period, without tickets merged into another or those the person may not see |
+| First response | From opening to the staff's first reply to the requester; internal notes do not count; only tickets that got a reply are included |
+| Resolution | From opening to closing, for closed tickets; in hours, to one decimal place |
+| Median | The middle value; with an even number of values, the average of the two middle ones |
+| 90th percentile | **Nearest-rank** method: the smallest value such that at least 90% of the tickets took this long or less (out of 10 tickets, the 9th fastest) |
+| On time | Share of tickets whose [SLA policy](./setting-up-sla) objective was met, among those that had this objective and reached it |
+| Average rating | Average of the ratings (1 to 5) left on the group's tickets |
+| Time spent | Sum of the time logged on the group's tickets |
+| Totals | Computed again on all the tickets concerned: the median of the total is neither the sum nor the average of the medians |
+| Previous period | The period of the same length just before the chosen one |
+| NOC mode, « today » | Since midnight, server time; « at risk »: response or resolution deadline within the hour, paused tickets excluded |
+
+These methods are also listed under the reports, in **Calculation methods**.

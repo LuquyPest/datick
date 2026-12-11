@@ -216,10 +216,10 @@ C'est le plus gros manque structurel de la mission.
 |---|---|
 | Tableaux de bord personnels / partagés, rapports CSV / XLSX / PDF programmés | EXISTING |
 | FCR, satisfaction (CSAT, NPS, CES), SLA, charge | EXISTING |
-| Médianes / percentiles | PARTIAL (certains rapports) |
-| Constructeur de rapports (dimensions libres, tableaux croisés, comparaison de périodes) | MISSING |
-| Mode plein écran NOC | MISSING |
-| Méthodes de calcul documentées | PARTIAL |
+| **Médianes / percentiles** | **PARTIAL → TESTED (v12)** : médiane et 90e centile (rang le plus proche, `stageStats.percentile`) de première réponse et de résolution dans les rapports par groupe et leurs exports, la qualité (et par étape), la comparaison de périodes, le constructeur et le mode NOC |
+| **Constructeur de rapports (dimensions libres, tableaux croisés, comparaison de périodes)** | **MISSING → TESTED (v12)** : `utils/reportBuilder.js`, 12 dimensions (dont état, mois, semaine, jour), 11 mesures, tableau croisé, période précédente de même longueur, lien partageable, export CSV |
+| **Mode plein écran NOC** | **MISSING → TESTED (v12)** : page `/noc` sans menu, plein écran, `utils/nocBoard.js` relu toutes les 30 s et après un changement de ticket |
+| **Méthodes de calcul documentées** | **PARTIAL → TESTED (v12)** : tableau dans la documentation (Équipe → Les rapports) et rappel « Méthodes de calcul » sous les rapports et le constructeur |
 
 ### 3.14 API et webhooks (§17)
 

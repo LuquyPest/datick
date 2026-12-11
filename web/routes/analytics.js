@@ -145,7 +145,7 @@ router.get('/sla-compliance', async (req, res) => {
 // ── Quality: first response time, per-stage SLA compliance, satisfaction comments ──
 // Stage durations are rebuilt from the journal (ticket_stage events): each ticket starts in
 // "open" at creation, then follows its stage changes until closing (or now when still open).
-const { stageCompliance, median, avg } = require('../../utils/stageStats');
+const { stageCompliance, median, percentile, avg } = require('../../utils/stageStats');
 
 // GET /api/analytics/time?days= — time spent per member, per subject, longest tickets. The
 // per-member figures of others need fondateur or view_audit; otherwise only one's own time.
@@ -180,7 +180,7 @@ router.get('/quality', async (req, res) => {
     const within = h => (answered.length ? Math.round((answered.filter(m => m <= h * 60).length / answered.length) * 100) : null);
     const firstResponse = {
       tickets: fr.length, answered: answered.length, unanswered: fr.length - answered.length,
-      avgMinutes: avg(answered), medianMinutes: median(answered),
+      avgMinutes: avg(answered), medianMinutes: median(answered), p90Minutes: percentile(answered, 90),
       within1h: within(1), within4h: within(4), within24h: within(24),
     };
 
@@ -360,14 +360,18 @@ router.get('/export/stats.csv', async (req, res) => {
 // GET /api/analytics/export/breakdown.csv?by=…&days= — the same, as CSV
 const report = require('../../utils/breakdownReport');
 const BY_LABEL = { team: 'equipe', category: 'categorie', subject: 'sujet', channel: 'canal', type: 'type', organization: 'organisation', assignee: 'personne', priority: 'priorite' };
+// A free period (v5.6): from / to (YYYY-MM-DD, to included), 400 days at most; else null
+function freePeriod(q) {
+  const day = s => (/^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) ? new Date(`${s}T00:00:00Z`) : null);
+  let from = day(q.from), to = day(q.to);
+  if (from && to) { to = new Date(to.getTime() + 864e5); if (to <= from || to - from > 400 * 864e5) return null; return { from, to }; }
+  return null;
+}
 async function breakdownOf(req) {
   const by = report.DIMENSIONS.includes(req.query.by) ? req.query.by : 'team';
   const vis = await visibilityFilter(req, 't.visibility_grade_id');
-  // A free period (v5.6): from / to (YYYY-MM-DD, to included), 400 days at most
-  const day = s => (/^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) ? new Date(`${s}T00:00:00Z`) : null);
-  let from = day(req.query.from), to = day(req.query.to);
-  if (from && to) { to = new Date(to.getTime() + 864e5); if (to <= from || to - from > 400 * 864e5) { from = null; to = null; } } else { from = null; to = null; }
-  return report.breakdown(req.guildDb, vis, { by, days: clampDays(req.query.days), from, to });
+  const free = freePeriod(req.query);
+  return report.breakdown(req.guildDb, vis, { by, days: clampDays(req.query.days), from: free?.from || null, to: free?.to || null });
 }
 const periodName = r => (r.from ? `${r.from.toISOString().slice(0, 10)}-${new Date(r.to.getTime() - 864e5).toISOString().slice(0, 10)}` : `${r.days}j`);
 router.get('/breakdown', async (req, res) => {
@@ -395,6 +399,46 @@ router.get(['/export/breakdown.xlsx', '/export/breakdown.pdf'], async (req, res)
     res.setHeader('Content-Type', out.type);
     res.setHeader('Content-Disposition', `attachment; filename="${name}.${req.params.fmt}"`);
     res.send(out.buffer);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// ── Report builder (utils/reportBuilder.js, v12 3.7): rows × columns, measures, previous period ──
+const builder = require('../../utils/reportBuilder');
+async function builderOf(req) {
+  const opts = builder.options(req.query);
+  const vis = await visibilityFilter(req, 't.visibility_grade_id');
+  const free = freePeriod(req.query);
+  const days = clampDays(req.query.days);
+  const period = free || { from: new Date(Date.now() - days * 864e5), to: new Date() };
+  return { ...(await builder.build(req.guildDb, vis, opts, period)), days: free ? null : days };
+}
+// GET /api/analytics/builder?rows=&cols=&measures=a,b&days=|from=&to=&compare=1
+router.get('/builder', async (req, res) => {
+  try { res.json(await builderOf(req)); } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+router.get('/export/builder.csv', async (req, res) => {
+  try {
+    const r = await builderOf(req);
+    const [header, ...rows] = builder.csvRows(r);
+    const name = `rapport-${r.rows}${r.cols ? `-${r.cols}` : ''}-${r.days ? `${r.days}j` : `${r.period.from.toISOString().slice(0, 10)}-${new Date(r.period.to.getTime() - 864e5).toISOString().slice(0, 10)}`}-${stamp()}.csv`;
+    sendCsv(res, name, header, rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// ── NOC mode (utils/nocBoard.js, v12 3.7): the wall screen, read every 30 seconds ──
+router.get('/noc', async (req, res) => {
+  try {
+    const vis = await visibilityFilter(req, 't.visibility_grade_id');
+    res.json(await require('../../utils/nocBoard').board(req.guildDb, vis));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

@@ -1,7 +1,7 @@
 // Analytics of the team: two periods side by side, reopen rates per subject and per agent, and
 // the per-agent figures exported as CSV. `vis` is the visibility filter of the requesting user on
 // the tickets table aliased `t` (gradePermissions.visibilityFilter(req, 't.visibility_grade_id')).
-const { median } = require('./stageStats');
+const { median, percentile } = require('./stageStats');
 
 const DAY = 86400000;
 
@@ -49,7 +49,9 @@ async function periodMetrics(db, vis, { from, to }) {
     from, to,
     opened: Number(opened.n), closed: Number(closed.n), replies: Number(replies.n), reopened: Number(reopened.n),
     firstResponseMedianMin: median(minutes(firsts)),
+    firstResponseP90Min: percentile(minutes(firsts), 90),
     resolutionMedianHours: resMed === null ? null : Math.round((resMed / 60) * 10) / 10,
+    resolutionP90Hours: (p => (p === null ? null : Math.round((p / 60) * 10) / 10))(percentile(minutes(resolutions), 90)),
     satisfaction: ratings.n ? Math.round(Number(ratings.avg) * 10) / 10 : null, ratings: Number(ratings.n),
   };
 }

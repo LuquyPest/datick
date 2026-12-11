@@ -1,7 +1,7 @@
 // Reports by team, category, subject or channel (v4.2): for the tickets opened over a period,
 // one row per group with volume, delays, satisfaction and time spent. Read through
 // GET /api/analytics/breakdown and exported as CSV (web/routes/analytics.js).
-const { median } = require('./stageStats');
+const { median, percentile } = require('./stageStats');
 const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null); // stageStats.avg rounds to whole minutes
 
 const DIMENSIONS = ['team', 'category', 'subject', 'channel', 'type', 'organization', 'assignee', 'priority'];
@@ -23,10 +23,10 @@ function keyOf(by, t) {
   return by === 'category' ? s.split(SEP)[0] : s;
 }
 
+// The tickets opened over a period, with what the reports measure (shared with utils/reportBuilder.js)
 // vis: visibilityFilter(req, 't.visibility_grade_id') — restricted tickets stay out of the figures
 // Period: the last `days` days, or from `from` to `to` (v5.6, a free period)
-async function breakdown(db, vis, { by, days, from = null, to = null }) {
-  if (!DIMENSIONS.includes(by)) throw Object.assign(new Error('Dimension inconnue'), { status: 400 });
+async function fetchTickets(db, vis, { days, from = null, to = null }) {
   const period = from && to ? 't.created_at >= ? AND t.created_at < ?' : 't.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)';
   const periodParams = from && to ? [from, to] : [days];
   const tickets = await db(
@@ -36,7 +36,11 @@ async function breakdown(db, vis, { by, days, from = null, to = null }) {
      FROM tickets t
      WHERE ${period} AND t.merged_into IS NULL AND ${vis.sql}
      ORDER BY t.id LIMIT ${MAX_TICKETS}`, [...periodParams, ...vis.params]);
+  return tickets;
+}
 
+// key → label of a dimension, with the names it needs read once
+async function labeler(db, by) {
   const typeLabels = by === 'type' ? (await require('./ticketTypes').typeSettings(db)).labels : null;
   const teams = by === 'team' ? new Map((await db('SELECT id, name FROM teams')).map(x => [String(x.id), x.name])) : null;
   const orgs = by === 'organization' ? new Map((await db('SELECT id, name FROM organizations').catch(() => [])).map(x => [String(x.id), x.name])) : null;
@@ -51,6 +55,13 @@ async function breakdown(db, vis, { by, days, from = null, to = null }) {
     if (by === 'type') return typeLabels[key] || key;
     return key || 'Sans sujet';
   };
+  return label;
+}
+
+async function breakdown(db, vis, { by, days, from = null, to = null }) {
+  if (!DIMENSIONS.includes(by)) throw Object.assign(new Error('Dimension inconnue'), { status: 400 });
+  const tickets = await fetchTickets(db, vis, { days, from, to });
+  const label = await labeler(db, by);
 
   // Escalations to a higher support level (utils/supportLevels.js, v7): by team, those that left it
   const esc = tickets.length ? await db("SELECT ticket_id, JSON_VALUE(details, '$.fromTeamId') AS from_team FROM audit_log WHERE action = 'level_escalate' AND ticket_id IN (?)", [tickets.map(t => t.id)]).catch(() => []) : [];
@@ -83,6 +94,8 @@ async function breakdown(db, vis, { by, days, from = null, to = null }) {
       stillOpen: list.filter(t => t.status !== 'closed').length,
       firstResponseMedianMin: med == null ? null : Math.round(med),
       resolutionMedianHours: res == null ? null : Math.round(res / 6) / 10,
+      firstResponseP90Min: responded.length ? Math.round(percentile(responded, 90)) : null,
+      resolutionP90Hours: resolved.length ? Math.round(percentile(resolved, 90) / 6) / 10 : null,
       avgRating: rate == null ? null : Math.round(rate * 100) / 100,
       ratings: ratings.length,
       timeHours: Math.round(list.reduce((n, t) => n + Number(t.seconds || 0), 0) / 360) / 10,
@@ -102,7 +115,7 @@ async function breakdown(db, vis, { by, days, from = null, to = null }) {
   return { by, days, from, to, total: tickets.length, truncated: tickets.length >= MAX_TICKETS, rows };
 }
 
-const CSV_HEADER = ['Groupe', 'Tickets ouverts', 'Fermés', 'Encore ouverts', '1re réponse médiane (min)', 'Résolution médiane (h)', 'Note moyenne', 'Notes reçues', 'Temps passé (h)', 'Prise en charge dans le délai (%)', 'Résolution dans le délai (%)', 'Escaladés', 'Taux d\'escalade (%)', 'Résolus au premier contact (%)'];
-const csvRows = report => report.rows.map(r => [r.label, r.opened, r.closed, r.stillOpen, r.firstResponseMedianMin ?? '', r.resolutionMedianHours ?? '', r.avgRating ?? '', r.ratings, r.timeHours, r.ttoMetPct ?? '', r.ttrMetPct ?? '', r.escalated, r.escalatedPct ?? '', r.firstContactPct ?? '']);
+const CSV_HEADER = ['Groupe', 'Tickets ouverts', 'Fermés', 'Encore ouverts', '1re réponse médiane (min)', 'Résolution médiane (h)', '1re réponse, 90e centile (min)', 'Résolution, 90e centile (h)', 'Note moyenne', 'Notes reçues', 'Temps passé (h)', 'Prise en charge dans le délai (%)', 'Résolution dans le délai (%)', 'Escaladés', 'Taux d\'escalade (%)', 'Résolus au premier contact (%)'];
+const csvRows = report => report.rows.map(r => [r.label, r.opened, r.closed, r.stillOpen, r.firstResponseMedianMin ?? '', r.resolutionMedianHours ?? '', r.firstResponseP90Min ?? '', r.resolutionP90Hours ?? '', r.avgRating ?? '', r.ratings, r.timeHours, r.ttoMetPct ?? '', r.ttrMetPct ?? '', r.escalated, r.escalatedPct ?? '', r.firstContactPct ?? '']);
 
-module.exports = { breakdown, DIMENSIONS, CSV_HEADER, csvRows, CHANNEL_SQL };
+module.exports = { breakdown, fetchTickets, labeler, keyOf, DIMENSIONS, CSV_HEADER, csvRows, CHANNEL_SQL, MAX_TICKETS };
