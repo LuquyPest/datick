@@ -6,7 +6,7 @@
 
 ## Phase actuelle
 
-Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : terminée côté code (2.1 à 2.8, PR #304 à #311, empilées, non fusionnées) : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.4 (SLA des contrats), 2.5 (automatisations), 2.6 (permissions par champ et pièce jointe), 2.7 (SSO des organisations), 2.8 (portail). Phase 3 — Collaboration et expérience : en cours ; 3.1 (base de connaissances, branche `feat/v12-base-connaissances`, PR #312) 3.2 (incident majeur, branche `feat/v12-incident-majeur`, PR #313), 3.3 (mentions `@équipe`, branche `feat/v12-mentions-equipe`, PR #314) 3.4 (centre de notifications, branche `feat/v12-centre-notifications`, PR #315) 3.5 (administrateur délégué, branche `feat/v12-admin-delegue`, PR #316) et 3.6 (préférences d'affichage, PR #317) et 3.7 (rapports, branche `feat/v12-rapports`) faits, empilés sur 2.5.
+Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : terminée côté code (2.1 à 2.8, PR #304 à #311, empilées, non fusionnées) : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.4 (SLA des contrats), 2.5 (automatisations), 2.6 (permissions par champ et pièce jointe), 2.7 (SSO des organisations), 2.8 (portail). Phase 3 — Collaboration et expérience : terminée côté code (vérification manuelle de l'accessibilité restante) ; 3.1 (base de connaissances, branche `feat/v12-base-connaissances`, PR #312) 3.2 (incident majeur, branche `feat/v12-incident-majeur`, PR #313), 3.3 (mentions `@équipe`, branche `feat/v12-mentions-equipe`, PR #314) 3.4 (centre de notifications, branche `feat/v12-centre-notifications`, PR #315) 3.5 (administrateur délégué, branche `feat/v12-admin-delegue`, PR #316) 3.6 (préférences d'affichage, PR #317), 3.7 (rapports, PR #318) et 3.8 (accessibilité WCAG 2.2 AA, branche `feat/v12-accessibilite` ; partie automatique et clavier faite, vérification par une personne restante) faits, empilés sur 2.5.
 
 ## Terminé dans cette session
 
@@ -35,6 +35,7 @@ Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR
 | Centre de notifications persistant : lu / non lu, historique, regroupement par ticket, synchronisation entre onglets, ne pas déranger (jusqu'à une date, heures calmes), résumé par e-mail quotidien ou hebdomadaire, rétention 90 jours (branche `feat/v12-centre-notifications`, migration 128) | 3.4 |
 | Administrateur délégué côté client : rôle donné sur la fiche contact ; dans l'espace membre, contacts de l'organisation et de ses filiales (ajout par e-mail avec invitation, responsables, retrait), connexion par e-mail des contacts ajoutés, journal (branche `feat/v12-admin-delegue`, migration 129) | 3.5 |
 | Préférences d'affichage : fuseau, ordre des dates et heure 12 / 24 h sur toutes les dates du dashboard staff, panneau de la fiche ticket et vue fractionnée redimensionnables (souris, toucher, clavier), thème, menu, panneaux et dates synchronisés avec le compte (branche `feat/v12-preferences`, colonne globale `user_prefs.display_prefs`, sans migration d'espace) | 3.6 |
+| Accessibilité WCAG 2.2 AA : règles 2.2 d'axe-core sur toutes les pages du test de fumée, test clavier scripté (lien « Aller au contenu », focus visible et non masqué, fenêtres modales, alternatives au glissement), un contour de focus pour tous les éléments, cibles de 24 px, fenêtres modales communes (`useDialog`), raccourcis à une touche désactivables, défauts de la page Grades corrigés, page de documentation ; vérification par une personne (lecteurs d'écran, zoom, commande vocale) pas faite | 3.8 |
 | Rapports : constructeur (lignes, colonnes ou tableau croisé parmi 12 dimensions dont mois et semaine, 11 mesures, période précédente, lien partageable, CSV), 90e centile à côté de chaque médiane de délai, mode NOC plein écran (`/noc`), méthodes de calcul documentées (branche `feat/v12-rapports`, sans migration) | 3.7 |
 | Permissions par champ (qui voit, qui modifie) et par pièce jointe conservée, masquage partout (fiche, filtres, recherche, contact, modèles, salon, API), permission de clé API `read_restricted` (branche `feat/v12-permissions-champs`, migration 122) | 2.6 |
 | SLA des contrats : objectif et horaires du contrat en vigueur à l'ouverture du ticket, gardés après la fin du contrat ; contrat affiché sur la fiche ; conformité SLA filtrée et ventilée par contrat (branche `feat/v12-sla-contrats`, migration 123) | 2.4 |
@@ -91,6 +92,8 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Test de fumée du dashboard, lot 3.6 | dark : 184 réussis, 0 échec (réglages Dates et heures ; préférences du compte appliquées : dates année-mois-jour, panneau de 400 px élargi au clavier) ; en : 8 réussis, 0 échec |
 | Suite d'intégration, lot 3.7 (rapports), empilé sur 3.6 | 2829 réussies, 0 échec (21 nouvelles vérifications « rapports v12 »). Premier passage : 1 échec dû au code (le constructeur gardait 8 mesures au plus et perdait la 9e demandée) ; limite retirée |
 | Test de fumée du dashboard, lot 3.7 | dark : 186 réussis, 0 échec (constructeur avec période précédente, mode NOC). Premier passage : 1 échec d'accessibilité (contraste du tableau par équipe du mode NOC), corrigé ; en : 8 réussis, 0 échec |
+| Suite d'intégration, lot 3.8 (accessibilité), empilé sur 3.7 | 2833 réussies, 0 échec (4 nouvelles vérifications « accessibilité v12 ») |
+| Test de fumée du dashboard, lot 3.8 (règles WCAG 2.2 AA d'axe-core, test clavier) | dark : 187 réussis, 0 échec (dont le test clavier : 210 arrêts) ; en : 8 ; light : 174 ; mobile : 160 ; pro : 174 ; pro-light : 174 ; tous sans échec. Premier passage avec les règles 2.2 : 137 relevés de taille de cible (7 éléments), corrigés ; premier test clavier : focus non rendu au bouton d'origine quand un champ de la fenêtre prend le focus seul, corrigé |
 | Suite d'intégration, lot 2.6 (permissions par champ et pièce jointe), empilé sur 2.4 | 2640 réussies, 0 échec (34 nouvelles vérifications « permissions champs v12 ») au premier passage après rebase. Avant rebase, premier passage : 1 échec dû au code (« journal: filtre catégorie », action nommée `attachment_access` au lieu de `ticket_attachment_access`), corrigé dans le code |
 | Test de fumée du dashboard (dark), lot 2.6 | 162 réussis, 0 échec (pièce jointe restreinte, accès d'un champ) |
 | Suite d'intégration, lot 2.4 (SLA des contrats), empilé sur 2.7 | 2606 réussies, 0 échec (18 nouvelles vérifications « sla contrats v12 »), au premier passage après rebase |
@@ -121,7 +124,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 4 (attente, réouverture) | 2400 réussies, 0 échec (12 « attente v12 », 6 « e-mail v12 » de réouverture). Premier passage : 2 échecs, dus au test (salon Discord inexistant pour le faux client), corrigés en utilisant un ticket sans salon |
 | Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
 | `npm run lint` | réussi, 0 avertissement |
-| `npm run test:i18n` | réussi (3535 textes, 1337 modèles, lot 3.7) |
+| `npm run test:i18n` | réussi (3549 textes, 1343 modèles, lot 3.8) |
 | `npx vite build` | réussi |
 | Test de fumée du dashboard (dark), lot 9, dans l'image Playwright | 154 réussis, 0 échec |
 | CI des PR #292 à #299 après la réécriture de l'historique (attribution retirée), puis #300 | toutes vertes, test de fumée (dark) compris |
@@ -130,7 +133,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 ## Problèmes connus
 
 - Permissions (2.6) : les fichiers envoyés par le staff passent par le CDN Discord et ne peuvent pas être restreints ; les règles automatiques et le workflow lisent toutes les valeurs côté serveur ; les extensions n'ont pas la permission `read_restricted`.
-- Page Grades : le bouton Supprimer d'un grade n'a pas de nom accessible et le nom d'un grade écrit dans sa couleur peut manquer de contraste (4,05:1 relevé). Défauts anciens, trouvés par axe pendant le lot 2.6 ; pas encore corrigés.
+- Accessibilité (3.8) : aucune vérification par une personne n'a été faite (NVDA, VoiceOver, TalkBack, zoom 400 %, espacement du texte, couleurs forcées, commande vocale). Les graphiques des Analytiques n'ont pas d'équivalent textuel vérifié. La liste est dans `docs/guide/accessibilite.md`.
 
 - SLA des contrats (2.4) : changement de comportement voulu, un ticket ouvert avant le début d'un contrat ne prend plus l'objectif de ce contrat (avant, il le prenait au premier recalcul, avec des échéances parfois déjà dépassées). Le calendrier du contrat ne compte que les délais de son objectif (ni message « hors horaires », ni minuteries des règles, ni OLA).
 
@@ -157,5 +160,6 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 ## Prochaine action
 
-1. PR #292 à #303 (Phase 1), puis #304 à #311 (Phase 2), puis #312 (3.1), #313 (3.2), #314 (3.3), #315 (3.4), #316 (3.5), #317 (3.6) et la PR du lot 3.7, empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
-2. Ensuite : Phase 3, lot 3.8 (accessibilité WCAG 2.2 AA, vérifications manuelles).
+1. PR #292 à #303 (Phase 1), puis #304 à #311 (Phase 2), puis #312 (3.1), #313 (3.2), #314 (3.3), #315 (3.4), #316 (3.5), #317 (3.6), #318 (3.7) et la PR du lot 3.8, empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
+2. Une personne fait la vérification manuelle de l'accessibilité (liste dans `docs/guide/accessibilite.md`).
+3. Ensuite : Phase 4, lot 4.1 (jeux de charge 10 000, 100 000 et 1 000 000 tickets, objectifs mesurés).

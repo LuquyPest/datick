@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, lazy, Suspense }
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import api from './api';
 import Sidebar from './components/Sidebar';
+import SkipLink from './components/SkipLink';
 import GuidedTour from './components/GuidedTour';
 import IdleWatcher from './components/IdleWatcher';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -256,6 +257,7 @@ export default function App() {
             <Route path="/*" element={
               <RequireAuth>
                 <div className="flex h-screen bg-base text-ink-1 overflow-hidden">
+                  <SkipLink />
                   <Sidebar />
                   <GuidedTour />
                   <IdleWatcher />
@@ -265,7 +267,7 @@ export default function App() {
                       onClick={() => setSidebarOpen(false)}
                     />
                   )}
-                  <main className="flex-1 overflow-y-auto min-w-0 pt-10 lg:pt-0">
+                  <main id="contenu" tabIndex={-1} className="flex-1 overflow-y-auto min-w-0 pt-10 lg:pt-0 focus:outline-hidden">
                     {user?.demo && (
                       <div role="status" className="mx-4 sm:mx-6 mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/8 px-4 py-2.5 text-xs text-ink-1">
                         <strong>Mode démonstration</strong>

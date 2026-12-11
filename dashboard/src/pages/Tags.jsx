@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, X, Tag } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { confirmToast } from '../utils/confirmToast';
+import useDialog from '../hooks/useDialog';
 
 const PRESET_COLORS = [
   '#6366f1','#8b5cf6','#ec4899','#ef4444','#f97316',
@@ -10,6 +11,7 @@ const PRESET_COLORS = [
 ];
 
 function TagModal({ tag, onClose, onSave }) {
+  const dialogRef = useDialog(onClose);
   const [name, setName] = useState(tag?.name || '');
   const [color, setColor] = useState(tag?.color || '#6366f1');
   const [saving, setSaving] = useState(false);
@@ -27,7 +29,7 @@ function TagModal({ tag, onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-sm font-semibold text-ink-1">{tag ? 'Modifier le tag' : 'Nouveau tag'}</h2>
           <button onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={16} /></button>

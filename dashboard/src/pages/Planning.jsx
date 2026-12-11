@@ -60,15 +60,19 @@ export default function Planning() {
   useEffect(() => { load(); }, [load]);
   const days = Array.from({ length: 7 }, (_, i) => new Date(week.getTime() + i * 864e5));
   // Drop: same time of day, on the chosen day
-  const drop = async (e, day) => {
-    e.preventDefault();
-    const id = Number(e.dataTransfer.getData('text/task')), ticketId = Number(e.dataTransfer.getData('text/ticket'));
-    const task = data?.tasks.find(k => k.id === id);
-    if (!task) return;
+  // v12 (ROADMAP 3.8, WCAG 2.5.7): a task moves by drag and drop or with its « previous day / next day » buttons
+  const moveTask = async (task, day) => {
     const was = new Date(task.dueAt);
     const at = new Date(day); at.setHours(was.getHours(), was.getMinutes(), 0, 0);
     if (sameDay(at, was)) return;
-    try { await api.patch(`/tickets/${ticketId}/tasks/${id}`, { dueAt: at.toISOString() }); toast.success('Tâche replanifiée'); load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    try { await api.patch(`/tickets/${task.ticketId}/tasks/${task.id}`, { dueAt: at.toISOString() }); toast.success('Tâche replanifiée'); load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+  const shiftTask = (task, days) => { const d = new Date(task.dueAt); d.setDate(d.getDate() + days); moveTask(task, d); };
+  const drop = async (e, day) => {
+    e.preventDefault();
+    const id = Number(e.dataTransfer.getData('text/task'));
+    const task = data?.tasks.find(k => k.id === id);
+    if (task) moveTask(task, day);
   };
   const makeIcal = async () => { try { setIcal((await api.post('/planning/ical')).data.url); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
   const dropIcal = async () => { await api.delete('/planning/ical').catch(() => null); setIcal(null); toast.success('Lien iCal retiré'); };
@@ -124,7 +128,15 @@ export default function Planning() {
                   <div key={k.id} draggable={k.state === 'todo'} onDragStart={e => { e.dataTransfer.setData('text/task', String(k.id)); e.dataTransfer.setData('text/ticket', String(k.ticketId)); }}
                     className={`text-[11px] rounded-md border border-overlay/8 px-1.5 py-1 ${k.state === 'todo' ? 'cursor-grab bg-surface' : 'opacity-60 line-through'}`}>
                     <p className="text-ink-1">{`${time(k.dueAt)} · ${k.title}`}</p>
-                    <Link to={`/tickets/${k.ticketId}`} className="text-ink-4 hover:underline">{`#${k.ticketId}${k.assigneeName && scope !== 'me' ? ` · ${k.assigneeName}` : ''}`}</Link>
+                    <div className="flex items-center gap-1">
+                      <Link to={`/tickets/${k.ticketId}`} className="text-ink-4 hover:underline">{`#${k.ticketId}${k.assigneeName && scope !== 'me' ? ` · ${k.assigneeName}` : ''}`}</Link>
+                      {k.state === 'todo' && (
+                        <span className="ml-auto flex items-center">
+                          <button type="button" onClick={() => shiftTask(k, -1)} aria-label={`Décaler « ${k.title} » au jour précédent`} title="Jour précédent" className="tap rounded-sm text-ink-4 hover:text-ink-1 hover:bg-overlay/8"><ChevronLeft size={12} /></button>
+                          <button type="button" onClick={() => shiftTask(k, 1)} aria-label={`Décaler « ${k.title} » au jour suivant`} title="Jour suivant" className="tap rounded-sm text-ink-4 hover:text-ink-1 hover:bg-overlay/8"><ChevronRight size={12} /></button>
+                        </span>
+                      )}
+                    </div>
                   </div>
                 ))}
                 {changes.map(c => <Link key={`c${c.id}`} to={`/changements/${c.id}`} className="block text-[11px] rounded-md bg-sky-500/10 text-sky-300 px-1.5 py-0.5 hover:underline">{`${time(c.startsAt)} · changement : ${c.title}`}</Link>)}

@@ -3563,6 +3563,22 @@ export const ENTRIES = [
   ["Attendent une réponse depuis le plus longtemps", "Esperando resposta há mais tempo"],
   ["Aucun ticket en attente", "Nenhum ticket em espera"],
   ["Autres", "Outros"],
+  // v12 : accessibilité
+  ["Aller au contenu", "Ir para o conteúdo"],
+  ["Jour précédent", "Dia anterior"],
+  ["Jour suivant", "Dia seguinte"],
+  ["Panneau d'informations du ticket", "Painel de informações do ticket"],
+  ["Liste à côté d'un ticket (vue partagée)", "Lista ao lado de um ticket (visualização dividida)"],
+  ["Étroit", "Estreito"],
+  ["Large", "Largo"],
+  ["Très large", "Muito largo"],
+  ["Étroite", "Estreita"],
+  ["Ces réglages, le thème, les sections ouvertes du menu et la largeur des panneaux suivent ton compte sur tous tes appareils. Les panneaux se règlent aussi en faisant glisser la barre qui les sépare, ou avec les flèches du clavier sur cette barre.", "Estas configurações, o tema, as seções abertas do menu e a largura dos painéis acompanham sua conta em todos os seus dispositivos. Os painéis também podem ser ajustados arrastando a barra que os separa, ou com as setas do teclado nessa barra."],
+  ["Supprimer le grade", "Excluir a patente"],
+  // v12 : accessibilité (raccourcis)
+  ["Raccourcis à une touche", "Atalhos de uma tecla"],
+  ["j, k, r, n, a, ?, « g » puis une lettre… Décoche si tu utilises la commande vocale ou si une touche part par erreur. Ctrl+K, les flèches, Entrée et Échap restent.", "j, k, r, n, a, ?, « g » e depois uma letra… Desmarque se você usa controle por voz ou se uma tecla é pressionada por engano. Ctrl+K, as setas, Enter e Esc continuam."],
+  ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Os atalhos de uma tecla podem ser desativados em Perfil → Apresentação."],
 ];
 
 export const TEMPLATES = [
@@ -4929,4 +4945,11 @@ export const TEMPLATES = [
   ["{} ticket(s) ayant reçu leur 1re réponse aujourd'hui", "{1} ticket(s) que receberam a 1ª resposta hoje"],
   ["{} · depuis {} · {} ticket(s) lié(s)", "{1} · há {2} · {3} ticket(s) vinculado(s)"],
   ["Semaine du {}", "Semana de {1}"],
+  // v12 : accessibilité
+  ["Décaler « {} » au jour précédent", "Mover « {1} » para o dia anterior"],
+  ["Décaler « {} » au jour suivant", "Mover « {1} » para o dia seguinte"],
+  ["Retirer « {} » comme grade par défaut", "Remover « {1} » como patente padrão"],
+  ["Définir « {} » comme grade par défaut", "Definir « {1} » como patente padrão"],
+  ["Modifier le grade « {} »", "Editar a patente « {1} »"],
+  ["Supprimer le grade « {} »", "Excluir a patente « {1} »"],
 ];

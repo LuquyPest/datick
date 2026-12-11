@@ -31,6 +31,10 @@ function merge(patch) {
 }
 
 export const getDisplayPrefs = () => state;
+// v12 (ROADMAP 3.8, WCAG 2.1.4): shortcuts made of a single character key (j, k, r, ?, « g » then a
+// letter…) can be turned off; Ctrl / ⌘ shortcuts, arrows, Enter and Escape stay
+export const singleKeysOn = () => state.singleKeys !== false;
+export const isSingleKey = e => e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
 
 // What is changed here goes to the account a moment later (several changes, one request)
 let pending = {};

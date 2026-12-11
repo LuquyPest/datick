@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, NavLink, Link } from 'react-router-dom';
 import { Server, Building2, Loader2, ShieldAlert, LayoutDashboard, Bug, ScrollText, HeartPulse, ArrowLeft, KeyRound } from 'lucide-react';
 import { useAuth } from '../../App';
 import { useInstanceInfo } from '../../hooks/useInstanceInfo';
+import SkipLink from '../../components/SkipLink';
 
 const Overview = lazy(() => import('./Overview'));
 const Guilds   = lazy(() => import('./Guilds'));
@@ -37,6 +38,7 @@ function InstanceLayout({ children }) {
   const info = useInstanceInfo();
   return (
     <div className="flex h-screen bg-base text-ink-1 overflow-hidden">
+      <SkipLink />
       <aside className="w-52 shrink-0 flex flex-col glass-dark border-r border-overlay/6">
         <div className="flex items-center gap-3 px-4 py-4 border-b border-overlay/6">
           {info?.avatar
@@ -80,7 +82,7 @@ function InstanceLayout({ children }) {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto min-w-0">
+      <main id="contenu" tabIndex={-1} className="flex-1 overflow-y-auto min-w-0 focus:outline-hidden">
         <Suspense fallback={<PageLoader />}>{children}</Suspense>
       </main>
     </div>

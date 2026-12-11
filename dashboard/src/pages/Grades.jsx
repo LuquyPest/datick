@@ -7,6 +7,7 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { confirmToast } from '../utils/confirmToast';
 import { useAuth } from '../App';
+import useDialog from '../hooks/useDialog';
 
 const ALL_PERMISSIONS = [
   { id: 'view_tickets',        label: 'Voir les tickets' },
@@ -31,6 +32,7 @@ const PRESET_COLORS = [
 ];
 
 function GradeModal({ grade, grades, onClose, onSave }) {
+  const dialogRef = useDialog(onClose);
   const [name, setName] = useState(grade?.name || '');
   const [color, setColor] = useState(grade?.color || '#6366f1');
   const [parentId, setParentId] = useState(grade?.parent_id ?? '');
@@ -67,7 +69,7 @@ function GradeModal({ grade, grades, onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-surface-card border border-overlay/8 rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-overlay/6">
           <h2 className="font-bold text-ink-1">{grade ? 'Modifier le grade' : 'Nouveau grade'}</h2>
           <button onClick={onClose} aria-label="Fermer" className="text-ink-3 hover:text-ink-2 p-1 rounded-lg hover:bg-surface transition-colors">
@@ -197,7 +199,9 @@ function GradeCard({ grade, grades, onEdit, onDelete, onToggleDefault }) {
                   <ChevronRight size={10} className="text-ink-4" />
                 </>
               )}
-              <p className="text-xs" style={{ color: grade.color }}>{grade.name}</p>
+              {/* v12 (ROADMAP 3.8): the colour on a dot, the name in a readable colour (any colour can be chosen) */}
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: grade.color }} aria-hidden="true" />
+              <p className="text-xs text-ink-2">{grade.name}</p>
             </div>
           </div>
         </div>
@@ -205,18 +209,19 @@ function GradeCard({ grade, grades, onEdit, onDelete, onToggleDefault }) {
           <button
             onClick={() => onToggleDefault(grade)}
             title={grade.is_default ? 'Retirer le grade par défaut' : 'Définir comme grade par défaut'}
+            aria-label={grade.is_default ? `Retirer « ${grade.name} » comme grade par défaut` : `Définir « ${grade.name} » comme grade par défaut`}
             className={`p-1.5 rounded-lg transition-colors ${grade.is_default ? 'text-amber-400 bg-amber-600/15' : 'text-ink-4 hover:text-amber-400 hover:bg-amber-600/10'}`}
           >
             <Star size={13} fill={grade.is_default ? 'currentColor' : 'none'} />
           </button>
           <button
-            onClick={() => onEdit(grade)} aria-label="Modifier le grade" title="Modifier le grade"
+            onClick={() => onEdit(grade)} aria-label={`Modifier le grade « ${grade.name} »`} title="Modifier le grade"
             className="p-1.5 rounded-lg text-ink-4 hover:text-ink-2 hover:bg-surface transition-colors"
           >
             <Pencil size={13} />
           </button>
           <button
-            onClick={() => onDelete(grade)}
+            onClick={() => onDelete(grade)} aria-label={`Supprimer le grade « ${grade.name} »`} title="Supprimer le grade"
             className="p-1.5 rounded-lg text-ink-4 hover:text-red-400 hover:bg-red-400/10 transition-colors"
           >
             <Trash2 size={13} />

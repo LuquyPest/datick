@@ -10,7 +10,7 @@ E-mail, formulaire web, widget, Discord, API : chaque demande devient un ticket,
 ![Licence AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue?style=flat-square)
 ![Docker](https://img.shields.io/badge/image-ghcr.io-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-2336_vérifications-2ea44f?style=flat-square)
-![Accessibilité](https://img.shields.io/badge/accessibilité-WCAG_2.1_AA-7c6ef3?style=flat-square)
+![Accessibilité](https://img.shields.io/badge/accessibilité-WCAG_2.2_AA_visé-7c6ef3?style=flat-square)
 ![Langues](https://img.shields.io/badge/langues-6-ec4899?style=flat-square)
 
 **[Documentation](https://docs.bot.daryu.xyz)** · **[English docs](https://docs.bot.daryu.xyz/en/)** · **[Installer](https://docs.bot.daryu.xyz/guide/installation)** · **[Démo](https://ticket.sunset-fa.fr/demo)** · **[Releases](https://github.com/LuquyPest/datick/releases)**

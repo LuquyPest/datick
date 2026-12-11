@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, X, UserCog } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { confirmToast } from '../utils/confirmToast';
+import useDialog from '../hooks/useDialog';
 
 const PRESET_COLORS = [
   '#6366f1','#8b5cf6','#ec4899','#ef4444','#f97316',
@@ -23,6 +24,7 @@ function Chip({ color, children, onRemove, label }) {
 }
 
 function RoleModal({ role, onClose, onSave }) {
+  const dialogRef = useDialog(onClose);
   const [name, setName] = useState(role?.name || '');
   const [color, setColor] = useState(role?.color || '#6366f1');
   const [saving, setSaving] = useState(false);
@@ -37,7 +39,7 @@ function RoleModal({ role, onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4" onClick={onClose}>
-      <form onSubmit={submit} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="role-modal-title"
+      <form ref={dialogRef} onSubmit={submit} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="role-modal-title"
         className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4">
         <div className="flex items-center justify-between">
           <h2 id="role-modal-title" className="text-sm font-semibold text-ink-1">{role ? 'Modifier le rôle' : 'Nouveau rôle'}</h2>

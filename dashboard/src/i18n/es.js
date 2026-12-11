@@ -3563,6 +3563,22 @@ export const ENTRIES = [
   ["Attendent une réponse depuis le plus longtemps", "Los que más tiempo esperan una respuesta"],
   ["Aucun ticket en attente", "Ningún ticket en espera"],
   ["Autres", "Otros"],
+  // v12 : accessibilité
+  ["Aller au contenu", "Ir al contenido"],
+  ["Jour précédent", "Día anterior"],
+  ["Jour suivant", "Día siguiente"],
+  ["Panneau d'informations du ticket", "Panel de información del ticket"],
+  ["Liste à côté d'un ticket (vue partagée)", "Lista junto a un ticket (vista dividida)"],
+  ["Étroit", "Estrecho"],
+  ["Large", "Ancho"],
+  ["Très large", "Muy ancho"],
+  ["Étroite", "Estrecha"],
+  ["Ces réglages, le thème, les sections ouvertes du menu et la largeur des panneaux suivent ton compte sur tous tes appareils. Les panneaux se règlent aussi en faisant glisser la barre qui les sépare, ou avec les flèches du clavier sur cette barre.", "Estos ajustes, el tema, las secciones abiertas del menú y el ancho de los paneles siguen a tu cuenta en todos tus dispositivos. Los paneles también se ajustan arrastrando la barra que los separa, o con las flechas del teclado sobre esa barra."],
+  ["Supprimer le grade", "Eliminar el rango"],
+  // v12 : accessibilité (raccourcis)
+  ["Raccourcis à une touche", "Atajos de una tecla"],
+  ["j, k, r, n, a, ?, « g » puis une lettre… Décoche si tu utilises la commande vocale ou si une touche part par erreur. Ctrl+K, les flèches, Entrée et Échap restent.", "j, k, r, n, a, ?, « g » y luego una letra… Desmarca si usas el control por voz o si pulsas una tecla por error. Ctrl+K, las flechas, Intro y Esc se mantienen."],
+  ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Los atajos de una tecla se desactivan en Perfil → Visualización."],
 ];
 
 export const TEMPLATES = [
@@ -4929,4 +4945,11 @@ export const TEMPLATES = [
   ["{} ticket(s) ayant reçu leur 1re réponse aujourd'hui", "{1} ticket(s) que recibieron su 1.ª respuesta hoy"],
   ["{} · depuis {} · {} ticket(s) lié(s)", "{1} · desde hace {2} · {3} ticket(s) vinculado(s)"],
   ["Semaine du {}", "Semana del {1}"],
+  // v12 : accessibilité
+  ["Décaler « {} » au jour précédent", "Mover « {1} » al día anterior"],
+  ["Décaler « {} » au jour suivant", "Mover « {1} » al día siguiente"],
+  ["Retirer « {} » comme grade par défaut", "Quitar « {1} » como rango predeterminado"],
+  ["Définir « {} » comme grade par défaut", "Definir « {1} » como rango predeterminado"],
+  ["Modifier le grade « {} »", "Editar el rango « {1} »"],
+  ["Supprimer le grade « {} »", "Eliminar el rango « {1} »"],
 ];

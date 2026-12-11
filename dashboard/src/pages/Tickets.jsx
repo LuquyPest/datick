@@ -28,7 +28,7 @@ import SlaBadge from '../components/SlaBadge';
 import MessageSearch from '../components/MessageSearch';
 import { useStages, STAGE_CLS as STAGE_COLOR_CLS } from '../hooks/useStages';
 import Splitter from '../components/Splitter';
-import { updateDisplayPrefs, useDisplayPrefs } from '../utils/displayPrefs';
+import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '../utils/displayPrefs';
 
 /* ── Quick-filter pills config ────────────────────────────────── */
 const EMPTY_FILTERS = { status: '', priority: '', subject: '', stage: '', claimed: '', assignee: '', dateFrom: '', dateTo: '', tag: '', sla: '', field: '', fieldValue: '', following: '', team: '', type: '', organization: '', archived: '', match: '' };
@@ -489,6 +489,7 @@ export default function Tickets() {
     function handler(e) {
       // Don't capture when typing in an input
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (isSingleKey(e) && !singleKeysOn()) return;
 
       if (e.key === '/' || e.key === 's') {
         e.preventDefault();
@@ -655,7 +656,7 @@ export default function Tickets() {
           {searchMode === 'subject' && (
             <button type="button" onClick={() => setShowSearchHelp(v => !v)} aria-expanded={showSearchHelp} aria-label="Opérateurs de recherche"
               title="Opérateurs de recherche (tag:, de:, avant:…)"
-              className="absolute right-[10.5rem] top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md text-[11px] font-mono text-ink-4 hover:text-ink-1 hover:bg-overlay/6">?:</button>
+              className="absolute right-[10.5rem] top-1/2 -translate-y-1/2 min-h-6 px-1.5 py-0.5 rounded-md text-[11px] font-mono text-ink-4 hover:text-ink-1 hover:bg-overlay/6">?:</button>
           )}
           <div className="absolute right-1 top-1/2 -translate-y-1/2 flex rounded-lg bg-overlay/4 p-0.5" role="group" aria-label="Où chercher">
             {[['subject', 'Sujets'], ['messages', 'Messages']].map(([m, label]) => (
