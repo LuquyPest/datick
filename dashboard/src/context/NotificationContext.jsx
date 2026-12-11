@@ -1,92 +1,137 @@
-import React, { createContext, useContext, useCallback, useReducer } from 'react';
+import React, { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import api from '../api';
+import { useAuth } from '../App';
 import { useSSE } from '../hooks/useSSE';
 
+// v12 (ROADMAP 3.4): the personal notifications are kept by the server (utils/notificationCenter.js):
+// loaded at start, read / unread, removed, the same in every open tab (notif_sync). A new ticket
+// stays a live notice of this tab only. While « do not disturb » is on, no toast (quiet).
 const NotifCtx = createContext({
-  notifications: [], unreadCount: 0,
-  remove: () => {}, markAllRead: () => {}, clearAll: () => {},
+  notifications: [], unreadCount: 0, loaded: false,
+  markRead: () => {}, markTicketRead: () => {}, markAllRead: () => {}, remove: () => {}, reload: () => {},
 });
 
 export const useNotifications = () => useContext(NotifCtx);
 
-function reducer(state, action) {
-  switch (action.type) {
-    case 'add':          return [action.notif, ...state].slice(0, 30);
-    case 'remove':       return state.filter(n => n.id !== action.id);
-    case 'mark_all_read': return state.map(n => ({ ...n, read: true }));
-    case 'clear':        return [];
-    default:             return state;
+// The text of a notification, from what the server kept (the same as the live event)
+export function describe(event, d = {}, hidden = false) {
+  const href = d.ticketId ? `/tickets/${d.ticketId}` : null;
+  if (hidden) return { type: event, title: 'Notification', body: `Ticket #${d.ticketId} — tu ne le vois plus`, href: null };
+  switch (event) {
+    case 'new_ticket':
+      return { type: 'new_ticket', title: 'Nouveau ticket', body: d.subject ? `${d.ownerTag} — ${d.subject}` : (d.ownerTag || 'Nouveau ticket'), href: d.id ? `/tickets/${d.id}` : null };
+    case 'reminder':
+      return { type: 'reminder', title: '⏰ Rappel', body: `Ticket #${d.ticketId}${d.subject ? ` — ${d.subject}` : ''}${d.note ? ` · ${d.note}` : ''}`, href };
+    case 'low_rating':
+      return { type: 'low_rating', title: 'Note basse', body: `Note ${d.rating}/5 de ${d.ownerTag} sur le ticket #${d.ticketId} — à recontacter`, href };
+    case 'mention': {
+      const body = d.grade
+        ? `${d.by} a mentionné ton grade « ${d.grade} » dans le ticket #${d.ticketId} : ${d.excerpt}`
+        : d.team // v12 (ROADMAP 3.3): one of your teams
+          ? `${d.by} a mentionné ton équipe « ${d.team} » dans le ticket #${d.ticketId} : ${d.excerpt}`
+          : `${d.by} t'a mentionné dans le ticket #${d.ticketId} : ${d.excerpt}`;
+      return { type: 'mention', title: 'Mention', body, href };
+    }
+    case 'approval': {
+      const body = d.decision
+        ? `${d.by} a ${d.decision === 'approved' ? 'accordé' : 'refusé'} la validation du ticket #${d.ticketId}`
+        : `${d.by} demande ton accord sur le ticket #${d.ticketId}${d.reminder ? ' (relance)' : ''}`;
+      return { type: 'approval', title: d.decision ? 'Réponse à une validation' : 'Validation demandée', body, href };
+    }
+    case 'assigned':
+      return { type: 'assigned', title: 'Ticket attribué', body: `${d.by} t'a attribué le ticket #${d.ticketId}${d.subject ? ` — ${d.subject}` : ''}`, href };
+    default: // followed: tickets followed, rules, tasks, contracts, knowledge base…
+      return { type: 'follow', title: d.title || 'Notification', body: d.body || (d.subject ? `Ticket #${d.ticketId} — ${d.subject}` : ''), href };
   }
 }
 
+const TOAST_ICON = { reminder: '⏰', low_rating: '⚠️', mention: '💬', approval: '🛂', assigned: '📌' };
+
+// An item of the list: { id, event, ticketId, data, at, read, hidden, live }
+const fromServer = n => ({ ...n, ...describe(n.event, n.data, n.hidden), timestamp: Date.parse(n.at) || Date.now() });
+
 let _uid = 1;
 
-function NotifListener({ add }) {
+function NotifListener({ addLive, applySync, reload }) {
+  const live = event => data => addLive(event, data);
   useSSE({
-    new_ticket: (data) => add({
-      type: 'new_ticket',
-      title: 'Nouveau ticket',
-      body: data.subject
-        ? `${data.ownerTag} — ${data.subject}`
-        : (data.ownerTag || 'Nouveau ticket'),
-      href: data.id ? `/tickets/${data.id}` : null,
-    }),
-    reminder: (data) => {
-      const body = `Ticket #${data.ticketId}${data.subject ? ` — ${data.subject}` : ''}${data.note ? ` · ${data.note}` : ''}`;
-      add({ type: 'reminder', title: '⏰ Rappel', body, href: `/tickets/${data.ticketId}` });
-      toast(`Rappel : ${body}`, { icon: '⏰', duration: 10000 });
-    },
-    low_rating: (data) => {
-      const body = `Note ${data.rating}/5 de ${data.ownerTag} sur le ticket #${data.ticketId} — à recontacter`;
-      add({ type: 'low_rating', title: 'Note basse', body, href: `/tickets/${data.ticketId}` });
-      toast(body, { icon: '⚠️', duration: 8000 });
-    },
-    mention: (data) => {
-      const body = data.grade
-        ? `${data.by} a mentionné ton grade « ${data.grade} » dans le ticket #${data.ticketId} : ${data.excerpt}`
-        : data.team // v12 (ROADMAP 3.3): one of your teams
-          ? `${data.by} a mentionné ton équipe « ${data.team} » dans le ticket #${data.ticketId} : ${data.excerpt}`
-          : `${data.by} t'a mentionné dans le ticket #${data.ticketId} : ${data.excerpt}`;
-      add({ type: 'mention', title: 'Mention', body, href: `/tickets/${data.ticketId}` });
-      toast(body.slice(0, 140), { icon: '💬', duration: 6000 });
-    },
-    // Ticket the user follows (TicketDetail → Suivre)
-    followed: (data) => {
-      add({ type: 'follow', title: data.title, body: data.body || (data.subject ? `Ticket #${data.ticketId} — ${data.subject}` : ''), href: `/tickets/${data.ticketId}` });
-    },
-    // Approvals (v4.2): asked of me, or the answer to one I asked
-    approval: (data) => {
-      const body = data.decision
-        ? `${data.by} a ${data.decision === 'approved' ? 'accordé' : 'refusé'} la validation du ticket #${data.ticketId}`
-        : `${data.by} demande ton accord sur le ticket #${data.ticketId}${data.reminder ? ' (relance)' : ''}`;
-      add({ type: 'approval', title: data.decision ? 'Réponse à une validation' : 'Validation demandée', body, href: `/tickets/${data.ticketId}` });
-      toast(body, { icon: '🛂', duration: 6000 });
-    },
-    // Sent only to the staff member someone else assigned
-    assigned: (data) => {
-      const body = `${data.by} t'a attribué le ticket #${data.ticketId}${data.subject ? ` — ${data.subject}` : ''}`;
-      add({ type: 'assigned', title: 'Ticket attribué', body, href: `/tickets/${data.ticketId}` });
-      toast(body, { icon: '📌', duration: 6000 });
-    },
+    new_ticket: live('new_ticket'),
+    reminder: live('reminder'),
+    low_rating: live('low_rating'),
+    mention: live('mention'),
+    followed: live('followed'),
+    approval: live('approval'),
+    assigned: live('assigned'),
+    notif_sync: applySync,
+    resync: reload,
   });
   return null;
 }
 
 export function NotificationProvider({ children }) {
-  const [notifications, dispatch] = useReducer(reducer, []);
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const { user } = useAuth() || {};
+  const staff = !!(user?.guildId && !user.needsTotp && ['support', 'fondateur'].includes(user.role));
+  const [items, setItems] = useState([]);
+  const [serverUnread, setServerUnread] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const staffRef = useRef(staff);
+  staffRef.current = staff;
 
-  const add = useCallback((notif) => {
-    dispatch({ type: 'add', notif: { id: _uid++, timestamp: Date.now(), read: false, ...notif } });
+  const reload = useCallback(() => {
+    if (!staffRef.current) return;
+    api.get('/notifications/center', { params: { limit: 30 } }).then(({ data }) => {
+      setItems(prev => [...prev.filter(n => n.live && n.event === 'new_ticket'), ...data.items.map(fromServer)]);
+      setServerUnread(data.unread);
+      setLoaded(true);
+    }).catch(() => {});
+  }, []);
+  useEffect(() => { if (staff) reload(); else { setItems([]); setServerUnread(0); setLoaded(false); } }, [staff, user?.guildId, reload]);
+
+  const addLive = useCallback((event, data) => {
+    const kept = Number(data?.notifId) > 0;
+    const n = { id: kept ? Number(data.notifId) : `live-${_uid++}`, live: !kept, event, ticketId: data?.ticketId || null, data, read: false, quiet: !!data?.quiet, timestamp: Date.now() };
+    setItems(prev => (prev.some(x => x.id === n.id) ? prev : [{ ...n, ...describe(event, data) }, ...prev].slice(0, 100)));
+    if (kept) setServerUnread(u => u + 1);
+    if (!data?.quiet && TOAST_ICON[event]) {
+      const { body } = describe(event, data);
+      toast(event === 'reminder' ? `Rappel : ${body}` : body.slice(0, 140), { icon: TOAST_ICON[event], duration: event === 'reminder' ? 10000 : 6000 });
+    }
   }, []);
 
-  const remove      = useCallback((id) => dispatch({ type: 'remove', id }), []);
-  const markAllRead = useCallback(() => dispatch({ type: 'mark_all_read' }), []);
-  const clearAll    = useCallback(() => dispatch({ type: 'clear' }), []);
+  // What another tab (or this one) changed on the server
+  const applySync = useCallback((s) => {
+    setItems(prev => {
+      if (s.removed) return prev.filter(n => !s.removed.includes(n.id));
+      if (s.clearedRead) return prev.filter(n => !n.read || n.live);
+      return prev.map(n => {
+        const hit = s.all || (s.ids && s.ids.map(Number).includes(n.id)) || (s.ticketId && Number(n.ticketId) === Number(s.ticketId) && !n.live);
+        return hit ? { ...n, read: s.read !== false } : n;
+      });
+    });
+    if (Number.isInteger(s.unread)) setServerUnread(s.unread);
+  }, []);
+
+  const post = useCallback((body, local) => {
+    setItems(prev => prev.map(n => (local(n) ? { ...n, read: body.read !== false } : n)));
+    const kept = body.ids ? { ...body, ids: body.ids.filter(id => typeof id === 'number') } : body;
+    if (kept.ids && !kept.ids.length) return Promise.resolve();
+    return api.post('/notifications/center/read', kept).then(({ data }) => setServerUnread(data.unread)).catch(() => toast.error('Notifications non mises à jour'));
+  }, []);
+  const markRead = useCallback((ids, read = true) => post({ ids, read }, n => ids.includes(n.id)), [post]);
+  const markTicketRead = useCallback(ticketId => post({ ticketId }, n => Number(n.ticketId) === Number(ticketId)), [post]);
+  const markAllRead = useCallback(() => post({ all: true }, () => true), [post]);
+  const remove = useCallback((id) => {
+    setItems(prev => prev.filter(n => n.id !== id));
+    if (typeof id !== 'number') return;
+    api.delete(`/notifications/center/${id}`).then(({ data }) => setServerUnread(data.unread)).catch(() => {});
+  }, []);
+
+  const unreadCount = serverUnread + items.filter(n => n.live && !n.read).length;
 
   return (
-    <NotifCtx.Provider value={{ notifications, unreadCount, remove, markAllRead, clearAll }}>
-      <NotifListener add={add} />
+    <NotifCtx.Provider value={{ notifications: items, unreadCount, loaded, markRead, markTicketRead, markAllRead, remove, reload }}>
+      <NotifListener addLive={addLive} applySync={applySync} reload={reload} />
       {children}
     </NotifCtx.Provider>
   );

@@ -782,6 +782,8 @@ export default function Profile() {
       {/* ── What the space sends me (v5.2) ─────────────────────────────────── */}
       <Section title="Ce qui me prévient">
         <NotificationPrefs />
+        {/* v12 (ROADMAP 3.4): history, do not disturb and digest live in the notification centre */}
+        <p className="mt-3 text-xs text-ink-4">Ne pas déranger, heures calmes et résumé par e-mail : <a href="/notifications" className="text-primary-light hover:underline">centre de notifications</a>.</p>
         <div className="mt-4"><PhoneSettings /></div>
       </Section>
 

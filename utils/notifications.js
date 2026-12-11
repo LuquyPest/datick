@@ -129,6 +129,7 @@ async function notify(db, guildId, event, ticket, opts = {}) {
     const told = new Set();
     const done = new Set(); // user:channel already sent for this event
     const prefs = new Map();
+    const quiet = new Map();
     for (const rule of rules) {
       for (const kind of rule.channels.filter(c => TEAM_CHANNELS.includes(c))) {
         if (done.has(`space:${kind}`)) continue;
@@ -139,9 +140,12 @@ async function notify(db, guildId, event, ticket, opts = {}) {
         if (opts.byId && uid === String(opts.byId)) continue;
         if (!(await canUserSeeTicket(db, uid, ticket).catch(() => false))) continue;
         if (!prefs.has(uid)) prefs.set(uid, await prefsOf(db, uid));
+        // v12 (ROADMAP 3.4): do not disturb holds the interrupting channels (the centre keeps the notification)
+        if (!quiet.has(uid)) quiet.set(uid, await require('./notificationCenter').isQuiet(db, uid).catch(() => false));
         for (const channel of rule.channels.filter(c => !TEAM_CHANNELS.includes(c))) {
           if (done.has(`${uid}:${channel}`)) continue;
           if (!rule.imposed && prefs.get(uid)[event]?.[channel] === false) continue;
+          if (quiet.get(uid) && (channel === 'discord' || channel === 'sms')) continue;
           done.add(`${uid}:${channel}`);
           if (channel === 'dashboard') {
             if (event === 'assigned') sendToUser(guildId, uid, 'assigned', { ticketId: ticket.id, subject: confidential ? null : ticket.subject, ownerTag: confidential ? null : ticket.owner_tag, by: opts.by });

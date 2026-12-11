@@ -108,6 +108,15 @@ Chacun règle dans **Profil → Ce qui me prévient** ce qui l'atteint, canal pa
 
 **Par SMS** : le propriétaire de l'instance règle la passerelle dans **Instance → Santé → SMS** — **Twilio** (Account SID, jeton, numéro d'envoi), **OVHcloud** (clés d'application, compte SMS) ou une **passerelle HTTP** qui reçoit `POST { "to": "+33…", "text": "…" }` en JSON (https, adresse publique) ; un SMS de test vérifie le réglage. Chacun indique ensuite son numéro au format international dans **Profil → Ce qui me prévient** et le confirme avec le code reçu (10 minutes, 5 essais) : seul un numéro confirmé reçoit des SMS. Le SMS dit l'événement et le numéro du ticket, jamais le contenu d'un ticket confidentiel. Un espace envoie au plus 200 SMS par jour (réglable). Les SMS sont facturés par le fournisseur.
 
+### Le centre de notifications
+
+Ce qui t'atteint dans le dashboard (mentions, attributions, validations, rappels, notes basses, tickets suivis, règles, tâches, contrats, base de connaissances) est **gardé 90 jours**, lu ou non lu, et se retrouve après un rechargement ou sur un autre appareil. La **cloche** regroupe les notifications d'un même ticket (`+2`), les marque comme lues quand tu ouvres le ticket depuis la cloche, et propose **Tout marquer comme lu** et **Tout voir**. La page **Notifications** donne l'historique : filtre par type, non lues seulement, regroupement par ticket, marquer comme lue ou non lue, effacer les lues. Ce que tu lis dans un onglet est lu dans les autres. Une notification sur un ticket que tu ne vois plus ne montre que son numéro.
+
+Dans **Notifications → Réglages** :
+
+- **Ne pas déranger** : pendant 1 heure, 4 heures, jusqu'à demain 8 h ou jusqu'à une date (30 jours au plus), et des **heures calmes** chaque jour (par exemple 22:00 à 07:00, dans ton fuseau horaire). Pendant ce temps, rien ne t'interrompt : ni bulle, ni notification du navigateur, ni message privé Discord, ni SMS. Tout reste dans le centre, marqué d'une lune ; les e-mails suivent ce que tu as réglé dans ton profil.
+- **Résumé par e-mail** : chaque jour ou chaque lundi, à l'heure choisie, ce qui est encore non lu, à l'adresse vérifiée de ton compte et dans ta langue. Rien n'est envoyé quand tout est lu.
+
 ### Les messages envoyés au demandeur
 
 Plus bas, **Messages envoyés au demandeur** : les messages automatiques (ticket créé, en attente, en cours, solution proposée, hors horaires, ticket fermé…) se réécrivent **dans chacune des 6 langues** ; le demandeur reçoit celle de sa langue, sur Discord, par e-mail ou sur le portail. Les variables du texte standard (`{id}`, `{days}`, `{when}`…) restent disponibles, une variable inconnue est refusée ; **Aperçu** montre le texte avec des valeurs d'exemple. Un texte vidé revient au texte standard.

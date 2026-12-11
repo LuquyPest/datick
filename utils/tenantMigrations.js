@@ -2366,6 +2366,39 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 128,
+    name: 'Centre de notifications : notifications gardées (lu / non lu), ne pas déranger, résumé par e-mail',
+    statements: [
+      // utils/notificationCenter.js (3.4): what reached a staff member in the dashboard, kept 90 days
+      `CREATE TABLE IF NOT EXISTS staff_notifications (
+        id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+        user_id     VARCHAR(32) NOT NULL,
+        event       VARCHAR(32) NOT NULL,
+        kind        VARCHAR(32) DEFAULT NULL,
+        ticket_id   INT DEFAULT NULL,
+        data        JSON NOT NULL,
+        quiet       TINYINT(1) NOT NULL DEFAULT 0,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        read_at     DATETIME DEFAULT NULL,
+        INDEX idx_sn_user (user_id, id),
+        INDEX idx_sn_unread (user_id, read_at),
+        INDEX idx_sn_created (created_at)
+      )`,
+      // One row per person: do not disturb (until, daily quiet hours in their time zone) and the digest
+      `CREATE TABLE IF NOT EXISTS staff_notification_settings (
+        user_id        VARCHAR(32) NOT NULL PRIMARY KEY,
+        dnd_until      DATETIME DEFAULT NULL,
+        quiet_start    CHAR(5) DEFAULT NULL,
+        quiet_end      CHAR(5) DEFAULT NULL,
+        timezone       VARCHAR(64) NOT NULL DEFAULT 'Europe/Paris',
+        digest         VARCHAR(8) NOT NULL DEFAULT 'off',
+        digest_hour    TINYINT NOT NULL DEFAULT 8,
+        digest_last_at DATETIME DEFAULT NULL,
+        lang           VARCHAR(5) NOT NULL DEFAULT 'fr'
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
