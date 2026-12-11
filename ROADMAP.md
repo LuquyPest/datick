@@ -62,7 +62,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | # | Élément | État initial | Dépend de |
 |---|---|---|---|
 | 3.1 | Base de connaissances : visibilité par organisation / équipe / rôle, responsable, date de révision, validation, article depuis un ticket, import / export Markdown | PARTIAL → **TESTED** (visibilité par grades avec la hiérarchie ; responsable et rythme de relecture, notification le jour de la relecture ; validation avant publication avec la permission « Valider les articles », modification en attente sans toucher au texte en ligne ; article depuis un ticket résolu ou fermé ; export `.zip` et import `.md` / `.zip` ; migration 126) | 2.6 |
-| 3.2 | Incident majeur : chronologie, communications propagées, organisations et services touchés | PARTIAL | — |
+| 3.2 | Incident majeur : chronologie, communications propagées, organisations et services touchés | PARTIAL → **TESTED** (état, chronologie, mise à jour diffusée sur les tickets liés, aux demandeurs une fois chacun, et sur la page de statut avec ses abonnés ; périmètre par organisations, services et composants ; tickets liés à la main ou d'un coup ; panneau de la fiche ticket ; migration 127) | — |
 | 3.3 | Mentions `@équipe` | PARTIAL | — |
 | 3.4 | Centre de notifications persistant (lu / non lu, historique, regroupement, ne pas déranger, résumé) | PARTIAL | — |
 | 3.5 | Administrateur délégué côté client | MISSING | 2.6 |

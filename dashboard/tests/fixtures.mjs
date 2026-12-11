@@ -186,8 +186,18 @@ export const MOCK = {
     team: { closedPerMember: 14 },
     comments: [{ ticket_id: 7, rating: 5, comment: 'Très rapide, merci !', rated_at: iso(300) }],
     weekly: Array.from({ length: 12 }, (_, i) => ({ week: new Date(now - (11 - i) * 7 * 864e5).toISOString().slice(0, 10), replies: (i * 7) % 11, closed: i % 4, rating: i % 3 ? 4 + (i % 2) * 0.5 : null })) },
-  '/api/incidents': [{ id: 1, title: 'Paiements par carte indisponibles', message: 'Notre prestataire est en panne, ne réessaie pas pour l’instant.', subjects: ['Paiement'], notify_on_resolve: true, created_by_tag: 'Daryu', created_at: iso(90), resolved_at: null, members: 7, tickets: 8 },
+  '/api/incidents': [{ id: 1, title: 'Paiements par carte indisponibles', message: 'Notre prestataire est en panne, ne réessaie pas pour l’instant.', subjects: ['Paiement'], notify_on_resolve: true, created_by_tag: 'Daryu', created_at: iso(90), resolved_at: null, members: 7, tickets: 8,
+    // v12 (ROADMAP 3.2): state and scope
+    state: 'identified', public: true, organization_ids: [1], service_ids: [], component_ids: [], openTickets: 5 },
     { id: 2, title: 'Connexion lente', message: 'Résolu', subjects: null, notify_on_resolve: false, created_by_tag: 'Daryu', created_at: iso(5000), resolved_at: iso(4000), resolved_by_tag: 'Daryu', members: 3, tickets: 3 }],
+  '/api/incidents/1': { id: 1, title: 'Paiements par carte indisponibles', message: 'Notre prestataire est en panne.', subjects: ['Paiement'], notify_on_resolve: true, created_by_tag: 'Daryu', created_at: iso(90), resolved_at: null, members: 7, tickets: 8, openTickets: 5,
+    state: 'identified', public: true, organization_ids: [1], service_ids: [], component_ids: [], hidden: 0,
+    linked: [{ id: 1, subject: 'Problème de paiement 1', status: 'open', owner_tag: 'client@ext.test', source: 'auto' }, { id: 8, subject: 'Commande 1287', status: 'open', owner_tag: 'claire@ext.test', source: 'manual' }],
+    updates: [
+      { id: 3, kind: 'update', state: 'identified', message: 'Le prestataire a trouvé la cause, retour prévu vers 15 h.', public: true, propagated: { tickets: 5, members: 5, subscribers: 12 }, authorTag: 'Daryu', createdAt: iso(30) },
+      { id: 2, kind: 'linked', message: '3', authorTag: 'Daryu', createdAt: iso(60) },
+      { id: 1, kind: 'opened', state: 'investigating', message: 'Notre prestataire est en panne.', authorTag: 'Daryu', createdAt: iso(90) }] },
+  '/api/incidents/of-ticket/1': [{ id: 1, title: 'Paiements par carte indisponibles', state: 'identified', lastUpdate: 'Le prestataire a trouvé la cause, retour prévu vers 15 h.', lastUpdateAt: iso(30) }],
   '/api/config': { ticketSubjects: ['Paiement', 'Paiement › Remboursement', 'Compte', 'Autre'], subjectSla: { Paiement: 4 }, ticketTypesEnabled: true, ticketTypeLabels: { incident: 'Panne', request: 'Demande' }, subjectTypes: { Paiement: 'incident' }, priorityMatrixEnabled: true, priorityMatrix: null },
   '/api/member/guilds': [{ id: '123456789012345678', name: 'Sunset FA', icon: null, color: '#e67e22', welcome: 'Bienvenue sur le support Sunset, réponse sous 24 h.', kb: true, links: [{ label: 'Statut du service', url: 'https://status.example.com' }], terms: { text: 'Le support répond du lundi au vendredi.', url: null }, privacy: { text: null, url: 'https://example.com/confidentialite' } }],
   '/api/kb/123456789012345678': { space: { id: '123456789012345678', name: 'Sunset FA', logo: null, color: '#e67e22', links: [{ label: 'Statut du service', url: 'https://status.example.com' }], terms: { text: 'Le support répond du lundi au vendredi.', url: null }, privacy: { text: null, url: 'https://example.com/confidentialite' } }, articles: [

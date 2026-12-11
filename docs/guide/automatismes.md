@@ -129,11 +129,23 @@ Le message ne contient que des chiffres, jamais de nom ni de sujet de ticket, et
 
 - les **composants** (« Site web », « Messagerie »…) et leur état — opérationnel, dégradé, panne partielle, panne majeure, maintenance —, changé à la main ;
 - leur **disponibilité sur 90 jours**, jour par jour (une panne partielle ou majeure compte comme indisponible) ;
-- les **incidents publiés** : cocher **Publier sur la page de statut** sur un incident n'y montre que son titre, son message et, une fois résolu, le message de résolution ; les autres incidents restent internes ;
-- un **abonnement par e-mail** : la personne confirme par un lien (valable 7 jours), puis reçoit un e-mail quand un incident publié commence et quand il est résolu, avec un lien pour se désabonner. Il faut l'[e-mail de l'instance](./instance).
+- les **incidents publiés** : cocher **Publier sur la page de statut** sur un incident n'y montre que son titre, son message, son état, les composants touchés, les mises à jour publiées et, une fois résolu, le message de résolution ; les autres incidents restent internes ;
+- un **abonnement par e-mail** : la personne confirme par un lien (valable 7 jours), puis reçoit un e-mail quand un incident publié commence, à chaque mise à jour publiée et quand il est résolu, avec un lien pour se désabonner. Il faut l'[e-mail de l'instance](./instance).
 
 Les mêmes données existent en JSON : `/api/public/status/<identifiant de l'espace>`. Aucun ticket, demandeur ni note n'y apparaît.
 
 ## Annoncer un problème connu
 
 **Incidents** (`manage_settings`) : pour une panne connue, un incident a un titre, un message et éventuellement des sujets. Tant qu'il est ouvert, chaque nouveau ticket concerné reçoit ce message en MP juste après l'accueil, et un bandeau le rappelle au staff. À la résolution, les membres touchés peuvent être prévenus.
+
+### Suivre un incident majeur
+
+Un incident a un **état** tant qu'il est ouvert : **recherche en cours**, **cause identifiée**, **correctif en surveillance**, puis résolu. Son **périmètre** peut combiner des sujets, des **organisations touchées** (leurs sous-organisations comprises) et des **services** du catalogue : chaque critère choisi restreint les tickets annoncés, et un ticket doit correspondre à tous. Les **composants** de la page de statut choisis s'affichent avec l'incident publié (« Services touchés »).
+
+**Suivi** (sur chaque incident) regroupe :
+
+- **Diffuser une mise à jour** : un texte, l'état qui va avec, et où l'envoyer. **Répondre sur les tickets ouverts liés** ajoute une réponse à chacun et l'envoie à ses demandeurs sur leur canal (Discord, e-mail, espace web), une seule fois par personne même si elle a plusieurs tickets. **Publier sur la page de statut** (incident publié seulement) l'y affiche et prévient ses abonnés par e-mail.
+- **Tickets liés** : ceux annoncés à leur ouverture, ceux liés à la main (numéro du ticket, ou **Lier à un incident en cours** depuis la fiche ticket), et **Lier les tickets ouverts concernés**, qui lie d'un coup les tickets ouverts du périmètre (500 au plus ; refusé sans périmètre, qui toucherait tous les tickets). Un ticket se retire de l'incident sans être modifié.
+- **Chronologie** : ouverture, changements d'état, modifications, tickets liés et retirés, chaque mise à jour avec le nombre de tickets, de demandeurs et d'abonnés prévenus, et la résolution, avec qui l'a fait.
+
+À la résolution, chaque ticket ouvert lié le note dans son historique. La fiche ticket montre, dans **Incidents**, l'incident, son état et sa dernière mise à jour ; le lien ouvre son suivi. Diffuser, lier et retirer demandent la permission **Paramètres** et sont au journal.
