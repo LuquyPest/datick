@@ -42,7 +42,8 @@ export function describe(event, d = {}, hidden = false) {
     case 'assigned':
       return { type: 'assigned', title: 'Ticket attribué', body: `${d.by} t'a attribué le ticket #${d.ticketId}${d.subject ? ` — ${d.subject}` : ''}`, href };
     default: // followed: tickets followed, rules, tasks, contracts, knowledge base…
-      return { type: 'follow', title: d.title || 'Notification', body: d.body || (d.subject ? `Ticket #${d.ticketId} — ${d.subject}` : ''), href };
+      // v12: a page of the dashboard (« /api-keys »), never an outside address
+      return { type: 'follow', title: d.title || 'Notification', body: d.body || (d.subject ? `Ticket #${d.ticketId} — ${d.subject}` : ''), href: href || (typeof d.link === 'string' && /^\/[a-z]/.test(d.link) ? d.link : null) };
   }
 }
 

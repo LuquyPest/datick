@@ -1,75 +1,104 @@
+// API keys and service accounts of the space (founders only: mounted with withGuild(['fondateur'])).
+// The logic lives in utils/apiKeys.js (v12, ROADMAP 4.4).
 const express = require('express');
 const router = express.Router();
 const { recordEvent, dashboardActor } = require('../../utils/audit');
-const crypto = require('crypto');
+const K = require('../../utils/apiKeys');
 
-// List API keys (no secret shown)
+const fail = (res, e) => {
+  if (e.status) return res.status(e.status).json({ error: e.message });
+  console.error(e);
+  res.status(500).json({ error: 'Erreur serveur' });
+};
+const founder = (req, res, next) => (req.userIsFondateur ? next() : res.status(403).json({ error: 'Accès refusé' }));
+
+async function enabled(req) {
+  const [cfg] = await req.guildDb('SELECT api_keys_enabled, api_key_max_days FROM guild_config WHERE id = 1');
+  return { on: !!cfg?.api_keys_enabled, maxDays: Number(cfg?.api_key_max_days) || 0 };
+}
+
+// GET /api/api-keys — keys (never a secret), service accounts, settings
 router.get('/', async (req, res) => {
   try {
-    const cfg = await req.guildDb('SELECT api_keys_enabled FROM guild_config LIMIT 1');
-    if (!cfg[0]?.api_keys_enabled) return res.json({ enabled: false, keys: [] });
-
-    const keys = await req.guildDb(
-      'SELECT id, name, key_prefix, permissions, created_by, last_used_at, expires_at, active, created_at FROM api_keys ORDER BY created_at DESC'
-    );
-    res.json({ enabled: true, keys });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
+    const st = await enabled(req);
+    if (!st.on) return res.json({ enabled: false, keys: [], serviceAccounts: [], maxDays: st.maxDays });
+    res.json({ enabled: true, keys: await K.list(req.guildDb), serviceAccounts: await K.listAccounts(req.guildDb), maxDays: st.maxDays, maxGraceHours: K.MAX_GRACE_HOURS, permissions: K.VALID_PERMS });
+  } catch (e) { fail(res, e); }
 });
 
-// Create a new API key
-router.post('/', async (req, res) => {
-  if (!req.userIsFondateur) return res.status(403).json({ error: 'Accès refusé' });
-  const { name, permissions, expiresAt } = req.body;
-  if (!name || typeof name !== 'string' || name.length > 100)
-    return res.status(400).json({ error: 'Nom requis (max 100 chars)' });
-
-  const VALID_PERMS = ['read_tickets', 'close_tickets', 'read_stats', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_restricted'];
-  const perms = Array.isArray(permissions) ? permissions.filter(p => VALID_PERMS.includes(p)) : [];
-  let expires = null;
-  if (expiresAt) {
-    expires = new Date(expiresAt);
-    if (typeof expiresAt !== 'string' || isNaN(expires) || expires <= new Date()) {
-      return res.status(400).json({ error: 'Date d\'expiration invalide (doit être dans le futur)' });
-    }
-  }
-
+// PUT /api/api-keys/settings { maxDays } — longest lifetime of a new key (0 = no limit)
+router.put('/settings', founder, async (req, res) => {
   try {
-    // The guild ID is embedded so /api/v1 knows which tenant DB to check (see routes/apiV1.js)
-    const secret = crypto.randomBytes(32).toString('hex');
-    const rawKey = `tb_${req.guildId}_${secret}`;
-    const keyPrefix = secret.slice(0, 8);
-    const keyHash = crypto.createHash('sha256').update(rawKey).digest('hex');
-
-    await req.guildDb(
-      `INSERT INTO api_keys (name, key_hash, key_prefix, permissions, created_by, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [name, keyHash, keyPrefix, JSON.stringify(perms), req.session.user.id, expires]
-    );
-
-    // Return the raw key ONCE — never stored in plain text
-    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_create', targetType: 'api_key', targetId: keyPrefix, details: { name, permissions: perms } });
-    res.json({ ok: true, key: rawKey, prefix: keyPrefix, name, permissions: perms });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
+    const d = Number(req.body?.maxDays);
+    if (!Number.isInteger(d) || d < 0 || d > 3650) return res.status(400).json({ error: 'Durée maximale invalide (0 à 3650 jours)' });
+    await req.guildDb('UPDATE guild_config SET api_key_max_days = ? WHERE id = 1', [d]);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_settings', details: { maxDays: d } });
+    res.json({ ok: true, maxDays: d });
+  } catch (e) { fail(res, e); }
 });
 
-// Revoke (deactivate) an API key
-router.delete('/:id', async (req, res) => {
-  if (!req.userIsFondateur) return res.status(403).json({ error: 'Accès refusé' });
+// POST /api/api-keys { name, permissions, expiresAt | expiresInDays, serviceAccountId } — the key is shown once
+router.post('/', founder, async (req, res) => {
   try {
-    const [key] = await req.guildDb('SELECT name FROM api_keys WHERE id = ?', [parseInt(req.params.id)]);
-    await req.guildDb('UPDATE api_keys SET active = 0 WHERE id = ?', [parseInt(req.params.id)]);
-    if (key) await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_revoke', targetType: 'api_key', targetId: req.params.id, details: { name: key.name } });
+    const k = await K.create(req.guildDb, req.guildId, req.body || {}, req.session.user.id);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_create', targetType: 'api_key', targetId: k.prefix,
+      details: { name: k.name, permissions: k.permissions, serviceAccount: k.serviceAccount?.name || null, expiresAt: k.expiresAt } });
+    res.json({ ok: true, ...k });
+  } catch (e) { fail(res, e); }
+});
+
+// POST /api/api-keys/:id/rotate { graceHours } — new secret, shown once; the previous one works graceHours more
+router.post('/:id/rotate', founder, async (req, res) => {
+  try {
+    const grace = req.body?.graceHours === undefined ? 24 : req.body.graceHours;
+    const k = await K.rotate(req.guildDb, req.guildId, req.params.id, grace);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_rotate', targetType: 'api_key', targetId: req.params.id, details: { name: k.name, graceHours: Number(grace) } });
+    res.json({ ok: true, ...k });
+  } catch (e) { fail(res, e); }
+});
+
+// DELETE /api/api-keys/:id/previous — the previous secret stops now
+router.delete('/:id/previous', founder, async (req, res) => {
+  try {
+    await K.endGrace(req.guildDb, req.params.id);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_rotate_end', targetType: 'api_key', targetId: req.params.id });
     res.json({ ok: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
+  } catch (e) { fail(res, e); }
+});
+
+// DELETE /api/api-keys/:id — revoke (the key stays listed, inactive)
+router.delete('/:id', founder, async (req, res) => {
+  try {
+    const key = await K.revoke(req.guildDb, req.params.id, req.session.user.id);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_revoke', targetType: 'api_key', targetId: req.params.id, details: { name: key.name } });
+    res.json({ ok: true });
+  } catch (e) { fail(res, e); }
+});
+
+// ── Service accounts ──
+router.post('/service-accounts', founder, async (req, res) => {
+  try {
+    const a = await K.createAccount(req.guildDb, req.body || {}, req.session.user.id);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'service_account_create', targetType: 'service_account', targetId: String(a.id), details: { name: a.name, permissions: a.permissions } });
+    res.json({ ok: true, ...a });
+  } catch (e) { fail(res, e); }
+});
+
+router.patch('/service-accounts/:id', founder, async (req, res) => {
+  try {
+    const r = await K.updateAccount(req.guildDb, req.params.id, req.body || {});
+    const action = req.body?.active === false ? 'service_account_disable' : req.body?.active === true ? 'service_account_enable' : 'service_account_update';
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action, targetType: 'service_account', targetId: req.params.id, details: { fields: r.changed } });
+    res.json(r);
+  } catch (e) { fail(res, e); }
+});
+
+router.delete('/service-accounts/:id', founder, async (req, res) => {
+  try {
+    const a = await K.deleteAccount(req.guildDb, req.params.id, req.session.user.id);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'service_account_delete', targetType: 'service_account', targetId: req.params.id, details: { name: a.name } });
+    res.json({ ok: true });
+  } catch (e) { fail(res, e); }
 });
 
 module.exports = router;

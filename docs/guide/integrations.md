@@ -6,7 +6,7 @@
 
 ## API publique
 
-Activable par espace (**Réglages → Services branchés → API publique**), avec des **clés API** (page **Clés API**) créées par les fondateurs : permissions au choix, date d'expiration facultative. Seule une empreinte de la clé est conservée. Les mêmes clés servent pour les deux versions. Un champ personnalisé ou une pièce jointe restreints (voir [Champs et pièces jointes restreints](./tickets#champs-et-pieces-jointes-restreints)) ne sont lus et écrits qu'avec la permission `read_restricted`.
+Activable par espace (**Réglages → Services branchés → API publique**), avec des **clés API** (page **Clés API**) créées par les fondateurs : permissions au choix, durée de vie au choix (voir plus bas). Seule une empreinte de la clé est conservée. Les mêmes clés servent pour les deux versions. Un champ personnalisé ou une pièce jointe restreints (voir [Champs et pièces jointes restreints](./tickets#champs-et-pieces-jointes-restreints)) ne sont lus et écrits qu'avec la permission `read_restricted`.
 
 **v3** (recommandée : la v2 plus l'écriture) — toutes les routes de la v2 sous `/api/v3/…`, et :
 
@@ -46,6 +46,13 @@ Les listes répondent `{ "data": [...], "next_cursor": "…" }` : repasse `next_
 | `GET` | `/api/v1/stats` | `read_stats` |
 
 La clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La description **OpenAPI 3** est publique sur `/api/v3/openapi.json`, `/api/v2/openapi.json` et `/api/v1/openapi.json`, et la page **Documentation API** du dashboard l'affiche avec un exemple `curl` et une réponse type pour chaque route. Les tickets confidentiels ne sont jamais accessibles par l'API.
+
+### Durée de vie, rotation et comptes de service
+
+- **Durée de vie** : 30, 90 ou 180 jours, un an, une date précise, ou sans expiration. Un fondateur peut imposer une **durée maximale** à l'espace (page **Clés API**, en haut) : une nouvelle clé doit alors expirer avant cette limite. Les fondateurs, et la personne responsable s'il s'agit d'un compte de service, reçoivent une alerte dans le centre de notifications **14 jours puis 1 jour** avant l'expiration, une seule fois à chaque étape.
+- **Rotation** : le bouton **Faire tourner** donne un nouveau secret, affiché une seule fois. L'ancien reste accepté pendant un **délai de transition** au choix (aucun, 1 heure, 24 heures, 3 ou 7 jours), le temps de mettre à jour l'outil qui l'utilise ; chaque réponse faite avec l'ancien porte l'en-tête `X-Datick-Key-Rotated: true`. **Arrêter maintenant** coupe l'ancien avant la fin du délai. La clé garde son nom, ses permissions et sa date d'expiration. La clé d'une [extension](#extensions) tourne avec son extension, pas ici.
+- **Comptes de service** : une identité pour une application (CRM, supervision…), avec un nom, une **personne responsable** du staff et ses propres permissions. Ses clés prennent ses permissions (les changer change celles de toutes ses clés) et agissent sous son nom (« Service · nom du compte ») dans le journal. **Désactiver** le compte refuse toutes ses clés d'un coup, le réactiver les rétablit ; le supprimer les révoque. Si la personne responsable quitte le staff, la page le signale.
+- La page montre pour chaque clé sa dernière utilisation et l'adresse IP d'où elle venait. Une clé révoquée garde la date et l'auteur de la révocation. Création, rotation, révocation et changements des comptes de service sont au journal d'audit.
 
 ## Webhooks sortants
 
