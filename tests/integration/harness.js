@@ -4212,6 +4212,34 @@ async function main() {
     await db('DELETE FROM organizations WHERE id IN (?)', [[sub, org, away]]);
   }
 
+  // ── Préférences d'affichage v12 (ROADMAP 3.6) ──
+  {
+    const P = 'préférences affichage v12: ';
+    await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id IN (?)', [[U.S1, U.S2]]);
+    r = await req('GET', '/api/profile/prefs', { sid: sessions.S1 });
+    check(P + 'rien d enregistré : objet vide', r.status === 200 && JSON.stringify(r.body.display) === '{}', JSON.stringify(r.body));
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { theme: 'light', timeZone: 'America/New_York', dateFormat: 'ymd', clock: '24h', sidebarGroups: { support: true, admin: false }, panels: { ticketSide: 400 } } } });
+    check(P + 'thème, fuseau, format, heure, menu et panneaux enregistrés', r.status === 200 && r.body.display.timeZone === 'America/New_York' && r.body.display.panels.ticketSide === 400, JSON.stringify(r.body));
+    // Another device of the account (its own session) finds them
+    await mk('S1dev', { user: { id: U.S1, username: 'S1', role: null }, currentGuildId: G });
+    r = await req('GET', '/api/profile/prefs', { sid: sessions.S1dev });
+    check(P + 'retrouvées depuis un autre appareil du compte', r.body.display?.theme === 'light' && r.body.display.dateFormat === 'ymd' && r.body.display.clock === '24h' && r.body.display.sidebarGroups.admin === false, JSON.stringify(r.body));
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1dev, body: { display: { panels: { ticketList: 60 }, sidebarGroups: { suivi: true } } } });
+    check(P + 'un panneau ou une section changés ne remettent pas les autres à zéro', r.status === 200 && r.body.display.panels.ticketSide === 400 && r.body.display.panels.ticketList === 60
+      && r.body.display.sidebarGroups.admin === false && r.body.display.sidebarGroups.suivi === true && r.body.display.theme === 'light', JSON.stringify(r.body));
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { timeZone: null } } });
+    check(P + 'fuseau de l appareil (null)', r.status === 200 && r.body.display.timeZone === null && r.body.display.clock === '24h', JSON.stringify(r.body));
+    const bads = [[{ theme: 'rose' }, 'thème'], [{ timeZone: 'Mars/Olympus' }, 'fuseau'], [{ dateFormat: 'yyyy' }, 'format'], [{ clock: '36h' }, 'heure'],
+      [{ panels: { ticketSide: 5000 } }, 'panneau trop large'], [{ panels: { inconnu: 300 } }, 'panneau inconnu'], [{ sidebarGroups: { 'A B': true } }, 'section'], [{ couleur: 'x' }, 'clé inconnue'], [{}, 'vide']];
+    for (const [display, why] of bads) {
+      r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display } });
+      check(P + `refusé : ${why}`, r.status === 400, JSON.stringify([display, r.body]));
+    }
+    r = await req('GET', '/api/profile/prefs', { sid: sessions.S2 });
+    check(P + 'propres à chaque compte', r.body.display && !r.body.display.theme, JSON.stringify(r.body.display));
+    await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id IN (?)', [[U.S1, U.S2]]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);

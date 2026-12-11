@@ -10,6 +10,7 @@ import { useInstanceInfo } from '../hooks/useInstanceInfo';
 import { useSSECtx } from '../context/SSEContext';
 import { useSSE } from '../hooks/useSSE';
 import { useTheme } from '../context/ThemeContext';
+import { getDisplayPrefs, updateDisplayPrefs, useDisplayPrefs } from '../utils/displayPrefs';
 import NotificationBell from './NotificationBell';
 import RunningTimer from './RunningTimer';
 import { AVAILABILITY } from '../utils/availability';
@@ -65,8 +66,8 @@ const NAV_GROUPS = [
   ] },
 ];
 
-const GROUPS_KEY = 'sidebar.groups';
-const readGroups = () => { try { return JSON.parse(localStorage.getItem(GROUPS_KEY) || 'null') || { support: true }; } catch { return { support: true }; } };
+// v12 (ROADMAP 3.6): the open sections follow the account (utils/displayPrefs.js)
+const readGroups = () => getDisplayPrefs().sidebarGroups || { support: true };
 const inGroup = (pathname, items) => items.some(i => pathname === i.to || pathname.startsWith(`${i.to}/`));
 
 const ROLE_STYLES = {
@@ -120,11 +121,13 @@ export default function Sidebar() {
   const groups = NAV_GROUPS.map(g => ({ ...g, items: g.items.filter(allowed) })).filter(g => g.items.length);
   const { pathname } = useLocation();
   const [openGroups, setOpenGroups] = useState(readGroups);
-  const toggleGroup = (id) => setOpenGroups(o => {
-    const next = { ...o, [id]: !o[id] };
-    try { localStorage.setItem(GROUPS_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
-    return next;
-  });
+  const accountGroups = useDisplayPrefs().sidebarGroups;
+  useEffect(() => { if (accountGroups) setOpenGroups(o => ({ ...o, ...accountGroups })); }, [accountGroups]);
+  const toggleGroup = (id) => {
+    const next = !openGroups[id];
+    setOpenGroups(o => ({ ...o, [id]: next }));
+    updateDisplayPrefs({ sidebarGroups: { [id]: next } }).catch(() => {});
+  };
   // The group of the page being shown opens by itself (and can still be folded)
   const activeGroup = groups.find(g => inGroup(pathname, g.items))?.id;
   useEffect(() => {

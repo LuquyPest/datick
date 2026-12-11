@@ -27,6 +27,8 @@ import TicketDetail from './TicketDetail';
 import SlaBadge from '../components/SlaBadge';
 import MessageSearch from '../components/MessageSearch';
 import { useStages, STAGE_CLS as STAGE_COLOR_CLS } from '../hooks/useStages';
+import Splitter from '../components/Splitter';
+import { updateDisplayPrefs, useDisplayPrefs } from '../utils/displayPrefs';
 
 /* ── Quick-filter pills config ────────────────────────────────── */
 const EMPTY_FILTERS = { status: '', priority: '', subject: '', stage: '', claimed: '', assignee: '', dateFrom: '', dateTo: '', tag: '', sla: '', field: '', fieldValue: '', following: '', team: '', type: '', organization: '', archived: '', match: '' };
@@ -290,6 +292,11 @@ export default function Tickets() {
   }, []);
   const split = splitPref && wide;
   const [openId, setOpenId] = useState(null);
+  // v12 (ROADMAP 3.6): share of the list in the split view (%), resizable, kept on the account
+  const savedList = useDisplayPrefs().panels?.ticketList || 46;
+  const [listPct, setListPct] = useState(savedList);
+  useEffect(() => { setListPct(savedList); }, [savedList]);
+  const splitRef = useRef(null);
   const openTicket = id => (split ? setOpenId(id) : navigate(`/tickets/${id}`));
   // Search in subjects (list filter) or in every message (full-text results)
   const [searchMode, setSearchModeState] = useState(() => { try { return localStorage.getItem('ticketSearchMode') || 'subject'; } catch { return 'subject'; } });
@@ -521,9 +528,9 @@ export default function Tickets() {
   const hasDateFilter = filters.dateFrom || filters.dateTo;
 
   return (
-    <div className={split && openId ? 'flex items-start' : ''}>
+    <div ref={splitRef} className={split && openId ? 'flex items-start' : ''}>
       {showKeys && <ShortcutsHelp which="list" onClose={() => setShowKeys(false)} />}
-    <div className={`p-6 space-y-5 pb-24 min-w-0 ${split && openId ? 'w-[46%] shrink-0 overflow-x-auto' : ''}`}>
+    <div style={split && openId ? { width: `${listPct}%` } : undefined} className={`p-6 space-y-5 pb-24 min-w-0 ${split && openId ? 'shrink-0 overflow-x-auto' : ''}`}>
 
       {quickView && <QuickView ticket={quickView.ticket} x={quickView.x} y={quickView.y} messages={quickView.messages} />}
 
@@ -1325,6 +1332,12 @@ export default function Tickets() {
         </div>
       )}
     </div>
+    {split && openId && (
+      <Splitter label="Largeur de la liste" value={listPct} min={20} max={75} step={2} defaultValue={46}
+        toValue={(dx, v) => v + (dx / (splitRef.current?.clientWidth || window.innerWidth)) * 100}
+        onChange={setListPct} onCommit={p => updateDisplayPrefs({ panels: { ticketList: p } }).catch(() => {})}
+        className="sticky top-0 h-screen" />
+    )}
     {split && openId && (
       <section aria-label={`Ticket #${openId}`} className="flex-1 min-w-0 sticky top-0 h-screen overflow-y-auto border-l border-overlay/6">
         <TicketDetail key={openId} embeddedId={openId} onClose={() => setOpenId(null)} />

@@ -167,8 +167,21 @@ router.post('/activity', requireAuth, (req, res) => {
 // (the tour then starts by itself once).
 const TOUR_VERSION_RE = /^v\d{1,3}$/;
 const UI_SKINS = ['classic', 'pro'];
+// v12 (ROADMAP 3.6): display preferences of the account (display: each key sent replaces its own value)
+// theme; timeZone (null = the browser's); dateFormat; clock; sidebarGroups (open sections of the
+// menu); panels (width of the resizable panels: ticket sidebar in px, ticket list in % of the split view)
+const DISPLAY = {
+  theme: v => ['dark', 'light'].includes(v),
+  timeZone: v => v === null || (typeof v === 'string' && v.length <= 64 && (() => { try { new Intl.DateTimeFormat('en-US', { timeZone: v }); return true; } catch { return false; } })()),
+  dateFormat: v => ['auto', 'dmy', 'mdy', 'ymd'].includes(v),
+  clock: v => ['auto', '24h', '12h'].includes(v),
+  sidebarGroups: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, b]) => /^[a-z]{1,20}$/.test(k) && typeof b === 'boolean'),
+  panels: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, n]) => PANELS[k] && Number.isFinite(n) && n >= PANELS[k][0] && n <= PANELS[k][1]),
+};
+const PANELS = { ticketSide: [220, 640], ticketList: [20, 75] };
+const readDisplay = raw => { try { const o = JSON.parse(raw || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
 router.get('/prefs', requireAuth, async (req, res) => {
-  const [row] = await globalQuery('SELECT split_view, tour_done, ui_skin FROM user_prefs WHERE user_id = ?', [req.session.user.id]);
+  const [row] = await globalQuery('SELECT split_view, tour_done, ui_skin, display_prefs FROM user_prefs WHERE user_id = ?', [req.session.user.id]);
   let newAgent = false;
   if (req.session.currentGuildId && !req.session.user.demo) {
     const [u] = await getTenantDb(req.session.currentGuildId)(
@@ -176,11 +189,13 @@ router.get('/prefs', requireAuth, async (req, res) => {
       [req.session.user.id]).catch(() => []);
     newAgent = !!Number(u?.recent);
   }
-  res.json({ splitView: !!row?.split_view, tourDone: row?.tour_done || null, uiSkin: row?.ui_skin || null, newAgent });
+  res.json({ splitView: !!row?.split_view, tourDone: row?.tour_done || null, uiSkin: row?.ui_skin || null, display: readDisplay(row?.display_prefs), newAgent });
 });
 router.put('/prefs', requireAuth, async (req, res) => {
-  const { splitView, tourDone, uiSkin } = req.body || {};
-  if (splitView === undefined && tourDone === undefined && uiSkin === undefined) return res.status(400).json({ error: 'Préférence invalide' });
+  const { splitView, tourDone, uiSkin, display } = req.body || {};
+  if (splitView === undefined && tourDone === undefined && uiSkin === undefined && display === undefined) return res.status(400).json({ error: 'Préférence invalide' });
+  if (display !== undefined && (!display || typeof display !== 'object' || Array.isArray(display) || !Object.keys(display).length
+    || Object.entries(display).some(([k, v]) => !DISPLAY[k] || !DISPLAY[k](v)))) return res.status(400).json({ error: 'Préférence invalide' });
   if (uiSkin !== undefined && !UI_SKINS.includes(uiSkin)) return res.status(400).json({ error: 'Préférence invalide' });
   if (splitView !== undefined && typeof splitView !== 'boolean') return res.status(400).json({ error: 'Préférence invalide' });
   if (tourDone !== undefined && !TOUR_VERSION_RE.test(String(tourDone))) return res.status(400).json({ error: 'Préférence invalide' });
@@ -193,7 +208,17 @@ router.put('/prefs', requireAuth, async (req, res) => {
   if (uiSkin !== undefined) {
     await globalQuery('INSERT INTO user_prefs (user_id, ui_skin) VALUES (?, ?) ON DUPLICATE KEY UPDATE ui_skin = VALUES(ui_skin)', [req.session.user.id, uiSkin]);
   }
-  res.json({ ok: true, ...(splitView !== undefined ? { splitView } : {}), ...(tourDone !== undefined ? { tourDone } : {}), ...(uiSkin !== undefined ? { uiSkin } : {}) });
+  let merged;
+  if (display !== undefined) {
+    const [row] = await globalQuery('SELECT display_prefs FROM user_prefs WHERE user_id = ?', [req.session.user.id]);
+    const cur = readDisplay(row?.display_prefs);
+    // panels and sidebarGroups merge key by key (one panel resized does not reset the others)
+    merged = { ...cur, ...display };
+    if (display.panels) merged.panels = { ...(cur.panels || {}), ...display.panels };
+    if (display.sidebarGroups) merged.sidebarGroups = { ...(cur.sidebarGroups || {}), ...display.sidebarGroups };
+    await globalQuery('INSERT INTO user_prefs (user_id, display_prefs) VALUES (?, ?) ON DUPLICATE KEY UPDATE display_prefs = VALUES(display_prefs)', [req.session.user.id, JSON.stringify(merged)]);
+  }
+  res.json({ ok: true, ...(splitView !== undefined ? { splitView } : {}), ...(tourDone !== undefined ? { tourDone } : {}), ...(uiSkin !== undefined ? { uiSkin } : {}), ...(merged ? { display: merged } : {}) });
 });
 
 // GET/PUT /api/profile/availability — available / busy / away (shown when assigning tickets)

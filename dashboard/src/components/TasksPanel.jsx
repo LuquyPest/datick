@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ListChecks, ListPlus, Plus, Trash2, Check, Circle, Ban, Timer, Eye } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
+import { fmtDay } from '../utils/format';
 
 // Fiche ticket → Tâches (v5.4, utils/tasks.js): steps of work with a person, a duration, a date
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1 text-xs focus:outline-hidden focus:border-primary';
@@ -39,7 +39,7 @@ export default function TasksPanel({ ticketId, staff = [], canEdit, panelCard })
         <p className={`text-ink-1 ${t.state !== 'todo' ? 'line-through text-ink-4' : ''}`}>{t.title}</p>
         <p className="text-[11px] text-ink-4">
           {subs?.length > 0 && <span className="mr-1">{`${subs.filter(c => c.state !== 'todo').length}/${subs.length} sous-tâches`}</span>}
-          {[t.assigneeName, t.dueAt && new Date(t.dueAt).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' }),
+          {[t.assigneeName, t.dueAt && fmtDay(t.dueAt, { day: 'numeric', month: 'short' }),
             (t.plannedMinutes || t.spentSeconds) && `${fmtMin(t.spentSeconds)}${t.plannedMinutes ? ` / ${fmtMin(t.plannedMinutes * 60)}` : ''}`].filter(Boolean).join(' · ')}
           {t.visible && <Eye size={10} className="inline ml-1" aria-label="Visible du demandeur" />}
         </p>

@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import Passkeys from '../components/Passkeys';
-import { uiLocale } from '../i18n';
 import LanguageToggle from '../components/LanguageToggle';
 import InterfacePrefs from '../components/InterfacePrefs';
 import Absences from '../components/Absences';
@@ -16,6 +15,7 @@ import PhoneSettings from '../components/PhoneSettings';
 import RecoveryCodes from '../components/RecoveryCodes';
 import LoginMethods from '../components/LoginMethods';
 import EmailSignature from '../components/EmailSignature';
+import { fmtDate, fmtDay } from '../utils/format';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -359,7 +359,7 @@ export default function Profile() {
             </div>
           </div>
           <p className="text-[10px] text-ink-4">
-            Membre depuis {profile.firstLogin ? new Date(profile.firstLogin).toLocaleDateString(uiLocale(), { year: 'numeric', month: 'long' }) : '—'}
+            Membre depuis {profile.firstLogin ? fmtDay(profile.firstLogin, { year: 'numeric', month: 'long' }) : '—'}
           </p>
         </div>
       </div>
@@ -808,7 +808,7 @@ export default function Profile() {
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] text-ink-4 mt-0.5">{s.ip} · {new Date(s.lastSeenAt).toLocaleString(uiLocale())}</p>
+                <p className="text-[10px] text-ink-4 mt-0.5">{s.ip} · {fmtDate(s.lastSeenAt)}</p>
               </div>
               {!s.isCurrent && (
                 <button onClick={() => revokeSession(s.sessionId)}

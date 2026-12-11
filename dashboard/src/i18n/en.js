@@ -1798,6 +1798,21 @@ export const ENTRIES = [
   ["Contact ajouté par l'organisation", "Contact added by the organisation"],
   ["Contact retiré par l'organisation", "Contact removed by the organisation"],
   ["Responsable désigné par l'organisation", "Manager named by the organisation"],
+  // v12 : préférences d affichage
+  ["Largeur du panneau du ticket", "Width of the ticket panel"],
+  ["Largeur de la liste", "Width of the list"],
+  ["Dates et heures", "Dates and times"],
+  ["Format des dates", "Date format"],
+  ["Heure", "Time"],
+  ["Celui de la langue", "The language's"],
+  ["Jour / mois / année", "Day / month / year"],
+  ["Mois / jour / année", "Month / day / year"],
+  ["Année-mois-jour", "Year-month-day"],
+  ["Celle de la langue", "The language's"],
+  ["12 heures (AM / PM)", "12 hours (AM / PM)"],
+  ["Aperçu :", "Preview:"],
+  ["Largeur des panneaux par défaut", "Default panel widths"],
+  ["Ces réglages, le thème, les sections ouvertes du menu et la largeur des panneaux suivent ton compte sur tous tes appareils.", "These settings, the theme, the open menu sections and the panel widths follow your account on all your devices."],
 ];
 
 export const TEMPLATES = [
@@ -2300,4 +2315,6 @@ export const TEMPLATES = [
   ["{} j", "{1} d"],
   ["Activé jusqu'au {}", "On until {1}"],
   ["{} notification(s) effacée(s)", "{1} notification(s) cleared"],
+  // v12 : préférences d affichage
+  ["Celui de l'appareil ({})", "The device's ({1})"],
 ];

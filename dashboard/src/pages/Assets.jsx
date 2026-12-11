@@ -4,7 +4,7 @@ import { Server, Loader2, Plus, Trash2, Settings2, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Parc (v7, utils/assets.js): the elements of the space (computers, servers, software, licences,
 // services…), their types and fields, their relations and history
@@ -199,7 +199,7 @@ function Detail({ id, types, ctx, onChanged }) {
         <p className="text-[11px] font-semibold text-ink-3">Historique</p>
         <div className="max-h-48 overflow-y-auto" tabIndex={0} role="region" aria-label="Historique de l'élément">
           <ul className="space-y-0.5 text-[11px] text-ink-3">
-            {a.history.map((h, i) => <li key={i}>{`${new Date(h.at).toLocaleString(uiLocale())} · ${h.by} · ${Object.entries(h.changes).map(([k, v]) => `${k} : ${v}`).join(', ')}`}</li>)}
+            {a.history.map((h, i) => <li key={i}>{`${fmtDate(h.at)} · ${h.by} · ${Object.entries(h.changes).map(([k, v]) => `${k} : ${v}`).join(', ')}`}</li>)}
           </ul>
         </div>
       </section>

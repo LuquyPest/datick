@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { uiLocale } from '../i18n';
 import { ShieldCheck, ShieldAlert, Clock, RefreshCw, Filter } from 'lucide-react';
 import api from '../api';
+import { fmtDate } from '../utils/format';
 
 const STATUS_CONFIG = {
   success:      { label: 'Succès',       cls: 'bg-emerald-500/15 text-emerald-300' },
@@ -22,7 +22,7 @@ function StatusBadge({ status }) {
 
 function fmt(dateStr) {
   if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleString(uiLocale(), {
+  return fmtDate(dateStr, {
     day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit'
   });

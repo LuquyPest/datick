@@ -3,6 +3,7 @@ import { Workflow, Loader2, Plus, Trash2, ArrowUp, ArrowDown, FlaskConical, Hist
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useStages } from '../hooks/useStages';
+import { fmtDate } from '../utils/format';
 
 // Paramètres → Règles (v5.2): WHEN · IF · THEN, in order (utils/ruleEngine.js)
 // v12 (ROADMAP 2.5): nested groups of conditions, SINON, new triggers, runs per ticket, versions, simulation
@@ -186,7 +187,7 @@ function TestTree({ results, depth = 0 }) {
   ) : <p key={i} style={{ marginLeft: depth * 12 }} className={c.ok ? 'text-emerald-300' : 'text-red-300'}>{`${c.ok ? '✓' : '✗'} ${FIELDS.find(f => f[0] === c.field)?.[1] || c.field}`}</p>));
 }
 
-const fmt = d => (d ? new Date(d).toLocaleString() : '');
+const fmt = d => (d ? fmtDate(d) : '');
 const absolute = url => (url && url.startsWith('/') ? `${window.location.origin}${url}` : url);
 
 // v12: the versions of a saved rule, and going back to one of them

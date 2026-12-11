@@ -6,6 +6,7 @@ import { confirmToast } from '../utils/confirmToast';
 import { useAuth } from '../App';
 import FormatBar from '../components/FormatBar';
 import KbTree from '../components/KbTree';
+import { fmtDate } from '../utils/format';
 
 const input = 'w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-xl px-3 py-2 text-sm focus:outline-hidden focus:border-primary/50';
 
@@ -19,7 +20,7 @@ function Revisions({ entryId, onRestored }) {
       <summary className="cursor-pointer select-none">{`Versions précédentes (${list.length})`}</summary>
       <ul className="mt-2 space-y-1.5 max-h-40 overflow-y-auto" tabIndex={0} role="region" aria-label="Versions précédentes">
         {list.map(v => (
-          <li key={v.id} className="flex items-start gap-2"><span className="flex-1 truncate" title={v.answer}>{`${new Date(v.created_at).toLocaleString()} · ${v.question}`}</span>
+          <li key={v.id} className="flex items-start gap-2"><span className="flex-1 truncate" title={v.answer}>{`${fmtDate(v.created_at)} · ${v.question}`}</span>
             <button type="button" onClick={async () => { try { await api.post(`/faq/${entryId}/revisions/${v.id}/restore`); toast.success('Version rétablie'); onRestored(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } }} className="text-primary-light underline shrink-0">Revenir à celle-ci</button></li>
         ))}
       </ul>

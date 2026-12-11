@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { KeyRound, Link2, Loader2, Mail } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
-const fmt = d => (d ? new Date(d).toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const fmt = d => (d ? fmtDate(d, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary/50';
 const BTN = 'px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50';
 
