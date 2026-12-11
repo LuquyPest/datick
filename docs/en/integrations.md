@@ -6,7 +6,7 @@
 
 ## Public API
 
-Turned on per space (**Settings → Connected services → Public API**), with **API keys** (**API keys** page) created by the founders: permissions of your choice, optional expiry date. Only a fingerprint of the key is stored. The same keys work for both versions. A restricted custom field or attachment (see [Restricted fields and attachments](./tickets#restricted-fields-and-attachments)) is read and written only with the `read_restricted` permission.
+Turned on per space (**Settings → Connected services → Public API**), with **API keys** (**API keys** page) created by the founders: permissions of your choice, a lifetime of your choice (see below). Only a fingerprint of the key is stored. The same keys work for both versions. A restricted custom field or attachment (see [Restricted fields and attachments](./tickets#restricted-fields-and-attachments)) is read and written only with the `read_restricted` permission.
 
 **v3** (recommended: v2 plus writing) — every v2 route under `/api/v3/…`, and:
 
@@ -46,6 +46,13 @@ Lists answer `{ "data": [...], "next_cursor": "…" }`: pass `next_cursor` back 
 | `GET` | `/api/v1/stats` | `read_stats` |
 
 The key goes in the `Authorization: Bearer <key>` header. The **OpenAPI 3** description is public on `/api/v3/openapi.json`, `/api/v2/openapi.json` and `/api/v1/openapi.json`, and the **API documentation** page of the dashboard shows it with a `curl` example and a sample response for each route. Confidential tickets are never reachable through the API.
+
+### Lifetime, rotation and service accounts
+
+- **Lifetime**: 30, 90 or 180 days, one year, a specific date, or no expiry. A founder can set a **maximum lifetime** for the space (top of the **API keys** page): a new key must then expire within that limit. The founders, and the person responsible for a service account, get an alert in the notification centre **14 days and then 1 day** before expiry, once at each step.
+- **Rotation**: the **Rotate** button gives a new secret, shown once. The old one stays accepted for a **grace period** of your choice (none, 1 hour, 24 hours, 3 or 7 days), so the tool using it can be updated; every response made with the old one carries the `X-Datick-Key-Rotated: true` header. **Stop now** cuts the old one off before the period ends. The key keeps its name, permissions and expiry date. An [extension](#extensions)'s key rotates with its extension, not here.
+- **Service accounts**: an identity for an application (CRM, monitoring…), with a name, a **person responsible** from the staff and its own permissions. Its keys take its permissions (changing them changes those of all its keys) and act under its name ("Service · account name") in the audit log. **Disabling** the account refuses all its keys at once, re-enabling it restores them; deleting it revokes them. If the person responsible leaves the staff, the page says so.
+- The page shows each key's last use and the IP address it came from. A revoked key keeps the date and author of the revocation. Creation, rotation, revocation and service account changes are in the audit log.
 
 ## Outgoing webhooks
 

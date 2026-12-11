@@ -2,7 +2,6 @@
 // Key format: tb_<guildId>_<64 hex>. Send it as `Authorization: Bearer <key>`.
 const express = require('express');
 const router = express.Router();
-const crypto = require('crypto');
 const { globalQuery } = require('../../utils/globalDb');
 const { getTenantDb } = require('../../utils/tenantDb');
 const { createManager } = require('../../utils/ticketManager');
@@ -28,20 +27,18 @@ async function apiKeyAuth(req, res, next) {
     const [cfg] = await db('SELECT api_keys_enabled FROM guild_config LIMIT 1');
     if (!cfg?.api_keys_enabled) return res.status(403).json({ error: 'API désactivée pour ce serveur' });
 
-    const keyHash = crypto.createHash('sha256').update(key).digest('hex');
-    const [row] = await db(
-      'SELECT id, name, permissions, created_by FROM api_keys WHERE key_hash = ? AND active = 1 AND (expires_at IS NULL OR expires_at > NOW())',
-      [keyHash]
-    );
-    if (!row) return res.status(401).json({ error: 'Clé API invalide, révoquée ou expirée' });
+    // v12 (ROADMAP 4.4): the previous secret of a rotated key during its grace period, the
+    // permissions of the key's service account (utils/apiKeys.js)
+    const auth = await require('../../utils/apiKeys').authenticate(db, key);
+    if (!auth) return res.status(401).json({ error: 'Clé API invalide, révoquée ou expirée' });
+    const { row } = auth;
 
-    db('UPDATE api_keys SET last_used_at = NOW() WHERE id = ?', [row.id]).catch(() => null);
-    let perms = [];
-    try { perms = Array.isArray(row.permissions) ? row.permissions : JSON.parse(row.permissions || '[]'); } catch {}
+    db('UPDATE api_keys SET last_used_at = NOW(), last_used_ip = ? WHERE id = ?', [String(req.ip || '').slice(0, 45) || null, row.id]).catch(() => null);
+    if (auth.viaPrevious) res.set('X-Datick-Key-Rotated', 'true'); // the client should switch to the new secret
 
     req.guildId = guildId;
     req.guildDb = db;
-    req.apiKey  = { ...row, permissions: new Set(perms) };
+    req.apiKey  = { id: row.id, name: row.name, created_by: row.created_by, serviceAccountId: row.service_account_id || null, label: auth.label, permissions: auth.permissions };
     next();
   } catch (err) {
     console.error('apiKeyAuth error:', err);
@@ -146,7 +143,7 @@ async function closeHandler(req, res) {
     if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket déjà fermé' });
 
     // api: true keeps the closure out of staff stats (see closeTicketWithTranscript)
-    const closedBy = { id: req.apiKey.created_by, tag: `API · ${req.apiKey.name}`, username: `API · ${req.apiKey.name}`, api: true };
+    const closedBy = { id: req.apiKey.created_by, tag: req.apiKey.label, username: req.apiKey.label, api: true };
     const client = req.app.locals.client;
     const tmApi = createManager(req.guildDb, client, req.guildId);
     const channel = client ? await tmApi.channelOf(ticket) : null;

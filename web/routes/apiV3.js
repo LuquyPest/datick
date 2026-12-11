@@ -26,7 +26,7 @@ function endpoint(doc, ...handlers) {
   });
 }
 
-const actorOf = req => ({ id: `api:${req.apiKey.id}`, tag: `API · ${req.apiKey.name}`, username: `API · ${req.apiKey.name}`, source: 'api' });
+const actorOf = req => ({ id: `api:${req.apiKey.id}`, tag: req.apiKey.label, username: req.apiKey.label, source: 'api' }); // « Service · <account> » for a service account's key (v12)
 const tmOf = req => require('../../utils/ticketManager').createManager(req.guildDb, req.app.locals.client, req.guildId);
 async function openTicketOf(req, res, { open = true } = {}) {
   const id = parseInt(req.params.id);

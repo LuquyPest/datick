@@ -267,6 +267,14 @@ const ACTIONS = {
   // Intégrations
   api_key_create:           ['Clé API créée', 'integrations'],
   api_key_revoke:           ['Clé API révoquée', 'integrations'],
+  api_key_rotate:           ['Clé API renouvelée', 'integrations'],
+  api_key_rotate_end:       ['Ancienne clé API arrêtée', 'integrations'],
+  api_key_settings:         ['Durée maximale des clés API modifiée', 'integrations'],
+  service_account_create:   ['Compte de service créé', 'integrations'],
+  service_account_update:   ['Compte de service modifié', 'integrations'],
+  service_account_enable:   ['Compte de service réactivé', 'integrations'],
+  service_account_disable:  ['Compte de service désactivé', 'integrations'],
+  service_account_delete:   ['Compte de service supprimé', 'integrations'],
   newsletter_send:          ['Newsletter envoyée', 'integrations'],
 };
 
