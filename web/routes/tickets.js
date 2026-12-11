@@ -814,7 +814,7 @@ router.patch('/:id/status', async (req, res) => {
         await tm.closeTicketWithTranscript(channel, staffUser);
       } else {
         await req.guildDb(
-          'UPDATE tickets SET status = "closed", closed_at = NOW(), closed_by_tag = ?, closed_by_id = ? WHERE id = ?',
+          'UPDATE tickets SET status = "closed", closed_at = NOW(), closed_by_tag = ?, closed_by_id = ? WHERE id = ? AND status = "open"',
           [staffUser.tag, staffUser.id, ticket.id]
         );
       }

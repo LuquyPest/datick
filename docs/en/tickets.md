@@ -55,6 +55,15 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 
 In an **internal note**, `@name` (or `<@Discord ID>`) notifies a staff member, `@Grade name` every holder of that grade, and `@Team name` every member of that team (Team page → Teams). Grade and team names are written with their spaces, ignoring case; typing `@` then the first letters, the note area suggests people, grades and teams. When a grade name starts a team name (« Support » and « Support N2 »), the longest name wins. Only the people who **see the ticket** are notified, each once even if targeted several times (direct mention, then grade, then team): a dashboard notification, a browser notification and a Discord DM (can be turned off in the profile), in each person's language when the bot language is « automatic ». An address like `contact@support.com` is not a mention.
 
+### Several people on one ticket
+
+Two staff members can work on a ticket at the same time without overwriting each other:
+
+- **Priority, status, team, type, title**: if someone else changed it since the ticket was displayed, the change is refused with that person's name, and the ticket view refreshes. Two different fields changed at the same moment are both kept.
+- **Reply**: if the requester or a colleague wrote while you were typing, the view shows their message and asks "Send anyway?". Two replies sent in the same second to the same message do not both go out: the second one gets that question.
+- **Close, reopen, merge**: only one action counts when two people do it at the same moment (one transcript, one message to the requester, one survey, one closing in the statistics). Two crossed merges (#1 into #2 while #2 goes into #1) never close both tickets.
+- **Approvals**: an answer and a cancellation at the same moment, only one of them; a reminder counted once.
+
 ### Restricted fields and attachments
 
 By default, all the staff who see a ticket see its custom fields and attachments, as before. Two settings restrict them:

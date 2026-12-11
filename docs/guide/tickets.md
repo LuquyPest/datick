@@ -55,6 +55,15 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 
 Dans une **note interne**, `@pseudo` (ou `<@identifiant Discord>`) prévient un membre du staff, `@Nom du grade` tous les titulaires de ce grade, et `@Nom de l'équipe` tous les membres de cette équipe (page Équipe → Équipes). Les noms de grade et d'équipe s'écrivent avec leurs espaces, sans tenir compte des majuscules ; en tapant `@` puis les premières lettres, la zone de note propose les personnes, les grades et les équipes. Quand un nom de grade commence un nom d'équipe (« Support » et « Support N2 »), le nom le plus long l'emporte. Seules les personnes qui **voient le ticket** sont prévenues, chacune une fois même si elle est visée plusieurs fois (mention directe, puis grade, puis équipe) : notification dans le dashboard, notification du navigateur et MP Discord (désactivable dans le profil), dans la langue de chacun quand la langue du bot est « automatique ». Une adresse comme `contact@support.fr` n'est pas une mention.
 
+### À plusieurs sur le même ticket
+
+Deux personnes du staff peuvent travailler sur un ticket en même temps sans s'écraser :
+
+- **Priorité, statut, équipe, type, titre** : si quelqu'un d'autre l'a changé depuis l'affichage de la fiche, la modification est refusée avec le nom de la personne, et la fiche se met à jour. Deux champs différents changés au même moment sont gardés tous les deux.
+- **Réponse** : si le demandeur ou un collègue a écrit pendant que tu rédigeais, la fiche montre son message et demande « Envoyer quand même ? ». Deux réponses envoyées à la même seconde au même message ne partent pas toutes les deux : la seconde reçoit cette question.
+- **Fermer, rouvrir, fusionner** : un seul geste compte quand deux personnes le font au même moment (un transcript, un message au demandeur, une enquête, une fermeture dans les statistiques). Deux fusions croisées (#1 dans #2 pendant que #2 va dans #1) ne ferment jamais les deux tickets.
+- **Validations** : une réponse et une annulation au même moment, l'une des deux seulement ; une relance comptée une fois.
+
 ### Champs et pièces jointes restreints
 
 Par défaut, tout le staff qui voit un ticket voit ses champs personnalisés et ses pièces jointes, comme avant. Deux réglages le restreignent :

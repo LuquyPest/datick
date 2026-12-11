@@ -4403,6 +4403,122 @@ async function main() {
     await db('DELETE FROM tickets WHERE id = ?', [t]);
   }
 
+  // ── v12 (ROADMAP 4.2): two technicians, two changes at the same moment ──
+  {
+    const VC = app('./utils/virtualChannel');
+    const OWNER = '200000000000000142';
+    const mkT = async (subject, extra = '') => (await db(`INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject${extra ? ', priority' : ''}) VALUES (?, 'concur', ?, 'open', ?${extra ? ', ?' : ''})`,
+      extra ? [OWNER, VC.newVirtualChannelId(), subject, extra] : [OWNER, VC.newVirtualChannelId(), subject])).insertId;
+    const events = async (id, action) => Number((await db('SELECT COUNT(*) AS n FROM audit_log WHERE ticket_id = ? AND action = ?', [id, action]))[0].n);
+    const closedStat = async () => Number((await db('SELECT tickets_closed FROM admin_stats WHERE admin_id = ?', [U.F]))[0]?.tickets_closed || 0);
+    const AP = '100000000000000061'; // the approver of the approvals block (made a founder again below)
+
+    // Closing: both read it open, only one closes (one transcript, one closing in the stats)
+    const tClose = await mkT('Concurrence fermeture');
+    const statBefore = await closedStat();
+    const closes = await Promise.all([sessions.F, sessions.F].map(sid => req('PATCH', `/api/tickets/${tClose}/status`, { sid, body: { status: 'closed' } })));
+    const snaps = Number((await db('SELECT COUNT(*) AS n FROM transcript_snapshots WHERE ticket_id = ?', [tClose]))[0].n);
+    check('concurrence v12: deux fermetures simultanées → une seule fermeture (journal, transcript, statistiques)',
+      closes.every(x => x.status === 200) && await events(tClose, 'ticket_close') === 1 && snaps === 1 && await closedStat() === statBefore + 1,
+      JSON.stringify([closes.map(x => x.status), await events(tClose, 'ticket_close'), snaps, statBefore, await closedStat()]));
+
+    // Reopening: one channel, one event
+    const reopens = await Promise.all([sessions.F, sessions.F].map(sid => req('PATCH', `/api/tickets/${tClose}/status`, { sid, body: { status: 'open' } })));
+    const [tro] = await db('SELECT status, channel_id FROM tickets WHERE id = ?', [tClose]);
+    check('concurrence v12: deux réouvertures simultanées → un seul salon, un seul événement',
+      reopens.every(x => x.status === 200) && tro.status === 'open' && await events(tClose, 'ticket_reopen') === 1,
+      JSON.stringify([reopens.map(x => x.status), tro, await events(tClose, 'ticket_reopen')]));
+
+    // The same merge twice: once
+    const mA = await mkT('Concurrence fusion A'), mB = await mkT('Concurrence fusion B');
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, 'concur', 'message de A', 'user')", [mA, OWNER]);
+    const merges = await Promise.all([0, 1].map(() => req('POST', `/api/tickets/${mA}/merge`, { sid: sessions.F, body: { into: mB } })));
+    const [ma] = await db('SELECT status, merged_into FROM tickets WHERE id = ?', [mA]);
+    const movedA = Number((await db("SELECT COUNT(*) AS n FROM ticket_notes WHERE ticket_id = ? AND content = 'message de A'", [mB]))[0].n);
+    check('concurrence v12: la même fusion deux fois en même temps → faite une fois, l autre refusée',
+      merges.map(x => x.status).sort().join() === '200,400' && ma.status === 'closed' && Number(ma.merged_into) === mB && await events(mB, 'ticket_merge') === 1 && movedA === 1,
+      JSON.stringify([merges.map(x => x.status), ma, await events(mB, 'ticket_merge'), movedA]));
+
+    // #C into #D while #D goes into #C: never both closed
+    const mC = await mkT('Concurrence fusion C'), mD = await mkT('Concurrence fusion D');
+    const cross = await Promise.all([
+      req('POST', `/api/tickets/${mC}/merge`, { sid: sessions.F, body: { into: mD } }),
+      req('POST', `/api/tickets/${mD}/merge`, { sid: sessions.F, body: { into: mC } }),
+    ]);
+    const cd = await db('SELECT id, status, merged_into FROM tickets WHERE id IN (?) ORDER BY id', [[mC, mD]]);
+    const open = cd.filter(t => t.status === 'open');
+    const ok200 = cross.filter(x => x.status === 200).length;
+    check('concurrence v12: fusions croisées simultanées → jamais les deux tickets fermés',
+      open.length >= 1 && ok200 <= 1 && (ok200 === 0 ? open.length === 2 && cd.every(t => t.merged_into === null) : open.length === 1 && cd.find(t => t.status === 'closed').merged_into === open[0].id),
+      JSON.stringify([cross.map(x => x.status), cd]));
+
+    // Two technicians answering the same message at the same moment: the second one is told
+    const tR = await mkT('Concurrence réponses');
+    const last = (await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, 'concur', 'Ma commande n arrive pas', 'user')", [tR, OWNER])).insertId;
+    const replies = await Promise.all([
+      req('POST', `/api/tickets/${tR}/reply`, { sid: sessions.F, body: { content: 'Réponse de F', since: last } }),
+      req('POST', `/api/tickets/${tR}/reply`, { sid: sessions.S1, body: { content: 'Réponse de S1', since: last } }),
+    ]);
+    const sentR = Number((await db("SELECT COUNT(*) AS n FROM ticket_notes WHERE ticket_id = ? AND content IN ('Réponse de F', 'Réponse de S1')", [tR]))[0].n);
+    const lost = replies.find(x => x.status === 409);
+    check('concurrence v12: deux réponses simultanées au même message → une envoyée, l autre reçoit 409 avec la première',
+      replies.map(x => x.status).sort().join() === '200,409' && sentR === 1 && lost?.body.conflict?.field === 'reply' && /Réponse de (F|S1)/.test(lost.body.conflict.notes?.[0]?.excerpt || ''),
+      JSON.stringify([replies.map(x => [x.status, x.body?.conflict]), sentR]));
+    const keys = await redis.keys(`lock:tedit:${G}:${tR}`);
+    check('concurrence v12: le verrou du ticket est rendu après les réponses', keys.length === 0, keys.join());
+
+    // Two different fields at the same moment, each with its expected value: both kept
+    const tF = await mkT('Concurrence champs', 'normal');
+    const fields = await Promise.all([
+      req('PATCH', `/api/tickets/${tF}/priority`, { sid: sessions.F, body: { priority: 'urgent', expected: 'normal' } }),
+      req('PATCH', `/api/tickets/${tF}/subject`, { sid: sessions.F, body: { subject: 'Concurrence champs revus', expected: 'Concurrence champs' } }),
+    ]);
+    const [tf] = await db('SELECT priority, subject FROM tickets WHERE id = ?', [tF]);
+    check('concurrence v12: deux champs différents modifiés en même temps → les deux gardés',
+      fields.every(x => x.status === 200) && tf.priority === 'urgent' && tf.subject === 'Concurrence champs revus', JSON.stringify([fields.map(x => x.status), tf]));
+
+    // Assigning: the same person twice → once; two people → both, one primary
+    const tA = await mkT('Concurrence attribution');
+    const same = await Promise.all([0, 1].map(() => req('POST', `/api/tickets/${tA}/assignees`, { sid: sessions.F, body: { user_id: U.S1 } })));
+    const two = await Promise.all([U.S3, U.F].map(uid => req('POST', `/api/tickets/${tA}/assignees`, { sid: sessions.F, body: { user_id: uid } })));
+    const assignees = (await db('SELECT user_id FROM ticket_assignees WHERE ticket_id = ? ORDER BY user_id', [tA])).map(x => x.user_id);
+    const [ta] = await db('SELECT claimed_by FROM tickets WHERE id = ?', [tA]);
+    check('concurrence v12: attributions simultanées → chacun une fois, une personne principale',
+      same.every(x => x.status === 200) && two.every(x => x.status === 200) && assignees.join() === [U.F, U.S1, U.S3].sort().join()
+      && await events(tA, 'ticket_assign') === 3 && ta.claimed_by === U.S1,
+      JSON.stringify([same.map(x => x.status), two.map(x => x.status), assignees, ta, await events(tA, 'ticket_assign')]));
+
+    // Approvals: an answer and a cancellation at the same moment → one of them
+    const tV = await mkT('Concurrence validation');
+    await db("INSERT INTO dashboard_users (user_id, username, role) VALUES (?, 'Valideur', 'fondateur') ON DUPLICATE KEY UPDATE role = 'fondateur'", [AP]);
+    await mk('AP', { user: { id: AP, username: 'Valideur', role: null }, currentGuildId: G });
+    r = await req('POST', `/api/tickets/${tV}/approvals`, { sid: sessions.F, body: { approverId: AP, reason: 'Avoir de 40 €' } });
+    check('concurrence v12: demande de validation créée', r.status === 200 && !!r.body.id, JSON.stringify(r.body));
+    const aid = r.body.id;
+    const race = await Promise.all([
+      req('POST', `/api/tickets/${tV}/approvals/${aid}/decide`, { sid: sessions.AP, body: { decision: 'approved' } }),
+      req('POST', `/api/tickets/${tV}/approvals/${aid}/cancel`, { sid: sessions.F }),
+    ]);
+    const [av] = await db('SELECT status FROM ticket_approvals WHERE id = ?', [aid]);
+    const vNotes = (await db("SELECT content FROM ticket_notes WHERE ticket_id = ? AND source = 'system' AND (content LIKE '%accordée%' OR content LIKE '%annulée%')", [tV])).map(x => x.content);
+    const winner = race[0].status === 200 ? 'approved' : 'cancelled';
+    check('concurrence v12: réponse et annulation simultanées → une seule des deux, une seule note',
+      race.map(x => x.status).sort().join() === '200,409' && av.status === winner && vNotes.length === 1,
+      JSON.stringify([race.map(x => [x.status, x.body?.error]), av, vNotes]));
+
+    // Two reminders at the same moment: one sent, one counted
+    r = await req('POST', `/api/tickets/${tV}/approvals`, { sid: sessions.F, body: { approverId: AP, reason: 'Avoir de 50 €' } });
+    check('concurrence v12: seconde demande de validation créée', r.status === 200 && !!r.body.id, JSON.stringify(r.body));
+    const aid2 = r.body.id;
+    await db('UPDATE ticket_approvals SET created_at = NOW() - INTERVAL 2 HOUR WHERE id = ?', [aid2]);
+    const reminds = await Promise.all([0, 1].map(() => req('POST', `/api/tickets/${tV}/approvals/${aid2}/remind`, { sid: sessions.F })));
+    const [rc] = await db('SELECT remind_count FROM ticket_approvals WHERE id = ?', [aid2]);
+    check('concurrence v12: deux relances simultanées → une envoyée et comptée, l autre refusée',
+      reminds.filter(x => x.status === 200).length === 1 && Number(rc.remind_count) === 1 && await events(tV, 'approval_remind') === 1,
+      JSON.stringify([reminds.map(x => [x.status, x.body?.error]), rc, await events(tV, 'approval_remind')]));
+    await db('UPDATE ticket_approvals SET status = \'cancelled\' WHERE id = ?', [aid2]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);

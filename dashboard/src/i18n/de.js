@@ -3581,6 +3581,8 @@ export const ENTRIES = [
   ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Ein-Tasten-Kürzel lassen sich unter Profil → Anzeige ausschalten."],
   // v12 : charge
   ["Trop de messages contiennent ces mots : ajoute un mot plus précis, ou cherche dans un seul statut ou un seul auteur", "Zu viele Nachrichten enthalten diese Wörter: Füge ein genaueres Wort hinzu oder suche nur in einem Status oder bei einem Autor"],
+  // v12 : concurrence
+  ["Cette validation vient d'être relancée", "Für diese Freigabe wurde gerade eine Erinnerung gesendet"],
 ];
 
 export const TEMPLATES = [
