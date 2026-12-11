@@ -223,7 +223,8 @@ const unknown = ONLY.filter(r => !RUNS.some(x => x.run === r));
 if (unknown.length) { console.error(`SMOKE_RUNS inconnus : ${unknown.join(', ')}`); process.exit(1); }
 
 for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RUNS.filter(r => !ONLY.length || ONLY.includes(r.run))) {
-  const page = await browser.newPage({ viewport, isMobile: !!mobile, hasTouch: !!mobile, locale: 'fr-FR' });
+  // reducedMotion: the CSS entry animations end at once (index.css), so a page is read in its final state
+  const page = await browser.newPage({ viewport, isMobile: !!mobile, hasTouch: !!mobile, locale: 'fr-FR', reducedMotion: 'reduce' });
   await page.addInitScript(([t, l, sk]) => { localStorage.setItem('theme', t); if (l && !sessionStorage.getItem('smokeLang')) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
   let expect403 = false; // a test that asks for a refusal on purpose
   page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(expect403 && /status of 403/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
@@ -285,7 +286,10 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     if (desktopOnly && mobile) continue;
     anonymous = anon;
     await page.goto(base + p, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(1600); // chart entry animations (1.5 s)
+    // Only pages with a chart wait for its entry animation (1.5 s, drawn by Recharts): the others are
+    // final once the network is idle (a fixed wait on every page made this pass 9 minutes long)
+    await page.waitForTimeout(150);
+    if (await page.locator('.recharts-wrapper').count()) await page.waitForTimeout(1500);
     const visible = await page.getByText(text, { exact: false }).locator('visible=true').first().isVisible().catch(() => false);
     if (!visible) failures.push(`[${theme}] ${name}: « ${text} » introuvable`);
     if (mobile) {
