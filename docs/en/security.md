@@ -34,7 +34,7 @@ These e-mails go out through the [e-mail of the instance](./instance#e-mail-of-t
 | | |
 |---|---|
 | **Access control** | Grade permissions and visibility checked on the server side, everywhere: API, real time, push, Discord commands, channels |
-| **Isolation** | One database per Discord server; nothing leaks from one server to another |
+| **Isolation** | One database per Discord server; nothing leaks from one server to another. Checked for every release: every route of the web server (over 800) is called by the founder, the support, a member, an API key and a signed-out person of one space, with another space's id in the address, the parameters, the body and the headers; no response may contain data of the other space, and nothing may change there |
 | **Confidential tickets** | Visible to the founders only; each view is written to the log |
 | **Instance** | Reserved to the owner of the Discord application, checked on every request, never reachable from the demonstration |
 | **Member space and guests** | Separate sessions, without any right on the dashboard, limited to their own tickets |

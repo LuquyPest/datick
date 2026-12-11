@@ -34,7 +34,7 @@ Ces e-mails partent par l'[e-mail de l'instance](./instance#e-mail-de-l-instance
 | | |
 |---|---|
 | **Contrôle d'accès** | Permissions de grade et visibilité vérifiées côté serveur, partout : API, temps réel, push, commandes Discord, salons |
-| **Isolation** | Une base de données par serveur Discord ; rien ne déborde d'un serveur à l'autre |
+| **Isolation** | Une base de données par serveur Discord ; rien ne déborde d'un serveur à l'autre. Vérifié à chaque version : toutes les routes du serveur web (plus de 800) sont appelées par le fondateur, le support, un membre, une clé d'API et une personne non connectée d'un espace, avec l'identifiant d'un autre espace dans l'adresse, les paramètres, le corps et les en-têtes ; aucune réponse ne doit contenir une donnée de l'autre espace, et rien ne doit y changer |
 | **Tickets confidentiels** | Visibles des seuls fondateurs ; chaque consultation est inscrite au journal |
 | **Instance** | Réservée au propriétaire de l'application Discord, vérifié à chaque requête, jamais accessible depuis la démonstration |
 | **Espace membre et invités** | Sessions séparées, sans aucun droit sur le dashboard, limitées à leurs propres tickets |
