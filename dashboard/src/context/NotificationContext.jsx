@@ -44,7 +44,9 @@ function NotifListener({ add }) {
     mention: (data) => {
       const body = data.grade
         ? `${data.by} a mentionné ton grade « ${data.grade} » dans le ticket #${data.ticketId} : ${data.excerpt}`
-        : `${data.by} t'a mentionné dans le ticket #${data.ticketId} : ${data.excerpt}`;
+        : data.team // v12 (ROADMAP 3.3): one of your teams
+          ? `${data.by} a mentionné ton équipe « ${data.team} » dans le ticket #${data.ticketId} : ${data.excerpt}`
+          : `${data.by} t'a mentionné dans le ticket #${data.ticketId} : ${data.excerpt}`;
       add({ type: 'mention', title: 'Mention', body, href: `/tickets/${data.ticketId}` });
       toast(body.slice(0, 140), { icon: '💬', duration: 6000 });
     },

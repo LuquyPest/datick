@@ -46,10 +46,14 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 | **Replies** | *Reply* or *Internal note* mode, anonymous or signed, preview of the Discord rendering, drafts kept when you change page and found again on your other devices (removed when sent, forgotten after 30 days), **tabs** of the open tickets above the ticket view (12 at most, followed from one device to another), edit or withdraw a reply already sent; screenshot, screen video or voice message recorded from the browser and attached to the reply |
 | **Templates and macros** | Ready replies with variables (`{{username}}`, `{{ticket_id}}`, custom fields…), suggested by subject; for you, for the server's staff, or — owner of the instance — for **all your servers** at once; a macro also applies actions (assign yourself, priority, tag, stage, close) ; a template can be **kept for one organisation** (« Only for tickets of … » box when saving): it comes first on its tickets and does not show on those of other organisations |
 | **Organisation** | Assignment to several people, priority, stage, tags, title (the Discord channel follows), participants, linked tickets, merging two tickets of the same member, [splitting](#splitting-a-ticket) a ticket in two |
-| **Follow-up** | Follow a ticket without being in charge, personal reminders (« Remind me »), `@name` or `@grade` mentions in notes, pinned notes |
+| **Follow-up** | Follow a ticket without being in charge, personal reminders (« Remind me »), `@name`, `@grade` or `@team` mentions in notes ([mentions](#mentions)), pinned notes |
 | **Help** | Similar tickets already solved with their answer, per-subject checklists, the requester's [contact card](#contacts) (labels, history, staff thread) |
 | **Suggested articles** | The knowledge base articles whose words match the subject and first message (a word search, no AI); **Insert** puts the link (public article) or the text in the reply |
 | **Time** | Per-ticket timer and time added by hand, per-stage deadline (SLA) with time left and an « Overdue » alert |
+
+### Mentions
+
+In an **internal note**, `@name` (or `<@Discord ID>`) notifies a staff member, `@Grade name` every holder of that grade, and `@Team name` every member of that team (Team page → Teams). Grade and team names are written with their spaces, ignoring case; typing `@` then the first letters, the note area suggests people, grades and teams. When a grade name starts a team name (« Support » and « Support N2 »), the longest name wins. Only the people who **see the ticket** are notified, each once even if targeted several times (direct mention, then grade, then team): a dashboard notification, a browser notification and a Discord DM (can be turned off in the profile), in each person's language when the bot language is « automatic ». An address like `contact@support.com` is not a mention.
 
 ### Restricted fields and attachments
 
