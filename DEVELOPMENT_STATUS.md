@@ -6,7 +6,7 @@
 
 ## Phase actuelle
 
-Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : terminée côté code (2.1 à 2.8, PR #304 à #311, empilées, non fusionnées) : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.4 (SLA des contrats), 2.5 (automatisations), 2.6 (permissions par champ et pièce jointe), 2.7 (SSO des organisations), 2.8 (portail). Phase 3 — Collaboration et expérience : terminée côté code (vérification manuelle de l'accessibilité restante) ; 3.1 (base de connaissances, branche `feat/v12-base-connaissances`, PR #312) 3.2 (incident majeur, branche `feat/v12-incident-majeur`, PR #313), 3.3 (mentions `@équipe`, branche `feat/v12-mentions-equipe`, PR #314) 3.4 (centre de notifications, branche `feat/v12-centre-notifications`, PR #315) 3.5 (administrateur délégué, branche `feat/v12-admin-delegue`, PR #316) 3.6 (préférences d'affichage, PR #317), 3.7 (rapports, PR #318) et 3.8 (accessibilité WCAG 2.2 AA, branche `feat/v12-accessibilite` ; partie automatique et clavier faite, vérification par une personne restante) faits, empilés sur 2.5.
+Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : terminée côté code (2.1 à 2.8, PR #304 à #311, empilées, non fusionnées) : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.4 (SLA des contrats), 2.5 (automatisations), 2.6 (permissions par champ et pièce jointe), 2.7 (SSO des organisations), 2.8 (portail). Phase 3 — Collaboration et expérience : terminée côté code (vérification manuelle de l'accessibilité restante) ; 3.1 (base de connaissances, branche `feat/v12-base-connaissances`, PR #312) 3.2 (incident majeur, branche `feat/v12-incident-majeur`, PR #313), 3.3 (mentions `@équipe`, branche `feat/v12-mentions-equipe`, PR #314) 3.4 (centre de notifications, branche `feat/v12-centre-notifications`, PR #315) 3.5 (administrateur délégué, branche `feat/v12-admin-delegue`, PR #316) 3.6 (préférences d'affichage, PR #317), 3.7 (rapports, PR #318) et 3.8 (accessibilité WCAG 2.2 AA, branche `feat/v12-accessibilite`, PR #319 ; partie automatique et clavier faite, vérification par une personne restante) faits, empilés sur 2.5.
 
 ## Terminé dans cette session
 
@@ -160,6 +160,6 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 ## Prochaine action
 
-1. PR #292 à #303 (Phase 1), puis #304 à #311 (Phase 2), puis #312 (3.1), #313 (3.2), #314 (3.3), #315 (3.4), #316 (3.5), #317 (3.6), #318 (3.7) et la PR du lot 3.8, empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
+1. PR #292 à #303 (Phase 1), puis #304 à #311 (Phase 2), puis #312 (3.1), #313 (3.2), #314 (3.3), #315 (3.4), #316 (3.5), #317 (3.6), #318 (3.7) et #319 (3.8), empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
 2. Une personne fait la vérification manuelle de l'accessibilité (liste dans `docs/guide/accessibilite.md`).
 3. Ensuite : Phase 4, lot 4.1 (jeux de charge 10 000, 100 000 et 1 000 000 tickets, objectifs mesurés).
