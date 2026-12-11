@@ -9,7 +9,8 @@
 //
 // Replies: a page sends « since », the last message it shows. When public messages arrived after it
 // (the requester, or a colleague's reply) and the person did not confirm (« force »), 409 with those
-// messages. The page already warns from the live updates; this check holds when one was missed.
+// messages. The page already warns from the live updates; this check holds when one was missed. It
+// runs under the same lock as the fields (v12, ROADMAP 4.2: two replies at the same moment).
 const crypto = require('crypto');
 
 // Field name in the request → column of tickets (fixed list: never a column from the request)
@@ -71,11 +72,20 @@ async function checkReply(req, res, ticket) {
   const since = Number(body.since);
   const force = body.force === true || body.force === 'true';
   if (!Number.isInteger(since) || since < 0 || force) return true;
+  // v12 (ROADMAP 4.2): under the ticket's lock until the response ends, so two people answering at
+  // the same moment do not both pass: the second one sees the first one's reply and is told
+  const release = await lockTicket(req.guildId, ticket.id);
+  if (!release) {
+    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field: 'reply', busy: true } });
+    return false;
+  }
+  res.once('close', () => { release(); });
   const rows = await req.guildDb(
     `SELECT id, author_tag, source, LEFT(content, 160) AS excerpt, created_at FROM ticket_notes
      WHERE ticket_id = ? AND id > ? AND source IN (?) AND author_id <> ? ORDER BY id ASC LIMIT 5`,
     [ticket.id, since, PUBLIC_SOURCES, String(req.session.user.id)]);
   if (!rows.length) return true;
+  await release();
   res.status(409).json({ error: 'De nouveaux messages sont arrivés pendant que tu écrivais', conflict: { field: 'reply', notes: rows } });
   return false;
 }

@@ -408,17 +408,21 @@ function createManager(db, client, guildId) {
     const ticket = await getOpenTicketByChannelId(channel.id);
     if (!ticket) return null;
 
+    // Closures by the API, the automations or the member themselves do not count in staff stats
+    // v12: a ticket closed as spam (silent) neither counts nor tells the requester
+    const byStaff = !closedByUser.api && closedByUser.source !== 'system' && !closedByUser.member && !closedByUser.silent;
+    // v12 (ROADMAP 4.2): only the request that really closes it goes on. Two people (or a person and
+    // a rule) closing at the same moment both read it open: the second one stops here, so there is
+    // one transcript, one message to the requester, one survey and one closing in the stats
+    const closed = await db(
+      `UPDATE tickets SET status='closed', closed_at=NOW(), closed_by_tag=?, closed_by_id=? WHERE id=? AND status='open'`,
+      [closedByUser.tag, byStaff ? closedByUser.id : null, ticket.id]
+    );
+    if (!closed.affectedRows) return null;
     if (closedByUser.member) {
       await db(`INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, '🔒 Ticket fermé par le membre.', 'system')`,
         [ticket.id, String(closedByUser.id), closedByUser.tag]).catch(() => null);
     }
-    // Closures by the API, the automations or the member themselves do not count in staff stats
-    // v12: a ticket closed as spam (silent) neither counts nor tells the requester
-    const byStaff = !closedByUser.api && closedByUser.source !== 'system' && !closedByUser.member && !closedByUser.silent;
-    await db(
-      `UPDATE tickets SET status='closed', closed_at=NOW(), closed_by_tag=?, closed_by_id=? WHERE id=?`,
-      [closedByUser.tag, byStaff ? closedByUser.id : null, ticket.id]
-    );
     await require('./ticketTime').stopTicketTimers(db, ticket.id).catch(() => null); // stopwatches stop with the ticket
     if (byStaff) {
       await db(
@@ -503,9 +507,22 @@ function createManager(db, client, guildId) {
   }
 
   async function reopenTicket(ticket, reopenedByUser) {
+    // v12 (ROADMAP 4.2): only the request that really reopens it goes on (two reopenings at the same
+    // moment created two channels); the other one gets the ticket's channel
+    const claimed = await db("UPDATE tickets SET status='open' WHERE id=? AND status='closed'", [ticket.id]);
+    if (!claimed.affectedRows) {
+      const [now] = await db('SELECT * FROM tickets WHERE id = ?', [ticket.id]);
+      return now?.status === 'open' ? ticketChannel(client, db, now).catch(() => null) : null;
+    }
     // A restricted or confidential ticket gets a restricted channel again, before anything is posted
     const restricted = !!ticket.visibility_grade_id;
-    const channel = await createTicketChannel({ id: ticket.owner_id, username: ticket.owner_tag, tag: ticket.owner_tag }, ticket.subject, { restricted });
+    let channel;
+    try {
+      channel = await createTicketChannel({ id: ticket.owner_id, username: ticket.owner_tag, tag: ticket.owner_tag }, ticket.subject, { restricted });
+    } catch (err) {
+      await db("UPDATE tickets SET status='closed' WHERE id=?", [ticket.id]).catch(() => null); // not reopened after all
+      throw err;
+    }
     await db(
       `UPDATE tickets SET status='open', channel_id=?, closed_at=NULL, closed_by_tag=NULL, closed_by_id=NULL, nrt_since=NULL, nrt_due_at=NULL, stage='open', stage_changed_at=NOW(), warned_inactive=0, last_message_at=NOW() WHERE id=?`,
       [channel.id, ticket.id]
@@ -803,6 +820,19 @@ function createManager(db, client, guildId) {
     if (source.owner_id !== target.owner_id) return { ok: false, error: 'Les deux tickets doivent appartenir au même membre' };
     const actorTag = byUser.username || byUser.tag || byUser.id;
 
+    // v12 (ROADMAP 4.2): the source is closed first, only if still open; then the target must still
+    // be open. Two merges of the same ticket, or #1 into #2 while #2 goes into #1, used to both run
+    // (notes moved twice, or both tickets closed): now at most one does, the other gets an error.
+    const mergedTag = `fusion → #${targetId} (${actorTag})`.slice(0, 100);
+    const claim = await db("UPDATE tickets SET status = 'closed', closed_at = NOW(), closed_by_tag = ?, closed_by_id = NULL, merged_into = ? WHERE id = ? AND status = 'open'",
+      [mergedTag, targetId, sourceId]);
+    if (!claim.affectedRows) return { ok: false, error: 'Les deux tickets doivent être ouverts' };
+    const [targetNow] = await db('SELECT status FROM tickets WHERE id = ?', [targetId]);
+    if (targetNow?.status !== 'open') {
+      await db('UPDATE tickets SET status = \'open\', closed_at = NULL, closed_by_tag = NULL, merged_into = NULL WHERE id = ?', [sourceId]);
+      return { ok: false, error: 'Les deux tickets doivent être ouverts' };
+    }
+
     const channel = await ticketChannel(client, db, source);
     const transcript = channel ? await saveTranscriptSnapshot(channel, byUser, source).catch(() => null) : null;
 
@@ -813,10 +843,6 @@ function createManager(db, client, guildId) {
     await db('UPDATE scheduled_messages SET ticket_id = ? WHERE ticket_id = ? AND sent = 0', [targetId, sourceId]);
     await db('UPDATE ticket_time SET ticket_id = ? WHERE ticket_id = ?', [targetId, sourceId]).catch(() => null); // time spent follows
     await syncPrimaryAssignee(targetId);
-    await db(
-      `UPDATE tickets SET status = 'closed', closed_at = NOW(), closed_by_tag = ?, closed_by_id = NULL, merged_into = ? WHERE id = ?`,
-      [`fusion → #${targetId} (${actorTag})`.slice(0, 100), targetId, sourceId]
-    );
     await db(
       `INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, 'system')`,
       [targetId, String(byUser.id), actorTag, `🔀 Ticket #${sourceId}${source.subject ? ` « ${source.subject} »` : ''} fusionné dans ce ticket par ${actorTag}${transcript ? ` (transcript #${transcript.transcriptId})` : ''}.`]
