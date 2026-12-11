@@ -167,6 +167,13 @@ function OrgPicker({ memberId, org, canWrite, onChanged }) {
           Responsable côté client : voit les tickets de l'organisation dans l'espace membre
         </label>
       )}
+      {/* v12 (ROADMAP 3.5): manages the organisation's contacts from the member space */}
+      {canManageOrgs && org.id && (
+        <label className="mt-1.5 flex items-center gap-1.5 text-ink-2">
+          <input type="checkbox" checked={!!org.orgAdmin} onChange={e => api.put(`/profiles/${encodeURIComponent(memberId)}/organization`, { orgAdmin: e.target.checked }).then(() => onChanged()).catch(err => toast.error(err.response?.data?.error || 'Erreur'))} className="accent-primary" />
+          Administrateur délégué : gère les contacts de l'organisation depuis l'espace membre
+        </label>
+      )}
     </div>
   );
 }

@@ -91,6 +91,16 @@ These tickets show under **My organisation's tickets**, with the name of the per
 
 The same people have a **My organisation** tab: its **contracts** (current, upcoming and ended, with their consumption), its **inventory** (the elements the organisation owns: type, name, state, serial number, location, read only) and its **history** (all its tickets, with the number open, resolved over 90 days and the average time). Nothing internal is shown: no notes, no costs, no inventory fields, no confidential ticket.
 
+### The delegated administrator
+
+A founder, or the **Settings** permission, ticks **Delegated administrator** on the card of a contact attached to an organisation. In **My organisation**, that person then has a **Contacts of the organisation** block, for their organisation and its sub-organisations:
+
+- **add a colleague** by their e-mail address (and name), told by e-mail if they wish. Their open tickets join the organisation. An address already attached to another organisation is refused: the support moves it;
+- **name a manager**, when the organisation shows its tickets to its managers;
+- **remove** someone who left: they leave the organisation, and their address no longer brings them back.
+
+They can neither change their own access, nor touch another administrator, nor change the organisation's settings. A colleague added this way, and the administrator themselves, can sign in to the member space by e-mail even when the space does not open e-mail sign-in to everyone. Each addition, removal or manager is written in the space's journal (**Journal** page), with the source **Member space**. An administrator who does not read the organisation's tickets sees only this block.
+
 ## What is shown, and what never is
 
 Only what the member received or sent by DM. **Never** internal notes, messages typed by the staff in the Discord channel, or the name behind an anonymous reply.
