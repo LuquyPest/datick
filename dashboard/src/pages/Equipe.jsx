@@ -1,11 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { uiLocale } from '../i18n';
 import { Users, BarChart2, RefreshCw, Lightbulb, Plus, X, Shield, PlaneTakeoff, Clock, Ticket, AlertCircle, ExternalLink, UsersRound, GraduationCap } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
-import { fmtDate, fmtDuration } from '../utils/format';
+import { fmtDate, fmtDay, fmtDuration } from '../utils/format';
 import Absences from '../components/Absences';
 import StarRating from '../components/StarRating';
 import TeamsEditor from '../components/TeamsEditor';
@@ -413,7 +412,7 @@ function StaffDetailModal({ adminId, onClose }) {
                         <span className="text-xs text-ink-4 truncate shrink-0">{t.owner_tag}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] text-ink-4">{t.closed_at ? new Date(t.closed_at).toLocaleDateString(uiLocale()) : '—'}</span>
+                        <span className="text-[10px] text-ink-4">{t.closed_at ? fmtDay(t.closed_at) : '—'}</span>
                         <ExternalLink size={10} className="text-ink-4 group-hover:text-ink-2 transition-colors" />
                       </div>
                     </a>

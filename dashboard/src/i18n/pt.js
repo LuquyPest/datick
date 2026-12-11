@@ -3487,6 +3487,21 @@ export const ENTRIES = [
   ["Contact ajouté par l'organisation", "Contato adicionado pela organização"],
   ["Contact retiré par l'organisation", "Contato removido pela organização"],
   ["Responsable désigné par l'organisation", "Responsável designado pela organização"],
+  // v12 : préférences d affichage
+  ["Largeur du panneau du ticket", "Largura do painel do ticket"],
+  ["Largeur de la liste", "Largura da lista"],
+  ["Dates et heures", "Datas e horas"],
+  ["Format des dates", "Formato das datas"],
+  ["Heure", "Hora"],
+  ["Celui de la langue", "O do idioma"],
+  ["Jour / mois / année", "Dia / mês / ano"],
+  ["Mois / jour / année", "Mês / dia / ano"],
+  ["Année-mois-jour", "Ano-mês-dia"],
+  ["Celle de la langue", "A do idioma"],
+  ["12 heures (AM / PM)", "12 horas (AM / PM)"],
+  ["Aperçu :", "Prévia:"],
+  ["Largeur des panneaux par défaut", "Largura padrão dos painéis"],
+  ["Ces réglages, le thème, les sections ouvertes du menu et la largeur des panneaux suivent ton compte sur tous tes appareils.", "Estas configurações, o tema, as seções abertas do menu e a largura dos painéis acompanham sua conta em todos os seus dispositivos."],
 ];
 
 export const TEMPLATES = [
@@ -4840,4 +4855,6 @@ export const TEMPLATES = [
   ["{} j", "{1} d"],
   ["Activé jusqu'au {}", "Ativado até {1}"],
   ["{} notification(s) effacée(s)", "{1} notificação(ões) apagada(s)"],
+  // v12 : préférences d affichage
+  ["Celui de l'appareil ({})", "O do dispositivo ({1})"],
 ];

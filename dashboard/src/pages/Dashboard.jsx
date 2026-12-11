@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { uiLocale } from '../i18n';
 import { useNavigate } from 'react-router-dom';
 import {
   Ticket, CheckCircle, Clock, Star, TrendingUp, TrendingDown,
@@ -13,13 +12,13 @@ import api from '../api';
 import StatCard from '../components/StatCard';
 import Badge from '../components/Badge';
 import { SkeletonCard } from '../components/Skeleton';
-import { fmtDuration } from '../utils/format';
+import { fmtDay, fmtDuration } from '../utils/format';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useSSE } from '../hooks/useSSE';
 import { useAuth } from '../App';
 
 function fmtChartDate(d) {
-  return new Date(d).toLocaleDateString(uiLocale(), { day: '2-digit', month: 'short' });
+  return fmtDay(d, { day: '2-digit', month: 'short' });
 }
 
 function buildChart(opened, closed, unclaimed, days) {

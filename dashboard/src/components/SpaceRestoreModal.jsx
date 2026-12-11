@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { fmtDate } from '../utils/format';
 
 // Instance → Serveurs → Restaurer (v8): a space backup (.datick) replaces every table of this space.
 // v11: or an archive taken from a scheduled backup's destination (this space's, or the instance's)
@@ -51,7 +52,7 @@ export default function SpaceRestoreModal({ guild, onClose, onDone }) {
         {result ? (
           <div className="space-y-2 text-sm text-ink-2">
             <p>{`${result.rows} ligne(s) dans ${result.tables} table(s) et ${result.files} fichier(s) restaurés.`}</p>
-            {result.from?.createdAt && <p className="text-xs text-ink-4">{`Sauvegarde du ${new Date(result.from.createdAt).toLocaleString()}${result.from.name ? `, espace « ${result.from.name} »` : ''}${result.from.appVersion ? `, Datick ${result.from.appVersion}` : ''}.`}</p>}
+            {result.from?.createdAt && <p className="text-xs text-ink-4">{`Sauvegarde du ${fmtDate(result.from.createdAt)}${result.from.name ? `, espace « ${result.from.name} »` : ''}${result.from.appVersion ? `, Datick ${result.from.appVersion}` : ''}.`}</p>}
             <button onClick={onClose} className="px-4 py-2 rounded-xl bg-primary text-white text-sm font-semibold">Fermer</button>
           </div>
         ) : (
@@ -73,7 +74,7 @@ export default function SpaceRestoreModal({ guild, onClose, onDone }) {
                 {remote?.error && <p className="text-xs text-red-400">{remote.error}</p>}
                 {remote?.archives && (remote.archives.length ? (
                   <select value={name} onChange={e => setName(e.target.value)} aria-label="Archive" className={`${input} font-mono text-xs`}>
-                    {remote.archives.map(a => <option key={a.name} value={a.name}>{`${a.at ? new Date(a.at).toLocaleString() : a.name} — ${a.kind === 'instance' ? 'instance' : `espace ${a.guildId}`}`}</option>)}
+                    {remote.archives.map(a => <option key={a.name} value={a.name}>{`${a.at ? fmtDate(a.at) : a.name} — ${a.kind === 'instance' ? 'instance' : `espace ${a.guildId}`}`}</option>)}
                   </select>
                 ) : <p className="text-xs text-ink-4">Aucune archive à cette destination.</p>)}
                 {picked?.kind === 'instance' && (

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import SpaceModeCard from '../../components/SpaceModeCard';
 import SpaceRestoreModal from '../../components/SpaceRestoreModal';
-import { uiLocale } from '../../i18n';
 import {
   Building2, CheckCircle, XCircle, RefreshCw,
   Trash2, Play, Pause, Search, Loader2, AlertTriangle, WrenchIcon, Crown, UserPlus, X, Link2, Unlink, ArchiveRestore
@@ -9,6 +8,7 @@ import {
 import api from '../../api';
 import toast from 'react-hot-toast';
 import { confirmToast } from '../../utils/confirmToast';
+import { fmtDay } from '../../utils/format';
 
 const STATUS = {
   active:    { label: 'Actif',    cls: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20', icon: CheckCircle },
@@ -442,7 +442,7 @@ export default function Guilds() {
                         {guild.member_count?.toLocaleString() ?? '—'}
                       </td>
                       <td className="px-4 py-3 text-xs text-ink-3">
-                        {guild.created_at ? new Date(guild.created_at).toLocaleDateString(uiLocale()) : '—'}
+                        {guild.created_at ? fmtDay(guild.created_at) : '—'}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1.5">

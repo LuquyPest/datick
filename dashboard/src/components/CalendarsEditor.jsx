@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CalendarClock, Loader2, Plus, Trash2, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Paramètres → Horaires (v5.1): the calendars of the space — opening hours per day, time zone,
 // closed days (public holidays of a country, closing periods), the message sent outside the hours.
@@ -30,7 +30,7 @@ function CalendarForm({ initial, onSave, onDelete, busy }) {
       <div className="flex flex-wrap items-center gap-2">
         <input value={c.name} onChange={e => set('name', e.target.value)} maxLength={60} placeholder="Horaires du support" aria-label="Nom du calendrier" className={`${INPUT} flex-1 min-w-40`} />
         <input value={c.timezone} onChange={e => set('timezone', e.target.value)} maxLength={64} aria-label="Fuseau horaire" title="Fuseau horaire (ex. Europe/Paris, America/Montreal)" className={`${INPUT} w-44`} />
-        {initial.id && (c.openNow !== undefined) && <span className={`text-[11px] ${c.openNow ? 'text-emerald-300' : 'text-ink-3'}`}>{c.openNow ? 'Ouvert en ce moment' : c.nextOpening ? `Fermé · réouverture ${new Date(c.nextOpening).toLocaleString(uiLocale(), { weekday: 'long', hour: '2-digit', minute: '2-digit' })}` : 'Fermé'}</span>}
+        {initial.id && (c.openNow !== undefined) && <span className={`text-[11px] ${c.openNow ? 'text-emerald-300' : 'text-ink-3'}`}>{c.openNow ? 'Ouvert en ce moment' : c.nextOpening ? `Fermé · réouverture ${fmtDate(c.nextOpening, { weekday: 'long', hour: '2-digit', minute: '2-digit' })}` : 'Fermé'}</span>}
       </div>
       <table className="text-xs">
         <tbody>

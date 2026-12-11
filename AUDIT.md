@@ -136,8 +136,8 @@ C'est le plus gros manque structurel de la mission.
 | Ticket précédent / suivant | PARTIAL (dans la vue fractionnée) |
 | Thème clair / sombre / système, densité, langue | EXISTING |
 | Fuseau horaire, format de date personnels | MISSING |
-| Préférences synchronisées entre appareils | PARTIAL (`user_prefs` côté serveur pour une partie) |
-| Panneaux redimensionnables | MISSING |
+| Préférences synchronisées entre appareils | PARTIAL (`user_prefs` côté serveur pour une partie) → TESTED (v12) : `user_prefs.display_prefs` (thème, fuseau, format des dates, heure, menu, panneaux) |
+| Panneaux redimensionnables | MISSING → TESTED (v12) : `Splitter` (souris, toucher, clavier), panneau de la fiche ticket et vue fractionnée |
 
 ### 3.7 SLA et OLA (§10)
 

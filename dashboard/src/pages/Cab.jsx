@@ -4,14 +4,14 @@ import { Gavel, Loader2, Plus, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Comité des changements (v7, utils/cab.js): members, meetings, agenda, opinions and decisions
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const VOTE = { for: 'Pour', against: 'Contre', reserve: 'Réserve' };
 export const CAB_DECISION = { approved: 'Approuvé', refused: 'Refusé', postponed: 'Reporté' };
 const MEETING_STATUS = { planned: 'Prévue', held: 'Tenue', cancelled: 'Annulée' };
-const fmt = d => new Date(d).toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const fmt = d => fmtDate(d, { dateStyle: 'medium', timeStyle: 'short' });
 
 function Meeting({ id, me, canRun, onChanged }) {
   const navigate = useNavigate();

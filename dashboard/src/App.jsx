@@ -11,6 +11,7 @@ import { SSEProvider } from './context/SSEContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { adoptAccountSkin } from './ui/skin';
+import { adoptAccountDisplay, useDisplayPrefs } from './utils/displayPrefs';
 import { adoptAccountLang } from './i18n';
 import WhatsNew, { useWhatsNew } from './components/WhatsNew';
 
@@ -149,6 +150,8 @@ function RequireDiscord({ children }) {
 export default function App() {
   const [user,        setUser]        = useState(null);
   const [loading,     setLoading]     = useState(true);
+  // v12 (ROADMAP 3.6): the whole interface renders again when the display preferences change (dates…)
+  useDisplayPrefs();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -157,7 +160,7 @@ export default function App() {
         setUser(r.data);
         // Language chosen on another browser of the account
         api.get('/profile/language').then(l => adoptAccountLang(l.data.lang)).catch(() => {});
-        api.get('/profile/prefs').then(p => adoptAccountSkin(p.data.uiSkin)).catch(() => {});
+        api.get('/profile/prefs').then(p => { adoptAccountSkin(p.data.uiSkin); adoptAccountDisplay(p.data.display); }).catch(() => {});
       })
       .catch(() => {})
       .finally(() => setLoading(false));
