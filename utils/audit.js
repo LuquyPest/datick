@@ -139,6 +139,11 @@ const ACTIONS = {
   chat_link:                ['Compte Slack relié', 'integrations'],
   contact_organization:     ['Organisation d\'un contact changée', 'tickets'],
   contact_portal_manager:   ['Responsable côté client (portail)', 'tickets'],
+  // v12 (ROADMAP 3.5): delegated administrator on the client side
+  contact_org_admin:        ['Administrateur délégué côté client', 'tickets'],
+  org_contact_add:          ['Contact ajouté par l\'organisation', 'tickets'],
+  org_contact_remove:       ['Contact retiré par l\'organisation', 'tickets'],
+  org_contact_manager:      ['Responsable désigné par l\'organisation', 'tickets'],
   ical_link:                ['Lien iCal du planning créé ou retiré', 'equipe'],
   change_create:            ['Changement créé', 'tickets'],
   change_update:            ['Changement modifié', 'tickets'],
@@ -268,7 +273,7 @@ const ACTIONS = {
 const CATEGORIES = {
   tickets: 'Tickets', moderation: 'Modération', equipe: 'Équipe', config: 'Configuration', integrations: 'Intégrations',
 };
-const SOURCES = { dashboard: 'Dashboard', discord: 'Discord', system: 'Automatique', api: 'API', sa: 'Super-admin', guest: 'Invité' };
+const SOURCES = { dashboard: 'Dashboard', discord: 'Discord', system: 'Automatique', api: 'API', sa: 'Super-admin', guest: 'Invité', portal: 'Espace membre' };
 
 const SYSTEM = { id: 'system', tag: 'Système', source: 'system' };
 

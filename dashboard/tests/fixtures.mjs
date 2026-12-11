@@ -58,9 +58,13 @@ export const MOCK = {
     closed: [{ from: '2026-12-25', to: '2026-12-25', label: 'Noël' }], outsideReply: true, outsideText: '' }] },
   '/api/resolution/link': { space: 'Sunset FA', ticketId: 42, subject: 'Remboursement', solution: 'Le remboursement de 50 € est parti ce matin.', by: 'Daryu', resolvedAt: new Date().toISOString() },
   '/api/signature/link': { space: 'Sunset FA', title: 'Livraison — ticket #42 (Serveur)', document: 'Ce qui a été fait\nServeur installé, sauvegardes vérifiées.', hash: 'a'.repeat(64), signer: 'Claire Client', requestedBy: 'Daryu', expiresAt: new Date(Date.now() + 864e5).toISOString() },
-  '/api/member/guilds/123456789012345678/organization': { organizations: [{ id: 1, name: 'Acme', contracts: [{ name: 'Forfait annuel 40 h', kind: 'hours', quota: 40, used: 12.5, remaining: 27.5, percent: 31, startsOn: '2026-01-01', endsOn: '2026-12-31', state: 'active' }],
+  '/api/member/guilds/123456789012345678/organization': { organizations: [{ id: 1, name: 'Acme', admin: true, canRead: true, portalVisibility: 'manager', contracts: [{ name: 'Forfait annuel 40 h', kind: 'hours', quota: 40, used: 12.5, remaining: 27.5, percent: 31, startsOn: '2026-01-01', endsOn: '2026-12-31', state: 'active' }],
     assets: [{ id: 1, name: 'IMP-2E', type: 'Imprimante', status: 'in_use', serial: 'SN-1', location: '2e étage' }], tickets: [{ id: 5, subject: 'Imprimante bloquée', status: 'closed', createdAt: new Date(Date.now() - 864e5).toISOString(), closedAt: new Date().toISOString(), by: 'Paul' }],
     stats: { open: 1, closed90: 6, avgHours: 4.5 } }] },
+  // v12 (ROADMAP 3.5): the delegated administrator's contacts
+  '/api/member/guilds/123456789012345678/organization/contacts': { max: 500, organizations: [{ id: 1, name: 'Acme', parentId: null, portalVisibility: 'manager' }], contacts: [
+    { id: 1, name: 'Paul Martin', email: 'paul@acme.example', organizationId: 1, manager: true, admin: true, added: false, open: 1, lastAt: new Date(Date.now() - 36e5).toISOString(), self: true },
+    { id: 2, name: 'Julie Petit', email: 'julie@acme.example', organizationId: 1, manager: false, admin: false, added: true, open: 0, lastAt: null, self: false }] },
   '/api/approvals/link': { space: 'Sunset FA', ticketId: 42, subject: 'Remboursement', requester: 'membre', open: true, reason: 'Geste commercial de 50 € sur la commande 1287', by: 'Daryu', approver: 'La cheffe' },
   // v12 (ROADMAP 2.6): fields and kept files with their access rules
   '/api/tickets/1/attachments': [

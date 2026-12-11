@@ -148,6 +148,9 @@ const PAGES = [
   ['espace-solution', '/espace/123456789012345678/1', 'Paiement validé de notre côté'],
   ['espace-aide', '/espace/aide', 'Comment changer mon mot de passe'],
   ['espace-mon-organisation', '/espace/organisation', 'Forfait annuel 40 h'],
+  // v12 (ROADMAP 3.5): the delegated administrator manages the organisation's contacts
+  ['espace-admin-contacts', '/espace/organisation', 'julie@acme.example'],
+  ['espace-admin-ajout', '/espace/organisation', 'Le prévenir par e-mail'],
   ['signature', '/signature#abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Serveur installé, sauvegardes vérifiées', true],
   ['espace-nouveau', '/espace/nouveau', 'Signaler une panne'],
   ['aide-publique', '/aide/123456789012345678', 'Comment suivre ma livraison', true],

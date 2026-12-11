@@ -4109,6 +4109,109 @@ async function main() {
     await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[tk, tk2]]);
   }
 
+  // ── Administrateur délégué v12 (ROADMAP 3.5) ──
+  {
+    const P = 'administrateur délégué v12: ';
+    const mailId = app('./utils/emailTickets').ownerIdFor;
+    const webId = app('./utils/webRequesters').webOwnerIdFor;
+    // The administrator signs in by e-mail (the space is not open to e-mail sign-ins)
+    const ADM_MAIL = 'admin-v12@example.com', ADM = mailId(ADM_MAIL), ADMW = webId(ADM_MAIL), OTH = '200000000000000043';
+    const org = (await db("INSERT INTO organizations (name, portal_visibility) VALUES ('Client délégué v12', 'manager')")).insertId;
+    const sub = (await db("INSERT INTO organizations (name, parent_id) VALUES ('Filiale déléguée v12', ?)", [org])).insertId;
+    const away = (await db("INSERT INTO organizations (name) VALUES ('Ailleurs v12')")).insertId;
+    const mkContact = async (name, value, kind, orgId, email = null) => {
+      const id = (await db('INSERT INTO contacts (display_name, email, seed, organization_id, org_manual) VALUES (?, ?, ?, ?, 1)', [name, email, value, orgId])).insertId;
+      await db('INSERT INTO contact_identities (value, contact_id, kind, label) VALUES (?, ?, ?, ?)', [value, id, kind, email]);
+      return id;
+    };
+    const cAdm = await mkContact('Admin42', ADM, 'email', org, ADM_MAIL);
+    const cOth = await mkContact('Collègue43', OTH, 'discord', org);
+    const cAway = await mkContact('pris@example.com', mailId('pris@example.com'), 'email', away, 'pris@example.com');
+    await mk('ADM42', { member: { id: ADMW, username: ADM_MAIL, avatar: null, email: ADM_MAIL } });
+    await redis.del(`memberguilds:${ADMW}`);
+    const base = `/api/member/guilds/${G}/organization/contacts`;
+    r = await req('GET', base, { sid: sessions.ADM42 });
+    check(P + 'sans le rôle : pas d accès à l espace fermé aux e-mails', r.status === 404, JSON.stringify(r.body));
+    r = await req('PUT', `/api/profiles/${ADM}/organization`, { sid: sessions.S1, body: { orgAdmin: true } });
+    check(P + 'le staff sans « Paramètres » ne le donne pas', r.status === 403, JSON.stringify(r.body));
+    r = await req('PUT', `/api/profiles/${ADM}/organization`, { sid: sessions.F, body: { orgAdmin: true } });
+    const [jAdm] = await db("SELECT * FROM audit_log WHERE action = 'contact_org_admin' ORDER BY id DESC LIMIT 1");
+    const gAdm = await req('GET', '/api/member/guilds', { sid: sessions.ADM42 });
+    check(P + 'l administrateur entre par e-mail', gAdm.body.some(g => g.id === G), JSON.stringify(gAdm.body));
+    check(P + 'un fondateur le donne depuis la fiche contact (journal)', r.status === 200 && r.body.organization.orgAdmin === true && jAdm?.target_id === String(cAdm), JSON.stringify([r.body, jAdm]));
+    r = await req('GET', `/api/member/guilds/${G}/organization`, { sid: sessions.ADM42 });
+    const oMain = r.body.organizations?.find(o => o.id === org);
+    check(P + 'Mon organisation : l organisation et sa filiale, sans ses tickets quand il n en est pas responsable', r.status === 200 && oMain?.admin === true && oMain.canRead === false && oMain.tickets.length === 0
+      && r.body.organizations.some(o => o.id === sub && o.admin) && !r.body.organizations.some(o => o.id === away), JSON.stringify(r.body));
+    r = await req('GET', base, { sid: sessions.ADM42 });
+    check(P + 'liste des contacts de ses organisations seulement', r.status === 200 && r.body.contacts.some(c => c.id === cAdm && c.self && c.admin) && r.body.contacts.some(c => c.id === cOth && !c.self)
+      && !r.body.contacts.some(c => c.id === cAway) && r.body.organizations.map(o => o.id).sort().join() === [org, sub].sort().join(), JSON.stringify(r.body));
+
+    // Adding a colleague
+    const IM = app('./utils/instanceMail'), realSend = IM.sendInstanceMail, mails = [];
+    IM.sendInstanceMail = async m => { mails.push(m); };
+    const tkNew = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES (?, 'nouveau', 'del12-1', 'open', 'Avant ajout')", [mailId('nouveau-v12@example.com')])).insertId;
+    r = await req('POST', base, { sid: sessions.ADM42, body: { organizationId: org, email: 'Nouveau-V12@example.com', name: 'Nina Nouveau' } });
+    const [cNew] = await db('SELECT c.*, ci.value FROM contacts c JOIN contact_identities ci ON ci.contact_id = c.id WHERE c.email = ?', ['nouveau-v12@example.com']);
+    const [tNew] = await db('SELECT organization_id FROM tickets WHERE id = ?', [tkNew]);
+    const [jAdd] = await db("SELECT * FROM audit_log WHERE action = 'org_contact_add' ORDER BY id DESC LIMIT 1");
+    check(P + 'ajout d un collègue par e-mail : contact, identité, organisation, ajouté par lui', r.status === 200 && cNew?.display_name === 'Nina Nouveau' && cNew.value === mailId('nouveau-v12@example.com')
+      && Number(cNew.organization_id) === org && Number(cNew.org_manual) === 1 && Number(cNew.org_added_by) === cAdm, JSON.stringify([r.body, cNew]));
+    check(P + 'ses tickets ouverts suivent l organisation', Number(tNew?.organization_id) === org, JSON.stringify(tNew));
+    check(P + 'au journal, depuis l espace membre', jAdd?.source === 'portal' && jAdd.actor_id === ADMW && jAdd.target_id === String(cNew?.id) && !String(jAdd.details).includes('@'), JSON.stringify(jAdd));
+    check(P + 'invitation par e-mail avec la page de connexion de l espace membre', r.body.notified === true && mails.length === 1 && mails[0].template === 'orgInvite' && mails[0].to === 'nouveau-v12@example.com'
+      && mails[0].vars.link === 'http://localhost:39123/espace' && mails[0].vars.organization === 'Client délégué v12' && mails[0].vars.by === ADM_MAIL, JSON.stringify([r.body, mails]));
+    r = await req('POST', base, { sid: sessions.ADM42, body: { organizationId: org, email: 'nouveau-v12@example.com' } });
+    check(P + 'déjà dans l organisation : refusé', r.status === 409, JSON.stringify(r.body));
+    r = await req('POST', base, { sid: sessions.ADM42, body: { organizationId: org, email: 'pris@example.com' } });
+    const [stillAway] = await db('SELECT organization_id FROM contacts WHERE id = ?', [cAway]);
+    check(P + 'une adresse d une autre organisation n est pas prise', r.status === 409 && /autre organisation/.test(r.body.error) && Number(stillAway.organization_id) === away, JSON.stringify([r.body, stillAway]));
+    r = await req('POST', base, { sid: sessions.ADM42, body: { organizationId: org, email: 'pas-une-adresse' } });
+    const r2 = await req('POST', base, { sid: sessions.ADM42, body: { organizationId: away, email: 'x-v12@example.com' } });
+    check(P + 'adresse invalide, organisation hors de son périmètre : refusés', r.status === 400 && r2.status === 404, JSON.stringify([r.body, r2.body]));
+    r = await req('POST', base, { sid: sessions.ADM42, body: { organizationId: sub, email: 'filiale-v12@example.com', notify: false } });
+    check(P + 'ajout dans une filiale, sans e-mail', r.status === 200 && r.body.contact.organizationId === sub && r.body.notified === false, JSON.stringify(r.body));
+    IM.sendInstanceMail = realSend;
+
+    // The colleague signs in by e-mail although the space is not open to e-mail sign-ins
+    const [cfgE] = await db('SELECT portal_email_open FROM guild_config WHERE id = 1');
+    const NEWW = webId('nouveau-v12@example.com'), STRANGER = webId('inconnu-v12@example.com');
+    await mk('NEWW', { member: { id: NEWW, username: 'nouveau-v12@example.com', avatar: null, email: 'nouveau-v12@example.com' } });
+    await mk('STRW', { member: { id: STRANGER, username: 'inconnu-v12@example.com', avatar: null, email: 'inconnu-v12@example.com' } });
+    await redis.del(`memberguilds:${STRANGER}`);
+    const gNew = await req('GET', '/api/member/guilds', { sid: sessions.NEWW });
+    const gStr = await req('GET', '/api/member/guilds', { sid: sessions.STRW });
+    check(P + 'le collègue ajouté entre par e-mail, pas un inconnu (espace fermé aux e-mails)', Number(cfgE.portal_email_open) === 0 && gNew.body.some(g => g.id === G) && !gStr.body.some(g => g.id === G), JSON.stringify([gNew.body.map(g => g.id), gStr.body.map(g => g.id)]));
+
+    // Managers, removal
+    r = await req('PATCH', `${base}/${cOth}`, { sid: sessions.ADM42, body: { manager: true } });
+    const [mOth] = await db('SELECT org_portal_manager FROM contacts WHERE id = ?', [cOth]);
+    check(P + 'désigner un responsable', r.status === 200 && r.body.contact.manager === true && Number(mOth.org_portal_manager) === 1, JSON.stringify(r.body));
+    r = await req('PATCH', `${base}/${cAdm}`, { sid: sessions.ADM42, body: { manager: false } });
+    const r3 = await req('PATCH', `${base}/${cAway}`, { sid: sessions.ADM42, body: { manager: true } });
+    check(P + 'ni soi-même, ni un contact d une autre organisation', r.status === 403 && r3.status === 404, JSON.stringify([r.body, r3.body]));
+    await db('UPDATE contacts SET org_admin = 1 WHERE id = ?', [cOth]);
+    r = await req('DELETE', `${base}/${cOth}`, { sid: sessions.ADM42 });
+    check(P + 'un autre administrateur ne se retire que par le support', r.status === 403, JSON.stringify(r.body));
+    await db('UPDATE contacts SET org_admin = 0 WHERE id = ?', [cOth]);
+    r = await req('DELETE', `${base}/${cNew.id}`, { sid: sessions.ADM42 });
+    const [gone] = await db('SELECT organization_id, org_manual, org_portal_manager, org_added_by FROM contacts WHERE id = ?', [cNew.id]);
+    const [tGone] = await db('SELECT organization_id FROM tickets WHERE id = ?', [tkNew]);
+    const gAfter = await req('GET', '/api/member/guilds', { sid: sessions.NEWW });
+    check(P + 'retirer un collègue : hors de l organisation, ses tickets aussi, plus d accès par e-mail', r.status === 200 && gone.organization_id === null && Number(gone.org_manual) === 1 && gone.org_added_by === null
+      && tGone.organization_id === null && !gAfter.body.some(g => g.id === G), JSON.stringify([gone, tGone, gAfter.body.map(g => g.id)]));
+    r = await req('DELETE', `${base}/${cNew.id}`, { sid: sessions.ADM42 });
+    check(P + 'retirer deux fois : introuvable', r.status === 404, JSON.stringify(r.body));
+    r = await req('PUT', `/api/profiles/${ADM}/organization`, { sid: sessions.F, body: { orgAdmin: false } });
+    const off = await req('GET', base, { sid: sessions.ADM42 });
+    check(P + 'rôle retiré par le staff : plus d accès', r.status === 200 && r.body.organization.orgAdmin === false && off.status === 404, JSON.stringify(off.body));
+
+    await db('DELETE FROM tickets WHERE id = ?', [tkNew]);
+    await db("DELETE FROM email_contacts WHERE address IN ('nouveau-v12@example.com', 'filiale-v12@example.com')");
+    await db('DELETE FROM contacts WHERE id IN (?) OR email IN (?)', [[cAdm, cOth, cAway], ['nouveau-v12@example.com', 'filiale-v12@example.com']]);
+    await db('DELETE FROM organizations WHERE id IN (?)', [[sub, org, away]]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);
