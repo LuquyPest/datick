@@ -70,6 +70,8 @@ async function notifyMentions(db, client, guildId, ticket, content, author) {
       await inMemberLang(s.user_id, guildId, client, async () => {
         await require('../web/routes/push').sendPushToUser(guildId, s.user_id, { type: 'mention', title: t(`mention.push.${kind}`, vars), body: excerpt, ticketId: ticket.id }).catch(() => null);
         if (!s.notify_mention_dm) return;
+        // v12 (ROADMAP 3.4): no DM while this person is not to be disturbed
+        if (await require('./notificationCenter').isQuiet(db, s.user_id).catch(() => false)) return;
         const user = await client?.users.fetch(s.user_id).catch(() => null);
         if (!user) return;
         const { config } = require('./config');
