@@ -9,8 +9,8 @@ router.get('/stats', async (req, res) => {
         req.guildDb('SELECT COUNT(*) as c FROM tickets WHERE status = "open"'),
         req.guildDb('SELECT COUNT(*) as c FROM tickets WHERE status = "closed"'),
         req.guildDb('SELECT COUNT(*) as c FROM tickets WHERE status = "open" AND claimed_by IS NULL'),
-        req.guildDb('SELECT COUNT(*) as c FROM tickets WHERE DATE(created_at) = CURDATE()'),
-        req.guildDb('SELECT COUNT(*) as c FROM tickets WHERE DATE(closed_at) = CURDATE()'),
+        req.guildDb('SELECT COUNT(*) as c FROM tickets WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY'), // v12 (4.1): a range, the index is used
+        req.guildDb('SELECT COUNT(*) as c FROM tickets WHERE closed_at >= CURDATE() AND closed_at < CURDATE() + INTERVAL 1 DAY'),
         req.guildDb('SELECT AVG(TIMESTAMPDIFF(SECOND, created_at, first_response_at)) as v FROM tickets WHERE first_response_at IS NOT NULL'),
         req.guildDb('SELECT AVG(TIMESTAMPDIFF(SECOND, created_at, closed_at)) as v FROM tickets WHERE status = "closed" AND closed_at IS NOT NULL'),
         req.guildDb('SELECT AVG(rating) as v, COUNT(*) as c FROM ticket_ratings'),

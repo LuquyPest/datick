@@ -1890,6 +1890,8 @@ export const ENTRIES = [
   ["Raccourcis à une touche", "Single-key shortcuts"],
   ["j, k, r, n, a, ?, « g » puis une lettre… Décoche si tu utilises la commande vocale ou si une touche part par erreur. Ctrl+K, les flèches, Entrée et Échap restent.", "j, k, r, n, a, ?, « g » then a letter… Untick if you use voice control or if a key gets pressed by mistake. Ctrl+K, the arrows, Enter and Escape stay."],
   ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Single-key shortcuts can be turned off in Profile → Display."],
+  // v12 : charge
+  ["Trop de messages contiennent ces mots : ajoute un mot plus précis, ou cherche dans un seul statut ou un seul auteur", "Too many messages contain these words: add a more precise word, or search a single status or a single author"],
 ];
 
 export const TEMPLATES = [

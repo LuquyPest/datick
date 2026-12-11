@@ -74,7 +74,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 
 | # | Élément | État initial |
 |---|---|---|
-| 4.1 | Jeux de charge 10 000 / 100 000 / 1 000 000 tickets, objectifs mesurés | PARTIAL |
+| 4.1 | Jeux de charge 10 000 / 100 000 / 1 000 000 tickets, objectifs mesurés | PARTIAL → **TESTED** (`VOLUME=10k|100k|1m`, objectifs dans `tests/load/volumes.json`, tous tenus en local le 11 décembre 2026 : 113 / 132 / 61 requêtes par seconde au dashboard, 95e centile 1,0 / 0,73 / 1,6 s, création 143 / 151 / 152 par seconde, lecture lourde la plus lente 0,24 / 1,5 / 4,4 s ; à 1 000 000 avant correction : 10 requêtes par seconde, 95e centile 9,8 s, création 3 par seconde ; migration 130 ; chiffres dans `docs/guide/performances.md`). En CI, seul le volume 10 000 tourne chaque semaine ; 100 000 et 1 000 000 à la demande, pas encore lancés sur les machines de GitHub |
 | 4.2 | Tests de concurrence (deux techniciens, deux modifications) | MISSING |
 | 4.3 | Tests multi-tenant offensifs systématiques par route | PARTIAL (corps malformés sur toutes les routes) |
 | 4.4 | Clés API : expiration, rotation, comptes de service | PARTIAL |
