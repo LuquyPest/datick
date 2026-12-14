@@ -13,9 +13,9 @@
     "test:i18n": "node tests/i18n-check.mjs"
   },
   "dependencies": {
-    "@simplewebauthn/browser": "^14.0.0",
+    "@simplewebauthn/browser": "^14.2.0",
     "axios": "^1.22.0",
-    "lucide-react": "^1.87.0",
+    "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hot-toast": "^2.6.1",
@@ -26,9 +26,9 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "^4.14.1",
-    "playwright-core": "^1.65.2",
+    "playwright-core": "^1.66.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   }
 }
