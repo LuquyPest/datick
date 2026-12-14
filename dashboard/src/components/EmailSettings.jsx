@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { uiLocale } from '../i18n';
 import EmailAddresses from './EmailAddresses';
 import EmailQuarantine from './EmailQuarantine';
+import EmailOutbox from './EmailOutbox';
 
 // Reception by webhook (utils/inboundEmail.js): where to paste the address at each provider
 const INBOUND = {
@@ -245,6 +246,11 @@ export default function EmailSettings() {
           <p className="text-xs font-semibold text-ink-2">Quarantaine{s.quarantineCount ? ` (${s.quarantineCount})` : ''}</p>
           <p className="text-[11px] text-ink-4">Gardés 30 jours. Libérer un message le traite comme s'il venait d'arriver.</p>
           <EmailQuarantine onCount={n => setS(x => (x && x.quarantineCount !== n ? { ...x, quarantineCount: n } : x))} />
+        </div>
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-ink-2">File d'envoi</p>
+          <p className="text-[11px] text-ink-4">Un message que le serveur d'envoi refuse ou ne reçoit pas est gardé et renvoyé seul, de plus en plus espacé, pendant près de deux jours. Un refus définitif (adresse inconnue…) l'arrête tout de suite. L'historique des envois est gardé 30 jours.</p>
+          <EmailOutbox />
         </div>
       </fieldset>
       <fieldset className="space-y-2">

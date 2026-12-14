@@ -1,0 +1,97 @@
+# Roadmap — vers une plateforme de ticketing professionnelle
+
+> Suivi de la mission du 9 décembre 2026. État initial : [AUDIT.md](AUDIT.md). Dernière session : [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+> Les grandes évolutions restent décrites dans `conception/` avant d'être codées (règle du dépôt) ; cette roadmap en est l'index d'avancement.
+
+États : EXISTING · PARTIAL · MISSING · IN_PROGRESS · IMPLEMENTED · TESTED · BLOCKED.
+Une ligne passe à **TESTED** seulement quand le code, l'interface si besoin, les traductions, les tests d'intégration et la documentation sont faits et que la suite passe.
+
+## Principes
+
+- Rien de ce qui marche n'est réécrit sans raison technique écrite ici.
+- Pas de nouveau service (moteur de recherche, broker) tant que MariaDB, Redis et BullMQ suffisent.
+- Chaque lot = une PR, avec migrations ajoutées à la fin de `utils/tenantMigrations.js`, patchnotes fr/en, docs fr/en, tests.
+- Hors périmètre : CRM, RMM, facturation, ERP, gestion de projet.
+
+## Phase 0 — Audit
+
+| # | Élément | État |
+|---|---|---|
+| 0.1 | Analyse du dépôt, inventaire, risques (AUDIT.md) | TESTED |
+| 0.2 | Exécution des contrôles existants (lint, intégration) | TESTED — 2336 réussies, 0 échec |
+| 0.3 | Fichiers de suivi (ROADMAP, AUDIT, CHANGELOG, ARCHITECTURE, DEVELOPMENT_STATUS, SECURITY) | TESTED |
+
+## Phase 1 — Fondamentaux du ticketing
+
+Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), puis la concurrence (1.5), puis le confort.
+
+| # | Élément | État initial | État | Dépend de | Notes |
+|---|---|---|---|---|---|
+| 1.1 | E-mail entrant : déduplication par Message-ID (IMAP et webhooks rejoués) | MISSING | TESTED | — | table par espace, purge à 30 jours |
+| 1.2 | E-mail sortant : file persistante, nouvelles tentatives avec backoff, erreurs temporaires / permanentes, historique, rejeu sans doublon | MISSING | TESTED | — | BullMQ + table `email_outbox` ; Message-ID fixé à la première tentative |
+| 1.3 | E-mail : diagnostic (file, erreurs, statistiques) dans Réglages | PARTIAL | PARTIAL | 1.1, 1.2 | |
+| 1.4 | Webhooks : historique des livraisons, nouvelles tentatives, rejeu, désactivation après échecs, en-têtes horodatage + signature | PARTIAL | PARTIAL | 1.2 (même mécanique de file) | |
+| 1.5 | Verrouillage optimiste sur la fiche ticket (version, 409, message clair) | MISSING | MISSING | — | |
+| 1.6 | Rattrapage SSE après reconnexion (`Last-Event-ID`) | PARTIAL | PARTIAL | — | |
+| 1.7 | Événement SSE `assigned` filtré par visibilité | défaut | IMPLEMENTED | — | correctif d'une ligne |
+| 1.8 | Mise en attente jusqu'à une date, réveil automatique | MISSING | MISSING | — | |
+| 1.9 | Réouverture automatique d'un ticket fermé sur réponse e-mail du demandeur (délai réglable) | PARTIAL | PARTIAL | 1.1 | |
+| 1.10 | Corbeille (suppression douce, restauration, purge définitive sous permission) | MISSING | MISSING | — | doit rester compatible RGPD (`utils/retention.js`) |
+| 1.11 | Épingler un ticket, marquer comme spam | MISSING | MISSING | — | |
+| 1.12 | Recherche : clés organisation, équipe, SLA, champ, OR / NOT, recherche globale (articles, organisations, parc) | PARTIAL | PARTIAL | — | MariaDB FULLTEXT conservé |
+| 1.13 | Vues : partage par rôle et global, conditions OR, compteurs temps réel, épinglage dans la barre latérale | PARTIAL | PARTIAL | 1.12 | |
+| 1.14 | Onglets internes de tickets persistants | MISSING | MISSING | — | |
+| 1.15 | Brouillons synchronisés entre appareils | PARTIAL | PARTIAL | — | aujourd'hui localStorage |
+| 1.16 | SSO : preuve de domaine par DNS TXT, pas de rattachement par adresse d'un compte fondateur | risque | MISSING | — | sécurité |
+
+## Phase 2 — Personnalisation
+
+| # | Élément | État initial | Dépend de |
+|---|---|---|---|
+| 2.1 | Workflows : transitions autorisées, conditions, champs obligatoires, permissions par transition | MISSING | 1.5 |
+| 2.2 | Workflows : éditeur graphique, brouillon, versions, simulation, statuts inaccessibles détectés, rattachement (type, catégorie, service, équipe, organisation) | MISSING | 2.1 |
+| 2.3 | SLA : prochaine réponse, fréquence de communication, historique des pauses et dépassements, exceptions justifiées, rapport de conformité, tests changement d'heure | PARTIAL | — |
+| 2.4 | SLA liés aux contrats | PARTIAL | — |
+| 2.5 | Automatisations : groupes OR imbriqués, IF/ELSE, nouveaux déclencheurs (tag, attribution, SLA proche, webhook entrant), versions, simulation, limite d'exécutions | PARTIAL | 1.4 |
+| 2.6 | Permissions par champ et par pièce jointe | PARTIAL | — |
+| 2.7 | SSO : plusieurs fournisseurs par organisation, SSO obligatoire, comptes de secours | PARTIAL | 1.16 |
+| 2.8 | Portail : nom, favicon, liens, CGU, politique de confidentialité par espace et organisation | PARTIAL | — |
+
+## Phase 3 — Collaboration et expérience
+
+| # | Élément | État initial | Dépend de |
+|---|---|---|---|
+| 3.1 | Base de connaissances : visibilité par organisation / équipe / rôle, responsable, date de révision, validation, article depuis un ticket, import / export Markdown | PARTIAL | 2.6 |
+| 3.2 | Incident majeur : chronologie, communications propagées, organisations et services touchés | PARTIAL | — |
+| 3.3 | Mentions `@équipe` | PARTIAL | — |
+| 3.4 | Centre de notifications persistant (lu / non lu, historique, regroupement, ne pas déranger, résumé) | PARTIAL | — |
+| 3.5 | Administrateur délégué côté client | MISSING | 2.6 |
+| 3.6 | Dashboard : panneaux redimensionnables, fuseau et format de date personnels, préférences synchronisées | PARTIAL | — |
+| 3.7 | Rapports : constructeur (dimensions, tableaux croisés, comparaison de périodes), percentiles partout, mode NOC, méthodes de calcul documentées | PARTIAL | — |
+| 3.8 | Accessibilité WCAG 2.2 AA, vérifications manuelles | PARTIAL (2.1 AA automatique) | — |
+
+## Phase 4 — Qualité professionnelle
+
+| # | Élément | État initial |
+|---|---|---|
+| 4.1 | Jeux de charge 10 000 / 100 000 / 1 000 000 tickets, objectifs mesurés | PARTIAL |
+| 4.2 | Tests de concurrence (deux techniciens, deux modifications) | MISSING |
+| 4.3 | Tests multi-tenant offensifs systématiques par route | PARTIAL (corps malformés sur toutes les routes) |
+| 4.4 | Clés API : expiration, rotation, comptes de service | PARTIAL |
+| 4.5 | Journal d'audit chaîné (inaltérable) | MISSING |
+| 4.6 | CI : CodeQL, analyse de l'image, SBOM | MISSING |
+| 4.7 | PRA : RPO et RTO documentés, test de restauration automatisé dans la CI | PARTIAL |
+| 4.8 | Exemples d'intégration (Python, JS, PowerShell, cURL, n8n, Power Automate) | PARTIAL |
+| 4.9 | Pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins | PARTIAL |
+| 4.10 | Détection de secrets dans les messages, partage de secret à usage unique | MISSING |
+
+## Phase 5 — Facultatif
+
+| # | Élément | État initial |
+|---|---|---|
+| 5.1 | Module IA désactivé par défaut, fournisseurs interchangeables | MISSING |
+| 5.2 | Recherche sémantique | MISSING |
+
+## Déjà en place (non repris)
+
+Canaux Discord / e-mail / portail / widget / API, fiche contact unique, tâches, fusion et découpage, confidentiels, notes, macros, procédures, SLA et OLA en heures ouvrées, catalogue, ITIL (problèmes, changements, CAB, mises en production), CMDB, organisations et contrats, OIDC / SAML / LDAP / SCIM / passkeys / 2FA, règles automatiques, notifications multicanales, intégrations, ClamAV, audit et SIEM, RGPD, multi-espaces, sauvegardes et restauration, haute disponibilité, mise à jour réversible, PWA, six langues, EcoWatch. Détail dans [AUDIT.md](AUDIT.md).

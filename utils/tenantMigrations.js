@@ -2073,6 +2073,40 @@ const MIGRATIONS = [
       "ALTER TABLE ticket_approvals ADD COLUMN IF NOT EXISTS kind VARCHAR(8) NOT NULL DEFAULT 'staff'",
     ],
   },
+  {
+    version: 112,
+    name: 'E-mail : messages reçus déjà traités, file d\'envoi avec nouvelles tentatives',
+    statements: [
+      // Fingerprint of each incoming message (Message-ID, else its main fields): a webhook replayed
+      // by the provider or a message read twice is not handled twice (utils/emailTickets.js)
+      `CREATE TABLE IF NOT EXISTS email_inbound_seen (
+        fingerprint CHAR(64) NOT NULL PRIMARY KEY,
+        ticket_id   INT DEFAULT NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_eis_created (created_at)
+      )`,
+      // Outgoing e-mails and their attempts (utils/emailOutbox.js); payload only while a retry may be needed
+      `CREATE TABLE IF NOT EXISTS email_outbox (
+        id              INT AUTO_INCREMENT PRIMARY KEY,
+        ticket_id       INT DEFAULT NULL,
+        to_address      VARCHAR(254) NOT NULL,
+        subject         VARCHAR(300) NOT NULL DEFAULT '',
+        message_id      VARCHAR(255) NOT NULL,
+        status          VARCHAR(10) NOT NULL DEFAULT 'pending',
+        attempts        INT NOT NULL DEFAULT 0,
+        next_attempt_at DATETIME DEFAULT NULL,
+        last_error      VARCHAR(500) DEFAULT NULL,
+        payload         LONGTEXT DEFAULT NULL,
+        created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        sent_at         DATETIME DEFAULT NULL,
+        INDEX idx_eo_due (status, next_attempt_at),
+        INDEX idx_eo_ticket (ticket_id),
+        INDEX idx_eo_to (to_address),
+        INDEX idx_eo_created (created_at)
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

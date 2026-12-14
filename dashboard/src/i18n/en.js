@@ -1240,6 +1240,18 @@ export const ENTRIES = [
   ['Espace restauré depuis la destination', 'Space restored from the destination'],
   ['Journal vers un SIEM réglé', 'Journal to a SIEM set'],
   ['Événement de test envoyé au SIEM', 'Test event sent to the SIEM'],
+  // v12 : file d'envoi des e-mails
+  ["File d'envoi", "Outbox"],
+  ["Un message que le serveur d'envoi refuse ou ne reçoit pas est gardé et renvoyé seul, de plus en plus espacé, pendant près de deux jours. Un refus définitif (adresse inconnue…) l'arrête tout de suite. L'historique des envois est gardé 30 jours.", "A message the sending server refuses or does not receive is kept and sent again on its own, further and further apart, for nearly two days. A permanent refusal (unknown address…) stops it at once. The sending history is kept 30 days."],
+  ["Envoi en cours", "Sending"],
+  ["Envoyé", "Sent"],
+  ["Abandonné", "Given up"],
+  ["Abandonnés", "Given up"],
+  ["Envoyés", "Sent"],
+  ["Renvoyer", "Send again"],
+  ["Toujours en échec", "Still failing"],
+  ["Aucun message dans la file d'envoi.", "No message in the outbox."],
+  ["Filtrer la file d'envoi", "Filter the outbox"],
 ];
 
 export const TEMPLATES = [
@@ -1590,4 +1602,8 @@ export const TEMPLATES = [
   ['Réglages › {}', 'Settings › {1}'],
   ['{} sur {}', '{1} of {2}'], ['{} réglage(s) repris : vérifie puis enregistre', '{1} setting(s) taken: check then save'],
   ['Dernier échec ({}) : {}', 'Last failure ({1}): {2}'], ['Dernier envoi : {}', 'Last sent: {1}'], ['{} — instance', '{1} — instance'], ['{} — espace {}', '{1} — space {2}'], ['Mettre à jour vers {} ? Si la sauvegarde planifiée de l\'instance est réglée, elle part d\'abord. Le bot redémarre (environ une minute) ; s\'il ne redémarre pas correctement, la version précédente revient seule.', 'Update to {1}? If the instance\'s scheduled backup is set, it goes first. The bot restarts (about a minute); if it does not restart properly, the previous version comes back on its own.'], ['Sauvegarde de l\'instance avant la mise à jour vers {}…', 'Backing up the instance before the update to {1}…'], ['Mise à jour vers {} en cours : le bot redémarre, cette page se recharge seule.', 'Update to {1} in progress: the bot restarts, this page reloads on its own.'], ['Sauvegarde avant mise à jour : {}', 'Backup before the update: {1}'],
+  // v12 : file d'envoi des e-mails
+  ["{} en attente · {} abandonné(s) · {} envoyé(s) sur 30 jours", "{1} waiting · {2} given up · {3} sent over 30 days"],
+  ["{} essais", "{1} attempts"],
+  ["prochain essai {}", "next attempt {1}"],
 ];

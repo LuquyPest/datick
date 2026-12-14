@@ -4384,6 +4384,95 @@ async function main() {
       const cols = Object.keys(savedIn || {}).filter(c => !['id', 'updated_at'].includes(c));
       if (savedIn) await db(`UPDATE email_settings SET ${cols.map(c => `${c} = ?`).join(', ')} WHERE id = 1`, cols.map(c => savedIn[c]));
     }
+
+    // ── v12: incoming messages handled once, outgoing ones kept and sent again (utils/emailOutbox.js) ──
+    {
+      await db('UPDATE email_settings SET enabled = 1 WHERE id = 1');
+      const sDup = await email.emailSettings(db, { withSecrets: true });
+      const once = mail('dup@mail.test', 'Dup', 'Facture en double', 'Bonjour, une seule fois.', { messageId: '<dup-1@ext.test>' });
+      const a = await email.processEmail(fakeClient, G, once, sDup);
+      const b = await email.processEmail(fakeClient, G, { ...once }, sDup);
+      const nDup = (await db("SELECT COUNT(*) AS n FROM tickets WHERE owner_tag = 'dup@mail.test'"))[0].n;
+      check('e-mail v12: le même Message-ID reçu deux fois → un seul ticket, le second ignoré', a.created && b.skipped === 'doublon' && Number(nDup) === 1, JSON.stringify([a, b, nDup]));
+      const noId = { ...mail('dup@mail.test', 'Dup', 'Sans identifiant', 'Texte identique', {}), messageId: undefined, date: new Date('2026-12-01T10:00:00Z') };
+      const c1 = await email.processEmail(fakeClient, G, noId, sDup);
+      const c2 = await email.processEmail(fakeClient, G, { ...noId }, sDup);
+      check('e-mail v12: sans Message-ID, le même message (expéditeur, date, objet, texte) n est traité qu une fois', !!c1.ticketId && c2.skipped === 'doublon', JSON.stringify([c1, c2]));
+      const [seenRow] = await db('SELECT ticket_id FROM email_inbound_seen WHERE fingerprint = ?', [email.fingerprint(once)]);
+      check('e-mail v12: l empreinte garde le ticket où le message est arrivé', seenRow?.ticket_id === a.ticketId, JSON.stringify(seenRow));
+      // A handling that fails frees the fingerprint: the provider's next try is handled
+      const broken = mail('dup@mail.test', 'Dup', 'Panne', 'x', { messageId: '<dup-broken@ext.test>' });
+      const tmMod = app('./utils/ticketManager');
+      const realCreateTicket = tmMod.createManager;
+      let threw = false;
+      tmMod.createManager = () => { throw new Error('base indisponible'); };
+      try { await email.processEmail(fakeClient, G, broken, sDup); } catch { threw = true; }
+      tmMod.createManager = realCreateTicket;
+      const retried = await email.processEmail(fakeClient, G, { ...broken }, sDup);
+      check('e-mail v12: un traitement en échec libère l empreinte, le nouvel essai passe', threw && !!retried.ticketId && !retried.skipped, JSON.stringify(retried));
+
+      // Outgoing: the mail server refuses for a while (421), then takes the message
+      const tOut = a.ticketId;
+      const outbox = app('./utils/emailOutbox');
+      const got = [];
+      let mode = 'down';
+      nodemailer.createTransport = () => ({
+        sendMail: async m => {
+          if (mode === 'down') throw Object.assign(new Error('421 Service not available'), { responseCode: 421, response: '421 4.3.2 Service not available' });
+          if (mode === 'reject') throw Object.assign(new Error('550 No such user'), { responseCode: 550, response: '550 5.1.1 No such user' });
+          got.push(m); return { messageId: m.messageId };
+        },
+        verify: async () => true, close: () => {},
+      });
+      r = await req('POST', `/api/tickets/${tOut}/reply`, { sid: sessions.F, body: { content: 'Réponse pendant la panne SMTP.' } });
+      const [q1] = await db("SELECT id, status, attempts, payload, message_id, next_attempt_at > NOW() AS later FROM email_outbox WHERE ticket_id = ? ORDER BY id DESC LIMIT 1", [tOut]);
+      check('e-mail v12: serveur d envoi indisponible → réponse gardée dans la file, nouvel essai prévu', r.status === 200 && q1?.status === 'pending' && Number(q1.attempts) === 1 && !!q1.payload && Number(q1.later) === 1, JSON.stringify({ s: r.status, q1: q1 && { ...q1, payload: !!q1.payload } }));
+      const [thr] = await db('SELECT last_message_id FROM email_threads WHERE ticket_id = ?', [tOut]);
+      check('e-mail v12: le fil du ticket retient le Message-ID du message en attente', thr?.last_message_id === q1?.message_id, JSON.stringify([thr, q1?.message_id]));
+      let run = await outbox.processSpace(G);
+      check('e-mail v12: rien n est renvoyé avant l heure prévue', run.sent === 0 && got.length === 0, JSON.stringify(run));
+      await db('UPDATE email_outbox SET next_attempt_at = NOW() - INTERVAL 1 MINUTE WHERE id = ?', [q1.id]);
+      run = await outbox.processSpace(G);
+      const [q1b] = await db('SELECT status, attempts, next_attempt_at, payload FROM email_outbox WHERE id = ?', [q1.id]);
+      check('e-mail v12: toujours en panne → deuxième essai, attente plus longue', run.pending === 1 && q1b.status === 'pending' && Number(q1b.attempts) === 2 && new Date(q1b.next_attempt_at) - Date.now() > 3 * 60000, JSON.stringify([run, q1b && { ...q1b, payload: !!q1b.payload }]));
+      mode = 'ok';
+      await db('UPDATE email_outbox SET next_attempt_at = NOW() - INTERVAL 1 MINUTE WHERE id = ?', [q1.id]);
+      run = await outbox.processSpace(G);
+      const [q1c] = await db('SELECT status, payload, sent_at FROM email_outbox WHERE id = ?', [q1.id]);
+      check('e-mail v12: serveur revenu → message envoyé avec son Message-ID d origine, contenu effacé de la file', run.sent === 1 && got.length === 1 && got[0].messageId === q1.message_id && got[0].text.includes('pendant la panne') && q1c.status === 'sent' && q1c.payload === null && !!q1c.sent_at, JSON.stringify([run, q1c, got[0]?.messageId]));
+      // Permanent refusal: given up at once, kept for « Send again »
+      mode = 'reject';
+      r = await req('POST', `/api/tickets/${tOut}/reply`, { sid: sessions.F, body: { content: 'Adresse refusée.' } });
+      const [q2] = await db('SELECT id, status, last_error, payload FROM email_outbox WHERE ticket_id = ? ORDER BY id DESC LIMIT 1', [tOut]);
+      check('e-mail v12: refus définitif (550) → abandonné tout de suite, erreur gardée', q2?.status === 'failed' && /550/.test(q2.last_error) && !!q2.payload, JSON.stringify(q2 && { ...q2, payload: !!q2.payload }));
+      r = await req('GET', '/api/email/outbox', { sid: sessions.S1T });
+      check('e-mail v12: la file d envoi est réservée aux fondateurs', r.status === 403, r.status);
+      r = await req('GET', '/api/email/outbox?status=failed', { sid: sessions.F });
+      check('e-mail v12: la file liste les abandonnés, sans leur contenu', r.status === 200 && r.body.items.some(i => i.id === q2.id) && r.body.items.every(i => i.status === 'failed' && !('payload' in i)) && r.body.counts.failed >= 1 && r.body.counts.sent >= 1, JSON.stringify(r.body).slice(0, 300));
+      mode = 'ok';
+      got.length = 0;
+      r = await req('POST', `/api/email/outbox/${q2.id}/retry`, { sid: sessions.F });
+      check('e-mail v12: « Renvoyer » envoie le message abandonné', r.status === 200 && r.body.status === 'sent' && got.length === 1, JSON.stringify(r.body).slice(0, 200));
+      r = await req('POST', `/api/email/outbox/${q2.id}/retry`, { sid: sessions.F });
+      check('e-mail v12: un message déjà envoyé ne se renvoie pas (pas de doublon)', r.status === 400 && got.length === 1, JSON.stringify(r.body));
+      mode = 'down';
+      await req('POST', `/api/tickets/${tOut}/reply`, { sid: sessions.F, body: { content: 'À annuler.' } });
+      const [q3] = await db("SELECT id FROM email_outbox WHERE ticket_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1", [tOut]);
+      r = await req('DELETE', `/api/email/outbox/${q3.id}`, { sid: sessions.F });
+      const [q3b] = await db('SELECT status, payload FROM email_outbox WHERE id = ?', [q3.id]);
+      const [ev] = await db("SELECT 1 FROM audit_log WHERE action = 'email_outbox_cancel' ORDER BY id DESC LIMIT 1");
+      check('e-mail v12: « Annuler » retire le message de la file et efface son contenu, au journal', r.status === 200 && q3b.status === 'cancelled' && q3b.payload === null && !!ev, JSON.stringify(q3b));
+      check('e-mail v12: erreurs 4xx et réseau temporaires, 5xx définitives', !outbox.isPermanent({ responseCode: 451 }) && !outbox.isPermanent({ code: 'ECONNECTION' }) && outbox.isPermanent({ responseCode: 552 }) && outbox.isPermanent({ code: 'EENVELOPE' }), '');
+      const big = outbox.serialize({ to: 'x@y.z', subject: 's', attachments: [{ filename: 'a.bin', content: Buffer.alloc(19 * 1024 * 1024) }] });
+      const small = outbox.deserialize(outbox.serialize({ to: 'x@y.z', subject: 's', attachments: [{ filename: 'a.txt', content: Buffer.from('bonjour') }] }));
+      check('e-mail v12: pièces jointes gardées intactes, message trop lourd non gardé', big === null && small.attachments[0].content.toString() === 'bonjour', '');
+      // Erasure of the requester (GDPR): their messages leave the outbox too
+      const ownerOut = email.ownerIdFor('dup@mail.test');
+      r = await req('DELETE', `/api/members/${encodeURIComponent(ownerOut)}`, { sid: sessions.F, body: { confirm: ownerOut } });
+      const left = (await db("SELECT COUNT(*) AS n FROM email_outbox WHERE to_address = 'dup@mail.test'"))[0].n;
+      check('e-mail v12: effacement RGPD du demandeur → ses messages quittent la file d envoi', r.status === 200 && Number(left) === 0, JSON.stringify([r.status, r.body, left]));
+      nodemailer.createTransport = () => ({ sendMail: async m => { sent.push(m); return { messageId: m.messageId }; }, verify: async () => true, close: () => {} });
+    }
     await db("UPDATE tickets SET status = 'closed' WHERE owner_id LIKE 'mail:%'");
     await db('UPDATE email_settings SET enabled = 0 WHERE id = 1');
     delete process.env.EMAIL_ALLOW_PRIVATE_HOSTS;
