@@ -13547,6 +13547,189 @@ async function main() {
     check('corps malformés: aucune route publique ni du staff ne répond 500', !bad.length, bad.slice(0, 10).join(' | '));
   }
 
+  // ── v12 (ROADMAP 4.5): tamper-evident journal ──
+  {
+    const P = 'journal chaîné v12: ';
+    const C = app('./utils/auditChain');
+    const A = app('./utils/audit');
+    for (const [uid, name, role] of [['100000000000000091', 'CHF', 'fondateur'], ['100000000000000092', 'CHS', 'support']]) {
+      await db('INSERT INTO dashboard_users (user_id, username, role) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE role = VALUES(role)', [uid, name, role]);
+      await mk(name, { user: { id: uid, username: name, role: null }, currentGuildId: G });
+    }
+    const F = sessions.CHF;
+    const verify = () => C.verify(db);
+    const rows = async where => db(`SELECT a.id, s.seq FROM audit_log a JOIN audit_seals s ON s.audit_id = a.id WHERE ${where} ORDER BY a.id`);
+    const MEMBER = '200000000000000145';
+    await C.restart(db, 'test'); // other blocks of the suite write to audit_log directly
+    const tA = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES (?, 'chaine', 'chaine-v12', 'open', 'chaine')", [MEMBER])).insertId;
+    for (let i = 0; i < 6; i++) await A.recordEvent(db, { actor: { id: MEMBER, tag: 'Membre É 🔒' }, action: 'ticket_rating', ticketId: tA, details: { rating: i, comment: `« secret ${i} » \\ '` } });
+    let v = await verify();
+    const [{ n: logN }] = await db('SELECT COUNT(*) AS n FROM audit_log');
+    check(P + 'tout le journal est scellé et intact', v.ok && v.checked === Number(logN), JSON.stringify([v, logN]));
+    const mine = await rows(`a.ticket_id = ${tA}`);
+
+    // Sealed by itself just after an action
+    await A.recordEvent(db, { action: 'ticket_stage', ticketId: tA, details: { from: 'open', to: 'waiting' } });
+    let st = null;
+    for (let i = 0; i < 50; i++) { st = await C.status(db); if (!st.pending) break; await new Promise(res => setTimeout(res, 100)); }
+    check(P + 'une action est scellée toute seule juste après', st.pending === 0, JSON.stringify(st));
+
+    // Many events and sealings at the same time: one chain
+    await Promise.all(Array.from({ length: 60 }, (_, i) => A.recordEvent(db, { action: 'ticket_tag_add', ticketId: tA, details: { i } }).then(() => (i % 10 ? null : C.sealNow(db)))));
+    v = await verify();
+    check(P + 'événements et scellements simultanés : une seule chaîne, intacte', v.ok, JSON.stringify(v));
+
+    // Each kind of change made straight in the database shows
+    const tamper = async (name, change, undo, type) => {
+      await change();
+      const bad = await verify();
+      await undo();
+      const good = await verify();
+      check(P + name, !bad.ok && !!bad.problems[type] && good.ok, JSON.stringify([bad, good]));
+    };
+    const id = mine[2].id, seq = Number(mine[2].seq);
+    const [orig] = await db('SELECT * FROM audit_log WHERE id = ?', [id]);
+    const [seal] = await db('SELECT * FROM audit_seals WHERE seq = ?', [seq]);
+    const sealCols = Object.keys(seal);
+    const putSeal = s => db(`INSERT INTO audit_seals (${sealCols.join(', ')}) VALUES (?)`, [sealCols.map(k => s[k])]);
+    for (const [col, val] of [['details', '{"rating":5}'], ['actor_tag', 'Autre'], ['action', 'ticket_open'], ['created_at', '2020-01-01 00:00:00']]) {
+      const raw = (await db(`SELECT CAST(${col} AS CHAR) AS x FROM audit_log WHERE id = ?`, [id]))[0].x;
+      await tamper(`${col} changé en base → détecté`, () => db(`UPDATE audit_log SET ${col} = ? WHERE id = ?`, [val, id]), () => db(`UPDATE audit_log SET ${col} = ? WHERE id = ?`, [raw, id]), 'modified');
+    }
+    const rawDetails = (await db('SELECT CAST(details AS CHAR) AS x FROM audit_log WHERE id = ?', [id]))[0].x;
+    const putRow = () => db('INSERT INTO audit_log (id, actor_id, actor_tag, action, source, ticket_id, target_type, target_id, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [id, orig.actor_id, orig.actor_tag, orig.action, orig.source, orig.ticket_id, orig.target_type, orig.target_id, rawDetails, orig.created_at]);
+    await tamper('ligne supprimée en base → détectée', () => db('DELETE FROM audit_log WHERE id = ?', [id]), putRow, 'deleted');
+    // (the window looks at recent ids again: the row and its seal are put back before the next sealing)
+    await db('DELETE FROM audit_log WHERE id = ?', [id]); await db('DELETE FROM audit_seals WHERE seq = ?', [seq]);
+    v = await verify();
+    await putSeal(seal); await putRow();
+    check(P + 'ligne supprimée avec son sceau → détectée', !v.ok && v.problems.missing === 1 && (await verify()).ok, JSON.stringify(v));
+    await tamper('faux effacement sans signature → détecté', () => db("UPDATE audit_seals SET state = 'purged', mark_hash = ?, mark_mac = ? WHERE seq = ?", [Buffer.alloc(32), Buffer.alloc(32), seq]),
+      () => db('UPDATE audit_seals SET state = NULL, mark_hash = NULL, mark_mac = NULL WHERE seq = ?', [seq]), 'modified');
+    // The end cut off and the head set back: the signature does not follow, and nothing is signed again
+    const [head] = await db('SELECT * FROM audit_chain WHERE id = 1');
+    await db('UPDATE audit_chain SET head_seq = head_seq - 1, head_hash = (SELECT hash FROM audit_seals WHERE seq = ?) WHERE id = 1', [Number(head.head_seq) - 1]);
+    const refused = await C.sealNow(db).then(() => null, e => e.code);
+    v = await verify();
+    await db('UPDATE audit_chain SET head_seq = ?, head_hash = ? WHERE id = 1', [head.head_seq, head.head_hash]);
+    check(P + 'fin de chaîne falsifiée → signature invalide, plus rien n est signé', refused === 'CHAIN_SIGNATURE' && v.problems.signature === 1 && (await verify()).ok, JSON.stringify([refused, v]));
+
+    // The whole chain put back to an older state, signature included: the anchor outside the space shows it
+    r = await req('GET', '/api/audit/chain/proof', { sid: F });
+    const proof = r.body;
+    check(P + 'preuve téléchargée : signée, sans donnée du journal', r.status === 200 && proof.format === 'datick-audit-proof' && /attachment/.test(r.headers['content-disposition']) && !JSON.stringify(proof).includes('secret'), JSON.stringify(proof));
+    const [old] = await db('SELECT * FROM audit_chain WHERE id = 1');
+    await A.recordEvent(db, { action: 'ticket_tag_remove', ticketId: tA, details: { tag: 'effacer ma trace' } });
+    const okNow = await verify();
+    await db('DELETE FROM audit_log WHERE id > ?', [old.head_audit_id]); await db('DELETE FROM audit_seals WHERE seq > ?', [old.head_seq]);
+    await db('UPDATE audit_chain SET head_seq = ?, head_hash = ?, head_audit_id = ?, mac = ? WHERE id = 1', [old.head_seq, old.head_hash, old.head_audit_id, old.mac]);
+    v = await verify();
+    check(P + 'retour à un ancien état signé → détecté par l ancre', okNow.ok && !v.ok && v.problems.rollback === 1 && Object.keys(v.problems).length === 1, JSON.stringify(v));
+
+    // Nightly check: founders told once
+    await db("DELETE FROM staff_notifications WHERE kind = 'audit_chain'");
+    await C.runDailyCheck(); await C.runDailyCheck();
+    await new Promise(res => setTimeout(res, 400));
+    const told = (await db("SELECT user_id FROM staff_notifications WHERE kind = 'audit_chain'")).map(x => String(x.user_id)).sort();
+    const founders = (await db("SELECT user_id FROM dashboard_users WHERE role = 'fondateur'")).map(x => String(x.user_id)).sort();
+    const broken = Number((await db("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'audit_chain_broken'"))[0].n);
+    check(P + 'vérification de nuit : chaque fondateur prévenu une seule fois, inscrit au journal', told.join() === founders.join() && broken === 1, JSON.stringify([told, founders, broken]));
+
+    // Restart: founders only, explained, only when broken
+    const s1 = await req('POST', '/api/audit/chain/restart', { sid: sessions.CHS, body: { reason: 'x' } });
+    const noReason = await req('POST', '/api/audit/chain/restart', { sid: F, body: {} });
+    r = await req('POST', '/api/audit/chain/restart', { sid: F, body: { reason: 'Ligne retirée pendant un test' } });
+    const [ev] = await db("SELECT details FROM audit_log WHERE action = 'audit_chain_restart' ORDER BY id DESC LIMIT 1");
+    const again = await req('POST', '/api/audit/chain/restart', { sid: F, body: { reason: 'x' } });
+    check(P + 'redémarrage : fondateur, avec explication, inscrit avec ce qui a été trouvé ; refusé si intact', s1.status === 403 && noReason.status === 400 && r.status === 200 && r.body.lastCheck.ok && /Ligne retirée/.test(JSON.stringify(ev)) && /rollback/.test(JSON.stringify(ev)) && again.status === 409,
+      JSON.stringify([s1.status, noReason.status, r.status, r.body, ev, again.status]));
+    r = await req('POST', '/api/audit/chain/proof', { sid: F, body: proof });
+    const p2 = (await req('GET', '/api/audit/chain/proof', { sid: F })).body;
+    await A.recordEvent(db, { action: 'ticket_tag_add', ticketId: tA });
+    await C.sealNow(db);
+    const m = await req('POST', '/api/audit/chain/proof', { sid: F, body: p2 });
+    const forged = await req('POST', '/api/audit/chain/proof', { sid: F, body: { ...p2, seq: p2.seq - 1 } });
+    const junk = await req('POST', '/api/audit/chain/proof', { sid: F, body: { a: 1 } });
+    check(P + 'preuves : d une autre chaîne, toujours valable après de nouvelles lignes, falsifiée refusée', r.body.result === 'other' && m.body.result === 'match' && forged.status === 400 && junk.status === 400, JSON.stringify([r.body, m.body, forged.body, junk.body]));
+    const ghost = await req('GET', '/api/audit/chain', { sid: sessions.CHS });
+    r = await req('POST', '/api/audit/chain/verify', { sid: F });
+    check(P + 'état et vérification depuis le dashboard, refusés sans la permission', ghost.status === 403 && r.status === 200 && r.body.lastCheck.ok && r.body.pending === 0, JSON.stringify([ghost.status, r.body]));
+
+    // Erasures made by Datick keep the chain valid and leave nothing to guess
+    const saltsBefore = await db(`SELECT s.seq, s.salt FROM audit_seals s JOIN audit_log a ON a.id = s.audit_id WHERE a.actor_id = ?`, [MEMBER]);
+    r = await req('DELETE', `/api/members/${MEMBER}`, { sid: F, body: { confirm: MEMBER } });
+    v = await verify();
+    const leftover = await db("SELECT COUNT(*) AS n FROM audit_log WHERE actor_id = ? OR target_id = ? OR CAST(details AS CHAR) LIKE '%« secret %'", [MEMBER, MEMBER]);
+    const saltsAfter = saltsBefore.length ? await db('SELECT seq, salt, state FROM audit_seals WHERE seq IN (?)', [saltsBefore.map(x => x.seq)]) : [];
+    check(P + 'effacement RGPD d un membre : données parties, sel d origine détruit, chaîne valide', r.status === 200 && v.ok && v.redacted >= 6 && Number(leftover[0].n) === 0
+      && saltsAfter.length === saltsBefore.length && saltsAfter.every(a => a.state === 'redacted' && !saltsBefore.find(b => Number(b.seq) === Number(a.seq)).salt.equals(a.salt)), JSON.stringify([r.status, r.body, v, leftover, saltsAfter.length]));
+    const [red] = await db("SELECT audit_id FROM audit_seals WHERE state = 'redacted' ORDER BY seq LIMIT 1");
+    await db("UPDATE audit_log SET details = '{\"x\":1}' WHERE id = ?", [red.audit_id]);
+    v = await verify();
+    await db('UPDATE audit_log SET details = NULL WHERE id = ?', [red.audit_id]);
+    check(P + 'une ligne effacée puis réécrite en base → détectée', v.problems.modified === 1 && (await verify()).ok, JSON.stringify(v));
+    // A row changed by hand, then erased by Datick: still shows
+    const [vict] = await rows("a.action = 'ticket_stage' AND a.details IS NOT NULL AND s.state IS NULL");
+    const vRaw = (await db('SELECT CAST(details AS CHAR) AS x FROM audit_log WHERE id = ?', [vict.id]))[0].x;
+    await db("UPDATE audit_log SET details = '{\"faux\":1}' WHERE id = ?", [vict.id]);
+    await C.redact(db, { set: 'details = NULL', where: 'id = ?', params: [vict.id] });
+    v = await verify();
+    await db('UPDATE audit_log SET details = ? WHERE id = ?', [vRaw, vict.id]);
+    check(P + 'effacer une ligne falsifiée ne la blanchit pas', v.problems.modified === 1 && (await verify()).ok, JSON.stringify(v));
+
+    // Retention
+    const proofOld = (await req('GET', '/api/audit/chain/proof', { sid: F })).body;
+    await db('UPDATE audit_log SET created_at = created_at - INTERVAL 10 DAY'); // all older than 5 days…
+    await C.restart(db, 'test');
+    const first = (await req('GET', '/api/audit/chain/proof', { sid: F })).body;
+    await A.recordEvent(db, { action: 'ticket_open', details: { recent: 1 } }); // …but this one
+    await db("INSERT INTO audit_log (actor_id, actor_tag, action, created_at) VALUES ('1', 'x', 'ticket_open', NOW() - INTERVAL 9 DAY)"); // out of order
+    await C.sealNow(db);
+    const purged = await C.purge(db, 5);
+    v = await verify();
+    const seals = (await db('SELECT state FROM audit_seals ORDER BY seq')).map(x => x.state);
+    const pf = await req('POST', '/api/audit/chain/proof', { sid: F, body: { ...first } });
+    check(P + 'durée de conservation : anciennes lignes et leurs sceaux partis, chaîne valide, même dans le désordre', purged > 5 && v.ok && seals[0] === null && seals.includes('purged') && pf.body.result === 'match', JSON.stringify([purged, v, seals, pf.body, proofOld.seq]));
+    await db("UPDATE audit_log SET created_at = NOW() - INTERVAL 30 DAY WHERE action = 'ticket_open' AND CAST(details AS CHAR) LIKE '%recent%'");
+    await C.purge(db, 5);
+    v = await verify();
+    check(P + 'antidater une ligne pour la faire purger se voit', v.problems.deleted === 1, JSON.stringify(v));
+
+    // Encryption key changed: signed again while the old one is known, broken when it is not
+    await C.restart(db, 'test');
+    await A.recordEvent(db, { action: 'ticket_open', details: { k: 1 } });
+    await C.sealNow(db);
+    await C.redact(db, { set: 'details = NULL', where: "action = 'ticket_open' AND details IS NOT NULL" });
+    const box = app('./utils/secretBox');
+    const dash = app('./utils/config').config.dashboard;
+    const before = { e: dash.encryptionKey, p: dash.previousEncryptionKeys };
+    const K1 = 'a1'.repeat(32), K2 = 'b2'.repeat(32);
+    const useKeys = (e, p) => { dash.encryptionKey = e; dash.previousEncryptionKeys = p; box.resetKeys(); };
+    let kOk, kNext, kLost;
+    try {
+      useKeys(K1, [before.e, ...(before.p || [])].filter(Boolean)); kOk = await verify();
+      useKeys(K2, [K1]); kNext = await verify();
+      useKeys('c3'.repeat(32), []); kLost = await verify();
+    } finally { useKeys(before.e, before.p); }
+    check(P + 'clé de chiffrement changée : re-signé si l ancienne est connue, sinon signalé', kOk.ok && kNext.ok && kNext.redacted >= 1 && kLost.problems.signature === 1, JSON.stringify([kOk, kNext, kLost]));
+    await C.restart(db, 'test');
+
+    // Restored backup: an intact chain goes on, a chain that does not hold starts again
+    const uid = async () => (await db('SELECT uid FROM audit_chain WHERE id = 1'))[0].uid;
+    await verify();
+    const u1 = await uid();
+    await C.afterRestore(G);
+    const u2 = await uid();
+    await db("UPDATE audit_log SET actor_tag = 'autre' ORDER BY id LIMIT 1");
+    await C.afterRestore(G);
+    const u3 = await uid();
+    check(P + 'sauvegarde restaurée : chaîne intacte gardée, sinon une nouvelle, inscrite au journal', u1 === u2 && u3 !== u2 && (await verify()).ok && (await db("SELECT 1 FROM audit_log WHERE action = 'audit_chain_restart' AND CAST(details AS CHAR) LIKE '%restore%'")).length === 1, JSON.stringify([u1, u2, u3]));
+    check(P + 'tâches planifiées', !!app('./utils/jobQueue').JOBS['audit-seal'] && !!app('./utils/jobQueue').JOBS['audit-check'], '');
+    await db("DELETE FROM staff_notifications WHERE kind = 'audit_chain'");
+    await db('DELETE FROM tickets WHERE id = ?', [tA]);
+  }
+
   // ── v12 (ROADMAP 4.3): every route attacked from space A towards space B ──
   // Every route of the web server (read from web/server.js and the routers themselves, so a new route
   // is covered without touching this list) is called by the people of space A — founder, support,

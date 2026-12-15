@@ -1,7 +1,7 @@
 // Guild event journal: list with filters, metadata (labels) and analytics.
 const express = require('express');
 const router = express.Router();
-const { ACTIONS, CATEGORIES, SOURCES } = require('../../utils/audit');
+const { ACTIONS, CATEGORIES, SOURCES, recordEvent, dashboardActor } = require('../../utils/audit');
 const { csvCell } = require('../../utils/csv');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,6 +76,49 @@ router.get('/confidential-access', async (req, res) => {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
   }
+});
+
+// ── Tamper-evident journal (v12, utils/auditChain.js) ──
+const chain = require('../../utils/auditChain');
+const fail = (res, e) => { if (!e.status) console.error(e); res.status(e.status || 500).json({ error: e.status ? e.message : 'Erreur serveur' }); };
+const founder = (req, res, next) => (req.userIsFondateur ? next() : res.status(403).json({ error: 'Réservé aux fondateurs' }));
+
+router.get('/chain', async (req, res) => {
+  try { res.json(await chain.status(req.guildDb)); } catch (e) { fail(res, e); }
+});
+// Answers after 8 s at most: a long check goes on, GET /chain says when it is over
+router.post('/chain/verify', async (req, res) => {
+  try {
+    const check = chain.startCheck(req.guildDb);
+    check.catch(() => null);
+    let timer;
+    await Promise.race([check, new Promise(resolve => { timer = setTimeout(resolve, 8000); })]);
+    clearTimeout(timer);
+    res.json(await chain.status(req.guildDb));
+  } catch (e) { fail(res, e); }
+});
+router.get('/chain/proof', async (req, res) => {
+  try {
+    const p = await chain.proof(req.guildDb);
+    res.setHeader('Content-Disposition', `attachment; filename="preuve-journal-${p.at.slice(0, 10)}.json"`);
+    res.json(p);
+  } catch (e) { fail(res, e); }
+});
+router.post('/chain/proof', async (req, res) => {
+  try { res.json(await chain.checkProof(req.guildDb, req.body)); } catch (e) { fail(res, e); }
+});
+// After a break: the state found is written in the journal, then a new chain starts on what is there
+router.post('/chain/restart', founder, async (req, res) => {
+  try {
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 300) : '';
+    if (!reason) return res.status(400).json({ error: 'Indique pourquoi la chaîne redémarre' });
+    const before = await chain.startCheck(req.guildDb);
+    if (before.ok) return res.status(409).json({ error: 'Le journal est intact : rien à redémarrer' });
+    await chain.restart(req.guildDb);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'audit_chain_restart', details: { reason, problems: before.problems } });
+    await chain.startCheck(req.guildDb);
+    res.json(await chain.status(req.guildDb));
+  } catch (e) { fail(res, e); }
 });
 
 router.get('/meta', (req, res) => {

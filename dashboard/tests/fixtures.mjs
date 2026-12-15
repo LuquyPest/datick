@@ -365,6 +365,9 @@ export const MOCK = {
   '/api/tickets/presence': { 1: [{ userId: '2', username: 'Collègue', avatar: null, since: now }] },
   '/api/tickets/search': { results: [{ ticket: { id: 1, owner_tag: 'membre1', subject: 'Problème de paiement 1', status: 'open' }, hits: 2,
     match: { id: 11, author_tag: 'membre1', source: 'user', created_at: iso(30), snippet: 'Mon remboursement n’est pas arrivé' } }], total: 1, page: 1, pages: 1, terms: ['rembours'] },
+  // v12 (ROADMAP 4.5): a journal changed outside Datick
+  '/api/audit/chain': { started: true, reason: 'init', startedAt: iso(50000), sealed: 1840, pending: 0, running: false, head: { seq: 1840, hash: 'ab'.repeat(32) },
+    lastCheck: { at: iso(60), ok: false, checked: 1840, redacted: 12, problems: { modified: 2, rollback: 1 }, samples: [{ type: 'modified', seq: 12, auditId: 12, action: 'ticket_close', at: '2026-12-01 10:00:00' }, { type: 'modified', seq: 40, auditId: 40, action: 'grade_assign', at: '2026-12-02 09:30:00' }] } },
   '/api/audit/meta': { actions: { ticket_close: { label: 'Ticket fermé', category: 'tickets' } }, categories: { tickets: 'Tickets' }, sources: { dashboard: 'Dashboard' } },
   '/api/instance/stats': { guilds: { total: 3, active: 2, suspended: 1 }, errors24h: 4,
     totals: { tickets: 340, openTickets: 12, opened30d: 80, closed30d: 75, staff: 9 },

@@ -42,7 +42,21 @@ async function rotate() {
   report.instanceEmail = await rotateInstanceEmail(box);
   report.loginProviders = await rotateProviderSecrets(box, 'login_providers');
   report.mailOAuth = await rotateProviderSecrets(box, 'mail_oauth');
+  report.auditChains = await rotateAuditChains();
   return report;
+}
+
+// Signatures of the journals (utils/auditChain.js): sealing signs again with the current key
+async function rotateAuditChains() {
+  const { globalQuery } = require('../utils/globalDb');
+  const { getTenantDb } = require('../utils/tenantDb');
+  const out = { total: 0, failed: 0 };
+  for (const { guild_id } of await globalQuery("SELECT guild_id FROM guilds WHERE status IN ('active', 'suspended')")) {
+    out.total++;
+    try { await require('../utils/auditChain').sealNow(getTenantDb(guild_id)); }
+    catch (err) { out.failed++; console.error(`journal ${guild_id} : ${err.message}`); }
+  }
+  return out;
 }
 
 // clientSecret of each provider in an instance setting: Instance → Connexion (sign-in providers,

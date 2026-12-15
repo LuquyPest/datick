@@ -401,6 +401,7 @@ router.delete('/guilds/:guildId', async (req, res) => {
     }
 
     await globalQuery('DELETE FROM guilds WHERE guild_id = ?', [guild.guild_id]);
+    await require('../../utils/auditChain').dropAnchor(guild.guild_id).catch(() => null);
     res.json({ ok: true, leftDiscord, wasInDiscord: !!discordGuild });
   } catch (err) {
     console.error(err);

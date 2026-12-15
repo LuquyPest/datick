@@ -102,6 +102,8 @@ const PAGES = [
   ['tickets-types', '/tickets', 'Tous types'],
   ['settings-types', '/settings', 'Nom des incidents'],
   ['audit', '/audit', "Journal d'activité"],
+  ['audit-integrite', '/audit?tab=integrity', 'Lignes modifiées hors de Datick'],
+  ['audit-redemarrer', '/audit?tab=integrity', 'Redémarrer la chaîne'],
   ['equipe', '/equipe', 'Équipe'],
   ['activite', '/activite', 'Très rapide, merci'],
   ['incidents', '/incidents', '7 membre(s) touché(s)'],

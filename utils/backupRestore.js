@@ -63,6 +63,8 @@ async function finalize(last, request) {
     await require('./tenantDb').closeTenant(last.guildId);
     await require('./tenantSchema').ensureTenantSchema(last.guildId).catch(err => console.error('restore: migrations', err.message));
     require('./i18n').clearGuildLanguageCache?.(last.guildId);
+    // Reads the whole journal: not waited for
+    require('./auditChain').afterRestore(last.guildId).catch(err => require('./logger').error('audit chain after restore', { guildId: last.guildId, err: err.message }));
   }
   await globalQuery('INSERT INTO instance_audit_log (actor_id, actor_name, action, guild_id, details) VALUES (?, ?, ?, ?, ?)',
     [request.by.id, request.by.username, last.ok ? 'guild_restore_done' : 'guild_restore_failed', last.guildId, JSON.stringify({ archive: last.file, message: last.message })]).catch(() => null);
@@ -107,6 +109,7 @@ async function rollback(guildId) {
   await globalQuery(`DROP DATABASE ${quoteId(swap)}`);
   await require('./tenantDb').closeTenant(guildId);
   await require('./tenantSchema').ensureTenantSchema(guildId);
+  require('./auditChain').afterRestore(guildId).catch(err => require('./logger').error('audit chain after restore', { guildId, err: err.message }));
   return { swapped: before.length };
 }
 
