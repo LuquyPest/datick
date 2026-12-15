@@ -43,7 +43,7 @@ async function runRetentionPurge() {
   for (const g of guilds) {
     try {
       const db = getTenantDb(g.guild_id);
-      report.audit_log += await purge(db, 'audit_log', 'created_at', s.auditLogDays);
+      report.audit_log += await require('./auditChain').purge(db, s.auditLogDays);
       report.transcripts += await purge(db, 'transcript_snapshots', 'created_at', s.transcriptDays);
       // Closed tickets: each space's own setting (Paramètres → Tickets → Rétention), before the
       // attachments so the files of deleted tickets go in the same run

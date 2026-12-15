@@ -247,7 +247,7 @@ C'est le plus gros manque structurel de la mission.
 | Type MIME réel | PARTIAL | vérifié pour les images de la base et certaines routes ; pas pour toutes les pièces jointes |
 | Quotas de stockage par espace | MISSING | |
 | Secrets chiffrés, clé à part pour les sauvegardes | EXISTING | `utils/secretBox.js`, `BACKUP_PASSPHRASE_KEY` |
-| Journal d'audit, export SIEM | EXISTING | |
+| Journal d'audit, export SIEM | EXISTING | v12 : journal des espaces chaîné et signé, vérifié chaque nuit, preuve à garder hors du serveur (celui de l'instance ne l'est pas) |
 | Journal **inaltérable** (chaînage) | MISSING | table modifiable par qui a accès à la base |
 | Détection de secrets dans les tickets, partage de secret à usage unique | MISSING | |
 | Événement SSE `assigned` non filtré | défaut mineur | diffusé à tout le staff de l'espace (numéro du ticket et personne attribuée), même pour un ticket confidentiel |

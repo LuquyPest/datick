@@ -2455,6 +2455,37 @@ const MIGRATIONS = [
       'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS api_key_max_days SMALLINT NOT NULL DEFAULT 0',
     ],
   },
+  {
+    version: 132,
+    name: 'Journal d\'activité chaîné (v12)',
+    statements: [
+      // One seal per journal row, in its own table: audit_log is not rewritten (utils/auditChain.js)
+      `CREATE TABLE IF NOT EXISTS audit_seals (
+        seq        BIGINT NOT NULL PRIMARY KEY,
+        audit_id   INT NOT NULL,
+        salt       BINARY(16) DEFAULT NULL,
+        body_hash  BINARY(32) NOT NULL,
+        hash       BINARY(32) NOT NULL,
+        state      VARCHAR(10) DEFAULT NULL,
+        mark_hash  BINARY(32) DEFAULT NULL,
+        mark_mac   BINARY(32) DEFAULT NULL,
+        UNIQUE KEY uq_audit_seals_audit (audit_id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS audit_chain (
+        id            TINYINT NOT NULL PRIMARY KEY,
+        uid           CHAR(32) DEFAULT NULL,
+        reason        VARCHAR(16) DEFAULT NULL,
+        started_at    DATETIME DEFAULT NULL,
+        start_seq     BIGINT NOT NULL DEFAULT 0,
+        start_hash    BINARY(32) DEFAULT NULL,
+        head_seq      BIGINT NOT NULL DEFAULT 0,
+        head_hash     BINARY(32) DEFAULT NULL,
+        head_audit_id INT NOT NULL DEFAULT 0,
+        mac           BINARY(32) DEFAULT NULL,
+        last_check    JSON DEFAULT NULL
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

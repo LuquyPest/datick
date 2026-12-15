@@ -51,7 +51,7 @@ async function seedDemo() {
   try {
     for (const t of ['ticket_notes', 'ticket_assignees', 'ticket_participants', 'ticket_ratings', 'ticket_tag_assignments', 'ticket_tags', 'tickets',
       'dashboard_users', 'grades', 'grade_permissions', 'user_grades', 'reply_templates', 'faq_entries', 'ticket_fields', 'ticket_field_values',
-      'procedures', 'ticket_procedure_checks', 'ticket_time', 'member_notes', 'member_profiles', 'contact_identities', 'contacts', 'incidents', 'incident_tickets', 'audit_log',
+      'procedures', 'ticket_procedure_checks', 'ticket_time', 'member_notes', 'member_profiles', 'contact_identities', 'contacts', 'incidents', 'incident_tickets', 'audit_log', 'audit_seals', 'audit_chain',
       'subject_rules', 'ticket_rules', 'ticket_links', 'ticket_reminders', 'scheduled_messages', 'config_history', 'admin_stats', 'blacklist', 'transcript_snapshots',
       ...require('./demoExtras').TABLES]) {
       await db(`DELETE FROM ${t}`).catch(() => null); // some tables may not exist on an older schema
@@ -59,6 +59,7 @@ async function seedDemo() {
   } finally {
     await db('SET FOREIGN_KEY_CHECKS = 1');
   }
+  await require('./auditChain').dropAnchor(DEMO_GUILD_ID).catch(() => null); // its journal starts again
   const subjects = ['Paiement', 'Compte', 'Bug en jeu', 'Signalement', 'Autre'];
   await db(`INSERT INTO guild_config (id, ticket_subjects, welcome_message, sla_open_hours, sla_waiting_hours, sla_in_progress_hours, internal_notes_enabled, faq_enabled, monthly_goals_enabled)
             VALUES (1, ?, ?, 4, 48, 24, 1, 1, 1)

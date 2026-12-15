@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { RefreshCw, ChevronLeft, ChevronRight, Download, ListTree, BarChart3, X, Lock } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { RefreshCw, ChevronLeft, ChevronRight, Download, ListTree, BarChart3, X, Lock, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../App';
 import ConfidentialAccess from '../components/ConfidentialAccess';
+import AuditIntegrity from '../components/AuditIntegrity';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
@@ -241,7 +242,10 @@ export default function Audit() {
   for (const st of stages) STAGE[st.key] = st.label;
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [tab, setTab] = useState('journal');
+  const [search] = useSearchParams();
+  const wanted = search.get('tab') === 'integrity' ? 'integrity' : 'journal'; // link of the notification
+  const [tab, setTab] = useState(wanted);
+  useEffect(() => { setTab(wanted); }, [wanted]);
   const [meta, setMeta] = useState({ actions: {}, categories: {}, sources: {} });
   const [filters, setFilters] = useState(EMPTY);
   const [debounced, setDebounced] = useState(EMPTY);
@@ -276,7 +280,7 @@ export default function Audit() {
         </div>
         <div className="flex items-center gap-2">
           <div className="flex flex-wrap gap-0.5 bg-surface rounded-xl p-1 border border-overlay/6">
-            {[['journal', 'Journal', ListTree], ['analytics', 'Analytique', BarChart3], ...(user?.role === 'fondateur' ? [['confidential', 'Consultations confidentielles', Lock]] : [])].map(([id, label, Icon]) => (
+            {[['journal', 'Journal', ListTree], ['analytics', 'Analytique', BarChart3], ['integrity', 'Intégrité', ShieldCheck], ...(user?.role === 'fondateur' ? [['confidential', 'Consultations confidentielles', Lock]] : [])].map(([id, label, Icon]) => (
               <button key={id} onClick={() => setTab(id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${tab === id ? 'bg-primary/15 text-primary-light' : 'text-ink-3 hover:text-ink-1'}`}>
                 <Icon size={13} /> {label}
@@ -294,9 +298,9 @@ export default function Audit() {
         </div>
       </div>
 
-      {tab !== 'confidential' && <FilterBar filters={filters} setFilter={setFilter} meta={meta} reset={() => { setFilters(EMPTY); setPage(1); }} />}
+      {(tab === 'journal' || tab === 'analytics') && <FilterBar filters={filters} setFilter={setFilter} meta={meta} reset={() => { setFilters(EMPTY); setPage(1); }} />}
 
-      {tab === 'confidential' ? <ConfidentialAccess /> : tab === 'analytics' ? <Analytics filters={params} meta={meta} /> : (
+      {tab === 'confidential' ? <ConfidentialAccess /> : tab === 'integrity' ? <AuditIntegrity founder={user?.role === 'fondateur'} /> : tab === 'analytics' ? <Analytics filters={params} meta={meta} /> : (
         <>
           <p className="text-xs text-ink-4">{data.total} action(s)</p>
           <div className="bg-overlay/2 rounded-2xl border border-overlay/6 overflow-hidden">

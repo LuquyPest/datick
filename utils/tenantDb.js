@@ -52,6 +52,19 @@ function getTenantDb(guildId) {
     const [result] = await _getPool(guildId).query(sql, cleanParams(params));
     return result;
   };
+  // Several statements, all or nothing: fn receives a query function bound to one connection
+  tenantQuery.transaction = async fn => {
+    const conn = await _getPool(guildId).getConnection();
+    try {
+      await conn.beginTransaction();
+      const out = await fn(async (sql, params = []) => (await conn.query(sql, cleanParams(params)))[0]);
+      await conn.commit();
+      return out;
+    } catch (err) {
+      await conn.rollback().catch(() => null);
+      throw err;
+    } finally { conn.release(); }
+  };
   tenantQuery.guildId = String(guildId); // for hooks that only receive the query function (utils/audit.js)
   return tenantQuery;
 }
