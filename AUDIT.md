@@ -268,7 +268,10 @@ C'est le plus gros manque structurel de la mission.
 
 ### 3.17 IA (§23)
 
-MISSING, et volontairement hors priorité (phase 5).
+| Fonction | État | Détail |
+|---|---|---|
+| Aide à la rédaction (résumé, réponse, correction, traduction) | EXISTING (lot 5.1) | `utils/aiAssist.js`, éteinte par défaut, deux accords nécessaires ; testée avec un fournisseur simulé, pas avec un vrai |
+| Recherche sémantique | MISSING | lot 5.2 |
 
 ## 4. Problèmes techniques relevés
 

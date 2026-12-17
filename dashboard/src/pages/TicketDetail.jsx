@@ -9,6 +9,7 @@ import api from '../api';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
 import ApprovalPanel from '../components/ApprovalPanel';
 import SignaturesPanel from '../components/SignaturesPanel';
+import { useAi, AiCompose, AiSummary } from '../components/AiAssist';
 import TicketSecrets, { NoteSecrets, SecretChoice } from '../components/TicketSecrets';
 import CcPanel from '../components/CcPanel';
 import ResolutionPanel from '../components/ResolutionPanel';
@@ -215,6 +216,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const [actionLoading, setActionLoading] = useState(false);
   const [notes, setNotes] = useState([]);
   // Unsent texts survive leaving the page (per user, server and ticket)
+  const ai = useAi(); // v12: null when the AI help is off
   const draftKey = user ? `${user.id}:${user.guildId}:${id}` : null;
   const [newNote, setNewNote, noteRestored] = useDraft(draftKey && `${draftKey}:note`, { ticketId: id, kind: 'note' });
   const [savingNote, setSavingNote] = useState(false);
@@ -1863,6 +1865,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                   )}
                 </div>
 
+                {ai && ticket.visibility_grade_id !== -1 && <AiCompose ai={ai} ticketId={ticket.id} mode={composeMode} text={composeText} setText={setComposeText} />}
+
                 {composeMode === 'reply' && (
                   <button onClick={() => setAnonymous(a => !a)}
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold
@@ -2330,6 +2334,11 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                 </div>
               )}
             </div>
+          )}
+
+          {/* v12 (ROADMAP 5.1): summary by the AI, when the space allows it */}
+          {ai && can('reply_ticket') && ticket.visibility_grade_id !== -1 && !ticket.anonymized_at && (
+            <AiSummary ai={ai} ticketId={ticket.id} panelCard={panelCard} onNote={ticket.status === 'open' ? text => { setComposeMode('note'); setNewNote(n => (n?.trim() ? `${n}\n\n${text}` : text)); setTimeout(() => replyRef.current?.focus(), 30); } : null} />
           )}
 
           {/* v11: suggested articles */}

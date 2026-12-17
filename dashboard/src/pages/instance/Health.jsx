@@ -4,6 +4,7 @@ import api from '../../api';
 import InstanceEmailCard from '../../components/InstanceEmailCard';
 import InstanceAntivirusCard from '../../components/InstanceAntivirusCard';
 import InstanceStorageCard from '../../components/InstanceStorageCard';
+import InstanceAiCard from '../../components/InstanceAiCard';
 import SmsGatewayCard from '../../components/SmsGatewayCard';
 import ScheduledBackupCard from '../../components/ScheduledBackupCard';
 import InstanceSiemCard from '../../components/InstanceSiemCard';
@@ -344,6 +345,7 @@ export default function Health() {
       <InstanceAntivirusCard />
       <InstanceStorageCard />
       <SmsGatewayCard />
+      <InstanceAiCard />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <div className={card}>
