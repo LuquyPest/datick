@@ -133,6 +133,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 4.10 | 3063 réussies, 0 échec (50 nouvelles, `tests/integration/secrets.js`). Premier passage : 1 échec dans un test du planning, qui lisait l'heure deux fois (15 jours au lieu de 14 à une milliseconde près) ; corrigé dans le test, même vérification. Contre-épreuve : quatorze protections retirées une par une, chacune fait échouer au moins un test (la dernière après correction du test « deux clics ») |
 | Test de fumée du dashboard, lot 4.10 (sombre, anglais, local) | 205 réussis, 0 échec |
 | Traductions et documentation, lot 4.10 | 3802 textes, 1405 modèles, complets ; construction VitePress réussie, ancres vérifiées |
+| CI de la PR #334 | intégration, test de fumée, documentation et analyse verts. GitGuardian a relevé une fausse adresse de base de données du test de détection (`tests/integration/secrets.js`) : valeur inventée, assemblée à l'exécution depuis |
 | Test de fumée du dashboard, lot 4.5 | dark : 191 réussis (2 nouveaux), en : 8 réussis, 0 échec |
 | Mesure du journal chaîné, 1 000 000 de lignes, en local (base en mémoire) | scellement initial 34 s, une ligne 3 à 5 ms, vérification complète 14 s (159 Mo), purge de 480 000 lignes 50 s ; environ 150 octets par sceau |
 | Suite d'intégration, lot 4.4 (clés API), empilé sur 4.3 | 2891 réussies, 0 échec (33 nouvelles vérifications « clés API v12 »). Premier passage : 3 échecs dans le test des alertes, qui supposait un seul fondateur (l'espace en a 4 à ce stade de la suite ; chaque étape était bien envoyée une fois à chacun) ; corrigé dans le test |
@@ -223,6 +224,6 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 5. PR du lot 4.8 (exemples d'intégration, #331), empilée sur #330.
 6. PR de correction après le lot 4.8 (événements de webhook, descriptions de l'API, #332), empilée sur #331.
 7. PR du lot 4.9 (fichiers, #333), empilée sur #332.
-8. PR du lot 4.10 (secrets, #NNN), empilée sur #333.
+8. PR du lot 4.10 (secrets, #334), empilée sur #333.
 9. Phase 4 terminée côté code. Ensuite : Phase 5 (facultative).
 10. Décision attendue du propriétaire : appliquer les 90 jours aux espaces sans réglages e-mail enregistrés (problème connu, 4.9).
