@@ -99,6 +99,7 @@ const FIELD_MAP = {
   secretMode:               'secret_mode', // v12 (utils/ticketSecrets.js)
   aiEnabled:                'ai_enabled', // v12 (utils/aiAssist.js)
   aiInstructions:           'ai_instructions',
+  kbSemantic:               'kb_semantic', // v12 (utils/kbSemantic.js)
   // v5.1 — priority matrix (utils/priorityMatrix.js)
   priorityMatrixEnabled:    'priority_matrix_enabled',
   priorityMatrix:           'priority_matrix',
@@ -124,6 +125,7 @@ const VALIDATORS = {
   closeChildrenWithParent:  v => v === 0 || v === 1 || v === true || v === false,
   secretMode:               v => require('../../utils/ticketSecrets').MODES.includes(v),
   aiEnabled:                v => v === 0 || v === 1 || v === true || v === false,
+  kbSemantic:               v => v === 0 || v === 1 || v === true || v === false,
   aiInstructions:           v => v === null || (typeof v === 'string' && v.length <= require('../../utils/aiAssist').INSTRUCTIONS_MAX),
   resolutionAutocloseDays:  v => Number.isInteger(v) && v >= 0 && v <= 90,
   priorityMatrixEnabled:    v => v === 0 || v === 1 || v === true || v === false,

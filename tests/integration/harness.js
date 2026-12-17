@@ -13861,6 +13861,9 @@ async function main() {
   // ── v12 (ROADMAP 5.1): AI writing help, with a local provider ──
   await require('./ai').testAi({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });
 
+  // ── v12 (ROADMAP 5.2): search by meaning in the knowledge base, with a local service ──
+  await require('./semantic').testSemantic({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });
+
   // ── v12 (ROADMAP 4.8): the integration examples of the documentation, really run ──
   await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });
 

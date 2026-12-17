@@ -90,7 +90,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | # | Élément | État initial |
 |---|---|---|
 | 5.1 | Module IA désactivé par défaut, fournisseurs interchangeables | MISSING → **TESTED** (résumé, réponse proposée, correction, traduction ; Claude ou service compatible OpenAI ; jamais d'action sans une personne ; non essayé avec un vrai fournisseur) |
-| 5.2 | Recherche sémantique | MISSING |
+| 5.2 | Recherche sémantique | MISSING → **TESTED** (base de connaissances, côté staff ; service compatible OpenAI, éteinte par défaut ; les tickets n'y sont pas, volontairement ; essayée avec un service simulé, étalonnage vérifié sur trois vrais modèles) |
 
 ## Déjà en place (non repris)
 

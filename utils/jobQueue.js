@@ -44,6 +44,8 @@ const JOBS = {
   'contract-check':      { pattern: '10 7 * * *', run: () => require('./contracts').runContractCheck() },
   // Knowledge base articles to review: their owner is told, once per review date (utils/kbAccess.js, v12)
   'kb-review':           { pattern: '30 7 * * *', run: () => require('./kbAccess').runReviewReminders() },
+  // Search by meaning: the vectors follow the articles (utils/kbSemantic.js, v12, ROADMAP 5.2)
+  'kb-vectors':          { every: 10 * 60 * 1000, run: () => require('./kbSemantic').runSync() },
   'api-key-expiry':      { pattern: '0 8 * * *', run: () => require('./apiKeys').runExpiryWarnings() }, // v12 (ROADMAP 4.4): 14 days, then 1 day before
   // Tamper-evident journal (utils/auditChain.js, v12, ROADMAP 4.5): seals what was missed, then checks after the retention
   'audit-seal':          { every: 60 * 1000, run: () => require('./auditChain').runSealing() },

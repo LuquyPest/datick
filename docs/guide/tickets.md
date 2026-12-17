@@ -48,7 +48,7 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 | **Organisation** | Attribution à plusieurs personnes, priorité, étape, tags, titre (le salon Discord suit), participants, tickets liés, fusion de deux tickets du même membre, [découpage](#decouper-un-ticket) d'un ticket en deux |
 | **Suivi** | Suivre un ticket sans en être chargé, rappels personnels (« Me le rappeler »), mentions `@pseudo`, `@grade` ou `@équipe` dans les notes ([mentions](#les-mentions)), notes épinglées |
 | **Aide** | Tickets similaires déjà résolus avec leur réponse, procédures à cocher par sujet, [fiche contact](#les-contacts) du demandeur (étiquettes, historique, fil du staff) |
-| **Articles suggérés** | Les articles de la base de connaissances dont les mots correspondent au sujet et au premier message (recherche de mots, sans IA) ; **Insérer** met le lien (article public) ou le texte dans la réponse |
+| **Articles suggérés** | Les articles de la base de connaissances dont les mots correspondent au sujet et au premier message (recherche de mots ; aussi [par le sens](./aide-ia#la-recherche-par-le-sens) si un fondateur l'a autorisée) ; **Insérer** met le lien (article public) ou le texte dans la réponse |
 | **Temps** | Chronomètre par ticket et temps ajouté à la main, délai par étape (SLA) avec temps restant et alerte « Hors délai » |
 
 ### Les mentions

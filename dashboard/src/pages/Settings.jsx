@@ -157,6 +157,7 @@ export default function Settings({ only = null }) {
         closeChildrenWithParent:  cfg.closeChildrenWithParent ? 1 : 0,
         secretMode:               ['off', 'warn', 'mask'].includes(cfg.secretMode) ? cfg.secretMode : 'warn',
         aiEnabled:                cfg.aiEnabled ? 1 : 0,
+        kbSemantic:               cfg.kbSemantic ? 1 : 0,
         aiInstructions:           cfg.aiInstructions?.trim() || null,
         priorityMatrixEnabled:    cfg.priorityMatrixEnabled ? 1 : 0,
         priorityMatrix:           Array.isArray(cfg.priorityMatrix) && cfg.priorityMatrix.length === 5 ? cfg.priorityMatrix : null,
