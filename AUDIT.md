@@ -259,10 +259,11 @@ C'est le plus gros manque structurel de la mission.
 | Tâches répétées BullMQ avec verrous Redis, leader unique | EXISTING |
 | Santé, métriques Prometheus, alertes, Grafana | EXISTING |
 | Test de charge hebdomadaire avec seuils | EXISTING (300 ouvertures) ; pas de jeux de 100 000 / 1 000 000 tickets → **TESTED (v12)** : trois volumes avec objectifs, phase « Rapports », `docs/guide/performances.md` |
-| Sauvegardes chiffrées, vérifiées, hors site, restauration d'un espace | EXISTING |
+| Sauvegardes chiffrées, vérifiées, hors site, restauration d'un espace | EXISTING pour les bases. **Relevé au lot 4.7** : les pièces jointes et les images n'étaient pas dans la sauvegarde de nuit, et la documentation ne le disait pas → corrigé |
 | Mise à jour réversible | EXISTING |
 | File de messages persistante pour e-mails et webhooks, file d'échecs | MISSING |
-| RPO / RTO documentés | MISSING |
+| Traduction du dashboard (6 langues) | **Relevé au lot 4.7** : 240 modèles masqués par de plus généraux et textes des champs jamais traduits → corrigé. Reste **PARTIAL** : une phrase découpée en plusieurs morceaux par le code (`Texte {valeur} suite` en JSX) ne correspond à aucun modèle ; corrigé sur la page Santé, les autres pages n'ont pas été passées en revue |
+| RPO / RTO documentés | MISSING → **TESTED (v12)** : `docs/guide/reprise-apres-sinistre.md`, vérifié par `tests/restore/run.sh` |
 
 ### 3.17 IA (§23)
 

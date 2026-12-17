@@ -126,7 +126,7 @@ function VersionCard() {
           <p className="text-[11px] text-ink-4 mb-1">Version</p>
           <p className="text-sm font-semibold text-ink-1">
             {u.current}
-            {u.available ? <span className="ml-2 text-primary-light">→ {u.latest} disponible</span>
+            {u.available ? <span className="ml-2 text-primary-light">{`→ ${u.latest} disponible`}</span>
               : u.latest ? <span className="ml-2 text-emerald-400 text-xs font-medium">à jour</span> : null}
           </p>
           <p className="text-[11px] text-ink-3 mt-1">
@@ -142,7 +142,7 @@ function VersionCard() {
       </div>
       {running && <p className="mt-3 text-xs text-amber-300 inline-flex items-center gap-1.5" role="status"><Loader2 size={12} className="animate-spin" aria-hidden="true" />{st.state === 'backup' ? `Sauvegarde de l'instance avant la mise à jour vers ${st.to}…` : `Mise à jour vers ${st.to} en cours : le bot redémarre, cette page se recharge seule.`}</p>}
       {st?.backup && st.state !== 'backup' && <p className="mt-1 text-[11px] text-ink-4">{`Sauvegarde avant mise à jour : ${st.backup}`}</p>}
-      {st?.state === 'done' && <p className="mt-3 text-xs text-emerald-400">Dernière mise à jour réussie ({st.from} → {st.now}), il y a {ago(st.at)}.</p>}
+      {st?.state === 'done' && <p className="mt-3 text-xs text-emerald-400">{`Dernière mise à jour réussie (${st.from} → ${st.now}), il y a ${ago(st.at)}.`}</p>}
       {st?.state === 'failed' && (
         <details className="mt-3 text-xs"><summary className="text-red-400 cursor-pointer">La dernière mise à jour a échoué — voir le détail</summary>
           <pre className="mt-2 p-2 rounded-lg bg-overlay/4 text-ink-2 whitespace-pre-wrap max-h-48 overflow-auto">{st.log || '—'}</pre></details>
@@ -170,7 +170,7 @@ function BackupsCard({ b }) {
     <li className="flex flex-wrap items-center justify-between gap-2 bg-overlay/3 rounded-lg px-3 py-2">
       <span className="text-ink-2">{label}</span>
       {!s ? <span className="text-ink-4">{empty}</span>
-        : s.ok ? <span className="inline-flex items-center gap-2"><State ok label="OK" /><span className="text-ink-3">il y a {ago(s.at)}{detail ? ` · ${detail(s)}` : ''}</span></span>
+        : s.ok ? <span className="inline-flex items-center gap-2"><State ok label="OK" /><span className="text-ink-3">{`il y a ${ago(s.at)}${detail ? ` · ${detail(s)}` : ''}`}</span></span>
           : <span title={s.message}><State label={`Échec il y a ${ago(s.at)}`} /></span>}
     </li>
   );
@@ -180,7 +180,9 @@ function BackupsCard({ b }) {
       {b.problems.length > 0 && <div role="alert" className="mb-3"><ul className="text-xs text-amber-300 space-y-1">{b.problems.map(p => <li key={p.key}>{p.text}</li>)}</ul></div>}
       <ul className="space-y-1.5 text-xs">
         {row('Dernière sauvegarde chiffrée', b.backup, 'aucune pour l\'instant', s => fmtBytes(s.bytes))}
+        {row('Pièces jointes et images', b.files, 'pas encore sauvegardées', s => `${s.files} fichiers · ${fmtBytes(s.size)}`)}
         {row('Vérification d\'une archive', b.verify, 'désactivée (BACKUP_VERIFY)', null)}
+        {row('Essai de restauration', b.drill, 'jamais fait (BACKUP_DRILL)', s => `bases restaurées en ${s.seconds} s`)}
         {row('Copie hors du serveur', b.offsite, 'non configurée', s => s.remote || null)}
       </ul>
     </div>
@@ -245,7 +247,7 @@ function RestoreCard() {
               <div className="sm:col-span-2">
                 <button onClick={start} disabled={busy || confirm !== guildId}
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600/15 text-red-300 border border-red-600/30 hover:bg-red-600/25 disabled:opacity-50">
-                  Restaurer {nameOf(guildId)}
+                  {`Restaurer ${nameOf(guildId)}`}
                 </button>
               </div>
             </>
@@ -255,14 +257,14 @@ function RestoreCard() {
       )}
       {st.last && (
         <p className={`text-xs mt-3 ${st.last.ok ? 'text-emerald-400' : 'text-red-400'}`} role="status">
-          {st.last.ok ? 'Dernière restauration' : 'Dernière restauration échouée'} : {nameOf(st.last.guildId)}, {fmtTime(st.last.at)} — {st.last.message}
+          {`${st.last.ok ? 'Dernière restauration' : 'Dernière restauration échouée'} : ${nameOf(st.last.guildId)}, ${fmtTime(st.last.at)} — ${st.last.message}`}
         </p>
       )}
       {st.previous.length > 0 && (
         <ul className="mt-3 space-y-1.5 text-xs">
           {st.previous.map(id => (
             <li key={id} className="flex flex-wrap items-center gap-2 bg-overlay/3 rounded-lg px-3 py-2">
-              <span className="flex-1 min-w-0 text-ink-2">Copie d'avant restauration : {nameOf(id)}</span>
+              <span className="flex-1 min-w-0 text-ink-2">{`Copie d'avant restauration : ${nameOf(id)}`}</span>
               <button onClick={() => rollback(id)} disabled={busy} className="px-2.5 py-1 rounded-md border border-overlay/8 text-ink-2 hover:text-ink-1 disabled:opacity-50">Annuler la restauration</button>
               <button onClick={() => dropPrev(id)} disabled={busy} className="px-2.5 py-1 rounded-md border border-overlay/8 text-ink-3 hover:text-red-400 disabled:opacity-50">Supprimer la copie</button>
             </li>
@@ -345,7 +347,7 @@ export default function Health() {
         <div className={card}>
           <p className="text-[11px] text-ink-4 mb-1">Discord</p>
           <State ok={h.discord.ok} label={h.discord.status} />
-          <p className="text-[11px] text-ink-3 mt-1">{h.discord.pingMs != null ? `latence ${h.discord.pingMs} ms · ` : ''}{h.discord.guilds} serveur(s)</p>
+          <p className="text-[11px] text-ink-3 mt-1">{`${h.discord.pingMs != null ? `latence ${h.discord.pingMs} ms · ` : ''}${h.discord.guilds} serveur(s)`}</p>
         </div>
         <div className={card}>
           <p className="text-[11px] text-ink-4 mb-1">Base de données</p>
@@ -365,8 +367,8 @@ export default function Health() {
         </div>
         <div className={card}>
           <p className="text-[11px] text-ink-4 mb-1">Processus</p>
-          <p className="text-sm font-semibold text-ink-1">En ligne depuis {fmtDur(h.process.uptimeS)}</p>
-          <p className="text-[11px] text-ink-3 mt-1">mémoire {h.process.rssMb} Mo (tas {h.process.heapMb} Mo) · Node {h.process.node}</p>
+          <p className="text-sm font-semibold text-ink-1">{`En ligne depuis ${fmtDur(h.process.uptimeS)}`}</p>
+          <p className="text-[11px] text-ink-3 mt-1">{`mémoire ${h.process.rssMb} Mo (tas ${h.process.heapMb} Mo) · Node ${h.process.node}`}</p>
         </div>
       </div>
 
@@ -374,7 +376,7 @@ export default function Health() {
         <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
           <h2 className="text-sm font-semibold text-ink-1">Tâches planifiées</h2>
           {h.jobs?.counts && (
-            <p className="text-[11px] text-ink-3">en attente {h.jobs.counts.waiting} · en cours {h.jobs.counts.active} · différées {h.jobs.counts.delayed} · échecs conservés {h.jobs.counts.failed}</p>
+            <p className="text-[11px] text-ink-3">{`en attente ${h.jobs.counts.waiting} · en cours ${h.jobs.counts.active} · différées ${h.jobs.counts.delayed} · échecs conservés ${h.jobs.counts.failed}`}</p>
           )}
         </div>
         {(late.length > 0 || failed.length > 0) && (

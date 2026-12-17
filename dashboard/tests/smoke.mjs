@@ -248,6 +248,8 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const EN = [
       ['settings', '/settings', ['Settings', 'Ticket prefix'], ['Préfixe des tickets']],
       ['veille-ovh', '/veille-ovh', ['New alert', 'In stock only', 'Pause', 'Order on OVH', 'Full sheet', 'Watch this server'], ['Nouvelle alerte', 'Disponibles seulement', 'Mettre en pause', 'Surveiller ce serveur']],
+      // sentences with a value inside (number, size): they only translate if their template matches
+      ['instance-sante', '/instance/health', ['Attachments and images', '128 files', 'Restore drill', 'databases restored in 42 s', 'Last update succeeded', 'Last restore: Sunset FA'], ['Pièces jointes et images', 'fichiers ·', 'bases restaurées', 'il y a', 'latence', 'prêt', 'a échoué']],
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
       // the pinned note is staff writing: it stays as written
       ['ticket', '/tickets/1', ['Reply', 'Note interne : vérifier Stripe'], ['Répondre']],
@@ -260,6 +262,8 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
       const text = await page.evaluate(() => document.body.innerText);
       const missing = wanted.filter(w => !text.includes(w));
       const left = absent.filter(a => text.includes(a));
+      // texts of the fields (placeholder, label) are translated too; what is typed in them is not
+      if (name === 'instance-sante' && !(await page.evaluate(() => [...document.querySelectorAll('input')].some(i => i.placeholder.includes('(unchanged)'))))) missing.push('placeholder (unchanged)');
       if (missing.length || left.length) failures.push(`[en] ${name}: manquant ${JSON.stringify(missing)}, encore en français ${JSON.stringify(left)}`);
       await page.screenshot({ path: path.join(OUT, `en-${name}.png`) });
       console.log(`${missing.length || left.length ? 'FAIL' : 'PASS'}  en ${name}`);

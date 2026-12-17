@@ -80,7 +80,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 4.4 | Clés API : expiration, rotation, comptes de service | TESTED |
 | 4.5 | Journal d'audit chaîné (inaltérable) | TESTED |
 | 4.6 | CI : CodeQL, analyse de l'image, SBOM | MISSING → **TESTED** pour CodeQL, l'analyse de l'image et l'inventaire en CI ; l'ajout de l'inventaire à une release ne sera exercé qu'à la prochaine publication |
-| 4.7 | PRA : RPO et RTO documentés, test de restauration automatisé dans la CI | PARTIAL |
+| 4.7 | PRA : RPO et RTO documentés, test de restauration automatisé dans la CI | PARTIAL → **TESTED** (guide « Reprise après sinistre », `npm run test:restore` en CI, pièces jointes et images enfin sauvegardées, essai de restauration chronométré sur les vraies données, fréquence réglable) |
 | 4.8 | Exemples d'intégration (Python, JS, PowerShell, cURL, n8n, Power Automate) | PARTIAL |
 | 4.9 | Pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins | PARTIAL |
 | 4.10 | Détection de secrets dans les messages, partage de secret à usage unique | MISSING |

@@ -32,6 +32,7 @@ jobs:
       dashboard: ${{ steps.f.outputs.dashboard }}
       docs: ${{ steps.f.outputs.docs }}
       image: ${{ steps.f.outputs.image }}
+      restore: ${{ steps.f.outputs.restore }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,7 +40,7 @@ jobs:
       - id: f
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            for k in server dashboard docs image; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; exit 0
+            for k in server dashboard docs image restore; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; exit 0
           fi
           if [ "${{ github.event_name }}" = "push" ]; then
             files=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || git diff --name-only HEAD^ HEAD)
@@ -50,6 +51,7 @@ jobs:
           echo "server=$(has '^(utils|web|events|commands|tests/integration|bootstrap\.js|index\.js|deploy-commands\.js|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "dashboard=$(has '^(dashboard/|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "docs=$(has '^(docs/|dashboard/src/data/patchnotes\.js|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "restore=$(has '^(docker/(backup|offsite)\.sh|docker/mariadb-init\.sql|docker-compose(\.backup)?\.yml|scripts/restore\.sh|tests/restore/|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "image=$(has '^(Dockerfile|\.dockerignore|\.grype\.yaml|scripts/image-sbom\.sh|docker/|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
 
   integration:
@@ -176,6 +178,23 @@ jobs:
           cache-dependency-path: docs/package-lock.json
       - run: npm ci
       - run: npx vitepress build
+
+  # v12: an instance backed up, destroyed and restored, with the real compose files (≈ 2 min)
+  restore:
+    name: Reprise après sinistre
+    needs: changes
+    if: needs.changes.outputs.restore == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Sauvegarde, perte du serveur, restauration
+        run: npm run -s test:restore
 
   # Same build as a release (release.yml): inventory attached to the image, read back from a
   # registry, then vulnerability scan — pushed to a throwaway registry instead of GHCR

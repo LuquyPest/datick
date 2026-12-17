@@ -1,6 +1,7 @@
 # Nightly encrypted backup of the databases into ./backups (BACKUP_KEY, BACKUP_TIME, BACKUP_KEEP_DAYS,
 # BACKUP_VERIFY in .env). Its results (./backups/status, no secret) are shown in Instance → Santé.
 # Add it to COMPOSE_FILE in .env, e.g. docker-compose.yml:docker-compose.caddy.yml:docker-compose.backup.yml
+# The files (attachments, images of the knowledge base) go to ./backups/files, encrypted one by one.
 # Restore: scripts/restore.sh backups/ticketbot-<date>.sql.gz.enc — keep a copy of .env too (ENCRYPTION_KEY, BACKUP_KEY).
 services:
   backup:
@@ -23,10 +24,16 @@ services:
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
       # off, weekly (Sundays) or daily: decrypts and checks the latest archive after the backup
       BACKUP_VERIFY: ${BACKUP_VERIFY:-off}
+      # hours between two backups (24, 12, 8, 6, 4, 3, 2, 1), from BACKUP_TIME
+      BACKUP_EVERY: ${BACKUP_EVERY:-24}
+      # off, monthly or weekly: restores the latest archive into throwaway databases and times it
+      BACKUP_DRILL: ${BACKUP_DRILL:-off}
       TZ: ${TZ:-UTC}
     volumes:
       - ./docker/backup.sh:/backup.sh:ro
       - ./backups:/backups
+      # Attachments and images: read by the backup, written only by a restore
+      - attachments:/attachments
     depends_on:
       db:
         condition: service_healthy
