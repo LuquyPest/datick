@@ -113,6 +113,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Traductions, lot 4.7 (`npm run test:i18n`) | complètes dans les 5 langues : 3649 textes, 1388 modèles, aucun masqué |
 | Test de fumée du dashboard, lot 4.7 (sombre, mobile, anglais, local) | 364 réussies, 0 échec ; page Instance → Santé ajoutée aux écrans vérifiés en anglais |
 | Suite d'intégration, lot 4.8, empilé sur 4.7 | 2976 réussies, 0 échec (49 nouvelles : 45 « exemples v12 », 4 « arrivées simultanées v12 »). Contre-épreuve sur l'ancien code serveur : 6 échouent (API, supervision, e-mail) |
+| CI de la PR #331 | toute verte (intégration, image, restauration, test de fumée, documentation) ; exemples PowerShell exécutés avec le `pwsh` de la machine de GitHub |
 | Workflows n8n, lot 4.8 (`N8N=1`, n8n 3.6.6, local) | 4 vérifications de plus, réussies : import et publication, formulaire → ticket, webhook signé → ticket relu, appels falsifiés ou anciens → 401. Pas lancé en CI (image de 2 Go) |
 | PowerShell, lot 4.8 | `datick.ps1` et les extraits exécutés sous PowerShell 7 ; compatibilité 5.1 vérifiée par PSScriptAnalyzer, pas exécutée |
 | Power Automate, lot 4.8 | fichiers valides selon le schéma Logic Apps de Microsoft (vérifié à la main), appels HTTP acceptés par un vrai Datick ; **jamais exécutés chez Microsoft** |
@@ -203,5 +204,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 2. Une personne fait la vérification manuelle de l'accessibilité (liste dans `docs/guide/accessibilite.md`).
 3. PR du lot 4.1 (charge, #320), empilée sur #319, puis la PR de la CI allégée, empilée sur #320.
 4. PR du lot 4.2 (concurrence, #322), empilée sur #321, puis PR du lot 4.3 (multi-tenant, #323), empilée sur #322, puis PR du lot 4.4 (clés API, #324), empilée sur #323, puis PR du lot 4.5 (journal chaîné, #328), empilée sur #324, puis PR du lot 4.6 (analyse de sécurité, #329), empilée sur #328, puis PR du lot 4.7 (reprise après sinistre, #330), empilée sur #329.
-5. PR du lot 4.8 (exemples d'intégration, #PRNUM), empilée sur #330.
+5. PR du lot 4.8 (exemples d'intégration, #331), empilée sur #330.
 6. Ensuite : Phase 4, lot 4.9 (pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins).
