@@ -8389,7 +8389,8 @@ async function main() {
     check('planning: replanifier une tâche (glisser-déposer)', r.body.tasks.some(k => k.id === task.id), JSON.stringify(r.body.tasks.map(k => k.dueAt)));
 
     // ── Shared plannings and coverage (utils/sharedPlanning.js, v8) ──
-    const span = (d0, d1) => ({ from: new Date(Date.now() + d0 * 864e5).toISOString(), to: new Date(Date.now() + d1 * 864e5).toISOString() });
+    // The clock read once: read twice, a millisecond between the two made a 15th day now and then
+    const span = (d0, d1, now = Date.now()) => ({ from: new Date(now + d0 * 864e5).toISOString(), to: new Date(now + d1 * 864e5).toISOString() });
     r = await req('POST', '/api/planning/shared', { sid: sessions.S1, body: { name: 'x' } });
     const rBadMember = await req('POST', '/api/planning/shared', { sid: sessions.F, body: { name: 'x', userIds: ['200000000000000077'] } });
     check('planning commun: créé par les fondateurs, membres du staff seulement', r.status === 403 && rBadMember.status === 400, `${r.status} ${rBadMember.status}`);
@@ -13853,6 +13854,9 @@ async function main() {
 
   // ── v12 (ROADMAP 4.9): files kept on the disk ──
   await require('./files').testFiles({ check, req, reqMultipart, app, db, G, sessions, fakeClient, getTenantDb, globalQuery, redis });
+
+  // ── v12 (ROADMAP 4.10): secrets in the messages, links that work once ──
+  await require('./secrets').testSecrets({ check, req, reqMultipart, app, db, G, sessions, fakeClient, channels, mkChannel, sent, memberDms, globalQuery, redis, mkSession: mk, ROOT });
 
   // ── v12 (ROADMAP 4.8): the integration examples of the documentation, really run ──
   await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });

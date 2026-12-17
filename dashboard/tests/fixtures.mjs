@@ -147,7 +147,17 @@ export const MOCK = {
     { id: 1, ticket_id: 1, author_id: '20', author_tag: 'membre1', content: 'Bonjour, je n\'arrive pas à payer.', source: 'user', created_at: iso(50) },
     { id: 2, ticket_id: 1, author_id: '1', author_tag: 'Daryu', content: 'On regarde ça tout de suite.', source: 'reply', created_at: iso(40) },
     { id: 3, ticket_id: 1, author_id: '1', author_tag: 'Daryu', content: 'Note interne : vérifier Stripe', source: 'web', created_at: iso(30), pinned_at: iso(20), pinned_by_tag: 'Daryu' },
-    { id: 4, ticket_id: 1, author_id: '2', author_tag: 'membre1', content: 'Voici la capture\nhttps://cdn.discordapp.com/attachments/111111111111111111/222222222222222222/capture.png?ex=ffffffff', source: 'user', created_at: iso(10) }],
+    { id: 4, ticket_id: 1, author_id: '2', author_tag: 'membre1', content: 'Voici la capture\nhttps://cdn.discordapp.com/attachments/111111111111111111/222222222222222222/capture.png?ex=ffffffff', source: 'user', created_at: iso(10) },
+    // v12 (ROADMAP 4.10): a password masked on arrival, a card number still readable
+    { id: 5, ticket_id: 1, author_id: '20', author_tag: 'membre1', content: 'Mon mot de passe : [🔒 ••••••]', source: 'user', created_at: iso(9), hidden: [{ id: 11, note_id: 5, type: 'password', readable: true }], secret_types: [] },
+    { id: 6, ticket_id: 1, author_id: '20', author_tag: 'membre1', content: 'Carte 4242 4242 4242 4242', source: 'user', created_at: iso(8), hidden: [], secret_types: ['card'] }],
+  '/api/tickets/1/secrets': { mode: 'warn', secrets: [
+    { id: 13, noteId: null, kind: 'request', type: null, label: 'Mot de passe du routeur', state: 'received', readable: true, by: 'Daryu', createdAt: iso(7), expiresAt: iso(-60), usedAt: iso(6) },
+    { id: 12, noteId: null, kind: 'share', type: null, label: 'Accès VPN', state: 'waiting', readable: false, by: 'Daryu', createdAt: iso(8), expiresAt: iso(-1440), usedAt: null },
+    { id: 11, noteId: 5, kind: 'masked', type: 'password', label: null, state: 'kept', readable: true, by: 'membre1', createdAt: iso(9), expiresAt: null, usedAt: null }] },
+  '/api/tickets/1/secrets/11/reveal': { value: 'Azerty12!' },
+  '/api/secrets/link': { space: 'Sunset FA', kind: 'share', label: 'Accès VPN', expiresAt: new Date(Date.now() + 864e5).toISOString() },
+  '/api/secrets/open': { value: 'Tournesol-2027' },
   '/api/templates': [{ id: 1, name: 'Remboursement', content: 'Bonjour {{username}}', subject: 'paiement', scope: 'shared', suggested: true, mine: true, created_by_id: '1', created_by_tag: 'Daryu', use_count: 3 }],
   '/api/dashboard/stats': { unclaimedTickets: 3, openTickets: 8, closedToday: 4, avgRating: 4.6, totalTickets: 120, priorityBreakdown: { low: 2, normal: 5, urgent: 1 } },
   '/api/dashboard/activity': { opened: days(14), closed: days(14), unclaimed: days(14) },

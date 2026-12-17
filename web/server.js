@@ -179,6 +179,7 @@ app.use('/api/member/auth', authLimiter);
 app.use('/api/approvals', authLimiter); // approval links: token guessing is rate-limited
 app.use('/api/resolution', authLimiter); // « C'est résolu » links: same
 app.use('/api/survey', authLimiter); // satisfaction survey links: same
+app.use('/api/secrets', authLimiter); // links that give or ask a secret: same
 app.use('/api/guest/session', authLimiter); // guest links: token guessing is rate-limited
 app.use('/api/demo', authLimiter);
 app.use('/api', apiLimiter);
@@ -218,6 +219,7 @@ app.use('/api/guest',    require('./routes/guest'));        // temporary guest a
 app.use('/api/approvals', require('./routes/approvalLink')); // approval by e-mail link (v4.2)
 app.use('/api/signature', require('./routes/signatures').pub); // signing by e-mail link (v8)
 app.use('/api/resolution', require('./routes/resolutionLink')); // « C'est résolu » by e-mail link (v5.1)
+app.use('/api/secrets', require('./routes/ticketSecrets').pub); // secrets given or asked by a link that works once (v12)
 app.use('/api/survey', require('./routes/survey').pub); // satisfaction survey by link (v5.6)
 
 // ── Updater service (docker-compose.updater.yml, utils/updates.js) ──

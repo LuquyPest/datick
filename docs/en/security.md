@@ -37,6 +37,7 @@ These e-mails go out through the [e-mail of the instance](./instance#e-mail-of-t
 | **Isolation** | One database per Discord server; nothing leaks from one server to another. Checked for every release: every route of the web server (over 800) is called by the founder, the support, a member, an API key and a signed-out person of one space, with another space's id in the address, the parameters, the body and the headers; no response may contain data of the other space, and nothing may change there |
 | **Confidential tickets** | Visible to the founders only; each view is written to the log |
 | **Instance** | Reserved to the owner of the Discord application, checked on every request, never reachable from the demonstration |
+| **Secrets in tickets** | Passwords, keys and card numbers recognised in messages, flagged or masked on arrival; sharing through a one-time link ([details](./tickets#secrets-passwords-keys-cards)) |
 | **Member space and guests** | Separate sessions, without any right on the dashboard, limited to their own tickets |
 | **IP allowlist** | Per server (IPv4, IPv6, CIDR ranges) |
 | **Log** | Every action of the dashboard, Discord, the API and the instance, with its author |
@@ -75,7 +76,7 @@ Its limits:
 
 | | |
 |---|---|
-| **Encryption** | 2FA secrets, mailbox passwords and transcripts in AES-256-GCM, encrypted backups (AES-256 + HMAC) |
+| **Encryption** | 2FA secrets, mailbox passwords, secrets of the connected services and of the tickets, transcripts in AES-256-GCM, encrypted backups (AES-256 + HMAC) |
 | **Secrets** | In `.env` (private), never on a command line nor in the repository |
 | **Docker** | Minimal image (Alpine and Node.js only, without npm or any JavaScript package manager), bot as a non-root user, `no-new-privileges`, no Linux capability; MariaDB and Redis on the internal network only, Redis password-protected; `botuser` account limited to the bot's databases. The optional update service is the only one with access to Docker, and runs nothing the bot sends it; the bot never reads the backup archives: a restore is done by the backup service, on a request whose format is checked |
 | **Dependencies** | `npm audit` on every push, Dependabot updates tested by the CI (tests, build of the dashboard, the site and the image; minor ones merged automatically when everything is green), GitHub actions pinned by hash |
@@ -102,5 +103,9 @@ To change `ENCRYPTION_KEY` without making anything unreadable:
 
 1. Generate a key: `docker compose exec bot node scripts/rotate-encryption-key.js --generate`
 2. Put the new key in `ENCRYPTION_KEY` and the old one in `dashboard.previousEncryptionKeys` of a [`config.json`](./configuration#rare-settings-config-json), then restart the bot.
-3. Re-encrypt everything: `docker compose exec bot node scripts/rotate-encryption-key.js` (report per table, safe to run again). The signatures of the logs are redone too: if the old key is removed before that, the check reports an invalid signature.
-4. Remove the old key and restart.
+3. Re-encrypt everything: `docker compose exec bot node scripts/rotate-encryption-key.js` (report per table, safe to run again). Since v12 it covers every encrypted value: mailboxes, sign-in, SMS, LDAP, SIEM, CRM, development trackers, off-site backup, ticket secrets. The signatures of the logs are redone too: if the old key is removed before that, the check reports an invalid signature.
+4. Check that the report shows no failure (`failed` at 0 everywhere), then remove the old key and restart.
+
+::: warning Rotation done before v12
+The script forgot several settings (SMS, LDAP, SIEM, SAML, CRM, development trackers, chat, off-site backup, organisation SSO). If you already changed the key, put the old one back in `previousEncryptionKeys`, run the script again, then remove it. Without the old key, enter these secrets again in the settings.
+:::

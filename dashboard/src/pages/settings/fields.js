@@ -70,6 +70,7 @@ export const PAGE_FIELDS = {
     "maxTicketsPerDay",
     "memberReopenDays",
     "replyRateLimitSeconds",
+    "secretMode",
     "threadParentChannelId",
     "ticketMode"
   ]
