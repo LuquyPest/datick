@@ -18,10 +18,10 @@ async function uploadRules(db) {
 // to that message. → { sent, files: [{ name, kept, line }] } ; sent false if the ticket is unreachable
 async function addFiles({ db, guildId, tm, ticket, user, files, text = '' }) {
   const s = await require('./emailTickets').emailSettings(db);
-  const decisions = await attach.decide(db, (files || []).map(f => ({ filename: f.originalname, content: f.buffer, contentType: f.mimetype, size: f.size })), s);
+  const decisions = await attach.decide(db, (files || []).map(f => ({ filename: f.originalname, content: f.buffer, contentType: f.mimetype, size: f.size })), s, guildId);
   const body = [text, ...decisions.map(d => d.line)].filter(Boolean).join('\n');
   const sent = await tm.relayToTicket(ticket, user, body, []);
-  if (!sent) return { sent: false, files: [] };
+  if (!sent) { await attach.cancel(guildId, decisions); return { sent: false, files: [] }; }
   if (decisions.some(d => d.keep)) {
     const [note] = await db("SELECT MAX(id) AS id FROM ticket_notes WHERE ticket_id = ? AND author_id = ? AND source = 'user'", [ticket.id, String(user.id)]);
     const rows = await attach.store(db, guildId, ticket.id, note?.id || null, decisions);

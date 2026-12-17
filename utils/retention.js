@@ -39,6 +39,7 @@ async function runRetentionPurge() {
     tickets_deleted: 0,
   };
 
+  const stored = []; // what the cleaning of the files did, per space (v12)
   const guilds = await globalQuery('SELECT guild_id FROM guilds WHERE status IN ("active", "suspended")');
   for (const g of guilds) {
     try {
@@ -51,10 +52,15 @@ async function runRetentionPurge() {
       report.tickets_anonymized += t.anonymized; report.tickets_deleted += t.deleted;
       // Attachments of the e-mails: each server's own setting (Paramètres → Intégrations)
       report.email_attachments += (await require('./emailAttachments').runAttachmentRetention(g.guild_id, db)).files;
+      stored.push(await require('./fileStore').sweepSpace(db, g.guild_id));
     } catch (err) {
       logger.error('retention purge error', { guildId: g.guild_id, err: err.message });
     }
   }
+  try {
+    const files = require('./fileStore');
+    report.files = await files.saveReport(stored, await files.sweepUnknown());
+  } catch (err) { logger.error('retention purge error', { files: true, err: err.message }); }
   logger.info('Purge de rétention', report);
   return report;
 }

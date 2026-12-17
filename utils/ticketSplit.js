@@ -20,19 +20,26 @@ const cleanSubject = s => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim()
 // The kept files of the copied notes, copied under new names (each ticket's retention removes its own)
 async function copyFiles(db, guildId, fromTicketId, toTicketId, noteMap) {
   const rows = await db('SELECT * FROM email_attachments WHERE ticket_id = ? AND note_id IN (?)', [fromTicketId, [...noteMap.keys()]]).catch(() => []);
-  if (!rows.length) return 0;
-  const base = require('./config').config.attachmentsDir || process.env.ATTACHMENTS_DIR || '/app/data/attachments';
-  const dir = path.join(base, String(guildId));
-  let n = 0;
+  if (!rows.length) return { copied: 0, skipped: 0 };
+  const fileStore = require('./fileStore');
+  const dir = fileStore.dirs(guildId).files;
+  // v12 (ROADMAP 4.9): the copies take room too; without any left, the files stay in the first ticket
+  const own = require('./emailAttachments').attachSettings((await db('SELECT * FROM email_settings WHERE id = 1').catch(() => []))[0]);
+  let n = 0, skipped = 0;
   for (const r of rows) {
-    const stored = crypto.randomBytes(16).toString('hex');
-    try { fs.copyFileSync(path.join(dir, r.stored_name), path.join(dir, stored)); } catch { continue; } // file already purged
-    // v12 (ROADMAP 2.6): the copy keeps who may open it
-    await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name, access, access_grade_ids, access_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [toTicketId, noteMap.get(r.note_id), r.filename, r.content_type, r.size, r.sha256, stored, r.access || 'all', r.access_grade_ids ?? null, r.access_by ?? null]);
-    n++;
+    const place = await fileStore.reserve(db, guildId, Number(r.size) || 0, { ownMb: own.quotaMb });
+    if (!place.ok) { skipped++; continue; }
+    try { if (await fileStore.withLock(guildId, () => copyOne(db, dir, r, toTicketId, noteMap))) n++; } finally { await fileStore.release(guildId, [place.id]); }
   }
-  return n;
+  return { copied: n, skipped };
+}
+async function copyOne(db, dir, r, toTicketId, noteMap) {
+  const stored = crypto.randomBytes(16).toString('hex');
+  try { fs.copyFileSync(path.join(dir, r.stored_name), path.join(dir, stored)); } catch { return false; } // file already purged
+  // v12 (ROADMAP 2.6): the copy keeps who may open it
+  await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name, access, access_grade_ids, access_by, type_checked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [toTicketId, noteMap.get(r.note_id), r.filename, r.content_type, r.size, r.sha256, stored, r.access || 'all', r.access_grade_ids ?? null, r.access_by ?? null, r.type_checked ? 1 : 0]);
+  return true;
 }
 
 // Summary posted in the new ticket's channel: who wrote what, when, from which ticket
@@ -75,12 +82,13 @@ async function splitTicket({ db, client, guildId, tm, source, subject, noteIds, 
       [ticket.id, n.author_id, n.author_tag, n.content, n.source, n.created_at]);
     noteMap.set(n.id, Number(r.insertId));
   }
-  const files = await copyFiles(db, guildId, source.id, ticket.id, noteMap);
+  const { copied: files, skipped } = await copyFiles(db, guildId, source.id, ticket.id, noteMap);
   await db('INSERT IGNORE INTO ticket_participants (ticket_id, user_id) SELECT ?, user_id FROM ticket_participants WHERE ticket_id = ?', [ticket.id, source.id]);
   await require('./ticketLinks').setLink(db, ticket.id, source.id, 'related', byUser).catch(() => null);
 
   const system = (id, content) => db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, 'system')", [id, String(byUser.id), actorTag, content]);
   await system(ticket.id, `✂️ Découpé du ticket #${source.id}${source.subject ? ` « ${source.subject} »` : ''} par ${actorTag} : ${notes.length} message${notes.length > 1 ? 's' : ''} repris.`);
+  if (skipped) await system(ticket.id, `📎 ${skipped} pièce(s) jointe(s) restée(s) dans le ticket d'origine : espace des fichiers plein.`);
   await system(source.id, `✂️ Ticket #${ticket.id} « ${title} » créé à partir de ${notes.length} message${notes.length > 1 ? 's' : ''} de ce ticket par ${actorTag}.`);
   const details = { from: source.id, into: ticket.id, notes: notes.length, files };
   await recordEvent(db, { actor: byUser, action: 'ticket_split', ticketId: source.id, details });

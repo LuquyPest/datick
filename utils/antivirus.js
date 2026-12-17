@@ -130,6 +130,9 @@ async function screenLinks(db, content, attachments) {
 
 // A file sent by the staff (dashboard, API): { ok } or { status, error } — nothing is sent when refused
 async function screenUpload(db, buffer, name, actor = null) {
+  // v12: a program under the name of a document (« facture.pdf »), whoever sends it
+  const hidden = require('./fileType').disguisedProgram(buffer, name);
+  if (hidden) return { status: 422, error: `Fichier refusé : son contenu est un programme (.${hidden}), pas ce que son nom annonce` };
   const v = await verdict(buffer);
   if (v.reason === 'virus') {
     if (db) await require('./audit').recordEvent(db, { actor: actor || require('./audit').SYSTEM, action: 'attachment_virus', details: { file: String(name).slice(0, 150), signature: v.signature, via: 'staff' } }).catch(() => null);

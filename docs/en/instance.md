@@ -157,6 +157,23 @@ The sending server (SMTP) Datick uses to **write to people itself**: invitations
 
 It is distinct from the support mailboxes of each space ([tickets by e-mail](./integrations#tickets-by-e-mail)), with the same protections: server with a public address only (`EMAIL_ALLOW_PRIVATE_HOSTS=true` for a server at home), password encrypted and never shown again, every change in the instance journal. E-mails go out in French or English depending on the person.
 
+## File storage
+
+**Instance → Health → File storage** (v12) shows the room taken by each space: attachments of the tickets and images of the knowledge base. Two limits, in MB, `0` = none:
+
+- **by default**, for each space (none at installation);
+- **for one space**, which replaces the default one. Empty, the space goes back to the default.
+
+It comes on top of the **total space** that founders set for their [attachments](./integrations#tickets-by-e-mail): the smaller of the two counts. Lowering a limit erases nothing, it only stops new files from being kept.
+
+Every night, and with **Clean up unused files**:
+
+- files that no ticket or article names are erased (not while a restore can still be [cancelled](./backups));
+- an image of the knowledge base removed from every text of the space, versions of articles and messages included, is erased 30 days after it was added;
+- files of a space that no longer exists are erased after 30 days; deleting a space erases its own at once;
+- files left behind by a space linked to Discord before v12 are given back to it;
+- a file that is named but missing from the disk is only counted. The [backups](./backups) can put it back.
+
 ## Monitoring (Prometheus)
 
 To follow the instance in **Prometheus**, **Grafana** or **Uptime Kuma**. **Off by default**: **Instance → Health → Prometheus metrics → Turn on** creates a token, shown only once (only its fingerprint is kept). The address `https://your-domain/metrics` then answers whoever presents this token, and `404` to everyone while it is off.

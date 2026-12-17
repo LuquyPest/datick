@@ -13851,6 +13851,9 @@ async function main() {
     }
   }
 
+  // ── v12 (ROADMAP 4.9): files kept on the disk ──
+  await require('./files').testFiles({ check, req, reqMultipart, app, db, G, sessions, fakeClient, getTenantDb, globalQuery, redis });
+
   // ── v12 (ROADMAP 4.8): the integration examples of the documentation, really run ──
   await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });
 

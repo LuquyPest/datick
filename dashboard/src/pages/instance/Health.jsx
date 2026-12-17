@@ -3,6 +3,7 @@ import { Loader2, RefreshCw, CheckCircle2, XCircle, AlertTriangle, ArrowUpCircle
 import api from '../../api';
 import InstanceEmailCard from '../../components/InstanceEmailCard';
 import InstanceAntivirusCard from '../../components/InstanceAntivirusCard';
+import InstanceStorageCard from '../../components/InstanceStorageCard';
 import SmsGatewayCard from '../../components/SmsGatewayCard';
 import ScheduledBackupCard from '../../components/ScheduledBackupCard';
 import InstanceSiemCard from '../../components/InstanceSiemCard';
@@ -341,6 +342,7 @@ export default function Health() {
 
       <InstanceEmailCard />
       <InstanceAntivirusCard />
+      <InstanceStorageCard />
       <SmsGatewayCard />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">

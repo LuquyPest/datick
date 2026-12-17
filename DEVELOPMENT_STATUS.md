@@ -41,6 +41,7 @@ Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR
 | Reprise après sinistre : pièces jointes et images sauvegardées, essai de restauration chronométré, fréquence réglable, restauration en une commande sur une machine neuve, guide avec perte et durée (branche `feat/v12-pra`) | 4.7 |
 | Exemples d'intégration exécutés par les tests : scripts (Python, JavaScript, PowerShell, cURL), récepteurs de webhooks, n8n, Power Automate, quatre langages dans « Documentation API » ; demandes simultanées d'un même expéditeur (API, supervision, e-mail) qui ne sont plus fondues en un ticket ; clé d'idempotence réservée avant la création (branche `feat/v12-exemples`, sans migration) | 4.8 |
 | Événements de webhook `ticket_note` et `ticket_priority` réellement envoyés, `rule_applied` jamais filtré, descriptions de l'API traduites (branche `fix/v12-webhooks-evenements`, sans migration) | après 4.8 |
+| Fichiers : type lu dans le contenu, programme renommé refusé, limite de stockage par espace réglée par le propriétaire de l'instance, nettoyage de nuit et à la demande, fichiers effacés ou déplacés avec leur ticket, leur membre et leur espace (branche `feat/v12-pieces-jointes`) | 4.9 |
 | Clés API : durée de vie (prédéfinie, date, durée maximale de l'espace), alertes 14 j puis 1 j dans le centre de notifications, rotation avec délai de transition (en-tête `X-Datick-Key-Rotated`) ou arrêt immédiat, comptes de service (responsable du staff, permissions héritées par leurs clés, désactivation), dernière IP, auteur de la révocation (branche `feat/v12-cles-api`, migration 131) | 4.4 |
 | Tests multi-tenant offensifs : 804 routes lues dans le code, attaquées depuis l'espace A vers un espace B rempli de témoins (142 tables sur 144) par six profils ; aucune fuite, B inchangé ; le test détecte une fuite et une écriture introduites exprès (branche `feat/v12-multitenant`, sans changement du code applicatif) | 4.3 |
 | Concurrence : 10 vérifications de deux actions simultanées (fermeture, réouverture, fusion, fusions croisées, réponses, deux champs, attributions, validations) ; 6 défauts corrigés par des transitions conditionnelles et la réponse sous le verrou du ticket ; section « À plusieurs sur le même ticket » (branche `feat/v12-concurrence`, sans migration) | 4.2 |
@@ -78,6 +79,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 - 125 : `ticket_rules.else_actions`, `max_runs`, `hook_secret`, `ticket_rule_runs`, `ticket_rule_versions`
 - 131 : `service_accounts` ; `api_keys.previous_hash`, `previous_until`, `rotated_at`, `service_account_id`, `expiry_warned_days`, `last_used_ip`, `revoked_at`, `revoked_by` ; `guild_config.api_key_max_days`
 - 132 : `audit_seals`, `audit_chain`
+- 133 : `email_attachments.type_checked` ; base globale : `guilds.storage_quota_mb`
 
 ## Tests exécutés (résultats réels)
 
@@ -122,6 +124,9 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Traductions et documentation, lot 4.8 | 3653 textes, 1388 modèles, complets ; construction VitePress réussie, ancres vérifiées |
 | Correction après le lot 4.8 (événements de webhook, descriptions de l'API) | intégration : 2984 réussies, 0 échec (8 nouvelles ; 6 échouent sur l'ancien code serveur) ; test de fumée (sombre, anglais) : 202 réussis, 0 échec, après correction d'une page « Documentation API » vide en français qu'il avait relevée ; 3708 textes, 1388 modèles, complets ; documentation construite |
 | CI de la PR #332 | toute verte (intégration, test de fumée, documentation, analyse) |
+| Suite d'intégration, lot 4.9 | 3013 réussies, 0 échec (29 nouvelles, `tests/integration/files.js`). Contre-épreuve : sept protections retirées une par une, chacune fait échouer au moins un test |
+| Test de fumée du dashboard, lot 4.9 (sombre, anglais, local) | 202 réussis, 0 échec |
+| Traductions et documentation, lot 4.9 | 3725 textes, 1404 modèles, complets ; construction VitePress réussie, ancres vérifiées |
 | Test de fumée du dashboard, lot 4.5 | dark : 191 réussis (2 nouveaux), en : 8 réussis, 0 échec |
 | Mesure du journal chaîné, 1 000 000 de lignes, en local (base en mémoire) | scellement initial 34 s, une ligne 3 à 5 ms, vérification complète 14 s (159 Mo), purge de 480 000 lignes 50 s ; environ 150 octets par sceau |
 | Suite d'intégration, lot 4.4 (clés API), empilé sur 4.3 | 2891 réussies, 0 échec (33 nouvelles vérifications « clés API v12 »). Premier passage : 3 échecs dans le test des alertes, qui supposait un seul fondateur (l'espace en a 4 à ce stade de la suite ; chaque étape était bien envoyée une fois à chacun) ; corrigé dans le test |
@@ -172,6 +177,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 
 ## Problèmes connus
 
+- Fichiers (4.9) : un espace qui n'a jamais enregistré ses réglages e-mail garde sans limite les fichiers reçus par l'espace membre ou le widget, alors que la page affiche 90 jours (défaut ancien ; l'appliquer effacerait d'anciens fichiers, décision à prendre). Les fichiers envoyés par un demandeur sur Discord ne sont pas lus. Un programme dans un ZIP n'est vu que par l'antivirus.
 - Exemples (4.8) : le fichier OpenAPI téléchargé reste en français (la page du dashboard est traduite). Pas de clé d'idempotence sur les réponses et les notes de l'API.
 - Permissions (2.6) : les fichiers envoyés par le staff passent par le CDN Discord et ne peuvent pas être restreints ; les règles automatiques et le workflow lisent toutes les valeurs côté serveur ; les extensions n'ont pas la permission `read_restricted`.
 - Concurrence (4.2) : les champs personnalisés, les tags et l'équipe d'escalade n'ont pas de valeur attendue (au dernier qui écrit).
@@ -209,4 +215,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 4. PR du lot 4.2 (concurrence, #322), empilée sur #321, puis PR du lot 4.3 (multi-tenant, #323), empilée sur #322, puis PR du lot 4.4 (clés API, #324), empilée sur #323, puis PR du lot 4.5 (journal chaîné, #328), empilée sur #324, puis PR du lot 4.6 (analyse de sécurité, #329), empilée sur #328, puis PR du lot 4.7 (reprise après sinistre, #330), empilée sur #329.
 5. PR du lot 4.8 (exemples d'intégration, #331), empilée sur #330.
 6. PR de correction après le lot 4.8 (événements de webhook, descriptions de l'API, #332), empilée sur #331.
-7. Ensuite : Phase 4, lot 4.9 (pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins).
+7. PR du lot 4.9 (fichiers), empilée sur #332.
+8. Ensuite : Phase 4, lot 4.10 (détection de secrets, partage à usage unique).
