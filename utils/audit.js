@@ -17,6 +17,14 @@ const ACTIONS = {
   workflow_update:          ['Workflow modifié', 'config'],
   ticket_merge:             ['Tickets fusionnés', 'tickets'],
   ticket_split:             ['Ticket découpé', 'tickets'],
+  secret_mask:              ['Secret masqué à l\'arrivée', 'tickets'], // v12 (ROADMAP 4.10)
+  secret_mask_manual:       ['Secret masqué par l\'équipe', 'tickets'],
+  secret_share:             ['Secret partagé par lien', 'tickets'],
+  secret_request:           ['Secret demandé par lien', 'tickets'],
+  secret_open:              ['Secret partagé ouvert', 'tickets'],
+  secret_given:             ['Secret reçu par lien', 'tickets'],
+  secret_read:              ['Secret lu', 'tickets'],
+  secret_erase:             ['Secret effacé', 'tickets'],
   ticket_link:              ['Tickets liés', 'tickets'],
   ticket_unlink:            ['Lien entre tickets retiré', 'tickets'],
   duplicate_dismiss:        ['Pas un doublon', 'tickets'],
@@ -296,6 +304,15 @@ function sourceOf(actor) {
   return 'discord'; // discord.js User objects (slash commands, buttons, DMs)
 }
 
+// What people wrote, quoted in the journal: a password or a key is left out of it (v12, utils/secretScan.js).
+// The journal is kept long, exported and sent to the SIEM, and its lines are sealed.
+const QUOTED = ['excerpt', 'before', 'after', 'subject'];
+function withoutSecrets(details) {
+  if (!details || typeof details !== 'object' || !QUOTED.some(k => typeof details[k] === 'string')) return details;
+  const { redact } = require('./secretScan');
+  return { ...details, ...Object.fromEntries(QUOTED.filter(k => typeof details[k] === 'string').map(k => [k, redact(details[k])])) };
+}
+
 // Never throws: a failed journal entry must not break the action itself.
 async function recordEvent(db, { actor, action, ticketId = null, targetType = null, targetId = null, details = null, source }) {
   const a = actor || SYSTEM;
@@ -311,7 +328,7 @@ async function recordEvent(db, { actor, action, ticketId = null, targetType = nu
         ticketId || null,
         targetType,
         targetId != null ? String(targetId).slice(0, 50) : null,
-        details ? JSON.stringify(details) : null,
+        details ? JSON.stringify(withoutSecrets(details)) : null,
       ]
     );
     require('./auditChain').schedule(db); // sealed just after (v12): never UPDATE or DELETE audit_log directly

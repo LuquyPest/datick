@@ -66,6 +66,51 @@ async function editReply({ client, db, guildId, ticket, note, content, actor }) 
   return { ok: true, dms: { done, total: (refs.dms || []).length } };
 }
 
+// v12: secrets taken out of a message already there (utils/ticketSecrets.js maskNote). The copies the bot
+// posted are rewritten: DMs of a reply, and messages of the ticket channel that hold one of the values.
+// → { done, left }: left counts the copies that stay readable (typed by a person, unreachable).
+const { MASK } = require('./secretScan');
+async function maskCopies({ client, ticket, note, values }) {
+  const out = { done: 0, left: 0 };
+  const has = s => values.some(v => String(s || '').includes(v));
+  const clean = s => values.reduce((x, v) => x.split(v).join(MASK), String(s));
+  const rewrite = async msg => {
+    const embeds = msg.embeds || [];
+    const dirty = e => has(e.description) || (e.fields || []).some(f => has(f.value));
+    if (!has(msg.content) && !embeds.some(dirty)) return;
+    const next = { embeds: embeds.map(e => {
+      if (!dirty(e)) return e;
+      const b = EmbedBuilder.from(e);
+      if (e.description) b.setDescription(clean(e.description));
+      if (e.fields?.length) b.setFields(e.fields.map(f => ({ name: f.name, value: clean(f.value), inline: !!f.inline })));
+      return b;
+    }) };
+    if (msg.content) next.content = clean(msg.content);
+    if (await msg.edit(next).then(() => true, () => false)) out.done++; else out.left++;
+  };
+  for (const d of parseJsonField(note.reply_refs, null)?.dms || []) {
+    const msg = await fetchMessage(client, d.channelId, d.messageId);
+    if (msg) await rewrite(msg); else out.left++;
+  }
+  // A message the member typed in their DMs, or an e-mail, stays in their own mailbox
+  if (note.source === 'user') out.left++;
+  const ch = ticket.channel_id ? await client?.channels.fetch(ticket.channel_id).catch(() => null) : null;
+  if (ch?.messages && !ch.virtual) {
+    let before = null;
+    for (let page = 0; page < 10; page++) {
+      const list = await ch.messages.fetch({ limit: 100, ...(before ? { before } : {}) }).catch(() => null);
+      const all = list ? [...list.values()] : [];
+      for (const msg of all) {
+        if (msg.author?.id === client.user?.id) await rewrite(msg);
+        else if (has(msg.content)) out.left++;
+      }
+      if (all.length < 100) break;
+      before = all.at(-1).id;
+    }
+  }
+  return out;
+}
+
 // The member's DMs are deleted; the channel copy says the reply was withdrawn. The note stays
 // visible to the staff, marked as withdrawn.
 async function retractReply({ client, db, guildId, ticket, note, actor }) {
@@ -87,4 +132,4 @@ async function retractReply({ client, db, guildId, ticket, note, actor }) {
   return { ok: true, dms: { done, total: (refs.dms || []).length } };
 }
 
-module.exports = { refsBuilder, editReply, retractReply, editable };
+module.exports = { refsBuilder, maskCopies, editReply, retractReply, editable };

@@ -37,6 +37,7 @@ async function runRetentionPurge() {
     email_attachments: 0,
     tickets_anonymized: 0,
     tickets_deleted: 0,
+    secrets: 0,
   };
 
   const stored = []; // what the cleaning of the files did, per space (v12)
@@ -50,6 +51,7 @@ async function runRetentionPurge() {
       // attachments so the files of deleted tickets go in the same run
       const t = await require('./ticketRetention').applyAll(db, g.guild_id, { maxBatches: 10, maxMs: 60000 });
       report.tickets_anonymized += t.anonymized; report.tickets_deleted += t.deleted;
+      report.secrets += await require('./ticketSecrets').purge(db); // v12: links never opened, tickets closed long ago
       // Attachments of the e-mails: each server's own setting (Paramètres → Intégrations)
       report.email_attachments += (await require('./emailAttachments').runAttachmentRetention(g.guild_id, db)).files;
       stored.push(await require('./fileStore').sweepSpace(db, g.guild_id));

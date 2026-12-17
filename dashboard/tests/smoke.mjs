@@ -147,6 +147,8 @@ const PAGES = [
   ['confidentialite', '/confidentialite', 'Données enregistrées', true],
   ['validation', '/validation#abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Geste commercial de 50 €', true],
   ['solution', '/solution#123456789012345678.abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Le remboursement de 50 €', true],
+  ['secret', '/secret#sec_123456789012345678_' + 'a1'.repeat(32), 'Accès VPN', true], // v12 (ROADMAP 4.10)
+  ['ticket-secrets', '/tickets/1', 'Mot de passe du routeur'],
   ['espace-login', '/espace', 'Recevoir un lien de connexion', true],
   ['espace', '/espace', 'Ancienne commande'],
   ['espace-organisation', '/espace', 'Imprimante du 2e étage'],
@@ -230,8 +232,9 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
   // reducedMotion: the CSS entry animations end at once (index.css), so a page is read in its final state
   const page = await browser.newPage({ viewport, isMobile: !!mobile, hasTouch: !!mobile, locale: 'fr-FR', reducedMotion: 'reduce' });
   await page.addInitScript(([t, l, sk]) => { localStorage.setItem('theme', t); if (l && !sessionStorage.getItem('smokeLang')) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
+  let expect409 = false; // the refused reply of the secrets test
   let expect403 = false; // a test that asks for a refusal on purpose
-  page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(expect403 && /status of 403/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
+  page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(expect403 && /status of 403/.test(m.text())) && !(expect409 && /status of 409/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
   page.on('pageerror', e => failures.push(`[${theme}] page: ${e.message}`));
   let anonymous = false;
   await page.route('**/api/**', route => {
@@ -560,6 +563,34 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     if (!shown) { failures.push(`[${theme}] mention d'équipe : suggestion absente`); await page.screenshot({ path: path.join(OUT, 'echec-mention-equipe.png') }); }
     console.log(`${shown ? 'PASS' : 'FAIL'}  ${theme} mention d'équipe suggérée`);
     await box.fill('');
+
+    // v12 (ROADMAP 4.10): a masked secret is read on demand; a reply holding one asks what to do, sends
+    // nothing before the answer, and « Modifier le message » keeps the text
+    await page.getByRole('button', { name: 'Voir : Mot de passe', exact: true }).first().click();
+    const read = await page.getByText('Azerty12!').waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+    const bodies = [];
+    expect409 = true;
+    await page.route('**/api/tickets/1/reply', r => {
+      const b = r.request().postDataJSON(); bodies.push(b.secrets || null);
+      r.fulfill(b.secrets ? { status: 200, contentType: 'application/json', body: '{"id":99}' } : { status: 409, contentType: 'application/json', body: '{"error":"x","secret":{"types":["password"]}}' });
+    });
+    await page.getByRole('button', { name: 'Répondre', exact: true }).first().click();
+    await box.fill('Ton mot de passe : Azerty12!');
+    const dialog = page.getByRole('dialog', { name: 'Secret dans le message' });
+    await box.press('Control+Enter');
+    const asked = await dialog.waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+    if (asked) await page.screenshot({ path: path.join(OUT, 'secret-choix.png') });
+    await dialog.getByRole('button', { name: 'Modifier le message' }).click({ timeout: 4000 }).catch(() => {});
+    const kept = await box.inputValue() === 'Ton mot de passe : Azerty12!' && bodies.join() === '';
+    await box.press('Control+Enter');
+    await dialog.getByRole('button', { name: 'Remplacer par un lien à usage unique' }).click({ timeout: 4000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('textarea')?.value === '', null, { timeout: 4000 }).catch(() => {});
+    const sentOk = bodies.at(-1) === 'link' && await box.inputValue() === '';
+    await page.unroute('**/api/tickets/1/reply');
+    expect409 = false;
+    const secrets = read && asked && kept && sentOk;
+    if (!secrets) { failures.push(`[${theme}] secrets du ticket : ${JSON.stringify({ read, asked, kept, sentOk, bodies })}`); await page.screenshot({ path: path.join(OUT, 'echec-secrets.png') }); }
+    console.log(`${secrets ? 'PASS' : 'FAIL'}  ${theme} secrets du ticket : lire, choisir avant d'envoyer`);
   }
   await page.close();
 }

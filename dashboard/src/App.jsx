@@ -25,6 +25,7 @@ const Approval = lazy(() => import('./pages/Approval'));
 const Signature = lazy(() => import('./pages/Signature'));
 const KnowledgeBase = lazy(() => import('./pages/KnowledgeBase'));
 const Solution = lazy(() => import('./pages/Solution'));
+const SecretLink = lazy(() => import('./pages/SecretLink'));
 const Survey = lazy(() => import('./pages/Survey'));
 const Installation = lazy(() => import('./pages/Installation'));
 const Pending     = lazy(() => import('./pages/Pending'));
@@ -219,6 +220,7 @@ export default function App() {
             <Route path="/validation" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><Approval /></ErrorBoundary></Suspense>} />
             <Route path="/signature" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><Signature /></ErrorBoundary></Suspense>} />
             <Route path="/solution" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><Solution /></ErrorBoundary></Suspense>} />
+            <Route path="/secret" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><SecretLink /></ErrorBoundary></Suspense>} />
             <Route path="/enquete" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><Survey /></ErrorBoundary></Suspense>} />
             {['/aide/:guildId', '/aide/:guildId/:articleId'].map(p => (
               <Route key={p} path={p} element={<Suspense fallback={<PageLoader />}><ErrorBoundary><KnowledgeBase /></ErrorBoundary></Suspense>} />
