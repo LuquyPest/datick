@@ -50,7 +50,7 @@ jobs:
           echo "server=$(has '^(utils|web|events|commands|tests/integration|bootstrap\.js|index\.js|deploy-commands\.js|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "dashboard=$(has '^(dashboard/|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "docs=$(has '^(docs/|dashboard/src/data/patchnotes\.js|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
-          echo "image=$(has '^(Dockerfile|\.dockerignore|docker/|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "image=$(has '^(Dockerfile|\.dockerignore|\.grype\.yaml|scripts/image-sbom\.sh|docker/|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
 
   integration:
     name: Tests d'intégration
@@ -177,14 +177,39 @@ jobs:
       - run: npm ci
       - run: npx vitepress build
 
+  # Same build as a release (release.yml): inventory attached to the image, read back from a
+  # registry, then vulnerability scan — pushed to a throwaway registry instead of GHCR
   image:
     name: Build de l'image Docker
     needs: changes
     if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-latest
+    services:
+      registry:
+        image: registry:3
+        ports: ['5000:5000']
+    env:
+      IMAGE: localhost:5000/ticketbot:ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: network=host
       - name: Build
-        run: docker build -t ticketbot:ci .
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          sbom: true
+          tags: ${{ env.IMAGE }}
       - name: L'image démarre Node et charge ses dépendances
-        run: docker run --rm --entrypoint node ticketbot:ci -e "require('discord.js'); require('ioredis'); require('./utils/sessionStore'); require('./utils/metrics'); require('./utils/config'); console.log('ok')"
+        run: docker run --rm --entrypoint node "$IMAGE" -e "require('discord.js'); require('ioredis'); require('./utils/sessionStore'); require('./utils/metrics'); require('./utils/config'); console.log('ok')"
+      - name: Inventaire des composants (SBOM)
+        run: scripts/image-sbom.sh "$IMAGE" "$RUNNER_TEMP/image.spdx.json"
+      - name: Vulnérabilités de l'image (élevées ou critiques, avec un correctif)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ env.IMAGE }}
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table

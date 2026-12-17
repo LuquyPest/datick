@@ -1,0 +1,9 @@
+# Image vulnerability scan (.github/workflows: ci, security, release).
+# A build fails on a « high » or « critical » vulnerability that has a fix. To accept one, add it
+# here with the reason and the date of the next review; never lower the threshold instead.
+#
+# ignore:
+#   - vulnerability: CVE-2026-00000
+#     package: { name: example }
+#     reason: "chemin de code jamais atteint (…) ; à revoir le 2027-01-15"
+ignore: []

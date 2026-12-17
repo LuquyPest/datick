@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Load test against throwaway MariaDB + Redis containers (removed on exit) — never production.
+# Load test against throwaway MariaDB + Redis containers (removed on exit, with their anonymous volumes: rm -v) — never production.
 #   VOLUME=10k|100k|1m npm run test:load   the measured volumes (tests/load/volumes.json)
 #   DB_TMPFS=6g   the database in memory (large volumes on a machine short of disk space)
 set -euo pipefail
@@ -9,7 +9,7 @@ ID="tb-load-$$"
 DB_PORT="${DB_PORT:-33062}"
 REDIS_PORT="${REDIS_PORT:-63792}"
 
-cleanup() { docker rm -f "$ID-db" "$ID-redis" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f -v "$ID-db" "$ID-redis" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 TMPFS=()

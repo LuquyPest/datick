@@ -1,0 +1,7 @@
+# CodeQL: what runs in production. The test suites attack the application on purpose and would
+# only add noise.
+paths-ignore:
+  - tests
+  - dashboard/tests
+  - dashboard/dist
+  - docs
