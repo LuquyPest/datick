@@ -139,6 +139,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 5.1 | 3093 réussies, 0 échec (30 nouvelles, `tests/integration/ai.js`, avec un fournisseur simulé). Contre-épreuve : quinze protections retirées une par une, chacune fait échouer au moins un test |
 | Test de fumée du dashboard, lot 5.1 (sombre, anglais, local) | 209 réussis, 0 échec |
 | Traductions et documentation, lot 5.1 | 3862 textes, 1411 modèles, complets ; construction VitePress réussie, ancres vérifiées |
+| CI de la PR #335 | toute verte (intégration, test de fumée, documentation, analyse, image Docker, reprise après sinistre, GitGuardian) |
 | Test de fumée du dashboard, lot 4.5 | dark : 191 réussis (2 nouveaux), en : 8 réussis, 0 échec |
 | Mesure du journal chaîné, 1 000 000 de lignes, en local (base en mémoire) | scellement initial 34 s, une ligne 3 à 5 ms, vérification complète 14 s (159 Mo), purge de 480 000 lignes 50 s ; environ 150 octets par sceau |
 | Suite d'intégration, lot 4.4 (clés API), empilé sur 4.3 | 2891 réussies, 0 échec (33 nouvelles vérifications « clés API v12 »). Premier passage : 3 échecs dans le test des alertes, qui supposait un seul fondateur (l'espace en a 4 à ce stade de la suite ; chaque étape était bien envoyée une fois à chacun) ; corrigé dans le test |
