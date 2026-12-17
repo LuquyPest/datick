@@ -1,0 +1,79 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "datickUrl": {
+        "type": "String",
+        "defaultValue": "https://tickets.example.com"
+      },
+      "datickKey": {
+        "type": "SecureString",
+        "defaultValue": ""
+      }
+    },
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "email",
+              "subject",
+              "message"
+            ],
+            "properties": {
+              "email": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "actions": {
+      "Open_the_ticket": {
+        "type": "Http",
+        "runAfter": {},
+        "runtimeConfiguration": {
+          "secureData": {
+            "properties": [
+              "inputs"
+            ]
+          }
+        },
+        "inputs": {
+          "method": "POST",
+          "uri": "@{parameters('datickUrl')}/api/v3/tickets",
+          "headers": {
+            "Authorization": "Bearer @{parameters('datickKey')}",
+            "Content-Type": "application/json",
+            "Idempotency-Key": "@{workflow().run.name}"
+          },
+          "body": {
+            "requester": {
+              "email": "@{triggerBody()?['email']}"
+            },
+            "subject": "@{triggerBody()?['subject']}",
+            "message": "@{triggerBody()?['message']}"
+          },
+          "retryPolicy": {
+            "type": "Exponential",
+            "count": 4,
+            "interval": "PT10S",
+            "maximumInterval": "PT1H"
+          }
+        }
+      }
+    },
+    "outputs": {}
+  }
+}

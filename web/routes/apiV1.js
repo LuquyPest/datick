@@ -188,7 +188,7 @@ async function statsHandler(req, res) {
   }
 }
 
-const ERROR_TEXT = { 400: 'Requête invalide', 401: 'Clé manquante, invalide, révoquée ou expirée', 403: 'Permission manquante ou API désactivée', 404: 'Introuvable', 429: 'Trop de requêtes' };
+const ERROR_TEXT = { 400: 'Requête invalide', 401: 'Clé manquante, invalide, révoquée ou expirée', 403: 'Permission manquante ou API désactivée', 404: 'Introuvable', 409: 'Conflit avec l\'état actuel', 429: 'Trop de requêtes' };
 
 // OpenAPI description of a list of endpoints (shared with /api/v2)
 function makeOpenApi({ endpoints, version, title, description }) {

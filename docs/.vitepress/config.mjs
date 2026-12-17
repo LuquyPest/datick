@@ -27,6 +27,7 @@ const guide = [
       { text: 'Automatismes', link: '/guide/automatismes' },
       { text: 'Veille OVH Eco', link: '/guide/veille-ovh' },
       { text: 'Intégrations', link: '/guide/integrations' },
+      { text: 'Exemples d\'intégration', link: '/guide/exemples-api' },
     ],
   },
   {
@@ -87,6 +88,7 @@ const guideEn = [
       { text: 'Automations', link: '/en/automations' },
       { text: 'OVH Eco watch', link: '/en/ovh-watch' },
       { text: 'Integrations', link: '/en/integrations' },
+      { text: 'Integration examples', link: '/en/api-examples' },
     ],
   },
   {

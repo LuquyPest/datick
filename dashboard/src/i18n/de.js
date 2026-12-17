@@ -3685,6 +3685,12 @@ export const ENTRIES = [
   ["jamais fait (BACKUP_DRILL)", "nie durchgeführt (BACKUP_DRILL)"],
   // v12 : santé de l’instance
   ["prêt", "bereit"],
+  // v12 : exemples d'intégration
+  ["Langage des exemples", "Sprache der Beispiele"],
+  ["Les exemples lisent la clé dans la variable d'environnement", "Die Beispiele lesen den Schlüssel aus der Umgebungsvariable"],
+  ["Scripts complets, n8n, Power Automate et réception des webhooks", "Vollständige Skripte, n8n, Power Automate und Empfang von Webhooks"],
+  // v12 : exemples d'intégration
+  ["avec le code HTTP : 401 (clé absente, invalide, révoquée ou expirée), 403 (permission manquante ou API désactivée sur l'espace), 404 (introuvable), 409 (conflit avec l'état actuel), 429 (trop de requêtes).", "mit dem HTTP-Code: 401 (Schlüssel fehlt, ungültig, widerrufen oder abgelaufen), 403 (fehlende Berechtigung oder API im Bereich deaktiviert), 404 (nicht gefunden), 409 (Konflikt mit dem aktuellen Stand), 429 (zu viele Anfragen)."],
 ];
 
 export const TEMPLATES = [

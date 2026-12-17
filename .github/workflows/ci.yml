@@ -48,7 +48,7 @@ jobs:
             files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
           fi
           has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
-          echo "server=$(has '^(utils|web|events|commands|tests/integration|bootstrap\.js|index\.js|deploy-commands\.js|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "server=$(has '^(utils|web|events|commands|tests/integration|docs/public/examples|dashboard/src/utils/apiSnippets\.js|bootstrap\.js|index\.js|deploy-commands\.js|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "dashboard=$(has '^(dashboard/|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "docs=$(has '^(docs/|dashboard/src/data/patchnotes\.js|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "restore=$(has '^(docker/(backup|offsite)\.sh|docker/mariadb-init\.sql|docker-compose(\.backup)?\.yml|scripts/restore\.sh|tests/restore/|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
