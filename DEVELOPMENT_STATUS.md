@@ -40,6 +40,7 @@ Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR
 | Analyse de sécurité : CodeQL et image publiée chaque semaine, inventaire SPDX de l'image et du dashboard, vulnérabilités corrigeables refusées ; défauts trouvés corrigés (branche `feat/v12-ci-securite`) | 4.6 |
 | Reprise après sinistre : pièces jointes et images sauvegardées, essai de restauration chronométré, fréquence réglable, restauration en une commande sur une machine neuve, guide avec perte et durée (branche `feat/v12-pra`) | 4.7 |
 | Exemples d'intégration exécutés par les tests : scripts (Python, JavaScript, PowerShell, cURL), récepteurs de webhooks, n8n, Power Automate, quatre langages dans « Documentation API » ; demandes simultanées d'un même expéditeur (API, supervision, e-mail) qui ne sont plus fondues en un ticket ; clé d'idempotence réservée avant la création (branche `feat/v12-exemples`, sans migration) | 4.8 |
+| Événements de webhook `ticket_note` et `ticket_priority` réellement envoyés, `rule_applied` jamais filtré, descriptions de l'API traduites (branche `fix/v12-webhooks-evenements`, sans migration) | après 4.8 |
 | Clés API : durée de vie (prédéfinie, date, durée maximale de l'espace), alertes 14 j puis 1 j dans le centre de notifications, rotation avec délai de transition (en-tête `X-Datick-Key-Rotated`) ou arrêt immédiat, comptes de service (responsable du staff, permissions héritées par leurs clés, désactivation), dernière IP, auteur de la révocation (branche `feat/v12-cles-api`, migration 131) | 4.4 |
 | Tests multi-tenant offensifs : 804 routes lues dans le code, attaquées depuis l'espace A vers un espace B rempli de témoins (142 tables sur 144) par six profils ; aucune fuite, B inchangé ; le test détecte une fuite et une écriture introduites exprès (branche `feat/v12-multitenant`, sans changement du code applicatif) | 4.3 |
 | Concurrence : 10 vérifications de deux actions simultanées (fermeture, réouverture, fusion, fusions croisées, réponses, deux champs, attributions, validations) ; 6 défauts corrigés par des transitions conditionnelles et la réponse sous le verrou du ticket ; section « À plusieurs sur le même ticket » (branche `feat/v12-concurrence`, sans migration) | 4.2 |
@@ -119,6 +120,8 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Power Automate, lot 4.8 | fichiers valides selon le schéma Logic Apps de Microsoft (vérifié à la main), appels HTTP acceptés par un vrai Datick ; **jamais exécutés chez Microsoft** |
 | Test de fumée du dashboard, lot 4.8 (sombre, anglais, local) | 202 réussis, 0 échec (2 nouveaux) ; passage anglais relancé après la dernière retouche de la page |
 | Traductions et documentation, lot 4.8 | 3653 textes, 1388 modèles, complets ; construction VitePress réussie, ancres vérifiées |
+| Correction après le lot 4.8 (événements de webhook, descriptions de l'API) | intégration : 2984 réussies, 0 échec (8 nouvelles ; 6 échouent sur l'ancien code serveur) ; test de fumée (sombre, anglais) : 202 réussis, 0 échec, après correction d'une page « Documentation API » vide en français qu'il avait relevée ; 3708 textes, 1388 modèles, complets ; documentation construite |
+| CI de la PR #332 | toute verte (intégration, test de fumée, documentation, analyse) |
 | Test de fumée du dashboard, lot 4.5 | dark : 191 réussis (2 nouveaux), en : 8 réussis, 0 échec |
 | Mesure du journal chaîné, 1 000 000 de lignes, en local (base en mémoire) | scellement initial 34 s, une ligne 3 à 5 ms, vérification complète 14 s (159 Mo), purge de 480 000 lignes 50 s ; environ 150 octets par sceau |
 | Suite d'intégration, lot 4.4 (clés API), empilé sur 4.3 | 2891 réussies, 0 échec (33 nouvelles vérifications « clés API v12 »). Premier passage : 3 échecs dans le test des alertes, qui supposait un seul fondateur (l'espace en a 4 à ce stade de la suite ; chaque étape était bien envoyée une fois à chacun) ; corrigé dans le test |
@@ -169,7 +172,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 
 ## Problèmes connus
 
-- Exemples (4.8) : Réglages → Webhooks sortants propose les événements `ticket_note` et `ticket_priority`, que le code n'envoie jamais (défaut ancien, non corrigé). Les descriptions des routes de « Documentation API » viennent du serveur et restent en français. Pas de clé d'idempotence sur les réponses et les notes de l'API.
+- Exemples (4.8) : le fichier OpenAPI téléchargé reste en français (la page du dashboard est traduite). Pas de clé d'idempotence sur les réponses et les notes de l'API.
 - Permissions (2.6) : les fichiers envoyés par le staff passent par le CDN Discord et ne peuvent pas être restreints ; les règles automatiques et le workflow lisent toutes les valeurs côté serveur ; les extensions n'ont pas la permission `read_restricted`.
 - Concurrence (4.2) : les champs personnalisés, les tags et l'équipe d'escalade n'ont pas de valeur attendue (au dernier qui écrit).
 - Charge (4.1) : mesures faites sur une machine de 4 cœurs avec la base en mémoire ; en CI, seul le volume 10 000 tourne chaque semaine, 100 000 et 1 000 000 n'ont pas encore été lancés sur les machines de GitHub. Restent lents à 1 000 000 de tickets : moyennes « depuis toujours » du dashboard et compteurs des vues (0,6 à 0,9 s), export CSV complet (4,3 s). La fiche ticket fait une trentaine de requêtes. Une recherche de mots très courants est arrêtée à 5 s (422) : voulu.
@@ -205,4 +208,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 3. PR du lot 4.1 (charge, #320), empilée sur #319, puis la PR de la CI allégée, empilée sur #320.
 4. PR du lot 4.2 (concurrence, #322), empilée sur #321, puis PR du lot 4.3 (multi-tenant, #323), empilée sur #322, puis PR du lot 4.4 (clés API, #324), empilée sur #323, puis PR du lot 4.5 (journal chaîné, #328), empilée sur #324, puis PR du lot 4.6 (analyse de sécurité, #329), empilée sur #328, puis PR du lot 4.7 (reprise après sinistre, #330), empilée sur #329.
 5. PR du lot 4.8 (exemples d'intégration, #331), empilée sur #330.
-6. Ensuite : Phase 4, lot 4.9 (pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins).
+6. PR de correction après le lot 4.8 (événements de webhook, descriptions de l'API, #332), empilée sur #331.
+7. Ensuite : Phase 4, lot 4.9 (pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins).

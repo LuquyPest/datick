@@ -13814,6 +13814,43 @@ async function main() {
     await db('DELETE FROM monitoring_sources WHERE id = ?', [sid2]);
   }
 
+  // ── v12: every event offered in the settings is really sent, by the real actions ──
+  {
+    const WE = app('./utils/webhookEmitter'), realPost = WE.safePostJson, P = 'événements webhook v12: ';
+    const [saved] = await db('SELECT webhooks_enabled, webhook_url, webhook_secret, webhook_events, api_keys_enabled FROM guild_config WHERE id = 1');
+    let sent = [];
+    WE.safePostJson = async (url, body) => { if (url === 'https://hooks.example.com/ev12') sent.push(JSON.parse(body)); return { status: 200 }; };
+    const events = list => db("UPDATE guild_config SET api_keys_enabled = 1, webhooks_enabled = 1, webhook_url = 'https://hooks.example.com/ev12', webhook_events = ? WHERE id = 1", [JSON.stringify(list)]);
+    const after = async fn => { sent = []; const out = await fn(); await new Promise(x => setTimeout(x, 250)); return [out, sent]; };
+    const mkT = (chan, vis = null) => db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, priority, visibility_grade_id) VALUES ('200000000000000071', 'ev12', ?, 'open', 'Événements v12', 'normal', ?)", [chan, vis]).then(x => x.insertId);
+    try {
+      await events(['ticket_note', 'ticket_priority']);
+      const t = await mkT('ev12-1');
+      let [x, s] = await after(() => req('POST', `/api/tickets/${t}/notes`, { sid: sessions.F, body: { content: 'Secret interne v12' } }));
+      check(P + 'note du dashboard → ticket_note, sans le texte de la note', x.status < 300 && s.length === 1 && s[0].event === 'ticket_note' && s[0].ticketId === t && s[0].noteId > 0 && s[0].via === 'dashboard' && !JSON.stringify(s).includes('Secret interne'), JSON.stringify([x.status, s]));
+      const k = (await req('POST', '/api/api-keys', { sid: sessions.F, body: { name: 'ev12', permissions: ['reply_tickets'] } })).body.key;
+      [x, s] = await after(() => req('POST', `/api/v3/tickets/${t}/notes`, { headers: { Authorization: `Bearer ${k}` }, body: { message: 'Par API' } }));
+      check(P + 'note de l API → ticket_note, marquée « api » (pour ne pas se répondre à soi-même)', x.status === 200 && s.length === 1 && s[0].noteId === x.body.note_id && s[0].via === 'api', JSON.stringify([x.status, s]));
+      [x, s] = await after(() => req('PATCH', `/api/tickets/${t}/priority`, { sid: sessions.F, body: { priority: 'urgent' } }));
+      check(P + 'priorité changée → ticket_priority, avant et après', x.status === 200 && s.length === 1 && s[0].event === 'ticket_priority' && s[0].from === 'normal' && s[0].to === 'urgent' && !!s[0].changedBy, JSON.stringify([x.status, s]));
+      [x, s] = await after(() => req('PATCH', `/api/tickets/${t}/priority`, { sid: sessions.F, body: { priority: 'urgent' } }));
+      check(P + 'même priorité → rien', s.length === 0, JSON.stringify(s));
+      const [row] = await db('SELECT * FROM tickets WHERE id = ?', [t]);
+      [x, s] = await after(() => app('./utils/priorityMatrix').setMatrixPriority({ db, client: fakeClient, guildId: G, ticket: row, level: 1, actor: { id: U.F, username: 'F' } }));
+      check(P + 'priorité par la matrice → ticket_priority avec les niveaux', s.length === 1 && s[0].to === 'low' && s[0].toLevel === 1 && s[0].fromLevel === row.priority_level, JSON.stringify(s));
+      const c = await mkT('ev12-2', app('./utils/gradePermissions').CONFIDENTIAL);
+      [x, s] = await after(() => req('POST', `/api/tickets/${c}/notes`, { sid: sessions.F, body: { content: 'x' } }));
+      check(P + 'ticket confidentiel → seulement son numéro', s.length === 1 && s[0].confidential === true && !('author' in s[0]) && !('noteId' in s[0]), JSON.stringify(s));
+      await events(['ticket_open', 'ticket_close', 'ticket_claim']);
+      [x, s] = await after(async () => { await req('POST', `/api/tickets/${t}/notes`, { sid: sessions.F, body: { content: 'y' } }); await WE.fireTicketWebhook(db, 'rule_applied', { ticketId: t, rule: 'R' }); });
+      check(P + 'cases par défaut : pas de ticket_note, mais l action « Webhook » d une règle part', s.map(e => e.event).join() === 'rule_applied', JSON.stringify(s));
+      await db("UPDATE tickets SET status = 'closed', closed_at = NOW() WHERE id IN (?)", [[t, c]]);
+    } finally {
+      WE.safePostJson = realPost;
+      await db('UPDATE guild_config SET webhooks_enabled = ?, webhook_url = ?, webhook_events = ?, api_keys_enabled = ? WHERE id = 1', [saved.webhooks_enabled, saved.webhook_url, typeof saved.webhook_events === 'string' ? saved.webhook_events : JSON.stringify(saved.webhook_events || []), saved.api_keys_enabled]);
+    }
+  }
+
   // ── v12 (ROADMAP 4.8): the integration examples of the documentation, really run ──
   await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });
 

@@ -278,6 +278,20 @@ async function testExamples({ check, req, app, db, sid, base, guildId }) {
       check(`exemples v12: « Documentation API », les ${ops.length} exemples ${label} envoient la requête décrite`, ops.length > 25 && echo.requests.length === ops.length && !problems.length, problems.slice(0, 4).join(' | '));
     }
     echo.server.close();
+    // …and every description of a route is translated (es, de, it, pt follow en.js: dashboard/tests/i18n-check.mjs)
+    {
+      const { ENTRIES } = await import(path.join(__dirname, '..', '..', 'dashboard', 'src', 'i18n', 'en.js'));
+      const norm = s => String(s).replace(/\s+/g, ' ').trim();
+      const known = new Set(ENTRIES.map(([fr]) => norm(fr)));
+      const missing = new Set();
+      for (const v of ['1', '2', '3']) {
+        const spec = (await req('GET', `/api/v${v}/openapi.json`)).body;
+        const texts = [spec.info.description];
+        for (const methods of Object.values(spec.paths)) for (const op of Object.values(methods)) texts.push(op.summary, op.description.split('\n\n')[0], ...op.parameters.map(p => p.description));
+        for (const t of texts) if (!known.has(norm(t))) missing.add(norm(t).slice(0, 80));
+      }
+      check('exemples v12: « Documentation API », chaque description de route est traduite', !missing.size, [...missing].join(' | '));
+    }
     // …and the lists of the examples are accepted by the real server
     const kAll = await newKey('lectures', ['read_tickets', 'read_contacts', 'read_stats']);
     const lists = ops.filter(o => o.method === 'GET' && !/\/(42|assets)\b/.test(o.url)).map(o => o.url.replace(echo.url, ''));

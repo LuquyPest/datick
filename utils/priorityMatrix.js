@@ -47,6 +47,9 @@ async function setMatrixPriority({ db, client, guildId, ticket, urgency, impact,
   if (newLevel !== ticket.priority_level || u !== ticket.urgency || i !== ticket.impact) {
     await require('./audit').recordEvent(db, { actor, action: 'ticket_priority', ticketId: ticket.id, details: { from: ticket.priority_level, to: newLevel, urgency: u ?? null, impact: i ?? null, forced } });
   }
+  if (newLevel !== ticket.priority_level) {
+    require('./webhookEmitter').fireTicketWebhook(db, 'ticket_priority', { ticketId: ticket.id, from: ticket.priority || null, to: priority, fromLevel: ticket.priority_level ?? null, toLevel: newLevel, changedBy: actor?.tag || actor?.username || null }).catch(() => null);
+  }
   await require('./slaPolicies').refreshQuietly(db, ticket.id);
   require('./sse').broadcast('ticket', { id: ticket.id, priority, priority_level: newLevel }, guildId);
   await require('./ticketManager').createManager(db, client, guildId).updateChannelTopic(ticket.id).catch(() => null);
