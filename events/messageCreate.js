@@ -391,14 +391,18 @@ module.exports = {
         const attachments = Array.isArray(data.attachments) && data.attachments.length > 0
           ? data.attachments.map(a => a.url).join('\n')
           : '';
-        const noteContent = [content, attachments].filter(Boolean).join('\n');
-        if (!noteContent) return;
+        const written = [content, attachments].filter(Boolean).join('\n');
+        if (!written) return;
+        // v12: masked in the ticket when the space asks for it (the Discord message is the person's own)
+        const secrets = require('../utils/ticketSecrets');
+        const [{ text: noteContent, sealed }] = await secrets.hideOnArrival(db, written);
 
         const authorTag = data.member?.nick || data.author.username;
         const nr = await db(
           'INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, "discord")',
           [ticket.id, data.author.id, authorTag, noteContent]
         );
+        await secrets.keep(db, { ticketId: ticket.id, noteId: nr.insertId, sealed, author: { id: data.author.id, tag: authorTag } });
         broadcast('note', {
           ticketId: ticket.id,
           note: {
@@ -408,7 +412,8 @@ module.exports = {
             author_tag: authorTag,
             content: noteContent,
             source: 'discord',
-            created_at: new Date()
+            created_at: new Date(),
+            ...(sealed.length ? { hidden: await secrets.hiddenOf(db, ticket.id, nr.insertId) } : {}),
           }
         }, data.guild_id);
         require('../utils/followers').notifyFollowers(db, data.guild_id, ticket, { kind: 'note', by: authorTag, byId: data.author.id, excerpt: noteContent }).catch(() => null);

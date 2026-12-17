@@ -9,6 +9,7 @@ import api from '../api';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
 import ApprovalPanel from '../components/ApprovalPanel';
 import SignaturesPanel from '../components/SignaturesPanel';
+import TicketSecrets, { NoteSecrets, SecretChoice } from '../components/TicketSecrets';
 import CcPanel from '../components/CcPanel';
 import ResolutionPanel from '../components/ResolutionPanel';
 import ObjectivesPanel from '../components/ObjectivesPanel';
@@ -496,11 +497,26 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     finally { setActionLoading(false); }
   };
 
+  // v12 (ROADMAP 4.10): the server refuses a message that holds a secret until the person chooses: a link
+  // that opens once (reply), masked (note), or as it is. → the answer, or {} when they go back to edit
+  const [secretAsk, setSecretAsk] = useState(null); // { types, internal, resolve }
+  const withSecrets = async (internal, send) => {
+    try { return await send({}); }
+    catch (err) {
+      const types = err.response?.status === 409 && err.response.data?.secret?.types;
+      if (!types) throw err;
+      const choice = await new Promise(resolve => setSecretAsk({ types, internal, resolve }));
+      setSecretAsk(null);
+      return choice ? send({ secrets: choice }) : {};
+    }
+  };
+
   const addNote = async () => {
     if (!newNote.trim()) return;
     setSavingNote(true);
     try {
-      const { data } = await api.post(`/tickets/${id}/notes`, { content: newNote.trim() });
+      const { data } = await withSecrets(true, extra => api.post(`/tickets/${id}/notes`, { content: newNote.trim(), ...extra }));
+      if (!data) return;
       setNewNote('');
       if (data.mentioned?.length) toast.success(`${data.mentioned.length} personne(s) mentionnée(s) prévenue(s)`);
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
@@ -573,8 +589,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     // v12: the server checks too — messages that came after the last one shown (a live update may
     // have been missed): it asks, and « Envoyer quand même » sends with force (utils/ticketEditGuard.js)
     const lastSeen = notes.reduce((m, n) => (Number.isInteger(n.id) && n.id > m ? n.id : m), 0);
-    const post = async force => {
-      const guard = force ? { force: true } : { since: lastSeen };
+    const post = force => withSecrets(false, extra => postReply({ ...(force ? { force: true } : { since: lastSeen }), ...extra }));
+    const postReply = async guard => {
       if (macroTpl && !replyFile) {
         const { data } = await api.post(`/tickets/${id}/apply-template`, { templateId: macroTpl.id, content: replyText.trim(), anonymous, ...guard });
         setMacroTpl(null);
@@ -582,7 +598,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
         toast.success(['Réponse envoyée', ...data.applied].join(' · '));
         data.warnings.forEach(w => toast.error(w, { duration: 6000 }));
         loadTicket();
-        return;
+        return {};
       }
       if (replyFile) {
         const form = new FormData();
@@ -597,6 +613,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       }
       setReplyText('');
       toast.success('Réponse envoyée');
+      return {};
     };
     try { await post(false); }
     catch (err) {
@@ -763,7 +780,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const sendFollowup = async () => {
     setSendingFollowup(true);
     try {
-      await api.post(`/tickets/${id}/followup`, { content: followupText.trim() });
+      const { data } = await withSecrets(false, extra => api.post(`/tickets/${id}/followup`, { content: followupText.trim(), ...extra }));
+      if (!data) return;
       setFollowupText('');
       toast.success('Message envoyé au membre');
       loadTicket();
@@ -1539,6 +1557,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                       </div>
                     </div>
                   )}
+
+                  <NoteSecrets ticketId={id} note={note} canRead={can('reply_ticket')} onMasked={loadNotes} />
 
                   {/* Edited / deleted by the member in their DMs (previous versions kept for the staff) */}
                   {(note.edited_at || note.deleted_at) && (
@@ -2475,6 +2495,9 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
           {/* SIGNATURE (v8) */}
           {can('reply_ticket') && <div className={panelCard}><SignaturesPanel type="ticket" id={ticket.id} compact /></div>}
 
+          {/* SECRETS (v12) */}
+          {can('reply_ticket') && <div className={panelCard}><TicketSecrets ticketId={ticket.id} onInsert={ticket.status === 'open' ? insertFromExtension : null} /></div>}
+
           {/* ÉQUIPE (v4.2) */}
           {ticket.status === 'open' && teamList.length > 0 && (
             <div className={panelCard}>
@@ -2657,6 +2680,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
 
         </div>
       </div>
+      {secretAsk && <SecretChoice types={secretAsk.types} internal={secretAsk.internal} onChoice={secretAsk.resolve} />}
     </div>
   );
 }

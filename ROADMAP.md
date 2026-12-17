@@ -83,7 +83,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 4.7 | PRA : RPO et RTO documentés, test de restauration automatisé dans la CI | PARTIAL → **TESTED** (guide « Reprise après sinistre », `npm run test:restore` en CI, pièces jointes et images enfin sauvegardées, essai de restauration chronométré sur les vraies données, fréquence réglable) |
 | 4.8 | Exemples d'intégration (Python, JS, PowerShell, cURL, n8n, Power Automate) | PARTIAL (un `curl` par route dans le dashboard, dont certains faux) → **TESTED** (`docs/public/examples/`, page « Exemples d'intégration », quatre langages dans « Documentation API » ; exécutés dans la suite d'intégration, n8n à la demande avec `N8N=1`). **Power Automate reste PARTIAL** : format validé avec le schéma de Microsoft et appels HTTP envoyés à un vrai Datick, mais jamais exécuté chez Microsoft. Windows PowerShell 5.1 : compatibilité vérifiée par analyse seulement |
 | 4.9 | Pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins | PARTIAL → **TESTED** (type lu dans le contenu, programme renommé refusé, limite par espace réglée par le propriétaire de l'instance, nettoyage de nuit et à la demande, fichiers effacés avec leur ticket, leur membre ou leur espace) |
-| 4.10 | Détection de secrets dans les messages, partage de secret à usage unique | MISSING |
+| 4.10 | Détection de secrets dans les messages, partage de secret à usage unique | MISSING → **TESTED** (reconnaissance dans six langues, trois modes par espace, secret masqué gardé chiffré et lu au journal, partage et demande par lien à usage unique) |
 
 ## Phase 5 — Facultatif
 

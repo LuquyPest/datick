@@ -60,7 +60,7 @@ const quote = s => String(s || '').split('\n').map(l => `> ${l}`).join('\n').sli
 
 async function publish(db, guildId, noteId, ticketId) {
   const [n] = await db('SELECT id, author_id, author_tag, content, source, created_at, edited_at, edit_history, deleted_at, pinned_at, pinned_by_tag FROM ticket_notes WHERE id = ?', [noteId]);
-  if (n) broadcast('note_update', { ticketId, note: { ...n, edit_history: parseJsonField(n.edit_history, null) } }, guildId);
+  if (n) broadcast('note_update', { ticketId, note: { ...n, edit_history: parseJsonField(n.edit_history, null), hidden: await require('./ticketSecrets').hiddenOf(db, ticketId, noteId) } }, guildId);
 }
 
 // Raw MESSAGE_UPDATE of a DM
@@ -70,8 +70,14 @@ async function handleDmEdit(client, d) {
   if (!found || found.note.deleted_at) return;
   const { db, guildId, note } = found;
   const attachments = Array.isArray(d.attachments) ? d.attachments.map(a => ({ url: a.url })) : [];
-  const text = noteText(d.content?.trim() || '', attachments);
-  if (!text || text === note.content) return;
+  const received = noteText(d.content?.trim() || '', attachments);
+  // v12: a secret in the new text is masked like in the first one; the same masked text with another
+  // value is a change too (a password corrected)
+  const secrets = require('./ticketSecrets');
+  const [{ text, sealed }] = await secrets.hideOnArrival(db, received);
+  const fresh = sealed.length ? await secrets.notKept(db, note.id, sealed) : [];
+  if (!text || (text === note.content && !fresh.length)) return;
+  await secrets.keep(db, { ticketId: note.ticket_id, noteId: note.id, sealed: fresh, author: { id: note.author_id, tag: note.author_tag } });
   const history = [...(parseJsonField(note.edit_history, []) || []), { content: note.content, at: new Date().toISOString() }].slice(-MAX_HISTORY);
   await db('UPDATE ticket_notes SET content = ?, edit_history = ?, edited_at = NOW() WHERE id = ?', [text, JSON.stringify(history), note.id]);
   await publish(db, guildId, note.id, note.ticket_id);

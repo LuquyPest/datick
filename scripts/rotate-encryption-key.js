@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Re-encrypts every stored secret (2FA of the dashboard accounts, passwords and OAuth2 tokens of
-// the support mailboxes, secrets of the sign-in providers and of the mailbox OAuth2 applications) and every
+// the support mailboxes, secrets of the sign-in providers, and since v12 every other encrypted value) and every
 // transcript of every server with the current key (ENCRYPTION_KEY / dashboard.encryptionKey); transcripts
 // still in clear (written before encryption) are encrypted too. Run after setting the new key and
 // moving the old one to dashboard.previousEncryptionKeys (or once to encrypt old transcripts):
@@ -42,8 +42,47 @@ async function rotate() {
   report.instanceEmail = await rotateInstanceEmail(box);
   report.loginProviders = await rotateProviderSecrets(box, 'login_providers');
   report.mailOAuth = await rotateProviderSecrets(box, 'mail_oauth');
+  report.others = await rotateOthers(box);
   report.auditChains = await rotateAuditChains();
   return report;
+}
+
+// Everything else that is encrypted, wherever it is (v12): settings of the instance (SMS, LDAP, SIEM,
+// SAML, off-site backups…), of the spaces (CRM, trackers, chat), secrets of the tickets. Found by their
+// form in the text columns, alone or inside JSON, so a new setting is never forgotten. What people write
+// is left out: messages, tickets, and the journals, whose lines are signed.
+const SEALED = /(^|")(enc:v(?:1|2z?:[0-9a-f]{8}):[A-Za-z0-9+/=]+)(?=$|")/g;
+const NOT_SECRETS = ['user_totp', 'transcript_snapshots', 'ticket_notes', 'tickets', 'audit_log', 'audit_seals', 'instance_audit_log', 'error_logs'];
+async function rotateOthers(box) {
+  const { globalQuery } = require('../utils/globalDb');
+  const { getTenantDb } = require('../utils/tenantDb');
+  const out = { total: 0, rewritten: 0, failed: 0 };
+  const spaces = await globalQuery("SELECT guild_id FROM guilds WHERE status IN ('active', 'suspended')");
+  for (const [name, db] of [['global', globalQuery], ...spaces.map(g => [g.guild_id, getTenantDb(g.guild_id)])]) {
+    const q = id => `\`${String(id).replace(/`/g, '``')}\``;
+    const columns = await db(`SELECT c.TABLE_NAME AS t, c.COLUMN_NAME AS c FROM information_schema.COLUMNS c JOIN information_schema.TABLES b ON b.TABLE_SCHEMA = c.TABLE_SCHEMA AND b.TABLE_NAME = c.TABLE_NAME
+      WHERE c.TABLE_SCHEMA = DATABASE() AND b.TABLE_TYPE = 'BASE TABLE' AND c.DATA_TYPE IN ('varchar', 'text', 'mediumtext', 'longtext', 'json') AND c.TABLE_NAME NOT IN (?)`, [NOT_SECRETS]);
+    for (const { t, c } of columns) {
+      const keys = (await db("SELECT COLUMN_NAME AS k FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND CONSTRAINT_NAME = 'PRIMARY' ORDER BY ORDINAL_POSITION", [t])).map(r => r.k);
+      if (!keys.length) continue;
+      const rows = await db(`SELECT ${keys.map((k, i) => `${q(k)} AS k${i}`).join(', ')}, CAST(${q(c)} AS CHAR) AS v FROM ${q(t)} WHERE ${q(c)} LIKE '%enc:v%'`);
+      for (const r of rows) {
+        let bad = 0, n = 0;
+        const next = String(r.v).replace(SEALED, (all, before, sealed) => {
+          n++;
+          if (box.isCurrent(sealed)) return all;
+          try { return before + box.seal(box.open(sealed), { compress: sealed.startsWith('enc:v2z:') }); }
+          catch (err) { bad++; console.error(`${name}/${t}.${c} : ${err.message}`); return all; }
+        });
+        out.total += n; out.failed += bad;
+        if (next === r.v) continue;
+        // Only if nobody changed it meanwhile
+        const w = await db(`UPDATE ${q(t)} SET ${q(c)} = ? WHERE ${keys.map(k => `${q(k)} = ?`).join(' AND ')} AND CAST(${q(c)} AS CHAR) = ?`, [next, ...keys.map((_, i) => r[`k${i}`]), r.v]);
+        if (w.affectedRows) out.rewritten++;
+      }
+    }
+  }
+  return out;
 }
 
 // Signatures of the journals (utils/auditChain.js): sealing signs again with the current key

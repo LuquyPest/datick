@@ -842,11 +842,16 @@ router.get('/:id/notes', async (req, res) => {
       [ticket.id]
     );
     const { editable } = require('../../utils/replyEdits');
+    // v12: what was masked in each message, and what still looks like a secret (the page shows it)
+    const secrets = require('../../utils/ticketSecrets'), { typesOf } = require('../../utils/secretScan');
+    const hidden = await secrets.hiddenOf(req.guildDb, ticket.id);
+    const watch = await secrets.mode(req.guildDb) !== 'off';
     res.json(notes.map(({ has_refs, file_line, ...n }) => {
       const canEdit = editable({ ...n, has_refs });
       // Text to correct: the reply without its file line (the file itself cannot be changed)
       const fileLine = file_line && file_line !== 'null' ? `\n${file_line}` : null;
       return { ...n, edit_history: parseJsonField(n.edit_history, null), editable: canEdit,
+        hidden: hidden.filter(h => h.note_id === n.id), secret_types: watch ? typesOf(n.content) : [],
         ...(canEdit ? { edit_text: fileLine && n.content.endsWith(fileLine) ? n.content.slice(0, -fileLine.length) : n.content } : {}) };
     }));
   } catch (err) {
@@ -935,12 +940,16 @@ router.post('/:id/notes', async (req, res) => {
       return res.status(400).json({ error: 'Contenu trop long (max 2000 caractères)' });
     }
 
-    const trimmed = content.trim();
+    const secrets = require('../../utils/ticketSecrets');
+    const safe = await secrets.guardOutgoing(req, res, ticket, content.trim(), { internal: true });
+    if (!safe) return;
+    const trimmed = safe.content;
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_note', ticketId: ticket.id, details: { excerpt: trimmed.slice(0, 120) } });
     const result = await req.guildDb(
       'INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, "web")',
       [ticket.id, req.session.user.id, req.session.user.username, trimmed]
     );
+    await secrets.keep(req.guildDb, { ticketId: ticket.id, noteId: result.insertId, sealed: safe.sealed, author: dashboardActor(req) });
     await require('../../utils/ticketDrafts').clear(req.guildDb, req.session.user.id, ticket.id, 'note');
     require('../../utils/webhookEmitter').fireNoteWebhook(req.guildDb, { ticketId: ticket.id, noteId: result.insertId, author: req.session.user.username, via: 'dashboard' });
 
@@ -959,7 +968,8 @@ router.post('/:id/notes', async (req, res) => {
       author_tag: req.session.user.username,
       content: trimmed,
       source: 'web',
-      created_at: new Date()
+      created_at: new Date(),
+      ...(safe.sealed.length ? { hidden: await secrets.hiddenOf(req.guildDb, ticket.id, result.insertId) } : {}),
     };
     broadcast('note', { ticketId: ticket.id, note }, req.guildId);
     require('../../utils/followers').notifyFollowers(req.guildDb, req.guildId, ticket, { kind: 'note', by: req.session.user.username, byId: req.session.user.id, excerpt: trimmed }).catch(() => null);
@@ -1071,8 +1081,10 @@ router.post('/:id/reply-file', (req, res, next) => uploadOne(req, res, err => {
     const av = await require('../../utils/antivirus').screenUpload(req.guildDb, req.file.buffer, req.file.originalname, dashboardActor(req));
     if (!av.ok) return res.status(av.status).json({ error: av.error });
     if (!(await require('../../utils/ticketEditGuard').checkReply(req, res, ticket))) return;
+    const safe = await require('../../utils/ticketSecrets').guardOutgoing(req, res, ticket, content);
+    if (!safe) return;
     const note = await sendStaffReply(req, ticket, {
-      content, anonymous: req.body.anonymous === 'true',
+      content: safe.content, anonymous: req.body.anonymous === 'true',
       upload: { buffer: req.file.buffer, name: cleanFileName(req.file.originalname) },
     });
     await require('../../utils/ticketDrafts').clear(req.guildDb, req.session.user.id, ticket.id, 'reply');
@@ -1098,7 +1110,9 @@ router.post('/:id/apply-template', async (req, res) => {
     if (content.length > 2000) return res.status(400).json({ error: 'Contenu trop long (max 2000)' });
     if (!(await require('../../utils/ticketEditGuard').checkReply(req, res, ticket))) return;
 
-    await sendStaffReply(req, ticket, { content, anonymous: !!req.body.anonymous });
+    const safe = await require('../../utils/ticketSecrets').guardOutgoing(req, res, ticket, content);
+    if (!safe) return;
+    await sendStaffReply(req, ticket, { content: safe.content, anonymous: !!req.body.anonymous });
     if (tpl.scope === 'instance') await require('../../utils/instanceTemplates').countInstanceTemplateUse(tpl.id);
     else await req.guildDb('UPDATE reply_templates SET use_count = use_count + 1 WHERE id = ?', [tpl.id]);
 
@@ -1156,13 +1170,16 @@ router.post('/:id/followup', async (req, res) => {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
     if (ticket.status !== 'closed') return res.status(400).json({ error: 'Le ticket est encore ouvert : réponds-y normalement' });
-    const content = typeof req.body.content === 'string' ? req.body.content.trim() : '';
-    if (!content || content.length > 2000) return res.status(400).json({ error: 'Message requis (2000 caractères max)' });
+    const written = typeof req.body.content === 'string' ? req.body.content.trim() : '';
+    if (!written || written.length > 2000) return res.status(400).json({ error: 'Message requis (2000 caractères max)' });
     const client = req.app.locals.client;
     const [cfg] = await req.guildDb('SELECT member_reopen_days FROM guild_config WHERE id = 1');
     const days = Number(cfg?.member_reopen_days ?? 7);
     const canReopen = days > 0 && !ticket.merged_into && ticket.closed_at && (Date.now() - new Date(ticket.closed_at).getTime()) < days * 864e5;
     const { memberReopenButton } = require('../../utils/components');
+    const safe = await require('../../utils/ticketSecrets').guardOutgoing(req, res, ticket, written);
+    if (!safe) return;
+    const { content } = safe;
     const sent = await sendToMember(client, ticket.owner_id, req.guildId, () => ({
       embeds: [staffReplyDmEmbed(client, req.guildId, ticket, { sender: req.session.user.username, content })],
       components: canReopen ? [memberReopenButton(ticket.id, req.guildId)] : [],
@@ -1305,7 +1322,9 @@ router.post('/:id/reply', async (req, res) => {
     }
 
     if (!(await require('../../utils/ticketEditGuard').checkReply(req, res, ticket))) return;
-    const replyNote = await sendStaffReply(req, ticket, { content, file_url, anonymous });
+    const safe = await require('../../utils/ticketSecrets').guardOutgoing(req, res, ticket, content || '');
+    if (!safe) return;
+    const replyNote = await sendStaffReply(req, ticket, { content: safe.content, file_url, anonymous });
     await require('../../utils/ticketDrafts').clear(req.guildDb, req.session.user.id, ticket.id, 'reply');
     res.json(replyNote);
   } catch (err) {
@@ -1946,6 +1965,8 @@ router.post('/:id/notes/:noteId/pin', async (req, res) => {
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
+
+require('./ticketSecrets').register(router, { loadTicket, traceConfidential });
 
 // PATCH /api/tickets/:id/notes/:noteId { content } — corrects a staff reply already sent (the
 // member's DMs and the channel copy are edited too) or an internal note. Author or founder only.

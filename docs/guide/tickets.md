@@ -73,6 +73,35 @@ Par défaut, tout le staff qui voit un ticket voit ses champs personnalisés et 
 
 **API** : une clé voit ce que voit le staff sans grade (champs ouverts à tout le staff, pièces jointes « staff et demandeur » ou « staff seulement »). La permission de clé **Champs et pièces jointes restreints** (`read_restricted`) lui donne l'accès complet ; sans elle, écrire un champ restreint par l'API v3 répond 403.
 
+### Secrets : mots de passe, clés, cartes
+
+Un mot de passe écrit dans un ticket y reste des années, avec ses copies. Datick reconnaît les **mots de passe** et **codes PIN** annoncés par un mot (« mot de passe : … », dans les six langues), les **clés et jetons** des services courants, les **clés privées** et les **numéros de carte**.
+
+**Réglages → Tickets → Secrets dans les messages** :
+
+| Réglage | Ce qui se passe |
+|---|---|
+| **Prévenir l'équipe** (par défaut) | Le message est signalé dans la fiche, avec un bouton **Masquer**. Quand le staff écrit un secret dans le dashboard, une fenêtre s'ouvre avant l'envoi : **lien à usage unique** pour une réponse, **masquer** pour une note, modifier, ou envoyer tel quel |
+| **Masquer dès la réception** | En plus, le secret est retiré du message et du sujet à l'arrivée, avant le salon, les notifications et les règles. Il est remplacé par `[🔒 ••••••]` |
+| **Ne rien faire** | Ni signalé ni masqué. Le partage par lien reste disponible |
+
+Un secret masqué est gardé **chiffré**, à part. Les personnes qui peuvent répondre au ticket le lisent avec **Voir**, pendant 60 secondes ; chaque lecture est inscrite au journal. Il est effacé **30 jours après la fermeture** du ticket.
+
+Le panneau **Secrets** de la fiche (permission **Répondre**) crée deux sortes de liens, valables 1 heure, 24 heures, 3 jours ou 7 jours :
+
+- **Partager un secret** : le lien s'ouvre **une seule fois**, puis la valeur est effacée. Personne dans l'équipe ne peut la relire, pas même son auteur. Si le demandeur dit que le lien est déjà ouvert et que ce n'est pas lui, change le secret.
+- **Demander un secret** : le demandeur écrit la valeur sur une page à part, une seule fois. Le ticket reçoit un message « 🔒 » avec le nom de ce que tu as demandé, sans la valeur.
+
+Ouvrir la page ne suffit pas : il faut cliquer. L'aperçu d'une messagerie ou un filtre antispam n'utilise donc pas le lien.
+
+::: warning Ce que le masquage ne peut pas faire
+- Un message tapé par une personne sur Discord, un MP et un e-mail déjà reçu gardent leur texte d'origine. Les transcripts déjà enregistrés aussi. Fais changer le secret.
+- Les champs personnalisés, les formulaires et la quarantaine des e-mails ne sont pas analysés.
+- La question avant l'envoi n'existe que dans le dashboard, pour les réponses, les notes, les modèles et les relances. Avec `/reply`, l'API v3, un message programmé ou une règle, le secret part ; il est signalé ensuite dans la fiche.
+- Un collègue qui voit un lien dans la réponse peut l'ouvrir avant le demandeur. L'ouverture est inscrite au journal, avec l'adresse IP.
+- La détection n'est pas parfaite : un mot de passe en lettres minuscules seules, ou de moins de 6 caractères, n'est pas reconnu.
+:::
+
 ## Découper un ticket
 
 Quand un demandeur pose plusieurs questions dans le même ticket, **Découper** (panneau de droite de la fiche, permissions **Fermer** et **Répondre**) en fait un second ticket : coche les messages qui le concernent, donne-lui un sujet, valide.

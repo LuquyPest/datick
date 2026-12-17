@@ -81,6 +81,9 @@ async function splitTicket({ db, client, guildId, tm, source, subject, noteIds, 
     const r = await db('INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       [ticket.id, n.author_id, n.author_tag, n.content, n.source, n.created_at]);
     noteMap.set(n.id, Number(r.insertId));
+    // v12: what was masked in the message is read from the copy too
+    await db("INSERT INTO ticket_secrets (ticket_id, note_id, kind, type, value_enc, created_by, created_by_tag, created_at) SELECT ?, ?, kind, type, value_enc, created_by, created_by_tag, created_at FROM ticket_secrets WHERE note_id = ? AND kind = 'masked'",
+      [ticket.id, Number(r.insertId), n.id]);
   }
   const { copied: files, skipped } = await copyFiles(db, guildId, source.id, ticket.id, noteMap);
   await db('INSERT IGNORE INTO ticket_participants (ticket_id, user_id) SELECT ?, user_id FROM ticket_participants WHERE ticket_id = ?', [ticket.id, source.id]);
