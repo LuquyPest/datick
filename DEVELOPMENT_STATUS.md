@@ -240,5 +240,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 7. PR du lot 4.9 (fichiers, #333), empilée sur #332.
 8. PR du lot 4.10 (secrets, #334), empilée sur #333.
 9. PR du lot 5.1 (aide par IA, #335), empilée sur #334.
-10. PR du lot 5.2 (recherche par le sens), empilée sur #335. La feuille de route est alors terminée côté code.
+10. PR du lot 5.2 (recherche par le sens, #336), empilée sur #335. La feuille de route est alors terminée côté code.
 11. Décision attendue du propriétaire : appliquer les 90 jours aux espaces sans réglages e-mail enregistrés (problème connu, 4.9).
