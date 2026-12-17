@@ -75,6 +75,7 @@ export const VERSIONS = [
       { type: 'new', text: 'Panneau « Secrets » de la fiche ticket : partage un mot de passe par un lien qui s\'ouvre une seule fois, ou demande-le au demandeur sur une page à part', en: '« Secrets » panel of the ticket view: share a password through a link that opens only once, or ask the requester for it on a separate page' },
       { type: 'fix', text: 'Changer la clé de chiffrement oubliait plusieurs réglages (SMS, LDAP, SIEM, CRM, sauvegarde externe…). Si tu l\'as déjà changée, relance le script avec l\'ancienne clé (documentation → Sécurité)', en: 'Changing the encryption key forgot several settings (SMS, LDAP, SIEM, CRM, off-site backup…). If you already changed it, run the script again with the old key (documentation → Security)' },
       { type: 'fix', text: 'L\'ouverture d\'une pièce jointe d\'un ticket confidentiel manquait dans la liste des consultations', en: 'Opening an attachment of a confidential ticket was missing from the list of views' },
+      { type: 'new', text: 'Aide par IA, éteinte par défaut : résumer un ticket, proposer une réponse, corriger ou traduire un texte. Le propriétaire choisit le fournisseur (Instance → Santé), un fondateur l\'autorise (Réglages → Tickets), et rien ne part au demandeur sans relecture', en: 'AI help, off by default: summarise a ticket, suggest a reply, correct or translate a text. The owner chooses the provider (Instance → Health), a founder allows it (Settings → Tickets), and nothing goes to the requester without being read again' },
     ],
   },
   {

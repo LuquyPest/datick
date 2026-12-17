@@ -75,6 +75,24 @@ router.put('/saml', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// GET / PUT /api/instance/ai — the AI provider (v12, utils/aiAssist.js; key never sent back); POST /api/instance/ai/test
+router.get('/ai', async (req, res, next) => { try { res.json(await require('../../utils/aiAssist').settings()); } catch (err) { next(err); } });
+router.put('/ai', async (req, res, next) => {
+  try {
+    const ai = require('../../utils/aiAssist');
+    const r = await ai.saveSettings(req.body || {});
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(await ai.settings());
+  } catch (err) { next(err); }
+});
+router.post('/ai/test', async (req, res, next) => {
+  try {
+    const r = await require('../../utils/aiAssist').test();
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    res.json(r);
+  } catch (err) { next(err); }
+});
+
 // GET / PUT /api/instance/sms — the SMS gateway (v7, utils/sms.js; secrets never sent back);
 // POST /api/instance/sms/test { to } — sends a test SMS
 router.get('/sms', async (req, res, next) => { try { res.json(await require('../../utils/sms').settings()); } catch (err) { next(err); } });

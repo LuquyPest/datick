@@ -2516,6 +2516,14 @@ const MIGRATIONS = [
       "ALTER TABLE ticket_access_log MODIFY kind VARCHAR(16) NOT NULL DEFAULT 'view'",
     ],
   },
+  {
+    version: 135,
+    name: 'Aide par IA, éteinte par défaut (v12)',
+    statements: [ // utils/aiAssist.js
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS ai_enabled TINYINT(1) NOT NULL DEFAULT 0',
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS ai_instructions TEXT DEFAULT NULL',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

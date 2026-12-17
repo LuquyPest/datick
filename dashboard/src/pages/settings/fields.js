@@ -62,6 +62,8 @@ export const PAGE_FIELDS = {
   ],
   "sauvegarde": [],
   "tickets": [
+    "aiEnabled",
+    "aiInstructions",
     "escalationAlertHours",
     "escalationCloseHours",
     "inactiveHours",

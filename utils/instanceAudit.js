@@ -30,6 +30,8 @@ const ACTIONS = {
   'PUT /storage': 'storage_default',
   'PUT /storage/:guildId': 'storage_limit',
   'POST /storage/clean': 'storage_clean',
+  'PUT /ai': 'ai_update',
+  'POST /ai/test': 'ai_test',
   'PUT /siem': 'siem_update',
   'POST /siem/test': 'siem_test',
   'POST /backup/test': 'instance_backup_test',
