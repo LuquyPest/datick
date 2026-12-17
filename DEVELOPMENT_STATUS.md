@@ -121,6 +121,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Test de fumée du dashboard, lot 4.8 (sombre, anglais, local) | 202 réussis, 0 échec (2 nouveaux) ; passage anglais relancé après la dernière retouche de la page |
 | Traductions et documentation, lot 4.8 | 3653 textes, 1388 modèles, complets ; construction VitePress réussie, ancres vérifiées |
 | Correction après le lot 4.8 (événements de webhook, descriptions de l'API) | intégration : 2984 réussies, 0 échec (8 nouvelles ; 6 échouent sur l'ancien code serveur) ; test de fumée (sombre, anglais) : 202 réussis, 0 échec, après correction d'une page « Documentation API » vide en français qu'il avait relevée ; 3708 textes, 1388 modèles, complets ; documentation construite |
+| CI de la PR #332 | toute verte (intégration, test de fumée, documentation, analyse) |
 | Test de fumée du dashboard, lot 4.5 | dark : 191 réussis (2 nouveaux), en : 8 réussis, 0 échec |
 | Mesure du journal chaîné, 1 000 000 de lignes, en local (base en mémoire) | scellement initial 34 s, une ligne 3 à 5 ms, vérification complète 14 s (159 Mo), purge de 480 000 lignes 50 s ; environ 150 octets par sceau |
 | Suite d'intégration, lot 4.4 (clés API), empilé sur 4.3 | 2891 réussies, 0 échec (33 nouvelles vérifications « clés API v12 »). Premier passage : 3 échecs dans le test des alertes, qui supposait un seul fondateur (l'espace en a 4 à ce stade de la suite ; chaque étape était bien envoyée une fois à chacun) ; corrigé dans le test |
@@ -207,5 +208,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 3. PR du lot 4.1 (charge, #320), empilée sur #319, puis la PR de la CI allégée, empilée sur #320.
 4. PR du lot 4.2 (concurrence, #322), empilée sur #321, puis PR du lot 4.3 (multi-tenant, #323), empilée sur #322, puis PR du lot 4.4 (clés API, #324), empilée sur #323, puis PR du lot 4.5 (journal chaîné, #328), empilée sur #324, puis PR du lot 4.6 (analyse de sécurité, #329), empilée sur #328, puis PR du lot 4.7 (reprise après sinistre, #330), empilée sur #329.
 5. PR du lot 4.8 (exemples d'intégration, #331), empilée sur #330.
-6. PR de correction après le lot 4.8 (événements de webhook, descriptions de l'API), empilée sur #331.
+6. PR de correction après le lot 4.8 (événements de webhook, descriptions de l'API, #332), empilée sur #331.
 7. Ensuite : Phase 4, lot 4.9 (pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins).
