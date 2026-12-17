@@ -5,7 +5,14 @@
 Le service `backup` (`docker-compose.backup.yml`, proposé par `setup.sh`) exporte **toutes les bases** de l'instance chaque nuit à 3 h dans le dossier `backups/` :
 
 - `ticketbot-<date>.sql.gz.enc` — l'archive compressée et **chiffrée** (AES-256, clé dérivée de `BACKUP_KEY` par PBKDF2) ;
-- `ticketbot-<date>.sql.gz.enc.hmac` — son contrôle d'intégrité (HMAC-SHA256), vérifié avant toute restauration.
+- `ticketbot-<date>.sql.gz.enc.hmac` — son contrôle d'intégrité (HMAC-SHA256), vérifié avant toute restauration ;
+- `files/` — depuis la v12, les **pièces jointes** reçues par e-mail et les **images** de la base de connaissances, chiffrées une par une. Chaque fichier n'est copié qu'une fois : le dossier ne grossit que des nouveaux.
+
+::: warning Avant la v12
+Les pièces jointes et les images n'étaient **pas** dans cette sauvegarde. Après la mise à jour, lance `docker compose up -d` pour que le service de sauvegarde les voie ; **Instance → Santé** affiche alors leur nombre. Compte sur le disque la même place que le volume des pièces jointes.
+:::
+
+Un fichier que Datick supprime (durée de conservation, effacement d'une personne) quitte aussi la copie après `BACKUP_KEEP_DAYS` jours, comme les archives. Si toutes les pièces jointes disparaissent d'un coup, rien n'est retiré de la copie et le propriétaire est prévenu.
 
 Les archives de plus de 30 jours sont supprimées (`BACKUP_KEEP_DAYS`). Sans `BACKUP_KEY`, le service refuse de tourner : rien n'est jamais écrit en clair. Le conteneur n'a que les droits nécessaires pour écrire dans `backups/`.
 
@@ -13,7 +20,12 @@ Les archives de plus de 30 jours sont supprimées (`BACKUP_KEEP_DAYS`). Sans `BA
 |---|---|
 | Sauvegarder tout de suite | `scripts/backup.sh` |
 | Voir les sauvegardes | `ls -l backups/` |
+| Essayer une restauration, sans rien changer | `docker compose run --rm backup drill` |
 | Restaurer | `scripts/restore.sh backups/ticketbot-<date>.sql.gz.enc` |
+
+### Plusieurs fois par jour
+
+`BACKUP_EVERY` dans `.env` fixe le nombre d'heures entre deux sauvegardes : `24` (défaut), `12`, `8`, `6`, `4`, `3`, `2` ou `1`, à partir de `BACKUP_TIME`. C'est ce qui décide de ce que tu peux perdre au pire ([reprise après sinistre](./reprise-apres-sinistre)). Chaque passage écrit une archive complète des bases : toutes les heures pendant 30 jours, cela fait 720 archives. Baisse `BACKUP_KEEP_DAYS` en conséquence.
 
 ## La clé
 
@@ -25,9 +37,9 @@ Note `BACKUP_KEY` et `ENCRYPTION_KEY` dans un gestionnaire de mots de passe. Si 
 
 ## Restaurer
 
-`scripts/restore.sh` vérifie d'abord l'intégrité de l'archive (une archive modifiée ou une mauvaise clé est refusée sans rien toucher), demande confirmation, arrête le bot, remplace les bases et redémarre le bot. Les migrations s'appliquent au démarrage si l'archive vient d'une version plus ancienne.
+`scripts/restore.sh` vérifie d'abord l'intégrité de l'archive (une archive modifiée ou une mauvaise clé est refusée sans rien toucher), demande confirmation, arrête le bot, remplace les bases, remet les pièces jointes et les images qui manquent, et redémarre le bot. Les migrations s'appliquent au démarrage si l'archive vient d'une version plus ancienne.
 
-Pour restaurer sur une **nouvelle machine** : installe le bot, remets ton ancien `.env` (mêmes clés), copie l'archive et son `.hmac` dans `backups/`, puis lance la restauration.
+Pour restaurer sur une **nouvelle machine**, suis la [reprise après sinistre](./reprise-apres-sinistre).
 
 ### Un seul serveur
 
@@ -35,6 +47,7 @@ Pour remettre **un seul serveur Discord** dans l'état d'une sauvegarde sans tou
 
 1. Le service de sauvegarde vérifie l'archive (HMAC) et reconstruit la base du serveur dans une base temporaire.
 2. Ses tables prennent la place des tables actuelles **en une seule opération** : rien n'est à moitié restauré.
+   Ses pièces jointes et images supprimées depuis l'archive sont remises aussi.
 3. Les tables d'avant sont gardées dans `ticketbot_guild_<ID>_prev` : **Annuler la restauration** les remet en place, **Supprimer la copie** les efface. Cette copie n'entre pas dans les sauvegardes nocturnes.
 4. Le bot applique ses migrations si l'archive vient d'une version plus ancienne.
 
@@ -101,7 +114,7 @@ Avec **`BACKUP_PASSPHRASE_KEY`** dans `.env` (une longue valeur au hasard, par e
 
 ## Vérification automatique
 
-Une sauvegarde qu'on n'a jamais relue peut être inutilisable le jour où on en a besoin. Avec `BACKUP_VERIFY` dans `.env`, le service relit la dernière archive juste après l'avoir faite : contrôle d'intégrité, déchiffrement, décompression et présence de la fin du dump SQL. Rien n'est écrit en clair pendant la vérification.
+Une sauvegarde qu'on n'a jamais relue peut être inutilisable le jour où on en a besoin. Avec `BACKUP_VERIFY` dans `.env`, le service relit la dernière archive juste après l'avoir faite : contrôle d'intégrité, déchiffrement, décompression et présence de la fin du dump SQL, puis contrôle d'intégrité de chaque fichier copié. Rien n'est écrit en clair pendant la vérification.
 
 | `BACKUP_VERIFY` | Vérification |
 |---|---|
@@ -110,6 +123,18 @@ Une sauvegarde qu'on n'a jamais relue peut être inutilisable le jour où on en 
 | `daily` | Après chaque sauvegarde |
 
 Pour vérifier tout de suite : `docker compose run --rm backup verify`.
+
+### Essai de restauration
+
+Relire une archive ne prouve pas qu'elle se restaure. Avec `BACKUP_DRILL`, le service reconstruit **toutes les bases** de la dernière archive sous un autre nom (`…_drill`), compte les tables, puis supprime ces copies. Les vraies bases ne sont pas touchées.
+
+| `BACKUP_DRILL` | Essai |
+|---|---|
+| `off` (défaut) | Jamais |
+| `monthly` | Le 1er du mois, après la sauvegarde |
+| `weekly` | Le dimanche, après la sauvegarde |
+
+La durée mesurée s'affiche dans **Instance → Santé** : c'est le temps à prévoir pour les bases le jour d'une vraie restauration. L'essai demande, le temps qu'il dure, autant de place sur le disque que tes bases. Pour le lancer tout de suite : `docker compose run --rm backup drill`.
 
 ## Ailleurs que sur le serveur
 
@@ -130,13 +155,14 @@ Une sauvegarde sur le même disque ne protège pas d'une panne du disque. Le ser
    ```
 4. Démarre : `docker compose up -d`. Pour tester tout de suite : `docker compose run --rm offsite now`.
 
-Le service envoie les nouvelles archives toutes les 15 minutes et supprime chaque jour, sur la destination, celles qui ont dépassé `BACKUP_KEEP_DAYS`.
+Le service envoie les nouvelles archives et les nouveaux fichiers toutes les 15 minutes, et supprime chaque jour, sur la destination, ce qui a dépassé `BACKUP_KEEP_DAYS`. Perdre le dossier `backups/` du serveur ne vide jamais la destination.
 
 ## Suivi et alertes
 
 **Instance → Santé** affiche la dernière sauvegarde, la dernière vérification et la dernière copie hors du serveur. Le bot prévient le propriétaire en MP (ou les destinataires de l'[alerte d'erreurs](./instance), webhook compris) quand :
 
-- la dernière sauvegarde a échoué, ou aucune n'a été faite depuis 26 heures ;
+- la dernière sauvegarde a échoué, ou aucune n'a été faite depuis 26 heures (`BACKUP_EVERY` + 2 heures) ;
+- des pièces jointes n'ont pas pu être sauvegardées, ou l'essai de restauration a échoué ;
 - la vérification d'une archive a échoué ;
 - la copie hors du serveur a échoué, ou n'a pas eu lieu depuis 26 heures.
 

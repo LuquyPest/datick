@@ -55,6 +55,8 @@ Générés par `setup.sh` (`openssl rand -hex 32` à la main). **Garde une copie
 | `TRANSCRIPT_RETENTION_DAYS` | Durée de conservation des transcripts, en jours (vide : indéfiniment) |
 | `BACKUP_TIME` / `BACKUP_KEEP_DAYS` | Heure de la sauvegarde nocturne (03:00) et durée de conservation des archives (30 jours) |
 | `BACKUP_VERIFY` | Vérification automatique de la dernière archive : `off` (défaut), `weekly` ou `daily` — [Sauvegardes](./sauvegardes#verification-automatique) |
+| `BACKUP_EVERY` | Heures entre deux sauvegardes : `24` (défaut), `12`, `8`, `6`, `4`, `3`, `2` ou `1` — [Sauvegardes](./sauvegardes#plusieurs-fois-par-jour) |
+| `BACKUP_DRILL` | [Essai de restauration](./sauvegardes#essai-de-restauration) chronométré dans des bases jetables : `off` (défaut), `monthly` ou `weekly` |
 | `BACKUP_REMOTE` | Destination rclone de la copie hors du serveur (`b2:mon-bucket/ticketbot`), avec `docker-compose.offsite.yml` |
 | `EMAIL_ALLOW_PRIVATE_HOSTS` | `true` : autorise un serveur IMAP/SMTP sur ton réseau local pour les [tickets par e-mail](./integrations#tickets-par-e-mail) |
 | `BACKUP_ALLOW_PRIVATE_HOSTS` | `true` : autorise une destination de [sauvegarde planifiée](./sauvegardes#sauvegarde-planifiee-vers-s3-ou-sftp) sur ton réseau local (et `http://` pour S3) |

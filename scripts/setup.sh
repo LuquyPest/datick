@@ -77,12 +77,14 @@ case "$PROXY" in
   *) COMPOSE_FILE="docker-compose.yml:docker-compose.caddy.yml" ;;
 esac
 
-BACKUP_VERIFY=off; BACKUP_REMOTE=""
+BACKUP_VERIFY=off; BACKUP_DRILL=off; BACKUP_REMOTE=""
 ask BACKUP "$(t "Sauvegarder les bases chaque nuit dans ./backups ? (o/n)" "Back up the databases every night into ./backups? (y/n)")" "$YN"
 if is_yes "$BACKUP"; then
   COMPOSE_FILE="$COMPOSE_FILE:docker-compose.backup.yml"
   ask VERIFY "$(t "Vérifier la dernière archive chaque semaine (déchiffrement et test) ? (o/n)" "Check the latest archive every week (decryption and test)? (y/n)")" "$YN"
   is_yes "$VERIFY" && BACKUP_VERIFY=weekly
+  ask DRILL "$(t "Essayer une vraie restauration chaque mois, dans des bases jetables (place nécessaire : celle des bases) ? (o/n)" "Try a real restore every month, into throwaway databases (needs as much space as the databases)? (y/n)")" "$YN"
+  is_yes "$DRILL" && BACKUP_DRILL=monthly
   ask OFFSITE "$(t "Copier aussi les sauvegardes hors du serveur (S3, Backblaze, SFTP…) avec rclone ? (o/n)" "Also copy the backups off the server (S3, Backblaze, SFTP…) with rclone? (y/n)")" "$NY"
   if is_yes "$OFFSITE"; then
     mkdir -p rclone && chmod 700 rclone
@@ -146,6 +148,7 @@ DATICK_VERSION=latest
 BACKUP_TIME=03:00
 BACKUP_KEEP_DAYS=30
 BACKUP_VERIFY=$BACKUP_VERIFY
+BACKUP_DRILL=$BACKUP_DRILL
 BACKUP_REMOTE=$BACKUP_REMOTE
 ENV
 chmod 600 .env

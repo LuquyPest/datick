@@ -5,7 +5,14 @@
 The `backup` service (`docker-compose.backup.yml`, offered by `setup.sh`) exports **every database** of the instance every night at 3 am into the `backups/` folder:
 
 - `ticketbot-<date>.sql.gz.enc` — the compressed and **encrypted** archive (AES-256, key derived from `BACKUP_KEY` by PBKDF2);
-- `ticketbot-<date>.sql.gz.enc.hmac` — its integrity check (HMAC-SHA256), verified before any restore.
+- `ticketbot-<date>.sql.gz.enc.hmac` — its integrity check (HMAC-SHA256), verified before any restore;
+- `files/` — since v12, the **attachments** received by e-mail and the **images** of the knowledge base, encrypted one by one. Each file is copied only once: the folder only grows with the new ones.
+
+::: warning Before v12
+Attachments and images were **not** in this backup. After the update, run `docker compose up -d` so that the backup service sees them; **Instance → Health** then shows how many there are. Plan for the same disk space as the attachments volume.
+:::
+
+A file deleted by Datick (retention, erasure of a person) also leaves the copy after `BACKUP_KEEP_DAYS` days, like the archives. If every attachment disappears at once, nothing is removed from the copy and the owner is warned.
 
 Archives older than 30 days are deleted (`BACKUP_KEEP_DAYS`). Without `BACKUP_KEY`, the service refuses to run: nothing is ever written in clear. The container only has the rights it needs to write into `backups/`.
 
@@ -13,7 +20,12 @@ Archives older than 30 days are deleted (`BACKUP_KEEP_DAYS`). Without `BACKUP_KE
 |---|---|
 | Back up right now | `scripts/backup.sh` |
 | List the backups | `ls -l backups/` |
+| Try a restore, without changing anything | `docker compose run --rm backup drill` |
 | Restore | `scripts/restore.sh backups/ticketbot-<date>.sql.gz.enc` |
+
+### Several times a day
+
+`BACKUP_EVERY` in `.env` sets the number of hours between two backups: `24` (default), `12`, `8`, `6`, `4`, `3`, `2` or `1`, from `BACKUP_TIME`. It decides what you can lose at worst ([disaster recovery](./disaster-recovery)). Each run writes a full archive of the databases: every hour for 30 days makes 720 archives. Lower `BACKUP_KEEP_DAYS` accordingly.
 
 ## The key
 
@@ -25,9 +37,9 @@ Store `BACKUP_KEY` and `ENCRYPTION_KEY` in a password manager. If the server is 
 
 ## Restore
 
-`scripts/restore.sh` first checks the integrity of the archive (a modified archive or a wrong key is refused without touching anything), asks for confirmation, stops the bot, replaces the databases and restarts the bot. Migrations apply at start-up if the archive comes from an older version.
+`scripts/restore.sh` first checks the integrity of the archive (a modified archive or a wrong key is refused without touching anything), asks for confirmation, stops the bot, replaces the databases, puts back the missing attachments and images, and restarts the bot. Migrations apply at start-up if the archive comes from an older version.
 
-To restore on a **new machine**: install the bot, put your old `.env` back (same keys), copy the archive and its `.hmac` into `backups/`, then run the restore.
+To restore on a **new machine**, follow [disaster recovery](./disaster-recovery).
 
 ### A single server
 
@@ -35,6 +47,7 @@ To put **a single Discord server** back to the state of a backup without touchin
 
 1. The backup service checks the archive (HMAC) and rebuilds the server's database in a temporary database.
 2. Its tables replace the current ones **in a single operation**: nothing is half restored.
+   Its attachments and images deleted since the archive are put back too.
 3. The previous tables are kept in `ticketbot_guild_<ID>_prev`: **Cancel the restore** puts them back, **Delete the copy** erases them. This copy is not part of the nightly backups.
 4. The bot applies its migrations if the archive comes from an older version.
 
@@ -101,7 +114,7 @@ With **`BACKUP_PASSPHRASE_KEY`** in `.env` (a long random value, for example `op
 
 ## Automatic check
 
-A backup nobody ever read back may be unusable the day you need it. With `BACKUP_VERIFY` in `.env`, the service reads the latest archive back right after making it: integrity check, decryption, decompression and presence of the end of the SQL dump. Nothing is written in clear during the check.
+A backup nobody ever read back may be unusable the day you need it. With `BACKUP_VERIFY` in `.env`, the service reads the latest archive back right after making it: integrity check, decryption, decompression and presence of the end of the SQL dump, then integrity check of each copied file. Nothing is written in clear during the check.
 
 | `BACKUP_VERIFY` | Check |
 |---|---|
@@ -110,6 +123,18 @@ A backup nobody ever read back may be unusable the day you need it. With `BACKUP
 | `daily` | After every backup |
 
 To check right now: `docker compose run --rm backup verify`.
+
+### Restore drill
+
+Reading an archive back does not prove that it restores. With `BACKUP_DRILL`, the service rebuilds **every database** of the latest archive under another name (`…_drill`), counts the tables, then deletes these copies. The real databases are not touched.
+
+| `BACKUP_DRILL` | Drill |
+|---|---|
+| `off` (default) | Never |
+| `monthly` | On the 1st of the month, after the backup |
+| `weekly` | On Sundays, after the backup |
+
+The measured duration shows in **Instance → Health**: it is the time to expect for the databases on the day of a real restore. While it runs, the drill needs as much disk space as your databases. To run it right away: `docker compose run --rm backup drill`.
 
 ## Off the server
 
@@ -130,13 +155,14 @@ A backup on the same disk does not protect you from a disk failure. The optional
    ```
 4. Start: `docker compose up -d`. To test right away: `docker compose run --rm offsite now`.
 
-The service sends new archives every 15 minutes and deletes every day, on the destination, those older than `BACKUP_KEEP_DAYS`.
+The service sends new archives and new files every 15 minutes, and deletes every day, on the destination, what is older than `BACKUP_KEEP_DAYS`. Losing the `backups/` folder of the server never empties the destination.
 
 ## Monitoring and alerts
 
 **Instance → Health** shows the last backup, the last check and the last copy off the server. The bot warns the owner by DM (or the recipients of the [error alert](./instance), webhook included) when:
 
-- the last backup failed, or none was made for 26 hours;
+- the last backup failed, or none was made for 26 hours (`BACKUP_EVERY` + 2 hours);
+- some attachments could not be backed up, or the restore drill failed;
 - the check of an archive failed;
 - the copy off the server failed, or did not happen for 26 hours.
 

@@ -5291,6 +5291,12 @@ async function main() {
     check('sauvegardes: vérification en échec et copie distante en retard signalées', st.problems.some(p => p.key.startsWith('verify-failed')) && st.problems.some(p => p.key.startsWith('offsite-stale')), JSON.stringify(st.problems));
     fs.writeFileSync(path.join(dir, 'backup.json'), JSON.stringify({ ok: true, at: iso(Date.now() - 27 * 3600e3), file: 'x', bytes: 1, message: '' }));
     check('sauvegardes: aucune sauvegarde depuis 26 h signalée', bs.backupStatus().problems.some(p => p.key.startsWith('backup-stale')), JSON.stringify(bs.backupStatus().problems));
+    // v12 (ROADMAP 4.7): interval chosen, files, restore drill
+    fs.writeFileSync(path.join(dir, 'backup.json'), JSON.stringify({ ok: true, at: iso(Date.now() - 7 * 3600e3), file: 'x', bytes: 1, message: '', every: 4 }));
+    check('sauvegardes v12: toutes les 4 h, 7 h sans sauvegarde signalées', bs.backupStatus().problems.some(p => /plus de 6 heures/.test(p.text)), JSON.stringify(bs.backupStatus().problems));
+    fs.writeFileSync(path.join(dir, 'files.json'), JSON.stringify({ ok: false, at: iso(Date.now()), file: '', bytes: 0, message: 'volume absent' }));
+    fs.writeFileSync(path.join(dir, 'drill.json'), JSON.stringify({ ok: true, at: iso(Date.now()), file: 'x', bytes: 1, message: '', seconds: 42, databases: 3, tables: 400 }));
+    check('sauvegardes v12: fichiers non sauvegardés signalés, durée de l essai lue', bs.backupStatus().problems.some(p => /pièces jointes.*volume absent/.test(p.text)) && bs.backupStatus().drill.seconds === 42, JSON.stringify(bs.backupStatus()));
     fs.writeFileSync(path.join(dir, 'backup.json'), '{pas du json');
     check('sauvegardes: fichier d\'état illisible = aucune sauvegarde connue, sans planter', bs.backupStatus().problems.some(p => p.key === 'backup-none'), JSON.stringify(bs.backupStatus().problems));
     const w1 = await bs.runBackupWatch(fakeClient);
