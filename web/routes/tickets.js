@@ -1967,6 +1967,7 @@ router.post('/:id/notes/:noteId/pin', async (req, res) => {
 });
 
 require('./ticketSecrets').register(router, { loadTicket, traceConfidential });
+require('./ai').register(router, { loadTicket });
 
 // PATCH /api/tickets/:id/notes/:noteId { content } — corrects a staff reply already sent (the
 // member's DMs and the channel copy are edited too) or an internal note. Author or founder only.

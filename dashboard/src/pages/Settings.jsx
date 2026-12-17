@@ -156,6 +156,8 @@ export default function Settings({ only = null }) {
         resolutionEnabled:        cfg.resolutionEnabled ? 1 : 0,
         closeChildrenWithParent:  cfg.closeChildrenWithParent ? 1 : 0,
         secretMode:               ['off', 'warn', 'mask'].includes(cfg.secretMode) ? cfg.secretMode : 'warn',
+        aiEnabled:                cfg.aiEnabled ? 1 : 0,
+        aiInstructions:           cfg.aiInstructions?.trim() || null,
         priorityMatrixEnabled:    cfg.priorityMatrixEnabled ? 1 : 0,
         priorityMatrix:           Array.isArray(cfg.priorityMatrix) && cfg.priorityMatrix.length === 5 ? cfg.priorityMatrix : null,
         resolutionAutocloseDays:  Number.isInteger(cfg.resolutionAutocloseDays) ? cfg.resolutionAutocloseDays : 7,

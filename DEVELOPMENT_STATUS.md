@@ -41,6 +41,7 @@ Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR
 | Reprise après sinistre : pièces jointes et images sauvegardées, essai de restauration chronométré, fréquence réglable, restauration en une commande sur une machine neuve, guide avec perte et durée (branche `feat/v12-pra`) | 4.7 |
 | Exemples d'intégration exécutés par les tests : scripts (Python, JavaScript, PowerShell, cURL), récepteurs de webhooks, n8n, Power Automate, quatre langages dans « Documentation API » ; demandes simultanées d'un même expéditeur (API, supervision, e-mail) qui ne sont plus fondues en un ticket ; clé d'idempotence réservée avant la création (branche `feat/v12-exemples`, sans migration) | 4.8 |
 | Événements de webhook `ticket_note` et `ticket_priority` réellement envoyés, `rule_applied` jamais filtré, descriptions de l'API traduites (branche `fix/v12-webhooks-evenements`, sans migration) | après 4.8 |
+| Aide par IA, éteinte par défaut : résumé, réponse proposée, correction, traduction ; Claude ou service compatible OpenAI ; deux accords (propriétaire, fondateur), données nettoyées, rien d'envoyé sans une personne (branche `feat/v12-ia`, migration 135) | 5.1 |
 | Secrets dans les messages : reconnus dans six langues, signalés (par défaut) ou masqués dès la réception, gardés chiffrés et lus au journal ; partage et demande par lien à usage unique ; rotation de la clé de chiffrement étendue à toutes les valeurs chiffrées (branche `feat/v12-secrets`, migration 134) | 4.10 |
 | Fichiers : type lu dans le contenu, programme renommé refusé, limite de stockage par espace réglée par le propriétaire de l'instance, nettoyage de nuit et à la demande, fichiers effacés ou déplacés avec leur ticket, leur membre et leur espace (branche `feat/v12-pieces-jointes`) | 4.9 |
 | Clés API : durée de vie (prédéfinie, date, durée maximale de l'espace), alertes 14 j puis 1 j dans le centre de notifications, rotation avec délai de transition (en-tête `X-Datick-Key-Rotated`) ou arrêt immédiat, comptes de service (responsable du staff, permissions héritées par leurs clés, désactivation), dernière IP, auteur de la révocation (branche `feat/v12-cles-api`, migration 131) | 4.4 |
@@ -82,6 +83,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 - 132 : `audit_seals`, `audit_chain`
 - 133 : `email_attachments.type_checked` ; base globale : `guilds.storage_quota_mb`
 - 134 : `ticket_secrets` ; `guild_config.secret_mode` ; `ticket_access_log.kind` en VARCHAR(16)
+- 135 : `guild_config.ai_enabled`, `ai_instructions`
 
 ## Tests exécutés (résultats réels)
 
@@ -134,6 +136,9 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Test de fumée du dashboard, lot 4.10 (sombre, anglais, local) | 205 réussis, 0 échec |
 | Traductions et documentation, lot 4.10 | 3802 textes, 1405 modèles, complets ; construction VitePress réussie, ancres vérifiées |
 | CI de la PR #334 | intégration, test de fumée, documentation et analyse verts. GitGuardian a relevé une fausse adresse de base de données du test de détection (`tests/integration/secrets.js`) : valeur inventée, assemblée à l'exécution depuis |
+| Suite d'intégration, lot 5.1 | 3093 réussies, 0 échec (30 nouvelles, `tests/integration/ai.js`, avec un fournisseur simulé). Contre-épreuve : quinze protections retirées une par une, chacune fait échouer au moins un test |
+| Test de fumée du dashboard, lot 5.1 (sombre, anglais, local) | 209 réussis, 0 échec |
+| Traductions et documentation, lot 5.1 | 3862 textes, 1411 modèles, complets ; construction VitePress réussie, ancres vérifiées |
 | Test de fumée du dashboard, lot 4.5 | dark : 191 réussis (2 nouveaux), en : 8 réussis, 0 échec |
 | Mesure du journal chaîné, 1 000 000 de lignes, en local (base en mémoire) | scellement initial 34 s, une ligne 3 à 5 ms, vérification complète 14 s (159 Mo), purge de 480 000 lignes 50 s ; environ 150 octets par sceau |
 | Suite d'intégration, lot 4.4 (clés API), empilé sur 4.3 | 2891 réussies, 0 échec (33 nouvelles vérifications « clés API v12 »). Premier passage : 3 échecs dans le test des alertes, qui supposait un seul fondateur (l'espace en a 4 à ce stade de la suite ; chaque étape était bien envoyée une fois à chacun) ; corrigé dans le test |
@@ -184,6 +189,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 
 ## Problèmes connus
 
+- IA (5.1) : jamais essayée avec un vrai fournisseur (aucune clé ici), donc la qualité des textes n'est pas évaluée. Le nettoyage ne retire ni une adresse postale ni le nom d'un tiers. Pas de plafond en argent, seulement en nombre de demandes. `@anthropic-ai/sdk` ajoute environ 33 Mo à l'image.
 - Secrets (4.10) : champs personnalisés, formulaires, quarantaine e-mail et transcripts déjà enregistrés ne sont pas analysés. `/reply`, l'API v3, les messages programmés, les règles et la correction d'un message envoyé ne posent pas la question avant l'envoi. Les originaux sur Discord et dans les e-mails ne peuvent pas être réécrits.
 - Fichiers (4.9) : un espace qui n'a jamais enregistré ses réglages e-mail garde sans limite les fichiers reçus par l'espace membre ou le widget, alors que la page affiche 90 jours (défaut ancien ; l'appliquer effacerait d'anciens fichiers, décision à prendre). Les fichiers envoyés par un demandeur sur Discord ne sont pas lus. Un programme dans un ZIP n'est vu que par l'antivirus.
 - Exemples (4.8) : le fichier OpenAPI téléchargé reste en français (la page du dashboard est traduite). Pas de clé d'idempotence sur les réponses et les notes de l'API.
@@ -225,5 +231,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 6. PR de correction après le lot 4.8 (événements de webhook, descriptions de l'API, #332), empilée sur #331.
 7. PR du lot 4.9 (fichiers, #333), empilée sur #332.
 8. PR du lot 4.10 (secrets, #334), empilée sur #333.
-9. Phase 4 terminée côté code. Ensuite : Phase 5 (facultative).
+9. PR du lot 5.1 (aide par IA, #335), empilée sur #334. Ensuite : lot 5.2 (recherche sémantique, facultatif).
 10. Décision attendue du propriétaire : appliquer les 90 jours aux espaces sans réglages e-mail enregistrés (problème connu, 4.9).

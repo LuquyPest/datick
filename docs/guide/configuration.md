@@ -63,6 +63,7 @@ Générés par `setup.sh` (`openssl rand -hex 32` à la main). **Garde une copie
 | `BACKUP_PASSPHRASE_KEY` | Clé à part qui scelle une seconde fois la phrase de passe des sauvegardes planifiées ([une clé à part](./sauvegardes#une-cle-a-part-pour-la-phrase-de-passe)) |
 | `SIEM_ALLOW_PRIVATE_HOSTS` | `true` : autorise un [SIEM](./instance#journal-vers-un-siem) sur ton réseau local (et `http://` pour le webhook) |
 | `DEV_ALLOW_PRIVATE_HOSTS` | `true` : autorise un [GitLab ou un Jira](./integrations#jira-github-et-gitlab) sur ton réseau local (et `http://`) |
+| `AI_ALLOW_PRIVATE_HOSTS` | `true` : autorise un [service d'IA](./aide-ia#garder-les-donnees-chez-toi) sur ton réseau local (et `http://`) |
 | `CLAMAV_HOST`, `CLAMAV_PORT`, `CLAMAV_FAIL_CLOSED` | [Antivirus](./antivirus) des pièces jointes : adresse et port de `clamd` (`3310`) ; `1` pour refuser un fichier quand `clamd` ne répond pas |
 | `UPDATE_CHECK` | `off` : ne jamais vérifier les nouvelles versions sur GitHub |
 | `UPDATER_TOKEN` / `PROJECT_DIR` | Bouton « Mettre à jour » : jeton partagé avec le service `updater` et chemin absolu du dossier d'installation — [Mises à jour](./mise-a-jour#mettre-a-jour-depuis-le-dashboard) |

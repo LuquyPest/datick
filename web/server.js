@@ -356,6 +356,7 @@ app.use('/api/widget-settings', withGuild(['fondateur']),        widgetRoutes.se
 app.use('/api/stages',      withGuild(['support', 'fondateur']), require('./routes/stages')); // custom statuses (v4.2)
 app.use('/api/teams',       withGuild(['support', 'fondateur']), require('./routes/teams'));  // teams and queues (v4.2)
 app.use('/api/skills',      withGuild(['support', 'fondateur']), require('./routes/skills')); // skills and languages of the staff (v7)
+app.use('/api/ai',          withGuild(['support', 'fondateur']), require('./routes/ai'));     // AI writing help (v12)
 app.use('/api/crm',         withGuild(['support', 'fondateur']), require('./routes/crm'));    // HubSpot or Salesforce, read only (v7)
 app.use('/api/dev-integrations', withGuild(['support', 'fondateur']), require('./routes/devIntegrations').staff); // Jira, GitHub, GitLab (v7)
 app.use('/api/monitoring-sources', withGuild(['support', 'fondateur']), require('./routes/monitoring').staff); // monitoring alerts (v7)
