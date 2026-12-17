@@ -4,7 +4,8 @@
 // Never on a confidential ticket (CONFIDENTIAL = visibility_grade_id -1).
 const MAX = 10;
 const CONFIDENTIAL = -1;
-const EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
+// Bounded lengths: without them, a 100 kB « address » kept the process busy for seconds
+const EMAIL_RE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,253}\.[^\s@<>"',;]{1,63}$/;
 const norm = a => String(a || '').trim().toLowerCase();
 
 async function listCc(db, ticketId) {

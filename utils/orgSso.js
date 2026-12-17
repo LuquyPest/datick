@@ -121,7 +121,7 @@ async function save(input) {
       const str = (k, max = 300) => String(raw?.saml?.[k] || '').trim().slice(0, max);
       p.saml = { entryPoint: str('entryPoint', 500), idpIssuer: str('idpIssuer'), emailAttribute: str('emailAttribute', 200) || 'email', nameAttribute: str('nameAttribute', 200) || 'displayName', idpCert: cur.saml?.idpCert || '' };
       if (typeof raw?.saml?.idpCert === 'string' && raw.saml.idpCert.trim()) {
-        const m = S.PEM_RE.exec(raw.saml.idpCert.trim()) || (/^[A-Za-z0-9+/=\s]{200,}$/.test(raw.saml.idpCert.trim()) ? [raw.saml.idpCert.trim()] : null);
+        const m = S.PEM_RE.exec(raw.saml.idpCert.trim().slice(0, 20000)) || (/^[A-Za-z0-9+/=\s]{200,}$/.test(raw.saml.idpCert.trim()) ? [raw.saml.idpCert.trim()] : null);
         if (!m) return { error: `« ${name} » : certificat du fournisseur en PEM` };
         p.saml.idpCert = S.certBody(m[0]);
       }

@@ -76,7 +76,7 @@ async function list(t, prefix) {
     const r = signed(t, 'GET', '', { query, payloadHash: sha256('') });
     let xml;
     try { xml = String((await axios.get(r.url, { headers: r.headers, timeout: 30000, responseType: 'text', maxRedirects: 0, ...pinned(t) })).data); } catch (err) { throw fail('liste', err); }
-    for (const m of xml.matchAll(/<Key>([^<]+)<\/Key>/g)) keys.push(m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'"));
+    for (const m of xml.matchAll(/<Key>([^<]+)<\/Key>/g)) keys.push(m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'));
     token = /<IsTruncated>true<\/IsTruncated>/.test(xml) ? /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(xml)?.[1] : null;
     if (!token) break;
   }

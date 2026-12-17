@@ -20,7 +20,8 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force \
 # Plain Alpine with only the Node.js binary (same Alpine as node:22-alpine): no npm, npx, corepack
 # or yarn in the image — smaller download, fewer tools for an attacker. Same « node » user (uid 1000).
 FROM alpine:3.24
-RUN apk add --no-cache libstdc++ libgcc \
+# apk upgrade: the base image is rebuilt less often than Alpine publishes its security fixes
+RUN apk upgrade --no-cache && apk add --no-cache libstdc++ libgcc \
  && addgroup -g 1000 -S node && adduser -u 1000 -S -G node -h /home/node -s /bin/sh node \
  && mkdir -p /app/data/attachments && chown -R node:node /app
 # /app/data/attachments: Docker volume « attachments » (files of the e-mails), owned by the bot

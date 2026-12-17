@@ -37,20 +37,20 @@ function prepare(input = {}, cur = DEFAULTS) {
   };
   if (v.logoutUrl) { try { const u = new URL(v.logoutUrl); if (u.protocol !== 'https:') throw new Error(); } catch { return { error: 'Adresse de déconnexion du fournisseur (SLO) : https://…' }; } }
   if (typeof input.spKey === 'string' && input.spKey.trim()) {
-    const k = /-----BEGIN (RSA )?PRIVATE KEY-----[\s\S]+?-----END (RSA )?PRIVATE KEY-----/.exec(input.spKey.trim());
+    const k = /-----BEGIN (RSA )?PRIVATE KEY-----[\s\S]+?-----END (RSA )?PRIVATE KEY-----/.exec(input.spKey.trim().slice(0, 20000));
     if (!k) return { error: 'Clé de signature de Datick : une clé privée PEM' };
     try { require('crypto').createPrivateKey(k[0]); } catch { return { error: 'Clé de signature de Datick illisible' }; }
     v.spKey = require('./secretBox').seal(k[0]);
   }
   if (typeof input.spCert === 'string' && input.spCert.trim()) {
-    const c = PEM_RE.exec(input.spCert.trim());
+    const c = PEM_RE.exec(input.spCert.trim().slice(0, 20000));
     if (!c) return { error: 'Certificat de Datick : le PEM (-----BEGIN CERTIFICATE-----…)' };
     v.spCert = certBody(c[0]);
   }
   if (input.removeSpKey) { v.spKey = ''; v.spCert = ''; }
   if (!!v.spKey !== !!v.spCert) return { error: 'La clé et le certificat de Datick vont ensemble' };
   if (typeof input.idpCert === 'string' && input.idpCert.trim()) {
-    const m = PEM_RE.exec(input.idpCert.trim()) || (/^[A-Za-z0-9+/=\s]{200,}$/.test(input.idpCert.trim()) ? [input.idpCert.trim()] : null);
+    const m = PEM_RE.exec(input.idpCert.trim().slice(0, 20000)) || (/^[A-Za-z0-9+/=\s]{200,}$/.test(input.idpCert.trim()) ? [input.idpCert.trim()] : null);
     if (!m) return { error: 'Certificat du fournisseur : le PEM (-----BEGIN CERTIFICATE-----…)' };
     v.idpCert = certBody(m[0]);
   }

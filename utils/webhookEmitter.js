@@ -1,3 +1,4 @@
+const http   = require('http');
 const https  = require('https');
 const dns    = require('dns').promises;
 const net    = require('net');
@@ -18,7 +19,8 @@ function isPrivateIp(ip) {
   return BLOCKED.check(ip, 'ipv4');
 }
 
-// Resolves the hostname once, verifies all returned IPs, and returns the first
+// Resolves the hostname once (IPv4: the connection is then made to that address, so a service that
+// also has an IPv6 address is not refused), verifies all returned IPs, and returns the first
 // safe IP to use as a pinned address — prevents DNS rebinding attacks where a
 // second resolution at request time could return a private IP.
 async function resolveAndPin(hostname) {
@@ -26,7 +28,7 @@ async function resolveAndPin(hostname) {
     return isPrivateIp(hostname) ? null : hostname;
   }
   try {
-    const results = await dns.lookup(hostname, { all: true });
+    const results = await dns.lookup(hostname, { all: true, family: 4 });
     if (!results.length) return null;
     if (results.some(r => isPrivateIp(r.address))) return null;
     return results[0].address;
@@ -76,6 +78,33 @@ async function safePostJson(webhookUrl, body, extraHeaders = {}) {
   });
 }
 
+// Request to an https address given by a user, whose answer is needed: public address only, DNS
+// pinned, no redirection, limited size. → { status, ok, text }; throws { blocked: true } when the
+// address is refused. allowPrivate: an explicit choice of the host in the .env (also allows http).
+async function safeFetch(address, { method = 'GET', headers = {}, body = null, timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, allowPrivate = false } = {}) {
+  const refused = () => Object.assign(new Error('Adresse refusée (privée ou introuvable)'), { blocked: true });
+  let url;
+  try { url = new URL(address); } catch { throw refused(); }
+  if (url.protocol !== 'https:' && !(allowPrivate && url.protocol === 'http:')) throw refused();
+  const options = { method, headers: { 'User-Agent': 'Datick/1.0', ...headers, ...(body === null ? {} : { 'Content-Length': Buffer.byteLength(body) }) }, signal: AbortSignal.timeout(timeoutMs) };
+  if (!allowPrivate) {
+    const ip = await resolveAndPin(url.hostname);
+    if (!ip) throw refused();
+    options.lookup = (host, o, cb) => (o?.all ? cb(null, [{ address: ip, family: 4 }]) : cb(null, ip, 4));
+  }
+  return new Promise((resolve, reject) => {
+    const req = (url.protocol === 'http:' ? http : https).request(url, options, res => {
+      const chunks = [];
+      let size = 0;
+      res.on('data', c => { size += c.length; if (size > maxBytes) req.destroy(new Error('Réponse trop volumineuse')); else chunks.push(c); });
+      res.on('end', () => resolve({ status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 300, text: Buffer.concat(chunks).toString('utf8') }));
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.end(body === null ? undefined : body);
+  });
+}
+
 // Fire webhook if enabled for this guild
 // v12: each call is a recorded delivery, sent again when the receiver fails (utils/webhookDeliveries.js)
 async function fireTicketWebhook(db, event, payload) {
@@ -99,4 +128,4 @@ async function fireTicketWebhook(db, event, payload) {
   } catch {}
 }
 
-module.exports = { fireTicketWebhook, safePostJson, resolveAndPin, isPrivateIp };
+module.exports = { fireTicketWebhook, safePostJson, safeFetch, resolveAndPin, isPrivateIp };

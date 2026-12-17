@@ -36,7 +36,7 @@ function buildFilters(req, res) {
   }
   if (actor) {
     where.push('(actor_id = ? OR actor_tag LIKE ?)');
-    params.push(actor, `%${actor.slice(0, 100).replace(/[%_]/g, '\\$&')}%`);
+    params.push(actor, `%${actor.slice(0, 100).replace(/[\\%_]/g, '\\$&')}%`);
   }
   if (ticket) {
     const id = parseInt(ticket.replace(/^#/, ''));
@@ -48,7 +48,7 @@ function buildFilters(req, res) {
   if (to)   { where.push('created_at < DATE_ADD(?, INTERVAL 1 DAY)'); params.push(to); }
   if (search) {
     where.push('(CAST(details AS CHAR) LIKE ? OR target_id = ?)');
-    params.push(`%${search.slice(0, 100).replace(/[%_]/g, '\\$&')}%`, search.slice(0, 50));
+    params.push(`%${search.slice(0, 100).replace(/[\\%_]/g, '\\$&')}%`, search.slice(0, 50));
   }
   return { sql: where.length ? 'WHERE ' + where.join(' AND ') : '', params };
 }

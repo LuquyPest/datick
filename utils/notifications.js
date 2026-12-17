@@ -15,7 +15,7 @@ const RECIPIENTS = ['assignee', 'assignees', 'followers', 'team', 'org_manager',
 const CHANNELS = ['dashboard', 'discord', 'email', 'sms', 'slack', 'teams'];
 const TEAM_CHANNELS = ['slack', 'teams']; // a channel of the space: one post per event, whoever the recipients
 const MAX_RULES = 40;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{1,63}$/;
 // The Discord client, for DMs from places that do not hold it (web/server.js sets it)
 let sharedClient = null;
 const setClient = c => { sharedClient = c; };

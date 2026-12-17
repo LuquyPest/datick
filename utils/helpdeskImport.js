@@ -104,7 +104,7 @@ const dateOf = v => {
   const d = Number.isFinite(n) && String(v).length >= 10 && !/[-/]/.test(String(v)) ? new Date(n < 1e12 ? n * 1000 : n) : new Date(String(v).replace(' ', 'T'));
   return Number.isNaN(d.getTime()) || d.getFullYear() < 1990 ? null : d;
 };
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{1,63}$/;
 
 // ── Writing ──
 async function seen(db, source, kind, extId) {

@@ -51,9 +51,29 @@ jobs:
           context: .
           platforms: linux/${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
           outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+
+      # Before any tag: an image without its inventory, or with a known vulnerability that has a
+      # fix, is never published (accepted exceptions: .grype.yaml)
+      - name: Inventaire des composants (SBOM)
+        run: scripts/image-sbom.sh "$IMAGE" "datick-$GITHUB_REF_NAME-${{ matrix.arch }}.spdx.json"
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+      - name: Vulnérabilités de l'image (élevées ou critiques, avec un correctif)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.arch }}
+          path: datick-*.spdx.json
+          retention-days: 1
 
       - name: Empreinte
         run: mkdir -p digests && touch "digests/${DIGEST#sha256:}"
@@ -122,7 +142,17 @@ jobs:
       - name: Notes de version depuis les patchnotes
         run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" "${{ steps.image.outputs.brand }}" > notes.md && cat notes.md
 
+      # The dashboard is compiled into static files: its libraries do not show in the image
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: sbom
+          pattern: sbom-*
+          merge-multiple: true
+      - name: Inventaire du dashboard
+        working-directory: dashboard
+        run: npm sbom --package-lock-only --omit dev --sbom-format spdx > "../sbom/datick-$GITHUB_REF_NAME-dashboard.spdx.json"
+
       - name: Release GitHub
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md sbom/*.spdx.json

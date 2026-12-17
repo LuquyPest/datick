@@ -13547,6 +13547,57 @@ async function main() {
     check('corps malformés: aucune route publique ni du staff ne répond 500', !bad.length, bad.slice(0, 10).join(' | '));
   }
 
+  // ── v12 (ROADMAP 4.6): defects found by the code analysis (CodeQL) ──
+  {
+    const P = 'analyse de code v12: ';
+    const dnsP = require('dns').promises;
+    const httpsM = require('https');
+    const { resolveAndPin } = app('./utils/webhookEmitter');
+    // An « address » of 90 kB: the whole server was busy for seconds (regular expression)
+    const long = `a@${'.a'.repeat(45000)}@`;
+    const tk = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('mail:analyse-v12', 'analyse', 'analyse-v12', 'open', 'Analyse v12')")).insertId;
+    const t0 = Date.now();
+    r = await req('POST', `/api/tickets/${tk}/cc`, { sid: sessions.F, body: { address: long } });
+    check(`${P}une adresse de 90 000 caractères est refusée tout de suite`, r.status === 400 && Date.now() - t0 < 1000, `${r.status} en ${Date.now() - t0} ms`);
+    await db('DELETE FROM tickets WHERE id = ?', [tk]);
+
+    // Outgoing requests: one resolution, the connection to the address that was checked
+    const realLookup = dnsP.lookup, realRequest = httpsM.request;
+    const pinned = [];
+    let lookups = 0;
+    httpsM.request = (url, options, cb) => {
+      if (!/rebond-v12/.test(String(url?.href || options?.headers?.Host || ''))) return realRequest(url, options, cb);
+      options.lookup('rebond-v12.example', { all: true }, (err, list) => pinned.push(list[0].address));
+      const e = new (require('events'))(); e.end = () => setImmediate(() => e.emit('error', new Error('coupé par le test'))); e.destroy = () => null;
+      return e;
+    };
+    try {
+      dnsP.lookup = async (host, o) => {
+        if (host === 'double-v12.example') return [{ address: '93.184.215.14', family: 4 }, ...(o?.family === 4 ? [] : [{ address: '2606:2800:21f::1', family: 6 }])];
+        if (host === 'rebond-v12.example') { lookups++; return [{ address: lookups === 1 ? '93.184.215.14' : '127.0.0.1', family: 4 }]; }
+        if (host === 'interne-v12.example') return [{ address: '10.0.0.5', family: 4 }];
+        return realLookup(host, o);
+      };
+      check(`${P}un service qui a aussi une adresse IPv6 est accepté, une adresse privée refusée`, (await resolveAndPin('double-v12.example')) === '93.184.215.14' && (await resolveAndPin('interne-v12.example')) === null, '');
+      r = await req('POST', '/api/extensions', { sid: sessions.F, body: { manifestUrl: 'https://rebond-v12.example/m.json' } });
+      check(`${P}manifeste d extension : connexion à l adresse vérifiée, sans seconde résolution`, r.status === 400 && lookups === 1 && pinned[0] === '93.184.215.14', JSON.stringify([r.body, lookups, pinned]));
+      for (const [label, host] of [['nom qui mène au réseau interne', 'https://interne-v12.example'], ['adresse interne', 'https://127.0.0.1:1']]) {
+        await req('PUT', '/api/dev-integrations/gitlab', { sid: sessions.F, body: { enabled: true, baseUrl: host, project: 'g/p', token: 'x' } });
+        r = await req('POST', '/api/dev-integrations/gitlab/test', { sid: sessions.F });
+        check(`${P}GitLab, ${label} : refusé sans connexion`, !r.body.ok && /refusée/.test(JSON.stringify(r.body)), JSON.stringify(r.body));
+      }
+      await req('PUT', '/api/dev-integrations/gitlab', { sid: sessions.F, body: { enabled: false } });
+    } finally { dnsP.lookup = realLookup; httpsM.request = realRequest; }
+
+    r = await req('GET', '/api/calendars/holidays?country=constructor&year=2026', { sid: sessions.F });
+    check(`${P}jours fériés d un pays qui n existe pas → 400`, r.status === 400, r.status);
+    await app('./utils/audit').recordEvent(db, { actor: { id: '100000000000000090', tag: 'DOMAINE\\analyse' }, action: 'ticket_close', details: {} });
+    r = await req('GET', `/api/audit?actor=${encodeURIComponent('DOMAINE\\')}`, { sid: sessions.F });
+    check(`${P}journal : recherche d un nom avec une barre oblique inverse`, r.status === 200 && JSON.stringify(r.body).includes('analyse'), JSON.stringify(r.body).slice(0, 200));
+    check(`${P}e-mail HTML : « &amp;lt; » reste le texte écrit`, app('./utils/emailTickets').newText({ html: '<p>a &amp;lt;b&amp;gt; &lt;c&gt;</p>' }).trim() === 'a &lt;b&gt; <c>', '');
+    check(`${P}iCalendar : point-virgule échappé`, app('./utils/planning').ical({ tasks: [], deadlines: [], absences: [], slots: [{ key: 'a:1', startsAt: new Date(), endsAt: new Date(), planning: 'P', title: 'x;y' }] }, { name: 'n' }).includes(`x${String.fromCharCode(92)};y`), '');
+  }
+
   // ── v12 (ROADMAP 4.5): tamper-evident journal ──
   {
     const P = 'journal chaîné v12: ';

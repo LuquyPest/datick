@@ -136,7 +136,7 @@ async function finish(key, pending, code) {
   if (!t.refresh_token) throw Object.assign(new Error('no refresh token'), { reason: 'no_refresh' });
   const c = claimsOf(t.id_token);
   const account = String(c.email || c.preferred_username || c.upn || '').trim().toLowerCase().slice(0, 254);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account)) throw Object.assign(new Error('no address'), { reason: 'no_address' });
+  if (!/^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{1,63}$/.test(account)) throw Object.assign(new Error('no address'), { reason: 'no_address' });
   return { account, refresh: t.refresh_token, access: t.access_token, expiresAt: new Date(Date.now() + (Number(t.expires_in) || 3600) * 1000) };
 }
 
