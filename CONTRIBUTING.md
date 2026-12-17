@@ -24,7 +24,7 @@ Les grandes évolutions sont décrites dans [`conception/`](https://github.com/L
 
 ```bash
 npm run lint                                       # analyse statique (variables et composants non définis…)
-npm run test:integration                           # suite d'intégration (MariaDB + Redis + OpenLDAP + Keycloak jetables ; SKIP_KEYCLOAK=1 pour s'en passer)
+npm run test:integration                           # suite d'intégration (MariaDB + Redis + OpenLDAP + Keycloak jetables ; SKIP_KEYCLOAK=1 pour s'en passer ; exemples PowerShell dans l'image Docker, SKIP_PWSH=1 pour s'en passer ; N8N=1 pour exécuter aussi les workflows n8n)
 cd dashboard && npm run test:i18n                  # traductions du dashboard (es, de, it, pt) alignées sur en.js
 cd dashboard && npm run test:smoke:docker          # pages du dashboard, accessibilité (axe-core), dans le conteneur Playwright
 VOLUME=10k npm run test:load                       # charge : 10k, 100k ou 1m tickets, objectifs de tests/load/volumes.json (MariaDB + Redis jetables)

@@ -77,7 +77,7 @@ async function openTicket({ db, client, guildId, src, alert }) {
   const user = { id: ownerOf(guildId, src.id), tag, username: tag, send: async () => null };
   const tm = require('./ticketManager').createManager(db, client, guildId);
   const content = `🚨 ${alert.title}${alert.severity ? ` (${alert.severity})` : ''}\n\n${alert.text}`.trim();
-  const res = await tm.createTicket(user, content.slice(0, 4000), [], (src.subject || alert.title).slice(0, 100), { forceNew: true });
+  const res = await tm.createTicket(user, content.slice(0, 4000), [], (src.subject || alert.title).slice(0, 100), { forceNew: true, distinct: true });
   if (!res?.ticket) return null;
   const actor = { id: 'system', tag, username: tag, source: 'system' };
   if (src.priority) await tm.setPriority(res.ticket.id, src.priority, actor);
@@ -97,36 +97,53 @@ async function receive({ db, client, guildId, sourceId, secret, payload }) {
   await db('UPDATE monitoring_sources SET last_at = NOW() WHERE id = ?', [src.id]);
   return processAlerts({ db, client, guildId, src, alerts: parse(src.kind, payload) });
 }
+// One call at a time for an alert (v12): the same one received twice at the same moment opens one ticket,
+// and its end waits for its ticket. Without Redis, or after 20 s, the call goes on.
+async function alone(key, fn) {
+  const { getRedis } = require('./redis');
+  const k = `lock:monitoring:${key}`, token = crypto.randomBytes(8).toString('hex');
+  let held = false;
+  try {
+    for (const until = Date.now() + 20000; !held && Date.now() < until;) {
+      held = !!(await getRedis().set(k, token, 'PX', 30000, 'NX'));
+      if (!held) await new Promise(r => setTimeout(r, 50));
+    }
+  } catch { /* no Redis: no lock */ }
+  try { return await fn(); } finally {
+    if (held && (await getRedis().get(k).catch(() => null)) === token) await getRedis().del(k).catch(() => null);
+  }
+}
 async function processAlerts({ db, client, guildId, src, alerts }) {
   const out = { opened: 0, updated: 0, resolved: 0, ticketIds: [] };
-  const tag = `Supervision · ${src.name}`;
-  for (const alert of alerts) {
-    const [st] = await db("SELECT a.*, t.status AS ticket_status FROM monitoring_alerts a LEFT JOIN tickets t ON t.id = a.ticket_id WHERE a.source_id = ? AND a.alert_key = ?", [src.id, alert.key]);
-    const open = st && st.ticket_status === 'open';
-    if (alert.firing) {
-      if (open) {
-        // Still firing: a note at most every hour
-        if (Date.now() - new Date(st.last_note_at || 0).getTime() > 3600e3) { await note(db, st.ticket_id, tag, `🔁 Toujours en alerte : ${alert.title}`); await db('UPDATE monitoring_alerts SET last_note_at = NOW() WHERE id = ?', [st.id]); out.updated++; }
-        await db("UPDATE monitoring_alerts SET state = 'firing', last_at = NOW() WHERE id = ?", [st.id]);
-        continue;
-      }
-      const ticketId = await openTicket({ db, client, guildId, src, alert });
-      if (!ticketId) continue;
-      out.ticketIds.push(ticketId);
-      await db(`INSERT INTO monitoring_alerts (source_id, alert_key, ticket_id, state, last_note_at) VALUES (?, ?, ?, 'firing', NOW())
-        ON DUPLICATE KEY UPDATE ticket_id = VALUES(ticket_id), state = 'firing', last_at = NOW(), last_note_at = NOW()`, [src.id, alert.key, ticketId]);
-      out.opened++;
-    } else if (open) {
-      await note(db, st.ticket_id, tag, `✅ Alerte terminée : ${alert.title}`);
-      await db("UPDATE monitoring_alerts SET state = 'resolved', last_at = NOW() WHERE id = ?", [st.id]);
-      if (Number(src.auto_close)) {
-        const [ticket] = await db('SELECT * FROM tickets WHERE id = ?', [st.ticket_id]);
-        await require('./resolution').closeResolved({ db, client, guildId, ticket, by: { id: 'system', tag, username: tag, source: 'system', reason: 'Alerte terminée' } }).catch(err => console.error('supervision: fermeture', err.message));
-      }
-      out.resolved++;
-    }
-  }
+  for (const alert of alerts) await alone(`${guildId}:${src.id}:${alert.key}`, () => processAlert({ db, client, guildId, src, alert, out }));
   return out;
+}
+async function processAlert({ db, client, guildId, src, alert, out }) {
+  const tag = `Supervision · ${src.name}`;
+  const [st] = await db("SELECT a.*, t.status AS ticket_status FROM monitoring_alerts a LEFT JOIN tickets t ON t.id = a.ticket_id WHERE a.source_id = ? AND a.alert_key = ?", [src.id, alert.key]);
+  const open = st && st.ticket_status === 'open';
+  if (alert.firing) {
+    if (open) {
+      // Still firing: a note at most every hour
+      if (Date.now() - new Date(st.last_note_at || 0).getTime() > 3600e3) { await note(db, st.ticket_id, tag, `🔁 Toujours en alerte : ${alert.title}`); await db('UPDATE monitoring_alerts SET last_note_at = NOW() WHERE id = ?', [st.id]); out.updated++; }
+      await db("UPDATE monitoring_alerts SET state = 'firing', last_at = NOW() WHERE id = ?", [st.id]);
+      return;
+    }
+    const ticketId = await openTicket({ db, client, guildId, src, alert });
+    if (!ticketId) return;
+    out.ticketIds.push(ticketId);
+    await db(`INSERT INTO monitoring_alerts (source_id, alert_key, ticket_id, state, last_note_at) VALUES (?, ?, ?, 'firing', NOW())
+      ON DUPLICATE KEY UPDATE ticket_id = VALUES(ticket_id), state = 'firing', last_at = NOW(), last_note_at = NOW()`, [src.id, alert.key, ticketId]);
+    out.opened++;
+  } else if (open) {
+    await note(db, st.ticket_id, tag, `✅ Alerte terminée : ${alert.title}`);
+    await db("UPDATE monitoring_alerts SET state = 'resolved', last_at = NOW() WHERE id = ?", [st.id]);
+    if (Number(src.auto_close)) {
+      const [ticket] = await db('SELECT * FROM tickets WHERE id = ?', [st.ticket_id]);
+      await require('./resolution').closeResolved({ db, client, guildId, ticket, by: { id: 'system', tag, username: tag, source: 'system', reason: 'Alerte terminée' } }).catch(err => console.error('supervision: fermeture', err.message));
+    }
+    out.resolved++;
+  }
 }
 
 // « Tester » (v8): a test alert that fires, then ends — the whole path, ticket included

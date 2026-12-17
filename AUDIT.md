@@ -231,6 +231,7 @@ C'est le plus gros manque structurel de la mission.
 | Limitation de débit | EXISTING | |
 | Clés API avec permissions | PARTIAL → TESTED (v12) | permissions par clé ; pas d'expiration, de rotation ni de comptes de service. v12 : durée de vie et durée maximale de l'espace, alertes 14 j et 1 j, rotation avec délai de transition, comptes de service (responsable, permissions héritées, désactivation) |
 | Webhooks signés HMAC, protection SSRF (IP publique, DNS épinglé) | EXISTING | `utils/webhookEmitter.js` |
+| Exemples d'intégration | PARTIAL → TESTED (v12) | un `curl` par route dans le dashboard, jamais exécuté : apostrophe non échappée, `cursor=1` refusé. v12 : fichiers et page dédiés, quatre langages, exécutés par les tests ; Power Automate non exécuté chez Microsoft |
 | Horodatage | PARTIAL | dans le corps, pas en en-tête signé séparé |
 | **Historique des livraisons, nouvelles tentatives, rejeu, désactivation après échecs** | **MISSING** | envoi unique, erreur avalée (`catch {}`) |
 | Plusieurs abonnements webhook | PARTIAL | un webhook par espace + les extensions |
@@ -284,6 +285,9 @@ MISSING, et volontairement hors priorité (phase 5).
 13. **Isolation entre espaces (vérifiée au lot 4.3)** : aucune fuite ni écriture d'un espace vers un autre sur les 804 routes. Le contrôle repose sur la session (espace choisi) et sur le rôle relu à chaque requête dans la base de l'espace ; un identifiant d'espace dans l'adresse, les paramètres, le corps ou un en-tête n'a pas d'effet pour une personne qui n'y est pas.
 14. **Analyse du code et de l'image (lot 4.6)** : 85 alertes CodeQL lues une par une, sept défauts réels corrigés (liste et tri dans conception/v12.md § 3.34). L'image publiée v11.0.0 contient des vulnérabilités corrigées depuis dans Alpine et Node.js : seule une nouvelle publication les retire chez les utilisateurs.
 12. **Concurrence (relevé et corrigé au lot 4.2)** : fermer, rouvrir et fusionner relisaient le ticket puis écrivaient sans condition ; deux actions simultanées passaient toutes les deux (doubles transcripts, messages, enquêtes et statistiques, deux salons, deux fusions, fusions croisées qui fermaient les deux tickets). La vérification de collision des réponses n'était pas sous verrou. Les relances et l'annulation d'une validation n'étaient pas atomiques.
+15. **Créations simultanées (relevé et corrigé au lot 4.8)** : `createTicket` regroupe les créations simultanées d'une même personne, ce qui est voulu pour une rafale de MP. L'API, la supervision et les e-mails passaient par le même regroupement : des demandes différentes étaient fondues dans un seul ticket, avec une réponse 200. L'option `distinct` les met maintenant en file.
+16. **Événements de webhook sans effet (relevé au lot 4.8, non corrigé)** : Réglages → Webhooks sortants propose `ticket_note` et `ticket_priority`, mais le code n'envoie que `ticket_open`, `ticket_close`, `ticket_claim` et `rule_applied`.
+17. **Descriptions de l'API en français seulement (relevé au lot 4.8, non corrigé)** : les textes des routes viennent de la description OpenAPI du serveur et ne sont pas traduits sur la page « Documentation API ».
 11. **Charge (restant)** : la fiche ticket fait une trentaine de requêtes ; les moyennes « depuis toujours » des chiffres du dashboard et les compteurs des vues lisent toute la table (0,6 à 0,9 s à 1 000 000 de tickets) ; 5 connexions par espace dans `config.example.json` limitent un espace très actif.
 
 ## 5. Contrôles exécutés

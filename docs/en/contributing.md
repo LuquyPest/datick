@@ -22,7 +22,7 @@ cd dashboard && npm run dev   # Vite dashboard with hot reload, proxied to the A
 
 ```bash
 npm run lint                                             # static analysis (undefined variables and components…)
-npm run test:integration                                 # integration suite (throwaway MariaDB + Redis + OpenLDAP + Keycloak; SKIP_KEYCLOAK=1 to skip it)
+npm run test:integration                                 # integration suite (throwaway MariaDB + Redis + OpenLDAP + Keycloak; SKIP_KEYCLOAK=1 to skip it; PowerShell examples in the Docker image, SKIP_PWSH=1 to skip them; N8N=1 to run the n8n workflows too)
 cd dashboard && npm run test:i18n                        # dashboard translations (es, de, it, pt) in line with en.js
 cd dashboard && npm run test:smoke:docker                # dashboard pages, accessibility (axe-core), in the Playwright container
 VOLUME=10k npm run test:load                             # load: 10k, 100k or 1m tickets, objectives in tests/load/volumes.json (throwaway MariaDB + Redis)

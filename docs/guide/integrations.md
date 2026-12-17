@@ -6,6 +6,10 @@
 
 ## API publique
 
+::: tip Exemples prêts à copier
+Scripts Python, JavaScript, PowerShell et cURL, workflows n8n, Power Automate et réception des webhooks : [Exemples d'intégration](./exemples-api).
+:::
+
 Activable par espace (**Réglages → Services branchés → API publique**), avec des **clés API** (page **Clés API**) créées par les fondateurs : permissions au choix, durée de vie au choix (voir plus bas). Seule une empreinte de la clé est conservée. Les mêmes clés servent pour les deux versions. Un champ personnalisé ou une pièce jointe restreints (voir [Champs et pièces jointes restreints](./tickets#champs-et-pieces-jointes-restreints)) ne sont lus et écrits qu'avec la permission `read_restricted`.
 
 **v3** (recommandée : la v2 plus l'écriture) — toutes les routes de la v2 sous `/api/v3/…`, et :
@@ -19,7 +23,7 @@ Activable par espace (**Réglages → Services branchés → API publique**), av
 | `POST` / `DELETE` | `/api/v3/tickets/:id/links` (`ticket_id`, `relation` : `related`, `duplicate_of`, `has_duplicate`, `blocks`, `blocked_by`, `child`, `parent`) et `/api/v3/tickets/:id/links/:other` — lier, délier ; chaque ticket renvoie ses `links` | `update_tickets` |
 | `GET` / `PUT` | `/api/v3/assets` (filtres `type`, `status`, `serial`, `q` ; `PUT` crée ou met à jour l'élément de même `serial`) et `/api/v3/assets/:id` — le [parc](./tickets#le-parc), s'il est activé | `read_assets` / `write_assets` |
 
-Une clé agit **à son nom** (« API · nom de la clé ») : chaque action est au journal, source *API*, et ne compte jamais comme un membre du staff dans les statistiques. Une modification est **vérifiée en entier avant d'écrire** : une erreur ne change rien. L'en-tête `Idempotency-Key` sur `POST /tickets` renvoie le même ticket si la requête est rejouée (24 h), pratique pour un outil qui réessaie. Écritures : 120 par minute et par clé. Les tickets confidentiels n'existent pas pour une clé.
+Une clé agit **à son nom** (« API · nom de la clé ») : chaque action est au journal, source *API*, et ne compte jamais comme un membre du staff dans les statistiques. Une modification est **vérifiée en entier avant d'écrire** : une erreur ne change rien. L'en-tête `Idempotency-Key` sur `POST /tickets` renvoie le même ticket si la requête est rejouée (24 h), même pendant que la première est encore en cours : pratique pour un outil qui réessaie. Écritures : 120 par minute et par clé ; au-delà, réponse 429 avec l'en-tête `Retry-After`. Les tickets confidentiels n'existent pas pour une clé.
 
 **v2** :
 
@@ -45,7 +49,7 @@ Les listes répondent `{ "data": [...], "next_cursor": "…" }` : repasse `next_
 | `POST` | `/api/v1/tickets/:id/close` | `close_tickets` |
 | `GET` | `/api/v1/stats` | `read_stats` |
 
-La clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La description **OpenAPI 3** est publique sur `/api/v3/openapi.json`, `/api/v2/openapi.json` et `/api/v1/openapi.json`, et la page **Documentation API** du dashboard l'affiche avec un exemple `curl` et une réponse type pour chaque route. Les tickets confidentiels ne sont jamais accessibles par l'API.
+La clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La description **OpenAPI 3** est publique sur `/api/v3/openapi.json`, `/api/v2/openapi.json` et `/api/v1/openapi.json`, et la page **Documentation API** du dashboard l'affiche avec un exemple en cURL, Python, JavaScript et PowerShell et une réponse type pour chaque route. Les tickets confidentiels ne sont jamais accessibles par l'API.
 
 ### Durée de vie, rotation et comptes de service
 
@@ -73,7 +77,7 @@ Chaque appel porte aussi :
 | `X-Datick-Timestamp` | Heure Unix de cet essai |
 | `X-Datick-Signature` | Si un secret est défini : `t=<timestamp>,v1=<HMAC-SHA256 hex de "<timestamp>.<corps>">` |
 
-Pour refuser un appel rejoué, vérifie `v1` avec ton secret et refuse un `t` de plus de 5 minutes. Le secret est relu à chaque essai : après un changement de secret, les nouveaux essais sont signés avec le nouveau. Exemple en Node.js :
+Pour refuser un appel rejoué, vérifie `v1` avec ton secret et refuse un `t` de plus de 5 minutes. Le secret est relu à chaque essai : après un changement de secret, les nouveaux essais sont signés avec le nouveau. Récepteurs complets en Python et en Node.js : [Exemples d'intégration](./exemples-api#recevoir-les-webhooks). L'essentiel, en Node.js :
 
 ```js
 const [, t, v1] = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(req.get('X-Datick-Signature')) || [];
@@ -266,7 +270,7 @@ Le GitLab ou le Jira doit avoir une adresse publique. S'il est sur ton réseau l
 | **Zabbix** | Média **Webhook** qui envoie `event_id`, `status` (`PROBLEM` / `RESOLVED`), `subject`, `message`, `host` |
 | **Générique** | `POST` JSON `{ "key": "…", "status": "firing" | "resolved", "title": "…", "message": "…" }` (ou une liste) |
 
-Une alerte qui se déclenche **ouvre un ticket** (« Supervision · *source* »), qui suit les règles, le SLA et les notifications comme les autres ; la même alerte encore active ajoute au plus une note par heure au ticket ouvert ; sa **fin** ajoute une note et le **ferme** (ou le laisse ouvert si la source le demande) ; si elle revient après, un nouveau ticket s'ouvre. **Nouvelle adresse** remplace l'adresse secrète ; une source coupée ne reçoit plus rien.
+Une alerte qui se déclenche **ouvre un ticket** (« Supervision · *source* »), qui suit les règles, le SLA et les notifications comme les autres ; la même alerte encore active ajoute au plus une note par heure au ticket ouvert ; sa **fin** ajoute une note et le **ferme** (ou le laisse ouvert si la source le demande) ; si elle revient après, un nouveau ticket s'ouvre. Des alertes différentes reçues au même moment ouvrent chacune le leur. **Nouvelle adresse** remplace l'adresse secrète ; une source coupée ne reçoit plus rien.
 
 ## Extensions
 

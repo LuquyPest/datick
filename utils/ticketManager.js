@@ -218,11 +218,15 @@ function createManager(db, client, guildId) {
   }
 
   // forceNew: open a new ticket even if the user already has one (several tickets per member are allowed)
-  async function createTicket(user, firstMessage, attachments = [], subject = null, { forceNew = false, confidential = false, address = null } = {}) {
+  // distinct (v12): a request of its own (API, alert, e-mail): it waits for its turn and gets its own,
+  // where a person's burst of messages or double click joins the ticket being created
+  async function createTicket(user, firstMessage, attachments = [], subject = null, { forceNew = false, confidential = false, address = null, distinct = false } = {}) {
     const lockKey = `${gid}:${user.id}`;
     // A creation is already running for this user: wait for it and reuse its ticket
     while (creating.has(lockKey)) {
       const result = await creating.get(lockKey).catch(() => null);
+      // A pause: the creation is over before its entry leaves the map
+      if (distinct) { await new Promise(r => setTimeout(r, 20)); continue; }
       if (result?.ticket) {
         // Burst of DMs: the first one created the ticket, the following ones must still be delivered
         if (firstMessage || attachments.length) return relayDmToTicket(user, firstMessage, attachments, subject);
@@ -230,7 +234,8 @@ function createManager(db, client, guildId) {
       }
     }
     // Same check across bot instances: another process may be creating this member's ticket
-    const shared = await acquireCreationLock(lockKey);
+    let shared = await acquireCreationLock(lockKey);
+    while (distinct && !shared.acquired) { await waitCreationLock(lockKey); shared = await acquireCreationLock(lockKey); }
     if (!shared.acquired) {
       const ticketId = await waitCreationLock(lockKey);
       const [ticket] = ticketId ? await db("SELECT * FROM tickets WHERE id = ? AND status = 'open'", [ticketId]) : [];

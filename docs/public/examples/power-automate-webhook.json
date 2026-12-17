@@ -1,0 +1,95 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "datickUrl": {
+        "type": "String",
+        "defaultValue": "https://tickets.example.com"
+      },
+      "datickKey": {
+        "type": "SecureString",
+        "defaultValue": ""
+      }
+    },
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "ticketId": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "actions": {
+      "About_a_ticket": {
+        "type": "If",
+        "runAfter": {},
+        "expression": {
+          "and": [
+            {
+              "not": {
+                "equals": [
+                  "@triggerBody()?['ticketId']",
+                  "@null"
+                ]
+              }
+            }
+          ]
+        },
+        "actions": {
+          "Read_the_ticket": {
+            "type": "Http",
+            "runAfter": {},
+            "runtimeConfiguration": {
+              "secureData": {
+                "properties": [
+                  "inputs"
+                ]
+              }
+            },
+            "inputs": {
+              "method": "GET",
+              "uri": "@{parameters('datickUrl')}/api/v3/tickets/@{triggerBody()?['ticketId']}",
+              "headers": {
+                "Authorization": "Bearer @{parameters('datickKey')}"
+              },
+              "retryPolicy": {
+                "type": "Exponential",
+                "count": 4,
+                "interval": "PT10S",
+                "maximumInterval": "PT1H"
+              }
+            }
+          },
+          "Message": {
+            "type": "Compose",
+            "runAfter": {
+              "Read_the_ticket": [
+                "Succeeded"
+              ]
+            },
+            "inputs": "@{triggerBody()?['event']}: #@{body('Read_the_ticket')?['id']} @{body('Read_the_ticket')?['subject']} (@{body('Read_the_ticket')?['priority']})"
+          }
+        },
+        "else": {
+          "actions": {}
+        }
+      }
+    },
+    "outputs": {}
+  }
+}
