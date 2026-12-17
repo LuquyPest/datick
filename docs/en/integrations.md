@@ -196,7 +196,11 @@ The receiving address is recognised in `To`, `Cc`, or the headers added by the m
 | Refused types | executables and scripts (`exe`, `bat`, `js`, `html`, `svg`…), editable |
 | Also post in the Discord channel | yes, up to 8 MB per file |
 
-The space used is shown, with **Apply the retention now** and **Delete those of closed tickets**. A refused attachment is noted with the reason (« type refused », « over 10 MB »…). Files live in the `attachments` Docker volume, outside the nightly database backups.
+The space used is shown, with **Apply the retention now** and **Delete those of closed tickets**. A refused attachment is noted with the reason (« type refused », « over 10 MB »…). Files live in the `attachments` Docker volume, copied by the [nightly backups](./backups).
+
+**Real type (v12)**: Datick reads the content of each file and trusts neither its name nor the announced type. A program sent as `invoice.pdf` is refused like an `.exe` (« type refusé, contenu .exe » in the ticket), and only a real image is shown in the page. A text file that contains HTML is still accepted under a text name: nothing is run or shown from Datick. A file sent by the **staff** is refused only when it is a program hidden under a document name.
+
+**Room**: the owner of the instance can also set a [limit per space](./instance#file-storage), which counts the images of the knowledge base too. Founders get a notification at 80%, then when a file is refused for lack of room. When a ticket is anonymised, purged or deleted, or when a member's data is erased, the files go at once.
 
 ::: tip Mail server on your local network
 For safety, the IMAP and SMTP servers must have a public address (the bot never connects to an internal address chosen from the dashboard). For a mail server at home, `EMAIL_ALLOW_PRIVATE_HOSTS=true` in `.env`.

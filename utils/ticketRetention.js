@@ -57,16 +57,19 @@ async function due(db, s) {
 // Optional tables (older spaces, features off): a missing one is skipped
 const opt = p => p.catch(err => { if (err?.code !== 'ER_NO_SUCH_TABLE' && err?.code !== 'ER_BAD_FIELD_ERROR') throw err; return null; });
 
-async function anonymize(db, ids) {
+// guildId: the files of the tickets are erased at once (v12); without it, by the nightly cleaning
+async function anonymize(db, ids, guildId = null) {
+  const attached = guildId ? await require('./fileStore').filesOfTickets(db, guildId, ids) : null;
   await db('UPDATE tickets SET owner_id = ?, owner_tag = ?, subject = ?, anonymized_at = NOW() WHERE id IN (?)', [ANON_ID, ANON, ANON, ids]);
   await db(`UPDATE ticket_notes SET content = ?, author_id = IF(source = 'user', ?, author_id), author_tag = IF(source = 'user', ?, author_tag) WHERE ticket_id IN (?)`, [ANON, ANON_ID, ANON, ids]);
-  for (const t of ['transcript_snapshots', 'email_attachments', 'email_threads', 'email_outbox', 'webhook_deliveries', 'ticket_cc', 'ticket_field_values', 'ticket_participants', 'ticket_drafts']) await opt(db(`DELETE FROM ${t} WHERE ticket_id IN (?)`, [ids]));
+  for (const t of ['transcript_snapshots', 'email_threads', 'email_outbox', 'webhook_deliveries', 'ticket_cc', 'ticket_field_values', 'ticket_participants', 'ticket_drafts']) await opt(db(`DELETE FROM ${t} WHERE ticket_id IN (?)`, [ids]));
   await opt(db('UPDATE ticket_ratings SET owner_id = ?, comment = NULL WHERE ticket_id IN (?)', [ANON_ID, ids]));
   // Survey links of the ticket closed, a survey not sent yet never leaves (#76)
   await opt(db('UPDATE survey_requests SET owner_id = ?, pending_token = NULL, expires_at = LEAST(expires_at, NOW()) WHERE ticket_id IN (?)', [ANON_ID, ids]));
   await opt(db('UPDATE survey_responses SET comment = NULL, answers = NULL WHERE ticket_id IN (?)', [ids]));
   await opt(db('UPDATE ticket_approvals SET approver_email = NULL WHERE ticket_id IN (?)', [ids]));
   await opt(db('UPDATE ticket_sla_events SET justification = NULL WHERE ticket_id IN (?)', [ids])); // v12: free text, may name the requester
+  if (attached) await attached.erase(); else await opt(db('DELETE FROM email_attachments WHERE ticket_id IN (?)', [ids]));
   await opt(require('./auditChain').redact(db, { set: 'details = NULL', where: 'ticket_id IN (?) AND details IS NOT NULL', params: [ids] }));
 }
 
@@ -78,8 +81,11 @@ async function applyRetention(db, guildId) {
   const rows = await db(`SELECT id FROM tickets WHERE status = 'closed' AND closed_at < DATE_SUB(NOW(), INTERVAL ? MONTH)${s.mode === 'anonymize' ? ' AND anonymized_at IS NULL' : ''} ORDER BY closed_at LIMIT ?`, [s.months, BATCH]);
   const ids = rows.map(r => r.id);
   if (!ids.length) return out;
-  if (s.mode === 'delete') out.deleted = (await db('DELETE FROM tickets WHERE id IN (?)', [ids])).affectedRows;
-  else { await anonymize(db, ids); out.anonymized = ids.length; }
+  if (s.mode === 'delete') {
+    if (guildId) await (await require('./fileStore').filesOfTickets(db, guildId, ids)).erase();
+    out.deleted = (await db('DELETE FROM tickets WHERE id IN (?)', [ids])).affectedRows;
+  }
+  else { await anonymize(db, ids, guildId); out.anonymized = ids.length; }
   const { recordEvent } = require('./audit');
   await recordEvent(db, { actor: { id: 'system', tag: 'Rétention' }, action: 'ticket_retention', details: { mode: s.mode, months: s.months, count: ids.length } }).catch(() => null);
   if (guildId) for (const id of ids) require('./sse').broadcast('ticket', { id, deleted: s.mode === 'delete' }, guildId);

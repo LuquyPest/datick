@@ -142,6 +142,8 @@ async function rekeySpace(spaceId, guild) {
     'UPDATE guilds SET guild_id = ?, db_name = ?, discord = 1, discord_guild_id = ?, guild_icon = ?, member_count = ? WHERE guild_id = ?',
     [X, to, X, guild.iconURL?.() || null, guild.memberCount ?? null, S]
   );
+  // Its files too, and the addresses of its images (v12)
+  await require('./fileStore').moveSpace(require('./tenantDb').getTenantDb(X), S, X).catch(err => require('./logger').error('Fichiers de l\'espace non déplacés', { from: S, to: X, err: err.message }));
   // Traces of the space in the instance tables follow it
   for (const table of ['login_logs', 'error_logs', 'push_subscriptions', 'instance_audit_log']) {
     await globalQuery(`UPDATE ${table} SET guild_id = ? WHERE guild_id = ?`, [X, S]).catch(() => null);

@@ -4,23 +4,24 @@
 // par e-mail: on or off, size per file, total space, refused types, how long files are kept once
 // the ticket is closed, and whether they are also posted in the ticket's Discord channel.
 // The staff downloads them from the ticket view (same visibility as the ticket); nothing is
-// ever served inline except plain images, and never with the sender's content type.
+// ever served inline except plain images, and never with the sender's content type: the type comes
+// from the content (utils/fileType.js), and so do the refused types (v12). The room, the cleaning and
+// what is shared with the images of the knowledge base are in utils/fileStore.js.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { config } = require('./config');
+const { detect, hiddenType, inlineType, extOf } = require('./fileType');
+const fileStore = require('./fileStore');
 
 const SNOWFLAKE = /^\d{17,20}$/;
 const DEFAULT_BLOCKED = ['exe', 'bat', 'cmd', 'com', 'scr', 'msi', 'ps1', 'vbs', 'js', 'jar', 'apk', 'sh', 'hta', 'lnk', 'dll', 'html', 'htm', 'svg'];
 const DEFAULTS = { enabled: true, maxMb: 10, quotaMb: 500, retentionDays: 90, postDiscord: true, blocked: DEFAULT_BLOCKED };
 const LIMITS = { maxMb: [1, 25], quotaMb: [10, 50000], retentionDays: [0, 3650] };
-const INLINE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 const DISCORD_MAX = 8 * 1024 * 1024;
 
-const baseDir = () => config.attachmentsDir || process.env.ATTACHMENTS_DIR || '/app/data/attachments';
 const guildDir = guildId => {
   if (!SNOWFLAKE.test(String(guildId))) throw new Error('Serveur invalide');
-  return path.join(baseDir(), String(guildId));
+  return fileStore.dirs(guildId).files;
 };
 
 // Settings stored in email_settings (attach_* columns) → plain object
@@ -65,40 +66,53 @@ async function usage(db) {
   return { files: Number(r.files) || 0, bytes: Number(r.bytes) || 0 };
 }
 
-const extOf = name => (/\.([a-z0-9]{1,10})$/i.exec(String(name || '')) || [])[1]?.toLowerCase() || '';
 const cleanName = name => String(name || 'pièce jointe').replace(/[\\/\0\r\n<>:"|?*]+/g, '_').replace(/^\.+/, '').trim().slice(0, 150) || 'pièce jointe';
 const human = b => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(b / 1024))} Ko`);
 
 // What will be done with each attachment of a message (before the ticket note is written). A file
-// that would be kept is first scanned by the antivirus when one is set (utils/antivirus.js, v9)
-async function decide(db, attachments, settings) {
+// that would be kept is first scanned by the antivirus when one is set (utils/antivirus.js, v9), then
+// takes its place in the space (v12): store() or cancel() gives the promised place back.
+async function decide(db, attachments, settings, guildId = null) {
   const s = attachSettings(settings);
-  let { bytes: used } = s.enabled ? await usage(db) : { bytes: 0 };
   const out = [];
   for (const a of attachments || []) {
     const name = cleanName(a.filename);
     const size = Number(a.size) || a.content?.length || 0;
-    let reason = null, virus = null;
+    let reason = null, virus = null, place = null;
+    const content = Buffer.isBuffer(a.content) ? a.content : null;
+    const hidden = content && s.enabled ? hiddenType(content, name, s.blocked) : null;
     if (!s.enabled) reason = 'non conservée';
     else if (s.blocked.includes(extOf(name))) reason = 'non conservée : type refusé';
+    else if (hidden) reason = `non conservée : type refusé, contenu .${hidden}`;
     else if (size > s.maxMb * 1048576) reason = `non conservée : plus de ${s.maxMb} Mo`;
-    else if (used + size > s.quotaMb * 1048576) reason = 'non conservée : espace des pièces jointes plein';
-    if (!reason && Buffer.isBuffer(a.content)) {
-      const v = await require('./antivirus').verdict(a.content);
+    if (!reason && content) {
+      const v = await require('./antivirus').verdict(content);
       if (v.reason === 'virus') { reason = 'non conservée : virus détecté'; virus = v.signature; }
       else if (v.reason === 'unscanned') reason = 'non conservée : analyse antivirus impossible';
     }
     if (virus) {
       await require('./audit').recordEvent(db, { actor: require('./audit').SYSTEM, action: 'attachment_virus', details: { file: name, size, signature: virus } }).catch(() => null);
     }
-    if (!reason) used += size;
-    out.push({ a, name, size, keep: !reason, virus, line: `📎 ${name} (${reason || human(size)})` });
+    if (!reason && guildId) {
+      place = await fileStore.reserve(db, guildId, size, { ownMb: s.quotaMb });
+      if (!place.ok) reason = 'non conservée : espace des pièces jointes plein';
+    }
+    out.push({ a, name, size, keep: !reason, virus, place: place?.id || null, line: `📎 ${name} (${reason || human(size)})` });
   }
   return out;
 }
 
+// The message could not reach its ticket: the places are free again
+const cancel = (guildId, decisions) => fileStore.release(guildId, decisions.map(d => d.place));
+
 // Writes the kept ones, linked to the ticket note; returns the stored rows
 async function store(db, guildId, ticketId, noteId, decisions) {
+  try { return await fileStore.withLock(guildId, () => write(db, guildId, ticketId, noteId, decisions)); } finally {
+    await cancel(guildId, decisions);
+    await fileStore.warn(db, guildId).catch(() => null);
+  }
+}
+async function write(db, guildId, ticketId, noteId, decisions) {
   const kept = decisions.filter(d => d.keep && Buffer.isBuffer(d.a.content));
   if (!kept.length) return [];
   const dir = guildDir(guildId);
@@ -107,9 +121,9 @@ async function store(db, guildId, ticketId, noteId, decisions) {
   for (const d of kept) {
     const stored = crypto.randomBytes(16).toString('hex');
     fs.writeFileSync(path.join(dir, stored), d.a.content, { mode: 0o600 });
-    const type = String(d.a.contentType || 'application/octet-stream').toLowerCase().slice(0, 100);
+    const { type } = detect(d.a.content, d.name);
     const sha = crypto.createHash('sha256').update(d.a.content).digest('hex');
-    const r = await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    const r = await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name, type_checked) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
       [ticketId, noteId, d.name, type, d.a.content.length, sha, stored]);
     rows.push({ id: Number(r.insertId), filename: d.name, size: d.a.content.length, content_type: type, buffer: d.a.content });
   }
@@ -131,7 +145,12 @@ async function fileFor(db, guildId, ticketId, id) {
   const [row] = await db('SELECT * FROM email_attachments WHERE id = ? AND ticket_id = ?', [id, ticketId]);
   if (!row || !/^[0-9a-f]{32}$/.test(row.stored_name)) return null;
   const file = path.join(guildDir(guildId), row.stored_name);
-  return fs.existsSync(file) ? { row, file, inline: INLINE_TYPES.has(row.content_type) } : null;
+  if (!fs.existsSync(file)) return null;
+  // Shown in the page only when its first bytes are those of an image, whatever the row says
+  const head = Buffer.alloc(32), fd = fs.openSync(file, 'r');
+  try { fs.readSync(fd, head, 0, 32, 0); } finally { fs.closeSync(fd); }
+  const type = inlineType(head);
+  return { row, file, inline: !!type, type: type || 'application/octet-stream' };
 }
 
 // Files of tickets closed more than `days` ago (all closed tickets with days = 0 and force),
@@ -151,22 +170,18 @@ async function purge(db, guildId, { days, closedOnly = true } = {}) {
   }
   if (rows.length) await db('DELETE FROM email_attachments WHERE id IN (?)', [rows.map(r => r.id)]);
   // Orphans: files on disk that no row points to any more
-  let orphans = 0;
-  if (fs.existsSync(dir)) {
-    const known = new Set((await db('SELECT stored_name FROM email_attachments')).map(r => r.stored_name));
-    for (const f of fs.readdirSync(dir)) if (/^[0-9a-f]{32}$/.test(f) && !known.has(f)) { fs.rmSync(path.join(dir, f), { force: true }); orphans++; }
-  }
-  return { files: rows.length + orphans, bytes };
+  const orphans = await fileStore.sweepOrphans(db, guildId);
+  return { files: rows.length + orphans.files, bytes: bytes + orphans.bytes };
 }
 
 // Daily retention (job « retention-purge »): per server, its own setting (0 = kept forever)
 async function runAttachmentRetention(guildId, db) {
   const [row] = await db('SELECT * FROM email_settings WHERE id = 1').catch(() => []);
-  if (!row) return { files: 0, bytes: 0 };
+  // No e-mail settings saved yet: files of the member space may be there all the same (v12)
   const s = attachSettings(row);
-  if (!s.retentionDays) return purgeOrphansOnly(db, guildId);
+  if (!row || !s.retentionDays) return purgeOrphansOnly(db, guildId);
   return purge(db, guildId, { days: s.retentionDays });
 }
 const purgeOrphansOnly = (db, guildId) => purge(db, guildId, { days: 36500 });
 
-module.exports = { DEFAULTS, LIMITS, attachSettings, cleanAttachInput, usage, decide, store, postToChannel, listForTicket, fileFor, purge, runAttachmentRetention, human };
+module.exports = { DEFAULTS, LIMITS, attachSettings, cleanAttachInput, usage, decide, cancel, store, postToChannel, listForTicket, fileFor, purge, runAttachmentRetention, human };
