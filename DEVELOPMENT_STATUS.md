@@ -127,6 +127,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 4.9 | 3013 réussies, 0 échec (29 nouvelles, `tests/integration/files.js`). Contre-épreuve : sept protections retirées une par une, chacune fait échouer au moins un test |
 | Test de fumée du dashboard, lot 4.9 (sombre, anglais, local) | 202 réussis, 0 échec |
 | Traductions et documentation, lot 4.9 | 3725 textes, 1404 modèles, complets ; construction VitePress réussie, ancres vérifiées |
+| CI de la PR #333 | toute verte (intégration, test de fumée, documentation, analyse) |
 | Test de fumée du dashboard, lot 4.5 | dark : 191 réussis (2 nouveaux), en : 8 réussis, 0 échec |
 | Mesure du journal chaîné, 1 000 000 de lignes, en local (base en mémoire) | scellement initial 34 s, une ligne 3 à 5 ms, vérification complète 14 s (159 Mo), purge de 480 000 lignes 50 s ; environ 150 octets par sceau |
 | Suite d'intégration, lot 4.4 (clés API), empilé sur 4.3 | 2891 réussies, 0 échec (33 nouvelles vérifications « clés API v12 »). Premier passage : 3 échecs dans le test des alertes, qui supposait un seul fondateur (l'espace en a 4 à ce stade de la suite ; chaque étape était bien envoyée une fois à chacun) ; corrigé dans le test |
@@ -215,5 +216,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 4. PR du lot 4.2 (concurrence, #322), empilée sur #321, puis PR du lot 4.3 (multi-tenant, #323), empilée sur #322, puis PR du lot 4.4 (clés API, #324), empilée sur #323, puis PR du lot 4.5 (journal chaîné, #328), empilée sur #324, puis PR du lot 4.6 (analyse de sécurité, #329), empilée sur #328, puis PR du lot 4.7 (reprise après sinistre, #330), empilée sur #329.
 5. PR du lot 4.8 (exemples d'intégration, #331), empilée sur #330.
 6. PR de correction après le lot 4.8 (événements de webhook, descriptions de l'API, #332), empilée sur #331.
-7. PR du lot 4.9 (fichiers), empilée sur #332.
+7. PR du lot 4.9 (fichiers, #333), empilée sur #332.
 8. Ensuite : Phase 4, lot 4.10 (détection de secrets, partage à usage unique).
