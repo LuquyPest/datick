@@ -48,7 +48,7 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 | **Organisation** | Assignment to several people, priority, stage, tags, title (the Discord channel follows), participants, linked tickets, merging two tickets of the same member, [splitting](#splitting-a-ticket) a ticket in two |
 | **Follow-up** | Follow a ticket without being in charge, personal reminders (« Remind me »), `@name`, `@grade` or `@team` mentions in notes ([mentions](#mentions)), pinned notes |
 | **Help** | Similar tickets already solved with their answer, per-subject checklists, the requester's [contact card](#contacts) (labels, history, staff thread) |
-| **Suggested articles** | The knowledge base articles whose words match the subject and first message (a word search, no AI); **Insert** puts the link (public article) or the text in the reply |
+| **Suggested articles** | The knowledge base articles whose words match the subject and first message (a word search; also [by meaning](./ai-help#search-by-meaning) if a founder has allowed it); **Insert** puts the link (public article) or the text in the reply |
 | **Time** | Per-ticket timer and time added by hand, per-stage deadline (SLA) with time left and an « Overdue » alert |
 
 ### Mentions

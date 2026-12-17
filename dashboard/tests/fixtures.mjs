@@ -429,6 +429,9 @@ export const MOCK = {
   '/api/instance/scim': { enabled: true, tokenSet: true, tokenAt: '2026-11-30T10:00:00.000Z', url: 'https://tickets.example.com/scim/v2', mappings: [{ group: 'Support N1', guildId: '123456789012345678', role: 'support' }, { group: 'Responsables', guildId: '123456789012345678', role: 'fondateur' }] },
   // v12 (ROADMAP 5.1): AI writing help
   '/api/instance/ai': { provider: 'anthropic', model: 'claude-opus-5-5', url: '', dailyLimit: 200, tokenSet: true },
+  '/api/instance/ai/search': { url: 'https://api.mistral.ai/v1', model: 'mistral-embed', dailyLimit: 1000, tokenSet: true },
+  '/api/ai/search': { available: true, enabled: true, ready: true, host: 'api.mistral.ai', model: 'mistral-embed', limit: 1000, used: 31, total: 4, indexed: 3 },
+  '/api/faq/search': { ids: [5, 3] },
   '/api/ai': { available: true, enabled: true, ready: true, provider: 'anthropic', host: 'api.anthropic.com', model: 'claude-opus-5-5', limit: 200, used: 12 },
   '/api/instance/storage': { defaultMb: 2000, disk: { freeBytes: 48318382080, totalBytes: 107374182400 }, last: { at: 1764572400000, files: 12, bytes: 5242880, recovered: 2, waiting: 3, missing: 1 }, spaces: [
     { id: '1', name: 'Support Sunset', files: 214, bytes: 1782579200, quotaMb: null, limitMb: 2000 }, { id: '2', name: 'Boutique', files: 3, bytes: 20480, quotaMb: 0, limitMb: 0 }] },

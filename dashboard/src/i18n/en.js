@@ -2215,6 +2215,32 @@ export const ENTRIES = [
   ["Ce ticket est anonymisé", "This ticket is anonymised"],
   ["Une demande à l'IA est déjà en cours", "A request to the AI is already running"],
   ["Limite de demandes à l'IA du jour atteinte pour cet espace", "Daily limit of AI requests reached for this space"],
+  // v12 : recherche par le sens
+  ["Recherche par le sens", "Search by meaning"],
+  ["Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots. Il faut un service compatible OpenAI qui propose des modèles d'« embeddings » (Mistral, OpenAI, Ollama…) ; Claude n'en propose pas. Rien n'est envoyé tant qu'un espace ne l'a pas activée dans Réglages → Tickets.", "Find an article of the knowledge base even when the question does not use the same words. It takes an OpenAI-compatible service that offers “embeddings” models (Mistral, OpenAI, Ollama…); Claude does not offer any. Nothing is sent until a space has turned it on in Settings → Tickets."],
+  ["Adresse du service de recherche par le sens", "Address of the search-by-meaning service"],
+  ["Modèle d'« embeddings »", "“Embeddings” model"],
+  ["Clé d'API du service de recherche par le sens", "API key of the search-by-meaning service"],
+  ["Recherches au plus par jour et par espace", "Searches at most per day and per space"],
+  ["Essayer et enregistrer", "Try and save"],
+  ["Retirer le service", "Remove the service"],
+  ["Service essayé et enregistré", "Service tried and saved"],
+  ["Service retiré", "Service removed"],
+  ["Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots.", "Find an article of the knowledge base even when the question does not use the same words."],
+  ["Aucun service de recherche par le sens n'est réglé. Le propriétaire de l'instance le choisit dans Instance → Santé.", "No search-by-meaning service is set. The owner of the instance chooses it in Instance → Health."],
+  ["Partent chez le service ci-dessous : les articles publiés, les recherches de l'équipe dans la base, le sujet et le premier message des tickets qu'elle ouvre, sans les secrets, les adresses e-mail ni les numéros de téléphone. Jamais un ticket confidentiel, ni un article réservé à une équipe ou à des grades.", "Sent to the service below: the published articles, the team's searches in the knowledge base, the subject and first message of the tickets it opens, without the secrets, e-mail addresses or phone numbers. Never a confidential ticket, nor an article kept to a team or to grades."],
+  ["Autoriser la recherche par le sens", "Allow search by meaning"],
+  ["Mettre à jour maintenant", "Update now"],
+  ["Articles à jour", "Articles up to date"],
+  ["Les articles sont préparés dans les dix minutes après l'enregistrement.", "The articles are prepared within ten minutes of saving."],
+  ["Chercher un article", "Search for an article"],
+  ["Chercher", "Search"],
+  ["Tout afficher", "Show all"],
+  ["Limite : de 1 à 100 000 demandes par jour et par espace", "Limit: from 1 to 100,000 requests per day and per space"],
+  ["Ce modèle ne rapproche pas les textes de même sens : choisis un modèle d'« embeddings »", "This model does not bring together texts with the same meaning: choose an “embeddings” model"],
+  ["Ce service n'a pas renvoyé de vecteurs : vérifie l'adresse et le modèle", "This service did not return vectors: check the address and the model"],
+  ["Limite de recherches par le sens du jour atteinte pour cet espace", "Daily limit of searches by meaning reached for this space"],
+  ["Une mise à jour est déjà en cours", "An update is already running"],
 ];
 
 export const TEMPLATES = [
@@ -2813,4 +2839,8 @@ export const TEMPLATES = [
   ["Le fournisseur répond ({})", "The provider answers ({1})"],
   ["{} demande(s) aujourd'hui, {} au plus", "{1} request(s) today, {2} at most"],
   ["Le fournisseur d'IA a répondu par une erreur ({})", "The AI provider answered with an error ({1})"],
+  // v12 : recherche par le sens
+  ["{} recherche(s) aujourd'hui, {} au plus", "{1} search(es) today, {2} at most"],
+  ["{} article(s) prêt(s) sur {}", "{1} article(s) ready out of {2}"],
+  ["{} article(s) trouvé(s)", "{1} article(s) found"],
 ];

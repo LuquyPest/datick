@@ -3,6 +3,7 @@ import StagesEditor from '../../components/StagesEditor';
 import SurveySettings from '../../components/SurveySettings';
 import RetentionSettings from '../../components/RetentionSettings';
 import AiSettings from '../../components/AiSettings';
+import MeaningSettings from '../../components/MeaningSettings';
 import { TICKET_MODE_HINT, Section, Field, NUM_INPUT, ChannelPicker, CategoryPicker } from './shared';
 
 const SECRET_HINT = {
@@ -30,6 +31,7 @@ export default function TicketsTab(props) {
     </Field>
   </Section>
   <AiSettings cfg={cfg} set={set} />
+  <MeaningSettings cfg={cfg} set={set} />
   {user?.role === 'fondateur' && (
     <Section title="Rétention et archives" description="Combien de temps garder les tickets clos, et quand les sortir de la liste.">
       <RetentionSettings />
