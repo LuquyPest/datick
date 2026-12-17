@@ -38,6 +38,7 @@ export default function IntegrationsTab(props) {
     >
       <div className="space-y-1">
         <p className="text-xs text-ink-4 mb-1">Événements à notifier :</p>
+        <p className="text-[11px] text-ink-4 mb-1">Aucune case cochée : tous sont envoyés. L'action « Webhook » d'une règle est toujours envoyée.</p>
         {['ticket_open','ticket_close','ticket_claim','ticket_note','ticket_priority'].map(evt => (
           <label key={evt} className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox"

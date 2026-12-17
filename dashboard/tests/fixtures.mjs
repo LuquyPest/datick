@@ -270,7 +270,7 @@ export const MOCK = {
   '/api/v3/openapi.json': { openapi: '3.0.3', info: { title: 'API v3', version: '3', description: 'Tout ce que fait la v2, plus l’écriture.' },
     servers: [{ url: 'https://ticket.example/api/v3' }],
     paths: {
-      '/tickets': { post: { summary: 'Ouvrir un ticket', description: 'Ouvre un ticket au nom d’une personne.\n\nPermission', 'x-permission': 'create_tickets', parameters: [],
+      '/tickets': { post: { summary: 'Ouvrir un ticket', description: 'Ouvre un ticket au nom d\'une personne, identifiée par son adresse e-mail : comme si elle avait écrit au support (règles, équipe, attribution automatique, accusé de réception par e-mail si `notify` n\'est pas `false`). Facultatif : type (\`incident\` ou \`request\`, si l\'espace utilise les types ; sinon celui de son sujet), priorité, tags (par nom), copies, champs personnalisés (par identifiant). L\'en-tête `Idempotency-Key` évite un doublon si la requête est rejouée (24 h), même pendant que la première est encore en cours.\n\nPermission', 'x-permission': 'create_tickets', parameters: [],
         requestBody: { content: { 'application/json': { example: { requester: { email: 'client@example.com' }, subject: 'Commande 1287', message: 'Bonjour' } } } },
         responses: { 200: { content: { 'application/json': { example: { id: 87, status: 'open' } } } } } } },
     } },

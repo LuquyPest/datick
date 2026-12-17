@@ -942,6 +942,7 @@ router.post('/:id/notes', async (req, res) => {
       [ticket.id, req.session.user.id, req.session.user.username, trimmed]
     );
     await require('../../utils/ticketDrafts').clear(req.guildDb, req.session.user.id, ticket.id, 'note');
+    require('../../utils/webhookEmitter').fireNoteWebhook(req.guildDb, { ticketId: ticket.id, noteId: result.insertId, author: req.session.user.username, via: 'dashboard' });
 
     const client = req.app.locals.client;
     if (client && ticket.channel_id && ticket.status === 'open') {

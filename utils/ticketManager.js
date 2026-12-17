@@ -1054,6 +1054,7 @@ function createManager(db, client, guildId) {
     if (before?.priority !== priority) {
       await recordEvent(db, { actor: byUser, action: 'ticket_priority', ticketId, details: { from: before?.priority, to: priority } });
       require('./ruleEngine').emit({ db, client, guildId: gid, ticketId, trigger: 'priority', actor: byUser });
+      fireTicketWebhook(db, 'ticket_priority', { ticketId, from: before?.priority || null, to: priority, changedBy: byUser?.tag || byUser?.username || null }).catch(() => null);
     }
   }
 

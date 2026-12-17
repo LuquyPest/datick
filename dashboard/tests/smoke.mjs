@@ -251,7 +251,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
       // sentences with a value inside (number, size): they only translate if their template matches
       ['instance-sante', '/instance/health', ['Attachments and images', '128 files', 'Restore drill', 'databases restored in 42 s', 'Last update succeeded', 'Last restore: Sunset FA'], ['Pièces jointes et images', 'fichiers ·', 'bases restaurées', 'il y a', 'latence', 'prêt', 'a échoué']],
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
-      ['docs-api', '/docs-api', ['Language of the examples', 'The examples read the key from the environment variable', 'Complete scripts', 'too many requests'], ['Langage des exemples', 'Scripts complets', 'avec le code HTTP']],
+      ['docs-api', '/docs-api', ['Language of the examples', 'The examples read the key from the environment variable', 'Complete scripts', 'too many requests', 'Opens a ticket on behalf of a person'], ['Langage des exemples', 'Scripts complets', 'avec le code HTTP', 'identifiée par son adresse']],
       // the pinned note is staff writing: it stays as written
       ['ticket', '/tickets/1', ['Reply', 'Note interne : vérifier Stripe'], ['Répondre']],
       // sidebar labels (group titles are shown in capitals; the « What's new » card quotes the release notes as written: not checked)

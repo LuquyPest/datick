@@ -39,6 +39,7 @@ module.exports = {
     broadcast('note', { ticketId: ticket.id, note: { id: nr.insertId, ticket_id: ticket.id, author_id: interaction.user.id, author_tag: interaction.user.username, content, source: 'web', created_at: new Date() } }, interaction.guildId);
     require('../utils/followers').notifyFollowers(db, interaction.guildId, ticket, { kind: 'note', by: interaction.user.username, byId: interaction.user.id, excerpt: content }).catch(() => null);
     await recordEvent(db, { actor: interaction.user, action: 'ticket_note', ticketId: ticket.id, details: { excerpt: content.slice(0, 120) } });
+    require('../utils/webhookEmitter').fireNoteWebhook(db, { ticketId: ticket.id, noteId: nr.insertId, author: interaction.user.username, via: 'discord' });
 
     const noteEmbed = new EmbedBuilder()
       .setColor(0xfee75c)
