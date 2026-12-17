@@ -65,7 +65,7 @@ Ses limites :
 | **En-têtes** | Content-Security-Policy stricte (aucun script en ligne, aucune page dans le cadre d'un autre site : `frame-ancestors 'self'`, sauf le widget, limité aux sites déclarés), HSTS, `X-Frame-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy` |
 | **CSRF** | Toute modification exige l'en-tête `X-Requested-With` |
 | **Injection SQL** | Requêtes paramétrées partout, noms de colonnes dynamiques tirés de listes blanches |
-| **SSRF** | Webhooks et serveurs des tickets par e-mail : résolution DNS, blocage des adresses privées et internes, adresse épinglée ; ports IMAP/SMTP standard uniquement |
+| **SSRF** | Webhooks, manifestes d'extension, GitLab et Jira, serveurs des tickets par e-mail : résolution DNS, blocage des adresses privées et internes, adresse épinglée ; ports IMAP/SMTP standard uniquement |
 | **Tickets par e-mail** | Une réponse n'entre dans un ticket qu'avec le jeton du sujet **et** depuis l'adresse qui l'a ouvert ; réponses automatiques ignorées ; 10 e-mails par heure et par expéditeur, 60 nouveaux tickets par heure et par serveur ; mots de passe IMAP/SMTP chiffrés |
 | **Métriques** | `/metrics` absent tant que le propriétaire ne l'active pas, puis protégé par un jeton dont seule l'empreinte est gardée ; aucun nom ni sujet |
 | **Adresse IP** | `X-Forwarded-For` n'est cru que venant du reverse proxy lui-même |
@@ -79,6 +79,18 @@ Ses limites :
 | **Secrets** | Dans le `.env` (privé), jamais en ligne de commande ni dans le dépôt |
 | **Docker** | Image minimale (Alpine et Node.js seuls, sans npm ni gestionnaire de paquets JavaScript), bot en utilisateur non root, `no-new-privileges`, aucune capacité Linux ; MariaDB et Redis sur le réseau interne seulement, Redis protégé par mot de passe ; compte `botuser` limité aux bases du bot. Le service facultatif de mise à jour est le seul à accéder à Docker, et n'exécute rien de ce que le bot lui envoie ; le bot ne lit jamais les archives de sauvegarde : une restauration est faite par le service de sauvegarde, sur une demande au format vérifié |
 | **Dépendances** | `npm audit` à chaque push, mises à jour Dependabot testées par la CI (tests, build du dashboard, du site et de l'image ; les mineures sont fusionnées seules quand tout est vert), actions GitHub épinglées par empreinte |
+
+### Analyse automatique et inventaire des composants
+
+- **Code** : CodeQL lit tout le code du serveur, du dashboard et des workflows une fois par semaine.
+- **Image** : l'image publiée est analysée chaque semaine (Grype), car une faille peut y apparaître sans aucun changement de notre part. Une nouvelle image n'est pas publiée si elle contient une vulnérabilité élevée ou critique **qui a un correctif** ; les exceptions acceptées sont dans `.grype.yaml`, avec leur raison.
+- **Inventaire (SBOM)** : à partir de la v12, chaque release porte la liste de ses composants au format SPDX : un fichier par architecture pour l'image, un pour le dashboard. Pour savoir si tu es concerné par une faille :
+
+```bash
+grype sbom:datick-v12.0.0-amd64.spdx.json
+```
+
+L'inventaire est aussi attaché à l'image : `docker buildx imagetools inspect ghcr.io/luquypest/datick:latest --format '{{ json .SBOM }}'`.
 
 ## Rotation de la clé de chiffrement
 

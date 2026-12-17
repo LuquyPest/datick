@@ -2,7 +2,8 @@
 // an issue in the team's tracker or links an existing one; its state shows on the ticket and is kept
 // up to date by the tracker's webhook; when the issue is closed, an internal note says so.
 // Tokens are given by a founder, sealed, never sent back. Outgoing calls only go to the configured
-// tracker (https; api.github.com for GitHub); GITHUB_API_URL / DEV_ALLOW_PRIVATE_HOSTS exist for tests.
+// tracker (https; api.github.com for GitHub), at a public address with its DNS pinned (v12), unless
+// the host sets DEV_ALLOW_PRIVATE_HOSTS=true (a GitLab or Jira on the local network). GITHUB_API_URL: tests.
 // Incoming webhooks: one secret per space and tracker in the URL; GitHub's HMAC signature and
 // GitLab's token header are checked too.
 const crypto = require('crypto');
@@ -11,6 +12,7 @@ const { seal, open } = require('./secretBox');
 const PROVIDERS = ['github', 'gitlab', 'jira'];
 const LABELS = { github: 'GitHub', gitlab: 'GitLab', jira: 'Jira' };
 const MAX_LINKS = 20;
+const allowPrivate = () => ['true', '1'].includes(process.env.DEV_ALLOW_PRIVATE_HOSTS);
 const githubBase = () => (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/$/, '');
 
 async function raw(db) {
@@ -29,7 +31,7 @@ async function settings(db, guildId) {
   return out;
 }
 function httpsOk(url) {
-  try { const u = new URL(url); return u.protocol === 'https:' || (process.env.DEV_ALLOW_PRIVATE_HOSTS === '1' && u.protocol === 'http:'); } catch { return false; }
+  try { const u = new URL(url); return u.protocol === 'https:' || (allowPrivate() && u.protocol === 'http:'); } catch { return false; }
 }
 async function saveSettings(db, provider, input = {}) {
   if (!PROVIDERS.includes(provider)) return { error: 'Outil inconnu' };
@@ -61,8 +63,8 @@ async function saveSettings(db, provider, input = {}) {
 // ── HTTP ──
 async function call(url, { method = 'GET', headers = {}, body } = {}) {
   if (!httpsOk(url) && !url.startsWith(githubBase())) throw new Error('Adresse refusée');
-  const res = await fetch(url, { method, redirect: 'error', signal: AbortSignal.timeout(10000), headers: { Accept: 'application/json', 'User-Agent': 'Datick', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
-  const text = await res.text();
+  const res = await require('./webhookEmitter').safeFetch(url, { method, allowPrivate: allowPrivate(), headers: { Accept: 'application/json', 'User-Agent': 'Datick', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : null });
+  const text = res.text;
   let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   if (!res.ok) throw Object.assign(new Error(`${res.status}${data?.message ? ` (${String(data.message).slice(0, 120)})` : data?.errorMessages?.[0] ? ` (${String(data.errorMessages[0]).slice(0, 120)})` : ''}`), { status: res.status });
   return data;

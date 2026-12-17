@@ -9,7 +9,7 @@ const recurring = require('./recurring');
 
 const FORMATS = ['xlsx', 'pdf', 'csv'];
 const MAX = 30;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{1,63}$/;
 const BY_NAME = { team: 'équipe', category: 'catégorie', subject: 'sujet', channel: 'canal', type: 'type', organization: 'organisation', assignee: 'personne', priority: 'priorité' };
 
 // { buffer, type } of a report in a format

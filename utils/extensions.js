@@ -45,14 +45,11 @@ function cleanManifest(m) {
 async function fetchManifest(url) {
   const u = httpsUrl(url);
   if (!u) return { error: 'Adresse du manifeste : https://…' };
-  const { resolveAndPin } = require('./webhookEmitter');
-  if (process.env.EXT_ALLOW_PRIVATE_HOSTS !== '1' && !(await resolveAndPin(u.hostname))) return { error: 'Adresse du manifeste refusée (privée ou introuvable)' };
   try {
-    const r = await fetch(u, { redirect: 'error', signal: AbortSignal.timeout(8000), headers: { Accept: 'application/json' } });
+    const r = await require('./webhookEmitter').safeFetch(u, { timeoutMs: 8000, maxBytes: 100000, headers: { Accept: 'application/json' }, allowPrivate: process.env.EXT_ALLOW_PRIVATE_HOSTS === '1' });
     if (!r.ok) return { error: `Manifeste : réponse ${r.status}` };
-    const text = (await r.text()).slice(0, 100000);
-    return { manifest: JSON.parse(text) };
-  } catch (err) { return { error: `Manifeste illisible : ${err.message}` }; }
+    try { return { manifest: JSON.parse(r.text) }; } catch { return { error: 'Manifeste : JSON invalide' }; }
+  } catch (err) { return { error: err.blocked ? 'Adresse du manifeste refusée (privée ou introuvable)' : `Manifeste illisible : ${err.message}` }; }
 }
 
 const shape = e => {

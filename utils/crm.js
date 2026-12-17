@@ -8,7 +8,7 @@
 const { seal, open } = require('./secretBox');
 
 const PROVIDERS = ['hubspot', 'salesforce'];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{1,63}$/;
 const SF_HOST_RE = /^https:\/\/[a-z0-9][a-z0-9.-]*\.(my\.)?salesforce\.com$/i;
 const CACHE_S = 600;
 const MAX_SYNC = 5000;
