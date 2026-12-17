@@ -194,5 +194,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 1. PR #292 à #303 (Phase 1), puis #304 à #311 (Phase 2), puis #312 (3.1), #313 (3.2), #314 (3.3), #315 (3.4), #316 (3.5), #317 (3.6), #318 (3.7) et #319 (3.8), empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
 2. Une personne fait la vérification manuelle de l'accessibilité (liste dans `docs/guide/accessibilite.md`).
 3. PR du lot 4.1 (charge, #320), empilée sur #319, puis la PR de la CI allégée, empilée sur #320.
-4. PR du lot 4.2 (concurrence, #322), empilée sur #321, puis PR du lot 4.3 (multi-tenant, #323), empilée sur #322, puis PR du lot 4.4 (clés API, #324), empilée sur #323, puis PR du lot 4.5 (journal chaîné, #328), empilée sur #324, puis PR du lot 4.6 (analyse de sécurité, #329), empilée sur #328, puis PR du lot 4.7 (reprise après sinistre), empilée sur #329.
+4. PR du lot 4.2 (concurrence, #322), empilée sur #321, puis PR du lot 4.3 (multi-tenant, #323), empilée sur #322, puis PR du lot 4.4 (clés API, #324), empilée sur #323, puis PR du lot 4.5 (journal chaîné, #328), empilée sur #324, puis PR du lot 4.6 (analyse de sécurité, #329), empilée sur #328, puis PR du lot 4.7 (reprise après sinistre, #330), empilée sur #329.
 5. Ensuite : Phase 4, lot 4.8 (exemples d'intégration : Python, JavaScript, PowerShell, cURL, n8n, Power Automate).
