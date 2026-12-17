@@ -121,6 +121,15 @@ router.get('/', async (req, res) => {
   });
 });
 
+// GET /api/faq/search?q= — ids of the articles this person reads, the best first: by their words, and by
+// meaning when the space allows it (v12, ROADMAP 5.2)
+router.get('/search', async (req, res, next) => {
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    res.json({ ids: await require('../../utils/kbSuggest').find(req.guildDb, req.guildId, q, { filter: await teamFilter(req) }) });
+  } catch (err) { next(err); }
+});
+
 // ── The tree of categories (utils/kbTree.js, v8): read by the staff, changed with « Paramètres » ──
 const T = () => require('../../utils/kbTree');
 const treeOut = async (req, res, r) => (r?.error ? res.status(r.status || 400).json({ error: r.error }) : res.json(await T().tree(req.guildDb, await teamFilter(req))));

@@ -271,7 +271,7 @@ C'est le plus gros manque structurel de la mission.
 | Fonction | État | Détail |
 |---|---|---|
 | Aide à la rédaction (résumé, réponse, correction, traduction) | EXISTING (lot 5.1) | `utils/aiAssist.js`, éteinte par défaut, deux accords nécessaires ; testée avec un fournisseur simulé, pas avec un vrai |
-| Recherche sémantique | MISSING | lot 5.2 |
+| Recherche sémantique | EXISTING (lot 5.2) | `utils/kbSemantic.js`, base de connaissances côté staff, éteinte par défaut, deux accords nécessaires ; pas sur les tickets ni pour les visiteurs (coût, confidentialité) |
 
 ## 4. Problèmes techniques relevés
 

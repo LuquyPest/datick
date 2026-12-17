@@ -32,6 +32,7 @@ const ACTIONS = {
   'POST /storage/clean': 'storage_clean',
   'PUT /ai': 'ai_update',
   'POST /ai/test': 'ai_test',
+  'PUT /ai/search': 'ai_search_update',
   'PUT /siem': 'siem_update',
   'POST /siem/test': 'siem_test',
   'POST /backup/test': 'instance_backup_test',

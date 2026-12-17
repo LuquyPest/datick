@@ -191,6 +191,9 @@ export default function Faq() {
   const [editing, setEditing] = useState(null); // entry, or {} for a new one
   const [sample, setSample] = useState('');
   const [preview, setPreview] = useState(null);
+  const [query, setQuery] = useState('');
+  // v12 (ROADMAP 5.2): ids of the articles found, the best first. « ?article=ID » (suggested in a ticket) shows that one
+  const [found, setFound] = useState(() => { const id = Number(new URLSearchParams(window.location.search).get('article')); return id > 0 ? [id] : null; });
 
   const load = useCallback(() => {
     api.get('/faq').then(r => setData(r.data)).catch(err => toast.error(err.response?.data?.error || 'Erreur chargement'));
@@ -250,6 +253,14 @@ export default function Faq() {
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
 
+  const search = async ev => {
+    ev.preventDefault();
+    if (!query.trim()) { setFound(null); return; }
+    try { setFound((await api.get('/faq/search', { params: { q: query.trim() } })).data.ids); }
+    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+  const clearSearch = () => { setQuery(''); setFound(null); };
+
   if (!data) return <div className="flex justify-center py-24"><Loader2 size={20} className="animate-spin text-ink-3" /></div>;
   const shown = data.entries.reduce((n, e) => n + e.shown_count, 0);
   const solved = data.entries.reduce((n, e) => n + e.solved_count, 0);
@@ -257,6 +268,7 @@ export default function Faq() {
   const publicCount = data.entries.filter(e => e.active && e.visibility === 'public').length;
   const toValidate = data.entries.filter(e => e.status === 'review' || e.pending_changes);
   const today = new Date().toISOString().slice(0, 10);
+  const listed = found ? found.map(id => data.entries.find(e => e.id === id)).filter(Boolean) : data.entries;
 
   return (
     <div className="p-6 space-y-5 max-w-5xl">
@@ -284,6 +296,17 @@ export default function Faq() {
         )}
       </div>
 
+      {data.entries.length > 0 && (
+        <form onSubmit={search} role="search" className="flex flex-wrap gap-2 items-center">
+          <input type="search" value={query} maxLength={200} onChange={e => { setQuery(e.target.value); if (!e.target.value) setFound(null); }} placeholder="Chercher un article" aria-label="Chercher un article" className={`${input} flex-1 min-w-48`} />
+          <button type="submit" className="px-3 py-2 rounded-xl text-xs text-ink-2 border border-overlay/8 hover:bg-overlay/5 shrink-0">Chercher</button>
+          {found && <button type="button" onClick={clearSearch} className="px-3 py-2 rounded-xl text-xs text-ink-3 hover:text-ink-1 shrink-0">Tout afficher</button>}
+          {found && <p role="status" className="w-full text-xs text-ink-3">{`${listed.length} article(s) trouvé(s)`}</p>}
+        </form>
+      )}
+
+      {/* A search shows its results alone, at the top */}
+      {!found && <>
       <div className="grid grid-cols-3 gap-3">
         {[['Articles actifs', data.entries.filter(e => e.active).length], ['Réponses proposées', shown], ['Questions résolues sans ticket', `${solved}${shown ? ` (${Math.round((solved / shown) * 100)} %)` : ''}`]].map(([label, value]) => (
           <div key={label} className="bg-overlay/3 rounded-2xl border border-overlay/6 p-4">
@@ -363,6 +386,8 @@ export default function Faq() {
           : <ul className="text-[11px] text-ink-2 space-y-0.5">{preview.map(p => <li key={p.id}>• {p.question} <span className="text-ink-4">(score {p.score})</span></li>)}</ul>)}
       </div>
 
+      </>}
+
       <div className="bg-overlay/3 rounded-2xl border border-overlay/6 overflow-hidden">
         {data.entries.length === 0 ? (
           <div className="py-14 text-center text-sm text-ink-4 flex flex-col items-center gap-2">
@@ -370,7 +395,7 @@ export default function Faq() {
           </div>
         ) : (
           <ul className="divide-y divide-overlay/5">
-            {data.entries.map(e => (
+            {listed.map(e => (
               <li key={e.id} className={`px-5 py-4 flex gap-4 ${e.active ? '' : 'opacity-60'}`}>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-ink-1 flex items-center gap-2 flex-wrap">
@@ -410,7 +435,7 @@ export default function Faq() {
           </ul>
         )}
       </div>
-      <Insights />
+      {!found && <Insights />}
     </div>
   );
 }

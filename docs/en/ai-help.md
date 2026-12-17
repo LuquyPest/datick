@@ -37,7 +37,32 @@ The **Reply** permission is needed.
 
 The AI can be wrong. Always read again, especially figures, dates and promises.
 
-## What is sent to the provider
+## Search by meaning
+
+A separate setting, also off by default. It helps find an article of the **knowledge base** when the question does not use the same words: “I can't get in any more” finds “Reset your credentials”. It adds to the word search and is used in three places:
+
+- the **suggested articles** in a ticket;
+- **Search for an article**, on the knowledge base page;
+- the choice of the public articles read by **Suggest a reply**.
+
+To turn it on:
+
+1. The **owner of the instance** sets a service in **Instance → Health → Search by meaning**. It takes an OpenAI-compatible service and an “embeddings” model, which compares the meaning of texts: `mistral-embed` at Mistral, `text-embedding-3-small` at OpenAI, `bge-m3` with Ollama. Claude does not offer any. The service is tried before it is saved.
+2. A **founder** allows it in **Settings → Tickets → Search by meaning**.
+
+The articles are prepared within ten minutes, then followed: a changed article is done again, a deleted one is forgotten. **Update now** saves the wait.
+
+| Sent to the service | Never sent |
+|---|---|
+| Published articles | Articles kept to a **team** or to **grades**, drafts, translations |
+| What the staff searches in the knowledge base | **Confidential** or anonymised tickets |
+| Subject and first message of a ticket opened by the staff | Recognised secrets, e-mail addresses, phone numbers, name of the requester |
+
+Articles kept for the members, an organisation or the staff are therefore sent. Reading rights stay the same: nobody sees an article they could not read before.
+
+If the service does not answer, or if the daily limit is reached (1000 requests per space, adjustable), the word search goes on alone. Visitors, the member area and the bot only use the word search.
+
+## What the writing help sends
 
 | Sent | Never sent |
 |---|---|

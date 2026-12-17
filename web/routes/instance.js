@@ -93,6 +93,17 @@ router.post('/ai/test', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// GET / PUT /api/instance/ai/search — the service of the search by meaning (v12, utils/kbSemantic.js); tried before it is kept
+router.get('/ai/search', async (req, res, next) => { try { res.json(await require('../../utils/kbSemantic').settings()); } catch (err) { next(err); } });
+router.put('/ai/search', async (req, res, next) => {
+  try {
+    const S = require('../../utils/kbSemantic');
+    const r = await S.saveSettings(req.body || {});
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(await S.settings());
+  } catch (err) { next(err); }
+});
+
 // GET / PUT /api/instance/sms — the SMS gateway (v7, utils/sms.js; secrets never sent back);
 // POST /api/instance/sms/test { to } — sends a test SMS
 router.get('/sms', async (req, res, next) => { try { res.json(await require('../../utils/sms').settings()); } catch (err) { next(err); } });

@@ -44,10 +44,9 @@ async function saveSettings(input = {}) {
   const next = { provider: input.provider, dailyLimit: limit, model: str('model', 100) || DEFAULT_MODEL[input.provider] };
   if (!next.model) return { error: 'Indique le modèle à utiliser' };
   if (input.provider === 'openai') {
-    let u = null;
-    try { u = new URL(str('url', 500)); } catch { /* invalid */ }
-    if (!u || u.username || u.search || !(u.protocol === 'https:' || (u.protocol === 'http:' && providers.allowPrivate()))) return { error: 'Adresse du service : une adresse https:// (par exemple https://api.mistral.ai/v1)' };
-    next.url = `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+    const u = providers.serviceUrl(str('url', 500));
+    if (u.error) return u;
+    next.url = u.url;
   }
   // The key kept is only ever sent to the service it was given for
   next.token = str('token', 500) ? seal(str('token', 500)) : cur.provider === next.provider && (cur.url || '') === (next.url || '') ? cur.token || null : null;
@@ -176,4 +175,4 @@ async function run({ db, guildId, ticket, task, text = null, lang = 'fr', actor 
   }
 }
 
-module.exports = { TASKS, INSTRUCTIONS_MAX, TEXT_MAX, settings, saveSettings, test, status, clean, run, hostOf, rawSettings };
+module.exports = { TASKS, INSTRUCTIONS_MAX, TEXT_MAX, settings, saveSettings, test, status, clean, namesOf, run, hostOf, rawSettings };

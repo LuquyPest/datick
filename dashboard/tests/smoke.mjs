@@ -618,6 +618,28 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const aiOk = written && back && summed && !sentReplies.length;
     if (!aiOk) { failures.push(`[${theme}] aide par IA : ${JSON.stringify({ written, back, summed, asks, sentReplies })}`); await page.screenshot({ path: path.join(OUT, 'echec-ia.png') }); }
     console.log(`${aiOk ? 'PASS' : 'FAIL'}  ${theme} aide par IA : écrire, revenir à son texte, résumer, sans rien envoyer`);
+
+    // v12 (ROADMAP 5.2): the search of the knowledge base keeps the order of the server; a suggested article opens on the page
+    const titles = () => page.locator('main li p.font-semibold').evaluateAll(l => l.map(p => p.firstChild.textContent));
+    await page.goto(base + '/faq', { waitUntil: 'networkidle' });
+    const all = await titles();
+    await page.getByRole('searchbox').fill('réduction');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Tout afficher' }).waitFor({ timeout: 4000 }).catch(() => {});
+    const hits = await titles();
+    const seen = await page.locator('main li p.font-semibold').first().evaluate(e => e.getBoundingClientRect().bottom < innerHeight).catch(() => false);
+    await page.screenshot({ path: path.join(OUT, 'faq-recherche.png') });
+    await page.getByRole('button', { name: 'Tout afficher' }).click({ timeout: 4000 }).catch(() => {});
+    const again = await titles();
+    await page.goto(base + '/faq?article=3', { waitUntil: 'networkidle' });
+    const one = await titles();
+    const searchOk = seen && all.length === 4 && hits.join('|') === 'Code promo des membres|Comment suivre ma livraison ?' && again.length === 4 && one.join('|') === 'Comment suivre ma livraison ?';
+    if (!searchOk) { failures.push(`[${theme}] recherche d'articles : ${JSON.stringify({ seen, all, hits, again, one })}`); await page.screenshot({ path: path.join(OUT, 'echec-recherche.png') }); }
+    for (const [url, file] of [['/instance/health', 'sens-instance'], ['/settings?tab=tickets', 'sens-espace']]) {
+      await page.goto(base + url, { waitUntil: 'networkidle' });
+      await page.getByRole('heading', { name: 'Recherche par le sens' }).locator('xpath=ancestor::*[contains(@class,"rounded-2xl")][1]').screenshot({ path: path.join(OUT, `${file}.png`), timeout: 4000 }).catch(() => {});
+    }
+    console.log(`${searchOk ? 'PASS' : 'FAIL'}  ${theme} recherche d'articles : ordre du serveur, tout afficher, article suggéré`);
   }
   await page.close();
 }
