@@ -5,6 +5,7 @@ const path = require('path');
 
 const PW = 'Azerty12!', PW2 = 'Tournesol-2027', CARD = '4242 4242 4242 4242';
 const GH = ['gh', 'p_', 'a1B2'.repeat(9)].join('');
+const DB_URL = ['postgres:/', ['bot', 's3cretpw'].join(':') + '@db:5432', 'x'].join('/');
 
 module.exports.testSecrets = async function testSecrets({ check, req, reqMultipart, app, db, G, sessions, fakeClient, channels, mkChannel, sent, memberDms, globalQuery, redis, mkSession, ROOT }) {
   const P = 'secrets v12: ';
@@ -40,7 +41,7 @@ module.exports.testSecrets = async function testSecrets({ check, req, reqMultipa
     const yes = [
       ['Mon mot de passe : ' + PW, 'password'], ['mdp: Soleil2024.', 'password'], ['password is "hunter2xx"', 'password'], ['Le mot de passe du compte est : `aB3$xyz9`', 'password'],
       ['Passwort: Geheim#1', 'password'], ['senha = abc12345', 'password'], ['la contraseña es Hola1234', 'password'], ['parola d\'ordine: ciaoCiao9', 'password'], ['**Mot de passe :** Azerty123', 'password'],
-      ['mot de passe :\nToto2025', 'password'], ['postgres://bot:s3cretpw@db:5432/x', 'password'], ['Code PIN : 4821', 'pin'], ['carte ' + CARD + ' merci', 'card'], ['clé API : abcdef1234567890', 'key'],
+      ['mot de passe :\nToto2025', 'password'], [DB_URL, 'password'], ['Code PIN : 4821', 'pin'], ['carte ' + CARD + ' merci', 'card'], ['clé API : abcdef1234567890', 'key'],
       ['voici ' + GH, 'key'], ['-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----', 'private_key'],
     ];
     const missed = yes.filter(([t, type]) => scan.typesOf(t).join() !== type).map(([t]) => [t, scan.typesOf(t)]);
