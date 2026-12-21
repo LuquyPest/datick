@@ -111,6 +111,8 @@ router.delete('/:userId', async (req, res) => {
     await ch?.delete('Suppression des données du membre (RGPD)').catch(() => null);
   }
   const counts = { tickets: tickets.length };
+  // Calls already made to the webhooks keep their body 30 days: those about these tickets go (v12)
+  if (tickets.length) await db('DELETE FROM webhook_deliveries WHERE ticket_id IN (?)', [tickets.map(t => t.id)]).catch(() => null);
   counts.ticketsDeleted = tickets.length ? (await db('DELETE FROM tickets WHERE owner_id = ?', [userId])).affectedRows : 0;
   counts.messagesElsewhere = (await db("DELETE FROM ticket_notes WHERE author_id = ? AND source = 'user'", [userId])).affectedRows;
   counts.participations = (await db('DELETE FROM ticket_participants WHERE user_id = ?', [userId])).affectedRows;

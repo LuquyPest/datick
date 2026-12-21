@@ -51,9 +51,29 @@ The key goes in the `Authorization: Bearer <key>` header. The **OpenAPI 3** desc
 
 **Settings → Connected services**: an HTTPS address notified when a ticket opens, closes or is taken (`ticket_open`, `ticket_close`, `ticket_claim`).
 
-- `X-TicketBot-Event` header, and an `X-TicketBot-Signature-256` signature (HMAC-SHA256) if a secret is set.
+- `X-TicketBot-Event` header, and an `X-TicketBot-Signature-256` signature (HMAC-SHA256 of the body) if a secret is set.
 - Private and internal addresses refused (SSRF protection), 5-second timeout.
 - Confidential ticket: only `{ ticketId, confidential: true }`.
+
+**Deliveries (v12)**: each call, to the space's webhook as to the [extensions'](#extensions), is recorded with its answer. Without a `2xx` answer (error, timeout), it is **sent again on its own** after 1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h and 24 h, then **given up**; a refused address gives up at once. After **10 deliveries given up in a row**, the space's webhook is **turned off** (in the log): turning it back on is the founder's choice. The list (Settings → Integrations, founders) can **Send again** a delivery, **Cancel** a waiting one and **Test the webhook**; the history is kept 30 days, erased with the ticket it names (anonymisation, GDPR erasure).
+
+Each call also carries:
+
+| Header | Value |
+|---|---|
+| `X-Datick-Delivery` | Id of the delivery, **the same on every attempt**: ignore a delivery already received |
+| `X-Datick-Event` | The event |
+| `X-Datick-Timestamp` | Unix time of this attempt |
+| `X-Datick-Signature` | When a secret is set: `t=<timestamp>,v1=<HMAC-SHA256 hex of "<timestamp>.<body>">` |
+
+To refuse a replayed call, check `v1` with your secret and refuse a `t` older than 5 minutes. The secret is read again at each attempt: after a secret change, the new attempts are signed with the new one. Example in Node.js:
+
+```js
+const [, t, v1] = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(req.get('X-Datick-Signature')) || [];
+const expected = crypto.createHmac('sha256', SECRET).update(`${t}.${rawBody}`).digest('hex');
+const ok = t && Math.abs(Date.now() / 1000 - Number(t)) < 300
+  && crypto.timingSafeEqual(Buffer.from(v1, 'hex'), Buffer.from(expected, 'hex'));
+```
 
 ## Push notifications
 

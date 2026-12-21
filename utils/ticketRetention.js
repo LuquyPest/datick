@@ -60,7 +60,7 @@ const opt = p => p.catch(err => { if (err?.code !== 'ER_NO_SUCH_TABLE' && err?.c
 async function anonymize(db, ids) {
   await db('UPDATE tickets SET owner_id = ?, owner_tag = ?, subject = ?, anonymized_at = NOW() WHERE id IN (?)', [ANON_ID, ANON, ANON, ids]);
   await db(`UPDATE ticket_notes SET content = ?, author_id = IF(source = 'user', ?, author_id), author_tag = IF(source = 'user', ?, author_tag) WHERE ticket_id IN (?)`, [ANON, ANON_ID, ANON, ids]);
-  for (const t of ['transcript_snapshots', 'email_attachments', 'email_threads', 'email_outbox', 'ticket_cc', 'ticket_field_values', 'ticket_participants']) await opt(db(`DELETE FROM ${t} WHERE ticket_id IN (?)`, [ids]));
+  for (const t of ['transcript_snapshots', 'email_attachments', 'email_threads', 'email_outbox', 'webhook_deliveries', 'ticket_cc', 'ticket_field_values', 'ticket_participants']) await opt(db(`DELETE FROM ${t} WHERE ticket_id IN (?)`, [ids]));
   await opt(db('UPDATE ticket_ratings SET owner_id = ?, comment = NULL WHERE ticket_id IN (?)', [ANON_ID, ids]));
   // Survey links of the ticket closed, a survey not sent yet never leaves (#76)
   await opt(db('UPDATE survey_requests SET owner_id = ?, pending_token = NULL, expires_at = LEAST(expires_at, NOW()) WHERE ticket_id IN (?)', [ANON_ID, ids]));
@@ -105,4 +105,4 @@ async function archiveSql(db) {
   return { sql: "NOT (status = 'closed' AND closed_at < DATE_SUB(NOW(), INTERVAL ? MONTH))", params: [s.archiveMonths], onlySql: "status = 'closed' AND closed_at < DATE_SUB(NOW(), INTERVAL ? MONTH)" };
 }
 
-module.exports = { MODES, BATCH, ANON, settings, save, due, applyRetention, applyAll, archiveSql };
+module.exports = { MODES, BATCH, ANON, settings, save, due, applyRetention, applyAll, archiveSql, anonymize };

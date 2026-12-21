@@ -1252,6 +1252,16 @@ export const ENTRIES = [
   ["Toujours en échec", "Still failing"],
   ["Aucun message dans la file d'envoi.", "No message in the outbox."],
   ["Filtrer la file d'envoi", "Filter the outbox"],
+  // v12 : livraisons des webhooks
+  ["Livré", "Delivered"],
+  ["Livrés", "Delivered"],
+  ["Webhook joignable", "Webhook reachable"],
+  ["Le webhook n'a pas répondu 2xx", "The webhook did not answer 2xx"],
+  ["Webhook de l'espace", "Space webhook"],
+  ["Livraisons des webhooks", "Webhook deliveries"],
+  ["Chaque appel au webhook de l'espace et à ceux des extensions, avec sa réponse. Sans réponse 2xx, il est renvoyé seul, de plus en plus espacé, pendant près de deux jours, avec le même identifiant (en-tête X-Datick-Delivery). Après 10 livraisons abandonnées d'affilée, le webhook de l'espace est coupé. Historique gardé 30 jours.", "Each call to the space's webhook and to the extensions', with its answer. Without a 2xx answer, it is sent again on its own, further and further apart, for nearly two days, with the same id (X-Datick-Delivery header). After 10 deliveries given up in a row, the space's webhook is turned off. History kept 30 days."],
+  ["Aucune livraison de webhook.", "No webhook delivery."],
+  ["Filtrer les livraisons", "Filter the deliveries"],
 ];
 
 export const TEMPLATES = [
@@ -1606,4 +1616,6 @@ export const TEMPLATES = [
   ["{} en attente · {} abandonné(s) · {} envoyé(s) sur 30 jours", "{1} waiting · {2} given up · {3} sent over 30 days"],
   ["{} essais", "{1} attempts"],
   ["prochain essai {}", "next attempt {1}"],
+  // v12 : livraisons des webhooks
+  ["{} en attente · {} abandonnée(s) · {} livrée(s) sur 30 jours", "{1} waiting · {2} given up · {3} delivered over 30 days"],
 ];

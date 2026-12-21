@@ -6,6 +6,7 @@ import CrmSettings from '../../components/CrmSettings';
 import DevIntegrationsSettings from '../../components/DevIntegrationsSettings';
 import MonitoringSettings from '../../components/MonitoringSettings';
 import ExtensionsSettings from '../../components/ExtensionsSettings';
+import WebhookDeliveries from '../../components/WebhookDeliveries';
 import { Section, Field, BASE, FeatureToggle } from './shared';
 
 // Réglages → page « integrations » (v11: split out of pages/Settings.jsx; the state stays in Settings)
@@ -51,6 +52,13 @@ export default function IntegrationsTab(props) {
         ))}
       </div>
     </FeatureToggle>
+    {user?.role === 'fondateur' && (
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-ink-2">Livraisons des webhooks</p>
+        <p className="text-[11px] text-ink-4">Chaque appel au webhook de l'espace et à ceux des extensions, avec sa réponse. Sans réponse 2xx, il est renvoyé seul, de plus en plus espacé, pendant près de deux jours, avec le même identifiant (en-tête X-Datick-Delivery). Après 10 livraisons abandonnées d'affilée, le webhook de l'espace est coupé. Historique gardé 30 jours.</p>
+        <WebhookDeliveries />
+      </div>
+    )}
     <FeatureToggle
       label="API publique"
       hint="Génère des clés d'API pour interagir avec le bot depuis des services externes"

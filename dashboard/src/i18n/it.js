@@ -2941,6 +2941,16 @@ export const ENTRIES = [
   ["Toujours en échec", "Ancora in errore"],
   ["Aucun message dans la file d'envoi.", "Nessun messaggio nella coda di invio."],
   ["Filtrer la file d'envoi", "Filtra la coda di invio"],
+  // v12 : livraisons des webhooks
+  ["Livré", "Consegnato"],
+  ["Livrés", "Consegnati"],
+  ["Webhook joignable", "Webhook raggiungibile"],
+  ["Le webhook n'a pas répondu 2xx", "Il webhook non ha risposto 2xx"],
+  ["Webhook de l'espace", "Webhook dello spazio"],
+  ["Livraisons des webhooks", "Consegne dei webhook"],
+  ["Chaque appel au webhook de l'espace et à ceux des extensions, avec sa réponse. Sans réponse 2xx, il est renvoyé seul, de plus en plus espacé, pendant près de deux jours, avec le même identifiant (en-tête X-Datick-Delivery). Après 10 livraisons abandonnées d'affilée, le webhook de l'espace est coupé. Historique gardé 30 jours.", "Ogni chiamata al webhook dello spazio e a quelli delle estensioni, con la sua risposta. Senza risposta 2xx, viene reinviata da sola, a intervalli sempre più lunghi, per quasi due giorni, con lo stesso identificativo (intestazione X-Datick-Delivery). Dopo 10 consegne abbandonate di fila, il webhook dello spazio viene disattivato. Cronologia conservata 30 giorni."],
+  ["Aucune livraison de webhook.", "Nessuna consegna di webhook."],
+  ["Filtrer les livraisons", "Filtra le consegne"],
 ];
 
 export const TEMPLATES = [
@@ -4146,4 +4156,6 @@ export const TEMPLATES = [
   ["{} en attente · {} abandonné(s) · {} envoyé(s) sur 30 jours", "{1} in attesa · {2} abbandonato/i · {3} inviato/i in 30 giorni"],
   ["{} essais", "{1} tentativi"],
   ["prochain essai {}", "prossimo tentativo {1}"],
+  // v12 : livraisons des webhooks
+  ["{} en attente · {} abandonnée(s) · {} livrée(s) sur 30 jours", "{1} in attesa · {2} abbandonata/e · {3} consegnata/e in 30 giorni"],
 ];

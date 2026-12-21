@@ -16,6 +16,7 @@ Phase 1 — Fondamentaux du ticketing. Lot 1 (e-mail fiable) codé.
 | Déduplication des e-mails entrants (Message-ID ou empreinte des champs), retenter un message IMAP dont le traitement échoue | 1.1 |
 | File d'envoi persistante des e-mails : nouvelles tentatives, backoff, erreurs temporaires / définitives, renvoi et annulation, historique 30 jours, écran dans Réglages → E-mail (6 langues) | 1.2 |
 | Événement SSE `assigned` filtré par visibilité | 1.7 |
+| Webhooks fiables : livraisons enregistrées, nouvelles tentatives, même identifiant, signature horodatée, renvoi / annulation / test, coupure après 10 échecs, RGPD (branche `feat/v12-webhooks`, migration 113) | 1.4 |
 
 Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et v11.0.0 datée (PR #291, branche `docs/readme-v11`), puis publication de la v11.0.0.
 
@@ -27,6 +28,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 ## Migrations créées
 
 - 112 : `email_inbound_seen`, `email_outbox`
+- 113 : `webhook_deliveries`
 
 ## Tests exécutés (résultats réels)
 
@@ -34,6 +36,8 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 |---|---|
 | Suite d'intégration sur `main` avant tout changement | 2336 réussies, 0 échec |
 | Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
+| Suite d'intégration, lot 2 (webhooks) | 2371 réussies, 0 échec (17 nouvelles vérifications « webhooks v12 ») |
+| Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
 | `npm run lint` | réussi, 0 avertissement |
 | `npm run test:i18n` | réussi (2938 textes, 1201 modèles) |
 | `npx vite build` | réussi |
@@ -54,6 +58,6 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 ## Prochaine action
 
-1. Obtenir l'autorisation de pousser `feat/v12-audit` et d'ouvrir sa PR (CI : intégration, test de fumée, image).
-2. Lot 2 : webhooks fiables (ROADMAP 1.4) en réutilisant la mécanique de `utils/emailOutbox.js`, puis diagnostic e-mail (1.3).
-3. Lot 3 : verrouillage optimiste de la fiche ticket (1.5).
+1. PR #292 (lot 1) puis la PR du lot 2 (empilée sur `feat/v12-audit`) : CI, relecture, fusion par le mainteneur.
+2. Lot 3 : collisions sur la fiche ticket (1.5) — valeur attendue envoyée avec chaque modification de champ (409 si un autre l'a changée, verrou Redis par ticket), vérification côté serveur des réponses arrivées pendant la rédaction.
+3. Puis diagnostic e-mail (1.3), mise en attente datée (1.8), réouverture sur réponse e-mail (1.9).

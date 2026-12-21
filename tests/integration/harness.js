@@ -4479,6 +4479,102 @@ async function main() {
     nodemailer.createTransport = realCreate;
   }
 
+  // ── v12: outgoing webhooks recorded, signed with a timestamp, sent again (utils/webhookDeliveries.js) ──
+  {
+    const crypto = require('crypto');
+    const WE = app('./utils/webhookEmitter');
+    const D = app('./utils/webhookDeliveries');
+    const realPost = WE.safePostJson;
+    const calls = [];
+    let reply = { status: 200 };
+    WE.safePostJson = async (url, body, headers) => { calls.push({ url, body, headers }); return typeof reply === 'function' ? reply() : reply; };
+    const [savedCfg] = await db('SELECT webhooks_enabled, webhook_url, webhook_secret, webhook_events FROM guild_config WHERE id = 1');
+    const secretA = crypto.randomBytes(16).toString('hex'), secretB = crypto.randomBytes(16).toString('hex');
+    await db("UPDATE guild_config SET webhooks_enabled = 1, webhook_url = 'https://hooks.example.com/datick', webhook_secret = ?, webhook_events = '[]' WHERE id = 1", [secretA]);
+    const tW = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('200000000000000071', 'webhook', 'wh12-1', 'open', 'Webhooks v12')")).insertId;
+    const mac = (k, s) => crypto.createHmac('sha256', k).update(s).digest('hex');
+    const v2ok = (h, body, k) => { const m = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(h['X-Datick-Signature'] || ''); return !!m && m[1] === h['X-Datick-Timestamp'] && m[2] === mac(k, `${m[1]}.${body}`); };
+
+    await WE.fireTicketWebhook(db, 'ticket_open', { ticketId: tW, ownerTag: 'webhook' });
+    const c1 = calls.find(c => c.url === 'https://hooks.example.com/datick');
+    const [d1] = await db('SELECT * FROM webhook_deliveries WHERE ticket_id = ? ORDER BY id DESC LIMIT 1', [tW]);
+    check('webhooks v12: appel enregistré comme livré, avec son identifiant', d1?.status === 'delivered' && d1.response_status === 200 && c1?.headers['X-Datick-Delivery'] === d1.delivery_id && /^[0-9a-f-]{36}$/.test(d1.delivery_id), JSON.stringify(d1 && { s: d1.status, id: d1.delivery_id }));
+    check('webhooks v12: signature horodatée (t=…,v1=…) et ancienne signature gardée', v2ok(c1.headers, c1.body, secretA) && c1.headers['X-TicketBot-Signature-256'] === `sha256=${mac(secretA, c1.body)}` && c1.headers['X-Datick-Event'] === 'ticket_open', JSON.stringify(c1.headers));
+
+    calls.length = 0;
+    reply = { status: 503 };
+    await WE.fireTicketWebhook(db, 'ticket_close', { ticketId: tW });
+    const [d2] = await db('SELECT * FROM webhook_deliveries WHERE ticket_id = ? ORDER BY id DESC LIMIT 1', [tW]);
+    check('webhooks v12: réponse 503 → en attente d un nouvel essai', d2.status === 'pending' && d2.response_status === 503 && Number(d2.attempts) === 1 && new Date(d2.next_attempt_at) > new Date(), JSON.stringify(d2));
+    let run = await D.processSpace(G);
+    check('webhooks v12: pas de nouvel essai avant l heure', calls.length === 1 && (run.pending || 0) === 0, JSON.stringify(run));
+    await db('UPDATE guild_config SET webhook_secret = ? WHERE id = 1', [secretB]); // rotation while it waits
+    await db('UPDATE webhook_deliveries SET next_attempt_at = NOW() - INTERVAL 1 MINUTE WHERE id = ?', [d2.id]);
+    run = await D.processSpace(G);
+    const [d2b] = await db('SELECT status, attempts, next_attempt_at FROM webhook_deliveries WHERE id = ?', [d2.id]);
+    check('webhooks v12: toujours en échec → deuxième essai, attente plus longue, même corps et même identifiant', run.pending === 1 && Number(d2b.attempts) === 2 && new Date(d2b.next_attempt_at) - Date.now() > 3 * 60000 && calls[1].body === calls[0].body && calls[1].headers['X-Datick-Delivery'] === d2.delivery_id, JSON.stringify([run, d2b]));
+    check('webhooks v12: le nouvel essai est signé avec le secret actuel (rotation)', v2ok(calls[1].headers, calls[1].body, secretB) && !v2ok(calls[1].headers, calls[1].body, secretA), '');
+    reply = { status: 204 };
+    await db('UPDATE webhook_deliveries SET next_attempt_at = NOW() - INTERVAL 1 MINUTE WHERE id = ?', [d2.id]);
+    run = await D.processSpace(G);
+    const [d2c] = await db('SELECT status, delivered_at FROM webhook_deliveries WHERE id = ?', [d2.id]);
+    check('webhooks v12: le destinataire revenu → livré', run.delivered === 1 && d2c.status === 'delivered' && !!d2c.delivered_at, JSON.stringify(d2c));
+
+    // Turned off while a delivery waits: the retry is cancelled, nothing is sent
+    reply = { timeout: true };
+    await WE.fireTicketWebhook(db, 'ticket_claim', { ticketId: tW, claimedBy: 'x' });
+    const [d3] = await db('SELECT id, status, last_error FROM webhook_deliveries WHERE ticket_id = ? ORDER BY id DESC LIMIT 1', [tW]);
+    await db('UPDATE guild_config SET webhooks_enabled = 0 WHERE id = 1');
+    await db('UPDATE webhook_deliveries SET next_attempt_at = NOW() - INTERVAL 1 MINUTE WHERE id = ?', [d3.id]);
+    const before = calls.length;
+    run = await D.processSpace(G);
+    const [d3b] = await db('SELECT status FROM webhook_deliveries WHERE id = ?', [d3.id]);
+    check('webhooks v12: pas de réponse en 5 s → en attente ; webhook coupé entre-temps → nouvel essai annulé, rien envoyé', d3.status === 'pending' && /5 s/.test(d3.last_error) && d3b.status === 'cancelled' && calls.length === before, JSON.stringify([d3, d3b]));
+    await db('UPDATE guild_config SET webhooks_enabled = 1 WHERE id = 1');
+
+    reply = { blocked: true };
+    await WE.fireTicketWebhook(db, 'ticket_priority', { ticketId: tW });
+    const [d4] = await db('SELECT status, last_error FROM webhook_deliveries WHERE ticket_id = ? ORDER BY id DESC LIMIT 1', [tW]);
+    check('webhooks v12: adresse refusée (anti-SSRF) → abandonné tout de suite', d4.status === 'failed' && /refusée/.test(d4.last_error), JSON.stringify(d4));
+
+    // Routes: founders only, no body in the list, send again with the same id, cancel, test
+    r = await req('GET', '/api/webhook-deliveries', { sid: sessions.S1T });
+    check('webhooks v12: livraisons réservées aux fondateurs', r.status === 403, r.status);
+    r = await req('GET', '/api/webhook-deliveries?status=delivered', { sid: sessions.F });
+    check('webhooks v12: la liste filtre par état, sans le corps des appels', r.status === 200 && r.body.items.length >= 2 && r.body.items.every(i => i.status === 'delivered' && !('body' in i)) && r.body.counts.failed >= 1, JSON.stringify(r.body).slice(0, 300));
+    reply = { status: 200 };
+    calls.length = 0;
+    r = await req('POST', `/api/webhook-deliveries/${d1.id}/retry`, { sid: sessions.F });
+    check('webhooks v12: « Renvoyer » rejoue une livraison avec le même identifiant et le même corps', r.status === 200 && r.body.status === 'delivered' && calls[0]?.headers['X-Datick-Delivery'] === d1.delivery_id && calls[0].body === d1.body, JSON.stringify(r.body).slice(0, 200));
+    reply = { status: 500 };
+    await WE.fireTicketWebhook(db, 'ticket_note', { ticketId: tW });
+    const [d5] = await db("SELECT id FROM webhook_deliveries WHERE status = 'pending' ORDER BY id DESC LIMIT 1");
+    r = await req('DELETE', `/api/webhook-deliveries/${d5.id}`, { sid: sessions.F });
+    const [d5b] = await db('SELECT status FROM webhook_deliveries WHERE id = ?', [d5.id]);
+    check('webhooks v12: « Annuler » arrête une livraison en attente, au journal', r.status === 200 && d5b.status === 'cancelled' && (await db("SELECT 1 FROM audit_log WHERE action = 'webhook_delivery_cancel'")).length > 0, JSON.stringify(d5b));
+    reply = { status: 200 };
+    r = await req('POST', '/api/webhook-deliveries/test', { sid: sessions.F });
+    check('webhooks v12: « Tester le webhook » envoie un ping signé et dit le résultat', r.status === 200 && r.body.ok && JSON.parse(calls[calls.length - 1].body).event === 'ping', JSON.stringify(r.body).slice(0, 120));
+
+    // Given up again and again: the space's webhook is turned off, the founders see it in the log
+    reply = { blocked: true };
+    for (let i = 0; i < D.DISABLE_AFTER; i++) await WE.fireTicketWebhook(db, 'ticket_open', { ticketId: tW });
+    const [cfgOff] = await db('SELECT webhooks_enabled FROM guild_config WHERE id = 1');
+    const [offEv] = await db("SELECT 1 FROM audit_log WHERE action = 'webhook_auto_disabled'");
+    check(`webhooks v12: ${D.DISABLE_AFTER} livraisons abandonnées d affilée → webhook de l espace coupé, au journal`, Number(cfgOff.webhooks_enabled) === 0 && !!offEv, JSON.stringify(cfgOff));
+    const nBefore = calls.length;
+    await WE.fireTicketWebhook(db, 'ticket_open', { ticketId: tW });
+    check('webhooks v12: coupé → plus d appel', calls.length === nBefore, calls.length - nBefore);
+
+    // Anonymising the ticket (retention) removes the bodies that name the requester
+    await app('./utils/ticketRetention').anonymize(db, [tW]);
+    const leftW = (await db('SELECT COUNT(*) AS n FROM webhook_deliveries WHERE ticket_id = ?', [tW]))[0].n;
+    check('webhooks v12: ticket anonymisé → ses livraisons effacées', Number(leftW) === 0, leftW);
+
+    WE.safePostJson = realPost;
+    await db('UPDATE guild_config SET webhooks_enabled = ?, webhook_url = ?, webhook_secret = ?, webhook_events = ? WHERE id = 1', [savedCfg.webhooks_enabled, savedCfg.webhook_url, savedCfg.webhook_secret, typeof savedCfg.webhook_events === 'string' ? savedCfg.webhook_events : JSON.stringify(savedCfg.webhook_events)]);
+  }
+
   // ── Spaces without a Discord server (utils/spaces.js, v4 PR 7a) ──
   {
     const spaces = app('./utils/spaces');
