@@ -40,6 +40,11 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 
 ![La fiche ticket : conversation, réponse, informations à droite](/images/ticket.png)
 
+- **En haut** : le fil (« Tickets › #12 »), l'état, la priorité, le type, le délai restant, et les actions : **Répondre**, **Ajouter une note**, **Fermer le ticket** (ou **Réouvrir**), épingler, suivre, historique du demandeur, salon vocal, PDF.
+- **Le titre**, puis qui a ouvert le ticket, quand et par quel canal (Discord, e-mail ou web).
+- **Trois onglets** : *Conversation* (chaque message dans sa carte : le demandeur sur fond teinté, les réponses du staff sur fond neutre, les notes internes en orange), *Tâches et temps* (temps passé, procédures, tâches, coût, validations) et *Liens* (tickets liés, problèmes, incidents majeurs, changements, parc, issues Jira, GitHub ou GitLab). L'onglet ouvert est dans l'adresse (`?onglet=liens`) : un lien mène directement au bon onglet.
+- **À droite**, cinq groupes repliables : *État* (étape, objectifs SLA, résolution, mise en attente, satisfaction), *Demandeur* (informations, fiche contact, organisation, participants, copies, CRM), *Propriétés* (priorité, équipe, attribution, tags, champs, compétences, visibilité), *Aide* (résumé par l'IA, articles suggérés, tickets similaires, extensions) et *Plus d'actions* (rappels, fusion, découpage, secrets, signature, spam, corbeille, transcript). Un groupe replié le reste sur ce navigateur ; un groupe vide n'est pas affiché.
+
 | | |
 |---|---|
 | **Temps réel** | Nouveaux messages sans recharger ; collègues qui regardent le ticket ou écrivent une réponse affichés en direct ; confirmation si quelqu'un a répondu pendant que tu écrivais, vérifiée aussi par le serveur (même si une mise à jour en direct a été manquée) ; **pas d'écrasement** : si un collègue (ou une règle) a changé la priorité, l'étape, l'équipe, le type ou le titre pendant que tu regardais, ta modification est refusée, la fiche se met à jour et dit qui l'a changé |
@@ -104,7 +109,7 @@ Ouvrir la page ne suffit pas : il faut cliquer. L'aperçu d'une messagerie ou un
 
 ## Découper un ticket
 
-Quand un demandeur pose plusieurs questions dans le même ticket, **Découper** (panneau de droite de la fiche, permissions **Fermer** et **Répondre**) en fait un second ticket : coche les messages qui le concernent, donne-lui un sujet, valide.
+Quand un demandeur pose plusieurs questions dans le même ticket, **Découper** (groupe *Plus d'actions* à droite de la fiche, permissions **Fermer** et **Répondre**) en fait un second ticket : coche les messages qui le concernent, donne-lui un sujet, valide.
 
 - Le nouveau ticket est ouvert **pour le même demandeur**, comme s'il l'avait ouvert lui-même : salon ou fil Discord (ou ticket sans Discord pour une demande venue par e-mail, l'espace membre ou le widget), type, organisation, règles « à l'ouverture », équipe et SLA. Les participants du ticket d'origine y sont repris.
 - Les messages cochés y sont **copiés** avec leur auteur et leur date, et leurs pièces jointes conservées aussi. Ils **restent** dans le ticket d'origine : son historique ne perd rien.

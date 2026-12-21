@@ -18,6 +18,16 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v12.1.0',
+    date: 'à venir',
+    title: 'Une fiche ticket plus claire',
+    titleEn: 'A clearer ticket view',
+    changes: [
+      { type: 'impr', text: 'Fiche ticket plus claire : en haut, le fil (« Tickets › #12 »), l\'état et les actions (Répondre, Ajouter une note, Fermer le ticket) ; puis le titre, qui a ouvert le ticket, quand et par quel canal ; trois onglets, Conversation, Tâches et temps, Liens (l\'onglet ouvert est dans l\'adresse) ; chaque message dans sa carte, le demandeur sur fond teinté et les notes internes en orange ; à droite, cinq groupes repliables (État, Demandeur, Propriétés, Aide, Plus d\'actions) au lieu d\'une trentaine de blocs empilés',
+        en: 'Clearer ticket view: at the top, the breadcrumb (« Tickets › #12 »), the state and the actions (Reply, Add a note, Close the ticket); then the title, who opened the ticket, when and through which channel; three tabs, Conversation, Tasks and time, Links (the open tab is in the address); each message in its own card, the requester on a tinted background and internal notes in orange; on the right, five groups that fold (State, Requester, Properties, Help, More actions) instead of some thirty stacked blocks' },
+    ],
+  },
+  {
     version: 'v12.0.0',
     date: '21 décembre 2026',
     title: 'Fiabilité et confort du support',

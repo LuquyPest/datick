@@ -40,6 +40,11 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 
 ![The ticket view: conversation, reply, information on the right](/images/ticket.png)
 
+- **At the top**: the breadcrumb (« Tickets › #12 »), the state, priority, type, time left, and the actions: **Reply**, **Add a note**, **Close the ticket** (or **Reopen**), pin, follow, requester history, voice channel, PDF.
+- **The title**, then who opened the ticket, when and through which channel (Discord, e-mail or web).
+- **Three tabs**: *Conversation* (each message in its own card: the requester on a tinted background, staff replies on a plain one, internal notes in orange), *Tasks and time* (time spent, checklists, tasks, cost, approvals) and *Links* (linked tickets, problems, major incidents, changes, assets, Jira, GitHub or GitLab issues). The open tab is in the address (`?onglet=liens`): a link leads straight to the right tab.
+- **On the right**, five groups that fold: *State* (stage, SLA objectives, resolution, snoozing, satisfaction), *Requester* (information, contact card, organisation, participants, copies, CRM), *Properties* (priority, team, assignment, tags, fields, skills, visibility), *Help* (AI summary, suggested articles, similar tickets, extensions) and *More actions* (reminders, merging, splitting, secrets, signature, spam, trash, transcript). A folded group stays folded on that browser; an empty group is not shown.
+
 | | |
 |---|---|
 | **Real time** | New messages without reloading; colleagues looking at the ticket or typing a reply shown live; confirmation if someone replied while you were typing, checked by the server too (even when a live update was missed); **no overwriting**: if a colleague (or a rule) changed the priority, stage, team, type or title while you were looking, your change is refused, the page updates and says who changed it |
@@ -104,7 +109,7 @@ Opening the page is not enough: a click is needed. The preview of a messaging ap
 
 ## Splitting a ticket
 
-When a requester asks several things in the same ticket, **Split** (right panel of the ticket view, **Close** and **Reply** permissions) makes a second ticket out of it: tick the messages about it, give it a subject, confirm.
+When a requester asks several things in the same ticket, **Split** (*More actions* group on the right of the ticket view, **Close** and **Reply** permissions) makes a second ticket out of it: tick the messages about it, give it a subject, confirm.
 
 - The new ticket is opened **for the same requester**, as if they had opened it themselves: Discord channel or thread (or a ticket without Discord for a request that came by e-mail, the member space or the widget), type, organisation, « at opening » rules, team and SLA. The participants of the original ticket are kept.
 - The ticked messages are **copied** into it with their author and date, and so are their kept attachments. They **stay** in the original ticket: its history loses nothing.

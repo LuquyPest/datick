@@ -55,7 +55,7 @@ export default function MessageContent({ text, linkClass = 'underline break-all'
           {files.map(f => {
             const p = pathOf(f);
             if (IMAGE_EXT.test(p)) return (
-              <a key={f} href={proxied(f)} target="_blank" rel="noopener noreferrer" className="block">
+              <a key={f} href={proxied(f)} target="_blank" rel="noopener noreferrer" className="block min-w-6 min-h-6">
                 <img src={proxied(f)} alt={fileName(f)} loading="lazy"
                   className="max-h-60 max-w-full sm:max-w-xs rounded-lg border border-overlay/10 object-contain bg-overlay/4" />
               </a>
