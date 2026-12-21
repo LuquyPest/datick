@@ -46,7 +46,7 @@ Dans le portail Discord, onglet *Bot*, décoche **Public Bot** : sinon n'importe
 | **Vue d'ensemble** | Espaces, tickets ouverts, tickets par jour sur 30 jours, staff, erreurs des dernières 24 heures, tableau par espace |
 | **Espaces** | Créer, relier à Discord ou délier, suspendre, réactiver, mettre en maintenance, supprimer (sa base est effacée, le bot quitte le serveur Discord relié) ; nommer ou retirer des fondateurs |
 | **Connexion** | Les [moyens de connexion](#moyens-de-connexion) du dashboard : Discord, Google, Microsoft, OpenID Connect, annuaire LDAP / AD |
-| **Santé** | Version en cours et [mise à jour](./mise-a-jour), état des [sauvegardes](./sauvegardes#suivi-et-alertes), connexion Discord, base, Redis, tâches planifiées, mémoire, version de schéma de chaque base, **serveurs Discord** (diagnostic de chacun, ci-dessous) ; espace de démonstration (tickets, équipes à niveaux, compétences, organisations et contrats, parc, changements, mise en production, comité et page de statut fictifs ; rien n'y part vers l'extérieur), [métriques Prometheus](#supervision-prometheus) |
+| **Santé** | Version en cours et [mise à jour](./mise-a-jour), état des [sauvegardes](./sauvegardes#suivi-et-alertes), connexion Discord, base, Redis, tâches planifiées, mémoire, [stockage des fichiers](#stockage-des-fichiers), version de schéma de chaque base, **serveurs Discord** (diagnostic de chacun, ci-dessous) ; espace de démonstration (tickets, équipes à niveaux, compétences, organisations et contrats, parc, changements, mise en production, comité et page de statut fictifs ; rien n'y part vers l'extérieur), [métriques Prometheus](#supervision-prometheus) |
 | **Erreurs** | Journal centralisé des erreurs du bot, du dashboard et des navigateurs, avec filtres ; **alerte** par MP (au propriétaire par défaut) ou webhook au-delà d'un seuil, et en cas de déconnexion de Discord |
 | **Journal** | Chaque modification faite depuis la section, avec son auteur et l'espace concerné |
 | **Blocages** | Adresses IP bloquées par les limites de connexion ou d'API, avec déblocage |
@@ -156,6 +156,23 @@ Un serveur fictif rempli de données réalistes, ouvert à tous depuis la page d
 Le serveur d'envoi (SMTP) que Datick utilise pour **écrire lui-même aux personnes** : invitations, liens de connexion, réinitialisations de mot de passe. Il se règle dans **Instance → Santé → E-mail de l'instance** : serveur, port (587, 465, 25 ou 2525), identifiant et mot de passe facultatifs, adresse et nom de l'expéditeur. **Envoyer le test** vérifie tout de suite.
 
 Il est distinct des boîtes de support de chaque espace ([tickets par e-mail](./integrations#tickets-par-e-mail)), avec les mêmes protections : serveur à adresse publique seulement (`EMAIL_ALLOW_PRIVATE_HOSTS=true` pour un serveur chez toi), mot de passe chiffré et jamais réaffiché, chaque modification au journal de l'instance. Les e-mails partent en français ou en anglais selon la personne.
+
+## Stockage des fichiers
+
+**Instance → Santé → Stockage des fichiers** (v12) montre la place prise par chaque espace : pièces jointes des tickets et images de la base de connaissances. Deux limites, en Mo, `0` = aucune :
+
+- **par défaut**, pour chaque espace (aucune à l'installation) ;
+- **propre à un espace**, qui remplace celle par défaut. Vide, l'espace reprend celle par défaut.
+
+Elle s'ajoute à l'**espace total** que les fondateurs règlent pour leurs [pièces jointes](./integrations#tickets-par-e-mail) : la plus petite des deux compte. Baisser une limite n'efface rien, elle empêche seulement de garder de nouveaux fichiers.
+
+Chaque nuit, et avec **Nettoyer les fichiers sans usage** :
+
+- les fichiers qu'aucun ticket ni article ne cite sont effacés (pas tant qu'une restauration peut encore être [annulée](./sauvegardes)) ;
+- une image de la base retirée de tous les textes de l'espace, versions d'articles et messages compris, est effacée 30 jours après son ajout ;
+- les fichiers d'un espace qui n'existe plus sont effacés après 30 jours ; supprimer un espace efface les siens tout de suite ;
+- les fichiers laissés par un espace relié à Discord avant la v12 lui sont rendus ;
+- un fichier cité mais absent du disque est seulement compté. Les [sauvegardes](./sauvegardes) permettent de le remettre.
 
 ## Supervision (Prometheus)
 

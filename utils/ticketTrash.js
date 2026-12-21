@@ -35,7 +35,7 @@ async function restore({ db, guildId, ticket, actor }) {
 async function purge({ db, guildId, ticket, actor }) {
   if (!ticket.deleted_at) return { error: 'Ce ticket n\'est pas à la corbeille', status: 400 };
   if (ticket.anonymized_at) return { error: 'Ticket déjà purgé', status: 400 };
-  await require('./ticketRetention').anonymize(db, [ticket.id]);
+  await require('./ticketRetention').anonymize(db, [ticket.id], guildId);
   await recordEvent(db, { actor, action: 'ticket_purge', ticketId: ticket.id });
   sse(guildId, ticket.id, { purged: true });
   return { ok: true };
@@ -53,7 +53,7 @@ async function purgeDue(db, guildId) {
   const rows = await db(`SELECT id FROM tickets WHERE deleted_at IS NOT NULL AND deleted_at < DATE_SUB(NOW(), INTERVAL ${TRASH_DAYS} DAY) AND anonymized_at IS NULL ORDER BY deleted_at LIMIT ?`, [BATCH]);
   const ids = rows.map(r => r.id);
   if (!ids.length) return 0;
-  await require('./ticketRetention').anonymize(db, ids);
+  await require('./ticketRetention').anonymize(db, ids, guildId);
   await recordEvent(db, { actor: { id: 'system', tag: 'Corbeille' }, action: 'ticket_purge', details: { count: ids.length, days: TRASH_DAYS } }).catch(() => null);
   for (const id of ids) sse(guildId, id, { purged: true });
   return ids.length;

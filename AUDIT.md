@@ -245,8 +245,8 @@ C'est le plus gros manque structurel de la mission.
 | SSRF | EXISTING | liste de blocage + DNS épinglé |
 | Pièces jointes servies sans risque | EXISTING | `Content-Disposition: attachment`, `nosniff`, `CSP sandbox` |
 | Antivirus | EXISTING | ClamAV sur tous les fichiers (v11.0) |
-| Type MIME réel | PARTIAL | vérifié pour les images de la base et certaines routes ; pas pour toutes les pièces jointes |
-| Quotas de stockage par espace | MISSING | |
+| Type MIME réel | EXISTING (lot 4.9) | `utils/fileType.js`, pour tout fichier gardé ou envoyé par le staff. Les fichiers envoyés par un demandeur sur Discord restent chez Discord et ne sont pas lus (sauf par l'antivirus) |
+| Quotas de stockage par espace | EXISTING (lot 4.9) | limite de l'instance (`utils/fileStore.js`) et limite de l'espace |
 | Secrets chiffrés, clé à part pour les sauvegardes | EXISTING | `utils/secretBox.js`, `BACKUP_PASSPHRASE_KEY` |
 | Journal d'audit, export SIEM | EXISTING | v12 : journal des espaces chaîné et signé, vérifié chaque nuit, preuve à garder hors du serveur (celui de l'instance ne l'est pas) |
 | Journal **inaltérable** (chaînage) | MISSING | table modifiable par qui a accès à la base |
@@ -288,6 +288,8 @@ MISSING, et volontairement hors priorité (phase 5).
 15. **Créations simultanées (relevé et corrigé au lot 4.8)** : `createTicket` regroupe les créations simultanées d'une même personne, ce qui est voulu pour une rafale de MP. L'API, la supervision et les e-mails passaient par le même regroupement : des demandes différentes étaient fondues dans un seul ticket, avec une réponse 200. L'option `distinct` les met maintenant en file.
 16. **Événements de webhook sans effet (relevé au lot 4.8, corrigé juste après)** : Réglages → Webhooks sortants proposait `ticket_note` et `ticket_priority`, mais le code n'envoyait que `ticket_open`, `ticket_close`, `ticket_claim` et `rule_applied`. Ce dernier n'était pas proposé, donc l'action « Webhook » d'une règle ne partait jamais vers le webhook de l'espace avec les cases par défaut. Les deux premiers sont maintenant envoyés, et `rule_applied` l'est toujours.
 17. **Descriptions de l'API en français seulement (relevé au lot 4.8, corrigé juste après)** : les textes des routes viennent de la description OpenAPI du serveur ; la page « Documentation API » les traduit maintenant, et la suite d'intégration refuse une route sans traduction. Le fichier OpenAPI téléchargé reste en français.
+18. **Fichiers qui ne suivaient pas leur ticket ou leur espace (relevé et corrigé au lot 4.9)** : un espace relié à un serveur Discord changeait d'identifiant mais ses fichiers restaient dans l'ancien dossier (pièces jointes et images perdues pour lui) ; un espace supprimé laissait ses fichiers sur le disque, sans fin ; les fichiers d'un membre effacé ou d'un ticket purgé attendaient la nuit, et ceux qu'il avait joints au ticket d'un autre n'étaient pas effacés ; sans réglages e-mail enregistrés, les fichiers sans usage n'étaient jamais nettoyés ; deux fichiers simultanés pouvaient dépasser la place permise.
+19. **Conservation des pièces jointes sans réglages e-mail (relevé au lot 4.9, non corrigé)** : un espace qui n'a jamais enregistré ses réglages e-mail voit « 90 jours » dans la page, mais les fichiers reçus par l'espace membre ou le widget sont gardés sans limite. Appliquer la règle effacerait d'un coup d'anciens fichiers : décision du propriétaire.
 11. **Charge (restant)** : la fiche ticket fait une trentaine de requêtes ; les moyennes « depuis toujours » des chiffres du dashboard et les compteurs des vues lisent toute la table (0,6 à 0,9 s à 1 000 000 de tickets) ; 5 connexions par espace dans `config.example.json` limitent un espace très actif.
 
 ## 5. Contrôles exécutés

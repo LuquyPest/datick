@@ -409,7 +409,7 @@ async function processEmailInLang(client, guildId, mail, s, opts = {}) {
 
   // Attachments (inline images of a signature excluded): kept or refused per the server's settings
   const attach = require('./emailAttachments');
-  const decisions = await attach.decide(db, (mail.attachments || []).filter(a => a.contentDisposition !== 'inline' || !a.contentId), s);
+  const decisions = await attach.decide(db, (mail.attachments || []).filter(a => a.contentDisposition !== 'inline' || !a.contentId), s, guildId);
   const body = [newText(mail), ...decisions.map(d => d.line)].filter(Boolean).join('\n') || '*[aucun texte]*';
   // Once the message is in its ticket: the kept files are written, linked to that note
   const keepFiles = async ticket => {

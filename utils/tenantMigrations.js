@@ -2486,6 +2486,14 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 133,
+    name: 'Type réel des pièces jointes (v12)',
+    statements: [
+      // 0: the type is the one the sender announced (before v12), read again by the nightly cleaning (utils/fileStore.js)
+      'ALTER TABLE email_attachments ADD COLUMN IF NOT EXISTS type_checked TINYINT(1) NOT NULL DEFAULT 0',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

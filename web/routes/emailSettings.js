@@ -9,7 +9,13 @@ const { recordEvent, dashboardActor } = require('../../utils/audit');
 
 const attach = require('../../utils/emailAttachments');
 const mailOAuth = require('../../utils/mailOAuth');
-const view = async (s, db) => ({
+// The limit of the instance for this space (v12): attachments and images together
+const instanceRoom = async (db, guildId) => {
+  const FS = require('../../utils/fileStore');
+  const u = await FS.usage(db);
+  return { limitMb: await FS.limitMb(guildId), bytes: u.bytes, images: u.images };
+};
+const view = async (s, db, guildId) => ({
   inbound: require('../../utils/inboundEmail').view(await email.emailSettings(db, { withSecrets: true })),
   filters: require('../../utils/mailFilter').view(s),
   quarantineCount: Number((await db('SELECT COUNT(*) AS n FROM email_quarantine').catch(() => [{ n: 0 }]))[0].n),
@@ -17,7 +23,7 @@ const view = async (s, db) => ({
   reopenDays: Number(s.reopen_days) || 0,
   authMode: s.auth_mode || 'password', oauthAccount: s.oauth_account || null, oauthConnected: !!s.oauth_refresh_set,
   oauthAvailable: await mailOAuth.available(), oauthCallbacks: Object.fromEntries(mailOAuth.KEYS.map(k => [k, mailOAuth.callbackUrl(k)])),
-  attachments: { ...attach.attachSettings(s), usage: await attach.usage(db) },
+  attachments: { ...attach.attachSettings(s), usage: await attach.usage(db), instance: await instanceRoom(db, guildId) },
   enabled: !!s.enabled, address: s.address || '', displayName: s.display_name || '',
   imapHost: s.imap_host || '', imapPort: s.imap_port || 993, imapUser: s.imap_user || '', imapPasswordSet: !!s.imap_password_set,
   smtpHost: s.smtp_host || '', smtpPort: s.smtp_port || 587, smtpUser: s.smtp_user || '', smtpPasswordSet: !!s.smtp_password_set,
@@ -25,7 +31,7 @@ const view = async (s, db) => ({
 });
 
 router.get('/', async (req, res, next) => {
-  try { res.json(await view(await email.emailSettings(req.guildDb), req.guildDb)); } catch (err) { next(err); }
+  try { res.json(await view(await email.emailSettings(req.guildDb), req.guildDb, req.guildId)); } catch (err) { next(err); }
 });
 
 router.put('/', async (req, res, next) => {
@@ -33,7 +39,7 @@ router.put('/', async (req, res, next) => {
     const { value, error } = await email.saveEmailSettings(req.guildDb, req.body || {});
     if (error) return res.status(400).json({ error });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'email_settings', details: { enabled: value.enabled, address: value.address || null } });
-    res.json(await view(value, req.guildDb));
+    res.json(await view(value, req.guildDb, req.guildId));
   } catch (err) { next(err); }
 });
 
@@ -73,7 +79,7 @@ router.post('/oauth/disconnect', async (req, res, next) => {
   try {
     await mailOAuth.disconnect(req.guildDb);
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'email_settings', details: { oauth: null, enabled: false } });
-    res.json(await view(await email.emailSettings(req.guildDb), req.guildDb));
+    res.json(await view(await email.emailSettings(req.guildDb), req.guildDb, req.guildId));
   } catch (err) { next(err); }
 });
 
@@ -84,14 +90,14 @@ router.put('/inbound', async (req, res, next) => {
     const r = await require('../../utils/inboundEmail').saveInbound(req.guildDb, req.guildId, req.body || {});
     if (r.error) return res.status(400).json({ error: r.error });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'email_settings', details: { inbound: req.body?.mode === 'webhook' ? req.body.provider : 'imap' } });
-    res.json(await view(await email.emailSettings(req.guildDb), req.guildDb));
+    res.json(await view(await email.emailSettings(req.guildDb), req.guildDb, req.guildId));
   } catch (err) { next(err); }
 });
 router.post('/inbound/token', async (req, res, next) => {
   try {
     await require('../../utils/inboundEmail').regenerateToken(req.guildDb, req.guildId);
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'email_settings', details: { inboundToken: 'new' } });
-    res.json(await view(await email.emailSettings(req.guildDb), req.guildDb));
+    res.json(await view(await email.emailSettings(req.guildDb), req.guildDb, req.guildId));
   } catch (err) { next(err); }
 });
 

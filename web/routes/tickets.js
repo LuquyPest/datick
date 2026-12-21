@@ -880,7 +880,7 @@ router.get('/:id/attachments/:fileId', async (req, res) => {
     if (!FA.canSeeFile(found.row, await FA.viewerOfReq(req))) return res.status(403).json({ error: 'Pièce jointe restreinte' });
     const name = encodeURIComponent(found.row.filename);
     res.set({
-      'Content-Type': found.inline ? found.row.content_type : 'application/octet-stream',
+      'Content-Type': found.type,
       'Content-Disposition': `${found.inline && req.query.inline === '1' ? 'inline' : 'attachment'}; filename*=UTF-8''${name}`,
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; sandbox",

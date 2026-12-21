@@ -118,4 +118,4 @@ async function dropPrevious(guildId) {
   await globalQuery(`DROP DATABASE IF EXISTS ${quoteId(`ticketbot_guild_${guildId}_prev`)}`);
 }
 
-module.exports = { listArchives, restoreState, requestRestore, rollback, dropPrevious, finalize, lastRestore };
+module.exports = { listArchives, restoreState, requestRestore, rollback, dropPrevious, finalize, lastRestore, previousCopies };

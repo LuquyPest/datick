@@ -294,6 +294,7 @@ export default function EmailSettings() {
             <label className="block text-xs text-ink-3">Types refusés (extensions, séparées par des virgules)
               <input value={Array.isArray(att.blocked) ? att.blocked.join(', ') : att.blocked || ''} onChange={e => setAtt('blocked', e.target.value)} className={`${INPUT} mt-1`} />
             </label>
+            <p className="text-[11px] text-ink-4">Le contenu est vérifié aussi : un programme renommé en .pdf est refusé comme un .exe.</p>
             <label className="flex items-center gap-2 text-sm text-ink-1">
               <input type="checkbox" checked={!!att.postDiscord} onChange={e => setAtt('postDiscord', e.target.checked)} className="accent-primary" />
               Les publier aussi dans le salon Discord du ticket (8 Mo maximum par fichier)
@@ -302,6 +303,7 @@ export default function EmailSettings() {
         )}
         <div className="flex flex-wrap items-center gap-3 text-xs text-ink-3">
           <span role="status">Utilisé : {att.usage?.files ?? 0} fichier(s), {mb(att.usage?.bytes)}{att.enabled ? ` sur ${att.quotaMb} Mo` : ''}</span>
+          {att.instance?.limitMb > 0 && <span>{`Pièces jointes et images de la base : ${mb(att.instance.bytes)} sur ${att.instance.limitMb} Mo accordés à l'espace par le propriétaire de l'instance`}</span>}
           {att.retentionDays > 0 && <button onClick={() => purge(false)} disabled={busy} className="px-2.5 py-1 rounded-md border border-overlay/8 text-ink-2 hover:text-ink-1 disabled:opacity-50">Appliquer la conservation maintenant</button>}
           <button onClick={() => purge(true)} disabled={busy} className="px-2.5 py-1 rounded-md border border-overlay/8 text-ink-3 hover:text-red-400 disabled:opacity-50">Supprimer celles des tickets fermés</button>
         </div>

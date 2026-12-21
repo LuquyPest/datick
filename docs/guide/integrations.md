@@ -196,7 +196,11 @@ L'adresse de réception est reconnue dans `To`, `Cc`, ou les en-têtes ajoutés 
 | Types refusés | exécutables et scripts (`exe`, `bat`, `js`, `html`, `svg`…), modifiables |
 | Publier aussi dans le salon Discord | oui, jusqu'à 8 Mo par fichier |
 
-L'espace utilisé s'affiche, avec **Appliquer la conservation maintenant** et **Supprimer celles des tickets fermés**. Une pièce jointe refusée est notée avec la raison (« type refusé », « plus de 10 Mo »…). Les fichiers sont dans le volume Docker `attachments`, hors des sauvegardes nocturnes de la base.
+L'espace utilisé s'affiche, avec **Appliquer la conservation maintenant** et **Supprimer celles des tickets fermés**. Une pièce jointe refusée est notée avec la raison (« type refusé », « plus de 10 Mo »…). Les fichiers sont dans le volume Docker `attachments`, copié par les [sauvegardes de nuit](./sauvegardes).
+
+**Type réel (v12)** : Datick lit le contenu de chaque fichier et ne se fie ni à son nom ni au type annoncé. Un programme envoyé sous le nom `facture.pdf` est refusé comme un `.exe` (« type refusé, contenu .exe »), et seule une vraie image s'affiche dans la page. Un fichier texte qui contient du HTML reste accepté sous un nom de texte : rien n'est exécuté ni affiché depuis Datick. Un fichier envoyé par le **staff** n'est refusé que si c'est un programme caché sous un nom de document.
+
+**Place** : le propriétaire de l'instance peut fixer en plus une [limite par espace](./instance#stockage-des-fichiers), qui compte aussi les images de la base de connaissances. Les fondateurs reçoivent une notification à 80 %, puis quand un fichier est refusé faute de place. Quand un ticket est anonymisé, purgé ou supprimé, ou que les données d'un membre sont effacées, les fichiers partent tout de suite.
 
 ::: tip Serveur mail sur ton réseau local
 Par sécurité, les serveurs IMAP et SMTP doivent avoir une adresse publique (le bot ne se connecte jamais à une adresse interne choisie depuis le dashboard). Pour un serveur mail chez toi, `EMAIL_ALLOW_PRIVATE_HOSTS=true` dans `.env`.

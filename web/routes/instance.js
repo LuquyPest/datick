@@ -402,6 +402,8 @@ router.delete('/guilds/:guildId', async (req, res) => {
 
     await globalQuery('DELETE FROM guilds WHERE guild_id = ?', [guild.guild_id]);
     await require('../../utils/auditChain').dropAnchor(guild.guild_id).catch(() => null);
+    // v12: its files go with it
+    try { require('../../utils/fileStore').removeSpace(guild.guild_id); } catch (err) { console.error('space files:', err.message); }
     res.json({ ok: true, leftDiscord, wasInDiscord: !!discordGuild });
   } catch (err) {
     console.error(err);
@@ -842,6 +844,38 @@ router.get('/health', async (req, res) => {
     schemas: { latest: LATEST_VERSION, guilds: schemas },
     backups: require('../../utils/backupStatus').backupStatus(),
   });
+});
+
+// ─── STORAGE (utils/fileStore.js, v12) ───────────────────────────────────────
+// GET /storage: files of each space, limits, last cleaning. PUT /storage { defaultMb } (0: no limit),
+// PUT /storage/:guildId { quotaMb } (null: the default). POST /storage/clean: what nothing points to
+router.get('/storage', async (req, res, next) => { try { res.json(await require('../../utils/fileStore').overview()); } catch (err) { next(err); } });
+router.put('/storage', async (req, res, next) => {
+  try {
+    const FS = require('../../utils/fileStore');
+    const r = FS.cleanLimit(req.body?.defaultMb);
+    if (r.error) return res.status(400).json({ error: r.error });
+    await FS.setDefault(r.value);
+    res.json(await FS.overview());
+  } catch (err) { next(err); }
+});
+router.put('/storage/:guildId', async (req, res, next) => {
+  try {
+    const FS = require('../../utils/fileStore');
+    const r = FS.cleanLimit(req.body?.quotaMb, { nullable: true });
+    if (r.error) return res.status(400).json({ error: r.error });
+    const [g] = await globalQuery('SELECT guild_id FROM guilds WHERE guild_id = ?', [req.params.guildId]);
+    if (!g) return res.status(404).json({ error: 'Espace introuvable' });
+    await globalQuery('UPDATE guilds SET storage_quota_mb = ? WHERE guild_id = ?', [r.value, g.guild_id]);
+    res.json(await FS.overview());
+  } catch (err) { next(err); }
+});
+router.post('/storage/clean', async (req, res, next) => {
+  try {
+    const FS = require('../../utils/fileStore');
+    const report = await FS.sweepAll();
+    res.json({ report, ...(await FS.overview()) });
+  } catch (err) { next(err); }
 });
 
 // ─── VERSION AND UPDATE (utils/updates.js) ───────────────────────────────────

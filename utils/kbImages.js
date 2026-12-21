@@ -7,28 +7,20 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { config } = require('./config');
+const fileStore = require('./fileStore');
+const { inlineType } = require('./fileType');
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_PER_ARTICLE = 30;
-const SNOWFLAKE = /^\d{17,20}$/;
 const TOKEN_RE = /^[0-9a-f]{32}$/;
 // The image syntax, only for our own paths (no outside image: nothing tracks the readers)
 const IMG_RE = /!\[([^\]\n]{0,200})\]\((\/api\/kb\/(\d{17,20})\/images\/([0-9a-f]{32}))\)/g;
 
-const baseDir = () => config.attachmentsDir || process.env.ATTACHMENTS_DIR || '/app/data/attachments';
-function dirOf(guildId) {
-  if (!SNOWFLAKE.test(String(guildId))) throw new Error('Espace invalide');
-  return path.join(baseDir(), 'kb', String(guildId));
-}
+const dirOf = guildId => fileStore.dirs(guildId).kb;
 
 // The type from the first bytes (the browser's own type is not trusted)
 function sniff(buf) {
-  if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
-  if (buf[0] === 0x89 && buf.toString('ascii', 1, 4) === 'PNG') return 'image/png';
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  if (buf.toString('ascii', 0, 6) === 'GIF87a' || buf.toString('ascii', 0, 6) === 'GIF89a') return 'image/gif';
-  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
-  return null;
+  return Buffer.isBuffer(buf) && buf.length >= 12 ? inlineType(buf) : null;
 }
 
 // { url, markdown } or { error, status }
@@ -46,13 +38,20 @@ async function store(db, guildId, faqId, file) {
     return { error: 'Image refusée : virus détecté', status: 422 };
   }
   if (v.reason === 'unscanned') return { error: 'Image refusée : analyse antivirus impossible, réessaie plus tard', status: 503 };
+  // The room given to the space by the instance (v12)
+  const place = await fileStore.reserve(db, guildId, file.buffer.length);
+  if (!place.ok) return { error: 'Image refusée : l\'espace de stockage est plein', status: 507 };
   const token = crypto.randomBytes(16).toString('hex');
   const stored = crypto.randomBytes(16).toString('hex');
   const dir = dirOf(guildId);
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(path.join(dir, stored), file.buffer, { mode: 0o600 });
   const sha = crypto.createHash('sha256').update(file.buffer).digest('hex');
-  await db('INSERT INTO faq_images (token, faq_id, content_type, size, sha256, stored_name) VALUES (?, ?, ?, ?, ?, ?)', [token, faqId, type, file.buffer.length, sha, stored]);
+  try {
+    await fileStore.withLock(guildId, async () => {
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      fs.writeFileSync(path.join(dir, stored), file.buffer, { mode: 0o600 });
+      await db('INSERT INTO faq_images (token, faq_id, content_type, size, sha256, stored_name) VALUES (?, ?, ?, ?, ?, ?)', [token, faqId, type, file.buffer.length, sha, stored]);
+    });
+  } finally { await fileStore.release(guildId, [place.id]); }
   const url = `/api/kb/${guildId}/images/${token}`;
   const alt = String(file.originalname || 'image').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[[\]()\n]/g, ' ').trim().slice(0, 80) || 'image';
   return { url, markdown: `![${alt}](${url})` };
