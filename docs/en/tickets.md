@@ -60,6 +60,8 @@ The view fits the screen: only the conversation scrolls, the reply box stays vis
 
 ### Several tickets at once
 
+![Two tickets side by side, with the tab bar above](/images/tickets-cote-a-cote.png)
+
 The **tab bar** above the ticket is always shown, even with a single ticket. Its **+** searches for a ticket (number, subject or requester) and opens it.
 
 To work on **two, three or four tickets side by side**, drag a tab onto the ticket (the drop area shows up), or use **Open side by side** (when hovering a tab, or in the search of the +). With four windows, a ticket dropped on one of them replaces it. Each window has **Show alone** and **Close the window**; closing a tab also closes its window. The layout is in the address (`/tickets/12?avec=8,15`): a link or a bookmark gives it back. Keyboard shortcuts (`r`, `n`…) act on the window you are in. On a small screen, only the first window is shown.

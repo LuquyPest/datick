@@ -41,12 +41,14 @@ const VARIANTS = {
 
 export default function Badge({ label, variant }) {
   const v = VARIANTS[variant] || VARIANTS.default;
+  // The pages give the raw status as label (« open »): the badge says it in words (« Ouvert »)
+  const text = label && label !== variant ? label : v.label || label || variant;
   return (
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full
                   text-[11px] font-semibold border ${v.cls}`}
       role="status"
-      aria-label={label || v.label || variant}
+      aria-label={text}
     >
       <span className="relative shrink-0 w-1.5 h-1.5">
         <span className={`block w-1.5 h-1.5 rounded-full ${v.dot}`} />
@@ -57,7 +59,7 @@ export default function Badge({ label, variant }) {
           />
         )}
       </span>
-      {label || v.label || variant}
+      {text}
     </span>
   );
 }

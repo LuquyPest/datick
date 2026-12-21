@@ -67,6 +67,19 @@ const DATA = {
     { id: 'a', text: 'Retrouver la commande', checked: true, by: 'Alex', at: iso(110) }, { id: 'b', text: 'Vérifier sur Stripe', checked: true, by: 'Inès', at: iso(100) }, { id: 'c', text: 'Confirmer au membre', checked: false }] }],
   [`/api/tickets/${T.id}/similar`]: [],
   '/api/tickets/presence': { [T.id]: [{ userId: '2', username: 'Inès', avatar: null, since: now }] },
+  // v12.2: tabs above the ticket (SLA state, « Nouveau » badge), a saved layout, a second ticket side by side
+  '/api/profile/ui-prefs': { ticketTabs: [T.id, TICKETS[3].id, TICKETS[1].id], ticketLayouts: [{ name: 'Matin', ids: [T.id, TICKETS[3].id] }] },
+  '/api/tickets/brief': [
+    { id: T.id, subject: T.subject, status: 'open', owner_tag: T.owner_tag, priority: 'urgent', sla: 'breached', last_message_at: iso(15), last: null },
+    { id: TICKETS[3].id, subject: TICKETS[3].subject, status: 'open', owner_tag: TICKETS[3].owner_tag, priority: 'urgent', sla: 'warning', last_message_at: null, last: null },
+    { id: TICKETS[1].id, subject: TICKETS[1].subject, status: 'open', owner_tag: TICKETS[1].owner_tag, priority: 'normal', sla: null, last_message_at: iso(3), last: { source: 'user', author_tag: TICKETS[1].owner_tag, created_at: iso(3), excerpt: 'Toujours le même message d\'erreur après réinitialisation.' } },
+  ],
+  [`/api/tickets/${TICKETS[3].id}`]: { ...TICKETS[3], participants: [], stages: { open: true, waiting: true, in_progress: true }, transcript: null, rating: null, following: false, voiceUrl: null, links: [], fields: [] },
+  [`/api/tickets/${TICKETS[3].id}/notes`]: [
+    { id: 21, author_id: TICKETS[3].owner_id, author_tag: TICKETS[3].owner_tag, content: 'Un joueur insulte tout le monde dans #général depuis ce matin, captures à l\'appui.', source: 'user', created_at: iso(100) },
+    { id: 22, author_id: '3', author_tag: 'Tom', content: 'Merci pour le signalement, on regarde les messages et on revient vers toi.', source: 'reply', created_at: iso(80), editable: true },
+    { id: 23, author_id: '3', author_tag: 'Tom', content: 'Avertissement envoyé, sanction si ça recommence.', source: 'web', created_at: iso(70) },
+  ],
   '/api/tickets/queue': { scope: 'mine', tickets: TICKETS.slice(0, 6).map((t, i) => ({ ...t, reasons: i === 0 ? [{ type: 'breached', minutes: 30 }, { type: 'urgent' }] : i === 1 ? [{ type: 'member_waiting', minutes: 42 }] : i === 3 ? [{ type: 'warning', minutes: 20 }, { type: 'urgent' }] : [] })) },
   '/api/dashboard/stats': { openTickets: 37, closedTickets: 1284, unclaimedTickets: 5, avgRating: 4.7, totalRatings: 412, avgResponseSeconds: 1260, avgResolutionSeconds: 15600,
     claimRate: 92, openedToday: 14, closedToday: 11, priorityBreakdown: { low: 9, normal: 21, urgent: 7 } },
@@ -89,7 +102,8 @@ const section = text => async page => page.locator('section, div.rounded-2xl', {
 const SHOTS = [
   // [file, path, { theme, skin, viewport, after }]
   ['dashboard', '/', PRO],
-  ['ticket', `/tickets/${T.id}`, PRO],
+  ['ticket', `/tickets/${T.id}`, { ...PRO, storage: { [`ticket_seen_${T.id}`]: String(now - 30 * 60000) } }],
+  ['tickets-cote-a-cote', `/tickets/${T.id}?avec=${TICKETS[3].id}`, { ...PRO, storage: { [`ticket_seen_${T.id}`]: String(now - 30 * 60000) } }],
   ['split-view', '/tickets', { ...PRO, prefs: { splitView: true }, after: async page => { await page.locator('table tr', { hasText: T.subject }).first().click(); await page.waitForTimeout(1200); } }],
   ['instance', '/instance/overview', PRO],
   ['member-portal', '/espace/123456789012345678/1', PRO],
@@ -121,7 +135,7 @@ const ONLY = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 for (const [name, p, o = {}] of SHOTS) {
   if (ONLY && !ONLY.includes(name)) continue;
   const page = await browser.newPage({ viewport: o.viewport || { width: 1440, height: 900 }, isMobile: !!o.mobile, hasTouch: !!o.mobile, locale: 'fr-FR', deviceScaleFactor: o.mobile ? 2 : 1 });
-  await page.addInitScript(([t, sk]) => { localStorage.setItem('theme', t); localStorage.setItem('uiLang', 'fr'); localStorage.setItem('uiSkinV2', sk); }, [o.theme || 'dark', o.skin || 'classic']);
+  await page.addInitScript(([t, sk, st]) => { localStorage.setItem('theme', t); localStorage.setItem('uiLang', 'fr'); localStorage.setItem('uiSkinV2', sk); for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, [o.theme || 'dark', o.skin || 'classic', o.storage || {}]);
   await page.route('**/api/**', route => {
     const u = new URL(route.request().url());
     if (o.anonymous && (u.pathname.endsWith('/auth/me') || u.pathname === '/api/member/me')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
