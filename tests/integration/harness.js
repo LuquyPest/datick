@@ -13787,6 +13787,36 @@ async function main() {
     await db('DELETE FROM tickets WHERE id = ?', [tA]);
   }
 
+  // ── v12: requests of one sender arriving at the same moment (alerts, e-mails): each its own ticket ──
+  {
+    const M = app('./utils/monitoringAlerts'), email = app('./utils/emailTickets');
+    const P = 'arrivées simultanées v12: ';
+    const said = id => db("SELECT t.subject, t.status, GROUP_CONCAT(n.content SEPARATOR '|') AS said FROM tickets t JOIN ticket_notes n ON n.ticket_id = t.id AND n.source = 'user' WHERE t.id = ? GROUP BY t.id", [id]).then(x => x[0]);
+    const sid2 = (await db("INSERT INTO monitoring_sources (name, kind, secret, active, auto_close) VALUES ('Salve v12', 'generic', ?, 1, 1)", ['a'.repeat(40)])).insertId;
+    const call = p => M.receive({ db, client: fakeClient, guildId: G, sourceId: sid2, secret: 'a'.repeat(40), payload: p });
+    const names = ['disque', 'mémoire', 'réseau'];
+    const out = await Promise.all(names.map(n => call({ key: n, title: `Panne ${n}`, message: `Détail ${n}` })));
+    const ids = out.map(o => o.ticketIds[0]);
+    const seen = await Promise.all(ids.map(said));
+    check(P + 'trois alertes différentes → trois tickets, chacun la sienne', new Set(ids).size === 3 && seen.every((t, i) => t?.subject === `Panne ${names[i]}` && !names.some((n, j) => j !== i && t.said.includes(n))), JSON.stringify([ids, seen]));
+    await call({ key: 'disque', title: 'Panne disque', status: 'resolved' });
+    const states = await Promise.all(ids.map(said));
+    check(P + 'la fin d une alerte ne ferme que son ticket', states.map(t => t?.status).join() === 'closed,open,open', JSON.stringify(states));
+    const same = await Promise.all([1, 2, 3].map(() => call({ key: 'double', title: 'Panne double' })));
+    check(P + 'la même alerte reçue trois fois → un seul ticket', same.reduce((n, o) => n + o.opened, 0) === 1 && Number((await db("SELECT COUNT(*) AS n FROM tickets WHERE subject = 'Panne double'"))[0].n) === 1, JSON.stringify(same));
+    await db("INSERT INTO email_settings (id) VALUES (1) ON DUPLICATE KEY UPDATE id = id");
+    const [settings] = await db('SELECT * FROM email_settings WHERE id = 1');
+    const mail = n => ({ from: { value: [{ address: 'salve@mail.test', name: 'Salve' }] }, subject: `Demande ${n}`, text: `Corps ${n}`, headers: new Map(), messageId: `<salve-${n}-${Math.random()}@ext>`, attachments: [] });
+    await Promise.all(['une', 'deux', 'trois'].map(n => email.processEmail(fakeClient, G, mail(n), settings)));
+    const mails = await db("SELECT t.subject, GROUP_CONCAT(n.content) AS said FROM tickets t JOIN ticket_notes n ON n.ticket_id = t.id AND n.source = 'user' WHERE t.owner_tag = 'salve@mail.test' GROUP BY t.id ORDER BY t.id");
+    check(P + 'trois e-mails de la même adresse → trois tickets, chacun son objet et son texte', mails.length === 3 && mails.every(t => t.said === t.subject.replace('Demande', 'Corps')), JSON.stringify(mails));
+    await db("UPDATE tickets SET status = 'closed', closed_at = NOW() WHERE owner_tag IN ('salve@mail.test', 'Supervision · Salve v12')");
+    await db('DELETE FROM monitoring_sources WHERE id = ?', [sid2]);
+  }
+
+  // ── v12 (ROADMAP 4.8): the integration examples of the documentation, really run ──
+  await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });
+
   // ── v12 (ROADMAP 4.3): every route attacked from space A towards space B ──
   // Every route of the web server (read from web/server.js and the routers themselves, so a new route
   // is covered without touching this list) is called by the people of space A — founder, support,

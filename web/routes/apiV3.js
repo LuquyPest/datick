@@ -17,7 +17,22 @@ const { NOT_CONFIDENTIAL } = v1;
 const ENDPOINTS = [];
 const requirePerm = perm => (req, res, next) => (!perm || req.apiKey.permissions.has(perm) ? next() : res.status(403).json({ error: `Permission requise : ${perm}` }));
 // Writes: 120 per minute and per key
-const writeLimit = async (req, res, next) => ((await allowBurst(`apiw:${req.guildId}:${req.apiKey.id}`, 120, 60 * 1000)) ? next() : res.status(429).json({ error: 'Trop de requêtes pour cette clé' }));
+const writeLimit = async (req, res, next) => ((await allowBurst(`apiw:${req.guildId}:${req.apiKey.id}`, 120, 60 * 1000)) ? next() : res.set('Retry-After', '60').status(429).json({ error: 'Trop de requêtes pour cette clé' }));
+// v12 (ROADMAP 4.8): the Idempotency-Key is reserved before the ticket is created. A client that gave
+// up waiting and asks again while its first request is still running gets that ticket, not a second one.
+// → { id } opened before, { busy } still running after IDEM_WAIT_MS, {} ours to open (or Redis is down)
+const IDEM_WAIT_MS = 10 * 1000;
+async function reserveIdem(redis, key) {
+  for (const until = Date.now() + IDEM_WAIT_MS; ;) {
+    try {
+      if (await redis.set(key, 'pending', 'EX', 120, 'NX')) return {};
+      const value = await redis.get(key);
+      if (value && value !== 'pending') return { id: Number(value) };
+    } catch { return {}; }
+    if (Date.now() > until) return { busy: true };
+    await new Promise(r => setTimeout(r, 200));
+  }
+}
 function endpoint(doc, ...handlers) {
   ENDPOINTS.push(doc);
   const handler = handlers.pop();
@@ -59,9 +74,9 @@ const TICKET_OUT = {
 const PRIORITIES = ['low', 'normal', 'urgent'];
 endpoint({
   method: 'post', path: '/tickets', perm: 'create_tickets', summary: 'Ouvrir un ticket',
-  description: 'Ouvre un ticket au nom d\'une personne, identifiée par son adresse e-mail : comme si elle avait écrit au support (règles, équipe, attribution automatique, accusé de réception par e-mail si `notify` n\'est pas `false`). Facultatif : type (\`incident\` ou \`request\`, si l\'espace utilise les types ; sinon celui de son sujet), priorité, tags (par nom), copies, champs personnalisés (par identifiant). L\'en-tête `Idempotency-Key` évite un doublon si la requête est rejouée (24 h).',
+  description: 'Ouvre un ticket au nom d\'une personne, identifiée par son adresse e-mail : comme si elle avait écrit au support (règles, équipe, attribution automatique, accusé de réception par e-mail si `notify` n\'est pas `false`). Facultatif : type (\`incident\` ou \`request\`, si l\'espace utilise les types ; sinon celui de son sujet), priorité, tags (par nom), copies, champs personnalisés (par identifiant). L\'en-tête `Idempotency-Key` évite un doublon si la requête est rejouée (24 h), même pendant que la première est encore en cours.',
   body: { requester: { email: 'client@example.com', name: 'Camille' }, type: 'request', subject: 'Commande 1287 non reçue', message: 'Bonjour, ma commande n\'est pas arrivée.', priority: 'normal', tags: ['Livraison'], cc: ['adjoint@example.com'], fields: { 3: '1287' }, notify: true },
-  example: TICKET_OUT, errors: [400],
+  example: TICKET_OUT, errors: [400, 409],
 }, async (req, res) => {
   const b = req.body || {};
   const email = require('../../utils/emailTickets');
@@ -83,18 +98,23 @@ endpoint({
   const redis = require('../../utils/redis').getRedis();
   const idemKey = idem && `idem:${req.guildId}:${req.apiKey.id}:${crypto.createHash('sha256').update(idem).digest('hex')}`;
   if (idemKey) {
-    const prev = await redis.get(idemKey).catch(() => null);
-    if (prev) { res.setHeader('Idempotent-Replayed', 'true'); return res.json(await ticketView(req, Number(prev))); }
+    const prev = await reserveIdem(redis, idemKey);
+    if (prev.id) { res.setHeader('Idempotent-Replayed', 'true'); return res.json(await ticketView(req, prev.id)); }
+    if (prev.busy) return res.set('Retry-After', '5').status(409).json({ error: 'Une requête avec la même Idempotency-Key est encore en cours' });
   }
-  const ownerId = email.ownerIdFor(address);
-  if (await require('../../utils/guildScan').isBlacklistedIn(req.guildDb, ownerId)) return res.status(403).json({ error: 'Cette personne est sur la liste noire de l\'espace' });
-  await email.upsertContact(req.guildDb, address, name);
-  const user = email.userFor(ownerId, address, name, req.guildId);
+  const user = email.userFor(email.ownerIdFor(address), address, name, req.guildId);
   const tm = tmOf(req);
-  const r = await tm.createTicket(user, message, [], subject || null, { forceNew: true });
-  if (!r?.ticket) return res.status(409).json({ error: 'Ticket impossible à ouvrir' });
-  const id = r.ticket.id;
-  if (idemKey) await redis.set(idemKey, String(id), 'EX', 24 * 3600).catch(() => null);
+  let id = null;
+  try {
+    if (await require('../../utils/guildScan').isBlacklistedIn(req.guildDb, user.id)) return res.status(403).json({ error: 'Cette personne est sur la liste noire de l\'espace' });
+    await email.upsertContact(req.guildDb, address, name);
+    const r = await tm.createTicket(user, message, [], subject || null, { forceNew: true, distinct: true });
+    if (!r?.ticket) return res.status(409).json({ error: 'Ticket impossible à ouvrir' });
+    id = r.ticket.id;
+  } finally {
+    // Nothing opened: the key is free again for the next try
+    if (idemKey) await (id ? redis.set(idemKey, String(id), 'EX', 24 * 3600) : redis.del(idemKey)).catch(() => null);
+  }
   await recordEvent(req.guildDb, { actor: actorOf(req), action: 'ticket_open_api', ticketId: id, details: { requester: address } });
   const [fresh] = await req.guildDb('SELECT * FROM tickets WHERE id = ?', [id]);
   await applyChanges(req, fresh, { ...check.value, priority: b.priority });

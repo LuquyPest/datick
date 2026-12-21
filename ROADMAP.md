@@ -81,7 +81,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 4.5 | Journal d'audit chaîné (inaltérable) | TESTED |
 | 4.6 | CI : CodeQL, analyse de l'image, SBOM | MISSING → **TESTED** pour CodeQL, l'analyse de l'image et l'inventaire en CI ; l'ajout de l'inventaire à une release ne sera exercé qu'à la prochaine publication |
 | 4.7 | PRA : RPO et RTO documentés, test de restauration automatisé dans la CI | PARTIAL → **TESTED** (guide « Reprise après sinistre », `npm run test:restore` en CI, pièces jointes et images enfin sauvegardées, essai de restauration chronométré sur les vraies données, fréquence réglable) |
-| 4.8 | Exemples d'intégration (Python, JS, PowerShell, cURL, n8n, Power Automate) | PARTIAL |
+| 4.8 | Exemples d'intégration (Python, JS, PowerShell, cURL, n8n, Power Automate) | PARTIAL (un `curl` par route dans le dashboard, dont certains faux) → **TESTED** (`docs/public/examples/`, page « Exemples d'intégration », quatre langages dans « Documentation API » ; exécutés dans la suite d'intégration, n8n à la demande avec `N8N=1`). **Power Automate reste PARTIAL** : format validé avec le schéma de Microsoft et appels HTTP envoyés à un vrai Datick, mais jamais exécuté chez Microsoft. Windows PowerShell 5.1 : compatibilité vérifiée par analyse seulement |
 | 4.9 | Pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins | PARTIAL |
 | 4.10 | Détection de secrets dans les messages, partage de secret à usage unique | MISSING |
 

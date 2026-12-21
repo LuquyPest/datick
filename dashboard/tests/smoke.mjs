@@ -251,6 +251,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
       // sentences with a value inside (number, size): they only translate if their template matches
       ['instance-sante', '/instance/health', ['Attachments and images', '128 files', 'Restore drill', 'databases restored in 42 s', 'Last update succeeded', 'Last restore: Sunset FA'], ['Pièces jointes et images', 'fichiers ·', 'bases restaurées', 'il y a', 'latence', 'prêt', 'a échoué']],
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
+      ['docs-api', '/docs-api', ['Language of the examples', 'The examples read the key from the environment variable', 'Complete scripts', 'too many requests'], ['Langage des exemples', 'Scripts complets', 'avec le code HTTP']],
       // the pinned note is staff writing: it stays as written
       ['ticket', '/tickets/1', ['Reply', 'Note interne : vérifier Stripe'], ['Répondre']],
       // sidebar labels (group titles are shown in capitals; the « What's new » card quotes the release notes as written: not checked)
@@ -513,6 +514,20 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const ok = problems.length === 0 && stops > 100;
     if (!ok) { failures.push(`[${theme}] clavier (${stops} arrêts) : ${problems.slice(0, 12).join(' | ')}${problems.length > 12 ? ` … (${problems.length})` : ''}`); await page.screenshot({ path: path.join(OUT, 'echec-clavier.png') }); }
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} clavier : lien d'évitement, focus visible et non masqué (${stops} arrêts), fenêtre modale, sans glisser (planning, largeur des panneaux), raccourcis à une touche désactivables`);
+  }
+
+  // v12 (ROADMAP 4.8): the examples of the API page in the chosen language, remembered after a reload
+  if (theme === 'dark') {
+    await page.goto(base + '/docs-api', { waitUntil: 'networkidle' });
+    const code = () => page.locator('pre').allInnerTexts().then(t => t.join('\n'));
+    const curl = (await code()).includes('curl -X POST');
+    await page.getByRole('button', { name: 'PowerShell', exact: true }).click();
+    const ps = (await code()).includes('Invoke-RestMethod -Method Post');
+    await page.reload({ waitUntil: 'networkidle' });
+    const kept = (await code()).includes('Invoke-RestMethod -Method Post') && await page.getByRole('button', { name: 'PowerShell', exact: true }).getAttribute('aria-pressed') === 'true';
+    const ok = curl && ps && kept;
+    if (!ok) { failures.push(`[${theme}] documentation API : langage des exemples ${JSON.stringify({ curl, ps, kept })}`); await page.screenshot({ path: path.join(OUT, 'echec-docs-api.png') }); }
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} documentation API : langage des exemples`);
   }
 
   // v12 (ROADMAP 3.4): the bell groups a ticket's notifications; the centre's settings (do not disturb, digest)
