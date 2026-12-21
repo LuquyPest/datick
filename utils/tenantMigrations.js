@@ -2255,6 +2255,17 @@ const MIGRATIONS = [
     ],
   },
   {
+    version: 123,
+    name: 'SLA des contrats : calendrier du contrat, contrat qui a fourni l\'objectif d\'un ticket',
+    statements: [
+      // utils/contracts.js: the business hours the contract's SLA objective is counted on (NULL: the usual calendar)
+      'ALTER TABLE contracts ADD COLUMN IF NOT EXISTS calendar_id INT DEFAULT NULL',
+      // utils/slaPolicies.js: the contract whose objective the ticket follows (NULL: chosen otherwise)
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS sla_contract_id INT DEFAULT NULL',
+      'CREATE INDEX IF NOT EXISTS idx_tickets_sla_contract ON tickets (sla_contract_id, created_at)',
+    ],
+  },
+  {
     version: 124,
     name: 'Workflows : rattachement des transitions, brouillon, versions',
     statements: [

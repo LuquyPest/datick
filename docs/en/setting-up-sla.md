@@ -20,6 +20,18 @@ An SLA, here, means **deadlines met or not** on each ticket: first response, nex
 
 A ticket takes the **most precise** objective that fits it (most criteria met, then the order of the list). Resolution stops while the ticket waits for the requester. For a special customer, a [rule](./automations) can choose the objective: « if the organisation is *Gold Customer*, then SLA objective *Gold contract* ».
 
+### Contract objectives
+
+Simpler than a rule: an organisation's [contract](./tickets#contracts) can name its **SLA objective** and, if needed, the **hours** its deadlines are counted on (24/7 support, for instance). A ticket's objective is chosen in this order:
+
+1. the objective set by a **rule** (as long as it exists and stays active);
+2. the objective of the **contract** in force **on the day the ticket was opened**: the ticket's organisation's, else its parent's; among several, the most recently started of those with an active objective;
+3. else the **most precise** objective by its criteria.
+
+The contract's dates are included (start and end). A ticket opened before a contract starts, or after it ends, follows the usual choice. **When a contract ends**, the tickets opened during it **keep** its objective and its hours until they are closed: what was promised at the opening is kept, and the deadlines do not move. Creating, editing or deleting a contract recalculates the organisation's open tickets (sub-organisations included); a **renewed** contract gives its objective to the tickets opened since the previous one ended.
+
+The ticket view (**SLA objectives**) says which objective applies and which contract gave it, whether its hours count the deadlines, and whether the contract has ended since.
+
 ## 3. Escalation
 
 In each objective, add **escalation levels**: at 75 % of the deadline, notify the team; at 100 %, raise the priority and add a manager as a watcher; at 150 %, hand the ticket to another team. An **OLA** does the same for a team's internal deadline.
@@ -29,7 +41,7 @@ In each objective, add **escalation levels**: at 75 % of the deadline, notify th
 - The ticket view shows the deadlines and their state; the list filters **SLA breached**.
 - **SLA history** (ticket view → SLA objectives): each pause and resumption (with the time spent waiting), each breach dated at its deadline, each next response given in time.
 - **Justified exception**: a breach the team could not help (a supplier outage, a requester out of reach) is marked **Justify** in the history, with a reason. It takes the « Settings » permission; the justification goes to the journal and can be removed.
-- **Analytics → SLA view → SLA compliance**: over the chosen period (and per objective or team), the objectives met, breached and justified. Compliance = met ÷ (met + breached − justified): a justified breach does not count against the team.
+- **Analytics → SLA view → SLA compliance**: over the chosen period (and per objective, team or contract), the objectives met, breached and justified. Compliance = met ÷ (met + breached − justified): a justified breach does not count against the team. The **By contract** table splits the tickets by the contract that gave their objective (« No contract » for the others); the team's internal objective (OLA) is not counted there.
 - **Boards**: an « SLA objectives met » widget per team or organisation.
 - **Statistics → Reports**: rate met per subject, team, organisation, over the period of your choice, in XLSX or PDF, and scheduled every week by e-mail.
 - The [public report](./member-space) can show the share of tickets handled on time.

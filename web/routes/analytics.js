@@ -121,7 +121,7 @@ router.get('/sla', async (req, res) => {
 });
 
 // ── SLA compliance (v12, ROADMAP 2.3, utils/slaEvents.js) ──
-// GET /api/analytics/sla-compliance?from=YYYY-MM-DD&to=YYYY-MM-DD&policy=&team= — over the tickets
+// GET /api/analytics/sla-compliance?from=YYYY-MM-DD&to=YYYY-MM-DD&policy=&team=&contract= — over the tickets
 // opened in the period that the reader can see: objectives met, missed, justified, and the rate
 router.get('/sla-compliance', async (req, res) => {
   try {
@@ -130,7 +130,12 @@ router.get('/sla-compliance', async (req, res) => {
     const p = SE.period(req.query);
     if (p.error) return res.status(400).json({ error: p.error });
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
-    res.json(await SE.compliance(req.guildDb, { ...p, policyId: parseInt(req.query.policy) || null, teamId: parseInt(req.query.team) || null, vis }));
+    const report = await SE.compliance(req.guildDb, { ...p, policyId: parseInt(req.query.policy) || null, teamId: parseInt(req.query.team) || null, contractId: parseInt(req.query.contract) || null, vis });
+    // v12 (ROADMAP 2.4): the contracts that carry an objective, or that gave one to a ticket of the report, for the filter
+    const seen = new Set(report.byContract.map(r => r.id).filter(Boolean));
+    const contracts = (await require('../../utils/contracts').listAll(req.guildDb)).filter(c => c.slaPolicyId || seen.has(c.id))
+      .map(c => ({ id: c.id, name: c.name, organization: c.organization, startsOn: c.startsOn, endsOn: c.endsOn }));
+    res.json({ ...report, contracts });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

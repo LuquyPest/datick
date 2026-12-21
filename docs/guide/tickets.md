@@ -363,7 +363,8 @@ Sous chaque organisation, **Contrats** : un **forfait d'heures**, un **nombre de
 | | |
 |---|---|
 | **Consommation** | Calculée : le temps passé sur les tickets de l'organisation et de ses sous-organisations pendant le contrat, ou les tickets ouverts pendant le contrat ; une barre montre le solde |
-| **Objectif SLA du contrat** | Les tickets de l'organisation prennent cet objectif tant que le contrat est en cours (un objectif choisi par une règle passe avant) |
+| **Objectif SLA du contrat** | Les tickets de l'organisation ouverts pendant le contrat prennent cet objectif, et le gardent même après la fin du contrat (un objectif choisi par une règle passe avant) ; voir [Mettre en place un SLA](./mettre-en-place-un-sla#les-objectifs-des-contrats) |
+| **Horaires de l'objectif SLA** | Facultatif, avec un objectif : le calendrier sur lequel ses délais se comptent (sinon celui de l'organisation, de l'équipe ou de l'espace) |
 | **Alertes** | Au seuil de consommation (80 % par défaut) et N jours avant la fin (30 par défaut) : une notification aux fondateurs et au responsable de compte, une seule fois chacune, au journal |
 | **Renouvellement** | Un contrat **renouvelé à la fin** est suivi, le lendemain de sa fin, d'un contrat de même durée et de même forfait |
 

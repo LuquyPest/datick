@@ -12,6 +12,14 @@
 // responses given in time are written in the ticket's SLA history (utils/slaEvents.js).
 // The deadlines per stage (sla_*_hours, per status, per subject) are a separate, older mechanism,
 // unchanged.
+// The objective of a ticket, in this order (refreshSla):
+//   1. the one a business rule set (v6, sla_forced), as long as it exists and is active;
+//   2. the one of a contract (v7; v12, ROADMAP 2.4: utils/contracts.js contractForTicket): the
+//      contract of the ticket's organisation (else of its parent) in force on the day the ticket was
+//      opened, with an active objective — kept for the ticket's whole life, even once the contract
+//      has ended; the contract's calendar, if it has one, counts its deadlines;
+//   3. else the criteria of the objectives (pickPolicy): the most precise, then the first in the list.
+// tickets.sla_contract_id says which contract gave the objective (2.), NULL otherwise.
 const { parseJsonField } = require('./jsonField');
 const cal = require('./calendars');
 
@@ -97,6 +105,16 @@ function pickPolicy(policies, t) {
 }
 
 const toDate = ms => (ms == null ? null : new Date(ms));
+// The calendar the objective's deadlines are counted on: the contract's that gave the objective (v12),
+// else the ticket's usual one (organisation, team, space: utils/calendars.js)
+async function slaCalendar(db, t) {
+  if (t.sla_contract_id) {
+    const [k] = await db('SELECT calendar_id FROM contracts WHERE id = ?', [t.sla_contract_id]).catch(() => []);
+    const c = k?.calendar_id ? await cal.calendarOf(db, k.calendar_id) : null;
+    if (c) return c;
+  }
+  return cal.calendarForTicket(db, t);
+}
 // The deadlines of one ticket, from its creation and what it has spent waiting
 async function refreshSla(db, ticketId, { policies = null } = {}) {
   const [t] = await db('SELECT t.*, o.parent_id AS org_parent_id FROM tickets t LEFT JOIN organizations o ON o.id = t.organization_id WHERE t.id = ?', [ticketId]);
@@ -104,14 +122,16 @@ async function refreshSla(db, ticketId, { policies = null } = {}) {
   const all = policies || await listPolicies(db);
   // An objective chosen by a rule (v6) stays, as long as it exists and is active
   const forced = t.sla_forced ? all.find(x => x.id === Number(t.sla_policy_id) && x.active) : null;
-  // v7: else the objective of the organisation's contract in force (utils/contracts.js)
-  const byContract = forced ? null : await require('./contracts').policyForTicket(db, t).then(id => (id ? all.find(x => x.id === Number(id) && x.active) : null)).catch(() => null);
+  // v7, v12: else the objective of the contract in force when the ticket was opened (utils/contracts.js)
+  const contract = forced ? null : await require('./contracts').contractForTicket(db, t).catch(() => null);
+  const byContract = contract ? all.find(x => x.id === Number(contract.slaPolicyId) && x.active) || null : null;
   const p = forced || byContract || pickPolicy(all, t);
+  const contractId = !forced && byContract ? contract.id : null;
   if (!p) {
-    if (t.sla_policy_id || t.tto_due_at || t.ttr_due_at || t.nrt_due_at) await db('UPDATE tickets SET sla_policy_id = NULL, tto_due_at = NULL, ttr_due_at = NULL, nrt_due_at = NULL WHERE id = ?', [t.id]);
+    if (t.sla_policy_id || t.tto_due_at || t.ttr_due_at || t.nrt_due_at || t.sla_contract_id) await db('UPDATE tickets SET sla_policy_id = NULL, sla_contract_id = NULL, tto_due_at = NULL, ttr_due_at = NULL, nrt_due_at = NULL WHERE id = ?', [t.id]);
     return null;
   }
-  const c = p.businessHours ? await cal.calendarForTicket(db, t) : null;
+  const c = p.businessHours ? await slaCalendar(db, { ...t, sla_contract_id: contractId }) : null;
   const k = c ? cal.asCal(c) : null;
   const start = new Date(t.created_at).getTime();
   const add = (from, minutes) => (k ? cal.addBusinessMinutes(k, from, minutes) : from + minutes * 60000);
@@ -119,8 +139,8 @@ async function refreshSla(db, ticketId, { policies = null } = {}) {
   const ttr = p.ttrMinutes ? toDate(add(start, p.ttrMinutes + Number(t.sla_paused_minutes || 0))) : null;
   // The next response: from the oldest message of the requester still unanswered
   const nrt = p.nrtMinutes && t.nrt_since ? toDate(add(new Date(t.nrt_since).getTime(), p.nrtMinutes)) : null;
-  await db('UPDATE tickets SET sla_policy_id = ?, tto_due_at = ?, ttr_due_at = ?, nrt_due_at = ? WHERE id = ?', [p.id, tto, ttr, nrt, t.id]);
-  return { policyId: p.id, ttoDueAt: tto, ttrDueAt: ttr, nrtDueAt: nrt };
+  await db('UPDATE tickets SET sla_policy_id = ?, sla_contract_id = ?, tto_due_at = ?, ttr_due_at = ?, nrt_due_at = ? WHERE id = ?', [p.id, contractId, tto, ttr, nrt, t.id]);
+  return { policyId: p.id, contractId, ttoDueAt: tto, ttrDueAt: ttr, nrtDueAt: nrt };
 }
 // A rule sets the ticket's objective (v6): kept by later recalculations. { name } or null if unchanged
 async function forcePolicy(db, ticketId, policyId) {
@@ -150,7 +170,7 @@ async function onStageChange(db, ticketId, kind) {
   if (!t.sla_paused_at) return;
   await require('./slaEscalation').onResume(db, t).catch(err => console.error('ola: reprise', t.id, err.message));
   const [p] = t.sla_policy_id ? await db('SELECT business_hours FROM sla_policies WHERE id = ?', [t.sla_policy_id]) : [];
-  const c = p && Number(p.business_hours) ? await cal.calendarForTicket(db, t) : null;
+  const c = p && Number(p.business_hours) ? await slaCalendar(db, t) : null;
   const from = new Date(t.sla_paused_at).getTime(), now = Date.now();
   const paused = c ? cal.businessMinutes(cal.asCal(c), from, now) : Math.round((now - from) / 60000);
   await db('UPDATE tickets SET sla_paused_at = NULL, sla_paused_minutes = sla_paused_minutes + ? WHERE id = ?', [paused, t.id]);
@@ -207,6 +227,7 @@ function objectives(t, now = Date.now()) {
   const ola = t.ola_due_at ? objectiveState(t.ola_due_at, done, new Date(t.team_since || t.created_at).getTime(), now) : null;
   return {
     policyId: t.sla_policy_id || null,
+    contractId: t.sla_policy_id ? t.sla_contract_id || null : null, // v12: the contract that gave the objective
     tto: t.sla_policy_id ? objectiveState(t.tto_due_at, t.first_response_at, start, now) : null,
     ttr: t.sla_policy_id ? pause(objectiveState(t.ttr_due_at, done, start, now)) : null,
     // v12: the next response waited for (none once resolved or closed)
@@ -214,10 +235,25 @@ function objectives(t, now = Date.now()) {
     ola: ola ? { ...pause(ola), teamId: t.team_id } : null,
   };
 }
+// v12 (ROADMAP 2.4): where the ticket's objective comes from, for the ticket view: the objective's
+// name, and the contract that gave it (its organisation, its end, ended or not), or null
+async function objectiveSource(db, t) {
+  if (!t?.sla_policy_id) return null;
+  const [p] = await db('SELECT name FROM sla_policies WHERE id = ?', [t.sla_policy_id]).catch(() => []);
+  let contract = null;
+  if (t.sla_contract_id) {
+    const [c] = await db('SELECT c.id, c.name, c.ends_on, c.calendar_id, o.name AS organization FROM contracts c LEFT JOIN organizations o ON o.id = c.organization_id WHERE c.id = ?', [t.sla_contract_id]).catch(() => []);
+    if (c) {
+      const { ymd } = require('./contracts'), endsOn = ymd(c.ends_on);
+      contract = { id: c.id, name: c.name, organization: c.organization || null, endsOn, ended: !!endsOn && endsOn < ymd(new Date()), calendar: !!c.calendar_id };
+    }
+  }
+  return { policyName: p?.name || null, contract };
+}
 // SQL: a ticket that has missed one of its objectives and is still open (« Hors délai » view)
 const OBJECTIVE_BREACHED_SQL = `(status = 'open' AND ((first_response_at IS NULL AND tto_due_at IS NOT NULL AND tto_due_at < NOW())
   OR (resolved_at IS NULL AND sla_paused_at IS NULL AND ttr_due_at IS NOT NULL AND ttr_due_at < NOW())
   OR (resolved_at IS NULL AND nrt_due_at IS NOT NULL AND nrt_due_at < NOW())
   OR (resolved_at IS NULL AND sla_paused_at IS NULL AND ola_due_at IS NOT NULL AND ola_due_at < NOW())))`;
 
-module.exports = { PRIORITIES, TYPES, CHANNELS, listPolicies, savePolicy, deletePolicy, reorderPolicies, pickPolicy, matches, refreshSla, refreshQuietly, onStageChange, refreshOpenTickets, objectives, OBJECTIVE_BREACHED_SQL, channelOf, forcePolicy, onRequesterMessage, onStaffReply };
+module.exports = { PRIORITIES, TYPES, CHANNELS, listPolicies, savePolicy, deletePolicy, reorderPolicies, pickPolicy, matches, refreshSla, refreshQuietly, onStageChange, refreshOpenTickets, objectives, objectiveSource, OBJECTIVE_BREACHED_SQL, channelOf, forcePolicy, onRequesterMessage, onStaffReply };

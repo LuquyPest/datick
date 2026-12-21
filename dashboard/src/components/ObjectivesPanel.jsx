@@ -6,7 +6,8 @@ import { uiLocale } from '../i18n';
 import { fmtMinutes } from './SlaBadge';
 
 // Fiche ticket → Objectifs SLA (v5.1): time to first response and to resolution; v12 (ROADMAP 2.3):
-// next response, and the ticket's SLA history (pauses, breaches, justified exceptions)
+// next response, and the ticket's SLA history (pauses, breaches, justified exceptions); v12 (ROADMAP
+// 2.4): the objective's name and the contract that gave it
 const STATE = {
   ok: ['Dans les temps', 'text-emerald-300'], warning: ['Bientôt dépassé', 'text-amber-300'], breached: ['Dépassé', 'text-red-300'],
   met: ['Tenu', 'text-emerald-300'], missed: ['Manqué', 'text-red-300'], paused: ['En pause (en attente du demandeur)', 'text-ink-3'],
@@ -101,6 +102,14 @@ export default function ObjectivesPanel({ objectives, panelCard, ticketId }) {
     <div className={panelCard}>
       <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-4 mb-2 inline-flex items-center gap-1.5"><Timer size={12} aria-hidden="true" />Objectifs SLA</p>
       <div className="space-y-2">
+        {objectives.policyName && (
+          <div className="text-xs text-ink-3">
+            <p>{`Objectif « ${objectives.policyName} »`}</p>
+            {objectives.contract && <p>{objectives.contract.organization ? `Fourni par le contrat « ${objectives.contract.name} » de ${objectives.contract.organization}` : `Fourni par le contrat « ${objectives.contract.name} »`}</p>}
+            {objectives.contract?.calendar && <p>Délais comptés sur les horaires du contrat</p>}
+            {objectives.contract?.ended && <p>{`Contrat terminé le ${objectives.contract.endsOn} : ouvert pendant le contrat, le ticket garde cet objectif`}</p>}
+          </div>
+        )}
         <Line label="Prise en charge" o={objectives.tto} />
         <Line label="Prochaine réponse" o={objectives.nrt} />
         <Line label="Résolution" o={objectives.ttr} />

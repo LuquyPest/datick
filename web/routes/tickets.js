@@ -612,7 +612,11 @@ router.get('/:id', async (req, res) => {
       following: await require('../../utils/followers').isFollowing(req.guildDb, ticket.id, req.session.user.id),
       sla: slaStatus(ticket, cfg),
       // SLA objectives: time to first response and to resolution (utils/slaPolicies.js)
-      objectives: require('../../utils/slaPolicies').objectives(ticket),
+      // v12 (ROADMAP 2.4): with the objective's name and the contract that gave it
+      objectives: await (async () => {
+        const S = require('../../utils/slaPolicies'), o = S.objectives(ticket);
+        return o && { ...o, ...(await S.objectiveSource(req.guildDb, ticket).catch(() => null)) };
+      })(),
       organization: ticket.organization_id ? ((await req.guildDb('SELECT id, name FROM organizations WHERE id = ?', [ticket.organization_id]).catch(() => []))[0] || null) : null,
       // The organisation's contract in force (v7): its balance, next to the time spent
       contract: await (async () => { const c = await require('../../utils/contracts').activeFor(req.guildDb, ticket.organization_id).catch(() => null); return c && { id: c.id, name: c.name, kind: c.kind, quota: c.quota, used: c.used, remaining: c.remaining, percent: c.percent, endsOn: c.endsOn }; })(),

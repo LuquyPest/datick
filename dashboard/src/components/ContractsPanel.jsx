@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 
 // Organisations → Contrats (v7, utils/contracts.js): blocks of hours, numbers of tickets or
 // unlimited support, with their dates, SLA objective, alerts and renewal; consumption computed.
+// v12 (ROADMAP 2.4): the calendar the contract's SLA objective is counted on (optional).
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const KIND_LABELS = { hours: 'Forfait d\'heures', tickets: 'Nombre de tickets', unlimited: 'Illimité' };
 const STATE_LABELS = { active: 'en cours', upcoming: 'à venir', ended: 'terminé' };
@@ -13,13 +14,13 @@ export const contractBalance = c => (c.kind === 'unlimited' ? 'Illimité'
   : c.kind === 'hours' ? `${hours(c.remaining)} restantes sur ${hours(c.quota)}` : `${c.remaining} ticket(s) restant(s) sur ${c.quota}`);
 
 const today = () => new Date().toISOString().slice(0, 10);
-const EMPTY = () => ({ name: '', kind: 'hours', quotaHours: 10, quota: 10, startsOn: today(), endsOn: '', slaPolicyId: null, alertPercent: 80, alertDays: 30, autoRenew: false, notes: '' });
+const EMPTY = () => ({ name: '', kind: 'hours', quotaHours: 10, quota: 10, startsOn: today(), endsOn: '', slaPolicyId: null, calendarId: null, alertPercent: 80, alertDays: 30, autoRenew: false, notes: '' });
 
-function ContractForm({ initial, policies, onSave, onCancel }) {
+function ContractForm({ initial, policies, calendars, onSave, onCancel }) {
   const [c, setC] = useState(initial);
   const set = (k, v) => setC(x => ({ ...x, [k]: v }));
   const body = () => ({ name: c.name, kind: c.kind, quota: c.kind === 'hours' ? Math.round(Number(c.quotaHours) * 60) : c.kind === 'tickets' ? Number(c.quota) : null,
-    startsOn: c.startsOn, endsOn: c.endsOn || null, slaPolicyId: c.slaPolicyId || null, alertPercent: Number(c.alertPercent), alertDays: Number(c.alertDays), autoRenew: !!c.autoRenew, notes: c.notes });
+    startsOn: c.startsOn, endsOn: c.endsOn || null, slaPolicyId: c.slaPolicyId || null, calendarId: (c.slaPolicyId && c.calendarId) || null, alertPercent: Number(c.alertPercent), alertDays: Number(c.alertDays), autoRenew: !!c.autoRenew, notes: c.notes });
   return (
     <div className="rounded-xl border border-overlay/8 p-3 space-y-2">
       <div className="grid gap-2 sm:grid-cols-3">
@@ -39,6 +40,15 @@ function ContractForm({ initial, policies, onSave, onCancel }) {
           </select>
         </label>
       </div>
+      {c.slaPolicyId && calendars.length > 0 && (
+        <div className="grid gap-2 sm:grid-cols-3">
+          <label className="text-[11px] text-ink-3 sm:col-span-2">Horaires de l'objectif SLA du contrat
+            <select value={c.calendarId || ''} onChange={e => set('calendarId', e.target.value ? Number(e.target.value) : null)} className={`${INPUT} mt-0.5`}>
+              <option value="">Ceux du ticket (organisation, équipe ou espace)</option>{calendars.map(k => <option key={k.id} value={k.id} translate="no">{k.name}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
       <div className="grid gap-2 sm:grid-cols-3 items-end">
         <label className="text-[11px] text-ink-3">Prévenir à (% consommé, 0 : jamais)<input type="number" min={0} max={100} value={c.alertPercent} onChange={e => set('alertPercent', e.target.value)} className={`${INPUT} mt-0.5`} /></label>
         <label className="text-[11px] text-ink-3">Prévenir avant la fin (jours, 0 : jamais)<input type="number" min={0} max={365} value={c.alertDays} onChange={e => set('alertDays', e.target.value)} className={`${INPUT} mt-0.5`} /></label>
@@ -55,10 +65,12 @@ function ContractForm({ initial, policies, onSave, onCancel }) {
 export default function ContractsPanel({ orgId }) {
   const [data, setData] = useState(null);
   const [policies, setPolicies] = useState([]);
+  const [calendars, setCalendars] = useState([]);
   const [editing, setEditing] = useState(null); // null | 'new' | contract id
   useEffect(() => {
     api.get(`/organizations/${orgId}/contracts`).then(r => setData(Array.isArray(r.data?.contracts) ? r.data : false)).catch(() => setData(false));
     api.get('/sla-policies').then(r => setPolicies(r.data?.policies || [])).catch(() => {});
+    api.get('/calendars').then(r => setCalendars(Array.isArray(r.data?.calendars) ? r.data.calendars : [])).catch(() => {});
   }, [orgId]);
   if (!data) return null;
   const act = async p => { try { const d = (await p).data; if (Array.isArray(d?.contracts)) setData(d); setEditing(null); toast.success('Contrats enregistrés'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
@@ -68,7 +80,7 @@ export default function ContractsPanel({ orgId }) {
       {data.contracts.length === 0 && editing !== 'new' && <p className="text-xs text-ink-4">Aucun contrat.</p>}
       <ul className="space-y-1.5">
         {data.contracts.map(c => (editing === c.id ? (
-          <li key={c.id}><ContractForm policies={policies} initial={{ ...c, quotaHours: c.kind === 'hours' ? c.quota / 60 : 10, quota: c.kind === 'tickets' ? c.quota : 10, endsOn: c.endsOn || '' }}
+          <li key={c.id}><ContractForm policies={policies} calendars={calendars} initial={{ ...c, quotaHours: c.kind === 'hours' ? c.quota / 60 : 10, quota: c.kind === 'tickets' ? c.quota : 10, endsOn: c.endsOn || '' }}
             onSave={b => act(api.put(`/organizations/${orgId}/contracts/${c.id}`, b))} onCancel={() => setEditing(null)} /></li>
         ) : (
           <li key={c.id} className="rounded-xl border border-overlay/6 px-3 py-2 text-xs">
@@ -77,6 +89,7 @@ export default function ContractsPanel({ orgId }) {
               <span className="text-ink-4">{`${KIND_LABELS[c.kind]} · ${STATE_LABELS[c.state]} · ${c.startsOn}${c.endsOn ? ` → ${c.endsOn}` : ''}${c.autoRenew ? ' · renouvelé' : ''}`}</span>
               <button type="button" onClick={() => window.confirm(`Supprimer le contrat « ${c.name} » ?`) && act(api.delete(`/organizations/${orgId}/contracts/${c.id}`))} aria-label={`Supprimer le contrat « ${c.name} »`} className="ml-auto text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
             </div>
+            {c.slaPolicyId && <p className="mt-1 text-[11px] text-ink-3">{`Objectif SLA : ${policies.find(p => p.id === c.slaPolicyId)?.name || `#${c.slaPolicyId}`}`}</p>}
             {c.quota !== null && (
               <div className="mt-1.5">
                 <p className={`text-[11px] ${c.percent >= 100 ? 'text-red-400' : 'text-ink-3'}`}>{contractBalance(c)}</p>
@@ -89,7 +102,7 @@ export default function ContractsPanel({ orgId }) {
         )))}
       </ul>
       {editing === 'new'
-        ? <ContractForm policies={policies} initial={EMPTY()} onSave={b => act(api.post(`/organizations/${orgId}/contracts`, b))} onCancel={() => setEditing(null)} />
+        ? <ContractForm policies={policies} calendars={calendars} initial={EMPTY()} onSave={b => act(api.post(`/organizations/${orgId}/contracts`, b))} onCancel={() => setEditing(null)} />
         : <button type="button" onClick={() => setEditing('new')} className="text-[11px] text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><Plus size={11} /> Nouveau contrat</button>}
     </div>
   );
