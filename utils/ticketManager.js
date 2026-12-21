@@ -259,6 +259,11 @@ function createManager(db, client, guildId) {
   async function createTicketUnlocked(user, firstMessage, attachments, subject, forceNew, confidential = false, extra = {}) {
     // v11: Discord files scanned by the antivirus before being relayed (utils/antivirus.js)
     ({ content: firstMessage, attachments } = await require('./antivirus').screenLinks(db, firstMessage, attachments || []));
+    // v12: a password or a key written by the requester is masked before anything keeps it (utils/ticketSecrets.js)
+    const secrets = require('./ticketSecrets');
+    const received = firstMessage;
+    const [hiddenMessage, hiddenSubject] = await secrets.hideOnArrival(db, firstMessage, subject);
+    firstMessage = hiddenMessage.text; subject = hiddenSubject.text;
     const existing = forceNew ? null : await getOpenTicketByOwnerId(user.id);
     if (existing) {
       const ch = await ticketChannel(client, db, existing);
@@ -294,6 +299,7 @@ function createManager(db, client, guildId) {
     fireTicketWebhook(db, 'ticket_open', { ticketId: ticket.id, ownerTag: user.tag, subject: ticket.subject }).catch(() => null);
     await recordEvent(db, { actor: user, action: 'ticket_open', ticketId: ticket.id, details: { subject: ticket.subject || null, ...(confidential ? { confidential: true } : {}) } });
 
+    if (hiddenSubject.sealed.length) await secrets.keep(db, { ticketId: ticket.id, sealed: hiddenSubject.sealed, author: user });
     if (firstMessage || attachments.length) {
       await sendUserContent(channel, user, firstMessage, attachments);
       const noteContent = [firstMessage, ...attachments.map(a => a.url)].filter(Boolean).join('\n');
@@ -301,8 +307,9 @@ function createManager(db, client, guildId) {
         'INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, "user")',
         [ticket.id, user.id, user.tag, noteContent]
       );
-      broadcast('note', { ticketId: ticket.id, note: { id: nr.insertId, ticket_id: ticket.id, author_id: user.id, author_tag: user.tag, content: noteContent, source: 'user', created_at: new Date() } }, gid);
-      await require('./dmEdits').linkDmNote(db, gid, user.id, nr.insertId, noteContent).catch(() => null);
+      const hidden = await keepHidden(ticket.id, nr.insertId, hiddenMessage.sealed, user);
+      broadcast('note', { ticketId: ticket.id, note: { id: nr.insertId, ticket_id: ticket.id, author_id: user.id, author_tag: user.tag, content: noteContent, source: 'user', created_at: new Date(), ...hidden } }, gid);
+      await require('./dmEdits').linkDmNote(db, gid, user.id, nr.insertId, [received, ...attachments.map(a => a.url)].filter(Boolean).join('\n')).catch(() => null);
     }
     // Incident or request, from the subject (utils/ticketTypes.js): before the rules, which may change it
     await require('./ticketTypes').applyDefaultType(db, ticket).catch(() => null);
@@ -325,6 +332,14 @@ function createManager(db, client, guildId) {
     return { channel, ticket, created: true };
   }
 
+  // The secrets taken out of a message, kept with it; → what the live event says about them
+  async function keepHidden(ticketId, noteId, sealed, author) {
+    if (!sealed.length) return {};
+    const secrets = require('./ticketSecrets');
+    await secrets.keep(db, { ticketId, noteId, sealed, author });
+    return { hidden: await secrets.hiddenOf(db, ticketId, noteId) };
+  }
+
   async function relayDmToTicket(user, content, attachments = [], subject = null) {
     const ticket = await getOpenTicketByOwnerId(user.id) || await getOpenTicketByParticipantId(user.id);
     if (!ticket) return createTicket(user, content, attachments, subject);
@@ -336,6 +351,9 @@ function createManager(db, client, guildId) {
     const channel = await ticketChannel(client, db, ticket);
     if (!channel) return null;
     ({ content, attachments } = await require('./antivirus').screenLinks(db, content, attachments)); // v11
+    const received = content;
+    const [masked] = await require('./ticketSecrets').hideOnArrival(db, content); // v12
+    content = masked.text;
     const wasResolved = !!ticket.resolved_at;
     // The requester writes on a resolved ticket: not solved after all, it goes on (utils/resolution.js)
     if (ticket.resolved_at) {
@@ -353,8 +371,9 @@ function createManager(db, client, guildId) {
       'INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, "user")',
       [ticket.id, user.id, user.tag, noteContent]
     );
-    broadcast('note', { ticketId: ticket.id, note: { id: nr.insertId, ticket_id: ticket.id, author_id: user.id, author_tag: user.tag, content: noteContent, source: 'user', created_at: new Date() } }, gid);
-    await require('./dmEdits').linkDmNote(db, gid, user.id, nr.insertId, noteContent).catch(() => null);
+    const hidden = await keepHidden(ticket.id, nr.insertId, masked.sealed, user);
+    broadcast('note', { ticketId: ticket.id, note: { id: nr.insertId, ticket_id: ticket.id, author_id: user.id, author_tag: user.tag, content: noteContent, source: 'user', created_at: new Date(), ...hidden } }, gid);
+    await require('./dmEdits').linkDmNote(db, gid, user.id, nr.insertId, [received, ...attachments.map(a => a.url)].filter(Boolean).join('\n')).catch(() => null);
     // v12: the requester waits for an answer — the next response time runs (utils/slaPolicies.js)
     await require('./slaPolicies').onRequesterMessage(db, ticket.id, { restart: wasResolved }).catch(err => console.error('sla: prochaine réponse', ticket.id, err.message));
     require('./followers').notifyFollowers(db, gid, ticket, { kind: 'member', by: user.tag || user.username, byId: user.id, excerpt: noteContent }).catch(() => null);
@@ -846,6 +865,7 @@ function createManager(db, client, guildId) {
     await db('INSERT IGNORE INTO ticket_assignees (ticket_id, user_id, assigned_by_id) SELECT ?, user_id, assigned_by_id FROM ticket_assignees WHERE ticket_id = ?', [targetId, sourceId]);
     await db('INSERT IGNORE INTO ticket_tag_assignments (ticket_id, tag_id) SELECT ?, tag_id FROM ticket_tag_assignments WHERE ticket_id = ?', [targetId, sourceId]);
     await db('UPDATE scheduled_messages SET ticket_id = ? WHERE ticket_id = ? AND sent = 0', [targetId, sourceId]);
+    await db('UPDATE ticket_secrets SET ticket_id = ? WHERE ticket_id = ?', [targetId, sourceId]); // v12: what was masked in the messages, the links waiting
     await db('UPDATE ticket_time SET ticket_id = ? WHERE ticket_id = ?', [targetId, sourceId]).catch(() => null); // time spent follows
     await syncPrimaryAssignee(targetId);
     await db(

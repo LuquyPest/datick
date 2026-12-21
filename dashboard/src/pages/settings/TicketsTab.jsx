@@ -4,6 +4,12 @@ import SurveySettings from '../../components/SurveySettings';
 import RetentionSettings from '../../components/RetentionSettings';
 import { TICKET_MODE_HINT, Section, Field, NUM_INPUT, ChannelPicker, CategoryPicker } from './shared';
 
+const SECRET_HINT = {
+  warn: 'Le message est signalé dans la fiche, avec un bouton pour le masquer. Avant d\'envoyer un secret, l\'équipe choisit entre un lien à usage unique et l\'envoi tel quel.',
+  mask: 'En plus, le secret est retiré du message reçu avant le salon, les notifications et les règles. Il reste lisible d\'un clic dans la fiche, jusqu\'à 30 jours après la fermeture.',
+  off: 'Aucun message n\'est signalé ni masqué. Le partage par lien à usage unique reste disponible.',
+};
+
 // Réglages → page « tickets » (v11: split out of pages/Settings.jsx; the state stays in Settings)
 export default function TicketsTab(props) {
   const { user, cfg, channels, categories, discordLoading, discord, panel, set } = props;
@@ -11,6 +17,16 @@ export default function TicketsTab(props) {
     <div {...panel('tickets')} className="space-y-5">
   <Section title="Enquête de satisfaction" description="Ce que le demandeur reçoit quand son ticket est fermé : quand, et quelles questions.">
     <SurveySettings />
+  </Section>
+  <Section title="Secrets dans les messages" description="Mots de passe, clés, jetons et numéros de carte écrits dans un ticket.">
+    <Field label="Quand un message contient un secret" hint={SECRET_HINT[cfg.secretMode || 'warn']}>
+      <select value={cfg.secretMode || 'warn'} onChange={e => set('secretMode', e.target.value)}
+        className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary">
+        <option value="warn">Prévenir l'équipe (par défaut)</option>
+        <option value="mask">Masquer dès la réception</option>
+        <option value="off">Ne rien faire</option>
+      </select>
+    </Field>
   </Section>
   {user?.role === 'fondateur' && (
     <Section title="Rétention et archives" description="Combien de temps garder les tickets clos, et quand les sortir de la liste.">

@@ -155,6 +155,7 @@ export default function Settings({ only = null }) {
         ticketTypesEnabled:       cfg.ticketTypesEnabled ? 1 : 0,
         resolutionEnabled:        cfg.resolutionEnabled ? 1 : 0,
         closeChildrenWithParent:  cfg.closeChildrenWithParent ? 1 : 0,
+        secretMode:               ['off', 'warn', 'mask'].includes(cfg.secretMode) ? cfg.secretMode : 'warn',
         priorityMatrixEnabled:    cfg.priorityMatrixEnabled ? 1 : 0,
         priorityMatrix:           Array.isArray(cfg.priorityMatrix) && cfg.priorityMatrix.length === 5 ? cfg.priorityMatrix : null,
         resolutionAutocloseDays:  Number.isInteger(cfg.resolutionAutocloseDays) ? cfg.resolutionAutocloseDays : 7,

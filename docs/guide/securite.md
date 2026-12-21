@@ -37,6 +37,7 @@ Ces e-mails partent par l'[e-mail de l'instance](./instance#e-mail-de-l-instance
 | **Isolation** | Une base de données par serveur Discord ; rien ne déborde d'un serveur à l'autre. Vérifié à chaque version : toutes les routes du serveur web (plus de 800) sont appelées par le fondateur, le support, un membre, une clé d'API et une personne non connectée d'un espace, avec l'identifiant d'un autre espace dans l'adresse, les paramètres, le corps et les en-têtes ; aucune réponse ne doit contenir une donnée de l'autre espace, et rien ne doit y changer |
 | **Tickets confidentiels** | Visibles des seuls fondateurs ; chaque consultation est inscrite au journal |
 | **Instance** | Réservée au propriétaire de l'application Discord, vérifié à chaque requête, jamais accessible depuis la démonstration |
+| **Secrets dans les tickets** | Mots de passe, clés et numéros de carte reconnus dans les messages, signalés ou masqués dès la réception ; partage par lien à usage unique ([détail](./tickets#secrets-mots-de-passe-cles-cartes)) |
 | **Espace membre et invités** | Sessions séparées, sans aucun droit sur le dashboard, limitées à leurs propres tickets |
 | **Allowlist IP** | Par serveur (IPv4, IPv6, plages CIDR) |
 | **Journal** | Chaque action du dashboard, de Discord, de l'API et de l'instance, avec son auteur |
@@ -75,7 +76,7 @@ Ses limites :
 
 | | |
 |---|---|
-| **Chiffrement** | Secrets 2FA, mots de passe des boîtes e-mail et transcripts en AES-256-GCM, sauvegardes chiffrées (AES-256 + HMAC) |
+| **Chiffrement** | Secrets 2FA, mots de passe des boîtes e-mail, secrets des services reliés et des tickets, transcripts en AES-256-GCM, sauvegardes chiffrées (AES-256 + HMAC) |
 | **Secrets** | Dans le `.env` (privé), jamais en ligne de commande ni dans le dépôt |
 | **Docker** | Image minimale (Alpine et Node.js seuls, sans npm ni gestionnaire de paquets JavaScript), bot en utilisateur non root, `no-new-privileges`, aucune capacité Linux ; MariaDB et Redis sur le réseau interne seulement, Redis protégé par mot de passe ; compte `botuser` limité aux bases du bot. Le service facultatif de mise à jour est le seul à accéder à Docker, et n'exécute rien de ce que le bot lui envoie ; le bot ne lit jamais les archives de sauvegarde : une restauration est faite par le service de sauvegarde, sur une demande au format vérifié |
 | **Dépendances** | `npm audit` à chaque push, mises à jour Dependabot testées par la CI (tests, build du dashboard, du site et de l'image ; les mineures sont fusionnées seules quand tout est vert), actions GitHub épinglées par empreinte |
@@ -102,5 +103,9 @@ Pour changer `ENCRYPTION_KEY` sans rien rendre illisible :
 
 1. Génère une clé : `docker compose exec bot node scripts/rotate-encryption-key.js --generate`
 2. Mets la nouvelle clé dans `ENCRYPTION_KEY` et l'ancienne dans `dashboard.previousEncryptionKeys` d'un [`config.json`](./configuration#reglages-rares-config-json), puis redémarre le bot.
-3. Rechiffre tout : `docker compose exec bot node scripts/rotate-encryption-key.js` (rapport par table, relançable sans risque). Les signatures des journaux sont refaites aussi : si l'ancienne clé est retirée avant, la vérification signale une signature invalide.
-4. Retire l'ancienne clé et redémarre.
+3. Rechiffre tout : `docker compose exec bot node scripts/rotate-encryption-key.js` (rapport par table, relançable sans risque). Depuis la v12, il couvre toutes les valeurs chiffrées : boîtes e-mail, connexions, SMS, LDAP, SIEM, CRM, suivi de développement, sauvegarde externe, secrets des tickets. Les signatures des journaux sont refaites aussi : si l'ancienne clé est retirée avant, la vérification signale une signature invalide.
+4. Vérifie que le rapport n'indique aucun échec (`failed` à 0 partout), puis retire l'ancienne clé et redémarre.
+
+::: warning Rotation faite avant la v12
+Le script oubliait plusieurs réglages (SMS, LDAP, SIEM, SAML, CRM, suivi de développement, chat, sauvegarde externe, SSO des organisations). Si tu as déjà changé de clé, remets l'ancienne dans `previousEncryptionKeys`, relance le script, puis retire-la. Sans l'ancienne clé, saisis à nouveau ces secrets dans les réglages.
+:::

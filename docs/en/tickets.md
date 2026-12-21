@@ -73,6 +73,35 @@ By default, all the staff who see a ticket see its custom fields and attachments
 
 **API**: a key sees what staff without a grade sees (fields open to all staff, « staff and requester » or « staff only » attachments). The key permission **Restricted fields and attachments** (`read_restricted`) gives it full access; without it, writing a restricted field through API v3 answers 403.
 
+### Secrets: passwords, keys, cards
+
+A password written in a ticket stays there for years, with its copies. Datick recognises **passwords** and **PIN codes** announced by a word (« password: … », in the six languages), the **keys and tokens** of common services, **private keys** and **card numbers**.
+
+**Settings → Tickets → Secrets in the messages**:
+
+| Setting | What happens |
+|---|---|
+| **Warn the team** (default) | The message is flagged in the ticket view, with a **Hide** button. When the staff writes a secret in the dashboard, a window opens before it is sent: **one-time link** for a reply, **mask** for a note, edit, or send as it is |
+| **Mask on arrival** | In addition, the secret is taken out of the message and the subject on arrival, before the channel, the notifications and the rules. It is replaced with `[🔒 ••••••]` |
+| **Do nothing** | Neither flagged nor masked. Sharing through a link stays available |
+
+A masked secret is kept **encrypted**, aside. The people who can reply to the ticket read it with **Show**, for 60 seconds; each reading is written to the log. It is erased **30 days after the ticket is closed**.
+
+The **Secrets** panel of the ticket view (**Reply** permission) makes two kinds of links, valid for 1 hour, 24 hours, 3 days or 7 days:
+
+- **Share a secret**: the link opens **only once**, then the value is erased. Nobody in the team can read it again, not even its author. If the requester says the link was already opened and it was not them, change the secret.
+- **Ask for a secret**: the requester writes the value on a separate page, only once. The ticket gets a « 🔒 » message with the name of what you asked for, without the value.
+
+Opening the page is not enough: a click is needed. The preview of a messaging app or a spam filter therefore does not use the link up.
+
+::: warning What masking cannot do
+- A message typed by a person on Discord, a DM and an e-mail already received keep their original text. So do the transcripts already saved. Have the secret changed.
+- Custom fields, forms and the e-mail quarantine are not analysed.
+- The question before sending only exists in the dashboard, for replies, notes, templates and follow-ups. With `/reply`, API v3, a scheduled message or a rule, the secret is sent; it is flagged afterwards in the ticket view.
+- A colleague who sees a link in the reply can open it before the requester. The opening is written to the log, with the IP address.
+- Detection is not perfect: a password made of lower-case letters only, or of fewer than 6 characters, is not recognised.
+:::
+
 ## Splitting a ticket
 
 When a requester asks several things in the same ticket, **Split** (right panel of the ticket view, **Close** and **Reply** permissions) makes a second ticket out of it: tick the messages about it, give it a subject, confirm.

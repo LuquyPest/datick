@@ -96,6 +96,7 @@ const FIELD_MAP = {
   resolutionEnabled:        'resolution_enabled',
   closeChildrenWithParent:  'close_children_with_parent',
   resolutionAutocloseDays:  'resolution_autoclose_days',
+  secretMode:               'secret_mode', // v12 (utils/ticketSecrets.js)
   // v5.1 — priority matrix (utils/priorityMatrix.js)
   priorityMatrixEnabled:    'priority_matrix_enabled',
   priorityMatrix:           'priority_matrix',
@@ -119,6 +120,7 @@ const VALIDATORS = {
   ticketTypesEnabled:       v => v === 0 || v === 1 || v === true || v === false,
   resolutionEnabled:        v => v === 0 || v === 1 || v === true || v === false,
   closeChildrenWithParent:  v => v === 0 || v === 1 || v === true || v === false,
+  secretMode:               v => require('../../utils/ticketSecrets').MODES.includes(v),
   resolutionAutocloseDays:  v => Number.isInteger(v) && v >= 0 && v <= 90,
   priorityMatrixEnabled:    v => v === 0 || v === 1 || v === true || v === false,
   calendarId:               v => v === null || (Number.isInteger(v) && v > 0),

@@ -2494,6 +2494,28 @@ const MIGRATIONS = [
       'ALTER TABLE email_attachments ADD COLUMN IF NOT EXISTS type_checked TINYINT(1) NOT NULL DEFAULT 0',
     ],
   },
+  {
+    version: 134,
+    name: 'Secrets des tickets : masqués, partagés, demandés (v12)',
+    statements: [
+      // utils/ticketSecrets.js; value_enc is encrypted, token_hash is the SHA-256 of the link
+      `CREATE TABLE IF NOT EXISTS ticket_secrets (
+        id INT AUTO_INCREMENT PRIMARY KEY, ticket_id INT NOT NULL, note_id INT DEFAULT NULL,
+        kind VARCHAR(8) NOT NULL, type VARCHAR(16) DEFAULT NULL, label VARCHAR(100) DEFAULT NULL,
+        value_enc TEXT DEFAULT NULL, token_hash CHAR(64) DEFAULT NULL,
+        created_by VARCHAR(32) DEFAULT NULL, created_by_tag VARCHAR(100) DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        expires_at DATETIME DEFAULT NULL, used_at DATETIME DEFAULT NULL, revoked_at DATETIME DEFAULT NULL,
+        UNIQUE KEY uq_tsec_token (token_hash), INDEX idx_tsec_ticket (ticket_id, id), INDEX idx_tsec_note (note_id),
+        CONSTRAINT fk_tsec_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
+        CONSTRAINT fk_tsec_note FOREIGN KEY (note_id) REFERENCES ticket_notes(id) ON DELETE CASCADE)`,
+      // off | warn (the staff is told) | mask (also taken out of the messages received)
+      "ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS secret_mode VARCHAR(8) NOT NULL DEFAULT 'warn'",
+      // The kinds were a fixed list without « attachment »: opening a file of a confidential ticket was
+      // refused by the database, so it was never in the log. « secret » is new.
+      "ALTER TABLE ticket_access_log MODIFY kind VARCHAR(16) NOT NULL DEFAULT 'view'",
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

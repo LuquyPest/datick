@@ -249,8 +249,8 @@ C'est le plus gros manque structurel de la mission.
 | Quotas de stockage par espace | EXISTING (lot 4.9) | limite de l'instance (`utils/fileStore.js`) et limite de l'espace |
 | Secrets chiffrés, clé à part pour les sauvegardes | EXISTING | `utils/secretBox.js`, `BACKUP_PASSPHRASE_KEY` |
 | Journal d'audit, export SIEM | EXISTING | v12 : journal des espaces chaîné et signé, vérifié chaque nuit, preuve à garder hors du serveur (celui de l'instance ne l'est pas) |
-| Journal **inaltérable** (chaînage) | MISSING | table modifiable par qui a accès à la base |
-| Détection de secrets dans les tickets, partage de secret à usage unique | MISSING | |
+| Journal **inaltérable** (chaînage) | EXISTING (lot 4.5) | une modification reste possible pour qui a accès à la base, mais elle se voit (`utils/auditChain.js`) |
+| Détection de secrets dans les tickets, partage de secret à usage unique | EXISTING (lot 4.10) | `utils/secretScan.js`, `utils/ticketSecrets.js` ; messages et sujets seulement, pas les champs personnalisés, les formulaires ni la quarantaine |
 | Événement SSE `assigned` non filtré | défaut mineur | diffusé à tout le staff de l'espace (numéro du ticket et personne attribuée), même pour un ticket confidentiel |
 
 ### 3.16 Fiabilité (§20–21)
@@ -290,6 +290,9 @@ MISSING, et volontairement hors priorité (phase 5).
 17. **Descriptions de l'API en français seulement (relevé au lot 4.8, corrigé juste après)** : les textes des routes viennent de la description OpenAPI du serveur ; la page « Documentation API » les traduit maintenant, et la suite d'intégration refuse une route sans traduction. Le fichier OpenAPI téléchargé reste en français.
 18. **Fichiers qui ne suivaient pas leur ticket ou leur espace (relevé et corrigé au lot 4.9)** : un espace relié à un serveur Discord changeait d'identifiant mais ses fichiers restaient dans l'ancien dossier (pièces jointes et images perdues pour lui) ; un espace supprimé laissait ses fichiers sur le disque, sans fin ; les fichiers d'un membre effacé ou d'un ticket purgé attendaient la nuit, et ceux qu'il avait joints au ticket d'un autre n'étaient pas effacés ; sans réglages e-mail enregistrés, les fichiers sans usage n'étaient jamais nettoyés ; deux fichiers simultanés pouvaient dépasser la place permise.
 19. **Conservation des pièces jointes sans réglages e-mail (relevé au lot 4.9, non corrigé)** : un espace qui n'a jamais enregistré ses réglages e-mail voit « 90 jours » dans la page, mais les fichiers reçus par l'espace membre ou le widget sont gardés sans limite. Appliquer la règle effacerait d'un coup d'anciens fichiers : décision du propriétaire.
+20. **Rotation de la clé de chiffrement incomplète (relevé et corrigé au lot 4.10)** : le script ne traitait que la 2FA, les boîtes e-mail, les connexions et les transcripts. Les secrets SMS, LDAP, SIEM, SAML, CRM, suivi de développement, chat, sauvegarde externe et SSO des organisations restaient sous l'ancienne clé, donc illisibles une fois celle-ci retirée. Il cherche maintenant toute valeur chiffrée, par sa forme, dans toutes les tables. Une instance qui a déjà changé de clé doit relancer le script avec l'ancienne.
+21. **Consultation d'une pièce jointe confidentielle non inscrite (relevé et corrigé au lot 4.10)** : la colonne n'acceptait pas la valeur `attachment`, et l'erreur était ignorée. Les ouvertures passées ne peuvent pas être retrouvées.
+22. **Mots de passe dans le journal (relevé et corrigé au lot 4.10)** : les extraits de messages y étaient écrits tels quels. Les nouveaux sont nettoyés ; un ancien l'est quand on masque son message.
 11. **Charge (restant)** : la fiche ticket fait une trentaine de requêtes ; les moyennes « depuis toujours » des chiffres du dashboard et les compteurs des vues lisent toute la table (0,6 à 0,9 s à 1 000 000 de tickets) ; 5 connexions par espace dans `config.example.json` limitent un espace très actif.
 
 ## 5. Contrôles exécutés

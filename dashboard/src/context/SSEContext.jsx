@@ -7,6 +7,7 @@ const KNOWN_TYPES = [
   'ticket', 'new_ticket', 'note',
   'participant_add', 'participant_remove', 'connected', 'assigned', 'mention', 'typing', 'low_rating', 'reminder', 'availability',
   'note_update', 'presence', 'procedure', 'followed', 'stages', 'approval',
+  'secret', // v12 (ROADMAP 4.10): a secret of a ticket was opened, received or erased
   'resync', // v12: events were missed and are no longer kept: reload the data
   'notif_sync', // v12 (ROADMAP 3.4): notifications read or removed in another tab
 ];
