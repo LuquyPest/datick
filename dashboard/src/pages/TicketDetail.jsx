@@ -355,6 +355,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const otherViewers = viewers.filter(v => v.userId !== user?.id);
 
   useSSE({
+    resync: () => { loadTicket(); loadNotes(); }, // v12: events missed while disconnected
     presence: (data) => { if (data.ticketId === ticketId) setViewers(Array.isArray(data.viewers) ? data.viewers : []); },
     availability: (data) => setStaff(list => list.map(m => (m.user_id === data.userId ? { ...m, availability: data.availability } : m))),
     typing: (data) => {

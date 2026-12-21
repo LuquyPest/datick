@@ -43,7 +43,7 @@ export default function Queue() {
   const timer = useRef(null);
   const refresh = () => { clearTimeout(timer.current); timer.current = setTimeout(load, 800); };
   useEffect(() => () => clearTimeout(timer.current), []);
-  useSSE({ ticket: refresh, note: refresh, new_ticket: refresh, assigned: refresh });
+  useSSE({ ticket: refresh, note: refresh, new_ticket: refresh, assigned: refresh, resync: refresh });
 
   const claim = async (e, t) => {
     e.stopPropagation();

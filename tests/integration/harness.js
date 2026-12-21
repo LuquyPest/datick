@@ -2789,6 +2789,62 @@ async function main() {
   for (const st of Object.values(streams)) st.req.destroy();
   await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[ta, ta2]]);
 
+  // ── v12: live events numbered, missed ones replayed on reconnection (utils/sse.js) ──
+  {
+    const SSE = app('./utils/sse');
+    const open = (name, { query = '', headers = {} } = {}) => new Promise(resolve => {
+      const st = { data: '' };
+      st.req = http.get({ host: '127.0.0.1', port: config.webServerPort, path: `/api/events${query}`,
+        headers: { Cookie: 'connect.sid=' + encodeURIComponent('s:' + sign(sessions[name], config.dashboard.sessionSecret)), ...headers } },
+        res => res.on('data', c => { st.data += String(c); }));
+      setTimeout(() => resolve(st), 300);
+    });
+    const wait = ms => new Promise(res => setTimeout(res, ms));
+    const idsOf = (data, event) => [...data.matchAll(/id: (\d*)\nevent: (\w+)\ndata: (.*)\n/g)].filter(m => !event || m[2] === event).map(m => ({ id: Number(m[1]), event: m[2], data: JSON.parse(m[3]) }));
+    const tV = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('14','u14','sse12-1','open','Rattrapage')")).insertId;
+    const gH = (await db("INSERT INTO grades (name) VALUES ('SSE caché')")).insertId;
+    const tH = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, visibility_grade_id) VALUES ('15','u15','sse12-2','open','Caché', ?)", [gH])).insertId;
+    let st = await open('S1');
+    SSE.broadcast('ticket', { id: tV, priority: 'high' }, G);
+    await wait(300);
+    const first = idsOf(st.data, 'ticket').find(e => e.data.id === tV);
+    check('SSE v12: chaque événement d un espace porte un numéro', !!first && first.id > 0, st.data.slice(-200));
+    st.req.destroy();
+    // While disconnected: one event it may see, one it may not, one for someone else
+    SSE.broadcast('ticket', { id: tV, priority: 'urgent' }, G);
+    SSE.broadcast('ticket', { id: tH, priority: 'urgent' }, G);
+    SSE.sendToUser(G, U.F, 'reminder', { ticketId: tV, note: 'pour F' });
+    SSE.broadcast('note', { ticketId: tV, content: 'nouveau message' }, G);
+    await wait(300);
+    st = await open('S1', { query: `?lastEventId=${first.id}` });
+    const got = idsOf(st.data).filter(e => e.event !== 'connected');
+    check('SSE v12: reconnexion → les événements manqués, dans l ordre, numérotés', got.length === 2 && got[0].event === 'ticket' && got[0].data.priority === 'urgent' && got[1].event === 'note' && got[0].id < got[1].id && got[0].id > first.id, JSON.stringify(got));
+    check('SSE v12: le rattrapage garde les filtres (ticket invisible, événement d un autre)', !got.some(e => e.data.id === tH || e.event === 'reminder'), JSON.stringify(got));
+    st.req.destroy();
+    st = await open('S1', { headers: { 'Last-Event-ID': String(first.id) } });
+    check('SSE v12: l en-tête Last-Event-ID de la reconnexion automatique marche aussi', idsOf(st.data).filter(e => e.event !== 'connected').length === 2, st.data.slice(-300));
+    st.req.destroy();
+    const last = got[1].id;
+    st = await open('S1', { query: `?lastEventId=${last}` });
+    check('SSE v12: rien de manqué → rien de renvoyé, pas de rechargement', !/event: (ticket|note|resync)/.test(st.data), st.data);
+    st.req.destroy();
+    st = await open('S1', { query: `?lastEventId=${last + 1000}` });
+    check('SSE v12: numéro venu d avant un redémarrage de la séquence → rechargement', /event: resync/.test(st.data), st.data);
+    st.req.destroy();
+    SSE.broadcast('ticket', { id: tV, priority: 'low' }, G);
+    await wait(200);
+    await redis.del(`sse:log:${G}`); // what it missed is no longer kept
+    st = await open('S1', { query: `?lastEventId=${last}` });
+    check('SSE v12: les événements manqués ne sont plus gardés → « resync », la page recharge', /event: resync/.test(st.data) && !/event: ticket/.test(st.data), st.data);
+    st.req.destroy();
+    const kept = await redis.lrange(`sse:log:${G}`, 0, -1);
+    SSE.broadcast('ticket', { id: tV }, G);
+    await wait(200);
+    const ttl = await redis.ttl(`sse:log:${G}`);
+    check('SSE v12: journal court (taille bornée, expiration)', kept.length <= SSE.LOG_MAX && ttl > 0 && ttl <= 900, [kept.length, ttl].join());
+    await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[tV, tH]]);
+  }
+
   // ── Per-stage SLA ──
   r = await req('PATCH', '/api/config', { sid: sessions.FV, body: { slaOpenHours: 2, slaWaitingHours: 0, slaInProgressHours: 24 } });
   check('SLA: délais par étape enregistrés', r.status === 200, JSON.stringify(r.body));

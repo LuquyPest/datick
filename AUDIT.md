@@ -41,7 +41,7 @@
 | Collisions sur les champs (priorité, étape, équipe…) | MISSING | aucun contrôle : deux modifications concurrentes s'écrasent sans avertissement |
 | Verrouillage optimiste | MISSING | `tickets.updated_at` existe mais n'est jamais comparé |
 | Actualisation temps réel | EXISTING | SSE `ticket`, `note`, `note_update`, `participant_*` |
-| Reconnexion temps réel | PARTIAL | `EventSource` se reconnecte seul ; pas de rattrapage des événements manqués (pas de `Last-Event-ID`) |
+| Reconnexion temps réel | PARTIAL → TESTED (v12) | `EventSource` se reconnecte seul ; pas de rattrapage des événements manqués (pas de `Last-Event-ID`). v12 : événements numérotés, rejeu filtré, `resync` |
 | Participants, observateurs, abonnés | EXISTING | `ticket_participants`, `ticket_followers`, `ticket_cc`, `ticket_assignees` (plusieurs techniciens) |
 | Équipes collaboratrices | PARTIAL | une seule équipe par ticket (`tickets.team_id`) |
 | Mentions | PARTIAL | `@pseudo`, `<@id>`, `@Grade` dans les notes (`utils/mentions.js`) ; pas de `@équipe` |
