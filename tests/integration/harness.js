@@ -4347,6 +4347,34 @@ async function main() {
     await db('DELETE FROM teams WHERE id IN (?)', [[teamA, teamB, teamC]]);
   }
 
+  // ── v12.1 : couleurs des messages (chacun les siennes, ou imposées par l'espace) ──
+  {
+    const P = 'couleurs des messages v12.1: ';
+    await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id = ?', [U.S1]);
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { messageColors: { user: 'teal', note: 'rose' } } } });
+    check(P + 'choix personnel enregistré sur le compte', r.status === 200 && r.body.display.messageColors?.user === 'teal' && r.body.display.messageColors?.note === 'rose', JSON.stringify(r.body));
+    for (const bad of [{ user: '#ff0000' }, { autre: 'teal' }, {}, ['teal']]) {
+      r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { messageColors: bad } } });
+      check(P + `choix invalide refusé (${JSON.stringify(bad)})`, r.status === 400, JSON.stringify(r.body));
+    }
+    const tc = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('57','u57','couleurs','open','Couleurs')")).insertId;
+    r = await req('GET', `/api/tickets/${tc}`, { sid: sessions.S1 });
+    check(P + 'rien d imposé par défaut', r.status === 200 && r.body.messageColors === null, JSON.stringify(r.body.messageColors));
+    r = await req('PATCH', '/api/config', { sid: sessions.F, body: { messageColors: { user: 'sky', reply: 'neutral', note: 'amber' } } });
+    check(P + 'l espace impose ses couleurs', r.status === 200, JSON.stringify(r.body));
+    r = await req('GET', `/api/tickets/${tc}`, { sid: sessions.S1 });
+    check(P + 'couleurs de l espace envoyées avec le ticket', r.body.messageColors?.user === 'sky' && r.body.messageColors?.note === 'amber', JSON.stringify(r.body.messageColors));
+    r = await req('GET', '/api/config', { sid: sessions.F });
+    check(P + 'relues dans les réglages', r.body.messageColors?.reply === 'neutral', JSON.stringify(r.body.messageColors));
+    r = await req('PATCH', '/api/config', { sid: sessions.F, body: { messageColors: { user: 'url(x)' } } });
+    check(P + 'couleur inconnue refusée par l espace', r.status === 400, JSON.stringify(r.body));
+    r = await req('PATCH', '/api/config', { sid: sessions.F, body: { messageColors: null } });
+    r = await req('GET', `/api/tickets/${tc}`, { sid: sessions.S1 });
+    check(P + 'plus rien d imposé : chacun les siennes', r.body.messageColors === null, JSON.stringify(r.body.messageColors));
+    await db('DELETE FROM tickets WHERE id = ?', [tc]);
+    await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id = ?', [U.S1]);
+  }
+
   // ── Accessibilité v12 (ROADMAP 3.8) : raccourcis à une touche désactivables (WCAG 2.1.4) ──
   {
     const P = 'accessibilité v12: ';

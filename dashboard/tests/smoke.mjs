@@ -443,6 +443,38 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     console.log(`${tabsOk ? 'PASS' : 'FAIL'}  ${theme} fiche ticket : onglets et groupes repliables`);
   }
 
+  // v12.2: the ticket fits the screen (reply box visible without scrolling), the tab bar is always shown,
+  // « + » finds a ticket and opens it side by side, a window closes; message colours come from the profile or the space
+  if (theme === 'dark') {
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    const bar = page.getByRole('navigation', { name: 'Onglets de tickets' });
+    const barShown = await bar.isVisible().catch(() => false) && await bar.getByRole('link').count().catch(() => 0) >= 1;
+    const box = await page.locator('textarea').first().boundingBox().catch(() => null);
+    const fits = !!box && box.y >= 0 && box.y + box.height <= 900 && await page.evaluate(() => window.scrollY === 0 && document.querySelector('main').scrollTop === 0);
+    await bar.getByRole('button', { name: 'Ouvrir un ticket' }).click({ timeout: 4000 }).catch(() => {});
+    await page.getByPlaceholder('N°, sujet ou demandeur…').fill('8').catch(() => {});
+    await page.getByRole('button', { name: 'Ouvrir #8 à côté' }).click({ timeout: 4000 }).catch(() => {});
+    const two = await page.locator('section[data-pane]').nth(1).waitFor({ timeout: 4000 }).then(() => true).catch(() => false)
+      && await page.locator('section[data-pane]').count() === 2 && /avec=8/.test(page.url());
+    await page.getByRole('region', { name: 'Ticket #8' }).getByRole('button', { name: 'Fermer la fenêtre' }).click({ timeout: 4000 }).catch(() => {});
+    const closed = await page.waitForFunction(() => document.querySelectorAll('section[data-pane]').length === 0, null, { timeout: 4000 }).then(() => true).catch(() => false) && !/avec=/.test(page.url());
+    await page.route('**/api/tickets/1', r => r.request().method() !== 'GET' ? r.fallback() : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK['/api/tickets/1'], messageColors: { reply: 'violet', note: 'rose' } }) }));
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    const imposed = await page.locator('.bg-violet-500\\/8, .bg-rose-500\\/8').first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+    await page.unroute('**/api/tickets/1');
+    let saved = null;
+    await page.route('**/api/profile/prefs', r => { if (r.request().method() === 'PUT') saved = r.request().postDataJSON(); r.fallback(); });
+    await page.goto(base + '/profile', { waitUntil: 'networkidle' });
+    await page.getByRole('radiogroup', { name: 'Notes internes' }).getByRole('radio', { name: 'Bleu ciel' }).click({ timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(300);
+    const picked = saved?.display?.messageColors?.note === 'sky';
+    await page.unroute('**/api/profile/prefs');
+    await page.evaluate(() => localStorage.removeItem('displayPrefs'));
+    const ok = barShown && fits && two && closed && imposed && picked;
+    if (!ok) { failures.push(`[${theme}] fiche ticket : fenêtres et couleurs ${JSON.stringify({ barShown, fits, two, closed, imposed, picked })}`); await page.screenshot({ path: path.join(OUT, 'echec-fenetres.png') }); }
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche ticket : tient dans l'écran, onglets, fenêtres côte à côte, couleurs des messages`);
+  }
+
   // v12 (ROADMAP 3.6): the account's display preferences (date order, panel width) apply; the panel resizes with the keyboard
   if (theme === 'dark') {
     const display = { dateFormat: 'ymd', clock: '24h', panels: { ticketSide: 400 } };

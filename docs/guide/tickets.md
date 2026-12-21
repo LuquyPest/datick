@@ -42,8 +42,10 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 
 - **En haut** : le fil (« Tickets › #12 »), l'état, la priorité, le type, le délai restant, et les actions : **Répondre**, **Ajouter une note**, **Fermer le ticket** (ou **Réouvrir**), épingler, suivre, historique du demandeur, salon vocal, PDF.
 - **Le titre**, puis qui a ouvert le ticket, quand et par quel canal (Discord, e-mail ou web).
-- **Trois onglets** : *Conversation* (chaque message dans sa carte : le demandeur sur fond teinté, les réponses du staff sur fond neutre, les notes internes en orange), *Tâches et temps* (temps passé, procédures, tâches, coût, validations) et *Liens* (tickets liés, problèmes, incidents majeurs, changements, parc, issues Jira, GitHub ou GitLab). L'onglet ouvert est dans l'adresse (`?onglet=liens`) : un lien mène directement au bon onglet.
-- **À droite**, cinq groupes repliables : *État* (étape, objectifs SLA, résolution, mise en attente, satisfaction), *Demandeur* (informations, fiche contact, organisation, participants, copies, CRM), *Propriétés* (priorité, équipe, attribution, tags, champs, compétences, visibilité), *Aide* (résumé par l'IA, articles suggérés, tickets similaires, extensions) et *Plus d'actions* (rappels, fusion, découpage, secrets, signature, spam, corbeille, transcript). Un groupe replié le reste sur ce navigateur ; un groupe vide n'est pas affiché.
+- **Trois onglets** : *Conversation* (chaque message dans sa carte : par défaut le demandeur sur fond teinté, les réponses du staff sur fond neutre, les notes internes en orange ; voir [les couleurs des messages](#les-couleurs-des-messages)), *Tâches et temps* (temps passé, procédures, tâches, coût, validations) et *Liens* (tickets liés, problèmes, incidents majeurs, changements, parc, issues Jira, GitHub ou GitLab). L'onglet ouvert est dans l'adresse (`?onglet=liens`) : un lien mène directement au bon onglet.
+- **À droite**, un résumé toujours en tête (état, étape, délai SLA, demandeur, attribution, date d'ouverture), puis cinq groupes repliables : *État* (étape, objectifs SLA, résolution, mise en attente, satisfaction), *Demandeur* (informations, fiche contact, organisation, participants, copies, CRM), *Propriétés* (priorité, équipe, attribution, tags, champs, compétences, visibilité), *Aide* (résumé par l'IA, articles suggérés, tickets similaires, extensions) et *Plus d'actions* (rappels, fusion, découpage, secrets, signature, spam, corbeille, transcript). Un groupe replié le reste sur ce navigateur ; un groupe vide n'est pas affiché.
+
+La fiche tient dans l'écran : seule la conversation défile, la zone de réponse reste visible.
 
 | | |
 |---|---|
@@ -55,6 +57,16 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 | **Aide** | Tickets similaires déjà résolus avec leur réponse, procédures à cocher par sujet, [fiche contact](#les-contacts) du demandeur (étiquettes, historique, fil du staff) |
 | **Articles suggérés** | Les articles de la base de connaissances dont les mots correspondent au sujet et au premier message (recherche de mots ; aussi [par le sens](./aide-ia#la-recherche-par-le-sens) si un fondateur l'a autorisée) ; **Insérer** met le lien (article public) ou le texte dans la réponse |
 | **Temps** | Chronomètre par ticket et temps ajouté à la main, délai par étape (SLA) avec temps restant et alerte « Hors délai » |
+
+### Plusieurs tickets à la fois
+
+La **barre d'onglets** au-dessus de la fiche est toujours affichée, même avec un seul ticket. Son **+** cherche un ticket (numéro, sujet ou demandeur) et l'ouvre.
+
+Pour travailler sur **deux, trois ou quatre tickets côte à côte**, glisse un onglet sur la fiche (la zone où le déposer s'affiche), ou utilise **Ouvrir à côté** (au survol d'un onglet, ou dans la recherche du +). Avec quatre fenêtres, un ticket déposé sur l'une d'elles la remplace. Chaque fenêtre a **Afficher seul** et **Fermer la fenêtre** ; fermer un onglet ferme aussi sa fenêtre. La disposition est dans l'adresse (`/tickets/12?avec=8,15`) : un lien ou un favori la redonne. Les raccourcis clavier (`r`, `n`…) agissent sur la fenêtre où tu es. Sur un petit écran, seule la première fenêtre est affichée.
+
+### Les couleurs des messages
+
+Dans **Mon profil → Affichage → Couleurs des messages**, chacun choisit la couleur des messages du demandeur, des réponses du staff et des notes internes. L'espace peut **imposer** les siennes à toute l'équipe (**Réglages → Général → Couleurs des messages**) : elles remplacent alors celles de chacun.
 
 ### Les mentions
 

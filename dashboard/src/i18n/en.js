@@ -2321,6 +2321,25 @@ export const ENTRIES = [
   ["Plus d'actions", "More actions"],
   ["Ajouter une note", "Add a note"],
   ["Titre du ticket", "Ticket title"],
+  // v12 : fenêtres de tickets
+  ["Afficher seul", "Show alone"],
+  ["Chercher un ticket", "Search for a ticket"],
+  ["Couleurs des messages", "Message colours"],
+  ["Dans la conversation d'un ticket. Si ton espace impose ses couleurs, ce sont les siennes qui s'affichent.", "In a ticket's conversation. If your space enforces its colours, those are shown instead."],
+  ["Dans la conversation d'un ticket. Sans couleurs imposées, chacun choisit les siennes dans son profil (Affichage).", "In a ticket's conversation. Without enforced colours, everyone picks their own in their profile (Display)."],
+  ["Imposer ces couleurs à toute l'équipe", "Enforce these colours for the whole team"],
+  ["Déposer ici pour ouvrir à côté", "Drop here to open side by side"],
+  ["Déposer ici pour remplacer cette fenêtre", "Drop here to replace this window"],
+  ["Fermer la fenêtre", "Close the window"],
+  ["Glisser sur la fiche pour l'ouvrir à côté", "Drag onto the ticket to open it side by side"],
+  ["Messages du demandeur", "Requester's messages"],
+  ["Réponses du staff", "Staff replies"],
+  ["Neutre", "Neutral"],
+  ["Bleu-vert", "Teal"],
+  ["Couleur de l'interface", "Interface colour"],
+  ["N°, sujet ou demandeur…", "No., subject or requester…"],
+  ["Ouvrir à côté", "Open side by side"],
+  ["Résumé du ticket", "Ticket summary"],
 ];
 
 export const TEMPLATES = [
@@ -2928,4 +2947,8 @@ export const TEMPLATES = [
   ["· via {}", "· via {1}"],
   ["Fermé le {}", "Closed on {1}"],
   ["· modifiée {}", "· edited {1}"],
+  // v12 : fenêtres de tickets
+  ["Ouvrir #{} à côté", "Open #{1} side by side"],
+  ["Ouvrir le ticket #{} à côté", "Open ticket #{1} side by side"],
+  ["Ticket #{}", "Ticket #{1}"],
 ];

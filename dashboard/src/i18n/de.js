@@ -4010,6 +4010,25 @@ export const ENTRIES = [
   ["Plus d'actions", "Weitere Aktionen"],
   ["Ajouter une note", "Notiz hinzufügen"],
   ["Titre du ticket", "Titel des Tickets"],
+  // v12 : fenêtres de tickets
+  ["Afficher seul", "Allein anzeigen"],
+  ["Chercher un ticket", "Ticket suchen"],
+  ["Couleurs des messages", "Nachrichtenfarben"],
+  ["Dans la conversation d'un ticket. Si ton espace impose ses couleurs, ce sont les siennes qui s'affichent.", "Im Verlauf eines Tickets. Wenn dein Bereich Farben vorgibt, werden diese angezeigt."],
+  ["Dans la conversation d'un ticket. Sans couleurs imposées, chacun choisit les siennes dans son profil (Affichage).", "Im Verlauf eines Tickets. Ohne vorgegebene Farben wählt jede Person ihre eigenen im Profil (Anzeige)."],
+  ["Imposer ces couleurs à toute l'équipe", "Diese Farben für das ganze Team vorgeben"],
+  ["Déposer ici pour ouvrir à côté", "Hier ablegen, um daneben zu öffnen"],
+  ["Déposer ici pour remplacer cette fenêtre", "Hier ablegen, um dieses Fenster zu ersetzen"],
+  ["Fermer la fenêtre", "Fenster schließen"],
+  ["Glisser sur la fiche pour l'ouvrir à côté", "Auf das Ticket ziehen, um es daneben zu öffnen"],
+  ["Messages du demandeur", "Nachrichten der anfragenden Person"],
+  ["Réponses du staff", "Antworten des Teams"],
+  ["Neutre", "Neutral"],
+  ["Bleu-vert", "Blaugrün"],
+  ["Couleur de l'interface", "Oberflächenfarbe"],
+  ["N°, sujet ou demandeur…", "Nr., Betreff oder anfragende Person…"],
+  ["Ouvrir à côté", "Daneben öffnen"],
+  ["Résumé du ticket", "Ticket-Übersicht"],
 ];
 
 export const TEMPLATES = [
@@ -5468,4 +5487,8 @@ export const TEMPLATES = [
   ["· via {}", "· über {1}"],
   ["Fermé le {}", "Geschlossen am {1}"],
   ["· modifiée {}", "· bearbeitet {1}"],
+  // v12 : fenêtres de tickets
+  ["Ouvrir #{} à côté", "#{1} daneben öffnen"],
+  ["Ouvrir le ticket #{} à côté", "Ticket #{1} daneben öffnen"],
+  ["Ticket #{}", "Ticket #{1}"],
 ];

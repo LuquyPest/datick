@@ -4,7 +4,7 @@ import {
   Star, FileText, User, Clock, X, Send,
   MessageSquare, Reply, UserPlus, Pencil,
   Lock, CheckCircle2, Eye, EyeOff, Layers, Check, ChevronDown, History, Users, Sparkles, GitMerge, Paperclip, AlarmClock, Link2, PanelRight, Pin, PinOff, Volume2, Bell, BellRing, ImagePlus, Scissors,
-  AlertTriangle, Ticket as TicketIcon, Activity, UserRound, SlidersHorizontal, Lightbulb, Ellipsis, ListChecks, ChevronRight
+  AlertTriangle, Ticket as TicketIcon, Activity, UserRound, SlidersHorizontal, Lightbulb, Ellipsis, ListChecks, ChevronRight, Maximize2
 } from 'lucide-react';
 import api from '../api';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
@@ -49,9 +49,10 @@ import AccessPicker, { accessSummary, FILE_ALL_LABEL } from '../components/Acces
 import { availabilityLabel } from '../utils/availability';
 import Splitter from '../components/Splitter';
 import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '../utils/displayPrefs';
+import { resolveMessageColors, cardClass } from '../utils/messageColors';
 import useDialog from '../hooks/useDialog';
 
-const SIDE_MIN = 220, SIDE_MAX = 640, SIDE_DEFAULT = 288; // px, same bounds as the server (web/routes/profile.js)
+const SIDE_MIN = 220, SIDE_MAX = 640, SIDE_DEFAULT = 340; // px, same bounds as the server (web/routes/profile.js)
 
 // {{username}}, {{ticket_id}}… and the custom fields of the ticket ({{commande}}…)
 function hasVars(text) { return /\{\{[a-z][a-z0-9_]*\}\}/i.test(text); }
@@ -82,7 +83,7 @@ const PRIORITY_ACTIVE = {
 /* ─── Sub-components ─────────────────────────────────────────── */
 function SectionTitle({ children }) {
   return (
-    <p className="text-[10px] font-bold text-ink-4 uppercase tracking-[0.12em] mb-3">{children}</p>
+    <p className="text-[11px] font-semibold text-ink-3 uppercase tracking-wide mb-2.5">{children}</p>
   );
 }
 
@@ -165,13 +166,13 @@ function DiscordAvatar({ authorId, authorAvatar, authorTag, gradient }) {
 const LINK_RELATIONS = { related: 'Lié', duplicate_of: 'Doublon de', has_duplicate: 'A pour doublon', blocks: 'Bloque', blocked_by: 'Bloqué par', child: 'Enfant', parent: 'Parent' };
 const LINK_CHOICES = { related: 'Lié à', duplicate_of: 'Doublon de', blocks: 'Bloque', blocked_by: 'Bloqué par', child: 'Parent de', parent: 'Enfant de' };
 
-// v12.1: a message of the conversation, by its origin: who wrote it, what they did, its colour
+// v12.1: a message of the conversation, by its origin: who wrote it, what they did (its colour: utils/messageColors.js)
 const MESSAGE_KIND = {
-  user: { verb: 'a écrit', card: 'bg-primary/5 border-primary/15', avatar: 'from-violet-500 to-violet-700' },
-  reply: { verb: 'a répondu', card: 'bg-surface-card border-overlay/8', avatar: 'from-primary to-indigo-600' },
-  scheduled: { verb: 'a répondu', card: 'bg-surface-card border-overlay/8', avatar: 'from-primary to-indigo-600' },
-  discord: { verb: 'a écrit sur Discord', card: 'bg-surface-card border-overlay/8', avatar: 'from-surface-hover to-surface-elevated' },
-  web: { verb: 'a ajouté une note interne', card: 'bg-amber-500/5 border-amber-500/25 border-dashed', avatar: '' },
+  user: { verb: 'a écrit', avatar: 'from-violet-500 to-violet-700' },
+  reply: { verb: 'a répondu', avatar: 'from-primary to-indigo-600' },
+  scheduled: { verb: 'a répondu', avatar: 'from-primary to-indigo-600' },
+  discord: { verb: 'a écrit sur Discord', avatar: 'from-surface-hover to-surface-elevated' },
+  web: { verb: 'a ajouté une note interne', avatar: '' },
 };
 
 const DETAIL_TABS = [['conversation', 'Conversation', MessageSquare], ['travail', 'Tâches et temps', ListChecks], ['liens', 'Liens', Link2]];
@@ -179,13 +180,13 @@ const DETAIL_TABS = [['conversation', 'Conversation', MessageSquare], ['travail'
 // v12.1: a group of the right column (État, Demandeur…), that can be folded; hidden when it holds nothing
 function SideGroup({ id, icon: Icon, title, open, onToggle, children }) {
   return (
-    <section aria-labelledby={`grp-${id}`} className="rounded-xl border border-overlay/8 bg-surface-card has-[[data-group-body]:empty]:hidden">
+    <section aria-labelledby={`grp-${id}`} className="rounded-2xl border border-overlay/8 bg-surface-card shadow-card overflow-hidden has-[[data-group-body]:empty]:hidden">
       <h2 id={`grp-${id}`}>
         <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`grp-${id}-body`}
-          className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-semibold text-ink-1 rounded-xl hover:bg-overlay/3 transition-colors">
-          <Icon size={15} className="text-ink-3 shrink-0" aria-hidden="true" />
+          className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-ink-1 hover:bg-overlay/3 transition-colors">
+          <span className="w-7 h-7 rounded-lg bg-primary/10 text-primary-light flex items-center justify-center shrink-0" aria-hidden="true"><Icon size={14} /></span>
           <span className="flex-1 text-left">{title}</span>
-          <ChevronDown size={14} className={`text-ink-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          <ChevronDown size={15} className={`text-ink-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
       </h2>
       <div id={`grp-${id}-body`} data-group-body hidden={!open} className="border-t border-overlay/6 divide-y divide-overlay/6">{children}</div>
@@ -193,7 +194,18 @@ function SideGroup({ id, icon: Icon, title, open, onToggle, children }) {
   );
 }
 
-export default function TicketDetail({ embeddedId = null, onClose = null }) {
+// v12.1: a property of the ticket in the right column: its name on the left, its value on the right
+function PropRow({ label, children }) {
+  return (
+    <div className="px-4 py-2.5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 items-start">
+      <span className="text-xs text-ink-3 pt-1.5">{label}</span>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+// pane: one of the windows side by side (pages/TicketWorkspace.jsx); onMaximize shows it alone
+export default function TicketDetail({ embeddedId = null, onClose = null, pane = false, onMaximize = null }) {
   const stageList = useStages();
   const STAGES = stageOptions(stageList);
   // v12 (ROADMAP 2.1): statuses the workflow allows from here, with the reason of each refusal
@@ -213,7 +225,12 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   // Below lg the information column is a drawer
   const [infoOpen, setInfoOpen] = useState(false);
   // v12 (ROADMAP 3.6): width of the right column on a wide screen, resizable, kept on the account
-  const savedSide = useDisplayPrefs().panels?.ticketSide || SIDE_DEFAULT;
+  const displayPrefs = useDisplayPrefs();
+  const savedSide = displayPrefs.panels?.ticketSide || SIDE_DEFAULT;
+  // v12.1: with several windows side by side, the keyboard shortcuts act on the window that has the focus
+  const rootRef = useRef(null);
+  const paneRef = useRef(pane);
+  paneRef.current = pane;
   const [sideW, setSideW] = useState(savedSide);
   useEffect(() => { setSideW(savedSide); }, [savedSide]);
   useEffect(() => setInfoOpen(false), [id]);
@@ -255,6 +272,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const [staff, setStaff] = useState([]);
   const [assigneeToAdd, setAssigneeToAdd] = useState('');
   const [composeMode, setComposeMode] = useState('reply');
+  // v12.1: in a window side by side, the reply box opens on demand (two buttons) to leave room to the conversation
+  const [composerOpen, setComposerOpen] = useState(!pane);
   // An extension's panel asks to insert a text in the reply (v7, components/ExtensionPanels.jsx)
   const insertFromExtension = useCallback(text => { setComposeMode('reply'); setReplyText(v => (v ? `${v}\n${text}` : text)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [grades, setGrades] = useState([]);
@@ -467,18 +486,21 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const replyRef = useRef(null);
   useEffect(() => {
     function handler(e) {
+      if (paneRef.current && !rootRef.current?.contains(document.activeElement)) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (isSingleKey(e) && !singleKeysOn()) return;
-      if (e.key === 'Escape') { goBack(); return; }
+      if (e.key === 'Escape') { if (!paneRef.current) goBack(); return; }
       if (e.key === 'r' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         setComposeMode('reply');
+        setComposerOpen(true);
         setTimeout(() => replyRef.current?.focus(), 30);
         return;
       }
       if (e.key === 'n' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         setComposeMode('note');
+        setComposerOpen(true);
         setTimeout(() => replyRef.current?.focus(), 30);
         return;
       }
@@ -686,6 +708,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       else toast('Pas d\'autre ticket ouvert dans ce sens', { icon: 'ℹ️' });
     }
     function handler(e) {
+      if (paneRef.current && !rootRef.current?.contains(document.activeElement)) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (isSingleKey(e) && !singleKeysOn()) return;
       const { ticket: t, user: u, addAssignee: assign } = shortcutState.current;
@@ -1176,6 +1199,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
 
   /* ─── Shared panel card ─────────────────────────────────────── */
   const panelCard = 'px-4 py-3.5'; // a part of a group of the right column
+  const tones = resolveMessageColors(displayPrefs.messageColors, ticket.messageColors); // v12.1
   const tabCard = 'bg-surface-card rounded-xl border border-overlay/8 p-4'; // a card of the « Tâches et temps » and « Liens » tabs
   const headerIcon = 'p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all';
   const headerBtn = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all';
@@ -1183,10 +1207,10 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const ownerKind = String(ticket.owner_id || '');
   const channel = ownerKind.startsWith('mail:') ? 'E-mail' : ownerKind.startsWith('web:') ? 'Web' : 'Discord';
   // The reply box is in the conversation tab: the header buttons (and the panels that write in it) bring it back
-  const openComposer = mode => { chooseTab('conversation'); setComposeMode(mode); setTimeout(() => replyRef.current?.focus(), 50); };
+  const openComposer = mode => { chooseTab('conversation'); setComposeMode(mode); setComposerOpen(true); setTimeout(() => replyRef.current?.focus(), 50); };
 
   return (
-    <div className="flex flex-1 min-h-screen overflow-hidden">
+    <div ref={rootRef} className="flex flex-1 min-h-0 h-full overflow-hidden">
       {showKeys && <ShortcutsHelp which="ticket" onClose={() => setShowKeys(false)} />}
 
       {/* ── Modal: réouvrir ─────────────────────────────────── */}
@@ -1284,15 +1308,21 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       )}
 
       {/* ══════════════ Left column: chat ═════════════════════ */}
-      <div className="flex flex-col flex-1 min-w-0 min-h-screen overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
 
         {/* Header: where the ticket is, its state, and what can be done with it (v12.1) */}
-        <div className={`sticky top-0 z-10 glass-dark border-b border-overlay/6 ${embedded ? 'pl-3' : 'pl-14 lg:pl-6'} pr-3 sm:pr-6 py-2.5
+        <div className={`sticky top-0 z-10 glass-dark border-b border-overlay/6 ${embedded ? 'pl-3' : 'pl-3 sm:pl-6'} pr-3 sm:pr-6 py-2.5
                         flex flex-wrap items-center gap-x-3 gap-y-2 shrink-0`}>
           {embedded && (
-            <button onClick={goBack} aria-label="Fermer l'aperçu"
+            <button onClick={goBack} aria-label={pane ? 'Fermer la fenêtre' : 'Fermer l\'aperçu'} title={pane ? 'Fermer la fenêtre' : undefined}
               className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6 transition-all shrink-0">
               <X size={16} />
+            </button>
+          )}
+          {onMaximize && (
+            <button onClick={onMaximize} aria-label="Afficher seul" title="Afficher seul"
+              className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6 transition-all shrink-0">
+              <Maximize2 size={15} />
             </button>
           )}
           <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-sm shrink-0">
@@ -1362,13 +1392,13 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                   <Reply size={14} /> Répondre
                 </button>
                 <button onClick={() => openComposer('note')} className={headerBtn}>
-                  <Lock size={13} /> Ajouter une note
+                  <Lock size={13} /> <span className={pane ? 'sr-only' : ''}>Ajouter une note</span>
                 </button>
               </>
             )}
             {ticket.status === 'open' && can('close_ticket') && (
               <button onClick={() => changeStatus('closed')} disabled={actionLoading} className={`${headerBtn} hover:text-red-400 disabled:opacity-50`}>
-                <CheckCircle2 size={13} /> {actionLoading ? 'En cours...' : 'Fermer le ticket'}
+                <CheckCircle2 size={13} /> <span className={pane ? 'sr-only' : ''}>{actionLoading ? 'En cours...' : 'Fermer le ticket'}</span>
               </button>
             )}
             {ticket.status === 'closed' && can('close_ticket') && (
@@ -1378,13 +1408,13 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
             )}
             <button onClick={() => setInfoOpen(true)} aria-label="Infos du ticket" aria-expanded={infoOpen}
               className={`${embedded ? '' : 'lg:hidden '}${headerBtn}`}>
-              <PanelRight size={13} /> Infos
+              <PanelRight size={13} /> <span className={pane ? 'sr-only' : ''}>Infos</span>
             </button>
           </div>
         </div>
 
-        {/* Chat area */}
-        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-6 space-y-5">
+        {/* Title, requester and tabs stay in view: only the content of the tab scrolls (v12.1) */}
+        <div className="shrink-0 px-3 sm:px-6 pt-4 space-y-3">
           {/* Title and requester (v12.1): what the ticket is about, who asked, when and by which channel */}
           <div className="flex items-start gap-3.5">
             <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${isIncident ? 'bg-red-500/12 text-red-400' : 'bg-primary/12 text-primary-light'}`} aria-hidden="true">
@@ -1442,7 +1472,11 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
               </button>
             ))}
           </div>
+        </div>
 
+        {/* Content of the open tab */}
+        {/* focusable: it scrolls on its own, the keyboard must reach it even without a link inside (WCAG 2.1.1) */}
+        <div tabIndex={0} className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 space-y-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
           {tab === 'travail' && (
             <div role="tabpanel" id="panel-travail" aria-labelledby="tab-travail" className="grid gap-4 xl:grid-cols-2 items-start">
               {/* TEMPS PASSÉ */}
@@ -1618,7 +1652,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
             const onHover = 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100';
             return (
               <article key={note.id} id={`note-${note.id}`}
-                className={`group rounded-xl border px-4 py-3.5 animate-fade-in transition-shadow ${kind.card}
+                className={`group rounded-xl border px-4 py-3.5 animate-fade-in transition-shadow ${cardClass(tones[isNote ? 'note' : note.source === 'user' ? 'user' : 'reply'])} ${isNote ? 'border-dashed' : ''}
                             ${note.deleted_at ? 'opacity-70 border-dashed' : ''}
                             ${flashNote === note.id ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-base' : ''}`}>
                 <header className="flex items-start gap-3">
@@ -1746,7 +1780,17 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
         </div>
 
         {/* Compose box */}
-        {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && (
+        {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && !composerOpen && !composeText && (
+          <div className="border-t border-overlay/6 glass-dark px-4 py-2.5 shrink-0 flex gap-2">
+            <button onClick={() => openComposer('reply')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary-light">
+              <Reply size={13} /> Répondre
+            </button>
+            <button onClick={() => openComposer('note')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07]">
+              <Lock size={12} /> Note interne
+            </button>
+          </div>
+        )}
+        {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && (composerOpen || !!composeText) && (
           <div className="border-t border-overlay/6 glass-dark px-5 py-4 shrink-0">
             {/* Mode toggle */}
             <div className="flex gap-0.5 mb-3 bg-surface rounded-xl p-1 w-fit border border-overlay/6">
@@ -2052,31 +2096,46 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       {!embedded && (
         <Splitter label="Largeur du panneau du ticket" value={sideW} min={SIDE_MIN} max={SIDE_MAX} defaultValue={SIDE_DEFAULT}
           toValue={(dx, v) => v - dx} onChange={setSideW} onCommit={w => updateDisplayPrefs({ panels: { ticketSide: w } }).catch(() => {})}
-          className="hidden lg:block lg:sticky lg:top-0 h-screen" />
+          className="hidden lg:block self-stretch" />
       )}
       <div style={embedded ? undefined : { '--side-w': `${sideW}px` }} className={`fixed inset-y-0 right-0 z-40 w-[85vw] max-w-sm bg-surface transition-transform
-                      ${embedded ? '' : 'lg:sticky lg:top-0 lg:z-auto lg:w-(--side-w) lg:max-w-none lg:translate-x-0 lg:visible lg:bg-surface/60'}
-                      shrink-0 h-screen overflow-y-auto border-l border-overlay/6 backdrop-blur-xs
+                      ${embedded ? '' : 'lg:static lg:z-auto lg:h-auto lg:w-(--side-w) lg:max-w-none lg:translate-x-0 lg:visible lg:bg-surface/60'}
+                      shrink-0 h-dvh overflow-y-auto border-l border-overlay/6 backdrop-blur-xs
                       ${infoOpen ? 'translate-x-0' : 'translate-x-full invisible'}`}>
-        <div className="p-5 space-y-4">
+        <div className="p-4 space-y-3">
           <div className={`flex justify-end ${embedded ? '' : 'lg:hidden'} -mb-2`}>
             <button onClick={() => setInfoOpen(false)} aria-label="Fermer le panneau"
               className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6"><X size={16} /></button>
           </div>
 
-          <SideGroup id="etat" icon={Activity} title="État" open={!closedGroups.includes('etat')} onToggle={() => toggleGroup('etat')}>
-            {/* The state at a glance */}
-            <div className={panelCard}>
-              <p className={`text-base font-semibold ${ticket.status === 'open' ? 'text-ink-1' : 'text-emerald-400'}`}>
+          {/* v12.1: the ticket at a glance, always at the top of the column */}
+          <section aria-label="Résumé du ticket" className="rounded-2xl border border-overlay/8 bg-surface-card shadow-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold
+                                ${ticket.status !== 'open' ? 'bg-emerald-500/12 text-emerald-400' : ticket.snoozed_until ? 'bg-amber-500/12 text-amber-400' : 'bg-primary/12 text-primary-light'}`}>
+                <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
                 {ticket.status !== 'open' ? 'Fermé' : ticket.snoozed_until ? 'En attente' : 'Ouvert'}
-              </p>
-              {ticket.closed_at && (
-                <p className="text-xs text-ink-3 mt-1">
-                  <span>{`Fermé le ${fmtDate(ticket.closed_at, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>
-                  {ticket.closed_by_tag && <span>{` par ${ticket.closed_by_tag}`}</span>}
-                </p>
-              )}
+              </span>
+              {ticket.status === 'open' && <span className="text-xs text-ink-3">{STAGES.find(st => st.value === (ticket.stage || 'open'))?.label}</span>}
             </div>
+            {ticket.closed_at && (
+              <p className="text-xs text-ink-3">
+                <span>{`Fermé le ${fmtDate(ticket.closed_at, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>
+                {ticket.closed_by_tag && <span>{` par ${ticket.closed_by_tag}`}</span>}
+              </p>
+            )}
+            {ticket.status === 'open' && ticket.sla && <SlaBadge sla={ticket.sla} bar />}
+            <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs">
+              <dt className="text-ink-3">Demandeur</dt>
+              <dd className="text-ink-1 truncate" translate="no">{ticket.owner_tag || '—'}</dd>
+              <dt className="text-ink-3">Attribué à</dt>
+              <dd className="text-ink-1 truncate">{assignees.length ? <span translate="no">{assignees.map(a => a.username).join(', ')}</span> : <span className="text-ink-4">Personne</span>}</dd>
+              <dt className="text-ink-3">Créé le</dt>
+              <dd className="text-ink-1">{fmtDate(ticket.created_at, { dateStyle: 'medium', timeStyle: 'short' })}</dd>
+            </dl>
+          </section>
+
+          <SideGroup id="etat" icon={Activity} title="État" open={!closedGroups.includes('etat')} onToggle={() => toggleGroup('etat')}>
             {/* Confidential: who opened it (founders only) */}
             {ticket.visibility_grade_id === -1 && user?.role === 'fondateur' && (
               <div className={panelCard}>
@@ -2346,13 +2405,12 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                 </label>
               </div>
             ) : (
-            <div className={panelCard}>
-              <SectionTitle>Priorité</SectionTitle>
-              <div className="flex gap-1.5">
+            <PropRow label="Priorité">
+              <div className="flex gap-1">
                 {['low', 'normal', 'urgent'].map(p => (
                   <button key={p} onClick={() => changePriority(p)}
                     disabled={saving || ticket.priority === p || ticket.status !== 'open' || !can('reply_ticket')}
-                    className={`flex-1 py-2 px-2 text-xs rounded-xl font-semibold transition-all
+                    className={`flex-1 py-1.5 px-1.5 text-[11px] rounded-lg font-semibold transition-all
                                 disabled:cursor-not-allowed border ${ticket.priority === p
                                   ? PRIORITY_ACTIVE[p]
                                   : 'bg-surface text-ink-3 border-overlay/6 hover:bg-surface-hover hover:text-ink-1 hover:border-overlay/10'}`}>
@@ -2360,12 +2418,11 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                   </button>
                 ))}
               </div>
-            </div>
+            </PropRow>
             )}
             {/* ÉQUIPE (v4.2) */}
             {ticket.status === 'open' && teamList.length > 0 && (
-              <div className={panelCard}>
-                <SectionTitle>Équipe</SectionTitle>
+              <PropRow label="Équipe">
                 <select value={ticket.team_id || ''} onChange={e => changeTeam(e.target.value)} disabled={!can('claim_ticket')} aria-label="Équipe du ticket"
                   className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs disabled:opacity-60">
                   <option value="">Aucune équipe</option>
@@ -2387,13 +2444,12 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                     </div>
                   </div>
                 ))}
-              </div>
+              </PropRow>
             )}
             {/* ATTRIBUÉ À */}
-            <div className={panelCard}>
-              <SectionTitle>Attribué à</SectionTitle>
+            <PropRow label="Attribué à">
               {assignees.length === 0 ? (
-                <p className="text-xs text-ink-4 italic mb-2">Personne — ticket libre</p>
+                <p className="text-xs text-ink-4 italic pt-1.5 mb-2">Personne — ticket libre</p>
               ) : (
                 <ul className="space-y-1.5 mb-2">
                   {assignees.map(a => (
@@ -2433,11 +2489,10 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                   )}
                 </div>
               )}
-            </div>
+            </PropRow>
             {/* TAGS */}
-            <div className={panelCard}>
-              <SectionTitle>Tags</SectionTitle>
-              <div className="flex flex-wrap gap-1.5 mb-2">
+            <PropRow label="Tags">
+              <div className="flex flex-wrap gap-1.5 mb-2 pt-1">
                 {ticketTags.map(tag => (
                   <span key={tag.id}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border"
@@ -2464,7 +2519,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                   ))}
                 </select>
               )}
-            </div>
+            </PropRow>
             {/* CHAMPS PERSONNALISÉS */}
             {ticket.fields?.length > 0 && (
               <div className={panelCard}>
@@ -2514,8 +2569,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
             )}
             {/* VISIBILITÉ */}
             {(grades.length > 0 || user?.role === 'fondateur') && can('manage_grades') && (
-              <div className={panelCard}>
-                <SectionTitle>Visibilité</SectionTitle>
+              <PropRow label="Visibilité">
                 <select value={ticket.visibility_grade_id || ''} onChange={e => changeVisibility(e.target.value || null)} aria-label="Visibilité du ticket"
                   disabled={savingVisibility}
                   className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-2
@@ -2531,7 +2585,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                     Ticket restreint — visible uniquement par certains grades, sur le dashboard comme sur Discord.
                   </p>
                 )}
-              </div>
+              </PropRow>
             )}
           </SideGroup>
 

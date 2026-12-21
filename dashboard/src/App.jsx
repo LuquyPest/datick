@@ -33,7 +33,7 @@ const Pending     = lazy(() => import('./pages/Pending'));
 const GuildSelect = lazy(() => import('./pages/GuildSelect'));
 const Dashboard   = lazy(() => import('./pages/Dashboard'));
 const Tickets     = lazy(() => import('./pages/Tickets'));
-const TicketDetail = lazy(() => import('./pages/TicketDetail'));
+const TicketWorkspace = lazy(() => import('./pages/TicketWorkspace'));
 const Staff       = lazy(() => import('./pages/Staff'));
 const Transcripts = lazy(() => import('./pages/Transcripts'));
 const Patchnotes  = lazy(() => import('./pages/Patchnotes'));
@@ -270,7 +270,7 @@ export default function App() {
                       onClick={() => setSidebarOpen(false)}
                     />
                   )}
-                  <main id="contenu" tabIndex={-1} className="flex-1 overflow-y-auto min-w-0 pt-10 lg:pt-0 focus:outline-hidden">
+                  <main id="contenu" tabIndex={-1} className="flex-1 overflow-y-auto min-w-0 pt-10 lg:pt-0 focus:outline-hidden has-[[data-fill-screen]]:flex has-[[data-fill-screen]]:flex-col">
                     {user?.demo && (
                       <div role="status" className="mx-4 sm:mx-6 mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/8 px-4 py-2.5 text-xs text-ink-1">
                         <strong>Mode démonstration</strong>
@@ -283,7 +283,7 @@ export default function App() {
                       <Routes>
                         <Route index element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
                         <Route path="tickets"    element={<ErrorBoundary><Tickets /></ErrorBoundary>} />
-                        <Route path="tickets/:id" element={<ErrorBoundary><div className="flex flex-col flex-1 min-w-0"><TicketTabs /><TicketDetail /></div></ErrorBoundary>} />
+                        <Route path="tickets/:id" element={<ErrorBoundary><div data-fill-screen className="flex flex-col flex-1 min-h-0 min-w-0"><TicketTabs /><TicketWorkspace /></div></ErrorBoundary>} />
                         <Route path="staff"      element={<ErrorBoundary><Staff /></ErrorBoundary>} />
                         <Route path="blacklist" element={<LegacySettings to="blacklist" />} />
                         <Route path="transcripts" element={

@@ -2536,6 +2536,13 @@ const MIGRATIONS = [
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
     ],
   },
+  {
+    version: 137,
+    name: 'Couleurs des messages imposées par l\'espace (v12.1)',
+    statements: [ // utils/messageColors.js: NULL = each person chooses
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS message_colors TEXT DEFAULT NULL',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

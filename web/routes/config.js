@@ -100,6 +100,7 @@ const FIELD_MAP = {
   aiEnabled:                'ai_enabled', // v12 (utils/aiAssist.js)
   aiInstructions:           'ai_instructions',
   kbSemantic:               'kb_semantic', // v12 (utils/kbSemantic.js)
+  messageColors:            'message_colors', // v12.1 (utils/messageColors.js)
   // v5.1 — priority matrix (utils/priorityMatrix.js)
   priorityMatrixEnabled:    'priority_matrix_enabled',
   priorityMatrix:           'priority_matrix',
@@ -126,6 +127,7 @@ const VALIDATORS = {
   secretMode:               v => require('../../utils/ticketSecrets').MODES.includes(v),
   aiEnabled:                v => v === 0 || v === 1 || v === true || v === false,
   kbSemantic:               v => v === 0 || v === 1 || v === true || v === false,
+  messageColors:            v => v === null || require('../../utils/messageColors').valid(v),
   aiInstructions:           v => v === null || (typeof v === 'string' && v.length <= require('../../utils/aiAssist').INSTRUCTIONS_MAX),
   resolutionAutocloseDays:  v => Number.isInteger(v) && v >= 0 && v <= 90,
   priorityMatrixEnabled:    v => v === 0 || v === 1 || v === true || v === false,
@@ -214,14 +216,14 @@ const VALIDATORS = {
 };
 
 // Fields stored as JSON in the DB
-const JSON_FIELDS = new Set(['ticket_subjects', 'support_role_ids', 'chief_role_ids', 'webhook_events', 'subject_welcome_messages', 'ip_allowlist', 'subject_sla', 'ticket_type_labels', 'subject_types', 'priority_matrix', 'portal_links']);
+const JSON_FIELDS = new Set(['ticket_subjects', 'support_role_ids', 'chief_role_ids', 'webhook_events', 'subject_welcome_messages', 'ip_allowlist', 'subject_sla', 'ticket_type_labels', 'subject_types', 'priority_matrix', 'portal_links', 'message_colors']);
 
 function dbRow2Api(row) {
   const out = {};
   for (const [apiKey, dbCol] of Object.entries(FIELD_MAP)) {
     if (dbCol in row) {
       let val = row[dbCol];
-      if (JSON_FIELDS.has(dbCol)) val = parseJsonField(val, ['subject_welcome_messages', 'subject_sla', 'ticket_type_labels', 'subject_types'].includes(dbCol) ? {} : dbCol === 'priority_matrix' ? null : []);
+      if (JSON_FIELDS.has(dbCol)) val = parseJsonField(val, ['subject_welcome_messages', 'subject_sla', 'ticket_type_labels', 'subject_types'].includes(dbCol) ? {} : ['priority_matrix', 'message_colors'].includes(dbCol) ? null : []);
       out[apiKey] = val;
     }
   }

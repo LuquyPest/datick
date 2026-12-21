@@ -42,8 +42,10 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 
 - **At the top**: the breadcrumb (« Tickets › #12 »), the state, priority, type, time left, and the actions: **Reply**, **Add a note**, **Close the ticket** (or **Reopen**), pin, follow, requester history, voice channel, PDF.
 - **The title**, then who opened the ticket, when and through which channel (Discord, e-mail or web).
-- **Three tabs**: *Conversation* (each message in its own card: the requester on a tinted background, staff replies on a plain one, internal notes in orange), *Tasks and time* (time spent, checklists, tasks, cost, approvals) and *Links* (linked tickets, problems, major incidents, changes, assets, Jira, GitHub or GitLab issues). The open tab is in the address (`?onglet=liens`): a link leads straight to the right tab.
-- **On the right**, five groups that fold: *State* (stage, SLA objectives, resolution, snoozing, satisfaction), *Requester* (information, contact card, organisation, participants, copies, CRM), *Properties* (priority, team, assignment, tags, fields, skills, visibility), *Help* (AI summary, suggested articles, similar tickets, extensions) and *More actions* (reminders, merging, splitting, secrets, signature, spam, trash, transcript). A folded group stays folded on that browser; an empty group is not shown.
+- **Three tabs**: *Conversation* (each message in its own card: by default the requester on a tinted background, staff replies on a plain one, internal notes in orange; see [message colours](#message-colours)), *Tasks and time* (time spent, checklists, tasks, cost, approvals) and *Links* (linked tickets, problems, major incidents, changes, assets, Jira, GitHub or GitLab issues). The open tab is in the address (`?onglet=liens`): a link leads straight to the right tab.
+- **On the right**, a summary always on top (state, stage, SLA time, requester, assignees, opening date), then five groups that fold: *State* (stage, SLA objectives, resolution, snoozing, satisfaction), *Requester* (information, contact card, organisation, participants, copies, CRM), *Properties* (priority, team, assignment, tags, fields, skills, visibility), *Help* (AI summary, suggested articles, similar tickets, extensions) and *More actions* (reminders, merging, splitting, secrets, signature, spam, trash, transcript). A folded group stays folded on that browser; an empty group is not shown.
+
+The view fits the screen: only the conversation scrolls, the reply box stays visible.
 
 | | |
 |---|---|
@@ -55,6 +57,16 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 | **Help** | Similar tickets already solved with their answer, per-subject checklists, the requester's [contact card](#contacts) (labels, history, staff thread) |
 | **Suggested articles** | The knowledge base articles whose words match the subject and first message (a word search; also [by meaning](./ai-help#search-by-meaning) if a founder has allowed it); **Insert** puts the link (public article) or the text in the reply |
 | **Time** | Per-ticket timer and time added by hand, per-stage deadline (SLA) with time left and an « Overdue » alert |
+
+### Several tickets at once
+
+The **tab bar** above the ticket is always shown, even with a single ticket. Its **+** searches for a ticket (number, subject or requester) and opens it.
+
+To work on **two, three or four tickets side by side**, drag a tab onto the ticket (the drop area shows up), or use **Open side by side** (when hovering a tab, or in the search of the +). With four windows, a ticket dropped on one of them replaces it. Each window has **Show alone** and **Close the window**; closing a tab also closes its window. The layout is in the address (`/tickets/12?avec=8,15`): a link or a bookmark gives it back. Keyboard shortcuts (`r`, `n`…) act on the window you are in. On a small screen, only the first window is shown.
+
+### Message colours
+
+In **My profile → Display → Message colours**, everyone picks the colour of the requester's messages, staff replies and internal notes. The space can **enforce** its own for the whole team (**Settings → General → Message colours**): they then replace everyone's.
 
 ### Mentions
 
