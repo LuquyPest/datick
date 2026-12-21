@@ -4,11 +4,12 @@ import { Section, Field, NUM_INPUT, ChannelPicker } from './shared';
 
 // Réglages → page « salons » (v11: split out of pages/Settings.jsx; the state stays in Settings)
 export default function SalonsTab(props) {
+  const show = part => !props.parts || props.parts.includes(part);
   const { cfg, channels, discordLoading, panel, savedJson, set, dirty } = props;
   return (
     <div {...panel('salons')} className="space-y-5">
   {/* Log channels */}
-  <Section title="Salons de logs">
+  {show('journaux') && (<Section title="Salons de logs">
     <div className="space-y-3">
       {[
         ['closeLogChannelId',      'Fermeture de ticket'],
@@ -23,10 +24,10 @@ export default function SalonsTab(props) {
         </Field>
       ))}
     </div>
-  </Section>
+  </Section>)}
 
   {/* Automation channels */}
-  <Section title="Salons d'automatisation">
+  {show('automatisation') && (<Section title="Salons d'automatisation">
     <div className="space-y-3">
       <Field label="Rapport hebdomadaire" hint="Envoyé chaque lundi à 9h — leaderboard staff de la semaine">
         <ChannelPicker value={cfg.weeklyReportChannelId} onChange={v => set('weeklyReportChannelId', v)}
@@ -45,9 +46,9 @@ export default function SalonsTab(props) {
           channels={channels} loading={discordLoading} />
       </Field>
     </div>
-  </Section>
+  </Section>)}
 
-  <Section title="Statistiques publiques" description="Un message dans un salon de ton choix, mis à jour toutes les heures : tickets résolus, temps de réponse et satisfaction sur 30 jours. Uniquement des chiffres : aucun nom ni sujet.">
+  {show('stats') && (<Section title="Statistiques publiques" description="Un message dans un salon de ton choix, mis à jour toutes les heures : tickets résolus, temps de réponse et satisfaction sur 30 jours. Uniquement des chiffres : aucun nom ni sujet.">
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Field label="Salon" hint="Laisse vide pour ne rien publier">
         <ChannelPicker value={cfg.publicStatsChannelId} onChange={v => set('publicStatsChannelId', v)}
@@ -59,7 +60,7 @@ export default function SalonsTab(props) {
       </Field>
     </div>
     <PublicStats channelId={cfg.publicStatsChannelId || null} savedChannelId={savedJson ? JSON.parse(savedJson).publicStatsChannelId || null : null} dirty={dirty} />
-  </Section>
+  </Section>)}
     </div>
   );
 }

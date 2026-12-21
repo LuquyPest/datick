@@ -14,11 +14,11 @@ Depuis la v11 : **Réglages → Mise en route** montre ce qui est réglé et ce 
 
 ## 1. Rôles d'accès et catégories
 
-**Réglages → Accès et sécurité** :
+**Réglages → Connexion et sécurité** :
 
 - **Rôles support** et **rôles chef support** : les membres Discord qui ont ces rôles obtiennent un compte sur le dashboard à leur connexion, avec le grade correspondant (*Support* ou *Chef support*, créés automatiquement). S'ils perdent le rôle, l'accès leur est retiré.
 
-**Réglages → Tickets** :
+**Réglages → Salons et catégories** :
 
 - **Catégories des étapes** : une catégorie Discord par étape (*Ouvert*, *En attente*, *En cours*). Changer l'étape d'un ticket déplace son salon.
 - **Format des tickets sur Discord** : un salon par ticket (par défaut, avec des fils privés au-delà de 500 salons), salons uniquement, ou fils privés uniquement.
@@ -29,11 +29,11 @@ Le bot a besoin de **Gérer les salons** et **Gérer les rôles** pour créer de
 
 ## 2. Sujets de ticket
 
-**Réglages → Général → Sujets de ticket** : la liste proposée au membre en boutons (« Paiement », « Compte », « Signalement »…). Pour chaque sujet, des **règles automatiques** peuvent ajouter un tag, fixer une priorité ou réserver le ticket à un grade. Une règle se déclenche par sujet ou par mots-clés du premier message.
+**Réglages → Sujets et priorités → Sujets de ticket** : la liste proposée au membre en boutons (« Paiement », « Compte », « Signalement »…). Pour chaque sujet, des **règles automatiques** peuvent ajouter un tag, fixer une priorité ou réserver le ticket à un grade. Une règle se déclenche par sujet ou par mots-clés du premier message.
 
 ## 3. Messages et langue
 
-Dans **Réglages → Général** :
+Dans **Réglages → Nom, langue et messages** :
 - **Messages** : message de bienvenue envoyé en MP à l'ouverture, message de fermeture ;
 - **Langue du bot** : langue des messages aux membres — français, anglais, espagnol, allemand, italien, portugais, ou automatique (celle de leur Discord) ;
 - **Apparence du bot sur ce serveur** : pseudo et photo du bot, visibles sur ce serveur uniquement.
@@ -53,7 +53,7 @@ Dans **Réglages → Général** :
 | **Panels** | Publier dans un salon un message à boutons pour ouvrir un ticket sans passer par les MP |
 | **Tags** et **Rôles** | Classer les tickets, et réserver certains tags à une partie de l'équipe |
 | **Réglages → Salons et catégories** | Garder une trace des ouvertures, fermetures et escalades dans des salons |
-| **Réglages → Accès et sécurité** | Imposer la 2FA, déconnecter après inactivité, voir la clé des sauvegardes (propriétaire) |
+| **Réglages → Connexion et sécurité** | Imposer la 2FA, déconnecter après inactivité, voir la clé des sauvegardes (propriétaire) |
 
 ## 6. Tester
 

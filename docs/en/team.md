@@ -10,7 +10,7 @@
 
 The **founder** of a server is the person who invited the bot (failing that, the owner of the server); they can name others. The **owner of the instance** is a founder on every server.
 
-**Access through a Discord role**: members who have a *support* or *chief support* role chosen in **Settings → Access and security** get an account when they sign in, with the associated grade. They lose it with the Discord role (checked at sign-in then every 5 minutes). Accounts managed by hand in **Team** are never touched by this sync.
+**Access through a Discord role**: members who have a *support* or *chief support* role chosen in **Settings → Sign-in and security** get an account when they sign in, with the associated grade. They lose it with the Discord role (checked at sign-in then every 5 minutes). Accounts managed by hand in **Team** are never touched by this sync.
 
 At sign-in, a staff member with access to only one server lands straight on its dashboard.
 
@@ -78,7 +78,7 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 ## Two-factor authentication
 
 - Everyone can turn on **2FA** (TOTP app) in their **Profile**, with 10 backup codes, and add **passkeys** there (v11): fingerprint, face, device PIN or security key, to sign in without a password or instead of the code.
-- A founder can **enforce** it for founders or for all the staff (**Settings → Access and security**).
+- A founder can **enforce** it for founders or for all the staff (**Settings → Sign-in and security**).
 - **Sign-out after inactivity**, adjustable (15 minutes to 8 hours).
 - A sign-in from a **new device** sends a DM to the account holder.
 

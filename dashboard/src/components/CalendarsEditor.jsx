@@ -49,7 +49,7 @@ function CalendarForm({ initial, onSave, onDelete, busy }) {
                     </span>
                   ))}
                   {(c.hours[d] || []).length < 4 && (
-                    <button type="button" onClick={() => set('hours', { ...c.hours, [d]: [...(c.hours[d] || []), ['14:00', '18:00']] })} aria-label={`Ajouter une plage le ${label.toLowerCase()}`} className="p-1 text-ink-3 hover:text-ink-1"><Plus size={12} /></button>
+                    <button type="button" onClick={() => set('hours', { ...c.hours, [d]: [...(c.hours[d] || []), ['14:00', '18:00']] })} aria-label={`Ajouter une plage le ${label.toLowerCase()}`} className="min-w-6 min-h-6 inline-flex items-center justify-center rounded text-ink-3 hover:text-ink-1"><Plus size={12} /></button>
                   )}
                 </div>
               </td>

@@ -7,11 +7,12 @@ import { Section, Field, BASE } from './shared';
 
 // Réglages → page « general » (v11: split out of pages/Settings.jsx; the state stays in Settings)
 export default function GeneralTab(props) {
+  const show = part => !props.parts || props.parts.includes(part);
   const { cfg, setCfg, discord, panel, botIdentity, botNickname, setBotNickname, avatarPreview, savingIdentity, avatarInputRef, set, handleAvatarFile, saveIdentity } = props;
   return (
     <div {...panel('general')} className="space-y-5">
   {/* Bot Discord identity (per-guild) */}
-  {discord && (
+  {discord && show('bot') && (
   <Section
     title="Apparence du bot sur ce serveur"
     description="Pseudo et photo de profil visibles uniquement sur ce serveur Discord"
@@ -85,7 +86,7 @@ export default function GeneralTab(props) {
   )}
 
   {/* Language of the bot's messages to members */}
-  <Section title="Langue du bot">
+  {show('langue') && (<Section title="Langue du bot">
     <div className="grid grid-cols-2 gap-4">
       <Field label="Langue des messages aux membres" hint="MP du bot : bienvenue, questions, notifications, boutons. En automatique : la langue Discord du membre parmi celles-ci, l'anglais sinon. Les textes personnalisés restent tels quels.">
         <select value={cfg.botLanguage || 'fr'} onChange={e => set('botLanguage', e.target.value)} className={BASE}>
@@ -110,10 +111,10 @@ export default function GeneralTab(props) {
         </select>
       </Field>
     </div>
-  </Section>
+  </Section>)}
 
   {/* General */}
-  <Section title="Général">
+  {show('messages') && (<Section title="Général">
     <Field label="Préfixe des tickets" hint="Nom des salons créés (ex: ticket → #ticket-0001)">
       <input type="text" value={cfg.ticketPrefix || ''} onChange={e => set('ticketPrefix', e.target.value)}
         className={BASE} />
@@ -126,19 +127,19 @@ export default function GeneralTab(props) {
       <textarea value={cfg.closeMessage || ''} onChange={e => set('closeMessage', e.target.value)} rows={2}
         className={BASE + " resize-none"} />
     </Field>
-  </Section>
+  </Section>)}
 
   {/* Subjects */}
-  <Section title="Sujets de ticket">
+  {show('sujets') && (<Section title="Sujets de ticket">
     <Field label="Catégories et sous-catégories" hint="Proposées avant la création du ticket (sur Discord : la catégorie, puis la sous-catégorie). Une sous-catégorie hérite des règles, champs, formulaire, procédures, équipe et délai de sa catégorie. Le délai remplace celui de chaque étape qui en a un. Laisse vide pour ne rien proposer.">
       <SubjectTreeEditor subjects={cfg.ticketSubjects || []} sla={cfg.subjectSla || {}}
         onChange={(list, slaMap) => setCfg(c => ({ ...c, ticketSubjects: list, subjectSla: slaMap }))} />
     </Field>
     <SubjectRules subjects={cfg.ticketSubjects || []} />
-  </Section>
+  </Section>)}
 
   {/* Resolution and closing (v5.1) */}
-  <Section title="Résolution et clôture">
+  {show('cloture') && (<Section title="Résolution et clôture">
     <label className="flex items-center gap-2 text-sm text-ink-1">
       <input type="checkbox" checked={!!cfg.resolutionEnabled} onChange={e => set('resolutionEnabled', e.target.checked)} className="accent-primary" />
       Résoudre avant de fermer : le demandeur confirme la solution (le ticket se ferme) ou répond (il reprend)
@@ -152,10 +153,10 @@ export default function GeneralTab(props) {
       <input type="checkbox" checked={!!cfg.closeChildrenWithParent} onChange={e => set('closeChildrenWithParent', e.target.checked)} className="accent-primary" />
       Fermer les tickets enfants encore ouverts quand leur ticket parent est fermé
     </label>
-  </Section>
+  </Section>)}
 
   {/* Priority matrix (v5.1) */}
-  <Section title="Priorité : urgence × impact">
+  {show('priorite') && (<Section title="Priorité : urgence × impact">
     <label className="flex items-center gap-2 text-sm text-ink-1">
       <input type="checkbox" checked={!!cfg.priorityMatrixEnabled} onChange={e => set('priorityMatrixEnabled', e.target.checked)} className="accent-primary" />
       Calculer la priorité à partir de l'urgence et de l'impact (6 niveaux, de « Très basse » à « Majeure »)
@@ -188,10 +189,10 @@ export default function GeneralTab(props) {
         </div>
       </Field>
     )}
-  </Section>
+  </Section>)}
 
   {/* Types of tickets (v5.1) */}
-  <Section title="Types de tickets">
+  {show('types') && (<Section title="Types de tickets">
     <label className="flex items-center gap-2 text-sm text-ink-1">
       <input type="checkbox" checked={!!cfg.ticketTypesEnabled} onChange={e => set('ticketTypesEnabled', e.target.checked)} className="accent-primary" />
       Distinguer les incidents (quelque chose ne marche plus) des demandes (on demande quelque chose)
@@ -224,7 +225,7 @@ export default function GeneralTab(props) {
         )}
       </>
     )}
-  </Section>
+  </Section>)}
 
     </div>
   );

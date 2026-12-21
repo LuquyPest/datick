@@ -150,13 +150,13 @@ The server is **ready as soon as the bot joins**: you are its founder and you ge
 
 **On Discord**, the quickest: type `/setup` on your server. The wizard has you pick the staff roles, creates the ticket categories if you want, and posts a panel. Or, **in the dashboard**:
 
-**Settings → Access and security**: pick the Discord roles of your staff.
+**Settings → Sign-in and security**: pick the Discord roles of your staff.
 
-![Settings → Access and security: support and chief support roles](/images/install-roles.png)
+![Settings → Sign-in and security: support and chief support roles](/images/install-roles.png)
 
-**Settings → Tickets**: pick the categories where tickets go, one per stage, then **Save**.
+**Settings → Channels and categories**: pick the categories where tickets go, one per stage, then **Save**.
 
-![Settings → Tickets: ticket format, categories and stage deadlines](/images/install-categories.png)
+![Settings → Channels and categories: ticket format and stage categories](/images/install-categories.png)
 
 Then send a direct message to the bot from another account: the ticket shows up in **Tickets** and in the « Open » category of your server. **It is installed.**
 

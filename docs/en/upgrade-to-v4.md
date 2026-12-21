@@ -34,7 +34,7 @@ A v3 instance moves to v4 **without doing anything**: update as usual (**Update*
 | Sign in with Google, Microsoft or an OpenID Connect provider (Keycloak, Authentik…) | Instance → Sign-in, then Profile → Sign-in → Link |
 | Turn off the Discord sign-in (the bot stays) | Instance → Sign-in |
 | One card per person, gathering their Discord account and e-mail address | Support → Contacts |
-| Let people without Discord open tickets | Settings → Features → Member web space → « Open to everyone by e-mail » |
+| Let people without Discord open tickets | Settings → Optional features → Member web space → « Open to everyone by e-mail » |
 | Start an instance without Discord at all | `DISCORD_TOKEN` empty, first account through the install token ([installation](./installation)) |
 
 ## A space without Discord

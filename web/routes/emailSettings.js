@@ -189,7 +189,7 @@ async function cleanAddress(db, body, exceptId = 0) {
   if (dup) return { error: 'Adresse déjà ajoutée' };
   const { subjects, tags } = await addressesView(db);
   const subject = typeof body?.subject === 'string' && body.subject.trim() ? body.subject.trim().slice(0, 100) : null;
-  if (subject && !subjects.includes(subject)) return { error: 'Sujet inconnu (Paramètres → Tickets → Sujets)' };
+  if (subject && !subjects.includes(subject)) return { error: 'Sujet inconnu (Réglages → Sujets et priorités)' };
   const tagId = body?.tagId ? Number(body.tagId) : null;
   if (tagId && !tags.some(t => t.id === tagId)) return { error: 'Tag introuvable' };
   const displayName = typeof body?.displayName === 'string' ? body.displayName.replace(/[\r\n]+/g, ' ').trim().slice(0, 100) || null : null;

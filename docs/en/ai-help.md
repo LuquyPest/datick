@@ -11,7 +11,7 @@ Off by default. When it is turned on, the team can ask an AI to **summarise** a 
 Two people have to say yes.
 
 1. The **owner of the instance** chooses a provider in **Instance → Health → AI help**, then clicks **Test the connection**.
-2. A **founder** allows it for their space in **Settings → Tickets → AI help**. They can add writing instructions, for example « Be formal ».
+2. A **founder** allows it for their space in **Settings → AI help**. They can add writing instructions, for example « Be formal ».
 
 | Provider | To fill in |
 |---|---|
@@ -48,7 +48,7 @@ A separate setting, also off by default. It helps find an article of the **knowl
 To turn it on:
 
 1. The **owner of the instance** sets a service in **Instance → Health → Search by meaning**. It takes an OpenAI-compatible service and an “embeddings” model, which compares the meaning of texts: `mistral-embed` at Mistral, `text-embedding-3-small` at OpenAI, `bge-m3` with Ollama. Claude does not offer any. The service is tried before it is saved.
-2. A **founder** allows it in **Settings → Tickets → Search by meaning**.
+2. A **founder** allows it in **Settings → AI help → Search by meaning**.
 
 The articles are prepared within ten minutes, then followed: a changed article is done again, a deleted one is forgotten. **Update now** saves the wait.
 

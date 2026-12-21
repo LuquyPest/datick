@@ -19,7 +19,7 @@ Les scripts, les récepteurs et les exemples de la page **Documentation API** so
 
 ## Préparer la clé
 
-1. **Réglages → Services branchés → API publique** : active l'API.
+1. **Réglages → Extensions et webhooks → Webhooks et API** : active l'API.
 2. Page **Clés API** : crée une clé (ou un [compte de service](./integrations#duree-de-vie-rotation-et-comptes-de-service)) avec seulement les permissions utiles. Pour les scripts ci-dessous : `create_tickets`, `reply_tickets` et `read_tickets`.
 3. Garde-la hors du code : les scripts la lisent dans une variable d'environnement.
 
@@ -73,7 +73,7 @@ Datick appelle ton adresse à chaque événement choisi. Un récepteur doit vér
 :::
 
 1. Lance le récepteur avec `DATICK_WEBHOOK_SECRET`, derrière ton proxy : Datick n'appelle qu'une adresse **https publique**.
-2. **Réglages → Services branchés → Webhooks sortants** : active-les, colle l'adresse et le même secret (16 caractères au moins), choisis les événements.
+2. **Réglages → Extensions et webhooks → Webhooks et API** : active-les, colle l'adresse et le même secret (16 caractères au moins), choisis les événements.
 3. **Tester le webhook** : le récepteur affiche `ping`.
 
 Si `handle` échoue, le récepteur répond 500 et Datick [renvoie l'événement plus tard](./integrations#webhooks-sortants). L'événement ne contient que l'essentiel (numéro, sujet…) : lis le reste avec `GET /api/v3/tickets/:id`.
@@ -88,7 +88,7 @@ Dans n8n, **Workflows → Import from file**, puis remplace `https://tickets.exa
 
 1. Nœud **Expected signature** : crée l'identifiant **Crypto** et mets le secret du webhook dans **Hmac Secret**.
 2. Nœud **Read the ticket** : le même identifiant **Header Auth** (permission `read_tickets`).
-3. Publie le workflow, puis colle son adresse de production (`…/webhook/datick`) dans **Réglages → Services branchés → Webhooks sortants**.
+3. Publie le workflow, puis colle son adresse de production (`…/webhook/datick`) dans **Réglages → Extensions et webhooks → Webhooks et API**.
 
 Le nœud de signature demande une version de n8n où le nœud **Crypto** utilise un identifiant (version 2 du nœud).
 
@@ -107,7 +107,7 @@ Les appels passent par l'action **HTTP**, réservée aux licences **Premium**. A
 
 Power Automate réessaie seul après une erreur ; `workflow().run.name` reste le même pendant toute l'exécution, donc pas de doublon. Dans les paramètres de l'action, active **Secure inputs** : sans cela, la clé se lit dans l'historique des exécutions.
 
-**Recevoir les webhooks** : déclencheur **When an HTTP request is received**, ouvert à **Anyone**, puis colle son adresse dans **Réglages → Services branchés → Webhooks sortants**. Power Automate ne sait pas calculer une signature HMAC : c'est l'adresse, avec son paramètre `sig`, qui sert de secret. Ne te fie donc pas au contenu reçu, et relis le ticket par une action **HTTP** :
+**Recevoir les webhooks** : déclencheur **When an HTTP request is received**, ouvert à **Anyone**, puis colle son adresse dans **Réglages → Extensions et webhooks → Webhooks et API**. Power Automate ne sait pas calculer une signature HMAC : c'est l'adresse, avec son paramètre `sig`, qui sert de secret. Ne te fie donc pas au contenu reçu, et relis le ticket par une action **HTTP** :
 
 | Champ | Valeur |
 |---|---|

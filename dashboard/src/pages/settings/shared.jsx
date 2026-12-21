@@ -1,6 +1,6 @@
 // Shared pieces of the settings pages (v11: split out of pages/Settings.jsx)
-import React, { cloneElement, isValidElement, useId, useRef } from 'react';
-import { Check, Loader2, ToggleLeft, ToggleRight, Settings2, ShieldCheck, Ticket, Hash, Sparkles, Plug, Archive, CalendarClock, Workflow, BellRing, LayoutGrid } from 'lucide-react';
+import React, { cloneElement, isValidElement, useId, useRef, useState } from 'react';
+import { Check, Loader2, HelpCircle, Settings2, ShieldCheck, Ticket, Hash, Sparkles, Plug, Archive, CalendarClock, Workflow, BellRing, LayoutGrid } from 'lucide-react';
 // What each ticket format does (Paramètres → Tickets)
 export const TICKET_MODE_HINT = {
   auto: 'Un salon par ticket, avec des catégories « 2 », « 3 »… quand une catégorie est pleine. Quand le serveur atteint 500 salons, les nouveaux tickets deviennent des fils privés du salon choisi ci-contre.',
@@ -9,27 +9,46 @@ export const TICKET_MODE_HINT = {
   database: 'Aucun salon ni fil sur Discord : les tickets ne vivent que dans le dashboard, où le staff répond. Les membres écrivent toujours au bot en MP (ou dans l\'espace membre) et reçoivent les réponses en MP. Les commandes du staff dans les salons de tickets ne servent plus.',
 };
 
-// `description` / `hint`: shown on hover only, the page stays free of explanatory text
+// v12: a block says what it is for under its title; the help of a field opens with its « ? »
+// (it stays out of the way, and is no longer hidden behind the mouse alone)
+const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export function Section({ title, description, children }) {
+  const id = `bloc-${slug(title)}`;
   return (
-    <div className="bg-surface-card border border-overlay/6 rounded-2xl p-5 space-y-4">
+    <section id={id} data-settings-block={title} aria-labelledby={`${id}-t`} className="bg-surface-card border border-overlay/6 rounded-2xl p-5 space-y-4 scroll-mt-4">
       <div className="border-b border-overlay/6 pb-3">
-        <h2 className="text-sm font-semibold text-ink-2" title={description}>{title}</h2>
+        <h2 id={`${id}-t`} className="text-base font-semibold text-ink-1">{title}</h2>
+        {description && <p className="text-sm text-ink-3 mt-1">{description}</p>}
       </div>
       {children}
-    </div>
+    </section>
+  );
+}
+
+// The « ? » next to a label: shows the explanation under it, and hides it again
+export function HelpToggle({ open, onToggle, controls }) {
+  return (
+    <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={controls} aria-label="Afficher l'explication" title="Afficher l'explication"
+      className={`inline-flex items-center justify-center w-5 h-5 rounded-full shrink-0 transition-colors ${open ? 'bg-primary/15 text-primary-light' : 'text-ink-4 hover:text-ink-2 hover:bg-overlay/6'}`}>
+      <HelpCircle size={14} aria-hidden="true" />
+    </button>
   );
 }
 
 // A lone input/select/textarea gets the label through its id; anything else is a labelled group
 export function Field({ label, hint, children }) {
   const id = useId();
+  const [help, setHelp] = useState(false);
   const single = isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type);
   return (
     <div>
-      <label id={`${id}-l`} htmlFor={single ? (children.props.id || id) : undefined} className="text-sm text-ink-2 font-medium block mb-1" title={hint}>{label}</label>
+      <div className="flex items-center gap-1.5 mb-1">
+        <label id={`${id}-l`} htmlFor={single ? (children.props.id || id) : undefined} className="text-sm text-ink-2 font-medium" title={hint}>{label}</label>
+        {hint && <HelpToggle open={help} onToggle={() => setHelp(h => !h)} controls={`${id}-h`} />}
+      </div>
+      {hint && help && <p id={`${id}-h`} className="text-xs text-ink-3 mb-2 max-w-prose">{hint}</p>}
       {single
-        ? (children.props.id ? children : cloneElement(children, { id }))
+        ? cloneElement(children, { id: children.props.id || id, 'aria-describedby': hint && help ? `${id}-h` : children.props['aria-describedby'] })
         : <div role="group" aria-labelledby={`${id}-l`}>{children}</div>}
     </div>
   );
@@ -85,22 +104,26 @@ export function CategoryPicker({ value, onChange, categories, loading }) {
   );
 }
 
+// An on/off setting: a real switch (role « switch »), the state written next to it, its help on « ? »
 export function FeatureToggle({ label, hint, checked, onChange, children }) {
   const on = !!checked;
+  const id = useId();
+  const [help, setHelp] = useState(false);
   return (
-    <div className="flex items-start gap-3 py-2.5 border-b border-overlay/4 last:border-0">
-      <div className="flex-1 min-w-0">
-        <p className="text-sm text-ink-2 font-medium" title={hint}>{label}</p>
-        {on && children && <div className="mt-2">{children}</div>}
+    <div className="py-3 border-b border-overlay/4 last:border-0">
+      <div className="flex items-center gap-3">
+        <div className="flex-1 min-w-0 flex items-center gap-1.5">
+          <p id={`${id}-l`} className="text-sm text-ink-1 font-medium" title={hint}>{label}</p>
+          {hint && <HelpToggle open={help} onToggle={() => setHelp(h => !h)} controls={`${id}-h`} />}
+        </div>
+        <span className={`text-xs ${on ? 'text-emerald-400' : 'text-ink-4'}`} aria-hidden="true">{on ? 'Activé' : 'Désactivé'}</span>
+        <button type="button" role="switch" aria-checked={on} aria-labelledby={`${id}-l`} onClick={() => onChange(!on)}
+          className={`relative shrink-0 w-10 h-6 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? 'bg-primary' : 'bg-overlay/15'}`}>
+          <span className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-4' : ''}`} aria-hidden="true" />
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={() => onChange(!on)}
-        className={`shrink-0 mt-0.5 transition-colors ${on ? 'text-primary-light' : 'text-ink-4 hover:text-ink-3'}`}
-        title={on ? 'Désactiver' : 'Activer'}
-      >
-        {on ? <ToggleRight size={24} /> : <ToggleLeft size={24} />}
-      </button>
+      {hint && help && <p id={`${id}-h`} className="text-xs text-ink-3 mt-1.5 max-w-prose">{hint}</p>}
+      {on && children && <div className="mt-2">{children}</div>}
     </div>
   );
 }

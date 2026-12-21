@@ -59,7 +59,7 @@ async function clean(db, input = {}) {
   if (input.subject) {
     const [cfg] = await db('SELECT ticket_subjects FROM guild_config WHERE id = 1');
     const known = require('./jsonField').parseJsonField(cfg?.ticket_subjects, []).map(x => (typeof x === 'string' ? x : x?.label || x?.name)).filter(Boolean);
-    if (!known.includes(input.subject)) return { error: 'Sujet inconnu (Paramètres → Tickets → Sujets)' };
+    if (!known.includes(input.subject)) return { error: 'Sujet inconnu (Réglages → Sujets et priorités)' };
     subject = input.subject;
   }
   const serviceId = input.serviceId ? Number(input.serviceId) : null;

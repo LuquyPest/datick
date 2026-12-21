@@ -12,7 +12,7 @@ Le projet a fait l'objet de plusieurs audits, dont un audit OWASP Top 10, tous c
 | **OpenID Connect** | Flux *authorization code* avec `state`, `nonce` et PKCE (S256) ; jeton d'identité reçu directement du fournisseur, émetteur, application, expiration et nonce vérifiés ; liaison automatique à un compte seulement sur une adresse e-mail **vérifiée** par le fournisseur ; aucun compte créé à la connexion |
 | **Mots de passe** | Hachés avec scrypt (sel par compte), 10 caractères au moins ; 10 échecs en 15 minutes bloquent la connexion par mot de passe du compte ; même réponse et même temps de calcul que l'adresse existe ou non ; 2FA du compte appliquée |
 | **Sessions** | Cookie `Secure`, `HttpOnly`, `SameSite=Lax`, stockées dans Redis, régénérées à chaque changement de droits, révocables depuis le profil |
-| **2FA** | TOTP avec codes de secours, code jamais accepté deux fois, imposable aux fondateurs ou à tout le staff (**Réglages → Accès et sécurité**), quel que soit le moyen de connexion (y compris un fournisseur d'organisation) |
+| **2FA** | TOTP avec codes de secours, code jamais accepté deux fois, imposable aux fondateurs ou à tout le staff (**Réglages → Connexion et sécurité**), quel que soit le moyen de connexion (y compris un fournisseur d'organisation) |
 | **Passkeys** | WebAuthn (v11) : connexion sans mot de passe, ou second facteur à la place du code ; origine et compteur de signature vérifiés ; une passkey qui ne vérifie pas la personne ne dispense pas du code TOTP |
 | **Antivirus** | ClamAV, s'il est branché, analyse tous les fichiers : gardés, envoyés par le staff (dashboard, API) et relayés depuis Discord (v11) |
 | **Nouvel appareil** | MP au titulaire du compte : appareil, adresse IP, date |

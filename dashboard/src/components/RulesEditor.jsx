@@ -342,7 +342,7 @@ export default function RulesEditor() {
       <p className="text-sm text-ink-3 inline-flex items-start gap-2"><Workflow size={16} className="shrink-0 mt-0.5 text-primary-light" aria-hidden="true" />
         Quand quelque chose arrive à un ticket, si ses conditions sont remplies, la règle agit. Les règles passent dans l'ordre de la liste ; chacune est notée au journal du ticket. Une modification faite par une règle ne relance pas les règles ; 50 actions au plus par événement. Les conditions se regroupent (« toutes » ou « au moins une »), et « Sinon » agit quand elles ne sont pas remplies.
       </p>
-      {list.simple > 0 && <p className="text-xs text-ink-4">{`Plus ${list.simple} règle(s) simple(s) par sujet ou mots-clés (Paramètres → Tickets), appliquées à l'ouverture avant celles-ci.`}</p>}
+      {list.simple > 0 && <p className="text-xs text-ink-4">{`Plus ${list.simple} règle(s) simple(s) par sujet ou mots-clés (Réglages → Sujets et priorités), appliquées à l'ouverture avant celles-ci.`}</p>}
       {rules.map((r, i) => (
         <RuleForm key={`${r.id}-${key}`} initial={r} ctx={full} busy={busy} onMove={rules.length > 1 ? d => move(i, d) : null}
           onSave={b => run(() => api.put(`/rules/${r.id}`, b), 'Règle enregistrée')}

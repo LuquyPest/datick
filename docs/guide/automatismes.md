@@ -26,7 +26,7 @@ Toutes les tâches planifiées passent par **BullMQ** (Redis) : chacune ne s'ex�
 
 ## Les règles automatiques
 
-**Réglages → Règles et automatismes** (fondateurs, ou la permission **Gérer les règles automatiques** d'un grade) : *quand* il arrive quelque chose à un ticket, *si* ses conditions sont remplies, *alors* la règle agit.
+**Réglages → Règles** (fondateurs, ou la permission **Gérer les règles automatiques** d'un grade) : *quand* il arrive quelque chose à un ticket, *si* ses conditions sont remplies, *alors* la règle agit.
 
 | | |
 |---|---|
@@ -78,7 +78,7 @@ Change leurs délais, leurs textes, leurs conditions, ou désactive-les comme n'
 
 Garde-fous : une modification faite par une règle ne relance pas les règles (pas de boucle) ; 50 actions au plus par événement ; 20 exécutions au plus par heure d'une règle sur un ticket ; restreindre à un grade demande aussi la permission **Gérer les grades** ; une règle ne lève jamais un ticket confidentiel, ne le change pas d'équipe et ne prévient que du staff qui le voit.
 
-Les **règles par sujet et par mots-clés** d'avant (**Réglages → Tickets**) sont devenues des règles de ce moteur, avec le même effet ; leur formulaire simple reste, et elles passent avant celles-ci à l'ouverture. Les règles font partie de l'[export de configuration](./integrations#sauvegarde-de-la-configuration) (tags, équipes, grades et statuts par leur nom ; groupes, « Sinon » et limite compris ; les personnes choisies ne sont pas exportées, ni l'adresse d'un webhook entrant).
+Les **règles par sujet et par mots-clés** d'avant (**Réglages → Sujets et priorités**) sont devenues des règles de ce moteur, avec le même effet ; leur formulaire simple reste, et elles passent avant celles-ci à l'ouverture. Les règles font partie de l'[export de configuration](./integrations#sauvegarde-de-la-configuration) (tags, équipes, grades et statuts par leur nom ; groupes, « Sinon » et limite compris ; les personnes choisies ne sont pas exportées, ni l'adresse d'un webhook entrant).
 
 ## Les tickets récurrents
 

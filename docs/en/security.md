@@ -12,7 +12,7 @@ The project has been through several audits, including an OWASP Top 10 audit, al
 | **OpenID Connect** | *Authorization code* flow with `state`, `nonce` and PKCE (S256); ID token received straight from the provider, issuer, application, expiry and nonce checked; automatic link to an account only on an e-mail address **verified** by the provider; no account created at sign-in |
 | **Passwords** | Hashed with scrypt (salt per account), at least 10 characters; 10 failures in 15 minutes lock the password sign-in of the account; same answer and same computing time whether the address exists or not; the account's 2FA applies |
 | **Sessions** | `Secure`, `HttpOnly`, `SameSite=Lax` cookie, stored in Redis, regenerated on every change of rights, revocable from the profile |
-| **2FA** | TOTP with backup codes, a code never accepted twice, can be required of the founders or of the whole staff (**Settings → Access and security**), whatever the sign-in method (an organisation provider included) |
+| **2FA** | TOTP with backup codes, a code never accepted twice, can be required of the founders or of the whole staff (**Settings → Sign-in and security**), whatever the sign-in method (an organisation provider included) |
 | **Passkeys** | WebAuthn (v11): sign in without a password, or second factor instead of the code; origin and signature counter checked; a passkey that does not check the person does not replace the TOTP code |
 | **Antivirus** | ClamAV, when connected, scans every file: kept, sent by the staff (dashboard, API) and relayed from Discord (v11) |
 | **New device** | DM to the account holder: device, IP address, date |

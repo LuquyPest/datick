@@ -11,18 +11,19 @@ import { Section, Field, BASE, FeatureToggle } from './shared';
 
 // Réglages → page « integrations » (v11: split out of pages/Settings.jsx; the state stays in Settings)
 export default function IntegrationsTab(props) {
+  const show = part => !props.parts || props.parts.includes(part);
   const { user, cfg, panel, set } = props;
   return (
     <div {...panel('integrations')} className="space-y-5">
-  <Section title="Slack et Microsoft Teams">
+  {show('chat') && <Section title="Slack et Microsoft Teams">
     <ChatIntegrations />
-  </Section>
-  {user?.role === 'fondateur' && <Section title="CRM : HubSpot ou Salesforce"><CrmSettings /></Section>}
-  {user?.role === 'fondateur' && <Section title="Jira, GitHub et GitLab"><DevIntegrationsSettings /></Section>}
-  <Section title="Supervision : alertes entrantes"><MonitoringSettings /></Section>
-  {user?.role === 'fondateur' && <Section title="Extensions"><ExtensionsSettings /></Section>}
+  </Section>}
+  {user?.role === 'fondateur' && show('crm') && <Section title="CRM : HubSpot ou Salesforce"><CrmSettings /></Section>}
+  {user?.role === 'fondateur' && show('dev') && <Section title="Jira, GitHub et GitLab"><DevIntegrationsSettings /></Section>}
+  {show('supervision') && <Section title="Supervision : alertes entrantes"><MonitoringSettings /></Section>}
+  {user?.role === 'fondateur' && show('extensions') && <Section title="Extensions"><ExtensionsSettings /></Section>}
   {/* Integrations */}
-  <Section title="Intégrations">
+  {show('webhooks') && <Section title="Webhooks et API" description="Une adresse prévenue à chaque événement des tickets, et l'API publique de l'espace.">
     <Field label="Webhook URL" hint="Facultatif — notifications externes sur les événements tickets">
       <input type="url" value={cfg.webhookUrl || ''} onChange={e => set('webhookUrl', e.target.value)}
         placeholder="https://discord.com/api/webhooks/…" className={BASE} />
@@ -65,15 +66,15 @@ export default function IntegrationsTab(props) {
       hint="Génère des clés d'API pour interagir avec le bot depuis des services externes"
       checked={cfg.apiKeysEnabled} onChange={v => set('apiKeysEnabled', v)}
     />
-  </Section>
+  </Section>}
 
-  <Section title="Tickets par e-mail" description="Chaque e-mail reçu sur l'adresse du support ouvre un ticket ; les réponses du staff partent par e-mail. Enregistré à part (mots de passe chiffrés).">
+  {show('email') && <Section title="Tickets par e-mail" description="Chaque e-mail reçu sur l'adresse du support ouvre un ticket ; les réponses du staff partent par e-mail. Enregistré à part (mots de passe chiffrés).">
     <EmailSettings />
-  </Section>
+  </Section>}
 
-  <Section title="Widget web" description="Un formulaire de ticket à intégrer sur ton site, sans compte Discord. Enregistré à part.">
+  {show('widget') && <Section title="Widget web" description="Un formulaire de ticket à intégrer sur ton site, sans compte Discord. Enregistré à part.">
     <WidgetSettings />
-  </Section>
+  </Section>}
 
     </div>
   );

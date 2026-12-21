@@ -10,7 +10,7 @@
 Python, JavaScript, PowerShell and cURL scripts, n8n workflows, Power Automate and receiving webhooks: [Integration examples](./api-examples).
 :::
 
-Turned on per space (**Settings → Connected services → Public API**), with **API keys** (**API keys** page) created by the founders: permissions of your choice, a lifetime of your choice (see below). Only a fingerprint of the key is stored. The same keys work for both versions. A restricted custom field or attachment (see [Restricted fields and attachments](./tickets#restricted-fields-and-attachments)) is read and written only with the `read_restricted` permission.
+Turned on per space (**Settings → Extensions and webhooks → Webhooks and API**), with **API keys** (**API keys** page) created by the founders: permissions of your choice, a lifetime of your choice (see below). Only a fingerprint of the key is stored. The same keys work for both versions. A restricted custom field or attachment (see [Restricted fields and attachments](./tickets#restricted-fields-and-attachments)) is read and written only with the `read_restricted` permission.
 
 **v3** (recommended: v2 plus writing) — every v2 route under `/api/v3/…`, and:
 
@@ -60,7 +60,7 @@ The key goes in the `Authorization: Bearer <key>` header. The **OpenAPI 3** desc
 
 ## Outgoing webhooks
 
-**Settings → Connected services**: an HTTPS address notified of the ticked events. By default: a ticket opens, closes or is taken. No box ticked: all of them are sent.
+**Settings → Other tools**: an HTTPS address notified of the ticked events. By default: a ticket opens, closes or is taken. No box ticked: all of them are sent.
 
 | Event | When | Content specific to the event |
 |---|---|---|
@@ -75,7 +75,7 @@ An integration that writes notes through the API would also receive its own: ign
 - Private and internal addresses refused (SSRF protection), 5-second timeout.
 - Confidential ticket: only `{ ticketId, confidential: true }`.
 
-**Deliveries (v12)**: each call, to the space's webhook as to the [extensions'](#extensions), is recorded with its answer. Without a `2xx` answer (error, timeout), it is **sent again on its own** after 1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h and 24 h, then **given up**; a refused address gives up at once. After **10 deliveries given up in a row**, the space's webhook is **turned off** (in the log): turning it back on is the founder's choice. The list (Settings → Integrations, founders) can **Send again** a delivery, **Cancel** a waiting one and **Test the webhook**; the history is kept 30 days, erased with the ticket it names (anonymisation, GDPR erasure).
+**Deliveries (v12)**: each call, to the space's webhook as to the [extensions'](#extensions), is recorded with its answer. Without a `2xx` answer (error, timeout), it is **sent again on its own** after 1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h and 24 h, then **given up**; a refused address gives up at once. After **10 deliveries given up in a row**, the space's webhook is **turned off** (in the log): turning it back on is the founder's choice. The list (Settings → Extensions and webhooks, founders) can **Send again** a delivery, **Cancel** a waiting one and **Test the webhook**; the history is kept 30 days, erased with the ticket it names (anonymisation, GDPR erasure).
 
 Each call also carries:
 
@@ -109,7 +109,7 @@ The dashboard **installs like an app** (PWA), on Android, iPhone and desktop: br
 
 ## Tickets by e-mail
 
-For people who are not on Discord: each e-mail received on the support address opens a ticket, exactly like a DM to the bot (same channel, or thread, or no channel; same subjects, rules and automations). **Settings → Connected services → Tickets by e-mail**, founders:
+For people who are not on Discord: each e-mail received on the support address opens a ticket, exactly like a DM to the bot (same channel, or thread, or no channel; same subjects, rules and automations). **Settings → E-mail**, founders:
 
 | | |
 |---|---|
@@ -179,7 +179,7 @@ The **outbox** keeps the e-mails the sending server did not take (outage, tempor
 
 | | |
 |---|---|
-| **Subject** | The ticket's subject (among those of Settings → Tickets); the e-mail's subject line stays at the top of the first message. Without a subject: the e-mail's subject line, as for the main address |
+| **Subject** | The ticket's subject (among those of Settings → Subjects and priorities); the e-mail's subject line stays at the top of the first message. Without a subject: the e-mail's subject line, as for the main address |
 | **Tag** | Added to the ticket when it opens: with the [roles linked to tags](./team#roles-tied-to-tags), the ticket goes to that team |
 | **Reply from this address** | The ticket's replies leave from this address, with its display name. Your sending server must accept this address as sender; otherwise leave it unticked: replies leave from the main address, in the same thread |
 
@@ -208,7 +208,7 @@ For safety, the IMAP and SMTP servers must have a public address (the bot never 
 
 ## Web widget
 
-A ticket form to paste on **your site**, for people without a Discord account. **Settings → Connected services → Web widget**:
+A ticket form to paste on **your site**, for people without a Discord account. **Settings → Web widget**:
 
 1. Tick **Turn the widget on**. Optionally list the **sites allowed** to show it (one per line, `https://example.com`); empty, any site can show it.
 2. **Save** gives the code to paste before the end of the `<body>` tag:
@@ -233,7 +233,7 @@ With **Offer live chat** ticked, the widget offers **Chat now** as soon as at le
 Under the widget settings, **Question tree** (no AI): **steps** written by the team, each with a message and up to six **buttons**. A button leads to another step, opens a **public article** of the knowledge base (in a new tab), or hands over: **Talk to someone** (the live chat when someone is available, else the form) or **Write a message** (the form). **Talk to someone** stays offered at every step. The **path** followed (« A delivery › Late parcel ») is added to the ticket's first message, so the staff knows what was already seen. 50 steps at most; an article must be public and published.
 ## Slack and Microsoft Teams
 
-**Settings → Connected services → Slack and Microsoft Teams** (founders) connects a channel of each tool; **Settings → Notifications** chooses what goes there (« Slack » or « Teams » channel: one message per event, whatever the recipients). A confidential ticket gives only its number there.
+**Settings → Slack and Teams** (founders) connects a channel of each tool; **Settings → Notifications** chooses what goes there (« Slack » or « Teams » channel: one message per event, whatever the recipients). A confidential ticket gives only its number there.
 
 | | Slack | Microsoft Teams |
 |---|---|---|
@@ -245,7 +245,7 @@ Each Slack call is checked (the app's HMAC signature, 5 minutes at most); the bu
 
 ## CRM: HubSpot or Salesforce
 
-**Settings → Connected services → CRM** (founders) connects the space's CRM, **read only**:
+**Settings → Jira, GitHub and CRM → CRM** (founders) connects the space's CRM, **read only**:
 
 - **Requester's card** on each ticket: name, job title, company (industry, revenue), owner, stage, phone and a link to the record. It is looked up by the requester's e-mail address (ticket by e-mail or web, or the address of their contact card) and kept 10 minutes; only those who see the ticket see it.
 - **Synchronisation** of the companies into **organisations** (with their website's domain) and of the contacts into **contacts** (attached to their company), by hand (**Synchronise now**, three times at most in 10 minutes) or every night. A second synchronisation updates what it already created, without duplicates; each run is in the log.
@@ -259,7 +259,7 @@ The token and secret are **encrypted** and never sent back to the browser; Datic
 
 ## Jira, GitHub and GitLab
 
-**Settings → Connected services → Jira, GitHub and GitLab** (founders): from a ticket's view, **Development → Create an issue** (title and description taken from the ticket, editable) or **Link an issue** that exists (`#34`, `ABC-12`). The issue shows on the ticket with its state; when it is **closed** (or reopened), an internal note says so.
+**Settings → Jira, GitHub and CRM** (founders): from a ticket's view, **Development → Create an issue** (title and description taken from the ticket, editable) or **Link an issue** that exists (`#34`, `ABC-12`). The issue shows on the ticket with its state; when it is **closed** (or reopened), an internal note says so.
 
 | Tool | What you need | Webhook (for the state) |
 |---|---|---|
@@ -273,7 +273,7 @@ The GitLab or Jira must have a public address. If it is on your local network, s
 
 ## Monitoring alerts
 
-**Settings → Connected services → Monitoring** (founders and the **Settings** permission): each **source** has a secret address to paste as a webhook in the tool, a subject, a team, a priority (urgent by default) and the choice to **close the ticket when the alert ends**.
+**Settings → Monitoring alerts** (founders and the **Settings** permission): each **source** has a secret address to paste as a webhook in the tool, a subject, a team, a priority (urgent by default) and the choice to **close the ticket when the alert ends**.
 
 | Tool | Setting in the tool |
 |---|---|
@@ -287,7 +287,7 @@ An alert that fires **opens a ticket** (« Supervision · *source* »), which fo
 
 ## Extensions
 
-**Settings → Connected services → Extensions** (founders) installs an extension from its **manifest** (pasted, or its https address):
+**Settings → Extensions and webhooks** (founders) installs an extension from its **manifest** (pasted, or its https address):
 
 ```json
 {
@@ -310,13 +310,13 @@ Only the addresses of the installed panels can be framed by the dashboard (conte
 
 ## Backing up the configuration
 
-**Settings → Backup and import**: JSON export of the configuration (settings, grades, tags, forms, panels, fields, FAQ and articles, templates and macros, rules, checklists, custom statuses, teams) and import on this server or another. Secrets are never exported.
+**Settings → Backups**: JSON export of the configuration (settings, grades, tags, forms, panels, fields, FAQ and articles, templates and macros, rules, checklists, custom statuses, teams) and import on this server or another. Secrets are never exported.
 
 Since v6, the export also holds the **SLA objectives** (without their escalation levels, which name people), the **service catalogue** and the **task templates**; organisations, fields and objectives named by rules are named by name. The import merges by name and deletes nothing. A macro that changes the status finds the status with the same name in the target space. A status's Discord category is only carried over if you tick the channels option. Teams come with their settings, subjects and tags, but without members: those are accounts of each space, and a team already there keeps its own.
 
 ## Coming from another ticket bot
 
-**Settings → Backup and import → Import from another bot** takes over the **still open** tickets of another bot (Ticket Tool, Tickets, Helper.gg…), without deleting anything:
+**Settings → Import → Import from another bot** takes over the **still open** tickets of another bot (Ticket Tool, Tickets, Helper.gg…), without deleting anything:
 
 1. pick the Discord category where the other bot keeps its tickets, then **Scan**;
 2. for each channel, the dashboard finds the member who opened it (in the channel's permissions, or a mention in its topic); channels without an identifiable member are flagged;
@@ -328,7 +328,7 @@ Old tickets **already closed** are not imported: none of these bots lets you exp
 
 ## Coming from another helpdesk tool
 
-**Settings → Backup and import → Import from another tool** (founders) takes an export from **Zendesk, Freshdesk, GLPI, osTicket, Zammad**, or any CSV / JSON with the usual columns:
+**Settings → Import → Import from another tool** (founders) takes an export from **Zendesk, Freshdesk, GLPI, osTicket, Zammad**, or any CSV / JSON with the usual columns:
 
 1. export from the other tool (CSV, JSON, or one JSON object per line); split exports over 10 MB or 5,000 rows;
 2. pick the tool and what the file holds: **tickets**, **contacts**, **organisations** or knowledge base **articles**;

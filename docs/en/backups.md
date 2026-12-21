@@ -29,7 +29,7 @@ Archives older than 30 days are deleted (`BACKUP_KEEP_DAYS`). Without `BACKUP_KE
 
 ## The key
 
-`BACKUP_KEY` is in `.env`, and the owner of the instance finds it in the dashboard: **Settings → Access and security → Backup key** (hidden by default, each display is written to the instance log). Only the owner sees it, because the archives hold every server.
+`BACKUP_KEY` is in `.env`, and the owner of the instance finds it in the dashboard: **Settings → Sign-in and security → Backup key** (hidden by default, each display is written to the instance log). Only the owner sees it, because the archives hold every server.
 
 ::: danger Keep it off the server
 Store `BACKUP_KEY` and `ENCRYPTION_KEY` in a password manager. If the server is lost, without them the backups and the transcripts are **permanently unreadable**.
@@ -59,7 +59,7 @@ The bot never reads the archives and does not have the database administrator pa
 
 ## Backup of a space, from the dashboard
 
-On top of the nightly backups of the whole instance, a **founder** downloads at any time a full backup of **their space**: **Settings → Backup and import → Full backup of the space**. They choose a **passphrase** (12 characters at least); the archive (`.datick`) holds every table of the space (tickets, messages, contacts, organisations, settings, knowledge base, inventory, changes…) and its files (attachments, knowledge base images). Nothing of it is kept on the server. Five backups an hour at most; each is in the space's log.
+On top of the nightly backups of the whole instance, a **founder** downloads at any time a full backup of **their space**: **Settings → Backups → Full backup of the space**. They choose a **passphrase** (12 characters at least); the archive (`.datick`) holds every table of the space (tickets, messages, contacts, organisations, settings, knowledge base, inventory, changes…) and its files (attachments, knowledge base images). Nothing of it is kept on the server. Five backups an hour at most; each is in the space's log.
 
 **Restore**: **Instance → Servers → Restore a backup** (owner of the instance), on the same space or another, with the passphrase. Every table of the target space is replaced **at once** (one transaction: on an error, nothing changes), the space is in maintenance meanwhile, the files are copied back. An archive of an older version restores (the space keeps the schema of the installed version); one of a newer version is refused. From another space, it also brings its Discord settings (channels, roles), to review. The space's secrets (CRM, tracker tokens…) stay encrypted by the instance key: they only work on the same instance.
 
@@ -83,7 +83,7 @@ DATICK_PASSPHRASE='your passphrase' node scripts/decrypt-space-backup.js datick-
 
 ### Scheduled backup to S3 or SFTP
 
-Since v9, the same archive can leave **on its own**, every day or every week at a given time (server time), without anybody downloading it: **Settings → Backup and import → Scheduled backup** (founders).
+Since v9, the same archive can leave **on its own**, every day or every week at a given time (server time), without anybody downloading it: **Settings → Backups → Scheduled backup** (founders).
 
 - **S3** and compatible: AWS, Scaleway, OVHcloud, Backblaze B2, MinIO… It needs the address (`https://`), the region, the bucket, an optional prefix (folder) and an access key with its secret key. Path-style addresses (`https://address/bucket/file`) are used.
 - **SFTP**: host, port, user, folder, password **or** private key, and **the fingerprint of the server key**, required (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server, or `ssh-keyscan host | ssh-keygen -lf -`). Without a matching fingerprint, nothing is sent.

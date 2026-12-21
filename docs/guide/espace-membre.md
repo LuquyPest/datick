@@ -28,7 +28,7 @@ Les entrées de FAQ d'avant la v4.2 sont reprises telles quelles, réservées au
 
 Dès que l'**e-mail de l'instance** est configuré (Instance → Santé), la page de connexion propose « Recevoir un lien de connexion » : la personne saisit son adresse et reçoit un lien **valable 15 minutes, à usage unique**. Pas de mot de passe, pas de compte à créer.
 
-- **Où elle peut ouvrir un ticket** : dans les espaces **ouverts à tous par e-mail** (Réglages → Fonctionnalités → Espace membre web → « Ouvert à tous par e-mail »). Un espace créé sans Discord l'est d'office ; un serveur Discord ne l'est pas tant qu'un fondateur ne l'a pas coché.
+- **Où elle peut ouvrir un ticket** : dans les espaces **ouverts à tous par e-mail** (Réglages → Fonctions facultatives → Espace membre web → « Ouvert à tous par e-mail »). Un espace créé sans Discord l'est d'office ; un serveur Discord ne l'est pas tant qu'un fondateur ne l'a pas coché.
 - **Les réponses du staff** lui arrivent par l'e-mail de l'instance, avec un lien vers la conversation ; elle répond depuis la page (les réponses à l'e-mail ne sont pas lues).
 - **Notifications du navigateur** : la cloche en haut de l'espace membre (instance avec clés VAPID) affiche une notification à chaque réponse du staff, sans son contenu, qui ouvre la conversation. Valable aussi pour un compte Discord.
 - **Ses tickets envoyés par e-mail** à la boîte de support, depuis la même adresse, apparaissent aussi : le lien prouve qu'elle lit cette boîte.
@@ -111,7 +111,7 @@ La connexion Discord ne demande que l'identité (scope `identify`) ; la connexio
 
 ## Aux couleurs du serveur
 
-**Réglages → Fonctionnalités → Espace membre web** : l'activer ou le désactiver pour ce serveur (activé par défaut), et choisir son logo, sa couleur d'accent (le texte passe en noir ou en blanc selon le contraste) et son message d'accueil.
+**Réglages → Fonctions facultatives → Espace membre web** : l'activer ou le désactiver pour ce serveur (activé par défaut), et choisir son logo, sa couleur d'accent (le texte passe en noir ou en blanc selon le contraste) et son message d'accueil.
 
 Dans le même encadré (v12) :
 

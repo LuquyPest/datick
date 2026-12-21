@@ -24,7 +24,7 @@ export default function InstanceSearchCard() {
   return (
     <section className="bg-surface-card border border-overlay/6 rounded-2xl p-5 space-y-2.5">
       <h2 className="text-sm font-semibold text-ink-1 inline-flex items-center gap-2"><Search size={15} aria-hidden="true" />Recherche par le sens</h2>
-      <p className="text-xs text-ink-3">Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots. Il faut un service compatible OpenAI qui propose des modèles d'« embeddings » (Mistral, OpenAI, Ollama…) ; Claude n'en propose pas. Rien n'est envoyé tant qu'un espace ne l'a pas activée dans Réglages → Tickets.</p>
+      <p className="text-xs text-ink-3">Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots. Il faut un service compatible OpenAI qui propose des modèles d'« embeddings » (Mistral, OpenAI, Ollama…) ; Claude n'en propose pas. Rien n'est envoyé tant qu'un espace ne l'a pas activée dans Réglages → Aide de l'IA.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <input value={f.url || ''} onChange={e => set('url', e.target.value)} placeholder="https://api.mistral.ai/v1" aria-label="Adresse du service de recherche par le sens" className={INPUT} />
         <input value={f.model || ''} onChange={e => set('model', e.target.value)} placeholder="mistral-embed" aria-label="Modèle d'« embeddings »" className={INPUT} />
