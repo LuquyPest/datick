@@ -121,6 +121,10 @@ Automatic replies (out of office, robots, bounces) are always ignored, and so ar
 
 The **quarantine** lists the messages set aside, with the reason, for **30 days** (500 at most). **Release** processes the message as if it had just arrived (a ticket, or the answer to one); **Delete** erases it. Both are in the log; founders only.
 
+**Each message is handled once**: an e-mail received twice (an inbound service that sends its webhook again, a message read again in the mailbox) is recognised by its `Message-ID`, or else by its sender, date, subject and text, and ignored the second time (fingerprints kept 30 days). A message whose handling fails (database briefly unavailable…) is not lost: it is read again the next minute, five times a day at most.
+
+The **outbox** keeps the e-mails the sending server did not take (outage, temporary `4xx` refusal, credentials to check) and sends them again on its own, further and further apart (1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h, 24 h), before marking them **given up**. A permanent refusal (`5xx`: unknown address…) gives up at once. The message keeps its `Message-ID` from one attempt to the next: the ticket's thread stays right and the person gets no duplicate. **Send again** retries a waiting or given-up message, **Cancel** removes it; both are in the log. The sending history (without content once sent) is kept 30 days; founders only. Erasing a requester's data also empties their messages from the outbox.
+
 **Ignored**: automatic replies (out of office, `Auto-Submitted`), bounces, mailing lists, the support address itself; beyond 10 e-mails per hour from the same sender. The quoted text of the previous message is removed. The person can also follow their tickets in the [member space](./member-space), signed in with a link received by e-mail.
 
 **Several addresses**: under **Other addresses**, add addresses that arrive in **the same mailbox** (aliases or redirections: `billing@`, `tech@`…), up to 20. For each:

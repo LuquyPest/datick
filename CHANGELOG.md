@@ -1,0 +1,19 @@
+# Changelog
+
+Les notes de chaque version publiée, en français et en anglais, sont tirées de [`dashboard/src/data/patchnotes.js`](dashboard/src/data/patchnotes.js) (source unique, aussi affichée dans le dashboard et sur la page [Versions](https://docs.bot.daryu.xyz/guide/versions) de la documentation). Ce fichier suit le travail en cours de la mission décrite dans [ROADMAP.md](ROADMAP.md), avant sa publication.
+
+## Non publié (v12)
+
+### Ajouté
+- File d'envoi des e-mails (`email_outbox`, tâche `email-outbox`) : nouvelles tentatives avec attente croissante, erreurs temporaires et définitives distinguées, même `Message-ID` à chaque essai, « Renvoyer » et « Annuler » dans Réglages → E-mail, historique de 30 jours. API : `GET /api/email/outbox`, `POST /api/email/outbox/:id/retry`, `DELETE /api/email/outbox/:id` (fondateurs).
+- Fichiers de suivi : `AUDIT.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `DEVELOPMENT_STATUS.md`, ce fichier, `conception/v12.md`.
+
+### Modifié
+- Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
+- Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi est vidée aussi.
+
+### Corrigé
+- Événement temps réel `assigned` filtré selon la visibilité du ticket (il était diffusé à tout le staff de l'espace).
+
+### Migrations
+- 112 : tables `email_inbound_seen` et `email_outbox`.
