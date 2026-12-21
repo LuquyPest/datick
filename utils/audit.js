@@ -9,6 +9,8 @@ const ACTIONS = {
   ticket_reopen:            ['Ticket réouvert', 'tickets'],
   ticket_snooze:            ['Ticket mis en attente', 'tickets'],
   ticket_wake:              ['Ticket réveillé', 'tickets'],
+  ticket_spam:              ['Ticket marqué comme spam', 'tickets'],
+  ticket_not_spam:          ['Ticket retiré du spam', 'tickets'],
   ticket_merge:             ['Tickets fusionnés', 'tickets'],
   ticket_split:             ['Ticket découpé', 'tickets'],
   ticket_link:              ['Tickets liés', 'tickets'],

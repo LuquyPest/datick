@@ -20,6 +20,7 @@ import { useAuth } from '../App';
 import { useSSE } from '../hooks/useSSE';
 import toast from 'react-hot-toast';
 import ContactMember from '../components/ContactMember';
+import PinnedTickets from '../components/PinnedTickets';
 import TicketDetail from './TicketDetail';
 import SlaBadge from '../components/SlaBadge';
 import MessageSearch from '../components/MessageSearch';
@@ -490,6 +491,8 @@ export default function Tickets() {
         )}
         </div>
       </div>
+
+      <PinnedTickets onOpen={openTicket} refreshKey={openId} />
 
       {/* Views: built-in + saved (per user) */}
       <div className="flex items-center gap-2 flex-wrap">

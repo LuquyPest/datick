@@ -17,6 +17,9 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 
 - Preuve des domaines des fournisseurs d'organisation par DNS TXT (`_datick-challenge.<domaine>`), « Vérifier les domaines » dans Instance → Connexion → Organisations. API : `POST /api/instance/org-sso/:id/verify-domains` (propriétaire de l'instance).
 
+- Tickets épinglés (personnels) : `GET /api/tickets/pinned`, `POST`/`DELETE /api/tickets/:id/pin` ; bande « Épinglés » en tête de la liste.
+- « Marquer comme spam » : `POST /api/tickets/:id/spam { block }` (permission de fermer ; `block` réservé aux fondateurs), `DELETE /api/tickets/:id/spam` ; événements `ticket_spam`, `ticket_not_spam`.
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
 - Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.
@@ -32,3 +35,4 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - 112 : tables `email_inbound_seen` et `email_outbox`.
 - 113 : table `webhook_deliveries`.
 - 114 : colonnes `tickets.snoozed_until`, `tickets.snooze_prev_stage` (index), `email_settings.reopen_days`.
+- 115 : table `ticket_pins`, colonnes `tickets.spam_at`, `tickets.spam_by`.

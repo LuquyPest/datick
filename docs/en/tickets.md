@@ -154,6 +154,10 @@ The status changes from the ticket view, in bulk from the list, through a macro,
 
 From the ticket view, **Snooze** (Tomorrow 9 am, In 3 days, In 1 week or a precise date, one year at most): the ticket goes to the **Waiting** status (the resolution objective pauses, as for any waiting status) and leaves **My queue**. At the chosen date, or as soon as the requester writes (Discord, e-mail, member area), it **wakes up**: it goes back to the status it had, and its assignees get a reminder (bell, push notification). **Wake up** does it at once. A ticket already in a waiting status stays there. The snooze and the wake-up are in the ticket's journal.
 
+### Pinning, marking as spam
+
+**Pin** (ticket view header) puts the ticket on top of **your** ticket list, in the **Pinned** strip; it is personal, 50 tickets at most. **Mark as spam** (permission to close) closes the ticket **without a message or survey** to the requester, left out of the closing statistics, with the reason « spam » in the journal; a founder can **also block the requester** (blacklist: Discord, e-mail and member space), never a staff member. **Not spam** removes the mark: the ticket stays closed and a block is lifted from the blacklist.
+
 ## Approvals
 
 A ticket can ask for **a person's approval** before it moves on (a refund, an exceptional access…): **ticket view → Approval → Ask for an approval** (reply permission).

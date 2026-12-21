@@ -233,6 +233,53 @@ router.delete('/:id/snooze', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
+// v12: personal pins — GET /api/tickets/pinned (visible ones only), POST/DELETE /api/tickets/:id/pin
+router.get('/pinned', async (req, res) => {
+  if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
+  try { res.json(await require('../../utils/ticketPins').list(req.guildDb, req.session.user.id, await visibilityFilter(req))); }
+  catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.post('/:id/pin', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (!ticket) return;
+    const r = await require('../../utils/ticketPins').pin(req.guildDb, req.session.user.id, ticket.id);
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json({ pinned: true });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.delete('/:id/pin', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (!ticket) return;
+    await require('../../utils/ticketPins').unpin(req.guildDb, req.session.user.id, ticket.id);
+    res.json({ pinned: false });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
+// v12: POST /api/tickets/:id/spam { block } — closed silently, flagged, requester blocked if asked; DELETE: « Pas un spam »
+router.post('/:id/spam', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'close_ticket');
+    if (!ticket) return;
+    const block = req.body?.block === true;
+    if (block && !req.userIsFondateur) return res.status(403).json({ error: 'Bloquer le demandeur est réservé au fondateur (comme la blacklist)' });
+    const r = await require('../../utils/ticketSpam').markSpam({ db: req.guildDb, tm: getManager(req), ticket, actor: dashboardActor(req), block });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    broadcast('ticket', { id: ticket.id, status: 'closed', spam: true }, req.guildId);
+    res.json(r);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.delete('/:id/spam', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'close_ticket');
+    if (!ticket) return;
+    if (!(await require('../../utils/ticketSpam').unmarkSpam({ db: req.guildDb, ticket, actor: dashboardActor(req) }))) return res.status(400).json({ error: 'Ce ticket n\'est pas marqué comme spam' });
+    broadcast('ticket', { id: ticket.id, spam: false }, req.guildId);
+    res.json({ ok: true });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 // GET /api/tickets/presence — { ticketId: [viewers] } for the visible tickets open in a dashboard
 router.get('/presence', async (req, res) => {
   if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
@@ -429,6 +476,7 @@ router.get('/:id', async (req, res) => {
     const stageList = await require('../../utils/stages').listStages(req.guildDb, cfgRow);
     res.json({
       ...ticket,
+      pinned: await require('../../utils/ticketPins').isPinned(req.guildDb, req.session.user.id, ticket.id).catch(() => false), // v12
       participants,
       assignees: await getManager(req).getAssignees(ticket.id),
       // Stages whose Discord category is configured (Paramètres)

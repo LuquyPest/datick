@@ -4704,6 +4704,58 @@ async function main() {
     check('attente v12: un ticket fermé ne se met pas en attente', r.status === 400, r.status);
   }
 
+  // ── v12: pinned tickets (personal) and « spam » (utils/ticketPins.js, utils/ticketSpam.js) ──
+  {
+    const VC = app('./utils/virtualChannel');
+    const newT = async (owner, subject) => (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES (?, ?, ?, 'open', ?)", [owner, `own${owner.slice(-2)}`, VC.newVirtualChannelId(), subject])).insertId;
+    const tP = await newT('200000000000000074', 'Épingle v12');
+    r = await req('POST', `/api/tickets/${tP}/pin`, { sid: sessions.F });
+    const det = await req('GET', `/api/tickets/${tP}`, { sid: sessions.F });
+    let mine = await req('GET', '/api/tickets/pinned', { sid: sessions.F });
+    const other = await req('GET', '/api/tickets/pinned', { sid: sessions.S1 });
+    check('épingle v12: épinglé, la fiche le dit, en tête de ma liste, pas de celle des autres', r.status === 200 && det.body.pinned === true && mine.body.some(t => t.id === tP) && other.status === 200 && !other.body.some(t => t.id === tP), JSON.stringify([r.body, det.body.pinned, mine.body.map(t => t.id)]));
+    // A ticket restricted to a grade nobody has: S1 does not see it, so cannot pin it
+    const gHidden = (await db("INSERT INTO grades (name) VALUES ('Épingle cachée')")).insertId;
+    const tHidden = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, visibility_grade_id) VALUES ('200000000000000074', 'own74', ?, 'open', 'Caché', ?)", [VC.newVirtualChannelId(), gHidden])).insertId;
+    const seen = await req('GET', `/api/tickets/${tHidden}`, { sid: sessions.S1 });
+    r = await req('POST', `/api/tickets/${tHidden}/pin`, { sid: sessions.S1 });
+    check('épingle v12: un ticket qu on ne voit pas ne s épingle pas', seen.status === 403 && r.status === 403, [seen.status, r.status].join());
+    r = await req('DELETE', `/api/tickets/${tP}/pin`, { sid: sessions.F });
+    mine = await req('GET', '/api/tickets/pinned', { sid: sessions.F });
+    check('épingle v12: désépinglé', r.status === 200 && !mine.body.some(t => t.id === tP), JSON.stringify(mine.body.map(t => t.id)));
+    await db('INSERT INTO ticket_pins (user_id, ticket_id) SELECT ?, id FROM tickets ORDER BY id DESC LIMIT 50', [U.S1]);
+    const tP2 = await newT('200000000000000074', 'Épingle de trop');
+    r = await req('POST', `/api/tickets/${tP2}/pin`, { sid: sessions.S1 });
+    check('épingle v12: 50 au plus par personne', r.status === 400, JSON.stringify(r.body));
+    await db('DELETE FROM ticket_pins WHERE user_id = ?', [U.S1]);
+
+    const tSp = await newT('200000000000000075', 'Gagnez un iPhone');
+    r = await req('POST', `/api/tickets/${tSp}/spam`, { sid: sessions.S1, body: {} });
+    check('spam v12: sans la permission de fermer → refusé', r.status === 403, r.status);
+    const [stBefore] = await db('SELECT tickets_closed FROM admin_stats WHERE admin_id = ?', [U.F]);
+    const dmsBefore = memberDms.filter(d => d.id === '200000000000000075').length;
+    r = await req('POST', `/api/tickets/${tSp}/spam`, { sid: sessions.F, body: { block: true } });
+    const [rowSp] = await db('SELECT status, spam_at, closed_at FROM tickets WHERE id = ?', [tSp]);
+    const [stAfter] = await db('SELECT tickets_closed FROM admin_stats WHERE admin_id = ?', [U.F]);
+    const [bl] = await db("SELECT reason FROM blacklist WHERE user_id = '200000000000000075'");
+    const [evSp] = await db("SELECT details FROM audit_log WHERE action = 'ticket_spam' AND ticket_id = ?", [tSp]);
+    const [evCl] = await db("SELECT details FROM audit_log WHERE action = 'ticket_close' AND ticket_id = ?", [tSp]);
+    check('spam v12: fermé, marqué, demandeur bloqué, au journal (raison spam)', r.status === 200 && r.body.blocked === true && rowSp.status === 'closed' && !!rowSp.spam_at && !!bl && JSON.stringify(evSp?.details).includes('true') && JSON.stringify(evCl?.details).includes('spam'), JSON.stringify([r.body, rowSp, bl, evSp, evCl]));
+    check('spam v12: aucun message au demandeur, hors des statistiques de clôture', memberDms.filter(d => d.id === '200000000000000075').length === dmsBefore && Number(stAfter?.tickets_closed || 0) === Number(stBefore?.tickets_closed || 0), JSON.stringify([dmsBefore, stBefore, stAfter]));
+    r = await req('POST', `/api/tickets/${tSp}/spam`, { sid: sessions.F, body: {} });
+    check('spam v12: déjà marqué → refusé', r.status === 400, r.status);
+    const tStaff = await newT(U.S1, 'Test d un collègue');
+    r = await req('POST', `/api/tickets/${tStaff}/spam`, { sid: sessions.F, body: { block: true } });
+    const [rowStaff] = await db('SELECT status, spam_at FROM tickets WHERE id = ?', [tStaff]);
+    check('spam v12: un membre du staff n est jamais bloqué (rien n est fait)', r.status === 400 && rowStaff.status === 'open' && rowStaff.spam_at === null, JSON.stringify([r.body, rowStaff]));
+    r = await req('DELETE', `/api/tickets/${tSp}/spam`, { sid: sessions.F });
+    const again = await req('DELETE', `/api/tickets/${tSp}/spam`, { sid: sessions.F });
+    const [rowNot] = await db('SELECT status, spam_at FROM tickets WHERE id = ?', [tSp]);
+    check('spam v12: « Pas un spam » retire la marque, le ticket reste fermé', r.status === 200 && again.status === 400 && rowNot.spam_at === null && rowNot.status === 'closed', JSON.stringify([r.status, again.status, rowNot]));
+    await db("DELETE FROM blacklist WHERE user_id = '200000000000000075'");
+    await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[tP, tP2, tStaff, tHidden]]);
+  }
+
   // ── Spaces without a Discord server (utils/spaces.js, v4 PR 7a) ──
   {
     const spaces = app('./utils/spaces');
