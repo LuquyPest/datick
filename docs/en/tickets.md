@@ -150,6 +150,10 @@ An open ticket is in a **status**: **Open**, **Waiting** or **In progress** by d
 
 The status changes from the ticket view, in bulk from the list, through a macro, or on Discord with `/moveticket` (the space's statuses are offered). The order is set with the arrows. **Deleting** a status puts its tickets back in its built-in status, without moving their channel. Every change is in the journal.
 
+### Snoozing until a date
+
+From the ticket view, **Snooze** (Tomorrow 9 am, In 3 days, In 1 week or a precise date, one year at most): the ticket goes to the **Waiting** status (the resolution objective pauses, as for any waiting status) and leaves **My queue**. At the chosen date, or as soon as the requester writes (Discord, e-mail, member area), it **wakes up**: it goes back to the status it had, and its assignees get a reminder (bell, push notification). **Wake up** does it at once. A ticket already in a waiting status stays there. The snooze and the wake-up are in the ticket's journal.
+
 ## Approvals
 
 A ticket can ask for **a person's approval** before it moves on (a refund, an exceptional access…): **ticket view → Approval → Ask for an approval** (reply permission).

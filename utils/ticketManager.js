@@ -336,6 +336,8 @@ function createManager(db, client, guildId) {
       await require('./resolution').reopenResolution({ db, guildId: gid, ticket, by: { id: user.id, tag: user.tag || user.username, source: 'member' } }).catch(() => null);
       ticket = { ...ticket, resolved_at: null };
     }
+    // v12: waiting until a date — the requester's message wakes it up now (utils/snooze.js)
+    if (ticket.snoozed_until) await require('./snooze').wake({ db, client, guildId: gid, ticketId: ticket.id, actor: { id: user.id, username: user.tag || user.username, tag: user.tag || user.username }, reason: 'reply' }).catch(() => null);
 
     await sendUserContent(channel, user, content, attachments);
     await db('UPDATE tickets SET last_message_at = NOW(), user_warned_inactive = 0 WHERE id = ?', [ticket.id]);

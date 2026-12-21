@@ -7,6 +7,8 @@ const ACTIONS = {
   ticket_open:              ['Ticket ouvert', 'tickets'],
   ticket_close:             ['Ticket fermé', 'tickets'],
   ticket_reopen:            ['Ticket réouvert', 'tickets'],
+  ticket_snooze:            ['Ticket mis en attente', 'tickets'],
+  ticket_wake:              ['Ticket réveillé', 'tickets'],
   ticket_merge:             ['Tickets fusionnés', 'tickets'],
   ticket_split:             ['Ticket découpé', 'tickets'],
   ticket_link:              ['Tickets liés', 'tickets'],

@@ -75,6 +75,8 @@ function cleanSettings(input = {}, { webhook = false } = {}) {
     smtp_host: host(input.smtpHost), smtp_port: Number(input.smtpPort) || 587, smtp_user: str(input.smtpUser, 254) || null,
     ...(input.signature !== undefined ? { signature: require('./emailFormat').cleanSignature(input.signature) || null } : {}),
     ...(input.branded !== undefined ? { branded: input.branded === false ? 0 : 1 } : {}),
+    // v12: days after closing during which an answer in the thread reopens the ticket (0: a new ticket)
+    ...(input.reopenDays !== undefined ? { reopen_days: Math.max(0, Math.min(90, parseInt(input.reopenDays) || 0)) } : {}),
   };
   if (out.address && !EMAIL_RE.test(out.address)) return { error: 'Adresse e-mail invalide' };
   if (!IMAP_PORTS.includes(out.imap_port)) return { error: `Port IMAP accepté : ${IMAP_PORTS.join(' ou ')}` };
@@ -437,6 +439,20 @@ async function processEmailInLang(client, guildId, mail, s, opts = {}) {
       await keepFiles(tc).catch(err => console.error('email: pièces jointes', guildId, err.message));
       if (mail.messageId) await db('INSERT INTO email_threads (ticket_id, last_message_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_message_id = VALUES(last_message_id)', [tc.id, String(mail.messageId).slice(0, 255)]);
       return { ticketId: tc.id, created: false, cc: true };
+    }
+    // v12: the requester answers in the thread of their ticket closed less than reopen_days ago
+    // (right token, same address): it is reopened rather than a new ticket opened
+    const days = Number(s.reopen_days) || 0;
+    if (days > 0) {
+      const [closed] = await db("SELECT * FROM tickets WHERE id = ? AND owner_id = ? AND status = 'closed' AND anonymized_at IS NULL AND closed_at >= NOW() - INTERVAL ? DAY", [threadId, ownerId, days]);
+      if (closed) {
+        await tm.reopenTicket(closed, { ...user, reason: 'email_reply' });
+        const [fresh] = await db('SELECT * FROM tickets WHERE id = ?', [closed.id]);
+        await tm.relayToTicket(fresh, user, body, []);
+        await keepFiles(fresh).catch(err => console.error('email: pièces jointes', guildId, err.message));
+        if (mail.messageId) await db('INSERT INTO email_threads (ticket_id, last_message_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE last_message_id = VALUES(last_message_id)', [closed.id, String(mail.messageId).slice(0, 255)]);
+        return { ticketId: closed.id, created: false, reopened: true };
+      }
     }
   }
   // No reference to one of their open tickets: a new e-mail is a new request, as in any helpdesk.

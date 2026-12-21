@@ -2,11 +2,11 @@
 
 > À lire en premier à chaque reprise, puis vérifier la cohérence avec `git log` et `git status`.
 
-**Session** : 9 décembre 2026 · **Branche** : `feat/v12-audit` (worktree `/opt/docker/sunset/datick-v12`), partie de `main` à `3c35d3e` · **Rien n'est poussé** : la mission demande une autorisation avant tout push. Rebasée sur `main` à `8d60387` (v11.0.0 publiée).
+**Session** : 9 décembre 2026 · **Branche** : `feat/v12-audit` (worktree `/opt/docker/sunset/datick-v12`), partie de `main` à `3c35d3e` · Push des branches et ouverture des PR autorisés par l'utilisateur ; ni fusion ni déploiement en production sans son accord. Rebasée sur `main` à `8d60387` (v11.0.0 publiée).
 
 ## Phase actuelle
 
-Phase 1 — Fondamentaux du ticketing. Lot 1 (e-mail fiable) codé.
+Phase 1 — Fondamentaux du ticketing. Lots 1 à 4 codés (e-mail fiable, webhooks, collisions, mise en attente et réouverture).
 
 ## Terminé dans cette session
 
@@ -18,6 +18,7 @@ Phase 1 — Fondamentaux du ticketing. Lot 1 (e-mail fiable) codé.
 | Événement SSE `assigned` filtré par visibilité | 1.7 |
 | Webhooks fiables : livraisons enregistrées, nouvelles tentatives, même identifiant, signature horodatée, renvoi / annulation / test, coupure après 10 échecs, RGPD (branche `feat/v12-webhooks`, migration 113) | 1.4 |
 | Collisions sur la fiche ticket : valeur attendue par champ (priorité, étape, équipe, type, titre), verrou Redis par ticket, 409 avec l'auteur ; réponses vérifiées côté serveur (`since` / `force`) (branche `feat/v12-collisions`) | 1.5 |
+| Mise en attente jusqu'à une date (réveil à la date, sur message du demandeur ou à la main, retour au statut d'avant, rappel aux responsables) ; réouverture d'un ticket fermé par la réponse e-mail du demandeur, délai réglable (branche `feat/v12-attente`, migration 114) | 1.8, 1.9 |
 
 Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et v11.0.0 datée (PR #291, branche `docs/readme-v11`), puis publication de la v11.0.0.
 
@@ -30,6 +31,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 
 - 112 : `email_inbound_seen`, `email_outbox`
 - 113 : `webhook_deliveries`
+- 114 : `tickets.snoozed_until`, `tickets.snooze_prev_stage`, `email_settings.reopen_days`
 
 ## Tests exécutés (résultats réels)
 
@@ -39,11 +41,12 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
 | Suite d'intégration, lot 2 (webhooks) | 2371 réussies, 0 échec (17 nouvelles vérifications « webhooks v12 ») |
 | Suite d'intégration, lot 3 (collisions) | 2382 réussies, 0 échec (11 nouvelles vérifications « collisions v12 ») |
+| Suite d'intégration, lot 4 (attente, réouverture) | 2400 réussies, 0 échec (12 « attente v12 », 6 « e-mail v12 » de réouverture). Premier passage : 2 échecs, dus au test (salon Discord inexistant pour le faux client), corrigés en utilisant un ticket sans salon |
 | Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
 | `npm run lint` | réussi, 0 avertissement |
 | `npm run test:i18n` | réussi (2938 textes, 1201 modèles) |
 | `npx vite build` | réussi |
-| Test de fumée du dashboard | non exécuté en local (passera dans la CI de la PR) |
+| Test de fumée du dashboard (dark), CI des PR #292 et #293 | **échec** : la page E-mail plantait (`/api/email/outbox` absent des données de test → `items` indéfini). Corrigé : données de test pour la file d'envoi et les livraisons de webhooks, composants tolérants. Relancé en local dans l'image Playwright (`npm run test:smoke:docker`) |
 
 ## Problèmes connus
 
@@ -62,4 +65,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 1. PR #292 (lot 1) puis la PR du lot 2 (empilée sur `feat/v12-audit`) : CI, relecture, fusion par le mainteneur.
 2. PR du lot 3 (empilée sur le lot 2).
-3. Lot 4 : mise en attente jusqu'à une date avec réveil automatique (1.8) et réouverture d'un ticket fermé sur réponse e-mail du demandeur (1.9) ; puis diagnostic e-mail (1.3).
+3. PR du lot 4 (empilée sur le lot 3).
+4. Ensuite : diagnostic e-mail (1.3), corbeille (1.10), épingler / spam (1.11).
