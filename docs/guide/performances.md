@@ -48,7 +48,7 @@ Les objectifs sont dans `tests/load/volumes.json`. Ils laissent au moins deux fo
 | Mémoire du serveur, au plus | 700 Mo | 900 Mo | 1 200 Mo |
 | Pour tous | aucune erreur de création ni de rapport, moins de 0,5 % d'erreurs, événement temps réel en moins de 100 ms pour au moins 99 % des connexions, boucle d'événements en retard de moins de 100 ms | | |
 
-Le volume 10 000 tourne chaque lundi (workflow **Charge**) ; les trois se lancent à la demande depuis l'onglet Actions de GitHub.
+Sur GitHub, le test se lance à la main (onglet Actions → **Charge**, volume au choix), avant une release ou après une modification des requêtes.
 
 ## Ce que ces mesures ont changé
 

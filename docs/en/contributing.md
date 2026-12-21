@@ -25,10 +25,10 @@ npm run lint                                             # static analysis (unde
 npm run test:integration                                 # integration suite (throwaway MariaDB + Redis + OpenLDAP + Keycloak; SKIP_KEYCLOAK=1 to skip it)
 cd dashboard && npm run test:i18n                        # dashboard translations (es, de, it, pt) in line with en.js
 cd dashboard && npm run test:smoke:docker                # dashboard pages, accessibility (axe-core), in the Playwright container
-npm run test:load                                        # load: 300 ticket openings, SSE, latency (throwaway MariaDB + Redis)
+VOLUME=10k npm run test:load                             # load: 10k, 100k or 1m tickets, objectives in tests/load/volumes.json (throwaway MariaDB + Redis)
 ```
 
-The CI runs all three on every push, and the suite also sends malformed bodies to every public and staff route (none may answer 500), plus `npm audit` and the builds of the documentation site and of the Docker image. The load test runs every Monday (*Actions → Charge*) and fails when a threshold is crossed (request p95, errors, SSE latency, Node event loop lag); its report stays 90 days as an artifact. A PR is merged once it passes the CI and has been reviewed.
+The CI runs only what a change touches (integration, smoke test in dark then English on one machine, linting, documentation site, Docker image); a new push cancels the run still going. The suite also sends malformed bodies to every public and staff route (none may answer 500), plus `npm audit`. The six smoke passes and the load test (*Actions → Charge*, any size) are started by hand before a release; the load test fails when an objective is missed and its report stays 90 days as an artifact. A PR is merged once it passes the CI and has been reviewed.
 
 Rules of the repository:
 

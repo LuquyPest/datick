@@ -23,7 +23,7 @@
 | Frontend | React 19, Vite, Tailwind 4 ; ~60 pages, ~100 composants ; i18n maison (`dashboard/src/i18n/`, fr dans le code, en/es/de/it/pt en dictionnaires) |
 | Haute dispo | actif-passif par élection d'un leader dans Redis (`utils/leader.js`) |
 | Tests | une suite d'intégration unique (`tests/integration/harness.js`, ~10 800 lignes) contre MariaDB, Redis, OpenLDAP et Keycloak jetables ; test de fumée Playwright + axe-core du dashboard (WCAG 2.2 AA et clavier depuis la v12) ; test de charge hebdomadaire ; pas de tests unitaires séparés |
-| CI | intégration, `npm audit`, ESLint, test de fumée, build du site et de l'image, charge hebdomadaire ; Dependabot avec fusion automatique |
+| CI | intégration, `npm audit`, ESLint, test de fumée, build du site et de l'image, charge hebdomadaire (à la demande depuis la v12) ; Dependabot avec fusion automatique |
 
 **Isolation multi-tenant** : forte par construction (une base MariaDB par espace, le middleware `web/middleware/guild.js` fournit `req.guildDb` lié à l'espace de la session). Les clés Redis sont préfixées par l'espace. Les jetons (API, invités, liens signés) portent l'identifiant de l'espace et ne sont vérifiés que dans sa base.
 

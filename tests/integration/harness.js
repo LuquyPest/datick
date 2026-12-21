@@ -4719,7 +4719,12 @@ async function main() {
     await setSetting('org_sso', { providers: [prov('acme-entra', { required: true, verifiedDomains: { 'acme-sso.test': new Date().toISOString() } }), prov('acme-okta'),
       prov('acme-membres', { audience: 'members', required: true, verifiedDomains: { 'acme-sso.test': new Date().toISOString() } })] });
     r = await login('jo@acme-sso.test');
-    const [ll] = await globalQuery("SELECT status FROM login_logs WHERE user_id = 'u_ssoreq000000000000000001' ORDER BY id DESC LIMIT 1");
+    // logLogin is not awaited by the route: wait for the row (the previous one is the successful login above)
+    let ll;
+    for (const end = Date.now() + 2000; Date.now() < end; await new Promise(res => setTimeout(res, 50))) {
+      [ll] = await globalQuery("SELECT status FROM login_logs WHERE user_id = 'u_ssoreq000000000000000001' ORDER BY id DESC LIMIT 1");
+      if (ll?.status === 'sso_required') break;
+    }
     check('SSO organisations v12: domaine prouvé → mot de passe refusé, le fournisseur est nommé, au journal des connexions', r.status === 403 && r.body.ssoRequired?.id === 'acme-entra' && /Fournisseur acme-entra/.test(r.body.error) && ll?.status === 'sso_required', JSON.stringify([r.status, r.body, ll]));
     const bDiscord = await O.signInBlocked('u_ssoreq000000000000000001', 'discord');
     const bOther = await O.signInBlocked(U.S1, 'discord');

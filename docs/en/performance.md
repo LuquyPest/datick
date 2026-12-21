@@ -48,7 +48,7 @@ The objectives live in `tests/load/volumes.json`. They leave at least twice the 
 | Server memory, at most | 700 MB | 900 MB | 1,200 MB |
 | All sizes | no creation or report error, under 0.5% errors, real-time event under 100 ms for at least 99% of connections, event loop lag under 100 ms | | |
 
-The 10,000 size runs every Monday (**Load** workflow); all three can be started on demand from GitHub's Actions tab.
+On GitHub, the test is started by hand (Actions tab → **Charge**, any size), before a release or after a change to queries.
 
 ## What these measurements changed
 
