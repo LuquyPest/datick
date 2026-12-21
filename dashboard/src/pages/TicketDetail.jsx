@@ -433,13 +433,26 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   }, [navigate]);
 
   /* ─── Actions ──────────────────────────────────────────────── */
+  // v12: each change carries the value shown (« expected »). Changed meanwhile by someone else (409):
+  // say who, show the ticket as it is now, change nothing (utils/ticketEditGuard.js)
+  const fieldConflict = err => {
+    const c = err?.response?.status === 409 && err.response.data?.conflict;
+    if (!c || c.field === 'reply') return false;
+    if (c.busy) toast.error('Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', { duration: 6000 });
+    else {
+      toast.error(c.by ? `${c.by} a modifié le ticket entre-temps : la fiche est à jour, vérifie avant de recommencer` : 'Le ticket a été modifié entre-temps : la fiche est à jour, vérifie avant de recommencer', { duration: 6000 });
+      loadTicket();
+    }
+    return true;
+  };
+
   const changePriority = async (priority) => {
     setSaving(true);
     try {
-      await api.patch(`/tickets/${id}/priority`, { priority });
+      await api.patch(`/tickets/${id}/priority`, { priority, expected: ticket.priority ?? null });
       setTicket(t => ({ ...t, priority }));
       toast.success('Priorité mise à jour');
-    } catch { toast.error('Erreur lors de la mise à jour'); }
+    } catch (err) { if (!fieldConflict(err)) toast.error('Erreur lors de la mise à jour'); }
     finally { setSaving(false); }
   };
 
@@ -528,9 +541,13 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     if (answered.length && !await confirmToast(`${answered.at(-1).author_tag} a répondu au membre pendant que tu écrivais. Envoyer quand même ?`)) return;
     if (!answered.length && writing.length && !await confirmToast(`${writing.join(', ')} ${writing.length > 1 ? 'écrivent' : 'écrit'} aussi une réponse. Envoyer quand même ?`)) return;
     setSendingReply(true);
-    try {
+    // v12: the server checks too — messages that came after the last one shown (a live update may
+    // have been missed): it asks, and « Envoyer quand même » sends with force (utils/ticketEditGuard.js)
+    const lastSeen = notes.reduce((m, n) => (Number.isInteger(n.id) && n.id > m ? n.id : m), 0);
+    const post = async force => {
+      const guard = force ? { force: true } : { since: lastSeen };
       if (macroTpl && !replyFile) {
-        const { data } = await api.post(`/tickets/${id}/apply-template`, { templateId: macroTpl.id, content: replyText.trim(), anonymous });
+        const { data } = await api.post(`/tickets/${id}/apply-template`, { templateId: macroTpl.id, content: replyText.trim(), anonymous, ...guard });
         setMacroTpl(null);
         setReplyText('');
         toast.success(['Réponse envoyée', ...data.applied].join(' · '));
@@ -543,14 +560,26 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
         form.append('file', replyFile);
         if (replyText.trim()) form.append('content', replyText.trim());
         form.append('anonymous', anonymous ? 'true' : 'false');
+        for (const [k, v] of Object.entries(guard)) form.append(k, String(v));
         await api.post(`/tickets/${id}/reply-file`, form);
         setReplyFile(null);
       } else {
-        await api.post(`/tickets/${id}/reply`, { content: replyText.trim(), anonymous });
+        await api.post(`/tickets/${id}/reply`, { content: replyText.trim(), anonymous, ...guard });
       }
       setReplyText('');
       toast.success('Réponse envoyée');
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    };
+    try { await post(false); }
+    catch (err) {
+      const c = err.response?.status === 409 && err.response.data?.conflict;
+      if (c?.field === 'reply' && c.notes?.length) {
+        loadTicket();
+        const last = c.notes.at(-1);
+        if (await confirmToast(`${last.author_tag} a écrit pendant que tu rédigeais. Envoyer quand même ?`)) {
+          try { await post(true); } catch (err2) { toast.error(err2.response?.data?.error || 'Erreur'); }
+        }
+      } else toast.error(err.response?.data?.error || 'Erreur');
+    }
     finally { setSendingReply(false); }
   };
 
@@ -751,11 +780,11 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     if (stage === ticket.stage) return;
     setMovingTicket(true);
     try {
-      const { data } = await api.patch(`/tickets/${id}/move`, { stage });
+      const { data } = await api.patch(`/tickets/${id}/move`, { stage, expected: ticket.stage ?? null });
       setTicket(t => ({ ...t, stage: data.stage }));
       loadTicket(); // SLA restarts in the new stage
       toast.success(`Ticket passé en « ${data.label} »`);
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    } catch (err) { if (!fieldConflict(err)) toast.error(err.response?.data?.error || 'Erreur'); }
     finally { setMovingTicket(false); }
   };
 
@@ -772,22 +801,22 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
 
   const changeTeam = async teamId => {
     try {
-      const { data } = await api.patch(`/tickets/${id}/team`, { teamId: teamId ? Number(teamId) : null });
+      const { data } = await api.patch(`/tickets/${id}/team`, { teamId: teamId ? Number(teamId) : null, expected: ticket.team_id ?? null });
       setTicket(t => ({ ...t, team_id: data.teamId }));
       loadTicket();
       const team = teamList.find(x => x.id === data.teamId);
       toast.success(!team ? 'Ticket retiré de son équipe' : data.assignee ? `Équipe ${team.name} : attribué automatiquement` : `Ticket confié à l'équipe ${team.name}`);
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    } catch (err) { if (!fieldConflict(err)) toast.error(err.response?.data?.error || 'Erreur'); }
   };
 
   const saveSubject = async () => {
     setSavingSubject(true);
     try {
-      const { data } = await api.patch(`/tickets/${id}/subject`, { subject: subjectInput.trim() || null });
+      const { data } = await api.patch(`/tickets/${id}/subject`, { subject: subjectInput.trim() || null, expected: ticket.subject ?? null });
       setTicket(t => ({ ...t, subject: data.subject }));
       toast.success(data.channelName ? `Titre mis à jour — salon Discord : ${data.channelName}` : 'Titre mis à jour');
       return true;
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); return false; }
+    } catch (err) { if (!fieldConflict(err)) toast.error(err.response?.data?.error || 'Erreur'); return false; }
     finally { setSavingSubject(false); }
   };
 
@@ -1143,8 +1172,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
             <select value={ticket.ticket_type || 'request'} aria-label="Type du ticket" disabled={!can('reply_ticket')}
               onChange={async e => {
                 const type = e.target.value;
-                try { await api.patch(`/tickets/${ticket.id}/type`, { type }); setTicket(x => ({ ...x, ticket_type: type })); toast.success('Type changé'); }
-                catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+                try { await api.patch(`/tickets/${ticket.id}/type`, { type, expected: ticket.ticket_type ?? null }); setTicket(x => ({ ...x, ticket_type: type })); toast.success('Type changé'); }
+                catch (err) { if (!fieldConflict(err)) toast.error(err.response?.data?.error || 'Erreur'); }
               }}
               className={`text-[11px] font-semibold rounded-md border px-1.5 py-0.5 bg-surface ${ticket.ticket_type === 'incident' ? 'text-red-300 border-red-400/30' : 'text-ink-2 border-overlay/10'}`}>
               <option value="incident">{ticket.types.labels.incident}</option>

@@ -1262,6 +1262,9 @@ export const ENTRIES = [
   ["Chaque appel au webhook de l'espace et à ceux des extensions, avec sa réponse. Sans réponse 2xx, il est renvoyé seul, de plus en plus espacé, pendant près de deux jours, avec le même identifiant (en-tête X-Datick-Delivery). Après 10 livraisons abandonnées d'affilée, le webhook de l'espace est coupé. Historique gardé 30 jours.", "Each call to the space's webhook and to the extensions', with its answer. Without a 2xx answer, it is sent again on its own, further and further apart, for nearly two days, with the same id (X-Datick-Delivery header). After 10 deliveries given up in a row, the space's webhook is turned off. History kept 30 days."],
   ["Aucune livraison de webhook.", "No webhook delivery."],
   ["Filtrer les livraisons", "Filter the deliveries"],
+  // v12 : collisions sur la fiche ticket
+  ["Quelqu'un modifie ce ticket en ce moment : réessaie dans un instant", "Someone is changing this ticket right now: try again in a moment"],
+  ["Le ticket a été modifié entre-temps : la fiche est à jour, vérifie avant de recommencer", "The ticket was changed meanwhile: the page is up to date, check before trying again"],
 ];
 
 export const TEMPLATES = [
@@ -1618,4 +1621,7 @@ export const TEMPLATES = [
   ["prochain essai {}", "next attempt {1}"],
   // v12 : livraisons des webhooks
   ["{} en attente · {} abandonnée(s) · {} livrée(s) sur 30 jours", "{1} waiting · {2} given up · {3} delivered over 30 days"],
+  // v12 : collisions sur la fiche ticket
+  ["{} a modifié le ticket entre-temps : la fiche est à jour, vérifie avant de recommencer", "{1} changed the ticket meanwhile: the page is up to date, check before trying again"],
+  ["{} a écrit pendant que tu rédigeais. Envoyer quand même ?", "{1} wrote while you were writing. Send anyway?"],
 ];

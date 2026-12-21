@@ -556,6 +556,7 @@ router.patch('/:id/priority', async (req, res) => {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
     const ticketId = ticket.id;
+    if (!(await require('../../utils/ticketEditGuard').claimField(req, res, ticket, 'priority'))) return;
 
     await getManager(req).setPriority(ticketId, priority, dashboardActor(req));
     await getManager(req).updateChannelTopic(ticketId).catch(() => null);
@@ -806,7 +807,7 @@ async function sendStaffReply(req, ticket, { content, file_url, anonymous, uploa
 // POST /api/tickets/:id/reply-file — multipart: file (8 Mo max) + optional content / anonymous
 const multer = require('multer');
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
-const uploadOne = multer({ storage: multer.memoryStorage(), defParamCharset: 'utf8', limits: { fileSize: MAX_FILE_BYTES, files: 1, fields: 4 } }).single('file');
+const uploadOne = multer({ storage: multer.memoryStorage(), defParamCharset: 'utf8', limits: { fileSize: MAX_FILE_BYTES, files: 1, fields: 6 } }).single('file');
 const cleanFileName = n => (String(n || 'fichier').normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim() || 'fichier').slice(0, 100);
 
 router.post('/:id/reply-file', (req, res, next) => uploadOne(req, res, err => {
@@ -824,6 +825,7 @@ router.post('/:id/reply-file', (req, res, next) => uploadOne(req, res, err => {
     // v11: a file of the staff goes through the antivirus too; refused, nothing is sent
     const av = await require('../../utils/antivirus').screenUpload(req.guildDb, req.file.buffer, req.file.originalname, dashboardActor(req));
     if (!av.ok) return res.status(av.status).json({ error: av.error });
+    if (!(await require('../../utils/ticketEditGuard').checkReply(req, res, ticket))) return;
     const note = await sendStaffReply(req, ticket, {
       content, anonymous: req.body.anonymous === 'true',
       upload: { buffer: req.file.buffer, name: cleanFileName(req.file.originalname) },
@@ -848,6 +850,7 @@ router.post('/:id/apply-template', async (req, res) => {
     const content = typeof req.body.content === 'string' ? req.body.content.trim() : '';
     if (!content) return res.status(400).json({ error: 'Contenu requis' });
     if (content.length > 2000) return res.status(400).json({ error: 'Contenu trop long (max 2000)' });
+    if (!(await require('../../utils/ticketEditGuard').checkReply(req, res, ticket))) return;
 
     await sendStaffReply(req, ticket, { content, anonymous: !!req.body.anonymous });
     if (tpl.scope === 'instance') await require('../../utils/instanceTemplates').countInstanceTemplateUse(tpl.id);
@@ -1049,6 +1052,7 @@ router.post('/:id/reply', async (req, res) => {
       }
     }
 
+    if (!(await require('../../utils/ticketEditGuard').checkReply(req, res, ticket))) return;
     const replyNote = await sendStaffReply(req, ticket, { content, file_url, anonymous });
     res.json(replyNote);
   } catch (err) {
@@ -1207,6 +1211,7 @@ router.patch('/:id/team', async (req, res) => {
     const teams = require('../../utils/teams');
     const teamId = req.body?.teamId ? parseInt(req.body.teamId) : null;
     if (teamId && !(await teams.teamOf(req.guildDb, teamId))) return res.status(400).json({ error: 'Équipe introuvable' });
+    if (!(await require('../../utils/ticketEditGuard').claimField(req, res, ticket, 'team'))) return;
     if (!teamId) {
       if (ticket.team_id) {
         await req.guildDb('UPDATE tickets SET team_id = NULL WHERE id = ?', [ticket.id]);
@@ -1285,6 +1290,7 @@ router.patch('/:id/type', async (req, res) => {
     const type = req.body?.type;
     if (!tt.TYPES.includes(type)) return res.status(400).json({ error: 'Type invalide' });
     if (!(await tt.typeSettings(req.guildDb)).enabled) return res.status(400).json({ error: 'Les types de tickets ne sont pas activés (Paramètres → Tickets)' });
+    if (!(await require('../../utils/ticketEditGuard').claimField(req, res, ticket, 'type'))) return;
     if (type !== ticket.ticket_type) {
       await req.guildDb('UPDATE tickets SET ticket_type = ? WHERE id = ?', [type, ticket.id]);
       await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_type', ticketId: ticket.id, details: { from: ticket.ticket_type, to: type } });
@@ -1391,6 +1397,7 @@ router.patch('/:id/move', async (req, res) => {
     const { stage } = req.body;
     if (!(await isStage(req.guildDb, stage))) return res.status(400).json({ error: 'Étape invalide' });
     if (!req.app.locals.client) return res.status(503).json({ error: 'Bot Discord non disponible' });
+    if (!(await require('../../utils/ticketEditGuard').claimField(req, res, ticket, 'stage'))) return;
 
     const tm = getManager(req);
     const result = await tm.moveToStage(ticket.id, stage, dashboardActor(req));
@@ -1415,6 +1422,7 @@ router.patch('/:id/subject', async (req, res) => {
     if (subject !== undefined && subject !== null && typeof subject !== 'string') {
       return res.status(400).json({ error: 'Titre invalide' });
     }
+    if (!(await require('../../utils/ticketEditGuard').claimField(req, res, ticket, 'subject'))) return;
     const result = await getManager(req).setSubject(ticket.id, subject, dashboardActor(req));
     await require('../../utils/slaPolicies').refreshQuietly(req.guildDb, ticket.id);
     res.json({ ok: true, subject: result.subject, channelName: result.channelName });

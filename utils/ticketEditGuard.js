@@ -1,0 +1,83 @@
+// Collisions on a ticket (v12). Two people — or a person and a rule — changing the same field at the
+// same moment used to overwrite each other without a word.
+//
+// Fields: a page sends « expected », the value it shows, with each change. The change is made only if
+// the ticket still holds that value; otherwise 409 with the current value and who acted last on the
+// ticket, and nothing is written. The check and the write run under a short lock per ticket (Redis,
+// released when the response ends, 10 s at most), so two requests cannot both pass the check.
+// Without « expected » (API, scripts, older pages) nothing changes.
+//
+// Replies: a page sends « since », the last message it shows. When public messages arrived after it
+// (the requester, or a colleague's reply) and the person did not confirm (« force »), 409 with those
+// messages. The page already warns from the live updates; this check holds when one was missed.
+const crypto = require('crypto');
+
+// Field name in the request → column of tickets (fixed list: never a column from the request)
+const COLUMNS = { priority: 'priority', subject: 'subject', team: 'team_id', type: 'ticket_type', stage: 'stage' };
+const LOCK_MS = 10000;
+const WAIT_MS = 3000;
+const PUBLIC_SOURCES = ['user', 'reply', 'scheduled', 'discord'];
+
+const norm = v => (v === undefined || v === null || v === '' ? null : String(v));
+
+async function lockTicket(guildId, ticketId) {
+  const { getRedis } = require('./redis');
+  const key = `lock:tedit:${guildId}:${ticketId}`;
+  const token = crypto.randomBytes(8).toString('hex');
+  const end = Date.now() + WAIT_MS;
+  while (!(await getRedis().set(key, token, 'PX', LOCK_MS, 'NX'))) {
+    if (Date.now() > end) return null;
+    await new Promise(r => setTimeout(r, 50));
+  }
+  let released = false;
+  return async () => {
+    if (released) return;
+    released = true;
+    // Only our own lock (it may have expired and been taken by another request meanwhile)
+    if ((await getRedis().get(key).catch(() => null)) === token) await getRedis().del(key).catch(() => null);
+  };
+}
+
+// Who acted last on the ticket, from its log
+async function lastActor(db, ticketId) {
+  const [ev] = await db('SELECT actor_tag, created_at FROM audit_log WHERE ticket_id = ? ORDER BY id DESC LIMIT 1', [ticketId]).catch(() => []);
+  return { by: ev?.actor_tag || null, at: ev?.created_at || null };
+}
+
+// Before changing `field` of `ticket`. → true to go on, false when the answer was sent (409).
+// With « expected », the lock is held until the response ends.
+async function claimField(req, res, ticket, field) {
+  const body = req.body || {};
+  if (!Object.prototype.hasOwnProperty.call(body, 'expected')) return true;
+  const column = COLUMNS[field];
+  if (!column) throw new Error(`Champ inconnu : ${field}`);
+  const release = await lockTicket(req.guildId, ticket.id);
+  if (!release) {
+    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field, busy: true } });
+    return false;
+  }
+  res.once('close', () => { release(); });
+  const [row] = await req.guildDb(`SELECT ${column} AS v FROM tickets WHERE id = ?`, [ticket.id]);
+  if (norm(row?.v) === norm(body.expected)) return true;
+  await release();
+  const who = await lastActor(req.guildDb, ticket.id);
+  res.status(409).json({ error: 'Ce champ a été modifié entre-temps', conflict: { field, current: row?.v ?? null, ...who } });
+  return false;
+}
+
+// Before sending a reply. → true to go on, false when the answer was sent (409).
+async function checkReply(req, res, ticket) {
+  const body = req.body || {};
+  const since = Number(body.since);
+  const force = body.force === true || body.force === 'true';
+  if (!Number.isInteger(since) || since < 0 || force) return true;
+  const rows = await req.guildDb(
+    `SELECT id, author_tag, source, LEFT(content, 160) AS excerpt, created_at FROM ticket_notes
+     WHERE ticket_id = ? AND id > ? AND source IN (?) AND author_id <> ? ORDER BY id ASC LIMIT 5`,
+    [ticket.id, since, PUBLIC_SOURCES, String(req.session.user.id)]);
+  if (!rows.length) return true;
+  res.status(409).json({ error: 'De nouveaux messages sont arrivés pendant que tu écrivais', conflict: { field: 'reply', notes: rows } });
+  return false;
+}
+
+module.exports = { claimField, checkReply, lockTicket, COLUMNS };

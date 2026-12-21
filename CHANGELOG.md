@@ -10,6 +10,8 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 
 - Livraisons des webhooks (`webhook_deliveries`, tâche `webhook-retry`) : chaque appel du webhook de l'espace et des extensions enregistré, nouvelles tentatives avec attente croissante, même identifiant `X-Datick-Delivery` à chaque essai, signature horodatée `X-Datick-Signature: t=…,v1=…` (les anciennes signatures restent), coupure du webhook de l'espace après 10 échecs d'affilée. API : `GET /api/webhook-deliveries`, `POST /api/webhook-deliveries/test`, `POST /api/webhook-deliveries/:id/retry`, `DELETE /api/webhook-deliveries/:id` (fondateurs).
 
+- Collisions sur la fiche ticket (`utils/ticketEditGuard.js`) : champ `expected` accepté par `PATCH /api/tickets/:id/{priority,subject,team,type,move}` (409 `conflict` avec la valeur actuelle et l'auteur, verrou Redis par ticket) ; `since` / `force` acceptés par `POST /api/tickets/:id/{reply,reply-file,apply-template}` (409 avec les messages arrivés depuis). Facultatifs : sans eux, comportement inchangé.
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
 - Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.
