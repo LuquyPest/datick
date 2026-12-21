@@ -66,6 +66,7 @@ const Boards      = lazy(() => import('./pages/Boards'));
 const GuestView   = lazy(() => import('./pages/GuestView'));
 const Privacy     = lazy(() => import('./pages/Privacy'));
 const DemoStart   = lazy(() => import('./pages/DemoStart'));
+const Noc         = lazy(() => import('./pages/Noc'));
 
 function PageLoader() {
   return (
@@ -233,6 +234,16 @@ export default function App() {
                 <Suspense fallback={<PageLoader />}>
                   <ErrorBoundary><Pending /></ErrorBoundary>
                 </Suspense>
+              </RequireAuth>
+            } />
+            {/* v12 (ROADMAP 3.7): the wall screen, without the menu */}
+            <Route path="/noc" element={
+              <RequireAuth>
+                <RequireRole role={['support', 'fondateur']}>
+                  <Suspense fallback={<PageLoader />}>
+                    <ErrorBoundary><Noc /></ErrorBoundary>
+                  </Suspense>
+                </RequireRole>
               </RequireAuth>
             } />
             <Route path="/select-guild" element={

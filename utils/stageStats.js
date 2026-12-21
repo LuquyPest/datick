@@ -7,6 +7,13 @@ const median = arr => {
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
 };
+// Percentile by the nearest-rank method (v12, ROADMAP 3.7): the smallest value such that at least
+// p % of the values are lower or equal (p90: 90 % of the tickets took this long or less). Null when empty.
+const percentile = (arr, p) => {
+  if (!arr.length) return null;
+  const s = [...arr].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.max(0, Math.ceil((p / 100) * s.length) - 1))];
+};
 const avg = arr => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null);
 
 // tickets: [{ id, created_at, closed_at }]; slaMin: { stage: minutes } (0 = none) for every stage
@@ -49,10 +56,10 @@ async function stageCompliance(db, tickets, slaMin, now = Date.now(), labels = {
     const list = stageStats[key];
     return {
       stage: key, label: labels[key] || key, slaHours: slaMin[key] / 60, measured: list.length, ongoing: ongoing[key],
-      avgMinutes: avg(list), medianMinutes: median(list), breached: breached[key],
+      avgMinutes: avg(list), medianMinutes: median(list), p90Minutes: percentile(list, 90), breached: breached[key],
       compliance: slaMin[key] && list.length ? Math.round(((list.length - breached[key]) / list.length) * 100) : null,
     };
   });
 }
 
-module.exports = { stageCompliance, median, avg };
+module.exports = { stageCompliance, median, percentile, avg };

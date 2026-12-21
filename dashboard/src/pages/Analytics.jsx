@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   BarChart2, Activity, Users, Shield, Clock, AlertTriangle,
-  TrendingUp, CheckCircle, RefreshCw, Star, Download, Timer, X
+  TrendingUp, CheckCircle, RefreshCw, Star, Download, Timer, X, Table2, MonitorPlay
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import ReportBuilder, { CalculationMethods } from '../components/ReportBuilder';
 import { fmtSeconds } from '../utils/duration';
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -470,7 +472,7 @@ function TabQuality() {
 
       <h2 className="text-sm font-semibold text-ink-1">Temps de première réponse</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Metric label="Médiane" value={fr.medianMinutes != null ? fmtMinutes(fr.medianMinutes) : null} sub={fr.avgMinutes != null ? `moyenne ${fmtMinutes(fr.avgMinutes)}` : null} />
+        <Metric label="Médiane" value={fr.medianMinutes != null ? fmtMinutes(fr.medianMinutes) : null} sub={fr.p90Minutes != null ? `90e centile ${fmtMinutes(fr.p90Minutes)} · moyenne ${fmtMinutes(fr.avgMinutes)}` : null} />
         <Metric label="Répondus en moins d'1 h" value={fr.within1h != null ? `${fr.within1h} %` : null} sub={fr.within4h != null ? `${fr.within4h} % en moins de 4 h` : null} />
         <Metric label="Répondus en moins de 24 h" value={fr.within24h != null ? `${fr.within24h} %` : null} />
         <Metric label="Sans réponse" value={fr.unanswered} sub={`sur ${fr.tickets} ticket(s) ouverts sur la période`} />
@@ -481,7 +483,7 @@ function TabQuality() {
         <table className="w-full text-xs">
           <thead>
             <tr className="text-left text-[11px] text-ink-4 border-b border-overlay/6">
-              {['Étape', 'Délai', 'Passages mesurés', 'Durée médiane', 'Hors délai', 'Respect'].map(h => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}
+              {['Étape', 'Délai', 'Passages mesurés', 'Durée médiane', '90e centile', 'Hors délai', 'Respect'].map(h => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}
             </tr>
           </thead>
           <tbody className="divide-y divide-overlay/4">
@@ -491,6 +493,7 @@ function TabQuality() {
                 <td className="py-2.5 pr-4 text-ink-2">{s.slaHours ? `${s.slaHours} h` : 'aucun'}</td>
                 <td className="py-2.5 pr-4 text-ink-2 tabular-nums">{s.measured}{s.ongoing ? <span className="text-ink-4"> (+{s.ongoing} en cours)</span> : null}</td>
                 <td className="py-2.5 pr-4 text-ink-2 tabular-nums">{s.medianMinutes != null ? fmtMinutes(s.medianMinutes) : '—'}</td>
+                <td className="py-2.5 pr-4 text-ink-2 tabular-nums">{s.p90Minutes != null ? fmtMinutes(s.p90Minutes) : '—'}</td>
                 <td className="py-2.5 pr-4 tabular-nums text-ink-2">{s.slaHours ? s.breached : '—'}</td>
                 <td className="py-2.5 pr-4">
                   {s.compliance == null ? <span className="text-ink-4">—</span> : (
@@ -555,7 +558,9 @@ const COMPARE_METRICS = [
   ['closed', 'Tickets fermés', 'up', v => v],
   ['replies', 'Réponses envoyées', 'up', v => v],
   ['firstResponseMedianMin', 'Première réponse (médiane)', 'down', v => (v === null ? null : fmtMinutes(v))],
+  ['firstResponseP90Min', 'Première réponse (90e centile)', 'down', v => (v === null ? null : fmtMinutes(v))],
   ['resolutionMedianHours', 'Résolution (médiane)', 'down', v => (v === null ? null : `${String(v).replace('.', ',')} h`)],
+  ['resolutionP90Hours', 'Résolution (90e centile)', 'down', v => (v === null ? null : `${String(v).replace('.', ',')} h`)],
   ['satisfaction', 'Satisfaction', 'up', v => (v === null ? null : `${String(v).replace('.', ',')}/5`)],
   ['reopened', 'Tickets réouverts', 'down', v => v],
 ];
@@ -768,7 +773,7 @@ function TabReports() {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="text-left text-ink-3 border-b border-overlay/6">
-                    {['Groupe', 'Ouverts', 'Fermés', 'Encore ouverts', '1re réponse (médiane)', 'Résolution (médiane)', 'Note', 'Temps passé', 'Escaladés', '1er contact'].map(h => <th key={h} scope="col" className="py-2 pr-3 font-medium whitespace-nowrap">{h}</th>)}
+                    {['Groupe', 'Ouverts', 'Fermés', 'Encore ouverts', '1re réponse (médiane)', '1re réponse (90e centile)', 'Résolution (médiane)', 'Résolution (90e centile)', 'Note', 'Temps passé', 'Escaladés', '1er contact'].map(h => <th key={h} scope="col" className="py-2 pr-3 font-medium whitespace-nowrap">{h}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -779,7 +784,9 @@ function TabReports() {
                       <td className="py-2 pr-3 tabular-nums">{r.closed}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.stillOpen}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.firstResponseMedianMin == null ? '—' : fmtMinutes(r.firstResponseMedianMin)}</td>
+                      <td className="py-2 pr-3 tabular-nums">{r.firstResponseP90Min == null ? '—' : fmtMinutes(r.firstResponseP90Min)}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.resolutionMedianHours == null ? '—' : `${r.resolutionMedianHours} h`}</td>
+                      <td className="py-2 pr-3 tabular-nums">{r.resolutionP90Hours == null ? '—' : `${r.resolutionP90Hours} h`}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.avgRating == null ? '—' : `${num(r.avgRating)} / 5 (${r.ratings})`}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.timeHours} h</td>
                       <td className="py-2 pr-3 tabular-nums">{r.escalated ? `${r.escalated} (${r.escalatedPct ?? 0} %)` : '—'}</td>
@@ -805,6 +812,7 @@ const TABS = [
   { id: 'compare', label: 'Comparaison',        icon: TrendingUp },
   { id: 'reopens', label: 'Réouvertures',       icon: RefreshCw },
   { id: 'reports', label: 'Rapports',           icon: Activity },
+  { id: 'builder', label: 'Constructeur',       icon: Table2 },
 ];
 
 export default function Analytics() {
@@ -813,8 +821,11 @@ export default function Analytics() {
 
   return (
     <div className="p-6 space-y-5 max-w-5xl">
-      <div>
-        <h1 className="text-xl font-bold text-ink-1">Analytiques</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-xl font-bold text-ink-1 flex-1">Analytiques</h1>
+        <Link to="/noc" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-ink-2 bg-surface border border-overlay/8 hover:text-ink-1">
+          <MonitorPlay size={13} /> Mode NOC
+        </Link>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -844,7 +855,8 @@ export default function Analytics() {
       {tab === 'time'   && <TabTime />}
       {tab === 'compare' && <TabCompare />}
       {tab === 'reopens' && <TabReopens />}
-      {tab === 'reports' && <><TabReports /><SurveyStats /><ScheduledReports /></>}
+      {tab === 'reports' && <><TabReports /><SurveyStats /><ScheduledReports /><CalculationMethods /></>}
+      {tab === 'builder' && <ReportBuilder />}
     </div>
   );
 }

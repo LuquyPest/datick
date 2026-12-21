@@ -86,7 +86,7 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 
 - **Disponibilité** (disponible, occupé, absent) sous son nom dans le menu, **mode vacances** et **absences planifiées** (Profil pour soi, Équipe pour les autres).
 - **Mon activité** : ses chiffres sur 7, 30 ou 90 jours comparés à l'équipe.
-- **Analytiques** : volume, délais, satisfaction, comparaison de périodes, réouvertures, temps passé, [rapports](#les-rapports), exports CSV et rapport mensuel PDF.
+- **Analytiques** : volume, délais, satisfaction, comparaison de périodes, réouvertures, temps passé, [rapports](#les-rapports), [constructeur de rapports](#le-constructeur-de-rapports), [mode NOC](#le-mode-noc), exports CSV et rapport mensuel PDF.
 
 ## Les tableaux de bord
 
@@ -111,5 +111,38 @@ Un tableau est **personnel**, **partagé avec une équipe** dont on fait partie,
 | **Par personne** | La première personne attribuée, plus « Sans attribution » |
 | **Par priorité** | Basse, normale, urgente |
 
-Pour chaque groupe : tickets ouverts, fermés, encore ouverts, délai médian de première réponse, durée médiane jusqu'à la fermeture, note moyenne (et nombre de notes), temps passé, escaladés, et **résolution au premier contact** : la part des tickets fermés qui l'ont été avec **une seule réponse** du staff (les notes internes ne comptent pas) et jamais rouverts, parmi les tickets fermés qui ont reçu au moins une réponse. Le même tableau se télécharge en **CSV**, **XLSX** (classeur Excel, LibreOffice, Numbers) ou **PDF**. Les **rapports programmés** (fondateurs et permission **Journal d'audit**) l'envoient par e-mail **chaque lundi** ou **le 1er du mois**, à l'heure choisie, en pièce jointe ; calculés avec ce que voit leur auteur ; les fondateurs les envoient à n'importe quelle adresse, les autres à leur propre adresse vérifiée. Les chiffres ne comptent que les tickets que la personne a le droit de voir : un ticket confidentiel ou restreint à un grade n'y entre pas pour les autres ; les tickets fusionnés dans un autre ne sont comptés qu'une fois.
+Pour chaque groupe : tickets ouverts, fermés, encore ouverts, délai médian et **90e centile** de première réponse, durée médiane et 90e centile jusqu'à la fermeture, note moyenne (et nombre de notes), temps passé, escaladés, et **résolution au premier contact** : la part des tickets fermés qui l'ont été avec **une seule réponse** du staff (les notes internes ne comptent pas) et jamais rouverts, parmi les tickets fermés qui ont reçu au moins une réponse. Le même tableau se télécharge en **CSV**, **XLSX** (classeur Excel, LibreOffice, Numbers) ou **PDF**. Les **rapports programmés** (fondateurs et permission **Journal d'audit**) l'envoient par e-mail **chaque lundi** ou **le 1er du mois**, à l'heure choisie, en pièce jointe ; calculés avec ce que voit leur auteur ; les fondateurs les envoient à n'importe quelle adresse, les autres à leur propre adresse vérifiée. Les chiffres ne comptent que les tickets que la personne a le droit de voir : un ticket confidentiel ou restreint à un grade n'y entre pas pour les autres ; les tickets fusionnés dans un autre ne sont comptés qu'une fois.
 - **Journal** : chaque action, avec son auteur et sa source (dashboard, Discord, automatisme, API), filtrable et exportable.
+
+### Le constructeur de rapports
+
+**Analytiques → Constructeur** compose son propre tableau :
+
+- **Lignes** : un regroupement, ceux des rapports plus **État** (ouverts, fermés), **Mois**, **Semaine** et **Jour de la semaine** (date d'ouverture).
+- **Colonnes** : les **mesures** choisies côte à côte, ou un **second regroupement** pour un **tableau croisé** (par exemple équipe × priorité), avec une mesure. Au-delà de 20 colonnes, les moins fournies sont réunies dans « Autres ».
+- **Mesures** : tickets ouverts, fermés, encore ouverts, première réponse et résolution (**médiane** et **90e centile**), note moyenne, prise en charge et résolution **dans le délai** SLA, temps passé.
+- **Comparer à la période précédente** : chaque chiffre montre sa valeur sur la période de même longueur juste avant, et l'écart (vert quand il s'améliore, rouge sinon). Avec un regroupement par mois, semaine ou jour, seule la ligne **Total** est comparée.
+
+Le choix est dans l'adresse de la page : **Copier le lien** partage ou garde le rapport. Le tableau s'exporte en **CSV**. Comme les autres rapports, il ne compte que les tickets que tu as le droit de voir.
+
+### Le mode NOC
+
+**Analytiques → Mode NOC** ouvre un écran sans menu, lisible de loin, pour un écran mural : tickets ouverts et sans personne attribuée, **sans première réponse** (et depuis quand attend le plus ancien), **objectif SLA dépassé** et à moins d'une heure de l'échéance, priorités urgentes, tickets ouverts et fermés **aujourd'hui** avec la médiane et le 90e centile de première réponse du jour, **incidents majeurs** en cours, charge **par équipe** et les tickets qui attendent depuis le plus longtemps. Il se met à jour toutes les 30 secondes et quelques secondes après un changement de ticket. **Plein écran** (ou la touche **F**) occupe tout l'écran ; **Échap** en sort.
+
+### Méthodes de calcul
+
+| Chiffre | Calcul |
+|---|---|
+| Tickets pris en compte | Ceux **ouverts** sur la période, sans les tickets fusionnés dans un autre ni ceux que la personne n'a pas le droit de voir |
+| Première réponse | De l'ouverture à la première réponse du staff au demandeur ; les notes internes ne comptent pas ; seuls les tickets qui ont reçu une réponse entrent dans le calcul |
+| Résolution | De l'ouverture à la fermeture, pour les tickets fermés ; en heures, à un dixième près |
+| Médiane | La valeur du milieu ; avec un nombre pair de valeurs, la moyenne des deux du milieu |
+| 90e centile | Méthode du **rang le plus proche** : la plus petite valeur telle qu'au moins 90 % des tickets ont pris ce temps ou moins (sur 10 tickets, le 9e plus rapide) |
+| Dans le délai | Part des tickets dont l'objectif de la [politique SLA](./mettre-en-place-un-sla) a été tenu, parmi ceux qui avaient cet objectif et l'ont atteint |
+| Note moyenne | Moyenne des notes (1 à 5) laissées sur les tickets du groupe |
+| Temps passé | Somme du temps saisi sur les tickets du groupe |
+| Totaux | Recalculés sur tous les tickets concernés : la médiane du total n'est ni la somme ni la moyenne des médianes |
+| Période précédente | La période de même longueur juste avant celle choisie |
+| Mode NOC, « aujourd'hui » | Depuis minuit, heure du serveur ; « bientôt hors délai » : échéance de prise en charge ou de résolution dans l'heure, hors tickets en pause |
+
+Ces méthodes sont aussi rappelées sous les rapports, dans **Méthodes de calcul**.
