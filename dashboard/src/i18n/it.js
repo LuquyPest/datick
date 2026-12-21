@@ -4053,6 +4053,8 @@ export const ENTRIES = [
   ["Dispositions", "Disposizioni"],
   // v12 : nouveau message
   ["Nouveau message", "Nuovo messaggio"],
+  // v12 : fiche ticket sur téléphone
+  ["Replier la zone de réponse", "Comprimi l'area di risposta"],
 ];
 
 export const TEMPLATES = [

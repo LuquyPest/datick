@@ -283,7 +283,8 @@ export default function App() {
                       <Routes>
                         <Route index element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
                         <Route path="tickets"    element={<ErrorBoundary><Tickets /></ErrorBoundary>} />
-                        <Route path="tickets/:id" element={<ErrorBoundary><div data-fill-screen className="flex flex-col flex-1 min-h-0 min-w-0"><TicketTabs /><TicketWorkspace /></div></ErrorBoundary>} />
+                        {/* v12.2: fits the screen; below lg it keeps 80 % of it when something sits above (the « Nouveautés » banner): the page scrolls instead of crushing the ticket */}
+                        <Route path="tickets/:id" element={<ErrorBoundary><div data-fill-screen className="flex flex-col flex-1 min-h-[80dvh] lg:min-h-0 min-w-0"><TicketTabs /><TicketWorkspace /></div></ErrorBoundary>} />
                         <Route path="staff"      element={<ErrorBoundary><Staff /></ErrorBoundary>} />
                         <Route path="blacklist" element={<LegacySettings to="blacklist" />} />
                         <Route path="transcripts" element={

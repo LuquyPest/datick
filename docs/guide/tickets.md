@@ -45,7 +45,7 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 - **Trois onglets** : *Conversation* (chaque message dans sa carte : par défaut le demandeur sur fond teinté, les réponses du staff sur fond neutre, les notes internes en orange ; voir [les couleurs des messages](#les-couleurs-des-messages)), *Tâches et temps* (temps passé, procédures, tâches, coût, validations) et *Liens* (tickets liés, problèmes, incidents majeurs, changements, parc, issues Jira, GitHub ou GitLab). L'onglet ouvert est dans l'adresse (`?onglet=liens`) : un lien mène directement au bon onglet.
 - **À droite**, un résumé toujours en tête (état, étape, délai SLA, demandeur, attribution, date d'ouverture), puis cinq groupes repliables : *État* (étape, objectifs SLA, résolution, mise en attente, satisfaction), *Demandeur* (informations, fiche contact, organisation, participants, copies, CRM), *Propriétés* (priorité, équipe, attribution, tags, champs, compétences, visibilité), *Aide* (résumé par l'IA, articles suggérés, tickets similaires, extensions) et *Plus d'actions* (rappels, fusion, découpage, secrets, signature, spam, corbeille, transcript). Un groupe replié le reste sur ce navigateur ; un groupe vide n'est pas affiché.
 
-La fiche tient dans l'écran : seule la conversation défile, la zone de réponse reste visible.
+La fiche tient dans l'écran : seule la conversation défile, la zone de réponse reste visible. Sur un téléphone, la zone de réponse est repliée en une barre **Répondre** / **Note interne** pour laisser la place à la conversation ; **Réduire** la replie tant qu'elle est vide (sur tous les écrans).
 
 | | |
 |---|---|
