@@ -2970,6 +2970,20 @@ export const ENTRIES = [
   ["Fin de la mise en attente", "Ende der Zurückstellung"],
   ["Le demandeur a répondu : fin de la mise en attente", "Der Anfragende hat geantwortet: Ende der Zurückstellung"],
   ["Réponse à un ticket fermé : le rouvrir pendant (jours, 0 = ouvrir un nouveau ticket)", "Antwort auf ein geschlossenes Ticket: wieder öffnen während (Tage, 0 = neues Ticket öffnen)"],
+  // v12 : preuve des domaines SSO
+  ["Preuve des domaines : l'organisation ajoute cet enregistrement TXT dans la zone DNS de chaque domaine. Tant qu'un domaine n'est pas vérifié, un compte qui existe déjà n'y est pas rattaché par son adresse (le fournisseur marche pour les nouveaux comptes et les demandeurs).", "Nachweis der Domains: Die Organisation fügt diesen TXT-Eintrag in die DNS-Zone jeder Domain ein. Solange eine Domain nicht verifiziert ist, wird ein bereits bestehendes Konto dort nicht über seine Adresse verknüpft (der Anbieter funktioniert für neue Konten und Anfragende)."],
+  ["Nom (devant chaque domaine)", "Name (vor jeder Domain)"],
+  ["Valeur TXT", "TXT-Wert"],
+  [" : vérifié", ": verifiziert"],
+  [" : non vérifié", ": nicht verifiziert"],
+  ["Vérifier les domaines", "Domains verifizieren"],
+  ["Domaines vérifiés", "Domains verifiziert"],
+  ["Domaines vérifiés (DNS TXT)", "Verifizierte Domains (DNS TXT)"],
+  ["aucun enregistrement TXT", "kein TXT-Eintrag"],
+  ["enregistrement trouvé", "Eintrag gefunden"],
+  ["enregistrement TXT présent mais différent", "TXT-Eintrag vorhanden, aber anders"],
+  ["Un compte existe déjà avec cette adresse, mais le domaine de l'organisation n'est pas encore vérifié : connecte-toi par ton moyen habituel, ou demande au propriétaire de l'instance de vérifier le domaine.", "Mit dieser Adresse existiert bereits ein Konto, aber die Domain der Organisation ist noch nicht verifiziert: Melde dich wie gewohnt an oder bitte den Eigentümer der Instanz, die Domain zu verifizieren."],
+  ["Un fondateur d'espace se connecte par son moyen habituel, pas par le fournisseur d'une organisation.", "Ein Gründer eines Bereichs meldet sich wie gewohnt an, nicht über den Anbieter einer Organisation."],
 ];
 
 export const TEMPLATES = [
@@ -4183,4 +4197,6 @@ export const TEMPLATES = [
   // v12 : mise en attente
   ["En attente jusqu'au {}", "Zurückgestellt bis {1}"],
   ["Un an au plus ({} jours)", "Höchstens ein Jahr ({1} Tage)"],
+  // v12 : preuve des domaines SSO
+  ["Non vérifié : {}", "Nicht verifiziert: {1}"],
 ];

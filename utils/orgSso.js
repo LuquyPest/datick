@@ -9,7 +9,8 @@
 // Setting (instance_settings « org_sso »): { providers: [{ id, name, type, enabled, domains,
 //   audience: 'members'|'staff', autoCreate, role: 'nouveau'|'support', organizationId,
 //   oidc: { issuer, clientId, clientSecret (sealed) },
-//   saml: { entryPoint, idpIssuer, idpCert, emailAttribute, nameAttribute } }] }
+//   saml: { entryPoint, idpIssuer, idpCert, emailAttribute, nameAttribute },
+//   domainToken, verifiedDomains: { domain: ISO date } (v12: proof by DNS TXT) }] }
 const crypto = require('crypto');
 const { getSetting, setSetting } = require('./instanceSettings');
 const { globalQuery } = require('./globalDb');
@@ -32,6 +33,13 @@ const urls = id => ({
 });
 const fail = (reason, msg) => Object.assign(new Error(msg || reason), { reason });
 
+// v12 (ROADMAP 1.16): proof that the organisation holds a domain — TXT record
+// « _datick-challenge.<domain> » = « datick-domain-verification=<token of the provider> ».
+// Without it, a provider never takes over an existing account by its address.
+const TXT_NAME = '_datick-challenge';
+const txtValue = p => `datick-domain-verification=${p.domainToken}`;
+const resolver = { txt: name => require('dns').promises.resolveTxt(name) };
+
 async function load() {
   const s = await getSetting(KEY, {});
   return Array.isArray(s?.providers) ? s.providers : [];
@@ -48,6 +56,8 @@ async function publicList() {
     // v11
     groupsAttribute: p.groupsAttribute || 'groups', groupRules: p.groupRules || [], logoUrl: p.logoUrl || '', hosts: p.hosts || [],
     logoutUrl: p.saml?.logoutUrl || '', scimTokenSet: !!p.scimTokenHash,
+    // v12: the TXT record that proves each domain, and the domains proven
+    domainProof: p.domainToken ? { name: TXT_NAME, value: txtValue(p) } : null, verifiedDomains: p.verifiedDomains || {},
   }));
 }
 // For the sign-in pages: is there at least one provider for this audience?
@@ -125,6 +135,9 @@ async function save(input) {
       if (p.saml.logoutUrl) { try { if (new URL(p.saml.logoutUrl).protocol !== 'https:') throw new Error(); } catch { return { error: `« ${name} » : adresse de déconnexion SAML en https://` }; } }
     }
     if (cur.scimTokenHash) p.scimTokenHash = cur.scimTokenHash;
+    // v12: the token stays; a domain keeps its proof only while it is listed
+    p.domainToken = cur.domainToken || crypto.randomBytes(16).toString('hex');
+    p.verifiedDomains = Object.fromEntries(Object.entries(cur.verifiedDomains || {}).filter(([d]) => domains.includes(d)));
     if (p.enabled && !domains.length) return { error: `« ${name} » : au moins un domaine` };
     if (p.enabled && !base().startsWith('https://')) return { error: 'L\'instance doit être servie en https pour les fournisseurs d\'identité' };
     out.push(p);
@@ -224,20 +237,64 @@ async function applyGroupRules(p, accountId, groups, name = accountId) {
   return role;
 }
 
+// Founder of at least one active space?
+async function foundsASpace(accountId) {
+  const guilds = await globalQuery("SELECT guild_id FROM guilds WHERE status = 'active'");
+  for (const { guild_id: g } of guilds) {
+    const [row] = await require('./tenantDb').getTenantDb(g)("SELECT 1 FROM dashboard_users WHERE user_id = ? AND role = 'fondateur'", [String(accountId)]).catch(() => []);
+    if (row) return true;
+  }
+  return false;
+}
+
+// « Vérifier les domaines »: reads the TXT record of each domain; a domain without it loses its proof
+async function verifyDomains(id) {
+  const list = await load();
+  const p = list.find(x => x.id === id);
+  if (!p) return null;
+  if (!p.domainToken) p.domainToken = crypto.randomBytes(16).toString('hex');
+  const want = txtValue(p);
+  const results = [];
+  const verified = {};
+  for (const d of p.domains) {
+    let ok = false, detail;
+    try {
+      const records = (await resolver.txt(`${TXT_NAME}.${d}`)).map(chunks => chunks.join(''));
+      ok = records.includes(want);
+      detail = ok ? 'enregistrement trouvé' : 'enregistrement TXT présent mais différent';
+    } catch (err) { detail = ['ENOTFOUND', 'ENODATA'].includes(err.code) ? 'aucun enregistrement TXT' : `DNS : ${err.code || err.message}`; }
+    if (ok) verified[d] = p.verifiedDomains?.[d] || new Date().toISOString();
+    results.push({ domain: d, ok, detail });
+  }
+  const gained = Object.keys(verified).filter(d => !p.verifiedDomains?.[d]);
+  const lost = Object.keys(p.verifiedDomains || {}).filter(d => !verified[d]);
+  p.verifiedDomains = verified;
+  await setSetting(KEY, { providers: list });
+  if (gained.length || lost.length) await audit('sso_domains_verified', { provider: p.id, verified: gained, lost });
+  return { results, verifiedDomains: verified };
+}
+
 // Staff: the account of this person (identity, else the same verified address, else created when
 // the provider allows it), added to the space's team. → account or throws { reason }
 async function staffAccount(p, who) {
   const accounts = require('./accounts');
   const provider = `sso:${p.id}`;
   let account = await accounts.accountByIdentity(provider, who.subject);
+  let byAddress = false;
   if (!account) {
     const byMail = await accounts.findByVerifiedEmail(who.email);
-    if (byMail) account = byMail;
+    if (byMail) { account = byMail; byAddress = true; }
   }
   if (account) {
     const [o] = await globalQuery('SELECT instance_owner FROM accounts WHERE id = ?', [account.id]);
     const discordOwner = await require('./instance').ownerIds(null).then(ids => ids.includes(String(account.id))).catch(() => false);
     if (Number(o?.instance_owner) || discordOwner) throw fail('sso_owner', 'Le propriétaire de l\'instance ne se connecte pas par un fournisseur d\'organisation');
+  }
+  if (byAddress) {
+    // v12: an existing account is taken over by its address only for a proven domain, and never
+    // a founder's (a provider must not open a space it does not belong to)
+    if (!p.verifiedDomains?.[domainOf(who.email)]) throw fail('sso_unverified_domain', `Domaine de « ${p.name} » non vérifié : un compte existant n'y est pas rattaché par son adresse`);
+    if (await foundsASpace(account.id)) throw fail('sso_founder', 'Un fondateur d\'espace se connecte par son moyen habituel, pas par le fournisseur d\'une organisation');
   }
   if (!account) {
     if (!p.autoCreate) throw fail('sso_no_account');
@@ -277,6 +334,9 @@ async function grantStaff(p, accountId, name) {
 async function diagnose(p) {
   const checks = [{ label: 'Instance servie en https', ok: base().startsWith('https://'), detail: base() || 'adresse publique non réglée' }];
   checks.push({ label: 'Domaines', ok: p.domains.length > 0, detail: p.domains.join(', ') || 'aucun' });
+  // v12: an unproven domain works, but an existing account is not taken over by its address there
+  const unproven = p.domains.filter(d => !p.verifiedDomains?.[d]);
+  checks.push({ label: 'Domaines vérifiés (DNS TXT)', ok: true, warn: unproven.length > 0, detail: unproven.length ? `non vérifiés : ${unproven.join(', ')}` : 'tous' });
   if (p.type === 'oidc') {
     try {
       const doc = await require('./loginProviders').discovery(p.oidc.issuer);
@@ -310,12 +370,18 @@ async function consumeTest(p, nonce) {
 }
 // What a sign-in test shows: never a session
 async function testReport(p, who) {
-  const account = p.audience === 'staff' ? await require('./accounts').findByVerifiedEmail(who.email).catch(() => null) : null;
+  const accounts = require('./accounts');
+  const linked = p.audience === 'staff' ? await accounts.accountByIdentity(`sso:${p.id}`, who.subject).catch(() => null) : null;
+  const account = linked || (p.audience === 'staff' ? await accounts.findByVerifiedEmail(who.email).catch(() => null) : null);
+  // v12: what would happen to an account found by its address
+  const byMail = account && !linked
+    ? (!p.verifiedDomains?.[domainOf(who.email)] ? 'trouvé par l\'adresse : rattachement refusé, domaine non vérifié' : (await foundsASpace(account.id)) ? 'trouvé par l\'adresse : rattachement refusé, fondateur d\'un espace' : 'trouvé par l\'adresse : il serait rattaché')
+    : null;
   const rules = (p.groupRules || []).filter(r => (who.groups || []).includes(r.group));
   return [
     ['Identifiant (sujet)', who.subject], ['Adresse e-mail', who.email || '— (absente)'], ['Dans les domaines', who.inDomain ? 'oui' : `NON (${p.domains.join(', ')})`],
     ['Nom', who.name], ['Groupes', (who.groups || []).join(', ') || '—'],
-    ...(p.audience === 'staff' ? [['Compte Datick', account ? 'trouvé' : p.autoCreate ? 'aucun : il serait créé' : 'aucun : la connexion serait refusée'], ['Règles de groupes', rules.map(r => `${r.group} → ${r.role}`).join(', ') || 'aucune ne s\'applique']] : [['Public', 'demandeur (espace membre)']]),
+    ...(p.audience === 'staff' ? [['Compte Datick', byMail || (account ? 'trouvé' : p.autoCreate ? 'aucun : il serait créé' : 'aucun : la connexion serait refusée')], ['Règles de groupes', rules.map(r => `${r.group} → ${r.role}`).join(', ') || 'aucune ne s\'applique']] : [['Public', 'demandeur (espace membre)']]),
   ];
 }
 
@@ -392,5 +458,5 @@ function memberIdentity(who) {
   return { id: web.webOwnerIdFor(who.email), username: who.name || who.email, avatar: null, email: who.email };
 }
 
-module.exports = { KEY, TYPES, AUDIENCES, ROLES, load, get, publicList, anyFor, save, forEmail, startUrl, finishOidc, finishSaml, metadata, staffAccount, memberIdentity, urls, domainOf,
+module.exports = { TXT_NAME, resolver, verifyDomains, foundsASpace, KEY, TYPES, AUDIENCES, ROLES, load, get, publicList, anyFor, save, forEmail, startUrl, finishOidc, finishSaml, metadata, staffAccount, memberIdentity, urls, domainOf,
   applyGroupRules, grantStaff, logo, diagnose, testStart, consumeTest, testReport, logoutUrlFor, handleSlo, context, newScimToken, providerForScimToken };

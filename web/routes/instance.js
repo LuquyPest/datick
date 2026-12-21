@@ -142,6 +142,14 @@ router.post('/org-sso/:id/test-login', async (req, res, next) => {
     req.session.save(() => res.json({ url: start.url }));
   } catch (err) { next(err); }
 });
+// v12: « Vérifier les domaines » (DNS TXT) of an organisation provider
+router.post('/org-sso/:id/verify-domains', async (req, res, next) => {
+  try {
+    const r = await require('../../utils/orgSso').verifyDomains(String(req.params.id));
+    if (!r) return res.status(404).json({ error: 'Fournisseur introuvable' });
+    res.json(r);
+  } catch (err) { next(err); }
+});
 router.post('/org-sso/:id/scim-token', async (req, res, next) => {
   try {
     const token = await require('../../utils/orgSso').newScimToken(String(req.params.id));

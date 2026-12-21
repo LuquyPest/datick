@@ -9758,6 +9758,55 @@ async function main() {
       await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name, instance_owner) VALUES ('u_orgowner0000000000000001', 'boss@client-b.com', 1, 'Boss', 1)");
       r = await postB(signB(await startB(), 'boss@client-b.com'));
       check('organisations SAML: le propriétaire de l instance ne peut pas être visé', /error=sso_owner/.test(r.location), r.location);
+      // ── v12: proof of the domain (DNS TXT) before an existing account is taken over by its address; never a founder ──
+      {
+        const O = app('./utils/orgSso');
+        const realTxt = O.resolver.txt;
+        let txt = async () => { throw Object.assign(new Error('nx'), { code: 'ENOTFOUND' }); };
+        const asked = [];
+        O.resolver.txt = async name => { asked.push(name); return txt(name); };
+        let list = (await req('GET', '/api/instance/org-sso', { sid: sessions.OWN })).body.providers;
+        let pbNow = list.find(x => x.id === pb.id);
+        const token = pbNow.domainProof?.value;
+        check('SSO v12: chaque fournisseur a son enregistrement TXT à poser, aucun domaine vérifié au départ', /^datick-domain-verification=[a-f0-9]{32}$/.test(token || '') && pbNow.domainProof.name === '_datick-challenge' && Object.keys(pbNow.verifiedDomains).length === 0, JSON.stringify(pbNow.domainProof));
+        await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name) VALUES ('u_orgerin00000000000000001', 'erin@client-b.com', 1, 'Erin')");
+        r = await postB(signB(await startB(), 'erin@client-b.com'));
+        const [erinIdn] = await globalQuery("SELECT COUNT(*) AS n FROM account_identities WHERE account_id = 'u_orgerin00000000000000001'");
+        check('SSO v12: domaine non vérifié → un compte existant n est pas rattaché par son adresse', /error=sso_unverified_domain/.test(r.location) && Number(erinIdn.n) === 0, r.location);
+        r = await req('POST', `/api/instance/org-sso/${pb.id}/verify-domains`, { sid: sessions.NOWN });
+        const rNo = r.status;
+        txt = async () => [['datick-domain-verification=autre']];
+        r = await req('POST', `/api/instance/org-sso/${pb.id}/verify-domains`, { sid: sessions.OWN });
+        check('SSO v12: vérification réservée au propriétaire ; un TXT différent ne prouve rien', rNo === 403 && r.status === 200 && r.body.results.every(x => !x.ok) && Object.keys(r.body.verifiedDomains).length === 0 && asked.includes('_datick-challenge.client-b.com'), JSON.stringify([rNo, r.body]));
+        txt = async () => [['v=spf1 -all'], [token.slice(0, 20), token.slice(20)]]; // TXT split in chunks
+        r = await req('POST', `/api/instance/org-sso/${pb.id}/verify-domains`, { sid: sessions.OWN });
+        const [audV] = await globalQuery("SELECT details FROM instance_audit_log WHERE action = 'sso_domains_verified' ORDER BY id DESC LIMIT 1");
+        check('SSO v12: le bon TXT (même en morceaux) prouve le domaine, inscrit au journal de l instance', r.status === 200 && !!r.body.verifiedDomains['client-b.com'] && JSON.stringify(audV?.details || '').includes('client-b.com'), JSON.stringify([r.body, audV]));
+        r = await postB(signB(await startB(), 'erin@client-b.com'));
+        const [erinIdn2] = await globalQuery("SELECT provider FROM account_identities WHERE account_id = 'u_orgerin00000000000000001'");
+        check('SSO v12: domaine vérifié → le compte existant est rattaché', /\/select-guild/.test(r.location) && erinIdn2?.provider === `sso:${pb.id}`, r.location);
+        await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name) VALUES ('u_orgfred00000000000000001', 'fred@client-b.com', 1, 'Fred')");
+        await db("INSERT INTO dashboard_users (user_id, username, role) VALUES ('u_orgfred00000000000000001', 'Fred', 'fondateur')");
+        r = await postB(signB(await startB(), 'fred@client-b.com'));
+        const [fredIdn] = await globalQuery("SELECT COUNT(*) AS n FROM account_identities WHERE account_id = 'u_orgfred00000000000000001'");
+        check('SSO v12: le compte d un fondateur d espace n est jamais rattaché par son adresse, même domaine vérifié', /error=sso_founder/.test(r.location) && Number(fredIdn.n) === 0, r.location);
+        // The proof cannot be sent by the page; saving keeps it
+        list = (await req('GET', '/api/instance/org-sso', { sid: sessions.OWN })).body.providers;
+        r = await req('PUT', '/api/instance/org-sso', { sid: sessions.OWN, body: { providers: list.map(x => (x.id === pa.id ? { ...x, verifiedDomains: { 'client-a.fr': new Date().toISOString() } } : x)) } });
+        const paNow = r.body.providers?.find(x => x.id === pa.id);
+        pbNow = r.body.providers?.find(x => x.id === pb.id);
+        check('SSO v12: une preuve envoyée par la page est ignorée ; enregistrer garde le jeton et les preuves', r.status === 200 && Object.keys(paNow.verifiedDomains).length === 0 && !!pbNow.verifiedDomains['client-b.com'] && pbNow.domainProof.value === token, JSON.stringify([paNow?.verifiedDomains, pbNow?.verifiedDomains]));
+        // SCIM of the organisation: no adoption of a founder's account nor on an unproven domain
+        const S = app('./utils/scim');
+        const pbFull = await O.get(pb.id);
+        const e1 = await S.createUser({ userName: 'fred@client-b.com', emails: [{ value: 'fred@client-b.com', primary: true }] }, pbFull).catch(e => e);
+        await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name) VALUES ('u_orggina00000000000000001', 'gina@client-b.com', 1, 'Gina')");
+        const e2 = await S.createUser({ userName: 'gina@client-b.com', emails: [{ value: 'gina@client-b.com', primary: true }] }, { ...pbFull, verifiedDomains: {} }).catch(e => e);
+        const [scimFred] = await globalQuery("SELECT COUNT(*) AS n FROM scim_users WHERE account_id IN ('u_orgfred00000000000000001', 'u_orggina00000000000000001')");
+        check('SSO v12: le SCIM d une organisation n adopte ni un fondateur ni un compte d un domaine non vérifié', e1?.status === 403 && e2?.status === 403 && Number(scimFred.n) === 0, JSON.stringify([e1?.message, e2?.message]));
+        await db("DELETE FROM dashboard_users WHERE user_id = 'u_orgfred00000000000000001'");
+        O.resolver.txt = realTxt;
+      }
       const md = await req('GET', `/api/auth/sso/${pb.id}/metadata`);
       check('organisations SAML: métadonnées propres au fournisseur', md.status === 200 && String(md.body).includes(ACS), String(md.body).slice(0, 100));
       // ── v11: Tester, sign-in test, groups → role and team, SCIM of the organisation, own address, SLO ──

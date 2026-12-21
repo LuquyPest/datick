@@ -116,6 +116,26 @@ export default function OrgSsoSettings() {
                 : <><Copyable label="Identifiant et métadonnées (entity ID)" value={p.urls.issuer} /><Copyable label="Adresse de retour (ACS)" value={p.urls.acs} /></>}
             </div>
           )}
+          {p.domainProof && !p.isNew && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] text-ink-3">Preuve des domaines : l'organisation ajoute cet enregistrement TXT dans la zone DNS de chaque domaine. Tant qu'un domaine n'est pas vérifié, un compte qui existe déjà n'y est pas rattaché par son adresse (le fournisseur marche pour les nouveaux comptes et les demandeurs).</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Copyable label="Nom (devant chaque domaine)" value={`${p.domainProof.name}.${(Array.isArray(p.domains) && p.domains[0]) || 'domaine'}`} />
+                <Copyable label="Valeur TXT" value={p.domainProof.value} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {(Array.isArray(p.domains) ? p.domains : []).map(d => (
+                  <span key={d} className={p.verifiedDomains?.[d] ? 'text-emerald-400' : 'text-amber-400'}><span translate="no">{d}</span>{p.verifiedDomains?.[d] ? ' : vérifié' : ' : non vérifié'}</span>
+                ))}
+                <button type="button" onClick={() => api.post(`/instance/org-sso/${p.id}/verify-domains`).then(r => {
+                  set(i, { verifiedDomains: r.data.verifiedDomains });
+                  const bad = r.data.results.filter(x => !x.ok);
+                  if (bad.length) toast.error(`Non vérifié : ${bad.map(x => `${x.domain} (${x.detail})`).join(', ')}`); else toast.success('Domaines vérifiés');
+                }).catch(err => toast.error(err.response?.data?.error || 'Erreur'))}
+                  className="px-3 py-1.5 rounded-lg border border-overlay/8 text-ink-2 hover:bg-overlay/4">Vérifier les domaines</button>
+              </div>
+            </div>
+          )}
           <details className="rounded-lg border border-overlay/6 px-3 py-2">
             <summary className="text-xs text-ink-2 cursor-pointer">Réglages avancés</summary>
             <div className="grid gap-2 sm:grid-cols-2 mt-2">

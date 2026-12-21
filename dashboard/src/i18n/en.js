@@ -1281,6 +1281,20 @@ export const ENTRIES = [
   ["Fin de la mise en attente", "End of the snooze"],
   ["Le demandeur a répondu : fin de la mise en attente", "The requester answered: end of the snooze"],
   ["Réponse à un ticket fermé : le rouvrir pendant (jours, 0 = ouvrir un nouveau ticket)", "Answer to a closed ticket: reopen it for (days, 0 = open a new ticket)"],
+  // v12 : preuve des domaines SSO
+  ["Preuve des domaines : l'organisation ajoute cet enregistrement TXT dans la zone DNS de chaque domaine. Tant qu'un domaine n'est pas vérifié, un compte qui existe déjà n'y est pas rattaché par son adresse (le fournisseur marche pour les nouveaux comptes et les demandeurs).", "Domain proof: the organisation adds this TXT record to the DNS zone of each domain. As long as a domain is not verified, an account that already exists is not linked by its address there (the provider works for new accounts and requesters)."],
+  ["Nom (devant chaque domaine)", "Name (in front of each domain)"],
+  ["Valeur TXT", "TXT value"],
+  [" : vérifié", ": verified"],
+  [" : non vérifié", ": not verified"],
+  ["Vérifier les domaines", "Verify the domains"],
+  ["Domaines vérifiés", "Domains verified"],
+  ["Domaines vérifiés (DNS TXT)", "Domains verified (DNS TXT)"],
+  ["aucun enregistrement TXT", "no TXT record"],
+  ["enregistrement trouvé", "record found"],
+  ["enregistrement TXT présent mais différent", "TXT record present but different"],
+  ["Un compte existe déjà avec cette adresse, mais le domaine de l'organisation n'est pas encore vérifié : connecte-toi par ton moyen habituel, ou demande au propriétaire de l'instance de vérifier le domaine.", "An account already exists with this address, but the organisation's domain is not verified yet: sign in your usual way, or ask the instance owner to verify the domain."],
+  ["Un fondateur d'espace se connecte par son moyen habituel, pas par le fournisseur d'une organisation.", "A space founder signs in their usual way, not through an organisation's provider."],
 ];
 
 export const TEMPLATES = [
@@ -1643,4 +1657,6 @@ export const TEMPLATES = [
   // v12 : mise en attente
   ["En attente jusqu'au {}", "Snoozed until {1}"],
   ["Un an au plus ({} jours)", "One year at most ({1} days)"],
+  // v12 : preuve des domaines SSO
+  ["Non vérifié : {}", "Not verified: {1}"],
 ];

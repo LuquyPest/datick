@@ -132,6 +132,14 @@ async function createUser(body, scope = null) {
   if (id) {
     const [linked] = await globalQuery('SELECT 1 AS x FROM scim_users WHERE account_id = ?', [id]);
     if (linked) throw new ScimError(409, 'Un utilisateur SCIM a déjà cette adresse', 'uniqueness');
+    // v12: an organisation's token adopts an existing account only on a proven domain, never a
+    // founder's nor the instance owner's (it could then turn it off)
+    if (scope) {
+      const [acc] = await globalQuery('SELECT instance_owner FROM accounts WHERE id = ?', [id]);
+      const O = require('./orgSso');
+      if (!scope.verifiedDomains?.[domainOfEmail(u.email)]) throw new ScimError(403, `Un compte existe déjà avec cette adresse et le domaine de « ${scope.name} » n'est pas vérifié`);
+      if (Number(acc?.instance_owner) || await O.foundsASpace(id)) throw new ScimError(403, 'Ce compte ne peut pas être géré par le SCIM d\'une organisation');
+    }
     // The account exists (invitation): SCIM takes it over, its history stays
     await globalQuery('UPDATE accounts SET email_verified = 1 WHERE id = ?', [id]);
   } else {

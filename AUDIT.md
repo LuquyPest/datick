@@ -185,8 +185,8 @@ C'est le plus gros manque structurel de la mission.
 | Identité liée par (fournisseur, sujet) | EXISTING | `account_identities (provider, subject)` |
 | Découverte par domaine | EXISTING | « Continuer avec l'adresse de mon organisation » |
 | Messageries publiques refusées, domaine unique par fournisseur | EXISTING | |
-| **Preuve de possession du domaine (DNS TXT)** | **MISSING** | les domaines sont déclarés par le propriétaire de l'instance, sans vérification |
-| **Rattachement d'un compte existant par l'adresse** | **risque** | `staffAccount()` lie un compte existant dont l'adresse vérifiée est dans le domaine ; seul le propriétaire de l'instance est exclu, pas un fondateur d'espace |
+| **Preuve de possession du domaine (DNS TXT)** | **MISSING** → TESTED (v12) | les domaines sont déclarés par le propriétaire de l'instance, sans vérification |
+| **Rattachement d'un compte existant par l'adresse** | **risque** → corrigé (v12) | `staffAccount()` liait un compte existant dont l'adresse vérifiée est dans le domaine ; seul le propriétaire de l'instance était exclu, pas un fondateur d'espace. Le SCIM d'une organisation adoptait aussi un compte existant |
 | Plusieurs fournisseurs par organisation | PARTIAL | un fournisseur par domaine |
 | SSO obligatoire par organisation, comptes de secours | MISSING | |
 | Liste et révocation des sessions | EXISTING | `user_sessions`, `utils/sessionsRevoke.js` |

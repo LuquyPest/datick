@@ -29,4 +29,4 @@ Ce qui suit décrit les règles que le code doit respecter ; l'état détaillé 
 - **Fichiers** : analysés par ClamAV quand il est branché ; servis en `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`.
 - **Secrets** : chiffrés au repos (`utils/secretBox.js`), jamais renvoyés par l'API ni écrits dans les journaux ; les tests génèrent leurs mots de passe au hasard.
 - **E-mail** : un message n'entre dans un ticket existant qu'avec le jeton HMAC du ticket **et** l'adresse du demandeur (ou d'une personne en copie) ; jamais sur le seul numéro dans l'objet.
-- **Identités** : un compte externe est lié par (fournisseur, sujet) ; un fournisseur d'organisation n'est cru que pour ses domaines, jamais pour une messagerie publique.
+- **Identités** : un compte externe est lié par (fournisseur, sujet) ; un fournisseur d'organisation n'est cru que pour ses domaines, jamais pour une messagerie publique ; il ne rattache un compte existant par son adresse (connexion ou SCIM) que sur un domaine prouvé par DNS TXT, et jamais celui d'un fondateur d'espace ni du propriétaire de l'instance.
