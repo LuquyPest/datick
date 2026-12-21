@@ -60,6 +60,8 @@ La fiche tient dans l'écran : seule la conversation défile, la zone de répons
 
 ### Plusieurs tickets à la fois
 
+![Deux tickets côte à côte, avec la barre d'onglets au-dessus](/images/tickets-cote-a-cote.png)
+
 La **barre d'onglets** au-dessus de la fiche est toujours affichée, même avec un seul ticket. Son **+** cherche un ticket (numéro, sujet ou demandeur) et l'ouvre.
 
 Pour travailler sur **deux, trois ou quatre tickets côte à côte**, glisse un onglet sur la fiche (la zone où le déposer s'affiche), ou utilise **Ouvrir à côté** (au survol d'un onglet, ou dans la recherche du +). Avec quatre fenêtres, un ticket déposé sur l'une d'elles la remplace. Chaque fenêtre a **Afficher seul** et **Fermer la fenêtre** ; fermer un onglet ferme aussi sa fenêtre. La disposition est dans l'adresse (`/tickets/12?avec=8,15`) : un lien ou un favori la redonne. Les raccourcis clavier (`r`, `n`…) agissent sur la fenêtre où tu es. Sur un petit écran, seule la première fenêtre est affichée.

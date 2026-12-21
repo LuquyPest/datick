@@ -480,6 +480,8 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
   if (theme === 'dark') {
     await page.addInitScript(() => { if (!sessionStorage.getItem('vu-confort')) { sessionStorage.setItem('vu-confort', '1'); localStorage.setItem('ticket_seen_1', String(Date.now() - 20 * 60000)); localStorage.removeItem('ticket_seen_8'); } });
     await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    // the status badge says « Ouvert », not the raw « open »
+    const badge = await page.getByRole('status').filter({ hasText: /^Ouvert$/ }).count() > 0 && await page.getByRole('status').filter({ hasText: /^open$/ }).count() === 0;
     const tab8 = page.getByRole('navigation', { name: 'Onglets de tickets' }).getByRole('link').filter({ hasText: '#8' });
     const tabText = await tab8.innerText().catch(() => '') + await tab8.textContent().catch(() => '');
     const signals = /SLA dépassé/.test(tabText) && /Nouveau message/.test(tabText);
@@ -520,8 +522,8 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const compact = await page.locator('[data-density="compact"]').count().catch(() => 0) === 1;
     await page.unroute('**/api/profile/prefs');
     await page.evaluate(() => localStorage.removeItem('displayPrefs'));
-    const ok = signals && preview && gone && lines && grows && sendClose && saved && next && compact;
-    if (!ok) { failures.push(`[${theme}] fiche ticket : confort ${JSON.stringify({ signals, preview, gone, lines, grows: [h0, h1], sendClose: calls, saved: layouts, next, compact })}`); await page.screenshot({ path: path.join(OUT, 'echec-confort.png') }); }
+    const ok = badge && signals && preview && gone && lines && grows && sendClose && saved && next && compact;
+    if (!ok) { failures.push(`[${theme}] fiche ticket : confort ${JSON.stringify({ badge, signals, preview, gone, lines, grows: [h0, h1], sendClose: calls, saved: layouts, next, compact })}`); await page.screenshot({ path: path.join(OUT, 'echec-confort.png') }); }
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche ticket : état des onglets, aperçu, repères, ticket suivant, envoyer et fermer, dispositions, densité`);
   }
 
