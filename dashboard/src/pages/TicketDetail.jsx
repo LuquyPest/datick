@@ -177,6 +177,8 @@ const LINK_CHOICES = { related: 'Lié à', duplicate_of: 'Doublon de', blocks: '
 export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const stageList = useStages();
   const STAGES = stageOptions(stageList);
+  // v12 (ROADMAP 2.1): statuses the workflow allows from here, with the reason of each refusal
+  const [transitions, setTransitions] = useState(null);
   // Teams of the space (v4.2): the ticket's team, changed here
   const [teamList, setTeamList] = useState([]);
   useEffect(() => { api.get('/teams').then(r => setTeamList(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
@@ -1068,6 +1070,11 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       if (!left) window.open(webUrl, '_blank', 'noopener,noreferrer');
     }, 1500);
   };
+
+  useEffect(() => {
+    if (!ticket?.id || ticket.status !== 'open') { setTransitions(null); return; }
+    api.get(`/tickets/${ticket.id}/transitions`).then(r => setTransitions(r.data && typeof r.data === 'object' && !Array.isArray(r.data) ? r.data : null)).catch(() => setTransitions(null));
+  }, [ticket?.id, ticket?.stage, ticket?.status, ticket?.assignees?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ─── Loading / not found ──────────────────────────────────── */
   if (loading) return (
@@ -2438,13 +2445,15 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                 {STAGES.map(st => {
                   const active = (ticket.stage || 'open') === st.value;
                   const configured = ticket.stages?.[st.value] !== false;
+                  const wf = transitions?.enabled ? transitions.options?.find(o => o.stage === st.value) : null;
+                  const blocked = !active && !!wf && !wf.allowed;
                   return (
                     <button key={st.value} onClick={() => moveTicket(st.value)}
-                      disabled={movingTicket || active || !configured}
-                      title={configured ? `Passer en « ${st.label} »` : 'Aucune catégorie Discord associée (Paramètres)'}
+                      disabled={movingTicket || active || !configured || blocked}
+                      title={blocked ? wf.reason : configured ? `Passer en « ${st.label} »` : 'Aucune catégorie Discord associée (Paramètres)'}
                       className={`py-2 px-1 rounded-xl text-[11px] font-semibold border transition-all disabled:cursor-default
                                   ${active ? st.cls : 'text-ink-3 border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4'}
-                                  ${!configured ? 'opacity-40' : ''}`}>
+                                  ${!configured || blocked ? 'opacity-40' : ''}`}>
                       {st.label}
                     </button>
                   );

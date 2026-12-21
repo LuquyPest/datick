@@ -27,7 +27,9 @@ async function applyMacroActions({ client, db, guildId, tm, ticket, actions, act
     }
   }
   if (actions.stage && actions.stage !== (ticket.stage || 'open') && !actions.close) {
-    const moved = await tm.moveToStage(ticket.id, actions.stage, actor);
+    // v12: the workflow of the space holds for a macro too (it is applied by a person)
+    const wf = await require('./workflow').check(db, ticket, actions.stage, can);
+    const moved = wf.ok ? await tm.moveToStage(ticket.id, actions.stage, actor) : { ok: false, error: wf.error };
     if (moved.ok) applied.push(`Étape ${STAGE_NAMES[actions.stage] || moved.label}`); else warnings.push(`Étape : ${moved.error}`);
   }
   if (actions.close) {

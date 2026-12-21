@@ -150,6 +150,18 @@ Un ticket ouvert est dans un **statut** : **Ouvert**, **En attente** ou **En cou
 
 On change de statut depuis la fiche, en masse depuis la liste, par une macro, ou sur Discord avec `/moveticket` (les statuts de l'espace sont proposés). L'ordre se règle avec les flèches. **Supprimer** un statut remet ses tickets dans son statut de base, sans déplacer leur salon. Chaque changement est au journal.
 
+### Workflow
+
+Dans **Réglages → Tickets → Workflow**, un fondateur (ou la permission « Paramètres ») choisit **par quels chemins** un ticket change de statut. Désactivé (par défaut), tout changement est permis. Activé, un ticket ne passe d'un statut à un autre que par une **transition** déclarée : **depuis** un statut (ou **N'importe quel statut**) **vers** un autre, avec au choix :
+
+| Condition | |
+|---|---|
+| **Permission demandée** | La permission de grade qu'il faut avoir (« Prendre en charge », « Fermer »…) ; les fondateurs les ont toutes |
+| **Quelqu'un d'assigné** | Le ticket doit avoir au moins une personne assignée |
+| **Champs à remplir** | Ces champs personnalisés doivent avoir une valeur |
+
+C'est vérifié depuis la fiche (les statuts refusés sont grisés, la raison s'affiche au survol), l'action groupée (les tickets refusés sont signalés), les macros, `/moveticket` et l'API v3. Les règles automatiques, la mise en attente et les validations ne sont **jamais** bloquées. On ne peut pas activer un workflow sans transition qui part de **Ouvert** ; la page signale les statuts qu'aucune transition n'atteint. Chaque modification est au journal d'audit.
+
 ### Mettre en attente jusqu'à une date
 
 Depuis la fiche, **Mettre en attente** (Demain 9 h, Dans 3 j, Dans 1 sem. ou une date précise, un an au plus) : le ticket passe au statut **En attente** (l'objectif de résolution est mis en pause, comme pour tout statut d'attente) et sort de **Ma file**. À la date choisie, ou dès que le demandeur écrit (Discord, e-mail, espace membre), il est **réveillé** : il revient au statut qu'il avait, et ses responsables reçoivent un rappel (cloche, notification push). **Réveiller** le fait tout de suite. Un ticket déjà dans un statut d'attente y reste. La mise en attente et le réveil sont au journal du ticket.

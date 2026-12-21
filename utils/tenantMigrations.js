@@ -2223,6 +2223,18 @@ const MIGRATIONS = [
         CONSTRAINT fk_op_org FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE)`,
     ],
   },
+  {
+    version: 121,
+    name: 'Workflows : transitions de statut autorisées et leurs conditions',
+    statements: [
+      // utils/workflow.js: off by default; on, only the declared transitions are allowed
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS workflow_enabled TINYINT(1) NOT NULL DEFAULT 0',
+      `CREATE TABLE IF NOT EXISTS workflow_transitions (
+        id INT AUTO_INCREMENT PRIMARY KEY, from_stage VARCHAR(20) NOT NULL, to_stage VARCHAR(20) NOT NULL,
+        permission VARCHAR(40) DEFAULT NULL, require_assignee TINYINT(1) NOT NULL DEFAULT 0, required_fields JSON DEFAULT NULL,
+        UNIQUE KEY uq_wf_transition (from_stage, to_stage))`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

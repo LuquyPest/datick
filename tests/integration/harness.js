@@ -4789,6 +4789,113 @@ async function main() {
     check('attente v12: un ticket fermé ne se met pas en attente', r.status === 400, r.status);
   }
 
+  // ── v12: workflows (utils/workflow.js, routes/workflow.js) ──
+  {
+    const vch = () => app('./utils/virtualChannel').newVirtualChannelId();
+    const mkT = async stage => (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, stage) VALUES ('200000000000000074', 'wf', ?, 'open', 'Workflow v12', ?)", [vch(), stage])).insertId;
+    const stageOf = async id => (await db('SELECT stage FROM tickets WHERE id = ?', [id]))[0].stage;
+    await mk('WFS1', { user: { id: U.S1, username: 'S1', role: null }, currentGuildId: G });
+    const tA = await mkT('open');
+
+    r = await req('GET', '/api/workflow', { sid: sessions.F });
+    check('workflow v12: désactivé par défaut, statuts, champs et permissions fournis', r.status === 200 && r.body.enabled === false && r.body.transitions.length === 0 && r.body.stages.some(s => s.key === 'in_progress') && Array.isArray(r.body.fields) && r.body.permissions.includes('claim_ticket'), JSON.stringify(r.body).slice(0, 200));
+    r = await req('GET', '/api/workflow', { sid: sessions.WFS1 });
+    const rPut = await req('PUT', '/api/workflow', { sid: sessions.WFS1, body: { enabled: false, transitions: [] } });
+    check('workflow v12: réservé à la permission « Paramètres »', r.status === 403 && rPut.status === 403, [r.status, rPut.status].join());
+    r = await req('GET', `/api/tickets/${tA}/transitions`, { sid: sessions.F });
+    check('workflow v12: désactivé → tout changement permis', r.status === 200 && r.body.enabled === false && r.body.options.length >= 2 && r.body.options.every(o => o.allowed), JSON.stringify(r.body));
+
+    // Checked before saving
+    const put = body => req('PUT', '/api/workflow', { sid: sessions.F, body });
+    const bad = [
+      await put({ enabled: true, transitions: [{ from: 'waiting', to: 'in_progress' }] }),
+      await put({ enabled: true, transitions: [{ from: 'open', to: 's_999999' }] }),
+      await put({ enabled: true, transitions: [{ from: 'open', to: 'waiting', permission: 'tout_faire' }] }),
+      await put({ enabled: true, transitions: [{ from: 'open', to: 'open' }] }),
+      await put({ enabled: true, transitions: [{ from: 'open', to: 'waiting' }, { from: 'open', to: 'waiting' }] }),
+      await put({ enabled: true, transitions: [{ from: 'open', to: 'waiting', requiredFields: [99999999] }] }),
+      await put({ enabled: true }),
+    ];
+    check('workflow v12: refusé sans sortie d « Ouvert », statut ou permission inconnus, boucle, doublon, champ inconnu', bad.every(x => x.status === 400) && /Ouvert/.test(bad[0].body.error) && /Statut inconnu/.test(bad[1].body.error) && /Permission inconnue/.test(bad[2].body.error) && /double/.test(bad[4].body.error), bad.map(x => x.status + ' ' + x.body.error).join(' | '));
+    check('workflow v12: rien d enregistré après un refus', (await req('GET', '/api/workflow', { sid: sessions.F })).body.enabled === false, '');
+
+    const fW = (await db("INSERT INTO ticket_fields (label, type) VALUES ('Cause workflow', 'text')")).insertId;
+    r = await put({ enabled: true, transitions: [
+      { from: 'open', to: 'in_progress', permission: 'claim_ticket' },
+      { from: 'in_progress', to: 'waiting', requireAssignee: true, requiredFields: [fW] },
+      { from: '*', to: 'open' },
+    ] });
+    check('workflow v12: enregistré, avec permission, personne assignée et champ', r.status === 200 && r.body.enabled === true && r.body.transitions.length === 3 && r.body.transitions.some(t => t.to === 'waiting' && t.requireAssignee && t.requiredFields.join() === String(fW)), JSON.stringify(r.body.transitions));
+    check('workflow v12: aucun statut inaccessible depuis « Ouvert »', Array.isArray(r.body.unreachable) && !r.body.unreachable.includes('waiting') && !r.body.unreachable.includes('in_progress'), JSON.stringify(r.body.unreachable));
+    const [evW] = await db("SELECT details FROM audit_log WHERE action = 'workflow_update' ORDER BY id DESC LIMIT 1");
+    check('workflow v12: inscrit au journal', !!evW && JSON.stringify(evW.details).includes('"transitions":3'), JSON.stringify(evW));
+
+    // Not declared: open → waiting
+    r = await req('PATCH', `/api/tickets/${tA}/move`, { sid: sessions.F, body: { stage: 'waiting' } });
+    check('workflow v12: transition non déclarée refusée (409), le ticket ne bouge pas', r.status === 409 && r.body.workflow === true && /pas prévu/.test(r.body.error) && await stageOf(tA) === 'open', JSON.stringify([r.status, r.body]));
+    // Permission: S1 has no claim_ticket
+    r = await req('PATCH', `/api/tickets/${tA}/move`, { sid: sessions.WFS1, body: { stage: 'in_progress' } });
+    check('workflow v12: permission de la transition manquante → 403', r.status === 403 && /Prendre en charge/.test(r.body.error) && await stageOf(tA) === 'open', JSON.stringify([r.status, r.body]));
+    r = await req('GET', `/api/tickets/${tA}/transitions`, { sid: sessions.WFS1 });
+    const opt = s => r.body.options?.find(o => o.stage === s);
+    check('workflow v12: les choix possibles disent pourquoi un statut est refusé', r.status === 200 && r.body.enabled === true && opt('in_progress')?.allowed === false && /Prendre en charge/.test(opt('in_progress').reason) && opt('waiting')?.allowed === false, JSON.stringify(r.body));
+    r = await req('PATCH', `/api/tickets/${tA}/move`, { sid: sessions.F, body: { stage: 'in_progress' } });
+    check('workflow v12: transition déclarée permise (les fondateurs ont toutes les permissions)', r.status === 200 && await stageOf(tA) === 'in_progress', JSON.stringify([r.status, r.body]));
+
+    // Conditions: someone assigned, then the field filled in
+    r = await req('PATCH', `/api/tickets/${tA}/move`, { sid: sessions.F, body: { stage: 'waiting' } });
+    check('workflow v12: personne assignée demandée', r.status === 409 && /assignée/.test(r.body.error) && await stageOf(tA) === 'in_progress', JSON.stringify([r.status, r.body]));
+    await db('INSERT INTO ticket_assignees (ticket_id, user_id) VALUES (?, ?)', [tA, U.F]);
+    r = await req('PATCH', `/api/tickets/${tA}/move`, { sid: sessions.F, body: { stage: 'waiting' } });
+    check('workflow v12: champ à remplir demandé, nommé dans le message', r.status === 409 && /Cause workflow/.test(r.body.error), JSON.stringify([r.status, r.body]));
+    await db('INSERT INTO ticket_field_values (ticket_id, field_id, value) VALUES (?, ?, ?)', [tA, fW, '   ']);
+    r = await req('PATCH', `/api/tickets/${tA}/move`, { sid: sessions.F, body: { stage: 'waiting' } });
+    check('workflow v12: un champ fait d espaces ne compte pas comme rempli', r.status === 409, r.status);
+    await db('UPDATE ticket_field_values SET value = ? WHERE ticket_id = ? AND field_id = ?', ['Fournisseur', tA, fW]);
+    r = await req('PATCH', `/api/tickets/${tA}/move`, { sid: sessions.F, body: { stage: 'waiting' } });
+    check('workflow v12: conditions remplies → permis', r.status === 200 && await stageOf(tA) === 'waiting', JSON.stringify([r.status, r.body]));
+    // * → open, from any status
+    r = await req('PATCH', `/api/tickets/${tA}/move`, { sid: sessions.WFS1, body: { stage: 'open' } });
+    check('workflow v12: « N importe quel statut » → Ouvert, sans permission en plus', r.status === 200 && await stageOf(tA) === 'open', JSON.stringify([r.status, r.body]));
+
+    // Bulk: each ticket checked, the refusals given back
+    const tB = await mkT('in_progress');
+    r = await req('POST', '/api/tickets/bulk', { sid: sessions.F, body: { ids: [tA, tB], action: 'stage', value: 'in_progress' } });
+    check('workflow v12: action groupée → chaque ticket vérifié, les refus rendus', r.status === 200 && r.body.affected >= 1 && await stageOf(tA) === 'in_progress', JSON.stringify(r.body));
+    r = await req('POST', '/api/tickets/bulk', { sid: sessions.F, body: { ids: [tB], action: 'stage', value: 'waiting' } });
+    check('workflow v12: action groupée refusée → raison donnée', r.status === 200 && r.body.affected === 0 && /assignée/.test((r.body.errors || []).join()) && await stageOf(tB) === 'in_progress', JSON.stringify(r.body));
+
+    // Macro with a status change
+    const WF = app('./utils/workflow');
+    const [tBrow] = await db('SELECT * FROM tickets WHERE id = ?', [tB]);
+    const okMacro = await WF.check(db, tBrow, 'open', () => false);
+    const koMacro = await WF.check(db, tBrow, 'waiting', () => true);
+    check('workflow v12: vérification commune (macros, /moveticket)', okMacro.ok === true && koMacro.ok === false && koMacro.status === 409, JSON.stringify([okMacro, koMacro]));
+
+    // API v3: the transitions and conditions hold, the permissions are those of the key
+    r = await req('POST', '/api/api-keys', { sid: sessions.F, body: { name: 'workflow', permissions: ['read_tickets', 'update_tickets'] } });
+    const kW = { Authorization: `Bearer ${r.body.key}` };
+    r = await req('PATCH', `/api/v3/tickets/${tB}`, { headers: kW, body: { stage: 'waiting' } });
+    const rOk = await req('PATCH', `/api/v3/tickets/${tB}`, { headers: kW, body: { stage: 'open' } });
+    check('workflow v12: API v3 → transition refusée (409), permise sinon', r.status === 409 && rOk.status === 200 && await stageOf(tB) === 'open', JSON.stringify([r.status, r.body, rOk.status]));
+
+    // A status no transition reaches
+    r = await put({ enabled: true, transitions: [{ from: 'open', to: 'in_progress' }] });
+    check('workflow v12: statut inaccessible signalé', r.status === 200 && r.body.unreachable.includes('waiting') && !r.body.unreachable.includes('in_progress'), JSON.stringify(r.body.unreachable));
+
+    // Automatic moves are never held back (snooze)
+    r = await req('POST', `/api/tickets/${tB}/snooze`, { sid: sessions.F, body: { until: new Date(Date.now() + 86400000).toISOString() } });
+    check('workflow v12: la mise en attente n est pas bloquée', r.status === 200 && await stageOf(tB) === 'waiting', JSON.stringify([r.status, r.body]));
+
+    // Off again: everything allowed, transitions kept
+    r = await put({ enabled: false, transitions: [{ from: 'open', to: 'in_progress' }] });
+    const rMove = await req('PATCH', `/api/tickets/${tA}/move`, { sid: sessions.F, body: { stage: 'waiting' } });
+    check('workflow v12: désactivé de nouveau → transitions gardées, tout permis', r.status === 200 && r.body.enabled === false && r.body.transitions.length === 1 && r.body.unreachable.length === 0 && rMove.status === 200, JSON.stringify([r.body, rMove.status]));
+    await put({ enabled: false, transitions: [] });
+    await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[tA, tB]]);
+    await db('UPDATE ticket_fields SET active = 0 WHERE id = ?', [fW]);
+  }
+
   // ── v12: pinned tickets (personal) and « spam » (utils/ticketPins.js, utils/ticketSpam.js) ──
   {
     const VC = app('./utils/virtualChannel');
