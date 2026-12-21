@@ -149,6 +149,9 @@ const PAGES = [
   ['solution', '/solution#123456789012345678.abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Le remboursement de 50 €', true],
   ['secret', '/secret#sec_123456789012345678_' + 'a1'.repeat(32), 'Accès VPN', true], // v12 (ROADMAP 4.10)
   ['ticket-secrets', '/tickets/1', 'Mot de passe du routeur'],
+  ['ticket-ia', '/tickets/1', 'Résumer le ticket'], // v12 (ROADMAP 5.1)
+  ['settings-ia', '/settings?tab=tickets', 'Consignes de rédaction (facultatif)'],
+  ['instance-ia', '/instance/health', 'Les demandes sont facturées'],
   ['espace-login', '/espace', 'Recevoir un lien de connexion', true],
   ['espace', '/espace', 'Ancienne commande'],
   ['espace-organisation', '/espace', 'Imprimante du 2e étage'],
@@ -591,6 +594,30 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const secrets = read && asked && kept && sentOk;
     if (!secrets) { failures.push(`[${theme}] secrets du ticket : ${JSON.stringify({ read, asked, kept, sentOk, bodies })}`); await page.screenshot({ path: path.join(OUT, 'echec-secrets.png') }); }
     console.log(`${secrets ? 'PASS' : 'FAIL'}  ${theme} secrets du ticket : lire, choisir avant d'envoyer`);
+
+    // v12 (ROADMAP 5.1): the AI writes in the composer, sends nothing, and the person's own text comes back
+    const asks = [], sentReplies = [];
+    await page.route('**/api/tickets/1/ai', r => {
+      const b = r.request().postDataJSON(); asks.push(b);
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: b.task === 'summary' ? 'Paiement refusé, vérification en cours.' : 'Texte écrit par l\'IA', model: 'x', left: b.task === 'summary' ? 3 : 0 }) });
+    });
+    await page.route('**/api/tickets/1/reply', r => { sentReplies.push(1); r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":99}' }); });
+    await box.fill('mon brouillon');
+    await page.getByRole('button', { name: 'IA', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Corriger mon texte' }).click({ timeout: 4000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('textarea')?.value === 'Texte écrit par l\'IA', null, { timeout: 4000 }).catch(() => {});
+    const written = await box.inputValue() === 'Texte écrit par l\'IA' && asks[0]?.text === 'mon brouillon' && await page.getByText('relis avant d\'envoyer').count() > 0;
+    await page.screenshot({ path: path.join(OUT, 'ia-reponse.png') });
+    await page.getByRole('button', { name: 'Revenir à mon texte' }).click({ timeout: 4000 }).catch(() => {});
+    const back = await box.inputValue() === 'mon brouillon';
+    await page.getByRole('button', { name: 'Résumer le ticket' }).click({ timeout: 4000 }).catch(() => {});
+    const summed = await page.getByText('Paiement refusé, vérification en cours.').waitFor({ timeout: 4000 }).then(() => true).catch(() => false) && await page.getByText('3 message(s) plus ancien(s)').count() > 0;
+    await page.getByRole('region', { name: 'Résumé par l\'IA' }).screenshot({ path: path.join(OUT, 'ia-resume.png') }).catch(() => {});
+    await page.unroute('**/api/tickets/1/ai'); await page.unroute('**/api/tickets/1/reply');
+    await box.fill('');
+    const aiOk = written && back && summed && !sentReplies.length;
+    if (!aiOk) { failures.push(`[${theme}] aide par IA : ${JSON.stringify({ written, back, summed, asks, sentReplies })}`); await page.screenshot({ path: path.join(OUT, 'echec-ia.png') }); }
+    console.log(`${aiOk ? 'PASS' : 'FAIL'}  ${theme} aide par IA : écrire, revenir à son texte, résumer, sans rien envoyer`);
   }
   await page.close();
 }

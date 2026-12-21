@@ -25,6 +25,7 @@ const ACTIONS = {
   secret_given:             ['Secret reçu par lien', 'tickets'],
   secret_read:              ['Secret lu', 'tickets'],
   secret_erase:             ['Secret effacé', 'tickets'],
+  ai_request:               ['Aide de l\'IA demandée', 'tickets'], // v12 (ROADMAP 5.1)
   ticket_link:              ['Tickets liés', 'tickets'],
   ticket_unlink:            ['Lien entre tickets retiré', 'tickets'],
   duplicate_dismiss:        ['Pas un doublon', 'tickets'],

@@ -13858,6 +13858,9 @@ async function main() {
   // ── v12 (ROADMAP 4.10): secrets in the messages, links that work once ──
   await require('./secrets').testSecrets({ check, req, reqMultipart, app, db, G, sessions, fakeClient, channels, mkChannel, sent, memberDms, globalQuery, redis, mkSession: mk, ROOT });
 
+  // ── v12 (ROADMAP 5.1): AI writing help, with a local provider ──
+  await require('./ai').testAi({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });
+
   // ── v12 (ROADMAP 4.8): the integration examples of the documentation, really run ──
   await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });
 
