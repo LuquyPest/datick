@@ -2399,6 +2399,17 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 129,
+    name: 'Administrateur délégué côté client : contacts gérés par l\'organisation',
+    statements: [
+      // utils/orgDelegation.js (3.5): set by the staff; manages their organisation's contacts in the member space
+      'ALTER TABLE contacts ADD COLUMN IF NOT EXISTS org_admin TINYINT(1) NOT NULL DEFAULT 0',
+      // Who of the organisation added this contact (a contact id), and when: such a contact may sign in by e-mail
+      'ALTER TABLE contacts ADD COLUMN IF NOT EXISTS org_added_by INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS org_added_at DATETIME DEFAULT NULL',
+      'ALTER TABLE contacts ADD INDEX IF NOT EXISTS idx_contacts_org (organization_id)',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -207,7 +207,8 @@ async function memberGuilds(member, client) {
     try {
       const g = client?.guilds?.cache?.get(guild_id);
       const db = getTenantDb(guild_id);
-      if (member.email) { if (!(await emailOpen(db))) continue; }
+      // v12 (ROADMAP 3.5): a colleague added by the organisation's delegated administrator may sign in by e-mail
+      if (member.email) { if (!(await emailOpen(db)) && !(await require('./orgDelegation').addedByOrg(db, memberIds(member)))) continue; }
       else if (!g || !(await g.members.fetch(member.id).catch(() => null))) continue;
       if (!(await portalEnabled(db))) continue;
       out.push({ ...(await guildView(db, { id: guild_id, name: g?.name || guild_name || guild_id, icon: g?.iconURL?.({ size: 64 }) || null }, memberIds(member))), kb: await require('./knowledgeBase').kbEnabled(db) });

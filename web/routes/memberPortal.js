@@ -14,6 +14,7 @@ const { t, withLang, LANGS, rememberLocale } = require('../../utils/i18n');
 const { getRedis } = require('../../utils/redis');
 const web = require('../../utils/webRequesters');
 const { memberIds } = require('../../utils/memberPortal');
+const { recordEvent } = require('../../utils/audit');
 
 const LINK_MINUTES = 15;
 const linkKey = token => `memberlink:${crypto.createHash('sha256').update(token).digest('hex')}`;
@@ -278,10 +279,13 @@ router.get('/guilds/:guildId/organization', requireMember, async (req, res) => {
     if (!guild) return;
     const db = getTenantDb(guild.id);
     const ids = await require('../../utils/memberPortal').orgScope(db, memberIds(req.member));
+    // v12 (ROADMAP 3.5): the organisations this member administers, even without reading their tickets
+    const admin = (await require('../../utils/orgDelegation').adminScope(db, memberIds(req.member))).orgs;
     const out = [];
-    for (const orgId of ids.slice(0, 20)) {
-      const [o] = await db('SELECT id, name, parent_id FROM organizations WHERE id = ?', [orgId]);
+    for (const orgId of [...ids, ...admin.filter(id => !ids.includes(id))].slice(0, 20)) {
+      const [o] = await db('SELECT id, name, parent_id, portal_visibility FROM organizations WHERE id = ?', [orgId]);
       if (!o) continue;
+      if (!ids.includes(orgId)) { out.push({ id: o.id, name: o.name, admin: true, canRead: false, portalVisibility: o.portal_visibility || 'none', contracts: [], assets: [], tickets: [], stats: { open: 0, closed90: 0, avgHours: null } }); continue; }
       const contracts = (await require('../../utils/contracts').listContracts(db, orgId)).map(c => ({ name: c.name, kind: c.kind, quota: c.quota, used: c.used, remaining: c.remaining, percent: c.percent, startsOn: c.startsOn, endsOn: c.endsOn, state: c.state }));
       const assets = (await db(`SELECT a.id, a.name, a.status, a.serial, a.location, t.name AS type FROM assets a JOIN asset_types t ON t.id = a.type_id
         WHERE a.owner_org_id = ? AND (SELECT assets_enabled FROM guild_config WHERE id = 1) = 1 ORDER BY t.name, a.name LIMIT 500`, [orgId]).catch(() => []))
@@ -291,9 +295,86 @@ router.get('/guilds/:guildId/organization', requireMember, async (req, res) => {
       const [st] = await db(`SELECT SUM(status = 'open') AS open, SUM(status = 'closed' AND closed_at >= NOW() - INTERVAL 90 DAY) AS closed90,
           AVG(CASE WHEN status = 'closed' AND closed_at >= NOW() - INTERVAL 90 DAY THEN TIMESTAMPDIFF(MINUTE, created_at, closed_at) END) AS avgMin
         FROM tickets WHERE organization_id = ? AND visibility_grade_id IS NULL AND deleted_at IS NULL`, [orgId]);
-      out.push({ id: o.id, name: o.name, contracts, assets, tickets, stats: { open: Number(st?.open || 0), closed90: Number(st?.closed90 || 0), avgHours: st?.avgMin == null ? null : Math.round(Number(st.avgMin) / 6) / 10 } });
+      out.push({ id: o.id, name: o.name, admin: admin.includes(orgId), canRead: true, portalVisibility: o.portal_visibility || 'none', contracts, assets, tickets, stats: { open: Number(st?.open || 0), closed90: Number(st?.closed90 || 0), avgHours: st?.avgMin == null ? null : Math.round(Number(st.avgMin) / 6) / 10 } });
     }
     res.json({ organizations: out });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
+// ── Delegated administrator (v12, ROADMAP 3.5, utils/orgDelegation.js): the contacts of the
+// organisations this member administers. Errors are keys of portal.org.* (utils/i18n.js).
+async function delegation(req, res) {
+  const guild = await guildOf(req, res);
+  if (!guild) return null;
+  const db = getTenantDb(guild.id);
+  const D = require('../../utils/orgDelegation');
+  const scope = await D.adminScope(db, memberIds(req.member));
+  if (!scope.orgs.length) { res.status(403).json({ error: tr(req, 'portal.org.notAdminOf') }); return null; }
+  const actor = { id: String(req.member.id).slice(0, 32), tag: req.member.username || req.member.email || req.member.id, source: 'portal' };
+  return { db, D, scope, actor, guild };
+}
+const orgErr = (req, res, r) => res.status(r.status || 400).json({ error: tr(req, `portal.org.${r.error}`) });
+
+router.get('/guilds/:guildId/organization/contacts', requireMember, async (req, res) => {
+  try {
+    const d = await delegation(req, res);
+    if (!d) return;
+    const orgs = await d.db('SELECT id, name, parent_id, portal_visibility FROM organizations WHERE id IN (?) ORDER BY parent_id IS NOT NULL, name', [d.scope.orgs]);
+    res.json({
+      organizations: orgs.map(o => ({ id: o.id, name: o.name, parentId: o.parent_id || null, portalVisibility: o.portal_visibility || 'none' })),
+      contacts: (await d.D.listContacts(d.db, d.scope.orgs)).map(c => ({ ...c, self: d.scope.self.includes(c.id) })),
+      max: d.D.MAX_CONTACTS,
+    });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
+// { organizationId, email, name, notify } — a colleague; notify: an e-mail with the sign-in page
+router.post('/guilds/:guildId/organization/contacts', requireMember, async (req, res) => {
+  try {
+    const d = await delegation(req, res);
+    if (!d) return;
+    const orgId = Number(req.body?.organizationId);
+    if (!d.scope.orgs.includes(orgId)) return orgErr(req, res, { status: 404, error: 'orgNotFound' });
+    if (!(await allowBurst(`orgadd:${req.member.id}`, 30, 3600 * 1000))) return orgErr(req, res, { status: 429, error: 'tooManyAdds' });
+    const r = await d.D.addContact(d.db, orgId, req.body, d.scope.self[0] || null);
+    if (r.error) return orgErr(req, res, r);
+    await recordEvent(d.db, { actor: d.actor, action: 'org_contact_add', targetType: 'contact', targetId: r.contact.id, details: { organizationId: orgId } });
+    let notified = false;
+    if (req.body?.notify !== false) {
+      const base = require('../../utils/memberPortal').portalUrl();
+      const [o] = await d.db('SELECT name FROM organizations WHERE id = ?', [orgId]);
+      notified = !!base && await require('../../utils/instanceMail').sendInstanceMail({
+        to: r.contact.email, template: 'orgInvite', lang: portalLang(req),
+        vars: { by: d.actor.tag, organization: o?.name || '', space: d.guild.name || '', link: base }, // the member space's home: its e-mail sign-in form
+      }).then(() => true).catch(() => false);
+    }
+    res.json({ contact: r.contact, notified });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
+// { manager } — reads the organisation's tickets when it is set to « its managers »
+router.patch('/guilds/:guildId/organization/contacts/:contactId', requireMember, async (req, res) => {
+  try {
+    const d = await delegation(req, res);
+    if (!d) return;
+    const e = await d.D.editable(d.db, d.scope, req.params.contactId);
+    if (e.error) return orgErr(req, res, e);
+    if (typeof req.body?.manager !== 'boolean') return res.status(400).json({ error: tr(req, 'portal.serverError') });
+    await d.D.setManager(d.db, e.contact.id, req.body.manager);
+    await recordEvent(d.db, { actor: d.actor, action: 'org_contact_manager', targetType: 'contact', targetId: e.contact.id, details: { on: req.body.manager } });
+    res.json({ contact: (await d.D.listContacts(d.db, d.scope.orgs)).find(c => c.id === e.contact.id) });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
+router.delete('/guilds/:guildId/organization/contacts/:contactId', requireMember, async (req, res) => {
+  try {
+    const d = await delegation(req, res);
+    if (!d) return;
+    const e = await d.D.editable(d.db, d.scope, req.params.contactId);
+    if (e.error) return orgErr(req, res, e);
+    await d.D.removeContact(d.db, e.contact);
+    await recordEvent(d.db, { actor: d.actor, action: 'org_contact_remove', targetType: 'contact', targetId: e.contact.id, details: { organizationId: e.contact.organization_id } });
+    res.json({ ok: true });
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });
 

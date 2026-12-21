@@ -3481,6 +3481,12 @@ export const ENTRIES = [
   ["Plus ancien", "Più vecchie"],
   ["Ne pas déranger, heures calmes et résumé par e-mail :", "Non disturbare, ore tranquille e riepilogo via e-mail:"],
   ["centre de notifications", "centro notifiche"],
+  // v12 : administrateur délégué
+  ["Administrateur délégué : gère les contacts de l'organisation depuis l'espace membre", "Amministratore delegato: gestisce i contatti dell'organizzazione dallo spazio membri"],
+  ["Administrateur délégué côté client", "Amministratore delegato lato cliente"],
+  ["Contact ajouté par l'organisation", "Contatto aggiunto dall'organizzazione"],
+  ["Contact retiré par l'organisation", "Contatto rimosso dall'organizzazione"],
+  ["Responsable désigné par l'organisation", "Responsabile designato dall'organizzazione"],
 ];
 
 export const TEMPLATES = [

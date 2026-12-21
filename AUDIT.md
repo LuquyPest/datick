@@ -173,7 +173,7 @@ C'est le plus gros manque structurel de la mission.
 | Tickets de l'organisation selon les droits | EXISTING (`portalVisibility`) |
 | Accord du responsable (catalogue) | EXISTING (v11.3) |
 | Couleurs, logo de l'espace | EXISTING (`PortalBranding.jsx`) |
-| Administrateur délégué côté client (gérer ses contacts) | MISSING |
+| Administrateur délégué côté client (gérer ses contacts) | MISSING → TESTED (v12) | `contacts.org_admin` (`utils/orgDelegation.js`) : ajout par e-mail, responsables, retrait, depuis l'espace membre ; journal source « Espace membre » |
 | Brouillons de demande, ajout de participants par le demandeur | MISSING |
 | Domaine personnalisé du portail | PARTIAL (adresse propre de la page de connexion d'une organisation, v11.1) |
 

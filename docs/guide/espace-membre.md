@@ -93,6 +93,16 @@ Ces tickets apparaissent sous **Tickets de mon organisation**, avec le nom de la
 
 Les mêmes personnes ont un onglet **Mon organisation** : ses **contrats** (en cours, à venir et terminés, avec leur consommation), son **parc** (les éléments dont l'organisation est propriétaire : type, nom, état, numéro de série, lieu, en lecture) et son **historique** (tous ses tickets, avec le nombre d'ouverts, de résolus sur 90 jours et le délai moyen). Rien d'interne n'y figure : ni notes, ni coûts, ni champs du parc, ni ticket confidentiel.
 
+### L'administrateur délégué
+
+Un fondateur, ou la permission **Paramètres**, coche **Administrateur délégué** sur la fiche d'un contact rattaché à une organisation. Dans **Mon organisation**, cette personne a alors un bloc **Contacts de l'organisation**, pour son organisation et ses sous-organisations :
+
+- **ajouter un collègue** par son adresse e-mail (et son nom), prévenu par e-mail s'il le souhaite. Ses tickets ouverts rejoignent l'organisation. Une adresse déjà rattachée à une autre organisation est refusée : c'est au support de la déplacer ;
+- **désigner un responsable**, quand l'organisation montre ses tickets à ses responsables ;
+- **retirer** quelqu'un qui est parti : il quitte l'organisation, et son adresse ne l'y ramène plus.
+
+Il ne peut ni modifier son propre accès, ni toucher un autre administrateur, ni changer les réglages de l'organisation. Un collègue ajouté ainsi, et l'administrateur lui-même, peuvent se connecter à l'espace membre par e-mail même si l'espace n'ouvre pas la connexion par e-mail à tout le monde. Chaque ajout, retrait ou responsable est inscrit au journal de l'espace (page **Journal**), avec la source **Espace membre**. Un administrateur qui ne lit pas les tickets de l'organisation ne voit que ce bloc.
+
 ## Ce qui est montré, et ce qui ne l'est jamais
 
 Uniquement ce que le membre a reçu ou envoyé en MP. **Jamais** les notes internes, les messages tapés par le staff dans le salon Discord, ni le nom derrière une réponse anonyme.
