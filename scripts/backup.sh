@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ -f .env ]] || { echo ".env introuvable."; exit 1; }
 grep -qE '^BACKUP_KEY=.+' .env || { echo "BACKUP_KEY manquant dans .env (openssl rand -hex 32)."; exit 1; }
-mkdir -p backups; chmod 700 backups
+mkdir -p backups
+# The folder is often created by the backup container and belongs to root: only tighten it if it is ours
+# (the archives inside are encrypted and readable by root alone anyway)
+if [[ -O backups ]]; then chmod 700 backups; fi
 docker compose -f docker-compose.yml -f docker-compose.backup.yml run --rm backup now
 echo "Garde aussi une copie du .env : ENCRYPTION_KEY déchiffre les transcripts, BACKUP_KEY les sauvegardes."
