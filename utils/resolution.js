@@ -74,8 +74,8 @@ async function closeResolved({ db, client, guildId, ticket, by }) {
   const tm = require('./ticketManager').createManager(db, client, guildId);
   if (channel) await tm.closeTicketWithTranscript(channel, by);
   else {
-    await db("UPDATE tickets SET status = 'closed', closed_at = NOW(), closed_by_tag = ? WHERE id = ?", [String(by.tag || 'Système').slice(0, 100), ticket.id]);
-    await recordEvent(db, { actor: by, action: 'ticket_close', ticketId: ticket.id, details: { reason: by.reason } });
+    const r = await db("UPDATE tickets SET status = 'closed', closed_at = NOW(), closed_by_tag = ? WHERE id = ? AND status = 'open'", [String(by.tag || 'Système').slice(0, 100), ticket.id]);
+    if (r.affectedRows) await recordEvent(db, { actor: by, action: 'ticket_close', ticketId: ticket.id, details: { reason: by.reason } });
   }
   broadcast('ticket', { id: ticket.id, status: 'closed' }, guildId);
 }

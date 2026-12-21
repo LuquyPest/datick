@@ -155,15 +155,26 @@ async function remind({ db, client, guildId, approval, actor, auto = false }) {
   const [ticket] = await db('SELECT id, subject, status FROM tickets WHERE id = ?', [approval.ticket_id]);
   if (!ticket || ticket.status !== 'open') throw err('Ticket fermé');
   if (approval.approver_email && !(await allowExternalMail(guildId, auto ? 'auto' : actor?.id))) throw err('Trop de validations envoyées par e-mail : réessaie dans une heure', 429);
-  await notifyApprover(db, client, guildId, approval, ticket, auto ? 'Rappel automatique' : String(actor.username || actor.tag || 'Le staff'), { reminder: true });
-  await db('UPDATE ticket_approvals SET reminded_at = NOW(), remind_count = remind_count + 1 WHERE id = ?', [approval.id]);
+  // v12 (ROADMAP 4.2): counted before sending, only while still under the limit, still pending and
+  // unchanged since it was read: two clicks at once send one reminder
+  const r = await db(`UPDATE ticket_approvals SET reminded_at = NOW(), remind_count = remind_count + 1
+    WHERE id = ? AND status = 'pending' AND remind_count = ? AND remind_count < ?`, [approval.id, Number(approval.remind_count), MAX_REMINDERS]);
+  if (!r.affectedRows) throw err('Cette validation vient d\'être relancée', 409);
+  try {
+    await notifyApprover(db, client, guildId, approval, ticket, auto ? 'Rappel automatique' : String(actor.username || actor.tag || 'Le staff'), { reminder: true });
+  } catch (e) { // not sent: not counted
+    await db('UPDATE ticket_approvals SET reminded_at = ?, remind_count = remind_count - 1 WHERE id = ?', [approval.reminded_at || null, approval.id]).catch(() => null);
+    throw e;
+  }
   await recordEvent(db, { actor: actor || { id: 'system', tag: 'Rappel automatique', source: 'system' }, action: 'approval_remind', ticketId: ticket.id, details: { approver: approval.approver_name, auto } });
   return { ok: true };
 }
 
 async function cancel({ db, guildId, approval, actor }) {
   if (approval.status !== 'pending') throw err('Cette validation a déjà reçu une réponse', 409);
-  await db("UPDATE ticket_approvals SET status = 'cancelled', token_hash = NULL, decided_by_tag = ?, decided_at = NOW() WHERE id = ? AND status = 'pending'", [String(actor.username || actor.tag).slice(0, 100), approval.id]);
+  // v12 (ROADMAP 4.2): an answer that arrived meanwhile wins; the cancellation is then refused
+  const r = await db("UPDATE ticket_approvals SET status = 'cancelled', token_hash = NULL, decided_by_tag = ?, decided_at = NOW() WHERE id = ? AND status = 'pending'", [String(actor.username || actor.tag).slice(0, 100), approval.id]);
+  if (!r.affectedRows) throw err('Cette validation a déjà reçu une réponse', 409);
   await note(db, approval.ticket_id, actor, `🛂 Demande de validation à ${approval.approver_name} annulée`);
   await recordEvent(db, { actor, action: 'approval_cancel', ticketId: approval.ticket_id, details: { approver: approval.approver_name } });
   broadcast('ticket', { id: approval.ticket_id, approval: 'cancelled' }, guildId);

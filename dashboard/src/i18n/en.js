@@ -1892,6 +1892,8 @@ export const ENTRIES = [
   ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Single-key shortcuts can be turned off in Profile → Display."],
   // v12 : charge
   ["Trop de messages contiennent ces mots : ajoute un mot plus précis, ou cherche dans un seul statut ou un seul auteur", "Too many messages contain these words: add a more precise word, or search a single status or a single author"],
+  // v12 : concurrence
+  ["Cette validation vient d'être relancée", "This approval has just been sent a reminder"],
 ];
 
 export const TEMPLATES = [

@@ -3581,6 +3581,8 @@ export const ENTRIES = [
   ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Le scorciatoie a un tasto si disattivano in Profilo → Visualizzazione."],
   // v12 : charge
   ["Trop de messages contiennent ces mots : ajoute un mot plus précis, ou cherche dans un seul statut ou un seul auteur", "Troppi messaggi contengono queste parole: aggiungi una parola più precisa, o cerca in un solo stato o un solo autore"],
+  // v12 : concurrence
+  ["Cette validation vient d'être relancée", "Questa approvazione è appena stata sollecitata"],
 ];
 
 export const TEMPLATES = [

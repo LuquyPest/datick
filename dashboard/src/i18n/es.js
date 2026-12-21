@@ -3581,6 +3581,8 @@ export const ENTRIES = [
   ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Los atajos de una tecla se desactivan en Perfil → Visualización."],
   // v12 : charge
   ["Trop de messages contiennent ces mots : ajoute un mot plus précis, ou cherche dans un seul statut ou un seul auteur", "Demasiados mensajes contienen estas palabras: añade una palabra más precisa, o busca en un solo estado o un solo autor"],
+  // v12 : concurrence
+  ["Cette validation vient d'être relancée", "Esta validación acaba de recibir un recordatorio"],
 ];
 
 export const TEMPLATES = [
