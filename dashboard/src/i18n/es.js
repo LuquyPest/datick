@@ -3579,6 +3579,8 @@ export const ENTRIES = [
   ["Raccourcis à une touche", "Atajos de una tecla"],
   ["j, k, r, n, a, ?, « g » puis une lettre… Décoche si tu utilises la commande vocale ou si une touche part par erreur. Ctrl+K, les flèches, Entrée et Échap restent.", "j, k, r, n, a, ?, « g » y luego una letra… Desmarca si usas el control por voz o si pulsas una tecla por error. Ctrl+K, las flechas, Intro y Esc se mantienen."],
   ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Los atajos de una tecla se desactivan en Perfil → Visualización."],
+  // v12 : charge
+  ["Trop de messages contiennent ces mots : ajoute un mot plus précis, ou cherche dans un seul statut ou un seul auteur", "Demasiados mensajes contienen estas palabras: añade una palabra más precisa, o busca en un solo estado o un solo autor"],
 ];
 
 export const TEMPLATES = [

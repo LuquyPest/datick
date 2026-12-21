@@ -112,7 +112,7 @@ async function compliance(db, { from, to, policyId = null, teamId = null, contra
   // v12 (ROADMAP 2.4): the tickets whose objective a contract gave
   if (contractId) { where.push('t.sla_contract_id = ?'); params.push(contractId); }
   const tickets = await db(`SELECT t.id, t.sla_policy_id, t.sla_contract_id, t.team_id, t.team_since, t.created_at, t.first_response_at, t.resolved_at, t.closed_at, t.sla_paused_at,
-      t.tto_due_at, t.ttr_due_at, t.nrt_since, t.nrt_due_at, t.ola_due_at FROM tickets t WHERE ${where.join(' AND ')} ORDER BY t.id DESC LIMIT 20001`, params);
+      t.tto_due_at, t.ttr_due_at, t.nrt_since, t.nrt_due_at, t.ola_due_at FROM tickets t WHERE ${where.join(' AND ')} ORDER BY t.created_at DESC, t.id DESC LIMIT 20001`, params); // v12 (4.1): date index
   const truncated = tickets.length > 20000;
   if (truncated) tickets.pop();
   const events = new Map();

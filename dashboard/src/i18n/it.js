@@ -3579,6 +3579,8 @@ export const ENTRIES = [
   ["Raccourcis à une touche", "Scorciatoie a un tasto"],
   ["j, k, r, n, a, ?, « g » puis une lettre… Décoche si tu utilises la commande vocale ou si une touche part par erreur. Ctrl+K, les flèches, Entrée et Échap restent.", "j, k, r, n, a, ?, « g » poi una lettera… Deseleziona se usi il controllo vocale o se un tasto parte per errore. Ctrl+K, le frecce, Invio ed Esc restano."],
   ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Le scorciatoie a un tasto si disattivano in Profilo → Visualizzazione."],
+  // v12 : charge
+  ["Trop de messages contiennent ces mots : ajoute un mot plus précis, ou cherche dans un seul statut ou un seul auteur", "Troppi messaggi contengono queste parole: aggiungi una parola più precisa, o cerca in un solo stato o un solo autore"],
 ];
 
 export const TEMPLATES = [

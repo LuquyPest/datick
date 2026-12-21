@@ -92,9 +92,11 @@ async function deleteOrg(db, id) {
 }
 
 // Contacts whose e-mail domain belongs to an organisation (never those placed by hand)
-async function attachByDomain(db) {
+// owner: only the contact of this identity (a ticket being opened, v12 ROADMAP 4.1)
+async function attachByDomain(db, { owner = null } = {}) {
   await db(`UPDATE contacts c JOIN organization_domains d ON d.domain = LOWER(SUBSTRING_INDEX(c.email, '@', -1))
-    SET c.organization_id = d.organization_id WHERE c.org_manual = 0 AND c.email LIKE '%@%' AND (c.organization_id IS NULL OR c.organization_id <> d.organization_id)`).catch(() => null);
+    SET c.organization_id = d.organization_id WHERE c.org_manual = 0 AND c.email LIKE '%@%' AND (c.organization_id IS NULL OR c.organization_id <> d.organization_id)
+    ${owner ? 'AND c.id = (SELECT contact_id FROM contact_identities WHERE value = ?)' : ''}`, owner ? [owner] : []).catch(() => null);
 }
 // A contact placed by hand (organizationId null = no organisation, still by hand); auto = back to the domain
 async function setContactOrg(db, contactId, organizationId, { auto = false } = {}) {
@@ -127,27 +129,18 @@ async function retryLocked(fn, tries = 3) {
     }
   }
 }
-// The contact sync and the domain attachment rewrite whole tables: tickets opened at the same
-// time ran them in parallel and deadlocked (load test, v11.5). One run at a time per space; a
-// call that arrives while one runs waits for the next one, which covers every ticket waiting.
-const syncRuns = new Map(); // guildId → { tail, queued }
-function syncContacts(db) {
-  const run = () => retryLocked(async () => { await require('./contacts').sync(db); await attachByDomain(db); });
-  const key = db.guildId;
-  if (!key) return run();
-  let st = syncRuns.get(key);
-  if (!st) { st = { tail: Promise.resolve(), queued: null }; syncRuns.set(key, st); }
-  if (st.queued) return st.queued;
-  const next = st.tail.catch(() => {}).then(() => { st.queued = null; return run(); });
-  st.queued = next;
-  st.tail = next;
-  next.finally(() => { if (st.tail === next && !st.queued) syncRuns.delete(key); }).catch(() => {});
-  return next;
-}
-
+// v12 (ROADMAP 4.1): a ticket being opened syncs only its requester's contact (scoped statements);
+// tickets opened together may still collide on the same rows: retried on a deadlock (retryLocked)
+// sync: the requester's contact is created first (only theirs: the whole space is synced elsewhere,
+// before the contacts are read)
 async function assignTicket(db, ticketId, { sync = true } = {}) {
-  if (sync) await syncContacts(db);
-  const [before] = await db('SELECT organization_id FROM tickets WHERE id = ?', [ticketId]);
+  const [before] = await db('SELECT organization_id, owner_id FROM tickets WHERE id = ?', [ticketId]);
+  if (sync && before?.owner_id) {
+    await retryLocked(async () => {
+      for (const sql of require('./contactsSync').OWNER_STATEMENTS) await db(sql, [before.owner_id]);
+      await attachByDomain(db, { owner: before.owner_id });
+    });
+  }
   await retryLocked(() => db(`UPDATE tickets t LEFT JOIN contact_identities ci ON ci.value = t.owner_id LEFT JOIN contacts c ON c.id = ci.contact_id
     SET t.organization_id = c.organization_id WHERE t.id = ?`, [ticketId]));
   const [after] = await db('SELECT organization_id FROM tickets WHERE id = ?', [ticketId]);

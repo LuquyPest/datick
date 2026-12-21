@@ -2410,6 +2410,24 @@ const MIGRATIONS = [
       'ALTER TABLE contacts ADD INDEX IF NOT EXISTS idx_contacts_org (organization_id)',
     ],
   },
+  {
+    version: 130,
+    name: 'Index des messages par ticket et origine, des tickets par date et par sujet (charge, ROADMAP 4.1)',
+    statements: [
+      // « Ma file », the list and the reminders read the last message of the member and of the staff
+      // of each ticket (MAX(created_at) by ticket_id and source): found in the index, never by
+      // reading every message of the space (seen under load: 30 million rows read for 250 tickets)
+      'ALTER TABLE ticket_notes ADD INDEX IF NOT EXISTS idx_tn_ticket_source (ticket_id, source, created_at)',
+      // Reports, statistics and the NOC filter tickets by date of opening, first response or closing:
+      // without these, each of them read the whole table (1 to 2 s on a million tickets)
+      'ALTER TABLE tickets ADD INDEX IF NOT EXISTS idx_tickets_created (created_at)',
+      'ALTER TABLE tickets ADD INDEX IF NOT EXISTS idx_tickets_first_response (first_response_at)',
+      'ALTER TABLE tickets ADD INDEX IF NOT EXISTS idx_tickets_closed (closed_at)',
+      // Search (utils/messageSearch.js): the subject and the member name through an index instead of
+      // LIKE '%…%' over every ticket. Rebuilds the table once: a few minutes for a million tickets
+      'ALTER TABLE tickets ADD FULLTEXT INDEX IF NOT EXISTS ft_tickets_subject (subject, owner_tag)',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

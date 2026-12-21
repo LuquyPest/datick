@@ -4,9 +4,13 @@
 //   2. ticket creation   new tickets opened in parallel (channel, lock, database)
 //   3. live connections  K open real-time streams (SSE), and the delivery time of an event to all
 //   4. dashboard load    C simultaneous users for D seconds on the most used routes
+//   5. reports           v12 (ROADMAP 4.1): the heavy reads (statistics, analytics, report
+//                        builder, NOC, view counters, CSV export), each run R times on its own
 // Run: npm run test:load   (tests/load/run-local.sh starts and removes the containers)
+//   VOLUME=10k|100k|1m: the measured volumes and their objectives (tests/load/volumes.json)
 // Settings (env): TICKETS=5000 MESSAGES=6 NEW_TICKETS=300 SSE=200 CONCURRENCY=50 DURATION=30
-//   TENANT_POOL=5 (database connections per server), PROFILE=1 (CPU profile of the server)
+//   HISTORY_DAYS=90 (age of the oldest ticket) REPORT_RUNS=5 TENANT_POOL=5 (database connections
+//   per server), PROFILE=1 (CPU profile of the server)
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -15,11 +19,19 @@ const http = require('http');
 
 const ROOT = path.join(__dirname, '..', '..');
 const app = m => require(path.join(ROOT, m));
+// A named volume sets the size of the base and the thresholds it is held to (objectives measured
+// on this test, see docs/guide/performances.md); any variable set explicitly wins
+const VOLUMES = JSON.parse(fs.readFileSync(path.join(__dirname, 'volumes.json'), 'utf8'));
+const VOLUME = process.env.VOLUME ? VOLUMES[process.env.VOLUME] : null;
+if (process.env.VOLUME && !VOLUME) { console.error(`VOLUME inconnu : ${process.env.VOLUME} (${Object.keys(VOLUMES).join(', ')})`); process.exit(1); }
+if (VOLUME) for (const [k, v] of Object.entries({ ...VOLUME.params, ...VOLUME.objectives })) if (process.env[k] === undefined) process.env[k] = String(v);
 const env = (k, d) => Number(process.env[k] || d);
 const P = {
+  volume: process.env.VOLUME || null,
   tenantPool: env('TENANT_POOL', 5),
   tickets: env('TICKETS', 5000), messages: env('MESSAGES', 6), newTickets: env('NEW_TICKETS', 300),
   sse: env('SSE', 200), concurrency: env('CONCURRENCY', 50), duration: env('DURATION', 30),
+  historyDays: env('HISTORY_DAYS', 90), reportRuns: env('REPORT_RUNS', 5),
 };
 const PORT = env('LOAD_HTTP_PORT', 39124);
 
@@ -45,8 +57,17 @@ else {
 const sign = require('cookie-signature').sign;
 const G = '123456789012345678';
 const FOUNDER = '100000000000000001';
-const WORDS = 'paiement remboursement commande colis livraison compte connexion mot passe carte banque virement abonnement facture erreur bug jeu serveur discord retard annulation adresse code promo panier stock retour échange garantie'.split(' ');
-const sentence = n => Array.from({ length: n }, () => WORDS[Math.floor(Math.random() * WORDS.length)]).join(' ');
+const COMMON = 'paiement remboursement commande colis livraison compte connexion mot passe carte banque virement abonnement facture erreur bug jeu serveur discord retard annulation adresse code promo panier stock retour échange garantie'.split(' ');
+// v12 (ROADMAP 4.1): a vocabulary of 5,000 words whose frequency follows Zipf's law, as in real
+// messages: the 30 common words above come first and are in most messages, the others are rarer
+const SYL = ['ba', 'ce', 'di', 'fo', 'gu', 'la', 'me', 'ni', 'po', 'ru', 'sa', 'te', 'vi', 'zo', 'ka', 'ly'];
+const WORDS = [...COMMON];
+for (let i = 0; WORDS.length < 5000; i++) WORDS.push(SYL[i % 16] + SYL[Math.floor(i / 16) % 16] + SYL[Math.floor(i / 256) % 16] + (i >= 4096 ? 'x' : ''));
+const ZIPF = (() => { let t = 0; return WORDS.map((_, r) => (t += 1 / (r + 1))); })();
+const zipfWord = () => { const x = Math.random() * ZIPF[ZIPF.length - 1]; let lo = 0, hi = ZIPF.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (ZIPF[m] < x) lo = m + 1; else hi = m; } return WORDS[lo]; };
+const sentence = n => Array.from({ length: n }, zipfWord).join(' ');
+// What an agent looks for: a word that is not among the most common (a name, a product, an error)
+const searchWord = () => WORDS[100 + Math.floor(Math.random() * 2000)];
 
 const agent = new http.Agent({ keepAlive: true, maxSockets: P.concurrency + 20 });
 const cookie = sid => 'connect.sid=' + encodeURIComponent('s:' + sign(sid, config.dashboard.sessionSecret));
@@ -130,23 +151,40 @@ async function main() {
     sessions.push(sid);
   }
 
-  // 1. Data volume
+  // 1. Data volume: HISTORY_DAYS of history, older tickets closed (the open ones are recent, as in a
+  // real space), 8 teams, assignees, first responses and closing times for the reports.
+  // Open tickets stay a few thousand whatever the volume: a base grows by its closed tickets
   let t0 = Date.now();
   const subjects = ['Paiement', 'Compte', 'Jeu', 'Autre'];
-  for (let i = 0; i < P.tickets; i += 500) {
-    const n = Math.min(500, P.tickets - i);
+  const teams = [];
+  for (let t = 0; t < 8; t++) teams.push((await db('INSERT INTO teams (name) VALUES (?)', [`Équipe ${t + 1}`])).insertId);
+  const members = Math.max(3000, Math.round(P.tickets / 4));
+  const openEvery = Math.max(5, Math.round(P.tickets / 3000));
+  const BATCH = 2000;
+  for (let i = 0; i < P.tickets; i += BATCH) {
+    const n = Math.min(BATCH, P.tickets - i);
     const rows = Array.from({ length: n }, (_, k) => {
       const idx = i + k;
-      return [String(200000000000000000n + BigInt(idx % 3000)), `membre${idx % 3000}`, `seed${idx}`, idx % 5 ? 'closed' : 'open', subjects[idx % 4], ['low', 'normal', 'urgent'][idx % 3]];
-    });
-    const { insertId } = await db('INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, priority, created_at, last_message_at) VALUES '
-      + rows.map(() => '(?, ?, ?, ?, ?, ?, NOW() - INTERVAL FLOOR(RAND() * 90) DAY, NOW())').join(','), rows.flat());
+      const open = idx % openEvery === 0 && idx >= P.tickets - 3000 * openEvery;
+      // oldest first: the ids follow the dates, as in a real base
+      const ageMin = Math.max(1, Math.round((1 - (idx + Math.random()) / P.tickets) * P.historyDays * 1440));
+      const firstMin = 2 + Math.floor(Math.random() * 240);
+      const closeMin = firstMin + Math.floor(Math.random() * 4320);
+      return [String(200000000000000000n + BigInt(idx % members)), `membre${idx % members}`, `seed${idx}`, open ? 'open' : 'closed', subjects[idx % 4], ['low', 'normal', 'urgent'][idx % 3],
+        teams[idx % teams.length], ageMin, ageMin, open || ageMin <= firstMin ? null : firstMin, open || ageMin <= closeMin ? null : closeMin];
+    }).map(r => (r[3] === 'closed' && r[10] === null ? [...r.slice(0, 3), 'open', ...r.slice(4)] : r));
+    const { insertId } = await db('INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, priority, team_id, created_at, last_message_at, first_response_at, closed_at) VALUES '
+      + rows.map(() => '(?, ?, ?, ?, ?, ?, ?, NOW() - INTERVAL ? MINUTE, NOW() - INTERVAL ? MINUTE + INTERVAL 1 MINUTE, NOW() - INTERVAL ? MINUTE, NOW() - INTERVAL ? MINUTE)').join(','),
+      rows.flatMap(r => [...r.slice(0, 9), r[9] === null ? null : r[7] - r[9], r[10] === null ? null : r[7] - r[10]]));
+    const assignees = rows.map((r, k) => [insertId + k, staff[(i + k) % staff.length]]).filter((_, k) => (i + k) % 10 < 8);
+    if (assignees.length) await db('INSERT INTO ticket_assignees (ticket_id, user_id) VALUES ' + assignees.map(() => '(?, ?)').join(','), assignees.flat());
     const notes = [];
     for (let k = 0; k < n; k++) for (let m = 0; m < P.messages; m++) notes.push([insertId + k, m % 2 ? staff[m % staff.length] : rows[k][0], m % 2 ? 'staff' : rows[k][1], sentence(12), m % 2 ? 'reply' : 'user']);
-    for (let j = 0; j < notes.length; j += 2000) {
-      const part = notes.slice(j, j + 2000);
+    for (let j = 0; j < notes.length; j += 5000) {
+      const part = notes.slice(j, j + 5000);
       await db('INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES ' + part.map(() => '(?, ?, ?, ?, ?)').join(','), part.flat());
     }
+    if (P.tickets >= 100000 && (i / BATCH) % 50 === 49) console.log(`   … ${i + n} tickets`);
   }
   const seedMs = Date.now() - t0;
   const openIds = (await db("SELECT id FROM tickets WHERE status = 'open' LIMIT 2000")).map(r => r.id);
@@ -202,7 +240,7 @@ async function main() {
     ['liste', 35, () => ['GET', `/api/tickets?status=open&page=${1 + Math.floor(Math.random() * 5)}`]],
     ['fiche', 20, () => ['GET', `/api/tickets/${openIds[Math.floor(Math.random() * openIds.length)]}`]],
     ['messages', 15, () => ['GET', `/api/tickets/${openIds[Math.floor(Math.random() * openIds.length)]}/notes`]],
-    ['recherche', 10, () => ['GET', `/api/tickets/search?q=${encodeURIComponent(sentence(2))}`]],
+    ['recherche', 10, () => ['GET', `/api/tickets/search?q=${encodeURIComponent(searchWord())}`]],
     ['ma file', 10, () => ['GET', '/api/tickets/queue']],
     ['note interne', 10, () => ['POST', `/api/tickets/${openIds[Math.floor(Math.random() * openIds.length)]}/notes`, { content: sentence(10) }]],
   ];
@@ -230,6 +268,47 @@ async function main() {
   const errors = Object.values(results).reduce((n, v) => n + v.errors, 0);
   console.log(`4. Dashboard : ${P.concurrency} utilisateurs simultanés pendant ${P.duration} s`);
   console.table(Object.fromEntries(Object.entries(routes).map(([k, v]) => [k, { 'req/s': v.rps, 'p50 ms': v.p50, 'p95 ms': v.p95, 'p99 ms': v.p99, 'max ms': v.max, erreurs: v.errors }])));
+  // 5. Reports: the heavy reads, one at a time (as someone opening the page), REPORT_RUNS times each,
+  // agents' streams still open. Their time grows with the base, not with the number of users
+  const VIEWS = { open: { status: 'open' }, mine: { status: 'open', assignee: 'me' }, unassigned: { status: 'open', claimed: 'false' }, following: { following: 'me' },
+    urgent: { status: 'open', priority: 'urgent' }, sla: { status: 'open', sla: 'breached' }, closed: { status: 'closed' }, all: {} };
+  const REPORTS = [
+    ['compteurs des vues', 'POST', '/api/tickets/counts', { views: VIEWS }],
+    ['liste filtrée (fermés, équipe)', 'GET', `/api/tickets?status=closed&team=${teams[0]}&page=3`],
+    // the worst case: two of the most common words (they are in a large share of the messages)
+    ['recherche de mots très courants', 'GET', `/api/tickets/search?q=${encodeURIComponent('paiement remboursement')}`],
+    ['recherche d\'un mot rare', 'GET', `/api/tickets/search?q=${encodeURIComponent(WORDS[1500])}&status=closed`],
+    ['dashboard : chiffres', 'GET', '/api/dashboard/stats'],
+    ['dashboard : activité', 'GET', '/api/dashboard/activity'],
+    ['analytiques : volume 30 j', 'GET', '/api/analytics/volume?days=30'],
+    ['analytiques : qualité 30 j', 'GET', '/api/analytics/quality?days=30'],
+    ['analytiques : conformité SLA 30 j', 'GET', '/api/analytics/sla-compliance?days=30'],
+    ['rapport par équipe 30 j', 'GET', '/api/analytics/breakdown?by=team&days=30'],
+    ['rapport par équipe 365 j', 'GET', '/api/analytics/breakdown?by=team&days=365'],
+    ['constructeur équipe × priorité 90 j', 'GET', '/api/analytics/builder?rows=team&cols=priority&measures=opened&days=90&compare=1'],
+    ['mode NOC', 'GET', '/api/analytics/noc'],
+    ['export CSV de tous les tickets', 'GET', '/api/tickets/export'],
+  ];
+  const reportMs = {};
+  const reportErrors = {};
+  const reportStopped = {};
+  for (const [name, method, url, body] of REPORTS) {
+    reportMs[name] = [];
+    reportErrors[name] = 0;
+    reportStopped[name] = 0;
+    for (let i = 0; i < P.reportRuns; i++) {
+      const r = await request(method, url, sessions[0], body);
+      reportMs[name].push(r.ms);
+      // 422 on a search: stopped on purpose (too many messages match), the person is asked for more words
+      if (r.status === 422 && url.includes('/search')) reportStopped[name]++;
+      else if (r.status < 200 || r.status >= 300) { if (!reportErrors[name]++) console.error(`5. ${name} : statut ${r.status}`); }
+    }
+  }
+  const reports = Object.fromEntries(Object.entries(reportMs).map(([k, v]) => [k, { ...stats(v), errors: reportErrors[k], stopped: reportStopped[k] }]));
+  const reportsMemory = (await ask({ type: 'memory' })).memoryMb;
+  console.log(`5. Rapports : chaque lecture lourde ${P.reportRuns} fois, l'une après l'autre (mémoire du serveur ensuite : ${reportsMemory} Mo)`);
+  console.table(Object.fromEntries(Object.entries(reports).map(([k, v]) => [k, { 'p50 ms': v.p50, 'max ms': v.max, erreurs: v.errors, 'arrêtées (trop large)': v.stopped }])));
+
   const report = {
     date: new Date().toISOString(), params: P, node: process.version,
     seed: { tickets: P.tickets, messages: P.tickets * P.messages, seconds: +(seedMs / 1000).toFixed(1) },
@@ -237,11 +316,15 @@ async function main() {
     sse: { requested: P.sse, open: sseOpen, delivered: delivered.length, ...stats(delivered) },
     load: { requests: all.length, perSecond: +(all.length / (loadMs / 1000)).toFixed(1), errorRate: +(100 * errors / Math.max(1, all.length)).toFixed(2), ...stats(all), routes },
     server: { cpuPercent: +(100 * server.cpuMs / loadMs).toFixed(0), memoryMb: server.memoryMb, eventLoopLagP99Ms: server.lagP99 },
+    // the slowest heavy read that answered (a search stopped on purpose takes the time limit, 5 s)
+    reports: { runs: P.reportRuns, slowest: Object.entries(reports).filter(([, v]) => !v.stopped).sort((x, y) => y[1].max - x[1].max)[0]?.[0] || null,
+      maxMs: Math.max(0, ...Object.values(reports).filter(v => !v.stopped).map(v => v.max)), stopped: Object.values(reports).reduce((n, v) => n + v.stopped, 0),
+      errors: Object.values(reports).reduce((n, v) => n + v.errors, 0), memoryMb: reportsMemory, routes: reports },
     totalSeconds: Math.round((Date.now() - started) / 1000),
   };
   console.log(`Total : ${report.load.requests} requêtes, ${report.load.perSecond} req/s, p95 ${report.load.p95} ms, erreurs ${report.load.errorRate} %`);
   console.log(`Serveur : CPU ${report.server.cpuPercent} % d'un cœur, mémoire ${report.server.memoryMb} Mo, retard de la boucle d'événements p99 ${report.server.eventLoopLagP99Ms} ms`);
-  const out = path.join(__dirname, 'last-report.json');
+  const out = path.join(__dirname, P.volume ? `last-report-${P.volume}.json` : 'last-report.json');
   fs.writeFileSync(out, JSON.stringify(report, null, 2));
   console.log(`Rapport : ${path.relative(ROOT, out)}`);
 
@@ -251,7 +334,8 @@ async function main() {
   agent.destroy();
   // Optional thresholds (weekly CI run, or before a release). Each one that is set and exceeded is
   // listed, and the run fails: MAX_P95_MS, MAX_ERROR_RATE (%), MAX_CREATION_ERRORS,
-  // MAX_SSE_P95_MS, MIN_SSE_DELIVERED (% of the requested streams), MAX_LAG_P99_MS
+  // MAX_SSE_P95_MS, MIN_SSE_DELIVERED (% of the requested streams), MAX_LAG_P99_MS, MAX_REPORT_MS
+  // (slowest heavy read), MAX_REPORT_ERRORS, MAX_MEMORY_MB (server), MIN_RPS (dashboard requests per second), MIN_CREATION_PER_SECOND
   const limit = (k, value, over) => {
     if (process.env[k] === undefined || process.env[k] === '') return null;
     const max = Number(process.env[k]);
@@ -265,6 +349,11 @@ async function main() {
     limit('MAX_SSE_P95_MS', report.sse.p95, gt),
     limit('MIN_SSE_DELIVERED', +(100 * report.sse.delivered / Math.max(1, report.sse.requested)).toFixed(1), (v, m) => v < m),
     limit('MAX_LAG_P99_MS', report.server.eventLoopLagP99Ms, gt),
+    limit('MIN_RPS', report.load.perSecond, (v, m) => v < m),
+    limit('MIN_CREATION_PER_SECOND', report.creation.perSecond, (v, m) => v < m),
+    limit('MAX_REPORT_MS', report.reports.maxMs, gt),
+    limit('MAX_REPORT_ERRORS', report.reports.errors, gt),
+    limit('MAX_MEMORY_MB', Math.max(report.server.memoryMb, report.reports.memoryMb), gt),
   ].filter(Boolean);
   if (failed.length) console.error(`Seuils dépassés :\n  ${failed.join('\n  ')}`);
   process.exit(failed.length ? 1 : 0);
@@ -279,6 +368,7 @@ async function serve() {
   let cpu0 = null;
   process.on('message', msg => {
     if (msg.type === 'probe') { app('./utils/sse').broadcast('load_probe', { at: msg.at }, G); process.send({ ok: true }); }
+    if (msg.type === 'memory') process.send({ memoryMb: Math.round(process.resourceUsage().maxRSS / 1024) }); // peak since the start
     if (msg.type === 'cpu-start') { cpu0 = process.cpuUsage(); lag.reset(); lag.enable(); process.send({ ok: true }); }
     if (msg.type === 'cpu-stop') {
       const c = process.cpuUsage(cpu0); lag.disable();

@@ -4362,6 +4362,47 @@ async function main() {
     await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id = ?', [U.S1]);
   }
 
+  // ── Charge v12 (ROADMAP 4.1) : index des messages, extrait de recherche, export par paquets ──
+  {
+    const P = 'charge v12: ';
+    const idx = await db("SHOW INDEX FROM ticket_notes WHERE Key_name = 'idx_tn_ticket_source'");
+    check(P + 'index des messages par ticket, origine et date (migration 130)', idx.map(x => x.Column_name).join() === 'ticket_id,source,created_at', JSON.stringify(idx));
+    const t = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('41', 'u41', 'charge-1', 'open', 'charge')")).insertId;
+    await db(`INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source, created_at) VALUES
+      (?, '41', 'u41', 'Ancien message : colis plimbouf non reçu', 'user', NOW() - INTERVAL 3 HOUR),
+      (?, '41', 'u41', 'Le colis plimbouf a été REMBOURSÉ hier', 'user', NOW() - INTERVAL 2 HOUR),
+      (?, '1', 'F', 'Merci, bonne journée', 'reply', NOW() - INTERVAL 1 HOUR)`, [t, t, t]);
+    r = await req('GET', '/api/tickets/search', { sid: sessions.F, query: { q: 'plimbouf rembourse' } });
+    const hit = r.body.results?.find(x => x.ticket.id === t);
+    check(P + 'recherche : extrait du dernier message qui contient les mots (pas du dernier message), accents ignorés', r.status === 200 && hit?.hits === 1 && /REMBOURSÉ/.test(hit.match?.snippet || ''), JSON.stringify(hit));
+    r = await req('GET', '/api/tickets/search', { sid: sessions.F, query: { q: 'plimb' } });
+    const hit2 = r.body.results?.find(x => x.ticket.id === t);
+    check(P + 'recherche : début de mot, deux messages trouvés, extrait du plus récent', hit2?.hits === 2 && /REMBOURSÉ/.test(hit2.match?.snippet || ''), JSON.stringify(hit2));
+    const ft = await db("SHOW INDEX FROM tickets WHERE Key_name = 'ft_tickets_subject'");
+    check(P + 'index plein texte du sujet et du pseudo (migration 130)', ft.map(x => x.Column_name).join() === 'subject,owner_tag', JSON.stringify(ft));
+    const ts = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('43', 'grolbixien', 'charge-2', 'closed', 'Facture grolbix impayée')")).insertId;
+    r = await req('GET', '/api/tickets/search', { sid: sessions.F, query: { q: 'grolb' } });
+    const hs = r.body.results?.find(x => x.ticket.id === ts);
+    check(P + 'recherche : sujet et pseudo trouvés par l index (début de mot), sans message', r.status === 200 && hs && hs.hits === 0 && hs.match === null, JSON.stringify(r.body));
+    r = await req('GET', '/api/tickets/search', { sid: sessions.F, query: { q: 'plimbouf', status: 'closed' } });
+    check(P + 'recherche : filtre de statut appliqué après la réunion des résultats', r.status === 200 && !r.body.results.some(x => x.ticket.id === t), JSON.stringify(r.body.results?.map(x => x.ticket.id)));
+    await db('DELETE FROM tickets WHERE id = ?', [ts]);
+    // Export: more than one page of 5,000
+    const before = Number((await db('SELECT COUNT(*) AS n FROM tickets'))[0].n);
+    const add = Math.max(0, 5003 - before);
+    for (let i = 0; i < add; i += 1000) {
+      const n = Math.min(1000, add - i);
+      await db('INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ' + Array.from({ length: n }, (_, k) => `('42', 'u42', 'charge-exp-${i + k}', 'closed', 'export')`).join(','));
+    }
+    r = await req('GET', '/api/tickets/export', { sid: sessions.F });
+    const lines = String(r.body).split('\n');
+    const ids = lines.slice(1).map(l => Number(l.split(',')[0]));
+    const total = Number((await db('SELECT COUNT(*) AS n FROM tickets'))[0].n);
+    check(P + 'export CSV en plusieurs paquets : chaque ticket une fois, du plus récent au plus ancien', r.status === 200 && total > 5000 && ids.length === total && new Set(ids).size === total && ids.every((x, i) => i === 0 || x < ids[i - 1]) && lines[0].includes('ID,Utilisateur'), JSON.stringify([total, ids.length, lines[0]]));
+    await db("DELETE FROM tickets WHERE owner_id = '42' AND subject = 'export'");
+    await db('DELETE FROM tickets WHERE id = ?', [t]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);

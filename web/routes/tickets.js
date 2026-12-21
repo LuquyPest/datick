@@ -252,6 +252,7 @@ router.get('/search', async (req, res) => {
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
     res.json(await searchMessages(req.guildDb, { q, source, status, vis, page }));
   } catch (err) {
+    if (err.status === 422) return res.status(422).json({ error: err.message });
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
   }
@@ -490,29 +491,34 @@ router.get('/queue', async (req, res) => {
 
 router.get('/export', async (req, res) => {
   if (!req.userIsFondateur) return res.status(403).json({ error: 'Réservé au fondateur' });
+  // v12 (ROADMAP 4.1): written 5,000 tickets at a time (newest first), never the whole table in
+  // memory: a space of a million tickets is exported with the memory of a few thousand
+  const COLS = 'id, owner_tag, subject, status, priority, claimed_by, created_at, closed_at, closed_by_tag';
+  const line = t => [
+    t.id,
+    csvEscape(t.owner_tag),
+    csvEscape(t.subject),
+    t.status,
+    t.priority,
+    csvEscape(t.claimed_by),
+    t.created_at ? new Date(t.created_at).toISOString() : '',
+    t.closed_at  ? new Date(t.closed_at).toISOString()  : '',
+    csvEscape(t.closed_by_tag),
+  ].join(',');
   try {
-    const tickets = await req.guildDb(
-      'SELECT id, owner_tag, subject, status, priority, claimed_by, created_at, closed_at, closed_by_tag FROM tickets ORDER BY id DESC'
-    );
-    const header = 'ID,Utilisateur,Sujet,Statut,Priorité,Pris en charge,Créé le,Fermé le,Fermé par\n';
-    const rows = tickets.map(t => [
-      t.id,
-      csvEscape(t.owner_tag),
-      csvEscape(t.subject),
-      t.status,
-      t.priority,
-      csvEscape(t.claimed_by),
-      t.created_at ? new Date(t.created_at).toISOString() : '',
-      t.closed_at  ? new Date(t.closed_at).toISOString()  : '',
-      csvEscape(t.closed_by_tag),
-    ].join(',')).join('\n');
-
+    let page = await req.guildDb(`SELECT ${COLS} FROM tickets ORDER BY id DESC LIMIT 5000`);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="tickets.csv"');
-    res.send('﻿' + header + rows);
+    res.write('\uFEFFID,Utilisateur,Sujet,Statut,Priorité,Pris en charge,Créé le,Fermé le,Fermé par');
+    while (page.length) {
+      if (!res.write('\n' + page.map(line).join('\n'))) await new Promise(resolve => res.once('drain', resolve));
+      if (res.destroyed) return;
+      page = page.length < 5000 ? [] : await req.guildDb(`SELECT ${COLS} FROM tickets WHERE id < ? ORDER BY id DESC LIMIT 5000`, [page[page.length - 1].id]);
+    }
+    res.end();
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Erreur serveur' });
+    if (res.headersSent) res.destroy(); else res.status(500).json({ error: 'Erreur serveur' });
   }
 });
 
