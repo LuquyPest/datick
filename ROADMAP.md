@@ -79,7 +79,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 4.3 | Tests multi-tenant offensifs systématiques par route | PARTIAL (corps malformés sur toutes les routes) → **TESTED** (804 routes lues dans `web/server.js`, 4000 requêtes depuis l'espace A vers l'espace B ; deux oracles : témoin de B absent de toutes les réponses, B inchangé ; aucune fuite trouvée ; le test détecte une fuite et une écriture introduites exprès). Limite : un seul corps par route, les routes qui valident leur corps finement sont surtout testées jusqu'à leur validation |
 | 4.4 | Clés API : expiration, rotation, comptes de service | TESTED |
 | 4.5 | Journal d'audit chaîné (inaltérable) | TESTED |
-| 4.6 | CI : CodeQL, analyse de l'image, SBOM | MISSING |
+| 4.6 | CI : CodeQL, analyse de l'image, SBOM | MISSING → **TESTED** pour CodeQL, l'analyse de l'image et l'inventaire en CI ; l'ajout de l'inventaire à une release ne sera exercé qu'à la prochaine publication |
 | 4.7 | PRA : RPO et RTO documentés, test de restauration automatisé dans la CI | PARTIAL |
 | 4.8 | Exemples d'intégration (Python, JS, PowerShell, cURL, n8n, Power Automate) | PARTIAL |
 | 4.9 | Pièces jointes : type MIME réel partout, quotas par espace, nettoyage des orphelins | PARTIAL |

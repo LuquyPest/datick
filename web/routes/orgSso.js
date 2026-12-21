@@ -23,7 +23,7 @@ router.post('/sso/discover', express.json({ limit: '4kb' }), async (req, res) =>
     if (!(await allowBurst(`ssodiscover:${req.ip}`, 30, 10 * 60 * 1000))) return res.status(429).json({ error: 'Trop d\'essais, réessaie dans quelques minutes' });
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : '';
     const audience = req.body?.for === 'members' ? 'members' : 'staff';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Adresse e-mail invalide' });
+    if (!/^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{1,63}$/.test(email)) return res.status(400).json({ error: 'Adresse e-mail invalide' });
     // v12 (2.7): several providers for one organisation → the choice (the first one stays in url/name)
     const list = await O.forEmailAll(email, audience);
     if (!list.length) return res.json({ none: true });

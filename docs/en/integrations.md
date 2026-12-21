@@ -252,6 +252,8 @@ The token and secret are **encrypted** and never sent back to the browser; Datic
 
 Tokens are encrypted and never sent back to the browser; **New secret** changes the webhook address. Creating or linking needs the **Reply** permission on a ticket one sees; each link is in the ticket's log.
 
+The GitLab or Jira must have a public address. If it is on your local network, set `DEV_ALLOW_PRIVATE_HOSTS=true` in `.env` then run `docker compose up -d` again; avoid it if people you do not trust are founders of a space.
+
 ## Monitoring alerts
 
 **Settings → Connected services → Monitoring** (founders and the **Settings** permission): each **source** has a secret address to paste as a webhook in the tool, a subject, a team, a priority (urgent by default) and the choice to **close the ticket when the alert ends**.

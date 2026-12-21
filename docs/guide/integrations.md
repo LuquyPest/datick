@@ -252,6 +252,8 @@ Le jeton et le secret sont **chiffrés** et jamais renvoyés au navigateur ; Dat
 
 Les jetons sont chiffrés et jamais renvoyés au navigateur ; **Nouveau secret** change l'adresse du webhook. Créer ou lier demande la permission **Répondre** sur un ticket qu'on voit ; chaque lien est au journal du ticket.
 
+Le GitLab ou le Jira doit avoir une adresse publique. S'il est sur ton réseau local, mets `DEV_ALLOW_PRIVATE_HOSTS=true` dans `.env` puis relance `docker compose up -d` ; à éviter si des personnes en qui tu n'as pas confiance sont fondatrices d'un espace.
+
 ## Alertes de supervision
 
 **Réglages → Services branchés → Supervision** (fondateurs et permission **Paramètres**) : chaque **source** a une adresse secrète à coller comme webhook dans l'outil, un sujet, une équipe, une priorité (urgente par défaut) et le choix de **fermer le ticket à la fin de l'alerte**.

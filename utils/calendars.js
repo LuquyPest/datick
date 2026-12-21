@@ -122,7 +122,7 @@ const HOLIDAYS = {
   GB: y => { const e = easter(y); return [[fixed(y, 1, 1), 'New Year\'s Day'], [plusDays(e, -2), 'Good Friday'], [plusDays(e, 1), 'Easter Monday'], [nthWeekday(y, 5, 1, 1), 'Early May bank holiday'], [nthWeekday(y, 5, 1, -1), 'Spring bank holiday'], [nthWeekday(y, 8, 1, -1), 'Summer bank holiday'], [fixed(y, 12, 25), 'Christmas Day'], [fixed(y, 12, 26), 'Boxing Day']]; },
   DE: y => { const e = easter(y); return [[fixed(y, 1, 1), 'Neujahr'], [plusDays(e, -2), 'Karfreitag'], [plusDays(e, 1), 'Ostermontag'], [fixed(y, 5, 1), 'Tag der Arbeit'], [plusDays(e, 39), 'Christi Himmelfahrt'], [plusDays(e, 50), 'Pfingstmontag'], [fixed(y, 10, 3), 'Tag der Deutschen Einheit'], [fixed(y, 12, 25), '1. Weihnachtstag'], [fixed(y, 12, 26), '2. Weihnachtstag']]; },
 };
-const holidaysFor = (country, year) => (HOLIDAYS[country] ? HOLIDAYS[country](year).map(([ms, label]) => ({ from: fromUtc(ms), to: fromUtc(ms), label })) : null);
+const holidaysFor = (country, year) => (Object.hasOwn(HOLIDAYS, country) ? HOLIDAYS[country](year).map(([ms, label]) => ({ from: fromUtc(ms), to: fromUtc(ms), label })) : null);
 
 // ── Storage (tables calendars, calendar_closed) ──
 function clean(input = {}) {

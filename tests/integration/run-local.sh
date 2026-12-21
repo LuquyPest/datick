@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the integration suite against throwaway MariaDB + Redis containers (removed on exit).
+# Runs the integration suite against throwaway MariaDB + Redis containers (removed on exit, with their anonymous volumes: rm -v).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -12,7 +12,7 @@ CERTS="$(mktemp -d)"
 
 KCDIR="$(mktemp -d)"
 KC_PORT="${KC_PORT:-38443}"
-cleanup() { docker rm -f "$ID-db" "$ID-redis" "$ID-ldap" "$ID-kc" >/dev/null 2>&1 || true; rm -rf "$CERTS" "$KCDIR"; }
+cleanup() { docker rm -f -v "$ID-db" "$ID-redis" "$ID-ldap" "$ID-kc" >/dev/null 2>&1 || true; rm -rf "$CERTS" "$KCDIR"; }
 trap cleanup EXIT
 
 docker run -d --rm --name "$ID-db" -p "127.0.0.1:$DB_PORT:3306" \

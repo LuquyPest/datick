@@ -1,0 +1,12 @@
+# CodeQL: what runs in production. The test suites attack the application on purpose and would
+# only add noise.
+# js/missing-rate-limiting: the limits are there (web/rateLimiters.js on /api, allowBurst in the public
+# routes) but the rule does not recognise them, and it reported 42 routes (read one by one, v12).
+query-filters:
+  - exclude:
+      id: js/missing-rate-limiting
+paths-ignore:
+  - tests
+  - dashboard/tests
+  - dashboard/dist
+  - docs

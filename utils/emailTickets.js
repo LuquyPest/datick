@@ -345,7 +345,7 @@ const AUTO = mail => {
 // Keeps what the person wrote: quoted history (« > », « Le … a écrit : », « On … wrote: ») removed
 function newText(mail) {
   let text = String(mail.text || '').replace(/\r\n/g, '\n');
-  if (!text && mail.html) text = String(mail.html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  if (!text && mail.html) text = String(mail.html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const lines = text.split('\n');
   const out = [];
   for (const line of lines) {
