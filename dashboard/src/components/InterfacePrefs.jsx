@@ -3,6 +3,7 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { SKINS, SKIN_LABELS, readSkin, applySkin } from '../ui/skin';
 import { updateDisplayPrefs, useDisplayPrefs } from '../utils/displayPrefs';
+import MessageColorsPicker from './MessageColorsPicker';
 import { fmtDate, fmtDay, browserTimeZone } from '../utils/format';
 
 // v12 (ROADMAP 3.6): time zone, date order and clock of the account
@@ -74,6 +75,19 @@ function SingleKeys() {
   );
 }
 
+// v12.1: the colours of the messages of a ticket (the space may impose its own: they then win)
+function MessageColors() {
+  const d = useDisplayPrefs();
+  return (
+    <div className="space-y-2">
+      <span className="block text-sm font-medium text-ink-1">Couleurs des messages</span>
+      <span className="block text-xs text-ink-4">Dans la conversation d'un ticket. Si ton espace impose ses couleurs, ce sont les siennes qui s'affichent.</span>
+      <MessageColorsPicker value={d.messageColors}
+        onChange={v => updateDisplayPrefs({ messageColors: v }, { delay: 0 }).catch(err => toast.error(err.response?.data?.error || 'Erreur'))} />
+    </div>
+  );
+}
+
 // Interface preferences of the account (every browser): skin (classic / pro) and split view of
 // the Tickets page
 export default function InterfacePrefs() {
@@ -116,6 +130,7 @@ export default function InterfacePrefs() {
       </label>
       <SingleKeys />
       <DatePrefs />
+      <MessageColors />
     </div>
   );
 }

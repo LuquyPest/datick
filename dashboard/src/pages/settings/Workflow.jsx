@@ -74,8 +74,10 @@ function Diagram({ stages, rows, label, onAdd, onPick, picked }) {
               <rect x={p.x - 58} y={p.y - 14} width={116} height={28} rx={14}
                 className={on ? 'fill-primary stroke-primary' : n.key === '*' ? 'fill-surface stroke-overlay/20' : 'fill-surface-card stroke-overlay/20'} strokeWidth={1.5}
                 strokeDasharray={n.key === '*' ? '4 3' : undefined} />
-              <text x={p.x} y={p.y + 4} textAnchor="middle" className={on ? 'fill-white text-[11px] font-semibold' : 'fill-ink-1 text-[11px]'}>
-                {n.label.length > 16 ? `${n.label.slice(0, 15)}…` : n.label}
+              {/* a long name is squeezed to fit, not cut: the visible text stays part of the button's name (WCAG 2.5.3) */}
+              <text x={p.x} y={p.y + 4} textAnchor="middle" className={on ? 'fill-white text-[11px] font-semibold' : 'fill-ink-1 text-[11px]'}
+                {...(n.label.length > 16 ? { textLength: 104, lengthAdjust: 'spacingAndGlyphs' } : {})}>
+                {n.label}
               </text>
             </g>
           );

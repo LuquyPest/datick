@@ -4010,6 +4010,25 @@ export const ENTRIES = [
   ["Plus d'actions", "Mais ações"],
   ["Ajouter une note", "Adicionar uma nota"],
   ["Titre du ticket", "Título do ticket"],
+  // v12 : fenêtres de tickets
+  ["Afficher seul", "Mostrar sozinho"],
+  ["Chercher un ticket", "Procurar um ticket"],
+  ["Couleurs des messages", "Cores das mensagens"],
+  ["Dans la conversation d'un ticket. Si ton espace impose ses couleurs, ce sont les siennes qui s'affichent.", "Na conversa de um ticket. Se o seu espaço impõe as cores dele, são essas que aparecem."],
+  ["Dans la conversation d'un ticket. Sans couleurs imposées, chacun choisit les siennes dans son profil (Affichage).", "Na conversa de um ticket. Sem cores impostas, cada pessoa escolhe as suas no perfil (Exibição)."],
+  ["Imposer ces couleurs à toute l'équipe", "Impor estas cores a toda a equipa"],
+  ["Déposer ici pour ouvrir à côté", "Largue aqui para abrir ao lado"],
+  ["Déposer ici pour remplacer cette fenêtre", "Largue aqui para substituir esta janela"],
+  ["Fermer la fenêtre", "Fechar a janela"],
+  ["Glisser sur la fiche pour l'ouvrir à côté", "Arraste para a ficha para o abrir ao lado"],
+  ["Messages du demandeur", "Mensagens do requerente"],
+  ["Réponses du staff", "Respostas da equipa"],
+  ["Neutre", "Neutro"],
+  ["Bleu-vert", "Verde-azulado"],
+  ["Couleur de l'interface", "Cor da interface"],
+  ["N°, sujet ou demandeur…", "N.º, assunto ou requerente…"],
+  ["Ouvrir à côté", "Abrir ao lado"],
+  ["Résumé du ticket", "Resumo do ticket"],
 ];
 
 export const TEMPLATES = [
@@ -5468,4 +5487,8 @@ export const TEMPLATES = [
   ["· via {}", "· por {1}"],
   ["Fermé le {}", "Fechado em {1}"],
   ["· modifiée {}", "· editada {1}"],
+  // v12 : fenêtres de tickets
+  ["Ouvrir #{} à côté", "Abrir #{1} ao lado"],
+  ["Ouvrir le ticket #{} à côté", "Abrir o ticket #{1} ao lado"],
+  ["Ticket #{}", "Ticket #{1}"],
 ];

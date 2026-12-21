@@ -4,6 +4,8 @@ import SubjectRules from '../../components/SubjectRules';
 import SubjectTreeEditor from '../../components/SubjectTreeEditor';
 import { LEVEL_LABELS, URGENCY_LABELS, IMPACT_LABELS } from '../../utils/priorityLevels';
 import { Section, Field, BASE } from './shared';
+import MessageColorsPicker from '../../components/MessageColorsPicker';
+import { DEFAULT_MESSAGE_COLORS } from '../../utils/messageColors';
 
 // Réglages → page « general » (v11: split out of pages/Settings.jsx; the state stays in Settings)
 export default function GeneralTab(props) {
@@ -127,6 +129,15 @@ export default function GeneralTab(props) {
       <textarea value={cfg.closeMessage || ''} onChange={e => set('closeMessage', e.target.value)} rows={2}
         className={BASE + " resize-none"} />
     </Field>
+  </Section>)}
+
+  {/* v12.1: colours of the messages of a ticket, imposed on the whole team (otherwise each person chooses) */}
+  {show('couleurs') && (<Section title="Couleurs des messages" description="Dans la conversation d'un ticket. Sans couleurs imposées, chacun choisit les siennes dans son profil (Affichage).">
+    <label className="flex items-center gap-2.5 text-sm text-ink-1 cursor-pointer">
+      <input type="checkbox" checked={!!cfg.messageColors} onChange={e => set('messageColors', e.target.checked ? { ...DEFAULT_MESSAGE_COLORS } : null)} />
+      Imposer ces couleurs à toute l'équipe
+    </label>
+    {cfg.messageColors && <MessageColorsPicker value={cfg.messageColors} onChange={v => set('messageColors', v)} />}
   </Section>)}
 
   {/* Subjects */}

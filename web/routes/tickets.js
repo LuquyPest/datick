@@ -646,6 +646,8 @@ router.get('/:id', async (req, res) => {
       types: await (async () => { const t = await require('../../utils/ticketTypes').typeSettings(req.guildDb); return { enabled: t.enabled, labels: t.labels }; })(),
       resolutionSettings: await require('../../utils/resolution').resolutionSettings(req.guildDb),
       priorityMatrix: await require('../../utils/priorityMatrix').matrixSettings(req.guildDb),
+      // v12.1: the colours of the messages imposed by the space (null: each person's own)
+      messageColors: await require('../../utils/messageColors').spaceColors(req.guildDb),
     });
   } catch (err) {
     console.error(err);

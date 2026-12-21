@@ -85,6 +85,7 @@ export const PART_FIELDS = {
   general: {
     langue: ['botLanguage', 'staffLanguage'],
     messages: ['closeMessage', 'ticketPrefix', 'welcomeMessage'],
+    couleurs: ['messageColors'],
     sujets: ['subjectSla', 'ticketSubjects'],
     cloture: ['closeChildrenWithParent', 'resolutionAutocloseDays', 'resolutionEnabled'],
     priorite: ['priorityMatrix', 'priorityMatrixEnabled'],

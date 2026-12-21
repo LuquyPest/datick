@@ -44,10 +44,10 @@ export default function TasksPanel({ ticketId, staff = [], canEdit, panelCard })
           {t.visible && <Eye size={10} className="inline ml-1" aria-label="Visible du demandeur" />}
         </p>
       </div>
-      {canEdit && subs && t.state === 'todo' && <button type="button" onClick={() => { setSubFor(t.id); setSubTitle(''); }} aria-label={`Ajouter une sous-tâche à « ${t.title} »`} title="Sous-tâche" className="p-0.5 text-ink-4 hover:text-ink-1"><ListPlus size={12} /></button>}
-      {canEdit && t.state === 'todo' && <button type="button" onClick={() => act(api.post(`/tickets/${ticketId}/time/start`, { taskId: t.id }).then(() => api.get(`/tickets/${ticketId}/tasks`)))} aria-label={`Chronométrer « ${t.title} »`} title="Chronométrer" className="p-0.5 text-ink-4 hover:text-ink-1"><Timer size={12} /></button>}
-      {canEdit && t.state === 'todo' && <button type="button" onClick={() => act(api.patch(`/tickets/${ticketId}/tasks/${t.id}`, { state: 'na' }))} aria-label={`« ${t.title} » sans objet`} title="Sans objet" className="p-0.5 text-ink-4 hover:text-ink-1"><Ban size={12} /></button>}
-      {canEdit && <button type="button" onClick={() => act(api.delete(`/tickets/${ticketId}/tasks/${t.id}`))} aria-label={`Supprimer « ${t.title} »`} className="p-0.5 text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>}
+      {canEdit && subs && t.state === 'todo' && <button type="button" onClick={() => { setSubFor(t.id); setSubTitle(''); }} aria-label={`Ajouter une sous-tâche à « ${t.title} »`} title="Sous-tâche" className="tap text-ink-4 hover:text-ink-1"><ListPlus size={12} /></button>}
+      {canEdit && t.state === 'todo' && <button type="button" onClick={() => act(api.post(`/tickets/${ticketId}/time/start`, { taskId: t.id }).then(() => api.get(`/tickets/${ticketId}/tasks`)))} aria-label={`Chronométrer « ${t.title} »`} title="Chronométrer" className="tap text-ink-4 hover:text-ink-1"><Timer size={12} /></button>}
+      {canEdit && t.state === 'todo' && <button type="button" onClick={() => act(api.patch(`/tickets/${ticketId}/tasks/${t.id}`, { state: 'na' }))} aria-label={`« ${t.title} » sans objet`} title="Sans objet" className="tap text-ink-4 hover:text-ink-1"><Ban size={12} /></button>}
+      {canEdit && <button type="button" onClick={() => act(api.delete(`/tickets/${ticketId}/tasks/${t.id}`))} aria-label={`Supprimer « ${t.title} »`} className="tap text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>}
     </div>
   );
   return (

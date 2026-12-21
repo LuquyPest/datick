@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v12.2.0',
+    date: 'à venir',
+    title: 'Plusieurs tickets à la fois',
+    titleEn: 'Several tickets at once',
+    changes: [
+      { type: 'new', text: 'Plusieurs tickets côte à côte : jusqu\'à quatre fenêtres sur la même page. Glisser un onglet sur la fiche, ou « Ouvrir à côté », l\'ouvre à côté ; « Afficher seul » et « Fermer la fenêtre » sur chaque fenêtre ; la disposition est dans l\'adresse (`?avec=8,12`), un lien la redonne telle quelle. Les raccourcis clavier agissent sur la fenêtre où tu es', en: 'Several tickets side by side: up to four windows on the same page. Dragging a tab onto the ticket, or « Open side by side », opens it next to it; « Show alone » and « Close the window » on each window; the layout is in the address (`?avec=8,12`), a link gives it back as it was. Keyboard shortcuts act on the window you are in' },
+      { type: 'impr', text: 'Barre d\'onglets des tickets toujours affichée, même avec un seul ticket, avec un « + » pour chercher un ticket (numéro, sujet, demandeur) et l\'ouvrir', en: 'Ticket tab bar always shown, even with a single ticket, with a « + » to search for a ticket (number, subject, requester) and open it' },
+      { type: 'impr', text: 'La fiche ticket tient dans l\'écran : seule la conversation défile, la zone de réponse reste visible sans descendre', en: 'The ticket view fits the screen: only the conversation scrolls, the reply box stays visible without scrolling down' },
+      { type: 'impr', text: 'Colonne de droite de la fiche plus lisible : un résumé en tête (état, étape, délai SLA, demandeur, attribution, date d\'ouverture), les propriétés en lignes « nom | valeur », des groupes plus aérés', en: 'Clearer right column in the ticket view: a summary on top (state, stage, SLA time, requester, assignees, opening date), the properties as « name | value » rows, roomier groups' },
+      { type: 'new', text: 'Couleurs des messages (demandeur, réponses du staff, notes internes) au choix dans Mon profil → Affichage, ou imposées à toute l\'équipe par l\'espace (Réglages → Général → Couleurs des messages)', en: 'Message colours (requester, staff replies, internal notes) of your choice in My profile → Display, or enforced for the whole team by the space (Settings → General → Message colours)' },
+    ],
+  },
+  {
     version: 'v12.1.0',
     date: '21 décembre 2026',
     title: 'Une fiche ticket plus claire',
