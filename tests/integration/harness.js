@@ -4896,6 +4896,131 @@ async function main() {
     await db('UPDATE ticket_fields SET active = 0 WHERE id = ?', [fW]);
   }
 
+  // ── v12: workflow editor (2.2): scope, draft, versions, simulation ──
+  {
+    const vch = () => app('./utils/virtualChannel').newVirtualChannelId();
+    const mkT = async (stage, extra = {}) => {
+      const id = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, stage) VALUES ('200000000000000075', 'wfed', ?, 'open', ?, ?)", [vch(), extra.subject || 'Éditeur workflow', stage])).insertId;
+      for (const [k, v] of Object.entries(extra)) if (k !== 'subject') await db(`UPDATE tickets SET ${k} = ? WHERE id = ?`, [v, id]);
+      return id;
+    };
+    const stageOf = async id => (await db('SELECT stage FROM tickets WHERE id = ?', [id]))[0].stage;
+    const move = (id, stage, sid = sessions.F) => req('PATCH', `/api/tickets/${id}/move`, { sid, body: { stage } });
+    const [cfgBefore] = await db('SELECT ticket_subjects FROM guild_config WHERE id = 1');
+    await db('UPDATE guild_config SET ticket_subjects = ? WHERE id = 1', [JSON.stringify(['Facturation', 'Facturation › Remboursement', 'Compte'])]);
+    const team = (await db("INSERT INTO teams (name) VALUES ('Équipe workflow')")).insertId;
+    const orgP = (await db("INSERT INTO organizations (name) VALUES ('Org workflow')")).insertId;
+    const orgC = (await db("INSERT INTO organizations (name, parent_id) VALUES ('Filiale workflow', ?)", [orgP])).insertId;
+    const gNo = (await db("INSERT INTO grades (name) VALUES ('Grade workflow')")).insertId;
+    await db('INSERT INTO grade_permissions (grade_id, permission) VALUES (?, ?)', [gNo, 'view_tickets']);
+    const versionsBefore = (await req('GET', '/api/workflow/versions', { sid: sessions.F })).body.length;
+
+    r = await req('GET', '/api/workflow', { sid: sessions.F });
+    check('éditeur workflow v12: rattachements, grades et brouillon proposés', r.status === 200 && r.body.draft === null && r.body.scopes.types.join() === 'incident,request'
+      && r.body.scopes.subjects.includes('Facturation › Remboursement') && r.body.scopes.teams.some(t => t.id === team) && r.body.scopes.orgs.some(o => o.id === orgC && o.parentId === orgP)
+      && r.body.grades.some(g => g.id === gNo), JSON.stringify(r.body.scopes).slice(0, 200));
+
+    // Draft: kept, not applied
+    const T = [
+      { from: 'open', to: 'in_progress', requireAssignee: true, scope: { types: ['incident'] } },
+      { from: 'open', to: 'in_progress' },
+      { from: 'open', to: 'waiting', scope: { teams: [team] } },
+      { from: '*', to: 'open' },
+    ];
+    r = await req('PUT', '/api/workflow/draft', { sid: sessions.F, body: { enabled: true, transitions: T } });
+    const tD = await mkT('in_progress');
+    const rMove = await move(tD, 'waiting');
+    check('éditeur workflow v12: brouillon gardé, non appliqué', r.status === 200 && r.body.enabled === false && r.body.draft?.enabled === true && r.body.draft.transitions.length === 4 && r.body.draft.by === 'F' && rMove.status === 200, JSON.stringify([r.status, r.body.draft, rMove.status]));
+    r = await req('PUT', '/api/workflow/draft', { sid: sessions.F, body: { enabled: true, transitions: [{ from: 'waiting', to: 'in_progress' }] } });
+    const rBad = await req('PUT', '/api/workflow/draft', { sid: sessions.F, body: { enabled: true, transitions: [{ from: 'open', to: 'waiting', scope: { teams: [99999999] } }] } });
+    const rBad2 = await req('PUT', '/api/workflow/draft', { sid: sessions.F, body: { enabled: true, transitions: [{ from: 'open', to: 'waiting', scope: { types: ['panne'] } }] } });
+    check('éditeur workflow v12: un brouillon peut encore ne pas sortir d « Ouvert », un rattachement inconnu est refusé', r.status === 200 && r.body.draft.unreachable.includes('in_progress') && rBad.status === 400 && /Rattachement inconnu/.test(rBad.body.error) && rBad2.status === 400, JSON.stringify([r.status, r.body.draft?.unreachable, rBad.body, rBad2.status]));
+    r = await req('PUT', '/api/workflow', { sid: sessions.F, body: { enabled: true, transitions: [{ from: 'waiting', to: 'in_progress' }] } });
+    check('éditeur workflow v12: publication toujours refusée sans sortie d « Ouvert »', r.status === 400 && /Ouvert/.test(r.body.error), JSON.stringify(r.body));
+    await req('PUT', '/api/workflow/draft', { sid: sessions.F, body: { enabled: true, transitions: T } });
+
+    // Simulation of the draft on a real ticket
+    const tInc = await mkT('open', { ticket_type: 'incident' });
+    const sim = body => req('POST', '/api/workflow/simulate', { sid: sessions.F, body: { enabled: true, transitions: T, ticketId: tInc, ...body } });
+    r = await sim({ as: 'me' });
+    const o = s => r.body.options?.find(x => x.stage === s);
+    check('éditeur workflow v12: simulation → la transition la plus précise (incident) et sa condition', r.status === 200 && r.body.from === 'open' && o('in_progress')?.allowed === false && /assignée/.test(o('in_progress').reason) && o('waiting')?.allowed === false && /pour ce ticket/.test(o('waiting').reason), JSON.stringify(r.body));
+    check('éditeur workflow v12: la simulation ne change rien', await stageOf(tInc) === 'open' && (await req('GET', '/api/workflow', { sid: sessions.F })).body.enabled === false, '');
+    const TP = [{ from: 'open', to: 'in_progress', permission: 'claim_ticket' }];
+    const rG = await sim({ as: `grade:${gNo}`, transitions: TP });
+    const rMe = await sim({ as: 'me', transitions: TP });
+    const rApi = await sim({ as: 'api', transitions: TP });
+    const ip = x => x.body.options?.find(y => y.stage === 'in_progress');
+    check('éditeur workflow v12: simulation en tant qu un grade, soi-même ou l API', ip(rG)?.allowed === false && /Prendre en charge/.test(ip(rG).reason) && ip(rMe)?.allowed === true && ip(rMe).via === 0 && ip(rApi)?.allowed === true, JSON.stringify([rG.body, rMe.body, rApi.body]).slice(0, 300));
+    const r404 = await sim({ ticketId: 999999999 });
+    const rAs = await sim({ as: 'tout le monde' });
+    const rGr = await sim({ as: 'grade:99999999' });
+    await mk('WFEDS1', { user: { id: U.S1, username: 'S1', role: null }, currentGuildId: G });
+    const rS1 = await req('POST', '/api/workflow/simulate', { sid: sessions.WFEDS1, body: { transitions: T, ticketId: tInc } });
+    check('éditeur workflow v12: simulation → ticket inconnu 404, « en tant que » inconnu 400, réservée à « Paramètres »', r404.status === 404 && rAs.status === 400 && rGr.status === 400 && rS1.status === 403, [r404.status, rAs.status, rGr.status, rS1.status].join());
+
+    // Publish: a version, the draft dropped, the scopes applied
+    r = await req('PUT', '/api/workflow', { sid: sessions.F, body: { enabled: true, transitions: T, note: 'Incidents à part' } });
+    const vers = (await req('GET', '/api/workflow/versions', { sid: sessions.F })).body;
+    check('éditeur workflow v12: publier → une version de plus, brouillon retiré', r.status === 200 && r.body.enabled === true && r.body.draft === null && vers.length === Math.min(versionsBefore + 1, 50) && vers[0].count === 4 && vers[0].note === 'Incidents à part' && vers[0].by === 'F', JSON.stringify([r.status, vers[0]]));
+    r = await move(tInc, 'in_progress');
+    check('éditeur workflow v12: incident → sa transition (personne assignée demandée)', r.status === 409 && /assignée/.test(r.body.error) && await stageOf(tInc) === 'open', JSON.stringify(r.body));
+    const tReq = await mkT('open', { ticket_type: 'request' });
+    r = await move(tReq, 'in_progress');
+    check('éditeur workflow v12: demande → la transition sans rattachement', r.status === 200 && await stageOf(tReq) === 'in_progress', JSON.stringify(r.body));
+    const tNoTeam = await mkT('open');
+    const tTeam = await mkT('open', { team_id: team });
+    r = await move(tNoTeam, 'waiting');
+    const r2 = await move(tTeam, 'waiting');
+    check('éditeur workflow v12: rattachée à une équipe → refusée hors de l équipe, permise dans l équipe', r.status === 409 && /pour ce ticket/.test(r.body.error) && r2.status === 200 && await stageOf(tTeam) === 'waiting', JSON.stringify([r.body, r2.status]));
+
+    // Organisations (and sub-organisations), subjects (and sub-subjects), through the bulk action
+    await req('PUT', '/api/workflow', { sid: sessions.F, body: { enabled: true, transitions: [
+      { from: 'open', to: 'waiting', scope: { orgs: [orgP] } },
+      { from: 'open', to: 'in_progress', scope: { subjects: ['Facturation'] } },
+      { from: '*', to: 'open' },
+    ] } });
+    const tChild = await mkT('open', { organization_id: orgC });
+    const tOther = await mkT('open');
+    r = await req('POST', '/api/tickets/bulk', { sid: sessions.F, body: { ids: [tChild, tOther], action: 'stage', value: 'waiting' } });
+    check('éditeur workflow v12: rattachée à une organisation → vaut pour ses sous-organisations', r.status === 200 && r.body.affected === 1 && await stageOf(tChild) === 'waiting' && await stageOf(tOther) === 'open' && /pour ce ticket/.test((r.body.errors || []).join()), JSON.stringify(r.body));
+    const tSub = await mkT('open', { subject: 'Facturation › Remboursement' });
+    const tCompte = await mkT('open', { subject: 'Compte' });
+    r = await move(tSub, 'in_progress');
+    const r3 = await move(tCompte, 'in_progress');
+    check('éditeur workflow v12: rattachée à un sujet → vaut pour ses sous-sujets', r.status === 200 && r3.status === 409, [r.status, r3.status].join());
+    // API v3 follows the scopes too
+    const k = await req('POST', '/api/api-keys', { sid: sessions.F, body: { name: 'workflow-editeur', permissions: ['read_tickets', 'update_tickets'] } });
+    r = await req('PATCH', `/api/v3/tickets/${tCompte}`, { headers: { Authorization: `Bearer ${k.body.key}` }, body: { stage: 'in_progress' } });
+    check('éditeur workflow v12: API v3 → rattachement respecté', r.status === 409, JSON.stringify([r.status, r.body]));
+
+    // Versions: one is loaded into the draft, then published
+    r = await req('GET', `/api/workflow/versions/${vers[0].id}`, { sid: sessions.F });
+    const rNo = await req('GET', '/api/workflow/versions/999999999', { sid: sessions.F });
+    check('éditeur workflow v12: une version se relit', r.status === 200 && r.body.transitions.length === 4 && r.body.transitions[0].scope.types.join() === 'incident' && rNo.status === 404, JSON.stringify([r.status, rNo.status]));
+    r = await req('POST', `/api/workflow/versions/${vers[0].id}/restore`, { sid: sessions.F });
+    const live = await req('GET', '/api/workflow', { sid: sessions.F });
+    check('éditeur workflow v12: charger une version → dans le brouillon, sans toucher au workflow en vigueur', r.status === 200 && r.body.draft?.fromVersion === vers[0].id && r.body.draft.transitions.length === 4 && live.body.transitions.length === 3, JSON.stringify([r.status, r.body.draft?.fromVersion, live.body.transitions.length]));
+    r = await req('DELETE', '/api/workflow/draft', { sid: sessions.F });
+    check('éditeur workflow v12: abandonner le brouillon', r.status === 200 && r.body.draft === null && r.body.transitions.length === 3, JSON.stringify(r.body.draft));
+    // A version naming a team since deleted is refused, with the reason
+    await db('UPDATE tickets SET team_id = NULL WHERE team_id = ?', [team]);
+    await db('DELETE FROM teams WHERE id = ?', [team]);
+    r = await req('POST', `/api/workflow/versions/${vers[0].id}/restore`, { sid: sessions.F });
+    check('éditeur workflow v12: version qui nomme une équipe supprimée → refusée avec la raison', r.status === 400 && /Rattachement inconnu/.test(r.body.error), JSON.stringify(r.body));
+    const [evP] = await db("SELECT details FROM audit_log WHERE action = 'workflow_update' ORDER BY id DESC LIMIT 1");
+    check('éditeur workflow v12: chaque publication au journal', !!evP && JSON.stringify(evP.details).includes('"transitions":3'), JSON.stringify(evP));
+
+    await req('PUT', '/api/workflow', { sid: sessions.F, body: { enabled: false, transitions: [] } });
+    // Back to « request »: a later check counts the tickets of another type
+    await db("UPDATE tickets SET status = 'closed', ticket_type = 'request' WHERE owner_id = '200000000000000075'");
+    await db('UPDATE guild_config SET ticket_subjects = ? WHERE id = 1', [typeof cfgBefore.ticket_subjects === 'string' || cfgBefore.ticket_subjects == null ? cfgBefore.ticket_subjects : JSON.stringify(cfgBefore.ticket_subjects)]);
+    await db('DELETE FROM grade_permissions WHERE grade_id = ?', [gNo]);
+    await db('DELETE FROM grades WHERE id = ?', [gNo]);
+    await db("UPDATE tickets SET organization_id = NULL WHERE organization_id IN (?)", [[orgP, orgC]]);
+    await db('DELETE FROM organizations WHERE id IN (?)', [[orgC, orgP]]);
+  }
+
   // ── v12: pinned tickets (personal) and « spam » (utils/ticketPins.js, utils/ticketSpam.js) ──
   {
     const VC = app('./utils/virtualChannel');
@@ -8205,6 +8330,13 @@ async function main() {
     r = await req('POST', '/api/instance/update', { sid: sessions.OWN, body: {} });
     const again = await req('POST', '/api/instance/update', { sid: sessions.OWN, body: {} });
     check('mise à jour: demandée une seule fois', r.status === 200 && r.body.to === 'v99.0.0' && again.status === 409, JSON.stringify([r.body, again.body]));
+    // The request reaches the updater once the backup first is done (in the background, state « backup »):
+    // wait for it, as the updater does by polling again, or the first poll may come too early
+    for (let i = 0; i < 100; i++) {
+      const s = await req('GET', '/api/instance/update', { sid: sessions.OWN });
+      if (s.body?.status?.state !== 'backup') break;
+      await new Promise(res => setTimeout(res, 100));
+    }
     const p1 = await poll(auth), p2 = await poll(auth);
     let st = await req('GET', '/api/instance/update', { sid: sessions.OWN });
     check('updater: reçoit la demande une seule fois, état « en cours »', p1.body.update === true && p2.body.update === false && st.body.status.state === 'running' && st.body.updater.connected, JSON.stringify([p1.body, p2.body, st.body.status]));
