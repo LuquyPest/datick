@@ -22,6 +22,15 @@ const OVERALL = { operational: 'Tous les services fonctionnent', degraded: 'Cert
 const fmt = d => new Date(d).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' });
 const e = escapeHtml;
 
+// v12 (ROADMAP 3.2): the state, the services touched and the published updates (texts of utils/i18n.js; the page is in French)
+const tr = key => require('../../utils/i18n').withLang('fr', () => require('../../utils/i18n').t(key));
+function incidentExtra(i) {
+  const state = i.state ? `<p class="small"><strong>${e(tr(`incident.state.${i.state}`))}</strong></p>` : '';
+  const comps = i.components?.length ? `<p class="small muted">${e(tr('incident.status.components'))} : ${i.components.map(e).join(', ')}</p>` : '';
+  const ups = i.updates?.length ? `<p class="small" style="margin-bottom:4px"><strong>${e(tr('incident.status.updates'))}</strong></p><ul class="ups">${i.updates.map(u => `<li><span class="small muted">${e(fmt(u.at))}${u.state ? ` · ${e(tr(`incident.state.${u.state}`))}` : ''}</span><br>${e(u.message).replace(/\n/g, '<br>')}</li>`).join('')}</ul>` : '';
+  return state + comps + ups;
+}
+
 function page(space, view, notice = '') {
   const title = view.title || space.name;
   const comps = view.components.map(c => `
@@ -36,6 +45,7 @@ function page(space, view, notice = '') {
       <h3>${e(i.title)} <span class="small ${i.resolvedAt ? 'muted' : 'open'}">${i.resolvedAt ? `résolu le ${e(fmt(i.resolvedAt))}` : 'en cours'}</span></h3>
       <p class="small muted">Depuis le ${e(fmt(i.createdAt))}</p>
       <p>${e(i.message).replace(/\n/g, '<br>')}</p>
+      ${incidentExtra(i)}
       ${i.resolvedAt && i.resolvedMessage ? `<p><strong>Résolution :</strong> ${e(i.resolvedMessage).replace(/\n/g, '<br>')}</p>` : ''}
     </article>`).join('');
   return `<!DOCTYPE html>
@@ -49,6 +59,7 @@ main{max-width:760px;margin:0 auto;padding:32px 16px}h1{font-size:24px;margin:0 
 .banner{padding:16px;border-radius:12px;color:#fff;font-weight:600;background:${COLORS[view.status]}}
 .comp,.inc,.sub{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}.muted{color:var(--muted)}.small{font-size:12px;font-weight:400}.open{color:#dc2626}
+.ups{margin:0;padding-left:18px}.ups li{margin:6px 0}
 .bars{display:flex;gap:2px;margin:10px 0 4px}.bars span{flex:1;height:28px;border-radius:2px;background:#16a34a}.bars .warn{background:#ca8a04}.bars .bad{background:#dc2626}
 form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1;min-width:200px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 button{padding:9px 14px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font-weight:600;cursor:pointer}.notice{padding:10px 12px;border-radius:8px;background:#4f46e51a;margin:12px 0}

@@ -101,6 +101,12 @@ const PAGES = [
   ['equipe', '/equipe', 'Équipe'],
   ['activite', '/activite', 'Très rapide, merci'],
   ['incidents', '/incidents', '7 membre(s) touché(s)'],
+  // v12 (ROADMAP 3.2): state, scope, follow-up (update, linked tickets, timeline), ticket view
+  ['incidents-etat', '/incidents', 'Cause identifiée'],
+  ['incidents-diffuser', '/incidents?incident=1', 'Diffuser une mise à jour'],
+  ['incidents-chronologie', '/incidents?incident=1', 'Le prestataire a trouvé la cause'],
+  ['incidents-tickets-lies', '/incidents?incident=1', 'Lier les tickets ouverts concernés'],
+  ['ticket-incident', '/tickets/1', 'retour prévu vers 15 h', false, true],
   ['acces-invites', '/acces-invites', 'Maître Dupont'],
   ['sante', '/sante', 'Gérer les rôles'],
   ['invite', '/invite', 'Litige commande', true],

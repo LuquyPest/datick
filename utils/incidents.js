@@ -1,6 +1,17 @@
 // Incident announcements: while an incident is open, every new ticket (all, or the chosen
 // subjects) gets its message by DM right after the welcome, and is counted as affected. When the
 // incident is resolved, the affected members can be told.
+//
+// v12 (ROADMAP 3.2, conception/v12.md §3.22) — the major incident:
+// - a state (investigating → identified → monitoring, then resolved) and a timeline
+//   (incident_updates): opened, edited, state, update, tickets linked / unlinked, resolved;
+// - a scope: subjects (v4), organisations (and their sub-organisations), catalogue services, and
+//   the status page components it touches (shown on the public page);
+// - linked tickets: automatically when a matching ticket opens, by hand, or « link the open
+//   tickets concerned » at once;
+// - an update is propagated: a reply on each open linked ticket, sent to its requesters on their
+//   channel (once per person and update), and, for a published incident, the status page and its
+//   subscribers.
 const { EmbedBuilder } = require('discord.js');
 const { matchesSubject } = require('./subjectMatch');
 const { parseJsonField } = require('./jsonField');
@@ -8,28 +19,56 @@ const { t, sendToMember } = require('./i18n');
 const { broadcast } = require('./sse');
 const logger = require('./logger');
 
-const applies = (incident, subject) => {
+const STATES = ['investigating', 'identified', 'monitoring'];
+const MAX_SCOPE = 50, MAX_UPDATE = 1500, MAX_MATCH = 500;
+const ids = v => { const a = parseJsonField(v, null); return Array.isArray(a) ? a.map(Number).filter(n => Number.isInteger(n) && n > 0) : []; };
+
+// The ticket is in the incident's scope: every criterion set must match (none = every ticket).
+// ticket: { subject, organization_id, catalog_service_id }; orgParent: the parent of the ticket's organisation
+function inScope(incident, ticket, orgParent = null) {
   const subjects = parseJsonField(incident.subjects, null);
-  return !subjects?.length || (!!subject && subjects.some(s => matchesSubject(s, subject)));
-};
+  if (subjects?.length && !(ticket.subject && subjects.some(s => matchesSubject(s, ticket.subject)))) return false;
+  const orgs = ids(incident.organization_ids);
+  if (orgs.length && !(orgs.includes(Number(ticket.organization_id)) || (orgParent && orgs.includes(Number(orgParent))))) return false;
+  const services = ids(incident.service_ids);
+  if (services.length && !services.includes(Number(ticket.catalog_service_id))) return false;
+  return true;
+}
+// Kept for the callers of v4 (subject only)
+const applies = (incident, subject) => inScope({ subjects: incident.subjects }, { subject });
+const hasScope = inc => !!(parseJsonField(inc.subjects, null)?.length || ids(inc.organization_ids).length || ids(inc.service_ids).length);
 
 async function activeIncidents(db) {
   return db('SELECT * FROM incidents WHERE resolved_at IS NULL ORDER BY id');
 }
 
+// One line of the timeline
+async function addEvent(db, incidentId, { kind, state = null, message = null, isPublic = false, ticketId = null, propagated = null, actor = null }) {
+  await db(`INSERT INTO incident_updates (incident_id, kind, state, message, public, ticket_id, propagated, author_id, author_tag)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, [incidentId, kind, state, message, isPublic ? 1 : 0, ticketId, propagated == null ? null : JSON.stringify(propagated),
+    actor?.id ? String(actor.id) : null, actor ? String(actor.username || actor.tag || 'Système').slice(0, 100) : 'Système']).catch(err => logger.error('Chronologie d\'incident', { incidentId, err: err.message }));
+}
+
+const orgParentOf = async (db, orgId) => (orgId ? (await db('SELECT parent_id FROM organizations WHERE id = ?', [orgId]).catch(() => []))[0]?.parent_id || null : null);
+const systemNote = async (db, guildId, ticketId, content) => {
+  const nr = await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, '0', 'Système', ?, 'system')", [ticketId, content]);
+  broadcast('note', { ticketId, note: { id: nr.insertId, ticket_id: ticketId, author_id: '0', author_tag: 'Système', content, source: 'system', created_at: new Date() } }, guildId);
+};
+
 // Called once a ticket is created (after the welcome DM)
 async function notifyNewTicket({ db, client, guildId, ticketId, ownerId, subject }) {
-  const list = (await activeIncidents(db).catch(() => [])).filter(i => applies(i, subject));
+  const [tk] = await db('SELECT subject, organization_id, catalog_service_id FROM tickets WHERE id = ?', [ticketId]).catch(() => []);
+  const ticket = tk || { subject };
+  const parent = await orgParentOf(db, ticket.organization_id);
+  const list = (await activeIncidents(db).catch(() => [])).filter(i => inScope(i, ticket, parent));
   for (const inc of list) {
     try {
-      const { affectedRows } = await db('INSERT IGNORE INTO incident_tickets (incident_id, ticket_id, owner_id) VALUES (?, ?, ?)', [inc.id, ticketId, ownerId]);
+      const { affectedRows } = await db("INSERT IGNORE INTO incident_tickets (incident_id, ticket_id, owner_id, source) VALUES (?, ?, ?, 'auto')", [inc.id, ticketId, ownerId]);
       if (!affectedRows) continue;
       await sendToMember(client, ownerId, guildId, () => ({
         embeds: [new EmbedBuilder().setColor(0xf59e0b).setTitle(t('incident.title')).setDescription(`**${inc.title}**\n${inc.message}`).setFooter({ text: t('incident.footer') })],
       }), { ticketId: ticketId });
-      const nr = await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, '0', 'Système', ?, 'system')",
-        [ticketId, `📢 Incident « ${inc.title} » communiqué au membre`]);
-      broadcast('note', { ticketId, note: { id: nr.insertId, ticket_id: ticketId, author_id: '0', author_tag: 'Système', content: `📢 Incident « ${inc.title} » communiqué au membre`, source: 'system', created_at: new Date() } }, guildId);
+      await systemNote(db, guildId, ticketId, `📢 Incident « ${inc.title} » communiqué au membre`);
     } catch (err) {
       logger.error('Annonce d\'incident', { guildId, ticketId, incident: inc.id, err: err.message });
     }
@@ -37,26 +76,127 @@ async function notifyNewTicket({ db, client, guildId, ticketId, ownerId, subject
   return list.map(i => i.id);
 }
 
+const shape = r => ({
+  ...r, subjects: parseJsonField(r.subjects, null), members: Number(r.members || 0), tickets: Number(r.tickets || 0), openTickets: Number(r.open_tickets || 0),
+  notify_on_resolve: !!r.notify_on_resolve, public: !!Number(r.public), state: r.state || 'investigating',
+  organization_ids: ids(r.organization_ids), service_ids: ids(r.service_ids), component_ids: ids(r.component_ids),
+});
+const COUNTS = `(SELECT COUNT(DISTINCT owner_id) FROM incident_tickets it WHERE it.incident_id = i.id) AS members,
+  (SELECT COUNT(*) FROM incident_tickets it WHERE it.incident_id = i.id) AS tickets,
+  (SELECT COUNT(*) FROM incident_tickets it JOIN tickets t ON t.id = it.ticket_id WHERE it.incident_id = i.id AND t.status = 'open' AND t.deleted_at IS NULL) AS open_tickets`;
+
 async function listIncidents(db) {
-  const rows = await db(`SELECT i.*, (SELECT COUNT(DISTINCT owner_id) FROM incident_tickets it WHERE it.incident_id = i.id) AS members,
-                                (SELECT COUNT(*) FROM incident_tickets it WHERE it.incident_id = i.id) AS tickets
-                         FROM incidents i ORDER BY i.resolved_at IS NULL DESC, i.id DESC LIMIT 100`);
-  return rows.map(r => ({ ...r, subjects: parseJsonField(r.subjects, null), members: Number(r.members), tickets: Number(r.tickets), notify_on_resolve: !!r.notify_on_resolve }));
+  const rows = await db(`SELECT i.*, ${COUNTS} FROM incidents i ORDER BY i.resolved_at IS NULL DESC, i.id DESC LIMIT 100`);
+  return rows.map(shape);
+}
+
+// One incident: its timeline, and the linked tickets the reader sees (vis: gradePermissions.visibilityFilter on « t »)
+async function getIncident(db, id, vis) {
+  const [r] = await db(`SELECT i.*, ${COUNTS} FROM incidents i WHERE i.id = ?`, [id]);
+  if (!r) return null;
+  const updates = (await db('SELECT * FROM incident_updates WHERE incident_id = ? ORDER BY id DESC LIMIT 500', [id])).map(u => ({
+    id: u.id, kind: u.kind, state: u.state, message: u.message, public: !!Number(u.public), ticketId: u.ticket_id,
+    propagated: parseJsonField(u.propagated, null), authorTag: u.author_tag, createdAt: u.created_at,
+  }));
+  const tickets = await db(`SELECT t.id, t.subject, t.status, t.owner_tag, t.organization_id, it.source, it.notified_at AS linked_at
+    FROM incident_tickets it JOIN tickets t ON t.id = it.ticket_id WHERE it.incident_id = ? AND ${vis.sql} ORDER BY t.status = 'open' DESC, t.id DESC LIMIT 1000`, [id, ...vis.params]);
+  return { ...shape(r), updates, linked: tickets, hidden: Math.max(0, Number(r.tickets || 0) - tickets.length) };
+}
+
+// The incidents of a ticket (ticket view), with their last propagated update
+async function ofTicket(db, ticketId) {
+  const rows = await db(`SELECT i.id, i.title, i.state, i.resolved_at, i.public, (SELECT u.message FROM incident_updates u WHERE u.incident_id = i.id AND u.kind = 'update' ORDER BY u.id DESC LIMIT 1) AS last_update,
+      (SELECT u.created_at FROM incident_updates u WHERE u.incident_id = i.id AND u.kind = 'update' ORDER BY u.id DESC LIMIT 1) AS last_update_at
+    FROM incident_tickets it JOIN incidents i ON i.id = it.incident_id WHERE it.ticket_id = ? ORDER BY i.resolved_at IS NULL DESC, i.id DESC`, [ticketId]).catch(() => []);
+  return rows.map(r => ({ id: r.id, title: r.title, state: r.resolved_at ? 'resolved' : (r.state || 'investigating'), resolvedAt: r.resolved_at, lastUpdate: r.last_update || null, lastUpdateAt: r.last_update_at || null }));
+}
+
+// ── Links ──
+async function linkTicket(db, incident, ticketId, actor) {
+  const [tk] = await db('SELECT id, owner_id FROM tickets WHERE id = ? AND deleted_at IS NULL', [ticketId]);
+  if (!tk) return { error: 'Ticket introuvable', status: 404 };
+  const r = await db("INSERT IGNORE INTO incident_tickets (incident_id, ticket_id, owner_id, source, linked_by_tag) VALUES (?, ?, ?, 'manual', ?)",
+    [incident.id, tk.id, String(tk.owner_id), String(actor.username || '').slice(0, 100) || null]);
+  if (!r.affectedRows) return { error: 'Ce ticket est déjà lié à l\'incident', status: 409 };
+  await addEvent(db, incident.id, { kind: 'linked', ticketId: tk.id, actor });
+  return { ok: true };
+}
+async function unlinkTicket(db, incident, ticketId, actor) {
+  const r = await db('DELETE FROM incident_tickets WHERE incident_id = ? AND ticket_id = ?', [incident.id, ticketId]);
+  if (!r.affectedRows) return { error: 'Ce ticket n\'est pas lié à l\'incident', status: 404 };
+  await addEvent(db, incident.id, { kind: 'unlinked', ticketId, actor });
+  return { ok: true };
+}
+// The open tickets of the scope (that the person sees), linked at once; without a scope, refused
+async function linkMatching(db, incident, vis, actor) {
+  if (!hasScope(incident)) return { error: 'Choisis d\'abord un sujet, une organisation ou un service : sans périmètre, l\'incident toucherait tous les tickets' };
+  const rows = await db(`SELECT t.id, t.owner_id, t.subject, t.organization_id, t.catalog_service_id, o.parent_id AS org_parent FROM tickets t LEFT JOIN organizations o ON o.id = t.organization_id
+    WHERE t.status = 'open' AND t.spam_at IS NULL AND ${vis.sql} AND NOT EXISTS (SELECT 1 FROM incident_tickets it WHERE it.incident_id = ? AND it.ticket_id = t.id)
+    ORDER BY t.id DESC LIMIT 5000`, [...vis.params, incident.id]);
+  const match = rows.filter(r => inScope(incident, r, r.org_parent)).slice(0, MAX_MATCH);
+  for (const r of match) await db("INSERT IGNORE INTO incident_tickets (incident_id, ticket_id, owner_id, source, linked_by_tag) VALUES (?, ?, ?, 'manual', ?)", [incident.id, r.id, String(r.owner_id), String(actor.username || '').slice(0, 100) || null]);
+  if (match.length) await addEvent(db, incident.id, { kind: 'linked', message: String(match.length), actor });
+  return { ok: true, linked: match.length };
+}
+
+// ── An update, propagated ──
+// toTickets: a reply on each open linked ticket, sent to its requesters (once per person);
+// toStatusPage: on the public page and to its subscribers (a published incident only)
+async function postUpdate({ db, client, guildId, incident, message, state, toTickets, toStatusPage, actor }) {
+  const text = typeof message === 'string' ? message.trim() : '';
+  if (!text || text.length > MAX_UPDATE) return { error: `Écris la mise à jour (${MAX_UPDATE} caractères au plus)` };
+  if (state != null && !STATES.includes(state)) return { error: 'État invalide' };
+  const isPublic = !!toStatusPage && !!Number(incident.public);
+  if (toStatusPage && !isPublic) return { error: 'Cet incident n\'est pas publié sur la page de statut' };
+  const newState = state && state !== incident.state ? state : null;
+  if (newState) await db('UPDATE incidents SET state = ? WHERE id = ?', [newState, incident.id]);
+  const st = newState || incident.state || 'investigating';
+  let tickets = 0, members = 0, subscribers = 0;
+  if (toTickets) {
+    const open = await db("SELECT t.* FROM incident_tickets it JOIN tickets t ON t.id = it.ticket_id WHERE it.incident_id = ? AND t.status = 'open' AND t.deleted_at IS NULL ORDER BY t.id", [incident.id]);
+    const { ticketNoticeDmEmbed } = require('./dmEmbeds');
+    const tm = require('./ticketManager').createManager(db, client, guildId);
+    const told = new Set();
+    const by = String(actor.username || 'Le staff').slice(0, 100);
+    for (const tk of open) {
+      const content = `📢 ${incident.title} — ${t(`incident.state.${st}`)}\n${text}`;
+      const nr = await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, 'reply')", [tk.id, String(actor.id), by, content]);
+      broadcast('note', { ticketId: tk.id, note: { id: nr.insertId, ticket_id: tk.id, author_id: String(actor.id), author_tag: by, content, source: 'reply', created_at: new Date() } }, guildId);
+      tickets++;
+      for (const uid of await tm.getAllLinkedUserIds(tk.id).catch(() => [String(tk.owner_id)])) {
+        if (told.has(String(uid))) continue;
+        told.add(String(uid));
+        const ok = await sendToMember(client, uid, guildId, () => ({
+          embeds: [ticketNoticeDmEmbed(client, guildId, tk, { title: t('incident.update'), color: 'warning', description: `**${incident.title}** — ${t(`incident.state.${st}`)}\n\n${text}` })],
+        }), { ticketId: tk.id, sender: { id: actor.id } }).catch(() => null);
+        if (ok) members++;
+      }
+    }
+  }
+  if (isPublic) subscribers = await require('./statusPage').notify(db, guildId, { title: incident.title, message: text }, 'updated').catch(() => 0);
+  const propagated = { tickets, members, subscribers };
+  await addEvent(db, incident.id, { kind: 'update', state: st, message: text, isPublic, propagated, actor });
+  return { ok: true, state: st, ...propagated };
 }
 
 // Resolves and tells every affected member (once each); returns the number of DMs sent
 async function resolveIncident({ db, client, guildId, incident, message, actor }) {
   await db('UPDATE incidents SET resolved_at = NOW(), resolved_by_tag = ?, resolved_message = ? WHERE id = ?', [actor.username, message || null, incident.id]);
-  if (!incident.notify_on_resolve) return 0;
-  const owners = await db('SELECT DISTINCT owner_id FROM incident_tickets WHERE incident_id = ?', [incident.id]);
   let sent = 0;
-  for (const { owner_id } of owners) {
-    const ok = await sendToMember(client, owner_id, guildId, () => ({
-      embeds: [new EmbedBuilder().setColor(0x10b981).setTitle(t('incident.resolved')).setDescription(`**${incident.title}**${message ? `\n${message}` : ''}`)],
-    }));
-    if (ok) sent++;
+  if (incident.notify_on_resolve) {
+    const owners = await db('SELECT DISTINCT owner_id FROM incident_tickets WHERE incident_id = ?', [incident.id]);
+    for (const { owner_id } of owners) {
+      const ok = await sendToMember(client, owner_id, guildId, () => ({
+        embeds: [new EmbedBuilder().setColor(0x10b981).setTitle(t('incident.resolved')).setDescription(`**${incident.title}**${message ? `\n${message}` : ''}`)],
+      }));
+      if (ok) sent++;
+    }
   }
+  // v12: the open linked tickets say it in their history; the timeline keeps it
+  const open = await db("SELECT t.id FROM incident_tickets it JOIN tickets t ON t.id = it.ticket_id WHERE it.incident_id = ? AND t.status = 'open' AND t.deleted_at IS NULL", [incident.id]).catch(() => []);
+  for (const { id } of open) await systemNote(db, guildId, id, `✅ Incident « ${incident.title} » résolu${message ? ` : ${message}` : ''}`).catch(() => null);
+  await addEvent(db, incident.id, { kind: 'resolved', message: message || null, isPublic: !!Number(incident.public), propagated: { members: sent, tickets: open.length }, actor });
   return sent;
 }
 
-module.exports = { notifyNewTicket, listIncidents, resolveIncident, applies };
+module.exports = { STATES, MAX_SCOPE, notifyNewTicket, listIncidents, getIncident, ofTicket, resolveIncident, applies, inScope, hasScope, addEvent, linkTicket, unlinkTicket, linkMatching, postUpdate };

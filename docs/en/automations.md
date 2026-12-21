@@ -129,11 +129,23 @@ The message only holds figures, never a name or a ticket subject, and follows th
 
 - the **components** (« Website », « E-mail »…) and their state — operational, degraded, partial outage, major outage, maintenance —, changed by hand;
 - their **availability over 90 days**, day by day (a partial or major outage counts as unavailable);
-- the **published incidents**: ticking **Publish on the status page** on an incident only shows its title, its message and, once resolved, the resolution message; the other incidents stay internal;
-- an **e-mail subscription**: the person confirms through a link (valid 7 days), then gets an e-mail when a published incident starts and when it is resolved, with a link to unsubscribe. The [instance e-mail](./instance) is needed.
+- the **published incidents**: ticking **Publish on the status page** on an incident only shows its title, its message, its state, the affected components, the published updates and, once resolved, the resolution message; the other incidents stay internal;
+- an **e-mail subscription**: the person confirms through a link (valid 7 days), then gets an e-mail when a published incident starts, at each published update and when it is resolved, with a link to unsubscribe. The [instance e-mail](./instance) is needed.
 
 The same data exists in JSON: `/api/public/status/<space ID>`. No ticket, requester or note appears there.
 
 ## Announcing a known problem
 
 **Incidents** (`manage_settings`): for a known outage, an incident has a title, a message and possibly subjects. While it is open, each new ticket concerned gets this message by DM right after the welcome, and a banner reminds the staff. When it is resolved, the members affected can be told.
+
+### Following a major incident
+
+While it is open, an incident has a **state**: **investigating**, **cause identified**, **fix being monitored**, then resolved. Its **scope** can combine subjects, **affected organisations** (their sub-organisations included) and catalogue **services**: each chosen criterion narrows the announced tickets, and a ticket must match all of them. The chosen status page **components** are shown with the published incident (« Affected services »).
+
+**Follow-up** (on each incident) gathers:
+
+- **Send an update**: a text, the state that goes with it, and where to send it. **Reply on the open linked tickets** adds a reply to each and sends it to its requesters on their channel (Discord, e-mail, web space), once per person even if they have several tickets. **Publish on the status page** (published incident only) shows it there and tells its subscribers by e-mail.
+- **Linked tickets**: those announced when they opened, those linked by hand (the ticket number, or **Link to an incident in progress** from the ticket view), and **Link the open tickets concerned**, which links the open tickets of the scope at once (500 at most; refused without a scope, which would touch every ticket). A ticket is removed from the incident without being changed.
+- **Timeline**: opening, state changes, edits, tickets linked and removed, each update with the number of tickets, requesters and subscribers told, and the resolution, with who did it.
+
+When it is resolved, each open linked ticket notes it in its history. The ticket view shows, under **Incidents**, the incident, its state and its last update; the link opens its follow-up. Sending, linking and removing need the **Settings** permission and are in the log.

@@ -86,9 +86,15 @@ async function publicView(db) {
   const components = await listComponents(db);
   const withUptime = await Promise.all(components.map(async c => ({ ...c, availability: await availability(db, c.id) })));
   const worst = components.reduce((w, c) => (RANK[c.status] > RANK[w] ? c.status : w), 'operational');
-  const rows = await db(`SELECT id, title, message, resolved_message, created_at, resolved_at FROM incidents WHERE public = 1
+  const rows = await db(`SELECT id, title, message, resolved_message, created_at, resolved_at, state, component_ids FROM incidents WHERE public = 1
     AND (resolved_at IS NULL OR resolved_at >= NOW() - INTERVAL ${DAYS} DAY) ORDER BY resolved_at IS NULL DESC, created_at DESC LIMIT 50`).catch(() => []);
-  const incidents = rows.map(i => ({ id: i.id, title: i.title, message: i.message, resolvedMessage: i.resolved_message || '', createdAt: i.created_at, resolvedAt: i.resolved_at }));
+  // v12 (ROADMAP 3.2): the updates published on the page and the components the incident touches
+  const ups = rows.length ? await db("SELECT incident_id, state, message, created_at FROM incident_updates WHERE public = 1 AND kind = 'update' AND incident_id IN (?) ORDER BY id DESC", [rows.map(r => r.id)]).catch(() => []) : [];
+  const names = new Map(components.map(c => [c.id, c.name]));
+  const incidents = rows.map(i => ({ id: i.id, title: i.title, message: i.message, resolvedMessage: i.resolved_message || '', createdAt: i.created_at, resolvedAt: i.resolved_at,
+    state: i.resolved_at ? 'resolved' : (i.state || 'investigating'),
+    components: require('./jsonField').parseJsonField(i.component_ids, []).map(id => names.get(Number(id))).filter(Boolean),
+    updates: ups.filter(u => u.incident_id === i.id).map(u => ({ state: u.state, message: u.message, at: u.created_at })) }));
   return { title: s.title, status: incidents.some(i => !i.resolvedAt) && worst === 'operational' ? 'degraded' : worst, components: withUptime, incidents };
 }
 
@@ -124,7 +130,7 @@ async function spaceName(db, guildId) {
   const [g] = await require('./globalDb').globalQuery('SELECT guild_name FROM guilds WHERE guild_id = ?', [guildId]).catch(() => []);
   return g?.guild_name || 'Datick';
 }
-// A published incident opened or ended: each confirmed subscriber gets an e-mail (with a link to leave)
+// A published incident opened, has an update (v12) or ended: each confirmed subscriber gets an e-mail (with a link to leave)
 async function notify(db, guildId, incident, kind) {
   if (!(await settings(db)).enabled) return 0;
   const subs = await db('SELECT email, unsub_token, lang FROM status_subscribers WHERE confirmed_at IS NOT NULL LIMIT 10000').catch(() => []);
@@ -133,7 +139,7 @@ async function notify(db, guildId, incident, kind) {
   for (const s of subs) {
     const token = s.unsub_token;
     const body = kind === 'resolved' ? (incident.resolved_message || incident.message) : incident.message;
-    await require('./instanceMail').sendInstanceMail({ to: s.email, template: kind === 'resolved' ? 'statusResolved' : 'statusIncident', lang: s.lang,
+    await require('./instanceMail').sendInstanceMail({ to: s.email, template: kind === 'resolved' ? 'statusResolved' : kind === 'updated' ? 'statusUpdate' : 'statusIncident', lang: s.lang,
       vars: { space, title: incident.title, body, link: `${base()}/statut/${guildId}`, unsubscribe: `${base()}/statut/${guildId}/desabonner?t=${token}` } })
       .then(() => { sent++; }).catch(err => console.error('statut: envoi', err.message));
   }

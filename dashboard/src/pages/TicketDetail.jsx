@@ -22,6 +22,7 @@ import Recorder from '../components/Recorder';
 import TasksPanel from '../components/TasksPanel';
 import CostPanel from '../components/CostPanel';
 import ProblemsPanel from '../components/ProblemsPanel';
+import IncidentsPanel from '../components/IncidentsPanel';
 import ChangesPanel from '../components/ChangesPanel';
 import FormatBar, { formatKeys } from '../components/FormatBar';
 import ShortcutsHelp from '../components/ShortcutsHelp';
@@ -2432,6 +2433,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
           {/* PROBLÈMES (v5.5) */}
           <ProblemsPanel ticketId={ticket.id} panelCard={panelCard} canEdit={can('reply_ticket') && ticket.status === 'open'}
             onInsert={text => { setComposeMode('reply'); setReplyText(r => (r ? `${r}\n\n${text}` : text)); setTimeout(() => replyRef.current?.focus(), 30); }} />
+          <IncidentsPanel ticketId={ticket.id} panelCard={panelCard} canLink={can('manage_settings') && ticket.status === 'open'} />
           <ChangesPanel ticketId={ticket.id} panelCard={panelCard} />
           <AssetLinksPanel type="ticket" targetId={ticket.id} panelCard={panelCard} canEdit={can('reply_ticket')} />
           {/* COÛT (v5.4) */}

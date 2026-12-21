@@ -67,7 +67,7 @@
 | Distinction humain / API / automatisation | PARTIAL | acteurs « règle », « API », « SLA » existent, sans champ normalisé |
 | Journal des consultations des tickets confidentiels | EXISTING | `ticket_access_log`, `GET /:id/access-log` |
 | Tickets similaires sans IA | EXISTING | `utils/similarTickets.js` (FULLTEXT), doublons ouverts (`utils/openDuplicates.js`) |
-| Incident majeur avec tickets liés | PARTIAL | `incidents` + `incident_tickets` + page de statut ; problèmes ITIL avec résolution groupée ; pas de chronologie ni de communication propagée dédiées |
+| Incident majeur avec tickets liés | PARTIAL → TESTED (v12) | `incidents` + `incident_tickets` + page de statut ; problèmes ITIL avec résolution groupée. v12 : état, chronologie, mises à jour diffusées aux tickets liés et à la page de statut, organisations, services et composants touchés |
 
 ### 3.2 Recherche (§5)
 

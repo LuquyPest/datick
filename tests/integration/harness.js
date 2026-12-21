@@ -3836,6 +3836,114 @@ async function main() {
     await db('DELETE FROM grades WHERE id IN (?)', [[gLow, gTop, gApp]]);
   }
 
+  // ── Incident majeur v12 (ROADMAP 3.2): state, scope, timeline, links, propagated updates ──
+  {
+    const P = 'incident majeur v12: ';
+    const IM = app('./utils/instanceMail'), realSend = IM.sendInstanceMail, mails = [];
+    IM.sendInstanceMail = async m => { mails.push(m); };
+    const [spB] = await db('SELECT status_page_enabled FROM guild_config WHERE id = 1');
+    await db('UPDATE guild_config SET status_page_enabled = 1 WHERE id = 1');
+    await db("INSERT INTO status_subscribers (email, token_hash, unsub_token, lang, confirmed_at) VALUES ('abonne@incident-v12.example', ?, 'unsubincidentv12tokenxxxxxx', 'fr', NOW())", ['0'.repeat(64)]);
+    const org = (await db("INSERT INTO organizations (name) VALUES ('Org incident v12')")).insertId;
+    const sub = (await db("INSERT INTO organizations (name, parent_id) VALUES ('Filiale incident v12', ?)", [org])).insertId;
+    const other = (await db("INSERT INTO organizations (name) VALUES ('Autre org incident v12')")).insertId;
+    const svc = (await db("INSERT INTO catalog_services (name) VALUES ('Messagerie incident v12')")).insertId;
+    const comp = (await db("INSERT INTO status_components (name) VALUES ('Composant incident v12')")).insertId;
+    // Requesters 200000000000000034 to 39 (the fake Discord client resolves 2000000000000000NN)
+    const O = n => `2000000000000000${33 + n}`;
+    const mkT = async (n, extra = {}) => (await db('INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, organization_id, catalog_service_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [extra.owner || O(n), `inc${n}`, `inc12-${n}-${Math.random().toString(36).slice(2, 8)}`, extra.status || 'open', 'Messagerie lente', extra.org ?? null, extra.svc ?? null])).insertId;
+    // Scope
+    r = await req('POST', '/api/incidents', { sid: sessions.F, body: { title: 'x', message: 'y', organizationIds: [999999] } });
+    check(P + 'organisation inconnue refusée', r.status === 400 && r.body.error === 'Organisations introuvables', JSON.stringify(r.body));
+    r = await req('POST', '/api/incidents', { sid: sessions.F, body: { title: 'x', message: 'y', state: 'en feu' } });
+    check(P + 'état inconnu refusé', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/incidents', { sid: sessions.F, body: { title: 'Messagerie en panne v12', message: 'Les e-mails ne partent plus.', organizationIds: [org], serviceIds: [svc], componentIds: [comp], public: true } });
+    const inc = r.body.id;
+    check(P + 'ouvert avec son périmètre et l état « recherche en cours »', r.status === 200 && r.body.state === 'investigating' && r.body.organization_ids[0] === org && r.body.service_ids[0] === svc && r.body.component_ids[0] === comp, JSON.stringify(r.body).slice(0, 300));
+    // A new ticket: in scope (sub-organisation and service), out of scope (other org, or no service)
+    const tIn = await mkT(1, { org: sub, svc }), tOut = await mkT(2, { org: other, svc }), tNoSvc = await mkT(3, { org });
+    memberDms.length = 0;
+    const tmI = createManager(db, fakeClient, G);
+    for (const [n, t] of [[1, tIn], [2, tOut], [3, tNoSvc]]) await tmI.sendWelcomeDm(await fakeClient.users.fetch(O(n)), true, 'Messagerie lente', t);
+    const linkedIds = async () => (await db('SELECT ticket_id FROM incident_tickets WHERE incident_id = ? ORDER BY ticket_id', [inc])).map(x => x.ticket_id);
+    check(P + 'nouveau ticket : annoncé seulement dans le périmètre (sous-organisation comprise)', (await linkedIds()).join() === String(tIn) && memberDms.filter(m => m.id === O(1)).length === 2 && memberDms.filter(m => m.id === O(2)).length === 1, JSON.stringify([await linkedIds(), memberDms.map(m => m.id)]));
+    // State
+    r = await req('PATCH', `/api/incidents/${inc}`, { sid: sessions.F, body: { state: 'identified' } });
+    check(P + 'changer l état', r.status === 200 && r.body.state === 'identified', JSON.stringify(r.body).slice(0, 200));
+    // Links by hand, and the open tickets of the scope at once
+    r = await req('POST', `/api/incidents/${inc}/tickets`, { sid: sessions.S1, body: { ticketId: tOut } });
+    check(P + 'lier un ticket : « Paramètres »', r.status === 403, r.status);
+    r = await req('POST', `/api/incidents/${inc}/tickets`, { sid: sessions.F, body: { ticketId: tOut } });
+    const again = await req('POST', `/api/incidents/${inc}/tickets`, { sid: sessions.F, body: { ticketId: tOut } });
+    const none = await req('POST', `/api/incidents/${inc}/tickets`, { sid: sessions.F, body: { ticketId: 99999999 } });
+    check(P + 'lier un ticket à la main (une fois ; inconnu → 404)', r.status === 200 && again.status === 409 && none.status === 404, JSON.stringify([r.body, again.status, none.status]));
+    const tOld = await mkT(4, { org, svc }), tOld2 = await mkT(5, { org, svc, owner: O(1) }), tClosed = await mkT(6, { org, svc, status: 'closed' });
+    r = await req('POST', `/api/incidents/${inc}/link-matching`, { sid: sessions.F });
+    check(P + 'lier les tickets ouverts concernés (pas les fermés ni hors périmètre)', r.status === 200 && r.body.linked === 2 && (await linkedIds()).join() === [tIn, tOut, tOld, tOld2].sort((a, b) => a - b).join(), JSON.stringify([r.body, await linkedIds()]));
+    await db("INSERT IGNORE INTO incident_tickets (incident_id, ticket_id, owner_id) VALUES (?, ?, ?)", [inc, tClosed, O(6)]);
+    const bare = (await req('POST', '/api/incidents', { sid: sessions.F, body: { title: 'Sans périmètre v12', message: 'm' } })).body.id;
+    r = await req('POST', `/api/incidents/${bare}/link-matching`, { sid: sessions.F });
+    check(P + 'sans périmètre, « lier les concernés » est refusé', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', `/api/incidents/${bare}/updates`, { sid: sessions.F, body: { message: 'Point', toStatusPage: true } });
+    check(P + 'publier une mise à jour d un incident non publié → 400', r.status === 400, JSON.stringify(r.body));
+    await req('POST', `/api/incidents/${bare}/resolve`, { sid: sessions.F, body: {} });
+    // An update, propagated
+    r = await req('POST', `/api/incidents/${inc}/updates`, { sid: sessions.F, body: { message: '', toTickets: true } });
+    const badState = await req('POST', `/api/incidents/${inc}/updates`, { sid: sessions.F, body: { message: 'x', state: 'fini' } });
+    check(P + 'mise à jour : texte et état vérifiés', r.status === 400 && badState.status === 400, JSON.stringify([r.body, badState.body]));
+    r = await req('POST', `/api/incidents/${inc}/updates`, { sid: sessions.S1, body: { message: 'x' } });
+    check(P + 'diffuser : « Paramètres »', r.status === 403, r.status);
+    memberDms.length = 0; mails.length = 0;
+    r = await req('POST', `/api/incidents/${inc}/updates`, { sid: sessions.F, body: { message: 'Correctif déployé, envoi en cours de rattrapage.', state: 'monitoring', toTickets: true, toStatusPage: true } });
+    await new Promise(res => setTimeout(res, 200));
+    const replies = await db("SELECT ticket_id FROM ticket_notes WHERE source = 'reply' AND content LIKE '%Correctif déployé%' ORDER BY ticket_id");
+    check(P + 'une réponse sur chaque ticket ouvert lié, pas sur le fermé', r.status === 200 && r.body.tickets === 4 && replies.map(x => x.ticket_id).join() === [tIn, tOut, tOld, tOld2].sort((a, b) => a - b).join(), JSON.stringify([r.body, replies]));
+    const dmTo = memberDms.filter(m => /Correctif déployé/.test(m.p?.embeds?.[0]?.data?.description || '')).map(m => m.id);
+    check(P + 'chaque demandeur prévenu une seule fois (deux tickets, un message)', r.body.members === 3 && dmTo.length === 3 && dmTo.filter(id => id === O(1)).length === 1 && /Correctif en surveillance/.test(memberDms.find(m => m.id === O(1))?.p?.embeds?.[0]?.data?.description || ''), JSON.stringify([r.body, dmTo]));
+    check(P + 'abonnés de la page de statut prévenus', r.body.subscribers >= 1 && mails.some(m => m.template === 'statusUpdate' && m.vars.body === 'Correctif déployé, envoi en cours de rattrapage.'), JSON.stringify(mails.map(m => m.template)));
+    const [st] = await db('SELECT state FROM incidents WHERE id = ?', [inc]);
+    check(P + 'l état suit la mise à jour', st.state === 'monitoring', JSON.stringify(st));
+    // Detail, timeline, ticket view
+    r = await req('GET', `/api/incidents/${inc}`, { sid: sessions.S1 });
+    const kinds = (r.body.updates || []).map(u => u.kind).reverse();
+    const upd = (r.body.updates || []).find(u => u.kind === 'update');
+    check(P + 'chronologie complète, lisible par le staff', r.status === 200 && kinds.join() === 'opened,state,linked,linked,update' && upd.public && upd.propagated.tickets === 4 && upd.state === 'monitoring', JSON.stringify(kinds));
+    check(P + 'tickets liés : visibles avec leur origine', r.body.linked.length === 5 && r.body.linked.find(t => t.id === tOut)?.source === 'manual' && r.body.linked.find(t => t.id === tIn)?.source === 'auto' && r.body.openTickets === 4, JSON.stringify(r.body.linked));
+    r = await req('GET', `/api/incidents/of-ticket/${tOld}`, { sid: sessions.S1 });
+    check(P + 'fiche ticket : l incident, son état et sa dernière mise à jour', r.status === 200 && r.body[0]?.id === inc && r.body[0].state === 'monitoring' && /Correctif déployé/.test(r.body[0].lastUpdate), JSON.stringify(r.body));
+    r = await req('GET', '/api/incidents/of-ticket/99999999', { sid: sessions.S1 });
+    check(P + 'fiche ticket : ticket inconnu → 404', r.status === 404, r.status);
+    // Public status page
+    r = await req('GET', `/api/public/status/${G}`);
+    const pub = (r.body.incidents || []).find(i => i.id === inc);
+    check(P + 'page de statut : état, composants touchés, mises à jour publiées', pub?.state === 'monitoring' && pub.components.join() === 'Composant incident v12' && pub.updates[0]?.message === 'Correctif déployé, envoi en cours de rattrapage.', JSON.stringify(pub));
+    r = await req('GET', `/statut/${G}`);
+    const html = typeof r.body === 'string' ? r.body : '';
+    check(P + 'page de statut HTML : mise à jour et services touchés', /Correctif en surveillance/.test(html) && /Services touchés : Composant incident v12/.test(html) && /envoi en cours de rattrapage/.test(html), html.slice(0, 200));
+    // Unlink, resolve
+    r = await req('DELETE', `/api/incidents/${inc}/tickets/${tOut}`, { sid: sessions.F });
+    const gone = await req('DELETE', `/api/incidents/${inc}/tickets/${tOut}`, { sid: sessions.F });
+    check(P + 'retirer un ticket (au journal de l incident)', r.status === 200 && gone.status === 404 && !(await linkedIds()).includes(tOut), JSON.stringify([r.body, gone.status]));
+    r = await req('POST', `/api/incidents/${inc}/resolve`, { sid: sessions.F, body: { message: 'Tout est reparti.' } });
+    const resNotes = await db("SELECT ticket_id FROM ticket_notes WHERE source = 'system' AND content LIKE '%Messagerie en panne v12%résolu%' ORDER BY ticket_id");
+    const [last] = await db('SELECT kind, propagated FROM incident_updates WHERE incident_id = ? ORDER BY id DESC LIMIT 1', [inc]);
+    check(P + 'résolu : noté sur les tickets ouverts liés, dans la chronologie', r.status === 200 && resNotes.map(x => x.ticket_id).join() === [tIn, tOld, tOld2].sort((a, b) => a - b).join() && last.kind === 'resolved', JSON.stringify([resNotes, last]));
+    r = await req('POST', `/api/incidents/${inc}/updates`, { sid: sessions.F, body: { message: 'Après coup' } });
+    check(P + 'plus de mise à jour après la résolution', r.status === 400, r.status);
+    check(P + 'au journal', (await db("SELECT COUNT(*) AS n FROM audit_log WHERE action IN ('incident_post', 'incident_link', 'incident_unlink') AND target_id = ?", [inc]))[0].n >= 4, '');
+    IM.sendInstanceMail = realSend;
+    await db("DELETE FROM status_subscribers WHERE email = 'abonne@incident-v12.example'");
+    await db('UPDATE guild_config SET status_page_enabled = ? WHERE id = 1', [spB.status_page_enabled]);
+    await db('DELETE FROM incidents WHERE id IN (?)', [[inc, bare]]);
+    const tks = [tIn, tOut, tNoSvc, tOld, tOld2, tClosed];
+    await db('DELETE FROM ticket_notes WHERE ticket_id IN (?)', [tks]);
+    await db("UPDATE tickets SET status = 'closed', organization_id = NULL, catalog_service_id = NULL WHERE id IN (?)", [tks]);
+    await db('DELETE FROM status_components WHERE id = ?', [comp]);
+    await db('DELETE FROM catalog_services WHERE id = ?', [svc]);
+    await db('DELETE FROM organizations WHERE id IN (?)', [[sub, org, other]]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);
@@ -3983,7 +4091,8 @@ async function main() {
   const [sysClose] = await db("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'ticket_close' AND source = 'api'");
   check('journal: fermeture via API avec source API', Number(sysClose.n) >= 1, JSON.stringify(sysClose));
   r = await req('GET', '/api/audit?category=tickets', { sid: sessions.F });
-  check('journal: filtre catégorie', r.status === 200 && r.body.rows.length > 0 && r.body.rows.every(x => x.action.startsWith('ticket_') || x.action.startsWith('participant_') || x.action.startsWith('scheduled_') || x.action.startsWith('note_') || x.action.startsWith('member_') || x.action.startsWith('guest_') || x.action.startsWith('approval_') || x.action === 'faq_solved'), JSON.stringify(r.body.rows.map(x => x.action)));
+  // Every row is in the « tickets » category as utils/audit.js defines it (a hand-written list of prefixes missed the links to problems, changes and incidents)
+  check('journal: filtre catégorie', r.status === 200 && r.body.rows.length > 0 && r.body.rows.every(x => app('./utils/audit').ACTIONS[x.action]?.[1] === 'tickets'), JSON.stringify(r.body.rows.map(x => x.action)));
   r = await req('GET', `/api/audit?ticket=%23${st1.id}`, { sid: sessions.F });
   check('journal: filtre ticket', r.status === 200 && r.body.rows.length > 0 && r.body.rows.every(x => x.ticket_id === st1.id), r.body.total);
   r = await req('GET', '/api/audit?source=api', { sid: sessions.F });
