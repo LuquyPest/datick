@@ -82,7 +82,7 @@ async function exportServiceDesk(db) {
   const services = await require('./catalog').listServices(db).catch(() => []);
   const tpls = await require('./tasks').listTemplates(db).catch(() => []);
   return {
-    slaPolicies: sla.map(p => ({ name: p.name, ttoMinutes: p.ttoMinutes, ttrMinutes: p.ttrMinutes, businessHours: p.businessHours, active: p.active,
+    slaPolicies: sla.map(p => ({ name: p.name, ttoMinutes: p.ttoMinutes, ttrMinutes: p.ttrMinutes, nrtMinutes: p.nrtMinutes, businessHours: p.businessHours, active: p.active,
       conditions: { priorities: p.conditions.priorities, types: p.conditions.types, subjects: p.conditions.subjects, channels: p.conditions.channels } })),
     services: services.map(s => ({ name: s.name, description: s.description, icon: s.icon, category: s.category, active: s.active, fields: s.fields,
       template: { subject: s.template.subject, type: s.template.type, priority: s.template.priority, team: teamName.get(s.template.teamId) || null } })),
@@ -95,7 +95,9 @@ async function importServiceDesk(db, data, count) {
   for (const p of Array.isArray(data.slaPolicies) ? data.slaPolicies.slice(0, 50) : []) {
     if (!p || typeof p.name !== 'string') continue;
     const id = await byName('sla_policies', p.name.slice(0, 60));
-    const r = await require('./slaPolicies').savePolicy(db, id, { ...p, escalations: undefined }); // the levels of this space stay
+    // A file from before v12 has no next response time: the space's own stays
+    const nrt = p.nrtMinutes === undefined && id ? (await db('SELECT nrt_minutes FROM sla_policies WHERE id = ?', [id]).catch(() => []))[0]?.nrt_minutes ?? null : p.nrtMinutes;
+    const r = await require('./slaPolicies').savePolicy(db, id, { ...p, nrtMinutes: nrt, escalations: undefined }); // the levels of this space stay
     if (r && !r.error) count('slaPolicies', id ? 'updated' : 'created');
   }
   for (const s of Array.isArray(data.services) ? data.services.slice(0, 100) : []) {

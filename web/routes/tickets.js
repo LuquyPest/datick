@@ -198,7 +198,7 @@ router.get('/', async (req, res) => {
 
     const [tickets, [{ total }]] = await Promise.all([
       req.guildDb(
-        `SELECT id, owner_id, owner_tag, channel_id, claimed_by, status, stage, stage_changed_at, subject, priority, priority_level, visibility_grade_id, team_id, ticket_type, resolved_at, first_response_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, team_since, ola_due_at, organization_id, last_message_at, created_at, closed_at, closed_by_tag FROM tickets ${whereClause} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+        `SELECT id, owner_id, owner_tag, channel_id, claimed_by, status, stage, stage_changed_at, subject, priority, priority_level, visibility_grade_id, team_id, ticket_type, resolved_at, first_response_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at, organization_id, last_message_at, created_at, closed_at, closed_by_tag FROM tickets ${whereClause} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
         [...params, limit, offset]
       ),
       req.guildDb(`SELECT COUNT(*) as total FROM tickets ${whereClause}`, params)
@@ -444,7 +444,7 @@ router.get('/queue', async (req, res) => {
       : 'NOT EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)';
     const rows = await req.guildDb(
       `SELECT id, owner_id, owner_tag, channel_id, status, stage, stage_changed_at, subject, priority, created_at, last_message_at,
-              first_response_at, resolved_at, closed_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, team_since, ola_due_at,
+              first_response_at, resolved_at, closed_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at,
               (SELECT MAX(created_at) FROM ticket_notes n WHERE n.ticket_id = tickets.id AND n.source = 'user') AS last_member_at,
               (SELECT MAX(created_at) FROM ticket_notes n WHERE n.ticket_id = tickets.id AND n.source IN ('reply', 'scheduled')) AS last_staff_at
        FROM tickets WHERE status = 'open' AND snoozed_until IS NULL AND ${where} AND ${vis.sql} LIMIT 300`,
@@ -457,7 +457,7 @@ router.get('/queue', async (req, res) => {
       // The stage deadline, or else the most pressing SLA objective (first response, then resolution)
       let sla = slaStatus(t, slaCfg, now);
       const ob = objectivesOf(t, now);
-      const worst = [ob?.tto, ob?.ttr, ob?.ola].filter(Boolean).find(o => o.state === 'breached') || [ob?.tto, ob?.ttr, ob?.ola].filter(Boolean).find(o => o.state === 'warning');
+      const worst = [ob?.tto, ob?.nrt, ob?.ttr, ob?.ola].filter(Boolean).find(o => o.state === 'breached') || [ob?.tto, ob?.nrt, ob?.ttr, ob?.ola].filter(Boolean).find(o => o.state === 'warning');
       if (worst && sla?.state !== 'breached' && !(sla?.state === 'warning' && worst.state === 'warning')) {
         sla = worst.state === 'breached' ? { state: 'breached', hours: 0, elapsedMinutes: worst.minutesLate } : { state: 'warning', hours: worst.minutesLeft / 60, elapsedMinutes: 0 };
       }
@@ -1682,6 +1682,29 @@ router.get('/:id/history', async (req, res) => {
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
+
+// ── SLA history (v12, ROADMAP 2.3, utils/slaEvents.js) ──
+// GET /:id/sla — pauses, resumptions, breaches and next responses in time; canJustify: the reader
+// may mark a breach as justified (permission « Paramètres »).
+// PUT /:id/sla/events/:eventId/justification { reason } ; DELETE — the same, withdrawn
+router.get('/:id/sla', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (!ticket) return;
+    res.json({ events: await require('../../utils/slaEvents').listForTicket(req.guildDb, ticket), canJustify: hasPerm(req, 'manage_settings') });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+const justifyRoute = withdraw => async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'manage_settings');
+    if (!ticket) return;
+    const r = await require('../../utils/slaEvents').justify(req.guildDb, { ticketId: ticket.id, eventId: parseInt(req.params.eventId) || 0, reason: withdraw ? null : req.body?.reason, actor: dashboardActor(req) });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json({ events: await require('../../utils/slaEvents').listForTicket(req.guildDb, ticket), canJustify: true });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+};
+router.put('/:id/sla/events/:eventId/justification', justifyRoute(false));
+router.delete('/:id/sla/events/:eventId/justification', justifyRoute(true));
 
 // ── Time spent (utils/ticketTime.js) ──
 // GET /api/tickets/time/running — my running stopwatch, on any ticket I can still see

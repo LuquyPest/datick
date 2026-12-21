@@ -2381,7 +2381,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
           {String(ticket.owner_id || '').startsWith('mail:') && <CcPanel ticketId={ticket.id} canEdit={can('reply_ticket')} panelCard={panelCard} />}
 
           {/* OBJECTIFS SLA (v5.1) */}
-          <ObjectivesPanel objectives={ticket.objectives} panelCard={panelCard} />
+          <ObjectivesPanel objectives={ticket.objectives} panelCard={panelCard} ticketId={ticket.id} />
           {/* TÂCHES (v5.4) */}
           <TasksPanel ticketId={ticket.id} staff={staff} canEdit={can('reply_ticket') && ticket.status === 'open'} panelCard={panelCard} />
           {/* PROBLÈMES (v5.5) */}

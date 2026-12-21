@@ -6,7 +6,7 @@
 
 ## Phase actuelle
 
-Phase 1 — Fondamentaux du ticketing. Lots 1 à 8 codés (e-mail fiable, webhooks, collisions, mise en attente et réouverture, preuve des domaines SSO, épingler / spam, rattrapage du temps réel, diagnostic e-mail). CI verte sur #292 à #296.
+Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : en cours. Faits : 2.1 (workflows), 2.3 (SLA), 2.8 (portail). Reste : 2.2, 2.4 à 2.7.
 
 ## Terminé dans cette session
 
@@ -27,8 +27,8 @@ Phase 1 — Fondamentaux du ticketing. Lots 1 à 8 codés (e-mail fiable, webhoo
 | Vues : partage par rôle ou avec tout le staff, épinglage dans la barre latérale, compteurs en temps réel, « au moins une condition » (branche `feat/v12-vues`, migration 117) | 1.13 |
 | Recherche : opérateurs organisation, équipe, SLA, type, champ ; OU par virgules, SAUF par « - » ; recherche globale de la palette (tickets, articles, organisations, parc) (branche `feat/v12-recherche`) | 1.12 |
 | Portail personnalisé : nom, icône d'onglet, liens, CGU et confidentialité par espace et par organisation (héritée par les sous-organisations) ; espace membre, base publique, widget (branche `feat/v12-portail`, migration 120) | 2.8 |
-
 | Workflows : transitions de statut permises, permission de grade, personne assignée et champs obligatoires par transition, vérifiés partout où une personne ou l'API change le statut ; statuts inaccessibles signalés (branche `feat/v12-workflows`, migration 121) | 2.1 |
+| SLA : prochaine réponse, historique des pauses et dépassements, exceptions justifiées, rapport de conformité, tests de changement d'heure (bug de `zoned()` corrigé) (branche `feat/v12-sla`, migration 119) | 2.3 |
 | Corbeille des tickets fermés : masqués partout (listes, rapports, espace membre, API), restauration, anonymisation après 30 jours ou tout de suite par un fondateur (branche `feat/v12-corbeille`, migration 116) | 1.10 |
 
 Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et v11.0.0 datée (PR #291, branche `docs/readme-v11`), puis publication de la v11.0.0.
@@ -47,6 +47,8 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 - 116 : `tickets.deleted_at`, `tickets.deleted_by`
 - 117 : `ticket_views.role_id`, `ticket_views.shared_all`, `ticket_view_pins`
 - 118 : `ticket_drafts`
+- 119 : `sla_policies.nrt_minutes`, `tickets.nrt_since`, `tickets.nrt_due_at`, `ticket_sla_events`
+- 120 : colonnes `portal_*` de `guild_config`, `organization_portal`
 - 121 : `guild_config.workflow_enabled`, `workflow_transitions`
 
 ## Tests exécutés (résultats réels)
@@ -57,11 +59,14 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
 | Suite d'intégration, lot 2 (webhooks) | 2371 réussies, 0 échec (17 nouvelles vérifications « webhooks v12 ») |
 | Suite d'intégration, lot 3 (collisions) | 2382 réussies, 0 échec (11 nouvelles vérifications « collisions v12 ») |
+| Suite d'intégration, Phase 2 empilée (portail + workflows + SLA, après rebase) | 2559 réussies, 0 échec (19 « portail v12 », 24 « workflow v12 », 29 « sla v12 ») ; portail + workflows seuls : 2530 réussies, 0 échec |
+| Test de fumée du dashboard (dark), Phase 2 empilée | 157 réussis, 0 échec ; portail + workflows seuls : 155 réussis, 0 échec |
 | Suite d'intégration, lot portail (2.8) | 2506 réussies, 0 échec (19 nouvelles vérifications « portail v12 »). Premier passage : arrêt de la suite dû au test (identifiants de membres déjà pris par un contact du harness) ; deuxième : 1 échec dû au test (lecture de la colonne `details` du journal) |
 | Test de fumée du dashboard (dark), lot portail | réussi, 0 échec |
-
 | Suite d'intégration, lot 13 (workflows) | 2511 réussies, 0 échec (24 nouvelles vérifications « workflow v12 »), au premier passage |
 | Test de fumée du dashboard (dark), lot 13 | 155 réussis, 0 échec (nouvelle page « Workflow »). Premier passage : 1 échec dû au test (adresse `/settings?tab=workflow` au lieu de `/reglages/workflow`, la redirection ne connaît que les anciens onglets) |
+| Suite d'intégration, lot SLA (2.3) | 2516 réussies, 0 échec (29 nouvelles vérifications « sla v12 »). Premier passage : 1 échec dû au test (la session S2 avait déjà reçu `view_tickets` à cet endroit du harness), corrigé avec un membre du support sans grade. Les tests de changement d'heure ont révélé un vrai bug de `zoned()`, corrigé |
+| Test de fumée du dashboard (dark), lot SLA | 156 réussis, 0 échec. Premier passage : **échec** d'accessibilité (bouton « Actualiser » existant de la vue SLA sans nom accessible), corrigé |
 | Suite d'intégration, lot 12 (onglets, brouillons) | 2487 réussies, 0 échec (12 nouvelles vérifications « brouillons v12 » / « onglets v12 ») |
 | Test de fumée du dashboard (dark), lot 12 | 154 réussis, 0 échec |
 | Suite d'intégration, lot 11 (vues) | 2475 réussies, 0 échec (13 nouvelles vérifications « vues v12 »). Premier passage : 1 échec dû au test (`de:` est lui-même un opérateur, donc « au moins une condition » le comptait aussi) |
@@ -76,7 +81,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 4 (attente, réouverture) | 2400 réussies, 0 échec (12 « attente v12 », 6 « e-mail v12 » de réouverture). Premier passage : 2 échecs, dus au test (salon Discord inexistant pour le faux client), corrigés en utilisant un ticket sans salon |
 | Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
 | `npm run lint` | réussi, 0 avertissement |
-| `npm run test:i18n` | réussi (3104 textes, 1236 modèles au lot 13) |
+| `npm run test:i18n` | réussi (3177 textes, 1241 modèles, Phase 2 empilée) |
 | `npx vite build` | réussi |
 | Test de fumée du dashboard (dark), lot 9, dans l'image Playwright | 154 réussis, 0 échec |
 | CI des PR #292 à #299 après la réécriture de l'historique (attribution retirée), puis #300 | toutes vertes, test de fumée (dark) compris |
@@ -85,6 +90,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 ## Problèmes connus
 
 - Portail (2.8) : pas de domaine personnalisé ni de CSS ; les e-mails, la page de connexion `/espace` et le widget ne prennent pas le portail de l'organisation ; pas de case « j'accepte les conditions » ; la liste des espaces d'un membre reste en cache 5 minutes.
+- SLA (2.3) : pas encore de niveaux d'escalade ni de notification sur la prochaine réponse ; rapport de conformité sans export ni envoi programmé ; dépassements antérieurs à la migration 119 absents de l'historique (le rapport les voit par les colonnes des tickets).
 
 - Lot 5 : sur une instance déjà en service, un compte créé autrement qu'en SSO ne peut plus faire sa **première** connexion par le fournisseur de son organisation tant que le domaine n'est pas vérifié (voulu, documenté dans les patchnotes).
 - Les textes du diagnostic SSO (« Tester ») venus du serveur ne sont pas traduits (lacune antérieure à la v12).
@@ -102,7 +108,6 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 ## Prochaine action
 
-1. PR #292 (lot 1) puis la PR du lot 2 (empilée sur `feat/v12-audit`) : CI, relecture, fusion par le mainteneur.
-2. PR du lot 3 (empilée sur le lot 2).
-3. PR des lots 4 (#295), 5 (#296), 6 (#297), 7 (#298, rattrapage SSE), 8 (#299, diagnostic e-mail), 9 (#300, corbeille), 10 (#301, recherche), 11 (#302, vues) et 12 (onglets, brouillons), empilées dans cet ordre.
-4. Ensuite : Phase 2 de la ROADMAP.
+1. PR #292 à #303 (Phase 1), empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
+2. PR de la Phase 2, empilées sur `feat/v12-onglets` (#303) : portail (`feat/v12-portail`, 2.8), puis workflows (`feat/v12-workflows`, 2.1), puis SLA (`feat/v12-sla`, 2.3).
+3. Ensuite : 2.2 (éditeur de workflows, versions, simulation), 2.4 à 2.7.

@@ -331,6 +331,7 @@ function createManager(db, client, guildId) {
     const channel = await ticketChannel(client, db, ticket);
     if (!channel) return null;
     ({ content, attachments } = await require('./antivirus').screenLinks(db, content, attachments)); // v11
+    const wasResolved = !!ticket.resolved_at;
     // The requester writes on a resolved ticket: not solved after all, it goes on (utils/resolution.js)
     if (ticket.resolved_at) {
       await require('./resolution').reopenResolution({ db, guildId: gid, ticket, by: { id: user.id, tag: user.tag || user.username, source: 'member' } }).catch(() => null);
@@ -349,6 +350,8 @@ function createManager(db, client, guildId) {
     );
     broadcast('note', { ticketId: ticket.id, note: { id: nr.insertId, ticket_id: ticket.id, author_id: user.id, author_tag: user.tag, content: noteContent, source: 'user', created_at: new Date() } }, gid);
     await require('./dmEdits').linkDmNote(db, gid, user.id, nr.insertId, noteContent).catch(() => null);
+    // v12: the requester waits for an answer — the next response time runs (utils/slaPolicies.js)
+    await require('./slaPolicies').onRequesterMessage(db, ticket.id, { restart: wasResolved }).catch(err => console.error('sla: prochaine réponse', ticket.id, err.message));
     require('./followers').notifyFollowers(db, gid, ticket, { kind: 'member', by: user.tag || user.username, byId: user.id, excerpt: noteContent }).catch(() => null);
     require('./ruleEngine').emit({ db, client, guildId: gid, ticketId: ticket.id, trigger: 'member_reply', actor: { ...user, source: 'member' }, message: content });
     return { channel, ticket, created: false };
@@ -504,7 +507,7 @@ function createManager(db, client, guildId) {
     const restricted = !!ticket.visibility_grade_id;
     const channel = await createTicketChannel({ id: ticket.owner_id, username: ticket.owner_tag, tag: ticket.owner_tag }, ticket.subject, { restricted });
     await db(
-      `UPDATE tickets SET status='open', channel_id=?, closed_at=NULL, closed_by_tag=NULL, closed_by_id=NULL, stage='open', stage_changed_at=NOW(), warned_inactive=0, last_message_at=NOW() WHERE id=?`,
+      `UPDATE tickets SET status='open', channel_id=?, closed_at=NULL, closed_by_tag=NULL, closed_by_id=NULL, nrt_since=NULL, nrt_due_at=NULL, stage='open', stage_changed_at=NOW(), warned_inactive=0, last_message_at=NOW() WHERE id=?`,
       [channel.id, ticket.id]
     );
     if (restricted || channel.isThread()) await require('./channelVisibility').syncTicketChannel(db, client, gid, { ...ticket, channel_id: channel.id }).catch(() => null);
@@ -852,6 +855,8 @@ function createManager(db, client, guildId) {
   async function recordStaffResponse(ticketId, staffUser) {
     // Every staff reply passes here: rules « when the staff replies » (utils/ruleEngine.js)
     require('./ruleEngine').emit({ db, client, guildId: gid, ticketId, trigger: 'staff_reply', actor: staffUser });
+    // v12: the requester got an answer — the next response cycle ends (utils/slaPolicies.js)
+    await require('./slaPolicies').onStaffReply(db, ticketId).catch(err => console.error('sla: prochaine réponse', ticketId, err.message));
     const [row] = await db('SELECT created_at, first_response_at FROM tickets WHERE id=? LIMIT 1', [ticketId]);
     if (!row || row.first_response_at) return;
     const responseSeconds = Math.floor((Date.now() - new Date(row.created_at).getTime()) / 1000);

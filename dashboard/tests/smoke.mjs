@@ -53,6 +53,7 @@ const PAGES = [
   ['ticket-changement', '/tickets/1', 'Migration de la base de données', false, true],
   ['ticket-probleme', '/tickets/1', 'Se reconnecter sur vpn2.example.com', false, true],
   ['ticket-cout', '/tickets/1', 'Remboursement des frais de port', false, true],
+  ['ticket-sla', '/tickets/1', 'Historique SLA', false, true], // v12 (ROADMAP 2.3)
   ['tickets-colonnes', '/tickets', 'Organisation', false, true],
   ['espace-taches', '/espace/123456789012345678/1', 'Rembourser la commande'],
   ['equipes-ola', '/equipe?tab=equipes', 'Objectif interne (OLA)'],
@@ -83,6 +84,7 @@ const PAGES = [
   ['settings-adresses', '/settings?tab=integrations', 'Autres adresses'],
   ['analytics', '/analytics', 'Analytiques'],
   ['analytics-rapports', '/analytics?tab=reports', 'Sans équipe'],
+  ['analytics-sla-conformite', '/analytics?tab=sla', 'Conformité SLA'], // v12 (ROADMAP 2.3)
   ['analytics-programmes', '/analytics?tab=reports', 'Hebdo direction'],
   ['analytics-enquete', '/analytics?tab=reports', 'taux de réponse 65 %'],
   ['settings-enquete', '/settings?tab=tickets', 'Ajouter une question'],

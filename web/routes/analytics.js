@@ -120,6 +120,23 @@ router.get('/sla', async (req, res) => {
   }
 });
 
+// ── SLA compliance (v12, ROADMAP 2.3, utils/slaEvents.js) ──
+// GET /api/analytics/sla-compliance?from=YYYY-MM-DD&to=YYYY-MM-DD&policy=&team= — over the tickets
+// opened in the period that the reader can see: objectives met, missed, justified, and the rate
+router.get('/sla-compliance', async (req, res) => {
+  try {
+    if (!req.userIsFondateur && !req.userPermissions?.has('view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
+    const SE = require('../../utils/slaEvents');
+    const p = SE.period(req.query);
+    if (p.error) return res.status(400).json({ error: p.error });
+    const vis = await visibilityFilter(req, 't.visibility_grade_id');
+    res.json(await SE.compliance(req.guildDb, { ...p, policyId: parseInt(req.query.policy) || null, teamId: parseInt(req.query.team) || null, vis }));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 // ── Quality: first response time, per-stage SLA compliance, satisfaction comments ──
 // Stage durations are rebuilt from the journal (ticket_stage events): each ticket starts in
 // "open" at creation, then follows its stage changes until closing (or now when still open).

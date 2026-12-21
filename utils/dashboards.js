@@ -84,7 +84,7 @@ async function widgetData(db, w, { userId, vis }) {
       open: ["t.status = 'open'", []], unassigned: ["t.status = 'open' AND NOT EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id)", []],
       mine: ["t.status = 'open' AND EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id AND a.user_id = ?)", [userId]],
       created: ['t.created_at >= ?', [since]], closed: ["t.status = 'closed' AND t.closed_at >= ?", [since]],
-      breached: [require('./slaPolicies').OBJECTIVE_BREACHED_SQL.replace(/\b(status|first_response_at|tto_due_at|resolved_at|sla_paused_at|ttr_due_at|ola_due_at)\b/g, 't.$1'), []],
+      breached: [require('./slaPolicies').OBJECTIVE_BREACHED_SQL.replace(/\b(status|first_response_at|tto_due_at|resolved_at|sla_paused_at|ttr_due_at|nrt_due_at|ola_due_at)\b/g, 't.$1'), []],
       waiting: ["t.status = 'open' AND t.stage = 'waiting'", []],
     }[x.metric];
     const [r] = await db(`SELECT COUNT(*) AS n FROM tickets t WHERE ${wh.sql} AND ${extra[0]}`, [...wh.params, ...extra[1]]);

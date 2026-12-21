@@ -193,6 +193,8 @@ async function breachNotice(ctx, t, now) {
 
 async function runForGuild(ctx, now = Date.now()) {
   const { db } = ctx;
+  // v12: every deadline passed goes to the tickets' SLA history (utils/slaEvents.js)
+  await require('./slaEvents').syncOpen(db, now).catch(err => console.error('sla: historique', err.message));
   const levels = (await db('SELECT * FROM sla_escalations').catch(() => [])).map(r => ({ ...shape(r), policyId: r.policy_id, ownerTeamId: r.team_id }));
   const tellBreach = (await require('./notifications').listRules(db)).some(r => r.active && r.event === 'sla_breached');
   if (!levels.length && !tellBreach) return 0;

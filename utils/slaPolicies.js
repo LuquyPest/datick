@@ -6,6 +6,10 @@
 // sub-categories —, channels); the most precise one wins, then the first in the list.
 // The deadlines are stored on the ticket (tto_due_at, ttr_due_at) and computed again when what
 // they depend on changes — so « overdue » is a plain SQL condition.
+// v12 (ROADMAP 2.3): an optional next response time (NRT): once the staff has answered, each time
+// the requester writes and waits for an answer, the staff has so long to reply (counted from the
+// oldest unanswered message); a staff reply ends the cycle. The pauses, the breaches and the next
+// responses given in time are written in the ticket's SLA history (utils/slaEvents.js).
 // The deadlines per stage (sla_*_hours, per status, per subject) are a separate, older mechanism,
 // unchanged.
 const { parseJsonField } = require('./jsonField');
@@ -21,7 +25,7 @@ const SEP = ' › ';
 
 const shape = r => ({
   id: r.id, name: r.name, position: r.position, active: !!Number(r.active), businessHours: !!Number(r.business_hours),
-  ttoMinutes: r.tto_minutes, ttrMinutes: r.ttr_minutes, conditions: { priorities: [], types: [], subjects: [], channels: [], organizations: [], ...(parseJsonField(r.conditions, {}) || {}) },
+  ttoMinutes: r.tto_minutes, ttrMinutes: r.ttr_minutes, nrtMinutes: r.nrt_minutes ?? null, conditions: { priorities: [], types: [], subjects: [], channels: [], organizations: [], ...(parseJsonField(r.conditions, {}) || {}) },
 });
 async function listPolicies(db, { escalations = false } = {}) {
   const list = (await db('SELECT * FROM sla_policies ORDER BY position, id').catch(() => [])).map(shape);
@@ -33,14 +37,14 @@ function clean(input = {}) {
   const name = typeof input.name === 'string' ? input.name.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 60) : '';
   if (!name) return { error: 'Nom de l\'objectif requis (60 caractères au plus)' };
   const mins = v => (v === null || v === undefined || v === '' ? null : Number(v));
-  const tto = mins(input.ttoMinutes), ttr = mins(input.ttrMinutes);
-  for (const [v, n] of [[tto, 'Prise en charge'], [ttr, 'Résolution']]) if (v !== null && !(Number.isInteger(v) && v > 0 && v <= MAX_MINUTES)) return { error: `${n} : une durée en minutes, d'une minute à un an` };
+  const tto = mins(input.ttoMinutes), ttr = mins(input.ttrMinutes), nrt = mins(input.nrtMinutes);
+  for (const [v, n] of [[tto, 'Prise en charge'], [ttr, 'Résolution'], [nrt, 'Prochaine réponse']]) if (v !== null && !(Number.isInteger(v) && v > 0 && v <= MAX_MINUTES)) return { error: `${n} : une durée en minutes, d'une minute à un an` };
   if (tto === null && ttr === null) return { error: 'Donne au moins un délai : prise en charge ou résolution' };
   const list = (v, allowed, max = 60) => [...new Set((Array.isArray(v) ? v : []).map(String))].filter(x => !allowed || allowed.includes(x)).slice(0, max);
   const c = input.conditions || {};
   const conditions = { priorities: list(c.priorities, PRIORITIES), types: list(c.types, TYPES), subjects: list(c.subjects, null).map(x => x.slice(0, 100)), channels: list(c.channels, CHANNELS),
     organizations: [...new Set((Array.isArray(c.organizations) ? c.organizations : []).map(Number).filter(Number.isInteger))].slice(0, 100) };
-  return { value: { name, ttoMinutes: tto, ttrMinutes: ttr, conditions, businessHours: input.businessHours !== false, active: input.active !== false } };
+  return { value: { name, ttoMinutes: tto, ttrMinutes: ttr, nrtMinutes: nrt, conditions, businessHours: input.businessHours !== false, active: input.active !== false } };
 }
 
 async function savePolicy(db, id, input) {
@@ -50,14 +54,14 @@ async function savePolicy(db, id, input) {
   const E = require('./slaEscalation');
   const esc = await E.cleanLevels(db, input.escalations, ['tto', 'ttr']);
   if (esc.error) return esc;
-  const vals = [v.name, v.ttoMinutes, v.ttrMinutes, JSON.stringify(v.conditions), v.businessHours ? 1 : 0, v.active ? 1 : 0];
+  const vals = [v.name, v.ttoMinutes, v.ttrMinutes, v.nrtMinutes, JSON.stringify(v.conditions), v.businessHours ? 1 : 0, v.active ? 1 : 0];
   if (id) {
-    const res = await db('UPDATE sla_policies SET name = ?, tto_minutes = ?, ttr_minutes = ?, conditions = ?, business_hours = ?, active = ? WHERE id = ?', [...vals, id]);
+    const res = await db('UPDATE sla_policies SET name = ?, tto_minutes = ?, ttr_minutes = ?, nrt_minutes = ?, conditions = ?, business_hours = ?, active = ? WHERE id = ?', [...vals, id]);
     if (!res.affectedRows) return { error: 'Objectif introuvable', status: 404 };
   } else {
     const [n] = await db('SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS pos FROM sla_policies');
     if (Number(n.n) >= MAX_POLICIES) return { error: `${MAX_POLICIES} objectifs au plus` };
-    id = (await db('INSERT INTO sla_policies (name, tto_minutes, ttr_minutes, conditions, business_hours, active, position) VALUES (?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1])).insertId;
+    id = (await db('INSERT INTO sla_policies (name, tto_minutes, ttr_minutes, nrt_minutes, conditions, business_hours, active, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1])).insertId;
   }
   await E.saveLevels(db, { policyId: id }, esc.value);
   return { ok: true, id };
@@ -104,7 +108,7 @@ async function refreshSla(db, ticketId, { policies = null } = {}) {
   const byContract = forced ? null : await require('./contracts').policyForTicket(db, t).then(id => (id ? all.find(x => x.id === Number(id) && x.active) : null)).catch(() => null);
   const p = forced || byContract || pickPolicy(all, t);
   if (!p) {
-    if (t.sla_policy_id || t.tto_due_at || t.ttr_due_at) await db('UPDATE tickets SET sla_policy_id = NULL, tto_due_at = NULL, ttr_due_at = NULL WHERE id = ?', [t.id]);
+    if (t.sla_policy_id || t.tto_due_at || t.ttr_due_at || t.nrt_due_at) await db('UPDATE tickets SET sla_policy_id = NULL, tto_due_at = NULL, ttr_due_at = NULL, nrt_due_at = NULL WHERE id = ?', [t.id]);
     return null;
   }
   const c = p.businessHours ? await cal.calendarForTicket(db, t) : null;
@@ -113,8 +117,10 @@ async function refreshSla(db, ticketId, { policies = null } = {}) {
   const add = (from, minutes) => (k ? cal.addBusinessMinutes(k, from, minutes) : from + minutes * 60000);
   const tto = p.ttoMinutes ? toDate(add(start, p.ttoMinutes)) : null;
   const ttr = p.ttrMinutes ? toDate(add(start, p.ttrMinutes + Number(t.sla_paused_minutes || 0))) : null;
-  await db('UPDATE tickets SET sla_policy_id = ?, tto_due_at = ?, ttr_due_at = ? WHERE id = ?', [p.id, tto, ttr, t.id]);
-  return { policyId: p.id, ttoDueAt: tto, ttrDueAt: ttr };
+  // The next response: from the oldest message of the requester still unanswered
+  const nrt = p.nrtMinutes && t.nrt_since ? toDate(add(new Date(t.nrt_since).getTime(), p.nrtMinutes)) : null;
+  await db('UPDATE tickets SET sla_policy_id = ?, tto_due_at = ?, ttr_due_at = ?, nrt_due_at = ? WHERE id = ?', [p.id, tto, ttr, nrt, t.id]);
+  return { policyId: p.id, ttoDueAt: tto, ttrDueAt: ttr, nrtDueAt: nrt };
 }
 // A rule sets the ticket's objective (v6): kept by later recalculations. { name } or null if unchanged
 async function forcePolicy(db, ticketId, policyId) {
@@ -133,8 +139,12 @@ const refreshQuietly = (db, ticketId) => refreshSla(db, ticketId).catch(err => c
 async function onStageChange(db, ticketId, kind) {
   const [t] = await db('SELECT * FROM tickets WHERE id = ?', [ticketId]);
   if (!t || t.status !== 'open') return;
+  const tracked = t.sla_policy_id || t.ola_due_at; // the history only for a ticket with an objective
   if (kind === 'waiting') {
-    if (!t.sla_paused_at) await db('UPDATE tickets SET sla_paused_at = NOW() WHERE id = ?', [t.id]);
+    if (!t.sla_paused_at) {
+      await db('UPDATE tickets SET sla_paused_at = NOW() WHERE id = ?', [t.id]);
+      if (tracked) await events().record(db, t.id, 'pause', { policyId: t.sla_policy_id, teamId: t.team_id });
+    }
     return;
   }
   if (!t.sla_paused_at) return;
@@ -144,7 +154,29 @@ async function onStageChange(db, ticketId, kind) {
   const from = new Date(t.sla_paused_at).getTime(), now = Date.now();
   const paused = c ? cal.businessMinutes(cal.asCal(c), from, now) : Math.round((now - from) / 60000);
   await db('UPDATE tickets SET sla_paused_at = NULL, sla_paused_minutes = sla_paused_minutes + ? WHERE id = ?', [paused, t.id]);
+  if (tracked) await events().record(db, t.id, 'resume', { minutes: paused, policyId: t.sla_policy_id, teamId: t.team_id });
   await refreshQuietly(db, t.id);
+}
+
+// ── Next response (v12) ──
+const events = () => require('./slaEvents');
+// The requester writes: a cycle starts if none is running (after the first response only — before,
+// the first response time applies). restart: the ticket was resolved, a new exchange begins.
+async function onRequesterMessage(db, ticketId, { restart = false } = {}) {
+  const [t] = await db('SELECT id, status, first_response_at, nrt_since, sla_policy_id FROM tickets WHERE id = ?', [ticketId]);
+  if (!t || t.status !== 'open' || !t.first_response_at || (t.nrt_since && !restart)) return;
+  await db('UPDATE tickets SET nrt_since = NOW(), nrt_due_at = NULL WHERE id = ?', [t.id]);
+  if (t.sla_policy_id) await refreshQuietly(db, t.id);
+}
+// The staff replies: the cycle ends, met or missed (written in the history)
+async function onStaffReply(db, ticketId) {
+  const [t] = await db('SELECT id, nrt_since, nrt_due_at, sla_policy_id, team_id FROM tickets WHERE id = ?', [ticketId]);
+  if (!t?.nrt_since) return;
+  if (t.nrt_due_at && t.sla_policy_id) {
+    const due = new Date(t.nrt_due_at).getTime(), late = Date.now() > due;
+    await events().record(db, t.id, late ? 'breach' : 'met', { objective: 'nrt', key: events().nrtKey(t.nrt_since), at: late ? due : null, dueAt: due, policyId: t.sla_policy_id, teamId: t.team_id });
+  }
+  await db('UPDATE tickets SET nrt_since = NULL, nrt_due_at = NULL WHERE id = ?', [t.id]);
 }
 
 // After a change of the objectives: every open ticket gets its deadlines again
@@ -156,7 +188,7 @@ async function refreshOpenTickets(db) {
   return ids.length;
 }
 
-// State of the two objectives, for the ticket view and the list
+// State of the objectives, for the ticket view and the list
 const WARNING_RATIO = 0.25; // « warning » in the last quarter of the time
 function objectiveState(dueAt, metAt, startMs, now) {
   if (!dueAt) return null;
@@ -177,12 +209,15 @@ function objectives(t, now = Date.now()) {
     policyId: t.sla_policy_id || null,
     tto: t.sla_policy_id ? objectiveState(t.tto_due_at, t.first_response_at, start, now) : null,
     ttr: t.sla_policy_id ? pause(objectiveState(t.ttr_due_at, done, start, now)) : null,
+    // v12: the next response waited for (none once resolved or closed)
+    nrt: t.sla_policy_id && t.nrt_due_at && t.nrt_since && !done ? objectiveState(t.nrt_due_at, null, new Date(t.nrt_since).getTime(), now) : null,
     ola: ola ? { ...pause(ola), teamId: t.team_id } : null,
   };
 }
 // SQL: a ticket that has missed one of its objectives and is still open (« Hors délai » view)
 const OBJECTIVE_BREACHED_SQL = `(status = 'open' AND ((first_response_at IS NULL AND tto_due_at IS NOT NULL AND tto_due_at < NOW())
   OR (resolved_at IS NULL AND sla_paused_at IS NULL AND ttr_due_at IS NOT NULL AND ttr_due_at < NOW())
+  OR (resolved_at IS NULL AND nrt_due_at IS NOT NULL AND nrt_due_at < NOW())
   OR (resolved_at IS NULL AND sla_paused_at IS NULL AND ola_due_at IS NOT NULL AND ola_due_at < NOW())))`;
 
-module.exports = { PRIORITIES, TYPES, CHANNELS, listPolicies, savePolicy, deletePolicy, reorderPolicies, pickPolicy, matches, refreshSla, refreshQuietly, onStageChange, refreshOpenTickets, objectives, OBJECTIVE_BREACHED_SQL, channelOf, forcePolicy };
+module.exports = { PRIORITIES, TYPES, CHANNELS, listPolicies, savePolicy, deletePolicy, reorderPolicies, pickPolicy, matches, refreshSla, refreshQuietly, onStageChange, refreshOpenTickets, objectives, OBJECTIVE_BREACHED_SQL, channelOf, forcePolicy, onRequesterMessage, onStaffReply };
