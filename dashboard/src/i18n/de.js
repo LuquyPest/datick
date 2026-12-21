@@ -3046,6 +3046,16 @@ export const ENTRIES = [
   ["Ticket déjà purgé : il ne peut plus être restauré", "Ticket bereits endgültig gelöscht: Es kann nicht mehr wiederhergestellt werden"],
   ["Ticket déjà purgé", "Ticket bereits endgültig gelöscht"],
   ["Supprimer définitivement est réservé au fondateur", "Endgültiges Löschen ist dem Gründer vorbehalten"],
+  // v12 : recherche
+  ["Article", "Artikel"],
+  ["Rechercher une page, un ticket, un article…", "Seite, Ticket oder Artikel suchen…"],
+  ["organisation et ses sous-organisations (org:aucune)", "Organisation und ihre Unterorganisationen (org:aucune für keine)"],
+  ["équipe (équipe:aucune)", "Team (équipe:aucune für keins)"],
+  ["hors délai", "überfällig"],
+  ["incident ou demande", "Störung oder Anfrage"],
+  ["valeur d'un champ personnalisé", "Wert eines benutzerdefinierten Felds"],
+  ["l'un ou l'autre : virgules = OU", "das eine oder andere: Kommas = ODER"],
+  ["sans : « - » devant un opérateur ou un mot = SAUF", "ohne: « - » vor einem Operator oder Wort = NICHT"],
 ];
 
 export const TEMPLATES = [
@@ -4273,4 +4283,8 @@ export const TEMPLATES = [
   ["Les tickets restent ici {} jours, puis sont anonymisés.", "Tickets bleiben hier {1} Tage und werden dann anonymisiert."],
   ["Mis à la corbeille le {}", "Am {1} in den Papierkorb verschoben"],
   ["Anonymisé le {}", "Anonymisiert am {1}"],
+  // v12 : recherche
+  ["Champ attendu sous la forme champ:\"Nom=valeur\" : {}", "Feld erwartet im Format champ:\"Name=Wert\": {1}"],
+  ["Membre du staff inconnu : {}", "Unbekanntes Teammitglied: {1}"],
+  ["Valeur inconnue pour « {} » : {}", "Unbekannter Wert für « {1} »: {2}"],
 ];

@@ -38,7 +38,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 1.9 | Réouverture automatique d'un ticket fermé sur réponse e-mail du demandeur (délai réglable) | PARTIAL | TESTED | 1.1 | 0 par défaut (comportement d'avant) |
 | 1.10 | Corbeille (suppression douce, restauration, purge définitive sous permission) | MISSING | TESTED | — | tickets fermés seulement ; purge = anonymisation (`ticketRetention.anonymize`), jamais de DELETE ; 30 jours |
 | 1.11 | Épingler un ticket, marquer comme spam | MISSING | TESTED | — | épingles personnelles ; spam = fermeture silencieuse + blacklist au choix |
-| 1.12 | Recherche : clés organisation, équipe, SLA, champ, OR / NOT, recherche globale (articles, organisations, parc) | PARTIAL | PARTIAL | — | MariaDB FULLTEXT conservé |
+| 1.12 | Recherche : clés organisation, équipe, SLA, champ, OR / NOT, recherche globale (articles, organisations, parc) | PARTIAL | TESTED | — | OU par virgules dans un opérateur, SAUF par `-` ; pas d'OU entre opérateurs différents (voir conception § 3.10) ; tolérance aux fautes et historique non faits |
 | 1.13 | Vues : partage par rôle et global, conditions OR, compteurs temps réel, épinglage dans la barre latérale | PARTIAL | PARTIAL | 1.12 | |
 | 1.14 | Onglets internes de tickets persistants | MISSING | MISSING | — | |
 | 1.15 | Brouillons synchronisés entre appareils | PARTIAL | PARTIAL | — | aujourd'hui localStorage |

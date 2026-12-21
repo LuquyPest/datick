@@ -105,20 +105,20 @@ router.get('/', async (req, res) => {
     const search = require('../../utils/searchQuery').parseSearch(str('subject'));
     if (search.error) return res.status(400).json({ error: search.error });
     const op = search.filters;
-    const status = op.status || str('status'), priority = op.priority || str('priority'), subject = search.text.slice(0, 100);
-    const stage = op.stage || str('stage'), claimed = str('claimed');
+    // v12: the operators become clauses (OR inside one, NOT with « - »), turned into SQL further down
+    const status = str('status'), priority = str('priority'), subject = search.text.slice(0, 100);
+    const stage = str('stage'), claimed = str('claimed');
     const dateFrom = op.after || str('dateFrom'), dateTo = str('dateTo');
-    let assignee = str('assignee') === 'me' ? req.session.user.id : str('assignee');
-    let unassigned = false;
-    if (op.assignee) {
-      const a = op.assignee.toLowerCase();
-      if (['moi', 'me'].includes(a)) assignee = req.session.user.id;
-      else if (['personne', 'aucun', 'none'].includes(a)) unassigned = true;
-      else {
-        const [u] = await req.guildDb("SELECT user_id FROM dashboard_users WHERE username = ? AND role IN ('support', 'fondateur')", [op.assignee]);
-        if (!u) return res.status(400).json({ error: `Membre du staff inconnu : ${op.assignee}` });
-        assignee = u.user_id;
-      }
+    const assignee = str('assignee') === 'me' ? req.session.user.id : str('assignee');
+    // assigné:pseudo — the names are looked up once; an unknown one is an error, not an empty list
+    const SQ = require('../../utils/searchQuery');
+    const staff = {};
+    const names = SQ.assigneeNames(search.clauses);
+    if (names.length) {
+      const rows = await req.guildDb("SELECT user_id, username FROM dashboard_users WHERE username IN (?) AND role IN ('support', 'fondateur')", [names]);
+      for (const u of rows) staff[String(u.username).toLowerCase()] = u.user_id;
+      const unknown = names.find(n => !staff[n.toLowerCase()]);
+      if (unknown) return res.status(400).json({ error: `Membre du staff inconnu : ${unknown}` });
     }
     const following = str('following') === 'me';
     const tag = parseInt(str('tag')) || null;
@@ -155,18 +155,10 @@ router.get('/', async (req, res) => {
     else if (arch && archived !== 'all' && !subject && !op.subject.length) { where.push(arch.sql); params.push(...arch.params); }
     if (stage)    { where.push('stage = ?');      params.push(stage); }
     if (claimed === 'true')  where.push('EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)');
-    if (claimed === 'false' || unassigned) where.push('NOT EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)');
+    if (claimed === 'false') where.push('NOT EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)');
     if (following) { where.push('EXISTS (SELECT 1 FROM ticket_followers tf WHERE tf.ticket_id = tickets.id AND tf.user_id = ?)'); params.push(req.session.user.id); }
     const like = v => `%${v.replace(/[%_\\]/g, '\\$&')}%`;
-    for (const name of op.tag) {
-      where.push('EXISTS (SELECT 1 FROM ticket_tag_assignments ta JOIN ticket_tags tg ON tg.id = ta.tag_id WHERE ta.ticket_id = tickets.id AND tg.name = ?)');
-      params.push(name);
-    }
-    for (const who of op.from) {
-      if (SNOWFLAKE_RE.test(who)) { where.push('owner_id = ?'); params.push(who); }
-      else { where.push('owner_tag LIKE ?'); params.push(like(who)); }
-    }
-    for (const words of op.subject) { where.push('subject LIKE ?'); params.push(like(words)); }
+    for (const w of search.notWords) { where.push('subject NOT LIKE ?'); params.push(like(w)); }
     if (op.before) { where.push('created_at < ?'); params.push(op.before); }
     if (assignee) { where.push('EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id AND a.user_id = ?)'); params.push(assignee); }
     if (dateFrom) { where.push('created_at >= ?'); params.push(dateFrom); }
@@ -179,7 +171,12 @@ router.get('/', async (req, res) => {
     else if (organization) { where.push('(organization_id = ? OR organization_id IN (SELECT id FROM organizations WHERE parent_id = ?))'); params.push(organization, organization); }
     const slaCfg = await require('../../utils/stages').withStageSla(req.guildDb, (await req.guildDb('SELECT sla_open_hours, sla_waiting_hours, sla_in_progress_hours FROM guild_config WHERE id = 1'))[0]);
     // Overdue: a stage deadline passed, or a missed SLA objective (time to first response or to resolution)
-    if (sla === 'breached') { const b = breachedSql(slaCfg); where.push(`(${b.sql} OR ${require('../../utils/slaPolicies').OBJECTIVE_BREACHED_SQL})`); params.push(...b.params); }
+    const bSla = breachedSql(slaCfg);
+    const breached = { sql: `${bSla.sql} OR ${require('../../utils/slaPolicies').OBJECTIVE_BREACHED_SQL}`, params: bSla.params };
+    if (sla === 'breached') { where.push(`(${breached.sql})`); params.push(...breached.params); }
+    // v12: the operators of the search box (utils/searchQuery.js)
+    const ops = SQ.buildWhere(search.clauses, { me: req.session.user.id, staff, breached });
+    where.push(...ops.where); params.push(...ops.params);
     if (fieldId && fieldValue) {
       where.push('EXISTS (SELECT 1 FROM ticket_field_values fv WHERE fv.ticket_id = tickets.id AND fv.field_id = ? AND fv.value LIKE ?)');
       params.push(fieldId, `%${fieldValue.replace(/[%_\\]/g, '\\$&')}%`);

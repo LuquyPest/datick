@@ -158,6 +158,14 @@ export default function Faq() {
     api.get('/faq').then(r => setData(r.data)).catch(err => toast.error(err.response?.data?.error || 'Erreur chargement'));
   }, []);
   useEffect(() => { load(); }, [load]);
+  // v12: « ?edit=ID » (global search of the palette) opens that article
+  const editId = Number(new URLSearchParams(window.location.search).get('edit')) || 0;
+  useEffect(() => {
+    if (!editId || !data?.entries) return;
+    const e = data.entries.find(x => x.id === editId);
+    if (e) setEditing(e);
+    window.history.replaceState(null, '', window.location.pathname);
+  }, [editId, data]);
 
   const save = async (form) => {
     if (editing?.id) await api.patch(`/faq/${editing.id}`, form);

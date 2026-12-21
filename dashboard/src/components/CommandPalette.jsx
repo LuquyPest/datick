@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search, LayoutDashboard, Ticket, Users, ShieldBan,
   FileText, Settings, ScrollText, Shield, ClipboardList,
-  Kanban, Tag, BarChart2, ArrowRight, UserCog, Server,
+  Kanban, Tag, BarChart2, ArrowRight, UserCog, Server, BookOpen, Building2, Package,
 } from 'lucide-react';
+import api from '../api';
 import { useAuth } from '../App';
 import { visiblePages, searchPages } from '../settings/registry';
 
@@ -32,6 +33,28 @@ export default function CommandPalette({ open, onClose }) {
   const [selected, setSelected] = useState(0);
   const inputRef   = useRef(null);
   const listRef    = useRef(null);
+  // v12: global search (tickets, articles, organisations, inventory) — GET /api/search
+  const [found, setFound] = useState([]);
+  const staff = user?.role === 'support' || user?.role === 'fondateur';
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || !staff || (q.length < 2 && !/^#?\d+$/.test(q))) { setFound([]); return undefined; }
+    let live = true;
+    const t = setTimeout(() => {
+      api.get('/search', { params: { q } }).then(({ data }) => {
+        if (!live) return;
+        const d = data || {};
+        const arr = k => (Array.isArray(d[k]) ? d[k] : []);
+        setFound([
+          ...arr('tickets').map(x => ({ id: `t-${x.id}`, label: `#${x.id}`, detail: x.subject || x.owner_tag, icon: Ticket, to: `/tickets/${x.id}` })),
+          ...arr('articles').map(x => ({ id: `a-${x.id}`, label: x.question, kind: 'Article', icon: BookOpen, to: `/faq?edit=${x.id}` })),
+          ...arr('organizations').map(x => ({ id: `o-${x.id}`, label: x.name, kind: 'Organisation', icon: Building2, to: `/tickets?organization=${x.id}` })),
+          ...arr('assets').map(x => ({ id: `p-${x.id}`, label: x.name, detail: x.serial, kind: 'Parc', icon: Package, to: `/parc/${x.id}` })),
+        ]);
+      }).catch(() => { if (live) setFound([]); });
+    }, 200);
+    return () => { live = false; clearTimeout(t); };
+  }, [query, open, staff]);
 
   const commands = ALL_COMMANDS.filter(c => {
     if (c.owner) { if (!user?.isOwner) return false; }
@@ -40,7 +63,7 @@ export default function CommandPalette({ open, onClose }) {
     return c.label.toLowerCase().includes(query.toLowerCase());
   }).concat(query.trim() // v10: every page of Réglages can be reached from here
     ? searchPages(visiblePages(user), query).map(p => ({ id: `reglages-${p.id}`, label: `Réglages › ${p.label}`, icon: Settings, to: p.href || `/reglages/${p.id}` }))
-    : []);
+    : []).concat(query.trim() ? found : []);
 
   useEffect(() => {
     if (open) {
@@ -99,7 +122,7 @@ export default function CommandPalette({ open, onClose }) {
             ref={inputRef}
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Rechercher une page..."
+            placeholder="Rechercher une page, un ticket, un article…"
             className="flex-1 bg-transparent text-ink-1 placeholder-ink-4 text-sm focus:outline-hidden"
           />
           <kbd className="flex items-center px-1.5 py-0.5 rounded-md bg-surface text-ink-4
@@ -127,7 +150,11 @@ export default function CommandPalette({ open, onClose }) {
                                  transition-colors ${active ? 'bg-primary/20' : 'bg-surface'}`}>
                   <Icon size={14} className={active ? 'text-primary-light' : 'text-ink-4'} />
                 </div>
-                <span className="text-sm font-medium flex-1">{cmd.label}</span>
+                <span className="text-sm font-medium flex-1 min-w-0 truncate">
+                  {cmd.label}
+                  {cmd.detail && <span className="ml-2 text-xs font-normal text-ink-4" translate="no">{cmd.detail}</span>}
+                </span>
+                {cmd.kind && <span className="text-[10px] text-ink-4 shrink-0">{cmd.kind}</span>}
                 {active && <ArrowRight size={13} className="text-ink-4" />}
               </button>
             );

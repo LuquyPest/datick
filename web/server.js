@@ -333,6 +333,7 @@ app.use('/api/planning',      withGuild(['support', 'fondateur']), require('./ro
 app.use('/api/costs',         withGuild(['support', 'fondateur']), require('./routes/costs')); // v5.4
 app.use('/api/problems',      withGuild(['support', 'fondateur']), require('./routes/problems')); // v5.5
 app.use('/api/assets',        withGuild(['support', 'fondateur']), require('./routes/assets'));   // inventory / CMDB (v7)
+app.use('/api/search',        withGuild(['support', 'fondateur']), require('./routes/search'));   // global search of the palette (v12)
 app.use('/api/releases',      withGuild(['support', 'fondateur']), require('./routes/releases')); // releases (v7)
 app.use('/api/cab',           withGuild(['support', 'fondateur']), require('./routes/cab'));      // change advisory board (v7)
 app.use('/api/status-page',   withGuild(['support', 'fondateur']), require('./routes/statusPage')); // status page settings (v7)
