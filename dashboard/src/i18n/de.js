@@ -3996,6 +3996,20 @@ export const ENTRIES = [
   ["Télécharger une sauvegarde de l'espace, en planifier une, ou transférer la configuration.", "Eine Sicherung des Bereichs herunterladen, eine planen oder die Konfiguration übertragen."],
   ["Reprendre les tickets d'un autre outil ou d'un autre bot.", "Die Tickets aus einem anderen Werkzeug oder Bot übernehmen."],
   ["Qui a changé quel réglage, et revenir à l'état d'avant.", "Wer welche Einstellung geändert hat, und zum vorherigen Stand zurückkehren."],
+  // v12 : fiche ticket claire
+  ["a écrit", "schrieb"],
+  ["a répondu", "antwortete"],
+  ["a écrit sur Discord", "schrieb auf Discord"],
+  ["a ajouté une note interne", "fügte eine interne Notiz hinzu"],
+  ["Conversation", "Unterhaltung"],
+  ["Tâches et temps", "Aufgaben und Zeit"],
+  ["Liens", "Verknüpfungen"],
+  ["Contenu du ticket", "Inhalt des Tickets"],
+  ["Propriétés", "Eigenschaften"],
+  ["Aide", "Hilfe"],
+  ["Plus d'actions", "Weitere Aktionen"],
+  ["Ajouter une note", "Notiz hinzufügen"],
+  ["Titre du ticket", "Titel des Tickets"],
 ];
 
 export const TEMPLATES = [
@@ -5449,4 +5463,9 @@ export const TEMPLATES = [
   ["{} recherche(s) aujourd'hui, {} au plus", "{1} Suche(n) heute, höchstens {2}"],
   ["{} article(s) prêt(s) sur {}", "{1} von {2} Artikel(n) bereit"],
   ["{} article(s) trouvé(s)", "{1} Artikel gefunden"],
+  // v12 : fiche ticket claire
+  ["a ouvert ce ticket le {}", "hat dieses Ticket am {1} eröffnet"],
+  ["· via {}", "· über {1}"],
+  ["Fermé le {}", "Geschlossen am {1}"],
+  ["· modifiée {}", "· bearbeitet {1}"],
 ];

@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useCallback, useRef} from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, Star, FileText, User, Clock, X, Send,
-  MessageSquare, Reply, UserPlus, FolderOpen, Pencil,
-  Lock, CheckCircle2, Eye, EyeOff, Layers, Check, ChevronDown, History, Users, Sparkles, GitMerge, Paperclip, AlarmClock, Link2, PanelRight, Pin, PinOff, Volume2, Bell, BellRing, ImagePlus, Scissors
+  Star, FileText, User, Clock, X, Send,
+  MessageSquare, Reply, UserPlus, Pencil,
+  Lock, CheckCircle2, Eye, EyeOff, Layers, Check, ChevronDown, History, Users, Sparkles, GitMerge, Paperclip, AlarmClock, Link2, PanelRight, Pin, PinOff, Volume2, Bell, BellRing, ImagePlus, Scissors,
+  AlertTriangle, Ticket as TicketIcon, Activity, UserRound, SlidersHorizontal, Lightbulb, Ellipsis, ListChecks, ChevronRight
 } from 'lucide-react';
 import api from '../api';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
@@ -107,25 +108,6 @@ function getBubbleAlign(source) {
   return 'right';
 }
 
-function getBubbleStyle(source) {
-  if (source === 'user') return {
-    bubble: 'bg-surface-card text-ink-2 border border-overlay/8',
-    avatar: 'from-violet-500 to-violet-700',
-    label: null,
-  };
-  if (source === 'reply') return {
-    bubble: 'bg-linear-to-br from-primary to-indigo-600 text-white shadow-lg shadow-primary/20',
-    avatar: 'from-primary to-indigo-600',
-    label: 'Réponse',
-  };
-  if (source === 'discord') return {
-    bubble: 'bg-surface-elevated text-ink-2 border border-overlay/8',
-    avatar: 'from-surface-hover to-surface-elevated',
-    label: 'Discord',
-  };
-  return null;
-}
-
 // Colleagues who have this ticket open right now (avatars, names on hover)
 function Viewers({ viewers }) {
   if (!viewers.length) return null;
@@ -183,6 +165,34 @@ function DiscordAvatar({ authorId, authorAvatar, authorTag, gradient }) {
 const LINK_RELATIONS = { related: 'Lié', duplicate_of: 'Doublon de', has_duplicate: 'A pour doublon', blocks: 'Bloque', blocked_by: 'Bloqué par', child: 'Enfant', parent: 'Parent' };
 const LINK_CHOICES = { related: 'Lié à', duplicate_of: 'Doublon de', blocks: 'Bloque', blocked_by: 'Bloqué par', child: 'Parent de', parent: 'Enfant de' };
 
+// v12.1: a message of the conversation, by its origin: who wrote it, what they did, its colour
+const MESSAGE_KIND = {
+  user: { verb: 'a écrit', card: 'bg-primary/5 border-primary/15', avatar: 'from-violet-500 to-violet-700' },
+  reply: { verb: 'a répondu', card: 'bg-surface-card border-overlay/8', avatar: 'from-primary to-indigo-600' },
+  scheduled: { verb: 'a répondu', card: 'bg-surface-card border-overlay/8', avatar: 'from-primary to-indigo-600' },
+  discord: { verb: 'a écrit sur Discord', card: 'bg-surface-card border-overlay/8', avatar: 'from-surface-hover to-surface-elevated' },
+  web: { verb: 'a ajouté une note interne', card: 'bg-amber-500/5 border-amber-500/25 border-dashed', avatar: '' },
+};
+
+const DETAIL_TABS = [['conversation', 'Conversation', MessageSquare], ['travail', 'Tâches et temps', ListChecks], ['liens', 'Liens', Link2]];
+
+// v12.1: a group of the right column (État, Demandeur…), that can be folded; hidden when it holds nothing
+function SideGroup({ id, icon: Icon, title, open, onToggle, children }) {
+  return (
+    <section aria-labelledby={`grp-${id}`} className="rounded-xl border border-overlay/8 bg-surface-card has-[[data-group-body]:empty]:hidden">
+      <h2 id={`grp-${id}`}>
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`grp-${id}-body`}
+          className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-semibold text-ink-1 rounded-xl hover:bg-overlay/3 transition-colors">
+          <Icon size={15} className="text-ink-3 shrink-0" aria-hidden="true" />
+          <span className="flex-1 text-left">{title}</span>
+          <ChevronDown size={14} className={`text-ink-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      </h2>
+      <div id={`grp-${id}-body`} data-group-body hidden={!open} className="border-t border-overlay/6 divide-y divide-overlay/6">{children}</div>
+    </section>
+  );
+}
+
 export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const stageList = useStages();
   const STAGES = stageOptions(stageList);
@@ -208,7 +218,22 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   useEffect(() => { setSideW(savedSide); }, [savedSide]);
   useEffect(() => setInfoOpen(false), [id]);
   // ?note=<id> (from the message search): scroll to that message and highlight it
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // v12.1: the open tab is in the address (?onglet=travail), except in the split view (the list owns the address)
+  const [localTab, setLocalTab] = useState('conversation');
+  const urlTab = searchParams.get('onglet');
+  const tab = embeddedId ? localTab : (DETAIL_TABS.some(t => t[0] === urlTab) ? urlTab : 'conversation');
+  const chooseTab = key => {
+    if (embeddedId) return setLocalTab(key);
+    setSearchParams(p => { const n = new URLSearchParams(p); if (key === 'conversation') n.delete('onglet'); else n.set('onglet', key); return n; }, { replace: true });
+  };
+  // v12.1: the groups of the right column a person closed, remembered on this browser
+  const [closedGroups, setClosedGroups] = useState(() => { try { return JSON.parse(localStorage.getItem('datick.ticket.groups') || '[]'); } catch { return []; } });
+  const toggleGroup = g => setClosedGroups(c => {
+    const next = c.includes(g) ? c.filter(x => x !== g) : [...c, g];
+    try { localStorage.setItem('datick.ticket.groups', JSON.stringify(next)); } catch { /* private browsing */ }
+    return next;
+  });
   const focusNote = parseInt(searchParams.get('note')) || null;
   const wantsClaim = searchParams.get('prendre') === '1'; // « Prendre » from Teams (utils/chatIntegrations.js)
   const [flashNote, setFlashNote] = useState(null);
@@ -1142,7 +1167,6 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const can         = perm => user?.role === 'fondateur' || !!user?.permissions?.includes(perm);
   const canAssign   = can('claim_ticket');
   const assignable  = staff.filter(s => !assignees.some(a => a.user_id === s.user_id));
-  const currentStage = STAGES.find(st => st.value === (ticket.stage || 'open'));
 
   const composeText    = composeMode === 'note' ? newNote    : replyText;
   const setComposeText = composeMode === 'note' ? setNewNote : setReplyText;
@@ -1151,7 +1175,15 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
 
 
   /* ─── Shared panel card ─────────────────────────────────────── */
-  const panelCard = 'bg-overlay/2.5 rounded-xl border border-overlay/6 p-4';
+  const panelCard = 'px-4 py-3.5'; // a part of a group of the right column
+  const tabCard = 'bg-surface-card rounded-xl border border-overlay/8 p-4'; // a card of the « Tâches et temps » and « Liens » tabs
+  const headerIcon = 'p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all';
+  const headerBtn = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all';
+  const isIncident = ticket.types?.enabled && ticket.ticket_type === 'incident';
+  const ownerKind = String(ticket.owner_id || '');
+  const channel = ownerKind.startsWith('mail:') ? 'E-mail' : ownerKind.startsWith('web:') ? 'Web' : 'Discord';
+  // The reply box is in the conversation tab: the header buttons (and the panels that write in it) bring it back
+  const openComposer = mode => { chooseTab('conversation'); setComposeMode(mode); setTimeout(() => replyRef.current?.focus(), 50); };
 
   return (
     <div className="flex flex-1 min-h-screen overflow-hidden">
@@ -1254,16 +1286,24 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       {/* ══════════════ Left column: chat ═════════════════════ */}
       <div className="flex flex-col flex-1 min-w-0 min-h-screen overflow-hidden">
 
-        {/* Sticky header */}
-        <div className="sticky top-0 z-10 glass-dark border-b border-overlay/6
-                        ${embedded ? 'pl-3' : 'pl-14 lg:pl-5'} pr-3 sm:pr-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 shrink-0">
-          <button onClick={goBack} aria-label={embedded ? 'Fermer le ticket' : 'Retour aux tickets'}
-            className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6
-                       transition-all shrink-0">
-            {embedded ? <X size={16} /> : <ArrowLeft size={16} />}
-          </button>
-          <div className="h-4 w-px bg-overlay/8 shrink-0" />
-          <span className="text-sm font-bold text-ink-1 tabular-nums">Ticket #{ticket.id}</span>
+        {/* Header: where the ticket is, its state, and what can be done with it (v12.1) */}
+        <div className={`sticky top-0 z-10 glass-dark border-b border-overlay/6 ${embedded ? 'pl-3' : 'pl-14 lg:pl-6'} pr-3 sm:pr-6 py-2.5
+                        flex flex-wrap items-center gap-x-3 gap-y-2 shrink-0`}>
+          {embedded && (
+            <button onClick={goBack} aria-label="Fermer l'aperçu"
+              className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6 transition-all shrink-0">
+              <X size={16} />
+            </button>
+          )}
+          <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-sm shrink-0">
+            {!embedded && (
+              <>
+                <button onClick={goBack} className="font-medium text-primary-light hover:underline">Tickets</button>
+                <ChevronRight size={14} className="text-ink-4" aria-hidden="true" />
+              </>
+            )}
+            <span aria-current="page" className="font-semibold text-ink-1 tabular-nums">#{ticket.id}</span>
+          </nav>
           <Badge label={ticket.status} variant={ticket.status} />
           {ticket.spam_at && <span className="text-[11px] font-semibold rounded-md border border-red-400/30 text-red-300 px-1.5 py-0.5">Spam</span>}
           <Badge label={ticket.priorityMatrix?.enabled ? LEVEL_LABELS[ticket.priority_level] || PRIORITY_LABELS[ticket.priority] : PRIORITY_LABELS[ticket.priority] || ticket.priority} variant={ticket.priority} />
@@ -1280,90 +1320,222 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
               <option value="request">{ticket.types.labels.request}</option>
             </select>
           )}
-          {ticket.owner_tag && (
-            <span className="text-xs text-ink-3 ml-0.5">{ticket.owner_tag}</span>
-          )}
-          {/* Title (= ticket subject): editable in place */}
-          {editingTitle ? (
-            <div className="flex items-center gap-1.5 min-w-0 flex-1 max-w-md">
-              <input type="text" value={subjectInput} autoFocus maxLength={100}
-                onChange={e => setSubjectInput(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') saveSubject().then(ok => ok && setEditingTitle(false));
-                  if (e.key === 'Escape') setEditingTitle(false);
-                }}
-                placeholder="Titre du ticket…"
-                className="flex-1 min-w-0 bg-surface border border-primary/40 text-ink-1 placeholder-ink-4
-                           rounded-lg px-2.5 py-1 text-sm focus:outline-hidden" />
-              <button onClick={() => saveSubject().then(ok => ok && setEditingTitle(false))} disabled={savingSubject}
-                className="text-emerald-400 hover:text-emerald-300 disabled:opacity-50 shrink-0" title="Enregistrer"><Check size={15} /></button>
-              <button onClick={() => setEditingTitle(false)} className="text-ink-4 hover:text-ink-2 shrink-0" title="Annuler"><X size={15} /></button>
-            </div>
-          ) : can('reply_ticket') ? (
-            <button onClick={() => { setSubjectInput(ticket.subject || ''); setEditingTitle(true); }}
-              title="Modifier le titre"
-              className="group flex items-center gap-1.5 min-w-0 text-sm text-ink-2 hover:text-ink-1">
-              <span className="truncate max-w-xs">{ticket.subject || <span className="italic text-ink-4">Ajouter un titre</span>}</span>
-              <Pencil size={12} className="text-ink-4 group-hover:text-ink-2 shrink-0" />
-            </button>
-          ) : ticket.subject && (
-            <span translate="no" className="text-sm text-ink-2 truncate max-w-xs">{ticket.subject}</span>
-          )}
+          {ticket.status === 'open' && ticket.sla && <SlaBadge sla={ticket.sla} />}
 
-          <div className="ml-auto flex items-center gap-2 shrink-0">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
             <Viewers viewers={otherViewers} />
-            <button onClick={loadUserHistory} aria-label="Historique du membre"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium
-                         text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07]
-                         transition-all">
-              <History size={12} /> <span className="hidden sm:inline">Historique</span>
+            <button onClick={toggleTicketPin} aria-pressed={!!ticket.pinned} aria-label={ticket.pinned ? 'Désépingler' : 'Épingler'}
+              title={ticket.pinned ? 'Désépingler' : 'Épingler en haut de ma liste de tickets'}
+              className={`${headerIcon} ${ticket.pinned ? 'bg-primary/10 text-primary-light border-primary/30' : ''}`}>
+              {ticket.pinned ? <PinOff size={14} /> : <Pin size={14} />}
             </button>
-            <button onClick={toggleFollow} aria-pressed={!!ticket.following}
+            <button onClick={toggleFollow} aria-pressed={!!ticket.following} aria-label={ticket.following ? 'Suivi' : 'Suivre'}
               title={ticket.following ? 'Ne plus suivre ce ticket' : 'Suivre : être prévenu des nouveaux messages sans en être responsable'}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all
-                          ${ticket.following ? 'bg-primary/10 text-primary-light border-primary/30' : 'text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border-overlay/[0.07]'}`}>
-              {ticket.following ? <BellRing size={12} /> : <Bell size={12} />} <span className="hidden sm:inline">{ticket.following ? 'Suivi' : 'Suivre'}</span>
+              className={`${headerIcon} ${ticket.following ? 'bg-primary/10 text-primary-light border-primary/30' : ''}`}>
+              {ticket.following ? <BellRing size={14} /> : <Bell size={14} />}
             </button>
-            <button onClick={toggleTicketPin} aria-pressed={!!ticket.pinned} title={ticket.pinned ? 'Désépingler' : 'Épingler en haut de ma liste de tickets'}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all
-                          ${ticket.pinned ? 'bg-primary/10 text-primary-light border-primary/30' : 'text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border-overlay/[0.07]'}`}>
-              {ticket.pinned ? <PinOff size={12} /> : <Pin size={12} />} <span className="hidden sm:inline">{ticket.pinned ? 'Épinglé' : 'Épingler'}</span>
+            <button onClick={loadUserHistory} aria-label="Historique du membre" title="Historique du membre" className={headerIcon}>
+              <History size={14} />
             </button>
             {ticket.status === 'open' && can('reply_ticket') && (ticket.voiceUrl ? (
               <span className="flex items-center rounded-lg border border-emerald-500/30 bg-emerald-500/8 text-xs font-medium">
-                <a href={ticket.voiceUrl} onClick={joinVoice} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2.5 py-1.5 text-emerald-300 hover:text-ink-1">
-                  <Volume2 size={12} /> <span className="hidden sm:inline">Rejoindre le vocal</span>
+                <a href={ticket.voiceUrl} onClick={joinVoice} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2.5 py-2 text-emerald-300 hover:text-ink-1">
+                  <Volume2 size={14} /> <span className="hidden xl:inline">Rejoindre le vocal</span>
                 </a>
                 <button onClick={closeVoice} disabled={voiceBusy} aria-label="Fermer le salon vocal" title="Fermer le salon vocal"
-                  className="px-2 py-1.5 border-l border-emerald-500/30 text-ink-3 hover:text-red-400 disabled:opacity-50"><X size={12} /></button>
+                  className="px-2 py-2 border-l border-emerald-500/30 text-ink-3 hover:text-red-400 disabled:opacity-50"><X size={12} /></button>
               </span>
             ) : (
               <button onClick={openVoice} disabled={voiceBusy} aria-label="Ouvrir un salon vocal" title="Salon vocal temporaire avec le membre (supprimé à la fermeture du ticket)"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all disabled:opacity-50">
-                <Volume2 size={12} /> <span className="hidden sm:inline">Vocal</span>
+                className={`${headerIcon} disabled:opacity-50`}>
+                <Volume2 size={14} />
               </button>
             ))}
-            <a href={`/api/tickets/${id}/pdf`} target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium
-                         text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07]
-                         transition-all">
-              <FileText size={12} /> PDF
+            <a href={`/api/tickets/${id}/pdf`} target="_blank" rel="noopener noreferrer" aria-label="PDF" title="PDF" className={headerIcon}>
+              <FileText size={14} />
             </a>
-            <button onClick={() => setInfoOpen(true)} aria-label="Infos du ticket" aria-expanded={infoOpen}
-              className={`${embedded ? '' : 'lg:hidden '}flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium
-                         text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all`}>
-              <PanelRight size={12} /> Infos
-            </button>
-            {ticket.created_at && (
-              <span className="hidden sm:inline text-xs text-ink-4 tabular-nums">
-                {fmtDate(ticket.created_at, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}
-              </span>
+            <span className="w-px h-6 bg-overlay/8 mx-1 hidden sm:block" aria-hidden="true" />
+            {ticket.status === 'open' && can('reply_ticket') && (
+              <>
+                <button onClick={() => openComposer('reply')}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary-light transition-colors">
+                  <Reply size={14} /> Répondre
+                </button>
+                <button onClick={() => openComposer('note')} className={headerBtn}>
+                  <Lock size={13} /> Ajouter une note
+                </button>
+              </>
             )}
+            {ticket.status === 'open' && can('close_ticket') && (
+              <button onClick={() => changeStatus('closed')} disabled={actionLoading} className={`${headerBtn} hover:text-red-400 disabled:opacity-50`}>
+                <CheckCircle2 size={13} /> {actionLoading ? 'En cours...' : 'Fermer le ticket'}
+              </button>
+            )}
+            {ticket.status === 'closed' && can('close_ticket') && (
+              <button onClick={() => setShowReopenModal(true)} disabled={actionLoading} className={`${headerBtn} text-emerald-400 disabled:opacity-50`}>
+                {actionLoading ? 'En cours...' : 'Réouvrir le ticket'}
+              </button>
+            )}
+            <button onClick={() => setInfoOpen(true)} aria-label="Infos du ticket" aria-expanded={infoOpen}
+              className={`${embedded ? '' : 'lg:hidden '}${headerBtn}`}>
+              <PanelRight size={13} /> Infos
+            </button>
           </div>
         </div>
 
         {/* Chat area */}
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-6 space-y-5">
+          {/* Title and requester (v12.1): what the ticket is about, who asked, when and by which channel */}
+          <div className="flex items-start gap-3.5">
+            <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${isIncident ? 'bg-red-500/12 text-red-400' : 'bg-primary/12 text-primary-light'}`} aria-hidden="true">
+              {isIncident ? <AlertTriangle size={20} /> : <TicketIcon size={20} />}
+            </span>
+            <div className="min-w-0 flex-1">
+              {editingTitle ? (
+                <div className="flex items-center gap-1.5 max-w-xl">
+                  <input type="text" value={subjectInput} autoFocus maxLength={100} aria-label="Titre du ticket"
+                    onChange={e => setSubjectInput(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') saveSubject().then(ok => ok && setEditingTitle(false));
+                      if (e.key === 'Escape') setEditingTitle(false);
+                    }}
+                    placeholder="Titre du ticket…"
+                    className="flex-1 min-w-0 bg-surface border border-primary/40 text-ink-1 placeholder-ink-4
+                               rounded-lg px-2.5 py-1.5 text-base focus:outline-hidden" />
+                  <button onClick={() => saveSubject().then(ok => ok && setEditingTitle(false))} disabled={savingSubject}
+                    className="p-1.5 text-emerald-400 hover:text-emerald-300 disabled:opacity-50 shrink-0" title="Enregistrer" aria-label="Enregistrer"><Check size={16} /></button>
+                  <button onClick={() => setEditingTitle(false)} className="p-1.5 text-ink-4 hover:text-ink-2 shrink-0" title="Annuler" aria-label="Annuler"><X size={16} /></button>
+                </div>
+              ) : (
+                <h1 className="text-lg font-semibold text-ink-1 leading-snug wrap-break-word">
+                  {can('reply_ticket') ? (
+                    <button onClick={() => { setSubjectInput(ticket.subject || ''); setEditingTitle(true); }} title="Modifier le titre"
+                      className="group inline-flex items-start gap-2 text-left hover:text-primary-light">
+                      {ticket.subject ? <span translate="no">{ticket.subject}</span> : <span className="italic text-ink-4">Ajouter un titre</span>}
+                      <Pencil size={14} className="mt-1.5 text-ink-4 group-hover:text-primary-light shrink-0" aria-hidden="true" />
+                    </button>
+                  ) : ticket.subject ? <span translate="no">{ticket.subject}</span> : 'Sans sujet'}
+                </h1>
+              )}
+              <p className="mt-1 text-sm text-ink-3 flex flex-wrap items-center gap-x-1.5">
+                {ticket.owner_tag && <button onClick={loadUserHistory} title="Historique du membre" className="font-medium text-primary-light hover:underline">{ticket.owner_tag}</button>}
+                {ticket.created_at && <span>{`a ouvert ce ticket le ${fmtDate(ticket.created_at, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>}
+                <span>{`· via ${channel}`}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* What the ticket holds, in tabs (v12.1): the conversation, the work on it, what it is linked to */}
+          <div role="tablist" aria-label="Contenu du ticket" className="flex gap-1 border-b border-overlay/8 overflow-x-auto">
+            {DETAIL_TABS.map(([key, label, Icon]) => (
+              <button key={key} role="tab" id={`tab-${key}`} aria-selected={tab === key} aria-controls={`panel-${key}`} tabIndex={tab === key ? 0 : -1}
+                onClick={() => chooseTab(key)}
+                onKeyDown={e => {
+                  const i = DETAIL_TABS.findIndex(t => t[0] === key), n = DETAIL_TABS.length;
+                  const next = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+                  if (next < 0) return;
+                  e.preventDefault(); chooseTab(DETAIL_TABS[next][0]); document.getElementById(`tab-${DETAIL_TABS[next][0]}`)?.focus();
+                }}
+                className={`-mb-px flex items-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors
+                            ${tab === key ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>
+                <Icon size={14} aria-hidden="true" /> {label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'travail' && (
+            <div role="tabpanel" id="panel-travail" aria-labelledby="tab-travail" className="grid gap-4 xl:grid-cols-2 items-start">
+              {/* TEMPS PASSÉ */}
+              <TimeTracker ticketId={ticketId} canTrack={can('reply_ticket')} open={ticket.status === 'open'} userId={user?.id}
+                isFounder={user?.role === 'fondateur'} SectionTitle={SectionTitle} panelCard={tabCard} />
+              {/* PROCÉDURES */}
+              {procedures.map(proc => (
+                <div key={proc.id} className={tabCard}>
+                  <SectionTitle>Procédure · {proc.title}</SectionTitle>
+                  <div className="flex items-center gap-2 mb-2.5" aria-label={`${proc.steps.filter(s => s.checked).length} étape(s) sur ${proc.total}`}>
+                    <span className="flex-1 h-1.5 rounded-full bg-overlay/8 overflow-hidden">
+                      <span className="block h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${Math.round(100 * proc.steps.filter(s => s.checked).length / Math.max(1, proc.total))}%` }} />
+                    </span>
+                    <span className="text-[11px] text-ink-3 tabular-nums">{proc.steps.filter(s => s.checked).length}/{proc.total}</span>
+                  </div>
+                  <ul className="space-y-1.5">
+                    {proc.steps.map(step => (
+                      <li key={step.id}>
+                        <label className={`flex items-start gap-2 text-xs ${can('reply_ticket') && ticket.status === 'open' ? 'cursor-pointer' : ''}`}>
+                          <input type="checkbox" checked={step.checked} disabled={!can('reply_ticket') || ticket.status !== 'open'}
+                            onChange={() => toggleStep(proc, step)} className="mt-0.5 accent-emerald-500" />
+                          <span className={`${step.checked ? 'text-ink-3 line-through' : 'text-ink-1'}`}>
+                            {step.text}
+                            {step.checked && step.checked_by_tag && <span className="block text-[10px] text-ink-4 no-underline">{step.checked_by_tag} · {fmtDate(step.checked_at)}</span>}
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {/* TÂCHES (v5.4) */}
+              <TasksPanel ticketId={ticket.id} staff={staff} canEdit={can('reply_ticket') && ticket.status === 'open'} panelCard={tabCard} />
+              {/* COÛT (v5.4) */}
+              {(user?.role === 'fondateur' || user?.permissions?.includes('manage_costs')) && <CostPanel ticketId={ticket.id} panelCard={tabCard} />}
+              {/* VALIDATION (v4.2) */}
+              <ApprovalPanel ticketId={ticket.id} open={ticket.status === 'open'} me={user?.id} canAsk={can('reply_ticket')} isFounder={user?.role === 'fondateur'}
+                stages={stageList} panelCard={tabCard} onChange={loadTicket} />
+            </div>
+          )}
+          {tab === 'liens' && (
+            <div role="tabpanel" id="panel-liens" aria-labelledby="tab-liens" className="grid gap-4 xl:grid-cols-2 items-start">
+              {/* TICKETS LIÉS */}
+              {(ticket.links?.length > 0 || can('reply_ticket')) && (
+                <div className={tabCard}>
+                  <SectionTitle>Tickets liés</SectionTitle>
+                  {ticket.children?.total > 0 && (
+                    <div className="mb-2">
+                      <p className="text-xs text-ink-3 mb-1">{`Enfants fermés : ${ticket.children.closed} / ${ticket.children.total}${ticket.closeChildrenWithParent ? ' · fermés avec ce ticket' : ''}`}</p>
+                      <div className="h-1.5 rounded-full bg-overlay/6 overflow-hidden" role="progressbar" aria-label="Enfants fermés" aria-valuemin={0} aria-valuemax={ticket.children.total} aria-valuenow={ticket.children.closed}>
+                        <div className="h-full bg-emerald-500" style={{ width: `${Math.round((ticket.children.closed / ticket.children.total) * 100)}%` }} />
+                      </div>
+                    </div>
+                  )}
+                  {ticket.links?.length > 0 && (
+                    <ul className="space-y-1 mb-2">
+                      {ticket.links.map(l => (
+                        <li key={l.id} className="flex items-center gap-1.5 text-xs">
+                          <Link2 size={11} className="text-ink-4 shrink-0" />
+                          <span className={`shrink-0 px-1.5 rounded-md text-[10px] ${l.relation === 'blocked_by' && l.status !== 'closed' ? 'bg-red-500/10 text-red-400' : 'bg-overlay/5 text-ink-3'}`}>{LINK_RELATIONS[l.relation] || LINK_RELATIONS.related}</span>
+                          <button onClick={() => navigate(`/tickets/${l.id}`)} className="flex-1 min-w-0 text-left truncate text-ink-2 hover:text-primary-light">
+                            #{l.id} — {l.subject || 'Sans sujet'} <span className="text-ink-4">· {l.owner_tag}{l.status === 'closed' ? ' · fermé' : ''}</span>
+                          </button>
+                          {can('reply_ticket') && <button onClick={() => removeLink(l.id)} aria-label={`Retirer le lien avec #${l.id}`} className="text-ink-4 hover:text-red-400"><X size={11} /></button>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {can('reply_ticket') && (
+                    <div className="flex flex-wrap gap-1.5">
+                      <select value={linkRelation} onChange={e => setLinkRelation(e.target.value)} aria-label="Relation avec l'autre ticket"
+                        className="bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2 py-2 text-xs">
+                        {Object.entries(LINK_CHOICES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
+                      <input value={linkInput} onChange={e => setLinkInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addLink()}
+                        placeholder="N° de ticket" inputMode="numeric" aria-label="Numéro du ticket à lier"
+                        className="flex-1 min-w-0 bg-surface border border-overlay/[0.07] text-ink-1 placeholder-ink-4 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden focus:border-primary/50" />
+                      <button onClick={addLink} className="px-2.5 rounded-xl text-xs text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Lier</button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* PROBLÈMES (v5.5) */}
+              <ProblemsPanel ticketId={ticket.id} panelCard={tabCard} canEdit={can('reply_ticket') && ticket.status === 'open'}
+                onInsert={text => { setComposeMode('reply'); setReplyText(r => (r ? `${r}\n\n${text}` : text)); setTimeout(() => replyRef.current?.focus(), 30); }} />
+              <IncidentsPanel ticketId={ticket.id} panelCard={tabCard} canLink={can('manage_settings') && ticket.status === 'open'} />
+              <ChangesPanel ticketId={ticket.id} panelCard={tabCard} />
+              <AssetLinksPanel type="ticket" targetId={ticket.id} panelCard={tabCard} canEdit={can('reply_ticket')} />
+              <DevIssuesPanel ticket={ticket} panelCard={tabCard} canEdit={can('reply_ticket')} />
+            </div>
+          )}
+
+          <div role="tabpanel" id="panel-conversation" aria-labelledby="tab-conversation" hidden={tab !== 'conversation'} className="space-y-4">
           {notes.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full gap-3 text-center py-20">
               <div className="w-14 h-14 rounded-2xl bg-surface-card border border-overlay/[0.07]
@@ -1427,9 +1599,6 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
 
           {notes.map(note => {
             const align = getBubbleAlign(note.source);
-
-            /* Internal note */
-            // Automatic event (merge, closed by the member…): a discreet line, not a message
             if (align === 'event') {
               return (
                 <div key={note.id} id={`note-${note.id}`} className="flex items-center gap-3 animate-fade-in" role="note">
@@ -1441,176 +1610,143 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                 </div>
               );
             }
-            if (align === 'center') {
-              return (
-                <div key={note.id} id={`note-${note.id}`} className="flex justify-center group animate-fade-in">
-                  <div className={`flex items-start gap-2 max-w-md px-4 py-2.5 rounded-xl
-                                  bg-surface border border-dashed border-overlay/8 ${flashNote === note.id ? 'ring-2 ring-amber-400' : ''}`}>
-                    <Lock size={10} className="text-ink-4 mt-0.5 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      {editingNote?.id === note.id ? noteEditor(note) : (
-                        <p className="text-xs text-ink-2 leading-relaxed whitespace-pre-wrap wrap-break-word">
-                          <MessageContent text={note.content} />
-                        </p>
-                      )}
-                      <p className="text-[10px] text-ink-4 mt-1.5">
-                        {note.author_tag} · {fmtDate(note.created_at)}{note.edited_at ? ` · modifiée ${fmtDate(note.edited_at)}` : ''}
-                      </p>
-                    </div>
-                    {canEditNote(note) && editingNote?.id !== note.id && (
-                      <button onClick={() => setEditingNote({ id: note.id, text: note.content })} aria-label="Modifier la note" title="Modifier"
-                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-ink-4 hover:text-ink-1 transition-all shrink-0 mt-0.5">
-                        <Pencil size={10} />
-                      </button>
-                    )}
-                    {can('reply_ticket') && (
-                      <button onClick={() => togglePin(note)} aria-label={note.pinned_at ? 'Désépingler la note' : 'Épingler la note'}
-                        title={note.pinned_at ? 'Désépingler' : 'Épingler en haut du ticket'}
-                        className={`${note.pinned_at ? 'text-amber-400' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-ink-4 hover:text-ink-1'}
-                                   transition-all shrink-0 mt-0.5`}>
-                        <Pin size={10} />
-                      </button>
-                    )}
-                    {canDeleteNote(note) && (
-                      <button onClick={() => deleteNote(note.id)} aria-label="Supprimer la note"
-                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-ink-4 hover:text-red-400
-                                   transition-all shrink-0 mt-0.5">
-                        <X size={10} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            }
 
-            const style  = getBubbleStyle(note.source);
-            const isLeft = align === 'left';
-
+            // A message is a card: who, what they did and when, then the text (v12.1)
+            const isNote = align === 'center';
+            const kind = MESSAGE_KIND[note.source] || MESSAGE_KIND.reply;
+            const iconBtn = 'min-w-6 min-h-6 inline-flex items-center justify-center rounded-md transition-all';
+            const onHover = 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100';
             return (
-              <div key={note.id} id={`note-${note.id}`}
-                className={`flex items-end gap-2.5 group animate-fade-in rounded-2xl transition-shadow
-                            ${flashNote === note.id ? 'ring-2 ring-amber-400 ring-offset-4 ring-offset-base' : ''}
-                            ${isLeft ? 'mr-16' : 'ml-16 flex-row-reverse'}`}>
-                {/* Avatar — Discord avatar when available */}
-                <DiscordAvatar
-                  authorId={note.author_id}
-                  authorAvatar={note.author_avatar}
-                  authorTag={note.author_tag}
-                  gradient={style.avatar}
-                />
-
-                {/* Bubble */}
-                <div className={`flex flex-col gap-1 min-w-0 ${isLeft ? 'items-start' : 'items-end'}`}>
-                  <div className={`flex items-center gap-1.5 px-0.5 ${isLeft ? '' : 'flex-row-reverse'}`}>
-                    <span className="text-[10px] text-ink-3 font-medium">{note.author_tag}</span>
-                    {style.label && (
-                      <span className="text-[9px] text-ink-4 font-semibold uppercase tracking-wide">
-                        · {style.label}
-                      </span>
-                    )}
+              <article key={note.id} id={`note-${note.id}`}
+                className={`group rounded-xl border px-4 py-3.5 animate-fade-in transition-shadow ${kind.card}
+                            ${note.deleted_at ? 'opacity-70 border-dashed' : ''}
+                            ${flashNote === note.id ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-base' : ''}`}>
+                <header className="flex items-start gap-3">
+                  {isNote ? (
+                    <span className="w-8 h-8 rounded-full bg-amber-500/15 flex items-center justify-center shrink-0" aria-hidden="true">
+                      <Lock size={14} className="text-amber-400" />
+                    </span>
+                  ) : (
+                    <DiscordAvatar authorId={note.author_id} authorAvatar={note.author_avatar} authorTag={note.author_tag} gradient={kind.avatar} />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm leading-snug">
+                      <span className="font-semibold text-ink-1">{note.author_tag}</span>{' '}
+                      <span className="text-ink-3">{kind.verb}</span>
+                    </p>
+                    <p className="text-xs text-ink-4 mt-0.5 tabular-nums">
+                      <span>{fmtDate(note.created_at)}</span>
+                      {isNote && note.edited_at && <span>{` · modifiée ${fmtDate(note.edited_at)}`}</span>}
+                    </p>
                   </div>
-
-                  {editingNote?.id === note.id ? noteEditor(note) : (
-                    <div className={`relative px-4 py-2.5 rounded-2xl text-sm leading-relaxed
-                                     whitespace-pre-wrap wrap-break-word max-w-sm ${style.bubble}
-                                     ${isLeft ? 'rounded-tl-md' : 'rounded-tr-md'} ${note.deleted_at ? 'opacity-60 border-dashed' : ''}`}>
-                      <MessageContent text={note.content} light={!isLeft} />
-                    </div>
-                  )}
-                  {emailFiles.some(f => f.note_id === note.id) && (
-                    <ul className={`flex flex-wrap gap-2 max-w-sm ${isLeft ? '' : 'justify-end'}`} aria-label="Pièces jointes du message">
-                      {emailFiles.filter(f => f.note_id === note.id).map(f => {
-                        // v12: a file restricted to others is only marked as such
-                        if (f.restricted) return (
-                          <li key={f.id} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-overlay/8 bg-surface text-xs text-ink-3">
-                            <Lock size={12} aria-hidden="true" /> Pièce jointe restreinte
-                          </li>
-                        );
-                        const url = `/api/tickets/${id}/attachments/${f.id}`;
-                        const image = /^image\/(png|jpeg|gif|webp)$/.test(f.content_type);
-                        return (
-                          <li key={f.id} className="flex items-center gap-1">
-                            <a href={url} download className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-overlay/8 bg-surface text-xs text-ink-2 hover:text-ink-1 hover:border-overlay/15" translate="no">
-                              {image ? <img src={`${url}?inline=1`} alt="" className="w-10 h-10 object-cover rounded" loading="lazy" /> : <Paperclip size={12} aria-hidden="true" />}
-                              <span className="truncate max-w-[10rem]">{f.filename}</span>
-                              <span className="text-ink-4">{f.size >= 1048576 ? `${(f.size / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(f.size / 1024))} Ko`}</span>
-                            </a>
-                            {f.can_restrict && (
-                              <button type="button" onClick={() => setFileAccess(a => (a?.id === f.id ? null : { id: f.id, mode: f.access || 'all', gradeIds: f.access_grade_ids || [] }))}
-                                aria-label={`Accès à la pièce jointe : ${accessSummary(f.access, f.access_grade_ids, grades, FILE_ALL_LABEL)}`} title={accessSummary(f.access, f.access_grade_ids, grades, FILE_ALL_LABEL)}
-                                aria-expanded={fileAccess?.id === f.id}
-                                className={`p-1.5 rounded-lg hover:bg-overlay/5 ${f.access && f.access !== 'all' ? 'text-amber-400' : 'text-ink-3 hover:text-ink-1'}`}>
-                                {f.access && f.access !== 'all' ? <Lock size={12} aria-hidden="true" /> : <Eye size={12} aria-hidden="true" />}
-                              </button>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                  {fileAccess && emailFiles.some(f => f.id === fileAccess.id && f.note_id === note.id) && (
-                    <div className="max-w-sm w-full rounded-xl border border-overlay/8 bg-surface p-3 space-y-2">
-                      <AccessPicker legend="Qui peut ouvrir cette pièce jointe" mode={fileAccess.mode} gradeIds={fileAccess.gradeIds} grades={grades}
-                        modes={['all', 'staff', 'grades', 'founders']} allLabel={FILE_ALL_LABEL} onChange={v => setFileAccess(a => ({ ...a, ...v }))} />
-                      <p className="text-[11px] text-ink-3">Le téléchargement et l'aperçu sont refusés aux autres ; le demandeur ne la voit plus dans son espace dès qu'elle est restreinte.</p>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={saveFileAccess} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary hover:bg-primary-light">Enregistrer</button>
-                        <button type="button" onClick={() => setFileAccess(null)} className="px-3 py-1.5 rounded-lg text-xs text-ink-2 hover:text-ink-1 hover:bg-overlay/5">Annuler</button>
-                      </div>
-                    </div>
-                  )}
-
-                  <NoteSecrets ticketId={id} note={note} canRead={can('reply_ticket')} onMasked={loadNotes} />
-
-                  {/* Edited / deleted by the member in their DMs (previous versions kept for the staff) */}
-                  {(note.edited_at || note.deleted_at) && (
-                    <details className={`text-[10px] px-0.5 max-w-sm ${isLeft ? '' : 'text-right'}`}>
-                      <summary className={`cursor-pointer select-none font-medium ${note.deleted_at ? 'text-red-400' : 'text-amber-400'}`}>
-                        {note.deleted_at
-                          ? (note.source === 'reply' ? `Réponse retirée · ${fmtDate(note.deleted_at)}` : `Supprimé par le membre · ${fmtDate(note.deleted_at)}`)
-                          : `Modifié · ${fmtDate(note.edited_at)}`}
-                        {note.edit_history?.length ? ` · ${note.edit_history.length} version(s) précédente(s)` : ''}
-                      </summary>
-                      {note.edit_history?.length > 0 && (
-                        <ol className="mt-1.5 space-y-1.5">
-                          {[...note.edit_history].reverse().map((h, i) => (
-                            <li key={i} className="rounded-lg border border-overlay/8 bg-overlay/2.5 px-2.5 py-1.5 text-left">
-                              <p className="text-ink-4">Avant {fmtDate(h.at)}</p>
-                              <p className="text-ink-2 whitespace-pre-wrap wrap-break-word">{h.content}</p>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </details>
-                  )}
-
-                  <div className={`flex items-center gap-2 px-0.5 ${isLeft ? '' : 'flex-row-reverse'}`}>
-                    <span className="text-[10px] text-ink-4 tabular-nums">{fmtDate(note.created_at)}</span>
+                  <div className="flex items-center gap-0.5 shrink-0 -mr-1">
                     {canEditNote(note) && editingNote?.id !== note.id && (
                       <button onClick={() => setEditingNote({ id: note.id, text: note.edit_text ?? note.content })}
-                        aria-label={note.source === 'reply' ? 'Corriger la réponse' : 'Modifier'} title={note.source === 'reply' ? 'Corriger (le MP du membre est modifié aussi)' : 'Modifier'}
-                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-ink-4 hover:text-ink-1 transition-all">
-                        <Pencil size={10} />
+                        aria-label={note.source === 'reply' ? 'Corriger la réponse' : isNote ? 'Modifier la note' : 'Modifier'}
+                        title={note.source === 'reply' ? 'Corriger (le MP du membre est modifié aussi)' : 'Modifier'}
+                        className={`${iconBtn} ${onHover} text-ink-4 hover:text-ink-1 hover:bg-overlay/5`}>
+                        <Pencil size={13} />
+                      </button>
+                    )}
+                    {isNote && can('reply_ticket') && (
+                      <button onClick={() => togglePin(note)} aria-label={note.pinned_at ? 'Désépingler la note' : 'Épingler la note'}
+                        title={note.pinned_at ? 'Désépingler' : 'Épingler en haut du ticket'}
+                        className={`${iconBtn} ${note.pinned_at ? 'text-amber-400' : `${onHover} text-ink-4 hover:text-ink-1 hover:bg-overlay/5`}`}>
+                        <Pin size={13} />
                       </button>
                     )}
                     {canDeleteNote(note) && !(note.source === 'reply' && note.deleted_at) && (
-                      <button onClick={() => deleteNote(note.id)} aria-label={note.editable ? 'Retirer la réponse' : 'Supprimer la note'}
-                        title={note.editable ? 'Retirer (le MP du membre est supprimé)' : 'Supprimer'}
-                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-ink-4 hover:text-red-400
-                                   transition-all">
-                        <X size={10} />
+                      <button onClick={() => deleteNote(note.id)} aria-label={!isNote && note.editable ? 'Retirer la réponse' : 'Supprimer la note'}
+                        title={!isNote && note.editable ? 'Retirer (le MP du membre est supprimé)' : 'Supprimer'}
+                        className={`${iconBtn} ${onHover} text-ink-4 hover:text-red-400 hover:bg-overlay/5`}>
+                        <X size={13} />
                       </button>
                     )}
                   </div>
+                </header>
+
+                <div className="mt-2.5 sm:pl-11 space-y-2.5 min-w-0">
+                  {editingNote?.id === note.id ? noteEditor(note) : (
+                    <div className="text-sm text-ink-1 leading-relaxed whitespace-pre-wrap wrap-break-word">
+                      <MessageContent text={note.content} />
+                    </div>
+                  )}
+                    {emailFiles.some(f => f.note_id === note.id) && (
+                      <ul className={`flex flex-wrap gap-2 `} aria-label="Pièces jointes du message">
+                        {emailFiles.filter(f => f.note_id === note.id).map(f => {
+                          // v12: a file restricted to others is only marked as such
+                          if (f.restricted) return (
+                            <li key={f.id} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-overlay/8 bg-surface text-xs text-ink-3">
+                              <Lock size={12} aria-hidden="true" /> Pièce jointe restreinte
+                            </li>
+                          );
+                          const url = `/api/tickets/${id}/attachments/${f.id}`;
+                          const image = /^image\/(png|jpeg|gif|webp)$/.test(f.content_type);
+                          return (
+                            <li key={f.id} className="flex items-center gap-1">
+                              <a href={url} download className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-overlay/8 bg-surface text-xs text-ink-2 hover:text-ink-1 hover:border-overlay/15" translate="no">
+                                {image ? <img src={`${url}?inline=1`} alt="" className="w-10 h-10 object-cover rounded" loading="lazy" /> : <Paperclip size={12} aria-hidden="true" />}
+                                <span className="truncate max-w-[10rem]">{f.filename}</span>
+                                <span className="text-ink-4">{f.size >= 1048576 ? `${(f.size / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(f.size / 1024))} Ko`}</span>
+                              </a>
+                              {f.can_restrict && (
+                                <button type="button" onClick={() => setFileAccess(a => (a?.id === f.id ? null : { id: f.id, mode: f.access || 'all', gradeIds: f.access_grade_ids || [] }))}
+                                  aria-label={`Accès à la pièce jointe : ${accessSummary(f.access, f.access_grade_ids, grades, FILE_ALL_LABEL)}`} title={accessSummary(f.access, f.access_grade_ids, grades, FILE_ALL_LABEL)}
+                                  aria-expanded={fileAccess?.id === f.id}
+                                  className={`p-1.5 rounded-lg hover:bg-overlay/5 ${f.access && f.access !== 'all' ? 'text-amber-400' : 'text-ink-3 hover:text-ink-1'}`}>
+                                  {f.access && f.access !== 'all' ? <Lock size={12} aria-hidden="true" /> : <Eye size={12} aria-hidden="true" />}
+                                </button>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {fileAccess && emailFiles.some(f => f.id === fileAccess.id && f.note_id === note.id) && (
+                      <div className="max-w-md w-full rounded-xl border border-overlay/8 bg-surface p-3 space-y-2">
+                        <AccessPicker legend="Qui peut ouvrir cette pièce jointe" mode={fileAccess.mode} gradeIds={fileAccess.gradeIds} grades={grades}
+                          modes={['all', 'staff', 'grades', 'founders']} allLabel={FILE_ALL_LABEL} onChange={v => setFileAccess(a => ({ ...a, ...v }))} />
+                        <p className="text-[11px] text-ink-3">Le téléchargement et l'aperçu sont refusés aux autres ; le demandeur ne la voit plus dans son espace dès qu'elle est restreinte.</p>
+                        <div className="flex gap-2">
+                          <button type="button" onClick={saveFileAccess} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary hover:bg-primary-light">Enregistrer</button>
+                          <button type="button" onClick={() => setFileAccess(null)} className="px-3 py-1.5 rounded-lg text-xs text-ink-2 hover:text-ink-1 hover:bg-overlay/5">Annuler</button>
+                        </div>
+                      </div>
+                    )}
+
+                    <NoteSecrets ticketId={id} note={note} canRead={can('reply_ticket')} onMasked={loadNotes} />
+
+                    {/* Edited / deleted by the member in their DMs (previous versions kept for the staff) */}
+                    {(note.edited_at || note.deleted_at) && (
+                      <details className={`text-[10px] px-0.5 `}>
+                        <summary className={`cursor-pointer select-none font-medium ${note.deleted_at ? 'text-red-400' : 'text-amber-400'}`}>
+                          {note.deleted_at
+                            ? (note.source === 'reply' ? `Réponse retirée · ${fmtDate(note.deleted_at)}` : `Supprimé par le membre · ${fmtDate(note.deleted_at)}`)
+                            : `Modifié · ${fmtDate(note.edited_at)}`}
+                          {note.edit_history?.length ? ` · ${note.edit_history.length} version(s) précédente(s)` : ''}
+                        </summary>
+                        {note.edit_history?.length > 0 && (
+                          <ol className="mt-1.5 space-y-1.5">
+                            {[...note.edit_history].reverse().map((h, i) => (
+                              <li key={i} className="rounded-lg border border-overlay/8 bg-overlay/2.5 px-2.5 py-1.5 text-left">
+                                <p className="text-ink-4">Avant {fmtDate(h.at)}</p>
+                                <p className="text-ink-2 whitespace-pre-wrap wrap-break-word">{h.content}</p>
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                      </details>
+                    )}
                 </div>
-              </div>
+              </article>
             );
           })}
           <div ref={bottomRef} />
+          </div>
         </div>
 
         {/* Compose box */}
-        {ticket.status === 'open' && can('reply_ticket') && (
+        {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && (
           <div className="border-t border-overlay/6 glass-dark px-5 py-4 shrink-0">
             {/* Mode toggle */}
             <div className="flex gap-0.5 mb-3 bg-surface rounded-xl p-1 w-fit border border-overlay/6">
@@ -1928,764 +2064,646 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
               className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6"><X size={16} /></button>
           </div>
 
-          {/* Confidential: who opened it (founders only) */}
-          {ticket.visibility_grade_id === -1 && user?.role === 'fondateur' && (
+          <SideGroup id="etat" icon={Activity} title="État" open={!closedGroups.includes('etat')} onToggle={() => toggleGroup('etat')}>
+            {/* The state at a glance */}
             <div className={panelCard}>
-              <SectionTitle>Consultations</SectionTitle>
-              <ConfidentialAccess ticketId={ticket.id} />
+              <p className={`text-base font-semibold ${ticket.status === 'open' ? 'text-ink-1' : 'text-emerald-400'}`}>
+                {ticket.status !== 'open' ? 'Fermé' : ticket.snoozed_until ? 'En attente' : 'Ouvert'}
+              </p>
+              {ticket.closed_at && (
+                <p className="text-xs text-ink-3 mt-1">
+                  <span>{`Fermé le ${fmtDate(ticket.closed_at, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>
+                  {ticket.closed_by_tag && <span>{` par ${ticket.closed_by_tag}`}</span>}
+                </p>
+              )}
             </div>
-          )}
-
-          {/* INFORMATIONS */}
-          <div className={panelCard}>
-            <SectionTitle>Informations</SectionTitle>
-            <InfoRow icon={User}       label="Propriétaire"  value={ticket.owner_tag} />
-            {user?.role === 'fondateur' && (
-              <button onClick={() => navigate(`/members?id=${ticket.owner_id}`)} className="text-[10px] text-ink-4 hover:text-primary-light ml-9 -mt-1">
-                Données du membre (RGPD) →
-              </button>
-            )}
-            <InfoRow icon={Clock}      label="Créé le"       value={fmtDate(ticket.created_at, { dateStyle: 'medium', timeStyle: 'short' })} />
-            {ticket.closed_at   && <InfoRow icon={CheckCircle2} label="Fermé le"     value={fmtDate(ticket.closed_at, { dateStyle: 'medium', timeStyle: 'short' })} />}
-            {ticket.closed_by_tag && <InfoRow icon={User}    label="Fermé par"       value={ticket.closed_by_tag} />}
-            {ticket.status === 'open' && <InfoRow icon={FolderOpen} label="Étape" value={currentStage?.label} />}
-
-            <InfoRow icon={FileText} label="Titre (= nom du salon Discord)" value={ticket.subject || '—'} />
-          </div>
-
-          {/* ATTRIBUÉ À */}
-          <div className={panelCard}>
-            <SectionTitle>Attribué à</SectionTitle>
-            {assignees.length === 0 ? (
-              <p className="text-xs text-ink-4 italic mb-2">Personne — ticket libre</p>
-            ) : (
-              <ul className="space-y-1.5 mb-2">
-                {assignees.map(a => (
-                  <li key={a.user_id} className="flex items-center gap-2 rounded-lg bg-overlay/3 border border-overlay/6 px-2.5 py-1.5">
-                    {a.avatar
-                      ? <img src={`https://cdn.discordapp.com/avatars/${a.user_id}/${a.avatar}.webp?size=32`} alt="" className="w-5 h-5 rounded-full shrink-0" />
-                      : <Users size={13} className="text-ink-3 shrink-0" />}
-                    <span className="text-xs text-ink-1 truncate flex-1">{a.username}{a.user_id === user?.id && <span className="text-ink-4"> (toi)</span>}</span>
-                    {ticket.status === 'open' && canAssign && (
-                      <button onClick={() => removeAssignee(a.user_id)} disabled={claimLoading} title="Retirer"
-                        className="text-ink-4 hover:text-red-400 disabled:opacity-50 shrink-0"><X size={12} /></button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {ticket.status === 'open' && canAssign && (
-              <div className="space-y-1.5">
-                {!amAssigned && (
-                  <button onClick={() => addAssignee(user.id)} disabled={claimLoading}
-                    className="w-full py-2 px-3 text-xs rounded-xl font-semibold border bg-emerald-500/10 text-emerald-400
-                               border-emerald-500/20 hover:bg-emerald-500/20 transition-all disabled:opacity-50">
-                    M'attribuer le ticket
-                  </button>
-                )}
-                {assignable.length > 0 && (
-                  <div className="flex gap-1.5">
-                    <Select className="flex-1 min-w-0" value={assigneeToAdd} onChange={setAssigneeToAdd}
-                      placeholder="Attribuer à…"
-                      options={[{ value: '', label: 'Attribuer à…' }, ...assignable.map(s => ({ value: s.user_id, label: `${s.username} · ${availabilityLabel(s)}` }))]} />
-                    <button onClick={() => addAssignee(assigneeToAdd)} disabled={!assigneeToAdd || claimLoading} title="Attribuer" aria-label="Attribuer"
-                      className="p-2 rounded-xl bg-surface border border-overlay/[0.07] text-ink-3 hover:text-ink-1
-                                 hover:bg-surface-hover transition-all disabled:opacity-50 shrink-0">
-                      <UserPlus size={14} />
-                    </button>
-                  </div>
-                )}
+            {/* Confidential: who opened it (founders only) */}
+            {ticket.visibility_grade_id === -1 && user?.role === 'fondateur' && (
+              <div className={panelCard}>
+                <SectionTitle>Consultations</SectionTitle>
+                <ConfidentialAccess ticketId={ticket.id} />
               </div>
             )}
-          </div>
-
-          {/* ACTIONS */}
-          {can('close_ticket') && (
-            <div className={panelCard}>
-              <SectionTitle>Actions</SectionTitle>
-              <div className="space-y-2">
-                {ticket.status === 'open' && (
+            {/* ÉTAPE */}
+            {ticket.status === 'open' && can('reply_ticket') && (
+              <div className={panelCard}>
+                <SectionTitle>Étape</SectionTitle>
+                <div id="stage-buttons" className="grid grid-cols-3 gap-1.5">
+                  {STAGES.map(st => {
+                    const active = (ticket.stage || 'open') === st.value;
+                    const configured = ticket.stages?.[st.value] !== false;
+                    const wf = transitions?.enabled ? transitions.options?.find(o => o.stage === st.value) : null;
+                    const blocked = !active && !!wf && !wf.allowed;
+                    return (
+                      <button key={st.value} onClick={() => moveTicket(st.value)}
+                        disabled={movingTicket || active || !configured || blocked}
+                        title={blocked ? wf.reason : configured ? `Passer en « ${st.label} »` : 'Aucune catégorie Discord associée (Paramètres)'}
+                        className={`py-2 px-1 rounded-xl text-[11px] font-semibold border transition-all disabled:cursor-default
+                                    ${active ? st.cls : 'text-ink-3 border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4'}
+                                    ${!configured || blocked ? 'opacity-40' : ''}`}>
+                        {st.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {ticket.stage_changed_at && (
+                  <p className="text-[10px] text-ink-4 mt-2">
+                    Dans cette étape depuis {fmtMinutes(Math.max(0, Math.floor((Date.now() - new Date(ticket.stage_changed_at).getTime()) / 60000)))}
+                    {ticket.sla ? ` · délai ${ticket.sla.hours} h` : ''}
+                  </p>
+                )}
+                {ticket.sla && <div className="mt-1.5"><SlaBadge sla={ticket.sla} bar /></div>}
+              </div>
+            )}
+            {/* OBJECTIFS SLA (v5.1) */}
+            <ObjectivesPanel objectives={ticket.objectives} panelCard={panelCard} ticketId={ticket.id} />
+            {/* Resolution (and sharing with a guest, founders): closing and reopening are in the header */}
+            {ticket.status === 'open' && can('close_ticket') && user?.role === 'fondateur' && (
+              <div className={panelCard}>
+                <button onClick={() => navigate(`/acces-invites?ticket=${ticket.id}`)}
+                  className="w-full py-2 px-3 text-xs rounded-xl font-medium border border-overlay/8 text-ink-2 hover:text-ink-1 hover:bg-overlay/4 transition-all">
+                  Partager avec un invité
+                </button>
+              </div>
+            )}
+            {can('close_ticket') && <ResolutionPanel ticket={ticket} settings={ticket.resolutionSettings} onChange={loadTicket} />}
+            {/* MISE EN ATTENTE (v12) */}
+            {ticket.status === 'open' && can('reply_ticket') && (
+              <div className={panelCard}>
+                <SectionTitle>Mettre en attente</SectionTitle>
+                {ticket.snoozed_until ? (
+                  <div className="flex items-center gap-2 text-xs text-ink-2">
+                    <Clock size={12} className="text-amber-300 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">{`En attente jusqu'au ${fmtDate(ticket.snoozed_until, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>
+                    <button onClick={wakeNow} className="px-2.5 py-1 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Réveiller</button>
+                  </div>
+                ) : (
                   <>
-                    {user?.role === 'fondateur' && (
-                      <button onClick={() => navigate(`/acces-invites?ticket=${ticket.id}`)}
-                        className="w-full py-2 px-3 text-xs rounded-xl font-medium border border-overlay/8 text-ink-2 hover:text-ink-1 hover:bg-overlay/4 transition-all">
-                        Partager avec un invité
-                      </button>
-                    )}
-                    <ResolutionPanel ticket={ticket} settings={ticket.resolutionSettings} onChange={loadTicket} />
-                    {/* v5.6 « article from the solution »: the knowledge base panel below since v12 (ROADMAP 3.1) */}
-                    {can('close_ticket') && (
-                      <button onClick={() => changeStatus('closed')} disabled={actionLoading}
-                        className="w-full py-2.5 px-3 text-xs rounded-xl font-semibold transition-all
-                                   disabled:opacity-50 border bg-red-500/10 text-red-400
-                                   border-red-500/20 hover:bg-red-500/20">
-                        {actionLoading ? 'En cours...' : 'Fermer le ticket'}
-                      </button>
-                    )}
+                    <p className="text-[11px] text-ink-4 mb-2">Le ticket sort de la file et revient à la date choisie, ou dès que le demandeur répond.</p>
+                    <div className="grid grid-cols-3 gap-1.5 mb-2">
+                      {[[1, 'Demain 9 h'], [3, 'Dans 3 j'], [7, 'Dans 1 sem.']].map(([d, label]) => (
+                        <button key={d} onClick={() => snoozePreset(d)}
+                          className="py-1.5 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">{label}</button>
+                      ))}
+                    </div>
+                    <div className="flex gap-1.5">
+                      <input type="datetime-local" value={snoozeAt} onChange={e => setSnoozeAt(e.target.value)} aria-label="Date de fin de la mise en attente"
+                        className="flex-1 min-w-0 bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary/50" />
+                      <button onClick={() => snoozeAt && snoozeUntil(new Date(snoozeAt))} disabled={!snoozeAt}
+                        className="px-2.5 rounded-xl text-xs text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4 disabled:opacity-50">Valider</button>
+                    </div>
                   </>
                 )}
-                {ticket.status === 'closed' && (
-                  <button onClick={() => setShowReopenModal(true)} disabled={actionLoading}
-                    className="w-full py-2.5 px-3 text-xs rounded-xl font-semibold transition-all
-                               disabled:opacity-50 border bg-emerald-500/10 text-emerald-400
-                               border-emerald-500/20 hover:bg-emerald-500/20">
-                    {actionLoading ? 'En cours...' : 'Réouvrir le ticket'}
+              </div>
+            )}
+            {/* FUSION */}
+            {ticket.merged_into && (
+              <div className={panelCard}>
+                <SectionTitle>Fusion</SectionTitle>
+                <p className="text-xs text-ink-2">
+                  Fusionné dans{' '}
+                  <button onClick={() => navigate(`/tickets/${ticket.merged_into}`)} className="text-primary-light hover:underline font-semibold">
+                    #{ticket.merged_into}
                   </button>
+                </p>
+              </div>
+            )}
+            {/* SATISFACTION */}
+            {ticket.rating && (
+              <div className={panelCard}>
+                <SectionTitle>Satisfaction</SectionTitle>
+                <div className="flex items-center gap-2">
+                  <div className="flex gap-0.5">
+                    {[1,2,3,4,5].map(i => (
+                      <Star key={i} size={15}
+                        fill={i <= ticket.rating.rating ? '#f59e0b' : 'none'}
+                        className={i <= ticket.rating.rating ? 'text-amber-400' : 'text-ink-4'} />
+                    ))}
+                  </div>
+                  <span className="text-sm text-ink-1 font-bold tabular-nums">{ticket.rating.rating}/5</span>
+                </div>
+                <p className="text-[10px] text-ink-4 mt-1.5">
+                  {fmtDate(ticket.rating.rated_at, { dateStyle: 'medium', timeStyle: 'short' })}
+                </p>
+                {ticket.rating.comment && (
+                  <blockquote className="mt-2.5 pl-2.5 border-l-2 border-amber-400/40 text-xs text-ink-2 whitespace-pre-wrap wrap-break-word">
+                    {ticket.rating.comment}
+                  </blockquote>
+                )}
+                {ticket.status === 'closed' && ticket.lowRatingThreshold > 0 && ticket.rating.rating <= ticket.lowRatingThreshold && can('reply_ticket') && (
+                  ticket.followup_at ? (
+                    <p className="text-[10px] text-emerald-400 mt-2.5">
+                      Membre recontacté par {ticket.followup_by_tag} · {fmtDate(ticket.followup_at, { dateStyle: 'medium', timeStyle: 'short' })}
+                    </p>
+                  ) : (
+                    <div className="mt-3 space-y-2">
+                      <p className="text-[11px] text-amber-300">Note basse : recontacte le membre (MP, avec le bouton « Rouvrir » s'il est encore possible).</p>
+                      <textarea value={followupText} onChange={e => setFollowupText(e.target.value)} rows={3} maxLength={2000}
+                        placeholder="Message" aria-label="Message de suivi"
+                        className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-xl px-3 py-2 text-xs focus:outline-hidden focus:border-primary/50 resize-none" />
+                      <button onClick={sendFollowup} disabled={!followupText.trim() || sendingFollowup}
+                        className="w-full py-2 text-xs rounded-xl font-semibold border bg-primary/10 text-primary-light border-primary/20 hover:bg-primary/20 disabled:opacity-50">
+                        {sendingFollowup ? 'Envoi…' : 'Recontacter le membre'}
+                      </button>
+                    </div>
+                  )
                 )}
               </div>
-            </div>
-          )}
+            )}
+          </SideGroup>
 
-          {/* CHAMPS PERSONNALISÉS */}
-          {ticket.fields?.length > 0 && (
+          <SideGroup id="demandeur" icon={UserRound} title="Demandeur" open={!closedGroups.includes('demandeur')} onToggle={() => toggleGroup('demandeur')}>
+            {/* INFORMATIONS */}
             <div className={panelCard}>
               <SectionTitle>Informations</SectionTitle>
-              <div className="space-y-2">
-                {ticket.fields.map(f => (
-                  <label key={f.id} className="block">
-                    <span className="text-[10px] text-ink-4">{f.label}</span>
-                    {can('reply_ticket') && f.editable !== false ? (
-                      <input value={fieldEdits[f.id] ?? f.value ?? ''} onChange={e => setFieldEdits(v => ({ ...v, [f.id]: e.target.value }))}
-                        inputMode={f.type === 'number' ? 'decimal' : undefined} maxLength={200}
-                        className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary/50" />
-                    ) : (
-                      <p className="text-xs text-ink-2">{f.value || '—'}</p>
-                    )}
-                  </label>
-                ))}
-                {Object.keys(fieldEdits).length > 0 && (
-                  <button onClick={saveFields} className="w-full py-1.5 text-xs rounded-lg font-semibold bg-primary/10 text-primary-light border border-primary/20 hover:bg-primary/20">
-                    Enregistrer
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* LE MEMBRE (profil) */}
-          {memberSummary && (
-            <div className={panelCard}>
-              <SectionTitle>Le membre</SectionTitle>
-              <LabelChips labels={memberSummary.labels} size="text-[11px]" />
-              {memberSummary.pinned.map(p => (
-                <div key={p.id} className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/5 px-2.5 py-1.5">
-                  <p className="text-[11px] text-ink-1 whitespace-pre-wrap line-clamp-4"><Pin size={10} className="inline text-amber-400 mr-1" />{p.content}</p>
-                  <p className="text-[10px] text-ink-4 mt-0.5">{p.author_tag} · {fmtDate(p.created_at, { dateStyle: 'short' })}</p>
-                </div>
-              ))}
-              {memberSummary.latest.map(p => (
-                <div key={p.id} className="mt-2 px-0.5">
-                  <p className="text-[11px] text-ink-2 line-clamp-2">{p.content}</p>
-                  <p className="text-[10px] text-ink-4">{p.author_tag} · {fmtDate(p.created_at, { dateStyle: 'short' })}</p>
-                </div>
-              ))}
-              <button onClick={() => navigate(`/profils/${encodeURIComponent(ticket.owner_id)}`)} className="mt-2.5 text-[11px] font-medium text-primary-light hover:underline">
-                {memberSummary.count ? `Voir la fiche contact et les ${memberSummary.count} message(s)` : 'Voir la fiche contact · ajouter une note'}
-              </button>
-            </div>
-          )}
-
-          {/* TEMPS PASSÉ */}
-          <TimeTracker ticketId={ticketId} canTrack={can('reply_ticket')} open={ticket.status === 'open'} userId={user?.id}
-            isFounder={user?.role === 'fondateur'} SectionTitle={SectionTitle} panelCard={panelCard} />
-
-          {/* PROCÉDURES */}
-          {procedures.map(proc => (
-            <div key={proc.id} className={panelCard}>
-              <SectionTitle>Procédure · {proc.title}</SectionTitle>
-              <div className="flex items-center gap-2 mb-2.5" aria-label={`${proc.steps.filter(s => s.checked).length} étape(s) sur ${proc.total}`}>
-                <span className="flex-1 h-1.5 rounded-full bg-overlay/8 overflow-hidden">
-                  <span className="block h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${Math.round(100 * proc.steps.filter(s => s.checked).length / Math.max(1, proc.total))}%` }} />
-                </span>
-                <span className="text-[11px] text-ink-3 tabular-nums">{proc.steps.filter(s => s.checked).length}/{proc.total}</span>
-              </div>
-              <ul className="space-y-1.5">
-                {proc.steps.map(step => (
-                  <li key={step.id}>
-                    <label className={`flex items-start gap-2 text-xs ${can('reply_ticket') && ticket.status === 'open' ? 'cursor-pointer' : ''}`}>
-                      <input type="checkbox" checked={step.checked} disabled={!can('reply_ticket') || ticket.status !== 'open'}
-                        onChange={() => toggleStep(proc, step)} className="mt-0.5 accent-emerald-500" />
-                      <span className={`${step.checked ? 'text-ink-3 line-through' : 'text-ink-1'}`}>
-                        {step.text}
-                        {step.checked && step.checked_by_tag && <span className="block text-[10px] text-ink-4 no-underline">{step.checked_by_tag} · {fmtDate(step.checked_at)}</span>}
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-
-          {/* TICKETS SIMILAIRES */}
-          {similar?.tickets?.length > 0 && (
-            <div className={panelCard}>
-              <SectionTitle>Tickets similaires</SectionTitle>
-              <ul className="space-y-3">
-                {similar.tickets.map(s => (
-                  <li key={s.id} className="rounded-lg border border-overlay/6 bg-overlay/2 p-2.5 space-y-1.5">
-                    <button onClick={() => navigate(`/tickets/${s.id}`)} className="text-left w-full">
-                      <p className="text-xs font-medium text-ink-1 truncate"><span className="font-mono text-ink-4">#{s.id}</span> {s.subject || '—'}</p>
-                      <p className="text-[10px] text-ink-4">
-                        Résolu {s.closed_at ? `le ${fmtDate(s.closed_at, { dateStyle: 'short' })}` : ''}{s.closed_by_tag ? ` par ${s.closed_by_tag}` : ''}
-                        {s.rating ? ` · ${'★'.repeat(s.rating)}` : ''}
-                      </p>
-                    </button>
-                    {s.reply && (
-                      <>
-                        <p className="text-[11px] text-ink-2 line-clamp-3 whitespace-pre-wrap border-l-2 border-primary/40 pl-2">{s.reply.content}</p>
-                        {ticket.status === 'open' && can('reply_ticket') && (
-                          <button onClick={() => reuseReply(s.reply.content)}
-                            className="text-[11px] font-medium text-primary-light hover:underline">Reprendre cette réponse</button>
-                        )}
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* COMPÉTENCES DEMANDÉES (v7): read by the automatic assignment of the teams */}
-          {(ticket.skills?.length > 0 || (can('reply_ticket') && allSkills.length > 0)) && (
-            <div className={panelCard}>
-              <SectionTitle>Compétences demandées</SectionTitle>
-              <div className="flex flex-wrap gap-1">
-                {(ticket.skills || []).map(s => (
-                  <span key={s.id} className="inline-flex items-center gap-1 rounded-md bg-overlay/5 px-1.5 py-0.5 text-[11px] text-ink-2" title={s.from === 'subject' ? 'Demandée par le sujet' : undefined}>
-                    {s.name}{s.from === 'subject' ? <span className="text-ink-4">{' · sujet'}</span> : can('reply_ticket') && (
-                      <button onClick={() => saveSkills((ticket.skills || []).filter(x => x.from === 'ticket' && x.id !== s.id).map(x => x.id))} aria-label={`Retirer la compétence « ${s.name} »`} className="text-ink-4 hover:text-red-400"><X size={10} /></button>
-                    )}
-                  </span>
-                ))}
-              </div>
-              {can('reply_ticket') && allSkills.some(k => !(ticket.skills || []).some(s => s.id === k.id)) && (
-                <select value="" onChange={e => e.target.value && saveSkills([...(ticket.skills || []).filter(x => x.from === 'ticket').map(x => x.id), Number(e.target.value)])} aria-label="Demander une compétence"
-                  className="mt-2 w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2 py-1.5 text-xs">
-                  <option value="">Demander une compétence…</option>
-                  {allSkills.filter(k => !(ticket.skills || []).some(s => s.id === k.id)).map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
-                </select>
+              <InfoRow icon={User}       label="Propriétaire"  value={ticket.owner_tag} />
+              {user?.role === 'fondateur' && (
+                <button onClick={() => navigate(`/members?id=${ticket.owner_id}`)} className="text-[10px] text-ink-4 hover:text-primary-light ml-9 -mt-1">
+                  Données du membre (RGPD) →
+                </button>
               )}
-            </div>
-          )}
+              <InfoRow icon={Clock}      label="Créé le"       value={fmtDate(ticket.created_at, { dateStyle: 'medium', timeStyle: 'short' })} />
 
-          {/* TICKETS LIÉS */}
-          {(ticket.links?.length > 0 || can('reply_ticket')) && (
-            <div className={panelCard}>
-              <SectionTitle>Tickets liés</SectionTitle>
-              {ticket.children?.total > 0 && (
-                <div className="mb-2">
-                  <p className="text-xs text-ink-3 mb-1">{`Enfants fermés : ${ticket.children.closed} / ${ticket.children.total}${ticket.closeChildrenWithParent ? ' · fermés avec ce ticket' : ''}`}</p>
-                  <div className="h-1.5 rounded-full bg-overlay/6 overflow-hidden" role="progressbar" aria-label="Enfants fermés" aria-valuemin={0} aria-valuemax={ticket.children.total} aria-valuenow={ticket.children.closed}>
-                    <div className="h-full bg-emerald-500" style={{ width: `${Math.round((ticket.children.closed / ticket.children.total) * 100)}%` }} />
+              <InfoRow icon={FileText} label="Titre (= nom du salon Discord)" value={ticket.subject || '—'} />
+            </div>
+            {/* LE MEMBRE (profil) */}
+            {memberSummary && (
+              <div className={panelCard}>
+                <SectionTitle>Le membre</SectionTitle>
+                <LabelChips labels={memberSummary.labels} size="text-[11px]" />
+                {memberSummary.pinned.map(p => (
+                  <div key={p.id} className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/5 px-2.5 py-1.5">
+                    <p className="text-[11px] text-ink-1 whitespace-pre-wrap line-clamp-4"><Pin size={10} className="inline text-amber-400 mr-1" />{p.content}</p>
+                    <p className="text-[10px] text-ink-4 mt-0.5">{p.author_tag} · {fmtDate(p.created_at, { dateStyle: 'short' })}</p>
                   </div>
+                ))}
+                {memberSummary.latest.map(p => (
+                  <div key={p.id} className="mt-2 px-0.5">
+                    <p className="text-[11px] text-ink-2 line-clamp-2">{p.content}</p>
+                    <p className="text-[10px] text-ink-4">{p.author_tag} · {fmtDate(p.created_at, { dateStyle: 'short' })}</p>
+                  </div>
+                ))}
+                <button onClick={() => navigate(`/profils/${encodeURIComponent(ticket.owner_id)}`)} className="mt-2.5 text-[11px] font-medium text-primary-light hover:underline">
+                  {memberSummary.count ? `Voir la fiche contact et les ${memberSummary.count} message(s)` : 'Voir la fiche contact · ajouter une note'}
+                </button>
+              </div>
+            )}
+            {ticket.organization && (
+              <div className={panelCard}>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-4 mb-1">Organisation</p>
+                <a href={`/tickets?organization=${ticket.organization.id}`} className="text-sm text-ink-1 hover:underline">{ticket.organization.name}</a>
+                {ticket.contract && <p className={`text-[11px] mt-1 ${ticket.contract.percent >= 100 ? 'text-red-400' : 'text-ink-3'}`}>{`Contrat « ${ticket.contract.name} » · ${contractBalance(ticket.contract)}`}</p>}
+              </div>
+            )}
+            {/* PARTICIPANTS */}
+            <div className={panelCard}>
+              <SectionTitle>Participants ({1 + (ticket.participants?.length || 0)})</SectionTitle>
+              <div className="space-y-1.5 mb-3">
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl
+                                bg-primary/8 border border-primary/15">
+                  <div className="min-w-0">
+                    <p className="text-xs text-ink-1 font-semibold truncate">{ticket.owner_tag}</p>
+                    <p className="text-[10px] text-ink-4 font-mono mt-0.5">{ticket.owner_id}</p>
+                  </div>
+                  <span className="text-[9px] font-bold uppercase tracking-wide text-primary-light
+                                   bg-primary/10 px-1.5 py-0.5 rounded-md shrink-0 ml-2 border border-primary/20">
+                    Auteur
+                  </span>
+                </div>
+                {ticket.participants?.map(p => (
+                  <div key={p.id}
+                    className="group flex items-center justify-between px-3 py-2 rounded-xl
+                               bg-surface border border-overlay/6 hover:border-overlay/10 transition-colors">
+                    <div className="min-w-0">
+                      <p className="text-xs text-ink-1 font-semibold truncate">{p.tag}</p>
+                      <p className="text-[10px] text-ink-4 font-mono mt-0.5">{p.id}</p>
+                    </div>
+                    {ticket.status === 'open' && can('manage_participants') && (
+                      <button onClick={() => removeParticipant(p.id)} aria-label="Retirer le participant"
+                        className="focus-visible:opacity-100 text-ink-4 hover:text-red-400 transition-colors
+                                   opacity-0 group-hover:opacity-100 ml-2 shrink-0">
+                        <X size={12} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {ticket.status === 'open' && can('manage_participants') && (
+                <div className="flex gap-1.5">
+                  <input type="text" value={newParticipantId}
+                    onChange={e => setNewParticipantId(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') addParticipant(); }}
+                    placeholder="Discord ID..."
+                    className="flex-1 min-w-0 bg-surface border border-overlay/[0.07] text-ink-1
+                               placeholder-ink-4 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden
+                               focus:border-primary/50 font-mono transition-all" />
+                  <button onClick={addParticipant} aria-label="Ajouter le participant"
+                    disabled={!newParticipantId.trim() || addingParticipant}
+                    className="p-2 rounded-xl bg-surface border border-overlay/[0.07] text-ink-3
+                               hover:text-ink-1 hover:bg-surface-hover hover:border-overlay/12
+                               transition-all disabled:opacity-50 shrink-0">
+                    <UserPlus size={14} />
+                  </button>
                 </div>
               )}
-              {ticket.links?.length > 0 && (
-                <ul className="space-y-1 mb-2">
-                  {ticket.links.map(l => (
-                    <li key={l.id} className="flex items-center gap-1.5 text-xs">
-                      <Link2 size={11} className="text-ink-4 shrink-0" />
-                      <span className={`shrink-0 px-1.5 rounded-md text-[10px] ${l.relation === 'blocked_by' && l.status !== 'closed' ? 'bg-red-500/10 text-red-400' : 'bg-overlay/5 text-ink-3'}`}>{LINK_RELATIONS[l.relation] || LINK_RELATIONS.related}</span>
-                      <button onClick={() => navigate(`/tickets/${l.id}`)} className="flex-1 min-w-0 text-left truncate text-ink-2 hover:text-primary-light">
-                        #{l.id} — {l.subject || 'Sans sujet'} <span className="text-ink-4">· {l.owner_tag}{l.status === 'closed' ? ' · fermé' : ''}</span>
-                      </button>
-                      {can('reply_ticket') && <button onClick={() => removeLink(l.id)} aria-label={`Retirer le lien avec #${l.id}`} className="text-ink-4 hover:text-red-400"><X size={11} /></button>}
+            </div>
+            {/* COPIES (v5.0): tickets opened by e-mail */}
+            {String(ticket.owner_id || '').startsWith('mail:') && <CcPanel ticketId={ticket.id} canEdit={can('reply_ticket')} panelCard={panelCard} />}
+            <CrmCard ticketId={ticket.id} panelCard={panelCard} />
+          </SideGroup>
+
+          <SideGroup id="proprietes" icon={SlidersHorizontal} title="Propriétés" open={!closedGroups.includes('proprietes')} onToggle={() => toggleGroup('proprietes')}>
+            {/* PRIORITÉ — urgency × impact when the space uses the matrix (v5.1) */}
+            {ticket.priorityMatrix?.enabled ? (
+              <div className={panelCard}>
+                <SectionTitle>Priorité</SectionTitle>
+                <p className={`text-sm font-semibold mb-2 ${LEVEL_CLS[ticket.priority_level] || 'text-ink-1'}`}>{LEVEL_LABELS[ticket.priority_level] || '—'}{ticket.priority_forced ? ' (forcée)' : ''}</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[['urgency', 'Urgence', URGENCY_LABELS], ['impact', 'Impact', IMPACT_LABELS]].map(([key, label, labels]) => (
+                    <label key={key} className="text-[11px] text-ink-3">{label}
+                      <select value={ticket[key] || ''} disabled={saving || ticket.status !== 'open' || !can('reply_ticket')} aria-label={label}
+                        onChange={async e => {
+                          try { const r = await api.patch(`/tickets/${ticket.id}/priority-matrix`, { [key]: e.target.value ? Number(e.target.value) : null, level: null }); setTicket(x => ({ ...x, ...r.data, priority_forced: 0 })); }
+                          catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+                        }}
+                        className="mt-0.5 w-full bg-surface border border-overlay/8 rounded-lg px-2 py-1.5 text-xs text-ink-1">
+                        <option value="">—</option>
+                        {Object.entries(labels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <label className="block text-[11px] text-ink-3 mt-1.5">Forcer la priorité
+                  <select value={ticket.priority_forced ? String(ticket.priority_level) : ''} disabled={saving || ticket.status !== 'open' || !can('reply_ticket')} aria-label="Forcer la priorité"
+                    onChange={async e => {
+                      try { const r = await api.patch(`/tickets/${ticket.id}/priority-matrix`, { level: e.target.value ? Number(e.target.value) : null }); setTicket(x => ({ ...x, ...r.data, priority_forced: e.target.value ? 1 : 0 })); }
+                      catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+                    }}
+                    className="mt-0.5 w-full bg-surface border border-overlay/8 rounded-lg px-2 py-1.5 text-xs text-ink-1">
+                    <option value="">Non : urgence × impact</option>
+                    {Object.entries(LEVEL_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </label>
+              </div>
+            ) : (
+            <div className={panelCard}>
+              <SectionTitle>Priorité</SectionTitle>
+              <div className="flex gap-1.5">
+                {['low', 'normal', 'urgent'].map(p => (
+                  <button key={p} onClick={() => changePriority(p)}
+                    disabled={saving || ticket.priority === p || ticket.status !== 'open' || !can('reply_ticket')}
+                    className={`flex-1 py-2 px-2 text-xs rounded-xl font-semibold transition-all
+                                disabled:cursor-not-allowed border ${ticket.priority === p
+                                  ? PRIORITY_ACTIVE[p]
+                                  : 'bg-surface text-ink-3 border-overlay/6 hover:bg-surface-hover hover:text-ink-1 hover:border-overlay/10'}`}>
+                    {PRIORITY_LABELS[p]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            )}
+            {/* ÉQUIPE (v4.2) */}
+            {ticket.status === 'open' && teamList.length > 0 && (
+              <div className={panelCard}>
+                <SectionTitle>Équipe</SectionTitle>
+                <select value={ticket.team_id || ''} onChange={e => changeTeam(e.target.value)} disabled={!can('claim_ticket')} aria-label="Équipe du ticket"
+                  className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs disabled:opacity-60">
+                  <option value="">Aucune équipe</option>
+                  {teamList.map(t => <option key={t.id} value={t.id}>{t.name}{t.level ? ` · niveau ${t.level}` : ''}{t.assignMode !== 'none' ? ' · attribution auto' : ''}</option>)}
+                </select>
+                {/* Support levels (v7): to the team of the next level, with a reason */}
+                {ticket.nextLevel && can('claim_ticket') && (escalating === null ? (
+                  <button onClick={() => setEscalating('')} className="mt-2 w-full py-1.5 px-3 text-xs rounded-lg font-medium border border-overlay/8 text-ink-2 hover:text-ink-1 hover:bg-overlay/4">
+                    {`Escalader au niveau ${ticket.nextLevel.level} (${ticket.nextLevel.name})`}
+                  </button>
+                ) : (
+                  <div className="mt-2 space-y-1.5">
+                    <textarea value={escalating} onChange={e => setEscalating(e.target.value)} rows={2} maxLength={500} placeholder="Motif de l'escalade (noté au journal)" aria-label="Motif de l'escalade"
+                      className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs" />
+                    <label className="flex items-center gap-1.5 text-[11px] text-ink-3"><input type="checkbox" checked={keepOnEscalate} onChange={e => setKeepOnEscalate(e.target.checked)} className="accent-primary" />Garder les personnes attribuées</label>
+                    <div className="flex gap-1.5">
+                      <button onClick={escalate} disabled={!escalating.trim()} className="flex-1 py-1.5 text-xs rounded-lg bg-primary text-white disabled:opacity-50">Escalader</button>
+                      <button onClick={() => setEscalating(null)} className="px-3 py-1.5 text-xs rounded-lg border border-overlay/8 text-ink-3">Annuler</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* ATTRIBUÉ À */}
+            <div className={panelCard}>
+              <SectionTitle>Attribué à</SectionTitle>
+              {assignees.length === 0 ? (
+                <p className="text-xs text-ink-4 italic mb-2">Personne — ticket libre</p>
+              ) : (
+                <ul className="space-y-1.5 mb-2">
+                  {assignees.map(a => (
+                    <li key={a.user_id} className="flex items-center gap-2 rounded-lg bg-overlay/3 border border-overlay/6 px-2.5 py-1.5">
+                      {a.avatar
+                        ? <img src={`https://cdn.discordapp.com/avatars/${a.user_id}/${a.avatar}.webp?size=32`} alt="" className="w-5 h-5 rounded-full shrink-0" />
+                        : <Users size={13} className="text-ink-3 shrink-0" />}
+                      <span className="text-xs text-ink-1 truncate flex-1">{a.username}{a.user_id === user?.id && <span className="text-ink-4"> (toi)</span>}</span>
+                      {ticket.status === 'open' && canAssign && (
+                        <button onClick={() => removeAssignee(a.user_id)} disabled={claimLoading} title="Retirer"
+                          className="text-ink-4 hover:text-red-400 disabled:opacity-50 shrink-0"><X size={12} /></button>
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
-              {can('reply_ticket') && (
-                <div className="flex flex-wrap gap-1.5">
-                  <select value={linkRelation} onChange={e => setLinkRelation(e.target.value)} aria-label="Relation avec l'autre ticket"
-                    className="bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2 py-2 text-xs">
-                    {Object.entries(LINK_CHOICES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                  </select>
-                  <input value={linkInput} onChange={e => setLinkInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addLink()}
-                    placeholder="N° de ticket" inputMode="numeric" aria-label="Numéro du ticket à lier"
-                    className="flex-1 min-w-0 bg-surface border border-overlay/[0.07] text-ink-1 placeholder-ink-4 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden focus:border-primary/50" />
-                  <button onClick={addLink} className="px-2.5 rounded-xl text-xs text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Lier</button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* SPAM (v12) */}
-          {can('close_ticket') && (ticket.spam_at || ticket.status === 'open') && (
-            <div className={panelCard}>
-              <SectionTitle>Spam</SectionTitle>
-              {ticket.spam_at ? (
-                <div className="flex items-center gap-2 text-xs text-ink-2">
-                  <span className="flex-1">{`Marqué comme spam le ${fmtDate(ticket.spam_at, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>
-                  <button onClick={unmarkSpam} className="px-2.5 py-1 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Pas un spam</button>
-                </div>
-              ) : (
-                <>
-                  <p className="text-[11px] text-ink-4 mb-2">Fermé sans message ni enquête au demandeur, hors des statistiques de clôture.</p>
-                  {user?.role === 'fondateur' && (
-                    <label className="flex items-center gap-2 text-xs text-ink-2 mb-2">
-                      <input type="checkbox" checked={spamBlock} onChange={e => setSpamBlock(e.target.checked)} className="accent-primary" />
-                      Bloquer aussi le demandeur (blacklist)
-                    </label>
+              {ticket.status === 'open' && canAssign && (
+                <div className="space-y-1.5">
+                  {!amAssigned && (
+                    <button onClick={() => addAssignee(user.id)} disabled={claimLoading}
+                      className="w-full py-2 px-3 text-xs rounded-xl font-semibold border bg-emerald-500/10 text-emerald-400
+                                 border-emerald-500/20 hover:bg-emerald-500/20 transition-all disabled:opacity-50">
+                      M'attribuer le ticket
+                    </button>
                   )}
-                  <button onClick={markSpam} className="w-full py-1.5 rounded-lg text-xs text-red-300 border border-red-400/30 hover:bg-red-500/10">Marquer comme spam</button>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* CORBEILLE (v12) */}
-          {can('close_ticket') && ticket.status === 'closed' && (
-            <div className={panelCard}>
-              <SectionTitle>Corbeille</SectionTitle>
-              <p className="text-[11px] text-ink-4 mb-2">Masqué partout, restaurable 30 jours depuis la liste des tickets, puis anonymisé.</p>
-              <button onClick={moveToTrash} className="w-full py-1.5 rounded-lg text-xs text-ink-2 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Mettre à la corbeille</button>
-            </div>
-          )}
-
-          {/* MISE EN ATTENTE (v12) */}
-          {ticket.status === 'open' && can('reply_ticket') && (
-            <div className={panelCard}>
-              <SectionTitle>Mettre en attente</SectionTitle>
-              {ticket.snoozed_until ? (
-                <div className="flex items-center gap-2 text-xs text-ink-2">
-                  <Clock size={12} className="text-amber-300 shrink-0" aria-hidden="true" />
-                  <span className="flex-1">{`En attente jusqu'au ${fmtDate(ticket.snoozed_until, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>
-                  <button onClick={wakeNow} className="px-2.5 py-1 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Réveiller</button>
-                </div>
-              ) : (
-                <>
-                  <p className="text-[11px] text-ink-4 mb-2">Le ticket sort de la file et revient à la date choisie, ou dès que le demandeur répond.</p>
-                  <div className="grid grid-cols-3 gap-1.5 mb-2">
-                    {[[1, 'Demain 9 h'], [3, 'Dans 3 j'], [7, 'Dans 1 sem.']].map(([d, label]) => (
-                      <button key={d} onClick={() => snoozePreset(d)}
-                        className="py-1.5 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">{label}</button>
-                    ))}
-                  </div>
-                  <div className="flex gap-1.5">
-                    <input type="datetime-local" value={snoozeAt} onChange={e => setSnoozeAt(e.target.value)} aria-label="Date de fin de la mise en attente"
-                      className="flex-1 min-w-0 bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary/50" />
-                    <button onClick={() => snoozeAt && snoozeUntil(new Date(snoozeAt))} disabled={!snoozeAt}
-                      className="px-2.5 rounded-xl text-xs text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4 disabled:opacity-50">Valider</button>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* RAPPELS */}
-          <div className={panelCard}>
-            <SectionTitle>Me le rappeler</SectionTitle>
-            <input value={reminderNote} onChange={e => setReminderNote(e.target.value)} maxLength={200} placeholder="Note (optionnel)"
-              aria-label="Note du rappel"
-              className="w-full bg-surface border border-overlay/[0.07] text-ink-1 placeholder-ink-4 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden focus:border-primary/50 mb-2" />
-            <div className="grid grid-cols-3 gap-1.5">
-              {[['1h', 'Dans 1 h'], ['4h', 'Dans 4 h'], ['1d', 'Demain'], ['2d', 'Dans 2 j'], ['1w', 'Dans 1 sem.']].map(([v, label]) => (
-                <button key={v} onClick={() => addReminder(v)}
-                  className="py-1.5 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">{label}</button>
-              ))}
-            </div>
-            {reminders.filter(r => !r.sent_at).length > 0 && (
-              <ul className="mt-2.5 space-y-1">
-                {reminders.filter(r => !r.sent_at).map(r => (
-                  <li key={r.id} className="flex items-center gap-1.5 text-[11px] text-ink-2">
-                    <AlarmClock size={11} className="text-primary-light shrink-0" />
-                    <span className="flex-1 truncate">{fmtDate(r.remind_at, { dateStyle: 'short', timeStyle: 'short' })}{r.note ? ` · ${r.note}` : ''}</span>
-                    <button onClick={() => removeReminder(r.id)} aria-label="Supprimer le rappel" className="text-ink-4 hover:text-red-400"><X size={11} /></button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* FUSION */}
-          {ticket.merged_into && (
-            <div className={panelCard}>
-              <SectionTitle>Fusion</SectionTitle>
-              <p className="text-xs text-ink-2">
-                Fusionné dans{' '}
-                <button onClick={() => navigate(`/tickets/${ticket.merged_into}`)} className="text-primary-light hover:underline font-semibold">
-                  #{ticket.merged_into}
-                </button>
-              </p>
-            </div>
-          )}
-          {ticket.status === 'open' && can('close_ticket') && can('reply_ticket') && (
-            <div className={panelCard}>
-              <SectionTitle>Fusionner</SectionTitle>
-              {mergeCandidates === null ? (
-                <button onClick={loadMergeCandidates}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 text-xs rounded-xl border border-overlay/[0.07] text-ink-3 hover:text-ink-1 hover:bg-overlay/4">
-                  <GitMerge size={12} /> Fusionner avec un autre ticket du membre
-                </button>
-              ) : mergeCandidates.length === 0 ? (
-                <p className="text-[11px] text-ink-4">Ce membre n'a pas d'autre ticket ouvert.</p>
-              ) : (
-                <div className="space-y-2">
-                  <select value={mergeTarget} onChange={e => setMergeTarget(e.target.value)} aria-label="Ticket cible"
-                    className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden focus:border-primary/50">
-                    {mergeCandidates.map(c => (
-                      <option key={c.id} value={c.id}>#{c.id} — {c.subject || 'Sans sujet'}</option>
-                    ))}
-                  </select>
-                  <button onClick={mergeInto} disabled={merging || !mergeTarget}
-                    className="w-full flex items-center justify-center gap-1.5 py-2 text-xs rounded-xl font-semibold border bg-primary/10 text-primary-light border-primary/20 hover:bg-primary/20 disabled:opacity-50">
-                    <GitMerge size={12} /> {merging ? 'Fusion…' : 'Fusionner ce ticket dans la cible'}
-                  </button>
+                  {assignable.length > 0 && (
+                    <div className="flex gap-1.5">
+                      <Select className="flex-1 min-w-0" value={assigneeToAdd} onChange={setAssigneeToAdd}
+                        placeholder="Attribuer à…"
+                        options={[{ value: '', label: 'Attribuer à…' }, ...assignable.map(s => ({ value: s.user_id, label: `${s.username} · ${availabilityLabel(s)}` }))]} />
+                      <button onClick={() => addAssignee(assigneeToAdd)} disabled={!assigneeToAdd || claimLoading} title="Attribuer" aria-label="Attribuer"
+                        className="p-2 rounded-xl bg-surface border border-overlay/[0.07] text-ink-3 hover:text-ink-1
+                                   hover:bg-surface-hover transition-all disabled:opacity-50 shrink-0">
+                        <UserPlus size={14} />
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
-
-          {/* v12 (ROADMAP 5.1): summary by the AI, when the space allows it */}
-          {ai && can('reply_ticket') && ticket.visibility_grade_id !== -1 && !ticket.anonymized_at && (
-            <AiSummary ai={ai} ticketId={ticket.id} panelCard={panelCard} onNote={ticket.status === 'open' ? text => { setComposeMode('note'); setNewNote(n => (n?.trim() ? `${n}\n\n${text}` : text)); setTimeout(() => replyRef.current?.focus(), 30); } : null} />
-          )}
-
-          {/* v11: suggested articles */}
-          {ticket.status === 'open' && <KbSuggestions ticketId={ticket.id} panelClass={panelCard} onInsert={url => setReplyText(t => (t ? `${t}\n` : '') + url)} />}
-
-          {/* v12 (ROADMAP 3.1): a knowledge base article from a resolved or closed ticket (a draft for the staff) */}
-          {(ticket.status === 'closed' || ticket.resolved_at) && ticket.visibility_grade_id !== -1 && can('manage_settings') && (
+            {/* TAGS */}
             <div className={panelCard}>
-              <SectionTitle>Base de connaissances</SectionTitle>
-              <p className="text-[11px] text-ink-3 mb-2">Un brouillon visible du staff seulement, avec le sujet et la résolution (ou les dernières réponses). Relis-le et retire ce qui est personnel avant de le publier.</p>
-              <button type="button" onClick={async () => {
-                try { const { data } = await api.post('/faq/from-ticket', { ticketId: ticket.id }); toast.success('Brouillon d\'article créé'); navigate(`/faq?edit=${data.id}`); }
-                catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-              }} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/10 text-ink-2 hover:text-ink-1 hover:bg-overlay/5">Créer un article depuis ce ticket</button>
-            </div>
-          )}
-
-          {ticket.status === 'open' && ticket.visibility_grade_id !== -1 && can('close_ticket') && can('reply_ticket') && (
-            <div className={panelCard}>
-              <SectionTitle>Découper</SectionTitle>
-              <button onClick={() => setSplitOpen(true)}
-                className="w-full flex items-center justify-center gap-1.5 py-2 text-xs rounded-xl border border-overlay/[0.07] text-ink-3 hover:text-ink-1 hover:bg-overlay/4">
-                <Scissors size={12} /> Faire un nouveau ticket de certains messages
-              </button>
-              {splitOpen && <SplitTicketModal ticket={ticket} notes={notes} onClose={() => setSplitOpen(false)}
-                onDone={newId => { setSplitOpen(false); navigate(`/tickets/${newId}`); }} />}
-            </div>
-          )}
-
-          {/* PRIORITÉ — urgency × impact when the space uses the matrix (v5.1) */}
-          {ticket.priorityMatrix?.enabled ? (
-            <div className={panelCard}>
-              <SectionTitle>Priorité</SectionTitle>
-              <p className={`text-sm font-semibold mb-2 ${LEVEL_CLS[ticket.priority_level] || 'text-ink-1'}`}>{LEVEL_LABELS[ticket.priority_level] || '—'}{ticket.priority_forced ? ' (forcée)' : ''}</p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[['urgency', 'Urgence', URGENCY_LABELS], ['impact', 'Impact', IMPACT_LABELS]].map(([key, label, labels]) => (
-                  <label key={key} className="text-[11px] text-ink-3">{label}
-                    <select value={ticket[key] || ''} disabled={saving || ticket.status !== 'open' || !can('reply_ticket')} aria-label={label}
-                      onChange={async e => {
-                        try { const r = await api.patch(`/tickets/${ticket.id}/priority-matrix`, { [key]: e.target.value ? Number(e.target.value) : null, level: null }); setTicket(x => ({ ...x, ...r.data, priority_forced: 0 })); }
-                        catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-                      }}
-                      className="mt-0.5 w-full bg-surface border border-overlay/8 rounded-lg px-2 py-1.5 text-xs text-ink-1">
-                      <option value="">—</option>
-                      {Object.entries(labels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                    </select>
-                  </label>
+              <SectionTitle>Tags</SectionTitle>
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {ticketTags.map(tag => (
+                  <span key={tag.id}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border"
+                    style={{ backgroundColor: `${tag.color}18`, color: tag.color, borderColor: `${tag.color}35` }}>
+                    {tag.name}
+                    {can('reply_ticket') && (
+                      <button onClick={() => removeTagFromTicket(tag.id)}
+                        className="ml-0.5 hover:opacity-70 transition-opacity">
+                        <X size={9} />
+                      </button>
+                    )}
+                  </span>
                 ))}
+                {ticketTags.length === 0 && <span className="text-xs text-ink-4 italic">Aucun tag</span>}
               </div>
-              <label className="block text-[11px] text-ink-3 mt-1.5">Forcer la priorité
-                <select value={ticket.priority_forced ? String(ticket.priority_level) : ''} disabled={saving || ticket.status !== 'open' || !can('reply_ticket')} aria-label="Forcer la priorité"
-                  onChange={async e => {
-                    try { const r = await api.patch(`/tickets/${ticket.id}/priority-matrix`, { level: e.target.value ? Number(e.target.value) : null }); setTicket(x => ({ ...x, ...r.data, priority_forced: e.target.value ? 1 : 0 })); }
-                    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-                  }}
-                  className="mt-0.5 w-full bg-surface border border-overlay/8 rounded-lg px-2 py-1.5 text-xs text-ink-1">
-                  <option value="">Non : urgence × impact</option>
-                  {Object.entries(LEVEL_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {can('reply_ticket') && allTags.filter(t => !ticketTags.find(tt => tt.id === t.id)).length > 0 && (
+                <select defaultValue=""
+                  onChange={e => { if (e.target.value) { addTagToTicket(parseInt(e.target.value)); e.target.value = ''; } }}
+                  className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-1.5
+                             text-xs focus:outline-hidden focus:border-primary/50 transition-all">
+                  <option value="">+ Ajouter un tag...</option>
+                  {allTags.filter(t => !ticketTags.find(tt => tt.id === t.id)).map(t => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
                 </select>
-              </label>
+              )}
             </div>
-          ) : (
-          <div className={panelCard}>
-            <SectionTitle>Priorité</SectionTitle>
-            <div className="flex gap-1.5">
-              {['low', 'normal', 'urgent'].map(p => (
-                <button key={p} onClick={() => changePriority(p)}
-                  disabled={saving || ticket.priority === p || ticket.status !== 'open' || !can('reply_ticket')}
-                  className={`flex-1 py-2 px-2 text-xs rounded-xl font-semibold transition-all
-                              disabled:cursor-not-allowed border ${ticket.priority === p
-                                ? PRIORITY_ACTIVE[p]
-                                : 'bg-surface text-ink-3 border-overlay/6 hover:bg-surface-hover hover:text-ink-1 hover:border-overlay/10'}`}>
-                  {PRIORITY_LABELS[p]}
-                </button>
-              ))}
-            </div>
-          </div>
-          )}
-
-          {/* PARTICIPANTS */}
-          <div className={panelCard}>
-            <SectionTitle>Participants ({1 + (ticket.participants?.length || 0)})</SectionTitle>
-            <div className="space-y-1.5 mb-3">
-              <div className="flex items-center justify-between px-3 py-2 rounded-xl
-                              bg-primary/8 border border-primary/15">
-                <div className="min-w-0">
-                  <p className="text-xs text-ink-1 font-semibold truncate">{ticket.owner_tag}</p>
-                  <p className="text-[10px] text-ink-4 font-mono mt-0.5">{ticket.owner_id}</p>
-                </div>
-                <span className="text-[9px] font-bold uppercase tracking-wide text-primary-light
-                                 bg-primary/10 px-1.5 py-0.5 rounded-md shrink-0 ml-2 border border-primary/20">
-                  Auteur
-                </span>
-              </div>
-              {ticket.participants?.map(p => (
-                <div key={p.id}
-                  className="group flex items-center justify-between px-3 py-2 rounded-xl
-                             bg-surface border border-overlay/6 hover:border-overlay/10 transition-colors">
-                  <div className="min-w-0">
-                    <p className="text-xs text-ink-1 font-semibold truncate">{p.tag}</p>
-                    <p className="text-[10px] text-ink-4 font-mono mt-0.5">{p.id}</p>
-                  </div>
-                  {ticket.status === 'open' && can('manage_participants') && (
-                    <button onClick={() => removeParticipant(p.id)} aria-label="Retirer le participant"
-                      className="focus-visible:opacity-100 text-ink-4 hover:text-red-400 transition-colors
-                                 opacity-0 group-hover:opacity-100 ml-2 shrink-0">
-                      <X size={12} />
+            {/* CHAMPS PERSONNALISÉS */}
+            {ticket.fields?.length > 0 && (
+              <div className={panelCard}>
+                <SectionTitle>Informations</SectionTitle>
+                <div className="space-y-2">
+                  {ticket.fields.map(f => (
+                    <label key={f.id} className="block">
+                      <span className="text-[10px] text-ink-4">{f.label}</span>
+                      {can('reply_ticket') && f.editable !== false ? (
+                        <input value={fieldEdits[f.id] ?? f.value ?? ''} onChange={e => setFieldEdits(v => ({ ...v, [f.id]: e.target.value }))}
+                          inputMode={f.type === 'number' ? 'decimal' : undefined} maxLength={200}
+                          className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary/50" />
+                      ) : (
+                        <p className="text-xs text-ink-2">{f.value || '—'}</p>
+                      )}
+                    </label>
+                  ))}
+                  {Object.keys(fieldEdits).length > 0 && (
+                    <button onClick={saveFields} className="w-full py-1.5 text-xs rounded-lg font-semibold bg-primary/10 text-primary-light border border-primary/20 hover:bg-primary/20">
+                      Enregistrer
                     </button>
                   )}
                 </div>
-              ))}
-            </div>
-            {ticket.status === 'open' && can('manage_participants') && (
-              <div className="flex gap-1.5">
-                <input type="text" value={newParticipantId}
-                  onChange={e => setNewParticipantId(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') addParticipant(); }}
-                  placeholder="Discord ID..."
-                  className="flex-1 min-w-0 bg-surface border border-overlay/[0.07] text-ink-1
-                             placeholder-ink-4 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden
-                             focus:border-primary/50 font-mono transition-all" />
-                <button onClick={addParticipant} aria-label="Ajouter le participant"
-                  disabled={!newParticipantId.trim() || addingParticipant}
-                  className="p-2 rounded-xl bg-surface border border-overlay/[0.07] text-ink-3
-                             hover:text-ink-1 hover:bg-surface-hover hover:border-overlay/12
-                             transition-all disabled:opacity-50 shrink-0">
-                  <UserPlus size={14} />
-                </button>
               </div>
             )}
-          </div>
-
-          {/* COPIES (v5.0): tickets opened by e-mail */}
-          {String(ticket.owner_id || '').startsWith('mail:') && <CcPanel ticketId={ticket.id} canEdit={can('reply_ticket')} panelCard={panelCard} />}
-
-          {/* OBJECTIFS SLA (v5.1) */}
-          <ObjectivesPanel objectives={ticket.objectives} panelCard={panelCard} ticketId={ticket.id} />
-          {/* TÂCHES (v5.4) */}
-          <TasksPanel ticketId={ticket.id} staff={staff} canEdit={can('reply_ticket') && ticket.status === 'open'} panelCard={panelCard} />
-          {/* PROBLÈMES (v5.5) */}
-          <ProblemsPanel ticketId={ticket.id} panelCard={panelCard} canEdit={can('reply_ticket') && ticket.status === 'open'}
-            onInsert={text => { setComposeMode('reply'); setReplyText(r => (r ? `${r}\n\n${text}` : text)); setTimeout(() => replyRef.current?.focus(), 30); }} />
-          <IncidentsPanel ticketId={ticket.id} panelCard={panelCard} canLink={can('manage_settings') && ticket.status === 'open'} />
-          <ChangesPanel ticketId={ticket.id} panelCard={panelCard} />
-          <AssetLinksPanel type="ticket" targetId={ticket.id} panelCard={panelCard} canEdit={can('reply_ticket')} />
-          {/* COÛT (v5.4) */}
-          {(user?.role === 'fondateur' || user?.permissions?.includes('manage_costs')) && <CostPanel ticketId={ticket.id} panelCard={panelCard} />}
-          <CrmCard ticketId={ticket.id} panelCard={panelCard} />
-          <DevIssuesPanel ticket={ticket} panelCard={panelCard} canEdit={can('reply_ticket')} />
-          <ExtensionPanels ticket={ticket} panelCard={panelCard} onInsert={can('reply_ticket') ? insertFromExtension : null} />
-          {ticket.organization && (
-            <div className={panelCard}>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-4 mb-1">Organisation</p>
-              <a href={`/tickets?organization=${ticket.organization.id}`} className="text-sm text-ink-1 hover:underline">{ticket.organization.name}</a>
-              {ticket.contract && <p className={`text-[11px] mt-1 ${ticket.contract.percent >= 100 ? 'text-red-400' : 'text-ink-3'}`}>{`Contrat « ${ticket.contract.name} » · ${contractBalance(ticket.contract)}`}</p>}
-            </div>
-          )}
-
-          {/* VALIDATION (v4.2) */}
-          <ApprovalPanel ticketId={ticket.id} open={ticket.status === 'open'} me={user?.id} canAsk={can('reply_ticket')} isFounder={user?.role === 'fondateur'}
-            stages={stageList} panelCard={panelCard} onChange={loadTicket} />
-
-          {/* SIGNATURE (v8) */}
-          {can('reply_ticket') && <div className={panelCard}><SignaturesPanel type="ticket" id={ticket.id} compact /></div>}
-
-          {/* SECRETS (v12) */}
-          {can('reply_ticket') && <div className={panelCard}><TicketSecrets ticketId={ticket.id} onInsert={ticket.status === 'open' ? insertFromExtension : null} /></div>}
-
-          {/* ÉQUIPE (v4.2) */}
-          {ticket.status === 'open' && teamList.length > 0 && (
-            <div className={panelCard}>
-              <SectionTitle>Équipe</SectionTitle>
-              <select value={ticket.team_id || ''} onChange={e => changeTeam(e.target.value)} disabled={!can('claim_ticket')} aria-label="Équipe du ticket"
-                className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs disabled:opacity-60">
-                <option value="">Aucune équipe</option>
-                {teamList.map(t => <option key={t.id} value={t.id}>{t.name}{t.level ? ` · niveau ${t.level}` : ''}{t.assignMode !== 'none' ? ' · attribution auto' : ''}</option>)}
-              </select>
-              {/* Support levels (v7): to the team of the next level, with a reason */}
-              {ticket.nextLevel && can('claim_ticket') && (escalating === null ? (
-                <button onClick={() => setEscalating('')} className="mt-2 w-full py-1.5 px-3 text-xs rounded-lg font-medium border border-overlay/8 text-ink-2 hover:text-ink-1 hover:bg-overlay/4">
-                  {`Escalader au niveau ${ticket.nextLevel.level} (${ticket.nextLevel.name})`}
-                </button>
-              ) : (
-                <div className="mt-2 space-y-1.5">
-                  <textarea value={escalating} onChange={e => setEscalating(e.target.value)} rows={2} maxLength={500} placeholder="Motif de l'escalade (noté au journal)" aria-label="Motif de l'escalade"
-                    className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs" />
-                  <label className="flex items-center gap-1.5 text-[11px] text-ink-3"><input type="checkbox" checked={keepOnEscalate} onChange={e => setKeepOnEscalate(e.target.checked)} className="accent-primary" />Garder les personnes attribuées</label>
-                  <div className="flex gap-1.5">
-                    <button onClick={escalate} disabled={!escalating.trim()} className="flex-1 py-1.5 text-xs rounded-lg bg-primary text-white disabled:opacity-50">Escalader</button>
-                    <button onClick={() => setEscalating(null)} className="px-3 py-1.5 text-xs rounded-lg border border-overlay/8 text-ink-3">Annuler</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* ÉTAPE */}
-          {ticket.status === 'open' && can('reply_ticket') && (
-            <div className={panelCard}>
-              <SectionTitle>Étape</SectionTitle>
-              <div id="stage-buttons" className="grid grid-cols-3 gap-1.5">
-                {STAGES.map(st => {
-                  const active = (ticket.stage || 'open') === st.value;
-                  const configured = ticket.stages?.[st.value] !== false;
-                  const wf = transitions?.enabled ? transitions.options?.find(o => o.stage === st.value) : null;
-                  const blocked = !active && !!wf && !wf.allowed;
-                  return (
-                    <button key={st.value} onClick={() => moveTicket(st.value)}
-                      disabled={movingTicket || active || !configured || blocked}
-                      title={blocked ? wf.reason : configured ? `Passer en « ${st.label} »` : 'Aucune catégorie Discord associée (Paramètres)'}
-                      className={`py-2 px-1 rounded-xl text-[11px] font-semibold border transition-all disabled:cursor-default
-                                  ${active ? st.cls : 'text-ink-3 border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4'}
-                                  ${!configured || blocked ? 'opacity-40' : ''}`}>
-                      {st.label}
-                    </button>
-                  );
-                })}
-              </div>
-              {ticket.stage_changed_at && (
-                <p className="text-[10px] text-ink-4 mt-2">
-                  Dans cette étape depuis {fmtMinutes(Math.max(0, Math.floor((Date.now() - new Date(ticket.stage_changed_at).getTime()) / 60000)))}
-                  {ticket.sla ? ` · délai ${ticket.sla.hours} h` : ''}
-                </p>
-              )}
-              {ticket.sla && <div className="mt-1.5"><SlaBadge sla={ticket.sla} bar /></div>}
-            </div>
-          )}
-
-          {/* VISIBILITÉ */}
-          {(grades.length > 0 || user?.role === 'fondateur') && can('manage_grades') && (
-            <div className={panelCard}>
-              <SectionTitle>Visibilité</SectionTitle>
-              <select value={ticket.visibility_grade_id || ''} onChange={e => changeVisibility(e.target.value || null)} aria-label="Visibilité du ticket"
-                disabled={savingVisibility}
-                className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-2
-                           text-xs focus:outline-hidden focus:border-primary/50 transition-all disabled:opacity-50">
-                <option value="">Tous les membres du staff</option>
-                {grades.map(g => (
-                  <option key={g.id} value={g.id}>{g.name} et supérieurs</option>
-                ))}
-                {user?.role === 'fondateur' && <option value="-1">🔒 Confidentiel (fondateurs uniquement)</option>}
-              </select>
-              {ticket.visibility_grade_id > 0 && (
-                <p className="text-[10px] text-amber-400 mt-2">
-                  Ticket restreint — visible uniquement par certains grades, sur le dashboard comme sur Discord.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* TAGS */}
-          <div className={panelCard}>
-            <SectionTitle>Tags</SectionTitle>
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {ticketTags.map(tag => (
-                <span key={tag.id}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold border"
-                  style={{ backgroundColor: `${tag.color}18`, color: tag.color, borderColor: `${tag.color}35` }}>
-                  {tag.name}
-                  {can('reply_ticket') && (
-                    <button onClick={() => removeTagFromTicket(tag.id)}
-                      className="ml-0.5 hover:opacity-70 transition-opacity">
-                      <X size={9} />
-                    </button>
-                  )}
-                </span>
-              ))}
-              {ticketTags.length === 0 && <span className="text-xs text-ink-4 italic">Aucun tag</span>}
-            </div>
-            {can('reply_ticket') && allTags.filter(t => !ticketTags.find(tt => tt.id === t.id)).length > 0 && (
-              <select defaultValue=""
-                onChange={e => { if (e.target.value) { addTagToTicket(parseInt(e.target.value)); e.target.value = ''; } }}
-                className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-1.5
-                           text-xs focus:outline-hidden focus:border-primary/50 transition-all">
-                <option value="">+ Ajouter un tag...</option>
-                {allTags.filter(t => !ticketTags.find(tt => tt.id === t.id)).map(t => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          {/* SATISFACTION */}
-          {ticket.rating && (
-            <div className={panelCard}>
-              <SectionTitle>Satisfaction</SectionTitle>
-              <div className="flex items-center gap-2">
-                <div className="flex gap-0.5">
-                  {[1,2,3,4,5].map(i => (
-                    <Star key={i} size={15}
-                      fill={i <= ticket.rating.rating ? '#f59e0b' : 'none'}
-                      className={i <= ticket.rating.rating ? 'text-amber-400' : 'text-ink-4'} />
+            {/* COMPÉTENCES DEMANDÉES (v7): read by the automatic assignment of the teams */}
+            {(ticket.skills?.length > 0 || (can('reply_ticket') && allSkills.length > 0)) && (
+              <div className={panelCard}>
+                <SectionTitle>Compétences demandées</SectionTitle>
+                <div className="flex flex-wrap gap-1">
+                  {(ticket.skills || []).map(s => (
+                    <span key={s.id} className="inline-flex items-center gap-1 rounded-md bg-overlay/5 px-1.5 py-0.5 text-[11px] text-ink-2" title={s.from === 'subject' ? 'Demandée par le sujet' : undefined}>
+                      {s.name}{s.from === 'subject' ? <span className="text-ink-4">{' · sujet'}</span> : can('reply_ticket') && (
+                        <button onClick={() => saveSkills((ticket.skills || []).filter(x => x.from === 'ticket' && x.id !== s.id).map(x => x.id))} aria-label={`Retirer la compétence « ${s.name} »`} className="text-ink-4 hover:text-red-400"><X size={10} /></button>
+                      )}
+                    </span>
                   ))}
                 </div>
-                <span className="text-sm text-ink-1 font-bold tabular-nums">{ticket.rating.rating}/5</span>
+                {can('reply_ticket') && allSkills.some(k => !(ticket.skills || []).some(s => s.id === k.id)) && (
+                  <select value="" onChange={e => e.target.value && saveSkills([...(ticket.skills || []).filter(x => x.from === 'ticket').map(x => x.id), Number(e.target.value)])} aria-label="Demander une compétence"
+                    className="mt-2 w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2 py-1.5 text-xs">
+                    <option value="">Demander une compétence…</option>
+                    {allSkills.filter(k => !(ticket.skills || []).some(s => s.id === k.id)).map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
+                  </select>
+                )}
               </div>
-              <p className="text-[10px] text-ink-4 mt-1.5">
-                {fmtDate(ticket.rating.rated_at, { dateStyle: 'medium', timeStyle: 'short' })}
-              </p>
-              {ticket.rating.comment && (
-                <blockquote className="mt-2.5 pl-2.5 border-l-2 border-amber-400/40 text-xs text-ink-2 whitespace-pre-wrap wrap-break-word">
-                  {ticket.rating.comment}
-                </blockquote>
-              )}
-              {ticket.status === 'closed' && ticket.lowRatingThreshold > 0 && ticket.rating.rating <= ticket.lowRatingThreshold && can('reply_ticket') && (
-                ticket.followup_at ? (
-                  <p className="text-[10px] text-emerald-400 mt-2.5">
-                    Membre recontacté par {ticket.followup_by_tag} · {fmtDate(ticket.followup_at, { dateStyle: 'medium', timeStyle: 'short' })}
+            )}
+            {/* VISIBILITÉ */}
+            {(grades.length > 0 || user?.role === 'fondateur') && can('manage_grades') && (
+              <div className={panelCard}>
+                <SectionTitle>Visibilité</SectionTitle>
+                <select value={ticket.visibility_grade_id || ''} onChange={e => changeVisibility(e.target.value || null)} aria-label="Visibilité du ticket"
+                  disabled={savingVisibility}
+                  className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-2
+                             text-xs focus:outline-hidden focus:border-primary/50 transition-all disabled:opacity-50">
+                  <option value="">Tous les membres du staff</option>
+                  {grades.map(g => (
+                    <option key={g.id} value={g.id}>{g.name} et supérieurs</option>
+                  ))}
+                  {user?.role === 'fondateur' && <option value="-1">🔒 Confidentiel (fondateurs uniquement)</option>}
+                </select>
+                {ticket.visibility_grade_id > 0 && (
+                  <p className="text-[10px] text-amber-400 mt-2">
+                    Ticket restreint — visible uniquement par certains grades, sur le dashboard comme sur Discord.
                   </p>
+                )}
+              </div>
+            )}
+          </SideGroup>
+
+          <SideGroup id="aide" icon={Lightbulb} title="Aide" open={!closedGroups.includes('aide')} onToggle={() => toggleGroup('aide')}>
+            {/* v12 (ROADMAP 5.1): summary by the AI, when the space allows it */}
+            {ai && can('reply_ticket') && ticket.visibility_grade_id !== -1 && !ticket.anonymized_at && (
+              <AiSummary ai={ai} ticketId={ticket.id} panelCard={panelCard} onNote={ticket.status === 'open' ? text => { setComposeMode('note'); setNewNote(n => (n?.trim() ? `${n}\n\n${text}` : text)); setTimeout(() => replyRef.current?.focus(), 30); } : null} />
+            )}
+            {/* v11: suggested articles */}
+            {ticket.status === 'open' && <KbSuggestions ticketId={ticket.id} panelClass={panelCard} onInsert={url => setReplyText(t => (t ? `${t}\n` : '') + url)} />}
+            {/* TICKETS SIMILAIRES */}
+            {similar?.tickets?.length > 0 && (
+              <div className={panelCard}>
+                <SectionTitle>Tickets similaires</SectionTitle>
+                <ul className="space-y-3">
+                  {similar.tickets.map(s => (
+                    <li key={s.id} className="rounded-lg border border-overlay/6 bg-overlay/2 p-2.5 space-y-1.5">
+                      <button onClick={() => navigate(`/tickets/${s.id}`)} className="text-left w-full">
+                        <p className="text-xs font-medium text-ink-1 truncate"><span className="font-mono text-ink-4">#{s.id}</span> {s.subject || '—'}</p>
+                        <p className="text-[10px] text-ink-4">
+                          Résolu {s.closed_at ? `le ${fmtDate(s.closed_at, { dateStyle: 'short' })}` : ''}{s.closed_by_tag ? ` par ${s.closed_by_tag}` : ''}
+                          {s.rating ? ` · ${'★'.repeat(s.rating)}` : ''}
+                        </p>
+                      </button>
+                      {s.reply && (
+                        <>
+                          <p className="text-[11px] text-ink-2 line-clamp-3 whitespace-pre-wrap border-l-2 border-primary/40 pl-2">{s.reply.content}</p>
+                          {ticket.status === 'open' && can('reply_ticket') && (
+                            <button onClick={() => reuseReply(s.reply.content)}
+                              className="text-[11px] font-medium text-primary-light hover:underline">Reprendre cette réponse</button>
+                          )}
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <ExtensionPanels ticket={ticket} panelCard={panelCard} onInsert={can('reply_ticket') ? insertFromExtension : null} />
+            {/* v12 (ROADMAP 3.1): a knowledge base article from a resolved or closed ticket (a draft for the staff) */}
+            {(ticket.status === 'closed' || ticket.resolved_at) && ticket.visibility_grade_id !== -1 && can('manage_settings') && (
+              <div className={panelCard}>
+                <SectionTitle>Base de connaissances</SectionTitle>
+                <p className="text-[11px] text-ink-3 mb-2">Un brouillon visible du staff seulement, avec le sujet et la résolution (ou les dernières réponses). Relis-le et retire ce qui est personnel avant de le publier.</p>
+                <button type="button" onClick={async () => {
+                  try { const { data } = await api.post('/faq/from-ticket', { ticketId: ticket.id }); toast.success('Brouillon d\'article créé'); navigate(`/faq?edit=${data.id}`); }
+                  catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+                }} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/10 text-ink-2 hover:text-ink-1 hover:bg-overlay/5">Créer un article depuis ce ticket</button>
+              </div>
+            )}
+          </SideGroup>
+
+          <SideGroup id="actions" icon={Ellipsis} title="Plus d'actions" open={!closedGroups.includes('actions')} onToggle={() => toggleGroup('actions')}>
+            {/* RAPPELS */}
+            <div className={panelCard}>
+              <SectionTitle>Me le rappeler</SectionTitle>
+              <input value={reminderNote} onChange={e => setReminderNote(e.target.value)} maxLength={200} placeholder="Note (optionnel)"
+                aria-label="Note du rappel"
+                className="w-full bg-surface border border-overlay/[0.07] text-ink-1 placeholder-ink-4 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden focus:border-primary/50 mb-2" />
+              <div className="grid grid-cols-3 gap-1.5">
+                {[['1h', 'Dans 1 h'], ['4h', 'Dans 4 h'], ['1d', 'Demain'], ['2d', 'Dans 2 j'], ['1w', 'Dans 1 sem.']].map(([v, label]) => (
+                  <button key={v} onClick={() => addReminder(v)}
+                    className="py-1.5 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">{label}</button>
+                ))}
+              </div>
+              {reminders.filter(r => !r.sent_at).length > 0 && (
+                <ul className="mt-2.5 space-y-1">
+                  {reminders.filter(r => !r.sent_at).map(r => (
+                    <li key={r.id} className="flex items-center gap-1.5 text-[11px] text-ink-2">
+                      <AlarmClock size={11} className="text-primary-light shrink-0" />
+                      <span className="flex-1 truncate">{fmtDate(r.remind_at, { dateStyle: 'short', timeStyle: 'short' })}{r.note ? ` · ${r.note}` : ''}</span>
+                      <button onClick={() => removeReminder(r.id)} aria-label="Supprimer le rappel" className="text-ink-4 hover:text-red-400"><X size={11} /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {ticket.status === 'open' && can('close_ticket') && can('reply_ticket') && (
+              <div className={panelCard}>
+                <SectionTitle>Fusionner</SectionTitle>
+                {mergeCandidates === null ? (
+                  <button onClick={loadMergeCandidates}
+                    className="w-full flex items-center justify-center gap-1.5 py-2 text-xs rounded-xl border border-overlay/[0.07] text-ink-3 hover:text-ink-1 hover:bg-overlay/4">
+                    <GitMerge size={12} /> Fusionner avec un autre ticket du membre
+                  </button>
+                ) : mergeCandidates.length === 0 ? (
+                  <p className="text-[11px] text-ink-4">Ce membre n'a pas d'autre ticket ouvert.</p>
                 ) : (
-                  <div className="mt-3 space-y-2">
-                    <p className="text-[11px] text-amber-300">Note basse : recontacte le membre (MP, avec le bouton « Rouvrir » s'il est encore possible).</p>
-                    <textarea value={followupText} onChange={e => setFollowupText(e.target.value)} rows={3} maxLength={2000}
-                      placeholder="Message" aria-label="Message de suivi"
-                      className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-xl px-3 py-2 text-xs focus:outline-hidden focus:border-primary/50 resize-none" />
-                    <button onClick={sendFollowup} disabled={!followupText.trim() || sendingFollowup}
-                      className="w-full py-2 text-xs rounded-xl font-semibold border bg-primary/10 text-primary-light border-primary/20 hover:bg-primary/20 disabled:opacity-50">
-                      {sendingFollowup ? 'Envoi…' : 'Recontacter le membre'}
+                  <div className="space-y-2">
+                    <select value={mergeTarget} onChange={e => setMergeTarget(e.target.value)} aria-label="Ticket cible"
+                      className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden focus:border-primary/50">
+                      {mergeCandidates.map(c => (
+                        <option key={c.id} value={c.id}>#{c.id} — {c.subject || 'Sans sujet'}</option>
+                      ))}
+                    </select>
+                    <button onClick={mergeInto} disabled={merging || !mergeTarget}
+                      className="w-full flex items-center justify-center gap-1.5 py-2 text-xs rounded-xl font-semibold border bg-primary/10 text-primary-light border-primary/20 hover:bg-primary/20 disabled:opacity-50">
+                      <GitMerge size={12} /> {merging ? 'Fusion…' : 'Fusionner ce ticket dans la cible'}
                     </button>
                   </div>
-                )
-              )}
-            </div>
-          )}
-
-          {/* TRANSCRIPT */}
-          {ticket.transcript && can('view_transcripts') && (
-            <div className={panelCard}>
-              <SectionTitle>Transcript</SectionTitle>
-              <p className="text-[10px] text-ink-4 mb-3">
-                {ticket.transcript.message_count} messages · {ticket.transcript.created_by_tag}
-              </p>
-              <div className="flex flex-col gap-1.5">
-                <a href={`/api/transcripts/${ticket.transcript.id}/html`} target="_blank" rel="noreferrer"
-                  className="flex items-center gap-2 py-2 px-3 text-xs rounded-xl bg-primary/10 text-primary-light
-                             border border-primary/20 hover:bg-primary/20 transition-colors font-semibold">
-                  <FileText size={12} /> Voir HTML
-                </a>
-                <a href={`/api/transcripts/${ticket.transcript.id}/txt`}
-                  className="flex items-center gap-2 py-2 px-3 text-xs rounded-xl bg-surface text-ink-2
-                             border border-overlay/[0.07] hover:bg-surface-hover hover:border-overlay/12
-                             transition-colors font-semibold">
-                  Télécharger .txt
-                </a>
+                )}
               </div>
-            </div>
-          )}
+            )}
+            {ticket.status === 'open' && ticket.visibility_grade_id !== -1 && can('close_ticket') && can('reply_ticket') && (
+              <div className={panelCard}>
+                <SectionTitle>Découper</SectionTitle>
+                <button onClick={() => setSplitOpen(true)}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 text-xs rounded-xl border border-overlay/[0.07] text-ink-3 hover:text-ink-1 hover:bg-overlay/4">
+                  <Scissors size={12} /> Faire un nouveau ticket de certains messages
+                </button>
+                {splitOpen && <SplitTicketModal ticket={ticket} notes={notes} onClose={() => setSplitOpen(false)}
+                  onDone={newId => { setSplitOpen(false); navigate(`/tickets/${newId}`); }} />}
+              </div>
+            )}
+            {/* SECRETS (v12) */}
+            {can('reply_ticket') && <div className={panelCard}><TicketSecrets ticketId={ticket.id} onInsert={ticket.status === 'open' ? insertFromExtension : null} /></div>}
+            {/* SIGNATURE (v8) */}
+            {can('reply_ticket') && <div className={panelCard}><SignaturesPanel type="ticket" id={ticket.id} compact /></div>}
+            {/* SPAM (v12) */}
+            {can('close_ticket') && (ticket.spam_at || ticket.status === 'open') && (
+              <div className={panelCard}>
+                <SectionTitle>Spam</SectionTitle>
+                {ticket.spam_at ? (
+                  <div className="flex items-center gap-2 text-xs text-ink-2">
+                    <span className="flex-1">{`Marqué comme spam le ${fmtDate(ticket.spam_at, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>
+                    <button onClick={unmarkSpam} className="px-2.5 py-1 rounded-lg text-[11px] text-ink-3 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Pas un spam</button>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-[11px] text-ink-4 mb-2">Fermé sans message ni enquête au demandeur, hors des statistiques de clôture.</p>
+                    {user?.role === 'fondateur' && (
+                      <label className="flex items-center gap-2 text-xs text-ink-2 mb-2">
+                        <input type="checkbox" checked={spamBlock} onChange={e => setSpamBlock(e.target.checked)} className="accent-primary" />
+                        Bloquer aussi le demandeur (blacklist)
+                      </label>
+                    )}
+                    <button onClick={markSpam} className="w-full py-1.5 rounded-lg text-xs text-red-300 border border-red-400/30 hover:bg-red-500/10">Marquer comme spam</button>
+                  </>
+                )}
+              </div>
+            )}
+            {/* CORBEILLE (v12) */}
+            {can('close_ticket') && ticket.status === 'closed' && (
+              <div className={panelCard}>
+                <SectionTitle>Corbeille</SectionTitle>
+                <p className="text-[11px] text-ink-4 mb-2">Masqué partout, restaurable 30 jours depuis la liste des tickets, puis anonymisé.</p>
+                <button onClick={moveToTrash} className="w-full py-1.5 rounded-lg text-xs text-ink-2 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Mettre à la corbeille</button>
+              </div>
+            )}
+            {/* TRANSCRIPT */}
+            {ticket.transcript && can('view_transcripts') && (
+              <div className={panelCard}>
+                <SectionTitle>Transcript</SectionTitle>
+                <p className="text-[10px] text-ink-4 mb-3">
+                  {ticket.transcript.message_count} messages · {ticket.transcript.created_by_tag}
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  <a href={`/api/transcripts/${ticket.transcript.id}/html`} target="_blank" rel="noreferrer"
+                    className="flex items-center gap-2 py-2 px-3 text-xs rounded-xl bg-primary/10 text-primary-light
+                               border border-primary/20 hover:bg-primary/20 transition-colors font-semibold">
+                    <FileText size={12} /> Voir HTML
+                  </a>
+                  <a href={`/api/transcripts/${ticket.transcript.id}/txt`}
+                    className="flex items-center gap-2 py-2 px-3 text-xs rounded-xl bg-surface text-ink-2
+                               border border-overlay/[0.07] hover:bg-surface-hover hover:border-overlay/12
+                               transition-colors font-semibold">
+                    Télécharger .txt
+                  </a>
+                </div>
+              </div>
+            )}
+          </SideGroup>
 
         </div>
       </div>

@@ -25,9 +25,9 @@ const PAGES = [
   ['dashboard', '/', 'Nouveautés depuis ta dernière visite'],
   ['tickets', '/tickets', 'Problème de paiement 1'],
   ['ticket', '/tickets/1', 'Voici la capture'],
-  ['ticket-taches', '/tickets/1', 'Rembourser la commande en double', false, true],
+  ['ticket-taches', '/tickets/1?onglet=travail', 'Rembourser la commande en double', false, true],
   // side panel of the ticket view: on a phone it is a drawer behind the « Infos du ticket » button
-  ['ticket-validation', '/tickets/1', 'Rembourser 120 € hors délai', false, true],
+  ['ticket-validation', '/tickets/1?onglet=travail', 'Rembourser 120 € hors délai', false, true],
   ['ticket-copies', '/tickets/8', 'adjoint@ext.test', false, true],
   ['ticket-resoudre', '/tickets/1', 'Résoudre', false, true],
   ['ticket-matrice', '/tickets/1', 'Forcer la priorité', false, true],
@@ -55,9 +55,9 @@ const PAGES = [
   ['tableaux', '/tableaux', 'Ouverts sans attribution'],
   ['problemes', '/problemes/1', 'Commander 50 licences de plus'],
   ['changements', '/changements/1', 'Ta validation est demandée'],
-  ['ticket-changement', '/tickets/1', 'Migration de la base de données', false, true],
-  ['ticket-probleme', '/tickets/1', 'Se reconnecter sur vpn2.example.com', false, true],
-  ['ticket-cout', '/tickets/1', 'Remboursement des frais de port', false, true],
+  ['ticket-changement', '/tickets/1?onglet=liens', 'Migration de la base de données', false, true],
+  ['ticket-probleme', '/tickets/1?onglet=liens', 'Se reconnecter sur vpn2.example.com', false, true],
+  ['ticket-cout', '/tickets/1?onglet=travail', 'Remboursement des frais de port', false, true],
   ['ticket-pj-restreinte', '/tickets/1', 'Pièce jointe restreinte', false, true],
   ['champs-acces', '/reglages/champs', 'Fondateurs seulement'],
   ['ticket-sla', '/tickets/1', 'Historique SLA', false, true], // v12 (ROADMAP 2.3)
@@ -112,7 +112,7 @@ const PAGES = [
   ['incidents-diffuser', '/incidents?incident=1', 'Diffuser une mise à jour'],
   ['incidents-chronologie', '/incidents?incident=1', 'Le prestataire a trouvé la cause'],
   ['incidents-tickets-lies', '/incidents?incident=1', 'Lier les tickets ouverts concernés'],
-  ['ticket-incident', '/tickets/1', 'retour prévu vers 15 h', false, true],
+  ['ticket-incident', '/tickets/1?onglet=liens', 'retour prévu vers 15 h', false, true],
   // v12 (ROADMAP 3.4): notification centre (history, grouped by ticket)
   ['notifications', '/notifications', 'Les notifications sont gardées 90 jours.'],
   ['notifications-historique', '/notifications', 'tu peux confirmer le remboursement'],
@@ -425,6 +425,22 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const kept = await page.locator('textarea').first().inputValue().catch(() => '');
     if (kept !== DRAFT) failures.push(`[${theme}] brouillon perdu (« ${kept} »)`);
     console.log(`${kept === DRAFT ? 'PASS' : 'FAIL'}  ${theme} brouillon`);
+  }
+
+  // v12.1: the ticket in tabs (kept in the address), and the groups of its right column fold
+  if (theme === 'dark') {
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    await page.getByRole('tab', { name: 'Liens' }).click({ timeout: 4000 }).catch(() => {});
+    const linked = await page.getByText('Passerelle VPN saturée').first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false) && /onglet=liens/.test(page.url());
+    await page.getByRole('tab', { name: 'Liens' }).press('Home').catch(() => {});
+    const back = await page.getByRole('tabpanel', { name: 'Conversation' }).waitFor({ state: 'visible', timeout: 4000 }).then(() => true).catch(() => false) && await page.getByRole('tab', { name: 'Conversation' }).getAttribute('aria-selected').catch(() => null) === 'true' && !/onglet=/.test(page.url());
+    const group = page.getByRole('button', { name: 'Propriétés', exact: true });
+    await group.click({ timeout: 4000 }).catch(() => {});
+    const folded = await group.getAttribute('aria-expanded').catch(() => null) === 'false' && !(await page.getByText('Forcer la priorité').first().isVisible().catch(() => true));
+    await group.click().catch(() => {});
+    const tabsOk = linked && back && folded;
+    if (!tabsOk) { failures.push(`[${theme}] fiche ticket : onglets et groupes ${JSON.stringify({ linked, back, folded })}`); await page.screenshot({ path: path.join(OUT, 'echec-onglets-ticket.png') }); }
+    console.log(`${tabsOk ? 'PASS' : 'FAIL'}  ${theme} fiche ticket : onglets et groupes repliables`);
   }
 
   // v12 (ROADMAP 3.6): the account's display preferences (date order, panel width) apply; the panel resizes with the keyboard
