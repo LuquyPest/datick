@@ -3056,6 +3056,24 @@ export const ENTRIES = [
   ["valeur d'un champ personnalisé", "valore di un campo personalizzato"],
   ["l'un ou l'autre : virgules = OU", "l'uno o l'altro: virgole = O"],
   ["sans : « - » devant un opérateur ou un mot = SAUF", "senza: « - » davanti a un operatore o una parola = TRANNE"],
+  // v12 : vues
+  ["Vue partagée", "Vista condivisa"],
+  ["Partager la vue", "Condividi la vista"],
+  ["Avec tout le staff", "Con tutto lo staff"],
+  ["tout le staff", "tutto lo staff"],
+  ["Retirer de la barre latérale", "Rimuovi dalla barra laterale"],
+  ["Épingler dans la barre latérale", "Fissa nella barra laterale"],
+  ["Vue retirée de la barre latérale", "Vista rimossa dalla barra laterale"],
+  ["Vue épinglée dans la barre latérale", "Vista fissata nella barra laterale"],
+  ["Vues épinglées", "Viste fissate"],
+  ["Toutes les conditions", "Tutte le condizioni"],
+  ["Au moins une condition", "Almeno una condizione"],
+  ["Vue introuvable", "Vista non trovata"],
+  ["Rôle introuvable", "Ruolo non trovato"],
+  ["On ne partage qu'avec un rôle que l'on a", "Si condivide solo con un ruolo che si ha"],
+  ["Partager avec tout le staff demande la permission « Paramètres »", "Condividere con tutto lo staff richiede il permesso « Impostazioni »"],
+  ["Vues attendues", "Viste attese"],
+  ["Combinaison des opérateurs", "Combinazione degli operatori"],
 ];
 
 export const TEMPLATES = [
@@ -4287,4 +4305,10 @@ export const TEMPLATES = [
   ["Champ attendu sous la forme champ:\"Nom=valeur\" : {}", "Campo atteso nella forma champ:\"Nome=valore\": {1}"],
   ["Membre du staff inconnu : {}", "Membro dello staff sconosciuto: {1}"],
   ["Valeur inconnue pour « {} » : {}", "Valore sconosciuto per « {1} »: {2}"],
+  // v12 : vues
+  ["Avec l'équipe {}", "Con il team {1}"],
+  ["Avec le rôle {}", "Con il ruolo {1}"],
+  ["Retirer la vue « {} » de la barre latérale", "Rimuovi la vista « {1} » dalla barra laterale"],
+  ["Épingler la vue « {} » dans la barre latérale", "Fissa la vista « {1} » nella barra laterale"],
+  ["{} vues épinglées au plus", "{1} viste fissate al massimo"],
 ];

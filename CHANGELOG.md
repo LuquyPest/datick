@@ -24,6 +24,7 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 
 - Diagnostic e-mail : `GET /api/email/diagnostics` (fondateurs), bloc « Diagnostic » dans Réglages → E-mail.
 
+- Vues : partage avec un rôle (`role_id`) ou tout le staff (`shared_all`, permission « Paramètres ») dans `POST`/`PATCH /api/ticket-views` ; `GET /api/ticket-views/share-options` ; épinglage `POST`/`DELETE /api/ticket-views/:id/pin`, `GET /api/ticket-views/pinned` (10 au plus) ; compteurs `POST /api/tickets/counts` ; filtre `match=any` (au moins un des opérateurs) dans `GET /api/tickets` et les vues.
 - Recherche (`utils/searchQuery.js`) : opérateurs `org:` (avec les sous-organisations, `org:aucune`), `équipe:`, `sla:dépassé`, `type:incident|demande`, `champ:"Nom=valeur"` ; OU par virgules dans un opérateur, SAUF par `-` devant un opérateur ou un mot. Recherche globale de la palette : `GET /api/search?q=` (tickets visibles, articles pour qui les gère, organisations, parc s'il est activé).
 
 - Corbeille (`utils/ticketTrash.js`, tâche `trash-purge`) : `POST /api/tickets/:id/trash` (ticket fermé, permission de fermer), `GET /api/tickets/trash`, `POST /api/tickets/:id/restore`, `DELETE /api/tickets/:id/trash` (anonymisation immédiate, fondateurs) ; anonymisation automatique après 30 jours ; événements `ticket_trash`, `ticket_restore`, `ticket_purge`.
@@ -45,3 +46,4 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - 114 : colonnes `tickets.snoozed_until`, `tickets.snooze_prev_stage` (index), `email_settings.reopen_days`.
 - 115 : table `ticket_pins`, colonnes `tickets.spam_at`, `tickets.spam_by`.
 - 116 : colonnes `tickets.deleted_at` (index), `tickets.deleted_by`.
+- 117 : colonnes `ticket_views.role_id` (index), `ticket_views.shared_all`, table `ticket_view_pins`.

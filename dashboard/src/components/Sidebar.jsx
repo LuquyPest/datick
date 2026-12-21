@@ -14,6 +14,7 @@ import NotificationBell from './NotificationBell';
 import RunningTimer from './RunningTimer';
 import { AVAILABILITY } from '../utils/availability';
 import CommandPalette from './CommandPalette';
+import PinnedViews from './PinnedViews';
 import GlobalShortcuts from './GlobalShortcuts';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -268,6 +269,7 @@ export default function Sidebar() {
         <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
           {allowed(HOME) && navItem(HOME)}
           {allowed(SETTINGS) && navItem(SETTINGS)}
+          {['support', 'fondateur'].includes(user?.role) && <PinnedViews onNavigate={() => setSidebarOpen(false)} />}
           {groups.map(g => {
             const open = !!openGroups[g.id];
             const ticketsBadge = !open && unclaimedCount > 0 && g.items.some(i => i.to === '/tickets');

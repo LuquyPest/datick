@@ -97,92 +97,104 @@ function getManager(req) {
   return createManager(req.guildDb, req.app.locals.client, req.guildId);
 }
 
+// v12: the WHERE of the ticket list, from its filters (query string of GET /api/tickets, or a saved
+// view): used by the list and by the view counters (POST /api/tickets/counts).
+// → { whereClause, params, slaCfg } or { error }
+async function ticketListWhere(req, q) {
+  const str = k => (typeof q[k] === 'string' ? q[k] : '');
+  // Operators in the search box (tag:VIP de:pseudo avant:2026-10-01 étape:attente…): utils/searchQuery.js
+  const search = require('../../utils/searchQuery').parseSearch(str('subject'));
+  if (search.error) return { error: search.error };
+  const op = search.filters;
+  // v12: the operators become clauses (OR inside one, NOT with « - »), turned into SQL further down
+  const status = str('status'), priority = str('priority'), subject = search.text.slice(0, 100);
+  const stage = str('stage'), claimed = str('claimed');
+  const dateFrom = op.after || str('dateFrom'), dateTo = str('dateTo');
+  const assignee = str('assignee') === 'me' ? req.session.user.id : str('assignee');
+  // assigné:pseudo — the names are looked up once; an unknown one is an error, not an empty list
+  const SQ = require('../../utils/searchQuery');
+  const staff = {};
+  const names = SQ.assigneeNames(search.clauses);
+  if (names.length) {
+    const rows = await req.guildDb("SELECT user_id, username FROM dashboard_users WHERE username IN (?) AND role IN ('support', 'fondateur')", [names]);
+    for (const u of rows) staff[String(u.username).toLowerCase()] = u.user_id;
+    const unknown = names.find(n => !staff[n.toLowerCase()]);
+    if (unknown) return { error: `Membre du staff inconnu : ${unknown}` };
+  }
+  const following = str('following') === 'me';
+  const tag = parseInt(str('tag')) || null;
+  const team = str('team') === 'none' ? 'none' : parseInt(str('team')) || null;
+  const organization = str('organization') === 'none' ? 'none' : parseInt(str('organization')) || null;
+  const ticketType = ['incident', 'request'].includes(str('type')) ? str('type') : null;
+  const sla = str('sla');
+  const fieldId = parseInt(str('field')) || null, fieldValue = str('fieldValue').slice(0, 100);
+  if (status   && !VALID_STATUS.has(status))    return { error: 'Statut invalide' };
+  if (priority && !VALID_PRIORITY.has(priority)) return { error: 'Priorité invalide' };
+  if (stage    && !STAGE_RE.test(stage))         return { error: 'Étape invalide' };
+  if (assignee && !SNOWFLAKE_RE.test(assignee))  return { error: 'Assigné invalide' };
+  if ((dateFrom && !DATE_RE.test(dateFrom)) || (dateTo && !DATE_RE.test(dateTo))) return { error: 'Date invalide' };
+
+  const where = [];
+  const params = [];
+
+  const vis = await visibilityFilter(req);
+  where.push(vis.sql);
+  params.push(...vis.params);
+  if (status)   { where.push('status = ?');     params.push(status); }
+  if (priority) { where.push('priority = ?');   params.push(priority); }
+  if (ticketType) { where.push('ticket_type = ?'); params.push(ticketType); }
+  if (subject)  { where.push('subject LIKE ?'); params.push(`%${subject}%`); }
+  // Archives (Paramètres → Tickets → Rétention): out of the default list, still found by a
+  // search; « archived=only » shows them alone, « archived=all » with the others
+  const archived = str('archived');
+  const arch = await require('../../utils/ticketRetention').archiveSql(req.guildDb);
+  if (arch && archived === 'only') { where.push(arch.onlySql); params.push(...arch.params); }
+  else if (arch && archived !== 'all' && !subject && !op.subject.length) { where.push(arch.sql); params.push(...arch.params); }
+  if (stage)    { where.push('stage = ?');      params.push(stage); }
+  if (claimed === 'true')  where.push('EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)');
+  if (claimed === 'false') where.push('NOT EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)');
+  if (following) { where.push('EXISTS (SELECT 1 FROM ticket_followers tf WHERE tf.ticket_id = tickets.id AND tf.user_id = ?)'); params.push(req.session.user.id); }
+  const like = v => `%${v.replace(/[%_\\]/g, '\\$&')}%`;
+  for (const w of search.notWords) { where.push('subject NOT LIKE ?'); params.push(like(w)); }
+  if (op.before) { where.push('created_at < ?'); params.push(op.before); }
+  if (assignee) { where.push('EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id AND a.user_id = ?)'); params.push(assignee); }
+  if (dateFrom) { where.push('created_at >= ?'); params.push(dateFrom); }
+  if (dateTo)   { where.push('created_at < DATE_ADD(?, INTERVAL 1 DAY)'); params.push(dateTo); }
+  if (tag)      { where.push('EXISTS (SELECT 1 FROM ticket_tag_assignments ta WHERE ta.ticket_id = tickets.id AND ta.tag_id = ?)'); params.push(tag); }
+  if (team === 'none') where.push('team_id IS NULL');
+  else if (team) { where.push('team_id = ?'); params.push(team); }
+  // Organisation (utils/organizations.js): with its sub-organisations
+  if (organization === 'none') where.push('organization_id IS NULL');
+  else if (organization) { where.push('(organization_id = ? OR organization_id IN (SELECT id FROM organizations WHERE parent_id = ?))'); params.push(organization, organization); }
+  const slaCfg = await require('../../utils/stages').withStageSla(req.guildDb, (await req.guildDb('SELECT sla_open_hours, sla_waiting_hours, sla_in_progress_hours FROM guild_config WHERE id = 1'))[0]);
+  // Overdue: a stage deadline passed, or a missed SLA objective (time to first response or to resolution)
+  const bSla = breachedSql(slaCfg);
+  const breached = { sql: `${bSla.sql} OR ${require('../../utils/slaPolicies').OBJECTIVE_BREACHED_SQL}`, params: bSla.params };
+  if (sla === 'breached') { where.push(`(${breached.sql})`); params.push(...breached.params); }
+  // v12: the operators of the search box (utils/searchQuery.js)
+  const ops = SQ.buildWhere(search.clauses, { me: req.session.user.id, staff, breached });
+  // v12 (views, ROADMAP 1.13): « match=any » — at least one of the operators instead of all of them
+  if (str('match') === 'any' && ops.where.length > 1) where.push(`(${ops.where.join(' OR ')})`);
+  else where.push(...ops.where);
+  params.push(...ops.params);
+  if (fieldId && fieldValue) {
+    where.push('EXISTS (SELECT 1 FROM ticket_field_values fv WHERE fv.ticket_id = tickets.id AND fv.field_id = ? AND fv.value LIKE ?)');
+    params.push(fieldId, `%${fieldValue.replace(/[%_\\]/g, '\\$&')}%`);
+  }
+
+  const whereClause = where.length ? 'WHERE ' + where.join(' AND ') : '';
+  return { whereClause, params, slaCfg };
+}
+
 router.get('/', async (req, res) => {
   if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
-    const str = k => (typeof req.query[k] === 'string' ? req.query[k] : '');
-    // Operators in the search box (tag:VIP de:pseudo avant:2026-10-01 étape:attente…): utils/searchQuery.js
-    const search = require('../../utils/searchQuery').parseSearch(str('subject'));
-    if (search.error) return res.status(400).json({ error: search.error });
-    const op = search.filters;
-    // v12: the operators become clauses (OR inside one, NOT with « - »), turned into SQL further down
-    const status = str('status'), priority = str('priority'), subject = search.text.slice(0, 100);
-    const stage = str('stage'), claimed = str('claimed');
-    const dateFrom = op.after || str('dateFrom'), dateTo = str('dateTo');
-    const assignee = str('assignee') === 'me' ? req.session.user.id : str('assignee');
-    // assigné:pseudo — the names are looked up once; an unknown one is an error, not an empty list
-    const SQ = require('../../utils/searchQuery');
-    const staff = {};
-    const names = SQ.assigneeNames(search.clauses);
-    if (names.length) {
-      const rows = await req.guildDb("SELECT user_id, username FROM dashboard_users WHERE username IN (?) AND role IN ('support', 'fondateur')", [names]);
-      for (const u of rows) staff[String(u.username).toLowerCase()] = u.user_id;
-      const unknown = names.find(n => !staff[n.toLowerCase()]);
-      if (unknown) return res.status(400).json({ error: `Membre du staff inconnu : ${unknown}` });
-    }
-    const following = str('following') === 'me';
-    const tag = parseInt(str('tag')) || null;
-    const team = str('team') === 'none' ? 'none' : parseInt(str('team')) || null;
-    const organization = str('organization') === 'none' ? 'none' : parseInt(str('organization')) || null;
-    const ticketType = ['incident', 'request'].includes(str('type')) ? str('type') : null;
-    const sla = str('sla');
-    const fieldId = parseInt(str('field')) || null, fieldValue = str('fieldValue').slice(0, 100);
-    if (status   && !VALID_STATUS.has(status))    return res.status(400).json({ error: 'Statut invalide' });
-    if (priority && !VALID_PRIORITY.has(priority)) return res.status(400).json({ error: 'Priorité invalide' });
-    if (stage    && !STAGE_RE.test(stage))         return res.status(400).json({ error: 'Étape invalide' });
-    if (assignee && !SNOWFLAKE_RE.test(assignee))  return res.status(400).json({ error: 'Assigné invalide' });
-    if ((dateFrom && !DATE_RE.test(dateFrom)) || (dateTo && !DATE_RE.test(dateTo))) return res.status(400).json({ error: 'Date invalide' });
-
+    const w = await ticketListWhere(req, req.query);
+    if (w.error) return res.status(400).json({ error: w.error });
+    const { whereClause, params, slaCfg } = w;
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = 20;
     const offset = (page - 1) * limit;
-
-    const where = [];
-    const params = [];
-
-    const vis = await visibilityFilter(req);
-    where.push(vis.sql);
-    params.push(...vis.params);
-    if (status)   { where.push('status = ?');     params.push(status); }
-    if (priority) { where.push('priority = ?');   params.push(priority); }
-    if (ticketType) { where.push('ticket_type = ?'); params.push(ticketType); }
-    if (subject)  { where.push('subject LIKE ?'); params.push(`%${subject}%`); }
-    // Archives (Paramètres → Tickets → Rétention): out of the default list, still found by a
-    // search; « archived=only » shows them alone, « archived=all » with the others
-    const archived = str('archived');
-    const arch = await require('../../utils/ticketRetention').archiveSql(req.guildDb);
-    if (arch && archived === 'only') { where.push(arch.onlySql); params.push(...arch.params); }
-    else if (arch && archived !== 'all' && !subject && !op.subject.length) { where.push(arch.sql); params.push(...arch.params); }
-    if (stage)    { where.push('stage = ?');      params.push(stage); }
-    if (claimed === 'true')  where.push('EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)');
-    if (claimed === 'false') where.push('NOT EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)');
-    if (following) { where.push('EXISTS (SELECT 1 FROM ticket_followers tf WHERE tf.ticket_id = tickets.id AND tf.user_id = ?)'); params.push(req.session.user.id); }
-    const like = v => `%${v.replace(/[%_\\]/g, '\\$&')}%`;
-    for (const w of search.notWords) { where.push('subject NOT LIKE ?'); params.push(like(w)); }
-    if (op.before) { where.push('created_at < ?'); params.push(op.before); }
-    if (assignee) { where.push('EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id AND a.user_id = ?)'); params.push(assignee); }
-    if (dateFrom) { where.push('created_at >= ?'); params.push(dateFrom); }
-    if (dateTo)   { where.push('created_at < DATE_ADD(?, INTERVAL 1 DAY)'); params.push(dateTo); }
-    if (tag)      { where.push('EXISTS (SELECT 1 FROM ticket_tag_assignments ta WHERE ta.ticket_id = tickets.id AND ta.tag_id = ?)'); params.push(tag); }
-    if (team === 'none') where.push('team_id IS NULL');
-    else if (team) { where.push('team_id = ?'); params.push(team); }
-    // Organisation (utils/organizations.js): with its sub-organisations
-    if (organization === 'none') where.push('organization_id IS NULL');
-    else if (organization) { where.push('(organization_id = ? OR organization_id IN (SELECT id FROM organizations WHERE parent_id = ?))'); params.push(organization, organization); }
-    const slaCfg = await require('../../utils/stages').withStageSla(req.guildDb, (await req.guildDb('SELECT sla_open_hours, sla_waiting_hours, sla_in_progress_hours FROM guild_config WHERE id = 1'))[0]);
-    // Overdue: a stage deadline passed, or a missed SLA objective (time to first response or to resolution)
-    const bSla = breachedSql(slaCfg);
-    const breached = { sql: `${bSla.sql} OR ${require('../../utils/slaPolicies').OBJECTIVE_BREACHED_SQL}`, params: bSla.params };
-    if (sla === 'breached') { where.push(`(${breached.sql})`); params.push(...breached.params); }
-    // v12: the operators of the search box (utils/searchQuery.js)
-    const ops = SQ.buildWhere(search.clauses, { me: req.session.user.id, staff, breached });
-    where.push(...ops.where); params.push(...ops.params);
-    if (fieldId && fieldValue) {
-      where.push('EXISTS (SELECT 1 FROM ticket_field_values fv WHERE fv.ticket_id = tickets.id AND fv.field_id = ? AND fv.value LIKE ?)');
-      params.push(fieldId, `%${fieldValue.replace(/[%_\\]/g, '\\$&')}%`);
-    }
-
-    const whereClause = where.length ? 'WHERE ' + where.join(' AND ') : '';
 
     const [tickets, [{ total }]] = await Promise.all([
       req.guildDb(
@@ -200,6 +212,26 @@ router.get('/', async (req, res) => {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
   }
+});
+
+// v12: POST /api/tickets/counts { views: { key: filters } } — how many tickets each set of filters
+// gives (the same filters as GET /api/tickets, with the reader's visibility), for the view counters.
+// An invalid set gives null. 40 sets at most.
+router.post('/counts', async (req, res) => {
+  if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
+  const views = req.body?.views;
+  if (!views || typeof views !== 'object' || Array.isArray(views)) return res.status(400).json({ error: 'Vues attendues' });
+  const keys = Object.keys(views).slice(0, 40);
+  try {
+    const out = {};
+    for (const k of keys) {
+      const f = views[k];
+      if (!f || typeof f !== 'object' || Array.isArray(f)) { out[k] = null; continue; }
+      const w = await ticketListWhere(req, f);
+      out[k] = w.error ? null : Number((await req.guildDb(`SELECT COUNT(*) AS n FROM tickets ${w.whereClause}`, w.params))[0].n);
+    }
+    res.json(out);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
 // GET /api/tickets/search?q=…&source=member|staff|notes&status=&page= — full-text search in

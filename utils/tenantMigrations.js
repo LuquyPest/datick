@@ -2172,6 +2172,21 @@ const MIGRATIONS = [
       'ALTER TABLE tickets ADD INDEX IF NOT EXISTS idx_tickets_deleted (deleted_at)',
     ],
   },
+  {
+    version: 117,
+    name: 'Vues partagées par rôle ou avec tout le staff, vues épinglées',
+    statements: [
+      // web/routes/ticketViews.js: a view is shared with a team (v5.4), a role or the whole staff
+      'ALTER TABLE ticket_views ADD COLUMN IF NOT EXISTS role_id INT DEFAULT NULL',
+      'ALTER TABLE ticket_views ADD COLUMN IF NOT EXISTS shared_all TINYINT(1) NOT NULL DEFAULT 0',
+      'CREATE INDEX IF NOT EXISTS idx_tv_role ON ticket_views (role_id)',
+      // Views pinned in the sidebar, per person (one's own or one shared with them)
+      `CREATE TABLE IF NOT EXISTS ticket_view_pins (
+        user_id VARCHAR(32) NOT NULL, view_id INT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, view_id), INDEX idx_tvp_view (view_id),
+        CONSTRAINT fk_tvp_view FOREIGN KEY (view_id) REFERENCES ticket_views(id) ON DELETE CASCADE)`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

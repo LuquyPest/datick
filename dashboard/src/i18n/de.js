@@ -3056,6 +3056,24 @@ export const ENTRIES = [
   ["valeur d'un champ personnalisé", "Wert eines benutzerdefinierten Felds"],
   ["l'un ou l'autre : virgules = OU", "das eine oder andere: Kommas = ODER"],
   ["sans : « - » devant un opérateur ou un mot = SAUF", "ohne: « - » vor einem Operator oder Wort = NICHT"],
+  // v12 : vues
+  ["Vue partagée", "Ansicht geteilt"],
+  ["Partager la vue", "Ansicht teilen"],
+  ["Avec tout le staff", "Mit dem ganzen Team"],
+  ["tout le staff", "das ganze Team"],
+  ["Retirer de la barre latérale", "Aus der Seitenleiste entfernen"],
+  ["Épingler dans la barre latérale", "In der Seitenleiste anheften"],
+  ["Vue retirée de la barre latérale", "Ansicht aus der Seitenleiste entfernt"],
+  ["Vue épinglée dans la barre latérale", "Ansicht in der Seitenleiste angeheftet"],
+  ["Vues épinglées", "Angeheftete Ansichten"],
+  ["Toutes les conditions", "Alle Bedingungen"],
+  ["Au moins une condition", "Mindestens eine Bedingung"],
+  ["Vue introuvable", "Ansicht nicht gefunden"],
+  ["Rôle introuvable", "Rolle nicht gefunden"],
+  ["On ne partage qu'avec un rôle que l'on a", "Teilen ist nur mit einer eigenen Rolle möglich"],
+  ["Partager avec tout le staff demande la permission « Paramètres »", "Teilen mit dem ganzen Team erfordert die Berechtigung « Einstellungen »"],
+  ["Vues attendues", "Ansichten erwartet"],
+  ["Combinaison des opérateurs", "Verknüpfung der Operatoren"],
 ];
 
 export const TEMPLATES = [
@@ -4287,4 +4305,10 @@ export const TEMPLATES = [
   ["Champ attendu sous la forme champ:\"Nom=valeur\" : {}", "Feld erwartet im Format champ:\"Name=Wert\": {1}"],
   ["Membre du staff inconnu : {}", "Unbekanntes Teammitglied: {1}"],
   ["Valeur inconnue pour « {} » : {}", "Unbekannter Wert für « {1} »: {2}"],
+  // v12 : vues
+  ["Avec l'équipe {}", "Mit dem Team {1}"],
+  ["Avec le rôle {}", "Mit der Rolle {1}"],
+  ["Retirer la vue « {} » de la barre latérale", "Ansicht « {1} » aus der Seitenleiste entfernen"],
+  ["Épingler la vue « {} » dans la barre latérale", "Ansicht « {1} » in der Seitenleiste anheften"],
+  ["{} vues épinglées au plus", "Höchstens {1} angeheftete Ansichten"],
 ];
