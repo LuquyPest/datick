@@ -1,10 +1,24 @@
 // Checks that each dashboard language has the same French keys as en.js, in the same order, and that
-// every template keeps its numbered parts ({1}, {2}…). Run by the CI before the build.
+// every template is written with {} in French and keeps its numbered parts ({1}, {2}…). Run by the CI before the build.
 const en = await import('../src/i18n/en.js');
 const LANGS = ['es', 'de', 'it', 'pt'];
 const parts = s => (s.match(/\{\d+\}/g) || []).sort().join();
 let errors = 0;
 const fail = msg => { errors++; if (errors <= 30) console.error(msg); };
+// In the French text a variable part is {} : {1} would be looked for as written, and never found (v12)
+for (const [fr] of en.TEMPLATES) if (/\{\d+\}/.test(fr)) fail(`en.TEMPLATES : « ${fr} » — écris {} dans le texte français`);
+// Two templates with the same French text, or one hidden by another, would leave a sentence half translated:
+// same order as src/i18n/index.js, the most precise first (v12)
+const norm = s => s.replace(/\s+/g, ' ').trim();
+const fixed = fr => norm(fr).replaceAll('{}', '').length;
+const exact = new Set(en.ENTRIES.map(([fr]) => norm(fr)));
+const sorted = en.TEMPLATES.map(([fr]) => norm(fr)).sort((a, b) => fixed(b) - fixed(a) || a.split('{}').length - b.split('{}').length)
+  .map(fr => [fr, new RegExp(`^${fr.split('{}').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)')}$`)]);
+for (const [fr] of sorted) {
+  const sample = fr.replaceAll('{}', '7x');
+  const winner = sorted.find(([, re]) => re.test(sample))[0];
+  if (!exact.has(sample) && winner !== fr) fail(`en.TEMPLATES : « ${fr} » n'est jamais utilisé, « ${winner} » passe avant`);
+}
 for (const lang of LANGS) {
   const d = await import(`../src/i18n/${lang}.js`);
   for (const key of ['ENTRIES', 'TEMPLATES']) {

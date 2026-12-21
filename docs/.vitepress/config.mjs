@@ -43,6 +43,7 @@ const guide = [
     items: [
       { text: 'Section Instance', link: '/guide/instance' },
       { text: 'Sauvegardes', link: '/guide/sauvegardes' },
+      { text: 'Reprise après sinistre', link: '/guide/reprise-apres-sinistre' },
       { text: 'Antivirus', link: '/guide/antivirus' },
       { text: 'Haute disponibilité', link: '/guide/haute-disponibilite' },
       { text: 'Mises à jour', link: '/guide/mise-a-jour' },
@@ -102,6 +103,7 @@ const guideEn = [
     items: [
       { text: 'Instance section', link: '/en/instance' },
       { text: 'Backups', link: '/en/backups' },
+      { text: 'Disaster recovery', link: '/en/disaster-recovery' },
       { text: 'Antivirus', link: '/en/antivirus' },
       { text: 'High availability', link: '/en/high-availability' },
       { text: 'Updates', link: '/en/updates' },
@@ -131,6 +133,13 @@ export default withMermaid(defineConfig({
   cleanUrls: true,
   lastUpdated: true,
   srcExclude: ['**/node_modules/**', 'README.md'],
+  // `{{username}}` written as inline code is shown as is: without v-pre, Vue evaluates it and leaves a blank
+  markdown: {
+    config(md) {
+      const inline = md.renderer.rules.code_inline;
+      md.renderer.rules.code_inline = (...args) => inline(...args).replace(/^<code(?! v-pre)/, '<code v-pre');
+    },
+  },
   sitemap: { hostname: 'https://docs.bot.daryu.xyz' },
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],

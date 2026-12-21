@@ -79,8 +79,11 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - **Journal d'activité chaîné** (ROADMAP 4.5) : chaque ligne est liée à la précédente, la fin de la chaîne est signée (HMAC, clé hors de la base). Une ligne changée ou supprimée dans la base se voit à la vérification, chaque nuit ou à la demande (*Journal → Intégrité*) ; les fondateurs sont prévenus une fois. L'effacement RGPD, l'anonymisation et la durée de conservation laissent une marque signée et la chaîne reste valide. Preuve signée à garder hors du serveur et à comparer plus tard ; fin de chaîne envoyée chaque jour au SIEM (`audit_anchor`) ; redémarrage expliqué et inscrit au journal. Tâches `audit-seal` (chaque minute) et `audit-check` (5 h 15).
 - **Analyse de sécurité et inventaire** (ROADMAP 4.6) : workflow *Sécurité* (CodeQL sur tout le code, Grype sur l'image publiée), chaque semaine et à la demande ; inventaire SPDX attaché à l'image et joint aux releases (image amd64 et arm64, dashboard) ; une image avec une vulnérabilité élevée ou critique corrigeable n'est ni acceptée en CI ni publiée (exceptions : `.grype.yaml`).
 - `DEV_ALLOW_PRIVATE_HOSTS=true` : autorise un GitLab ou un Jira sur le réseau local.
+- **Reprise après sinistre** (ROADMAP 4.7) : guide avec la perte et la durée à prévoir, `BACKUP_EVERY` (1 à 24 h entre deux sauvegardes), `BACKUP_DRILL` (vraie restauration dans des bases jetables, chronométrée, affichée dans Instance → Santé), commandes `drill` et `restore-files` du service de sauvegarde, `npm run test:restore` en CI.
 
 ### Modifié
+- **`docker-compose.backup.yml`** : le service de sauvegarde monte le volume `attachments`. `docker compose up -d` après la mise à jour ; prévoir la même place en plus sur le disque.
+- `scripts/restore.sh` démarre la base et crée le conteneur du bot : une seule commande sur une machine neuve. Une restauration interrompue laisse le bot arrêté et le dit.
 - **GitLab, Jira** : une adresse du réseau local est désormais refusée, sauf avec `DEV_ALLOW_PRIVATE_HOSTS=true` dans le `.env`. **À faire avant la mise à jour si ton GitLab ou ton Jira est interne.**
 - Image Docker : les correctifs de sécurité d'Alpine sont installés à la construction.
 - **Exports des rapports par groupe** (CSV, XLSX, PDF, rapports programmés) : deux colonnes en plus après « Résolution médiane (h) » : « 1re réponse, 90e centile (min) » et « Résolution, 90e centile (h) ». Un traitement qui lit les colonnes par leur position doit en tenir compte.
@@ -117,6 +120,12 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - Fournisseur d'organisation (SSO) : un compte existant n'est plus rattaché par son adresse sur un domaine non prouvé, ni jamais s'il est fondateur d'un espace (nouvelles raisons de refus `sso_unverified_domain`, `sso_founder`). Le jeton SCIM d'une organisation n'adopte plus un compte existant dans ces mêmes cas. **Changement de comportement** : sur une instance existante, le propriétaire doit vérifier les domaines pour que des comptes déjà créés se connectent par le fournisseur de leur organisation pour la première fois (les comptes déjà rattachés ne sont pas touchés).
 
 ### Corrigé
+- **Pièces jointes et images absentes de la sauvegarde de nuit** : seules les bases y étaient. Elles sont maintenant copiées, chiffrées une par une, et remises à la restauration.
+- 28 textes à partie variable des lots 4.4 et 4.5 (clés API, journal chaîné) restaient en français dans les autres langues ; `test:i18n` refuse désormais cette erreur.
+- **Phrases à demi traduites** : un modèle général (« Supprimer {} ») passait avant les modèles précis ; 240 d'entre eux ne servaient jamais. Le plus précis passe maintenant en premier, et `test:i18n` refuse un modèle masqué.
+- **Textes des champs de saisie** (texte indicatif, libellé pour lecteur d'écran) : jamais traduits hors du français, sur tout le dashboard. Corrigé ; ce qu'on tape n'est toujours pas touché.
+- Page Instance → Santé entièrement traduite, vérifiée en anglais par le test de fumée.
+- Documentation : les variables comme `{{username}}` s'affichaient en blanc sur la page Tickets.
 - **Serveur figé par une fausse adresse e-mail** : une « adresse » de 90 000 caractères (mise en copie, notifications, rapports programmés, imports) occupait tout le serveur plus de 4 secondes. Les longueurs sont bornées.
 - **Requêtes sortantes** : le manifeste d'une extension était demandé après une seconde résolution du nom, qui pouvait mener au réseau interne ; GitLab et Jira n'étaient pas contrôlés. Tout passe par `safeFetch` (adresse vérifiée, connexion à cette adresse).
 - **Webhooks refusés à tort** vers un service qui a aussi une adresse IPv6.

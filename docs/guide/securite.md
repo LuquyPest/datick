@@ -90,7 +90,11 @@ Ses limites :
 grype sbom:datick-v12.0.0-amd64.spdx.json
 ```
 
-L'inventaire est aussi attaché à l'image : `docker buildx imagetools inspect ghcr.io/luquypest/datick:latest --format '{{ json .SBOM }}'`.
+L'inventaire est aussi attaché à l'image :
+
+```bash
+docker buildx imagetools inspect ghcr.io/luquypest/datick:latest --format '{{ json .SBOM }}'
+```
 
 ## Rotation de la clé de chiffrement
 

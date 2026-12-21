@@ -48,7 +48,9 @@ const norm = s => s.replace(/\s+/g, ' ').trim();
 function compile(entries, templates) {
   exact = new Map(entries.map(([fr, en]) => [norm(fr), en]));
   // « {} ticket(s) trouvé(s) » → /^(.+?) ticket\(s\) trouvé\(s\)$/ ; English uses {1}, {2}…
-  patterns = templates.map(([fr, en]) => {
+  // The most precise template first: « Supprimer la vue « {} » ? » before « Supprimer {} » (v12)
+  const fixed = fr => norm(fr).replaceAll('{}', '').length;
+  patterns = [...templates].sort((a, b) => fixed(b[0]) - fixed(a[0]) || a[0].split('{}').length - b[0].split('{}').length).map(([fr, en]) => {
     const src = norm(fr).split('{}').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)');
     return [new RegExp(`^${src}$`), en];
   });
@@ -71,9 +73,11 @@ function translateString(s) {
 
 const done = new WeakMap(); // text node → the English text we wrote (to ignore our own mutations)
 
-function excluded(el) {
+// forAttrs: what is typed in a field is never translated, but its placeholder and its label are (v12)
+function excluded(el, forAttrs = false) {
   for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
-    if (SKIP_TAGS.has(e.tagName) || e.getAttribute('translate') === 'no' || e.hasAttribute('data-no-translate') || e.isContentEditable) return true;
+    const field = forAttrs && e === el && (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA');
+    if ((SKIP_TAGS.has(e.tagName) && !field) || e.getAttribute('translate') === 'no' || e.hasAttribute('data-no-translate') || e.isContentEditable) return true;
   }
   return false;
 }
@@ -86,7 +90,7 @@ function translateTextNode(node) {
 }
 
 function translateAttrs(el) {
-  if (excluded(el)) return;
+  if (excluded(el, true)) return;
   for (const a of ATTRS) {
     const v = el.getAttribute(a);
     if (!v || el.dataset[`i18n${a.replace('-', '')}`] === v) continue;
@@ -97,8 +101,9 @@ function translateAttrs(el) {
 
 function translateTree(root) {
   if (root.nodeType === 3) return translateTextNode(root);
-  if (root.nodeType !== 1 || excluded(root)) return;
+  if (root.nodeType !== 1) return;
   translateAttrs(root);
+  if (excluded(root)) return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (n.nodeType === 3) translateTextNode(n); else translateAttrs(n);
