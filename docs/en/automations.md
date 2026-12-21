@@ -108,6 +108,15 @@ Everyone sets in **Profile → What notifies me** what reaches them, channel by 
 
 **By SMS**: the owner of the instance sets the gateway in **Instance → Health → SMS** — **Twilio** (Account SID, token, sending number), **OVHcloud** (application keys, SMS account) or an **HTTP gateway** receiving `POST { "to": "+33…", "text": "…" }` as JSON (https, public address); a test SMS checks the setting. Each person then gives their number in international format in **Profile → What notifies me** and confirms it with the code received (10 minutes, 5 tries): only a confirmed number gets SMS. The SMS says the event and the ticket number, never the content of a confidential ticket. A space sends at most 200 SMS a day (adjustable). SMS are billed by the provider.
 
+### The notification centre
+
+What reaches you in the dashboard (mentions, assignments, approvals, reminders, low ratings, followed tickets, rules, tasks, contracts, knowledge base) is **kept 90 days**, read or unread, and is still there after a reload or on another device. The **bell** groups the notifications of one ticket (`+2`), marks them read when you open the ticket from the bell, and offers **Mark all as read** and **See all**. The **Notifications** page gives the history: filter by type, unread only, grouping by ticket, mark as read or unread, clear the read ones. What you read in one tab is read in the others. A notification about a ticket you can no longer see shows only its number.
+
+In **Notifications → Settings**:
+
+- **Do not disturb**: for 1 hour, 4 hours, until tomorrow 8 am or until a date (30 days at most), and **quiet hours** every day (for example 22:00 to 07:00, in your time zone). Meanwhile nothing interrupts you: no pop-up, no browser notification, no Discord DM, no SMS. Everything stays in the centre, marked with a moon; e-mails follow what you set in your profile.
+- **E-mail digest**: every day or every Monday, at the chosen hour, what is still unread, to your account's verified address and in your language. Nothing is sent when everything is read.
+
 ### Messages sent to the requester
 
 Further down, **Messages sent to the requester**: the automatic messages (ticket created, waiting, in progress, solution proposed, outside the hours, ticket closed…) can be rewritten **in each of the 6 languages**; the requester gets the one in their language, on Discord, by e-mail or on the portal. The variables of the standard text (`{id}`, `{days}`, `{when}`…) stay available, an unknown variable is refused; **Preview** shows the text with sample values. An emptied text goes back to the standard one.

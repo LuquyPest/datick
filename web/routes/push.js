@@ -110,9 +110,11 @@ async function sendPushToGuild(guildId, payload, onlyUserId = null) {
     ticket = t || null;
   }
   const allowed = new Map();
+  const { isQuiet } = require('../../utils/notificationCenter');
   for (const sub of subs) {
     if (!allowed.has(sub.user_id)) {
-      allowed.set(sub.user_id, await canUserSeeTicket(db, sub.user_id, ticket).catch(() => false));
+      // v12 (ROADMAP 3.4): nothing for someone who is not to be disturbed (it stays in their centre)
+      allowed.set(sub.user_id, await canUserSeeTicket(db, sub.user_id, ticket).catch(() => false) && !(await isQuiet(db, sub.user_id).catch(() => false)));
     }
     if (!allowed.get(sub.user_id)) continue;
     const subscription = { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } };

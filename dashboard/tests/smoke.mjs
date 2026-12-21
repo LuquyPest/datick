@@ -107,6 +107,10 @@ const PAGES = [
   ['incidents-chronologie', '/incidents?incident=1', 'Le prestataire a trouvé la cause'],
   ['incidents-tickets-lies', '/incidents?incident=1', 'Lier les tickets ouverts concernés'],
   ['ticket-incident', '/tickets/1', 'retour prévu vers 15 h', false, true],
+  // v12 (ROADMAP 3.4): notification centre (history, grouped by ticket)
+  ['notifications', '/notifications', 'Les notifications sont gardées 90 jours.'],
+  ['notifications-historique', '/notifications', 'tu peux confirmer le remboursement'],
+  ['notifications-sans-ticket', '/notifications', 'Article à relire : Rembourser une commande'],
   ['acces-invites', '/acces-invites', 'Maître Dupont'],
   ['sante', '/sante', 'Gérer les rôles'],
   ['invite', '/invite', 'Litige commande', true],
@@ -385,6 +389,23 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const kept = await page.locator('textarea').first().inputValue().catch(() => '');
     if (kept !== DRAFT) failures.push(`[${theme}] brouillon perdu (« ${kept} »)`);
     console.log(`${kept === DRAFT ? 'PASS' : 'FAIL'}  ${theme} brouillon`);
+  }
+
+  // v12 (ROADMAP 3.4): the bell groups a ticket's notifications; the centre's settings (do not disturb, digest)
+  if (theme === 'dark') {
+    await page.goto(base + '/tickets', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /^Notifications — 2 non lues/ }).first().click();
+    const panel = page.locator('#notif-panel');
+    const grouped = await panel.getByText('+1', { exact: true }).waitFor({ timeout: 4000 }).then(() => true).catch(() => false)
+      && await panel.getByRole('link', { name: 'Tout voir' }).count() > 0 && await panel.getByText('Tout marquer comme lu').count() > 0;
+    if (!grouped) { failures.push(`[${theme}] cloche : regroupement ou actions absents`); await page.screenshot({ path: path.join(OUT, 'echec-cloche.png') }); }
+    console.log(`${grouped ? 'PASS' : 'FAIL'}  ${theme} cloche regroupée par ticket`);
+    await page.goto(base + '/notifications', { waitUntil: 'networkidle' });
+    await page.getByRole('tab', { name: 'Réglages' }).click();
+    const settings = await page.getByText('Heures calmes, chaque jour').waitFor({ timeout: 4000 }).then(() => true).catch(() => false)
+      && await page.locator('input[type="time"]').first().inputValue() === '22:00' && await page.getByText('Résumé par e-mail').count() > 0;
+    if (!settings) { failures.push(`[${theme}] centre de notifications : réglages absents`); await page.screenshot({ path: path.join(OUT, 'echec-notif-reglages.png') }); }
+    console.log(`${settings ? 'PASS' : 'FAIL'}  ${theme} réglages du centre de notifications`);
   }
 
   // v12 (ROADMAP 3.3): typing « @Pai » in an internal note suggests the team « Paiements »

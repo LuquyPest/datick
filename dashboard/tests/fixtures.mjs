@@ -207,6 +207,13 @@ export const MOCK = {
     article: { id: 3, question: 'Comment suivre ma livraison ?', answer: 'Le lien de suivi arrive par e-mail, dès l\'envoi du colis.', category: 'Commandes', updated_at: iso(600), created_at: iso(9000) } },
   '/api/faq/insights': { feedback: [{ id: 1, faq_id: 1, question: 'Suivre ma commande', helpful: 0, comment: 'Il manque le lien vers le transporteur', created_at: iso(60) }],
     useful: [], misses: [{ query: 'facture en double', misses: 4, last_at: iso(30) }], review: [] },
+  // v12 (ROADMAP 3.4): the notification centre (two on ticket 1: grouped)
+  '/api/notifications/center': { unread: 2, more: false, items: [
+    { id: 14, event: 'mention', kind: null, ticketId: 1, data: { ticketId: 1, by: 'Lina', excerpt: '@Daryu tu peux confirmer le remboursement ?' }, hidden: false, quiet: false, at: iso(5), read: false },
+    { id: 13, event: 'approval', kind: null, ticketId: 1, data: { ticketId: 1, by: 'Lina' }, hidden: false, quiet: true, at: iso(50), read: false },
+    { id: 12, event: 'assigned', kind: null, ticketId: 3, data: { ticketId: 3, by: 'Paul', subject: 'Problème de paiement 3' }, hidden: false, quiet: false, at: iso(300), read: true },
+    { id: 11, event: 'followed', kind: 'kb', ticketId: null, data: { ticketId: null, kind: 'kb', title: 'Article à relire : Rembourser une commande', body: 'Sa date de relecture est arrivée' }, hidden: false, quiet: false, at: iso(1500), read: true }] },
+  '/api/notifications/center/settings': { quiet: false, settings: { dndUntil: null, quietStart: '22:00', quietEnd: '07:00', timezone: 'Europe/Paris', digest: 'daily', digestHour: 8, lang: 'fr' } },
   '/api/faq': { enabled: true, kbPublic: true, kbUrl: 'https://ticket.example/aide/123456789012345678', approval: true, canApprove: true, entries: [
     // v12 (ROADMAP 3.1): an article in review, a change waiting, an article for some grades with its owner and review
     { id: 7, question: 'Réinitialiser la double authentification', answer: 'Écris au support avec une pièce d\'identité.', keywords: '', category: '', visibility: 'grades', view_grade_ids: [1], active: true, status: 'review', submitted_by_tag: 'Léa', owner_tag: 'Léa', review_at: '2020-01-01', shown_count: 0, solved_count: 0, view_count: 0 },

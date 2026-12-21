@@ -3983,6 +3983,132 @@ async function main() {
     await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[tk, tSecret]]);
   }
 
+  // ── Centre de notifications v12 (ROADMAP 3.4) ──
+  {
+    const P = 'centre notifications v12: ';
+    const NC = app('./utils/notificationCenter');
+    const wait = ms => new Promise(res => setTimeout(res, ms));
+    await db('DELETE FROM staff_notifications WHERE user_id IN (?)', [[U.S1, U.S2]]);
+    await db('DELETE FROM staff_notification_settings WHERE user_id IN (?)', [[U.S1, U.S2]]);
+    const tk = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('200000000000000041', 'u41', 'nc12-1', 'open', 'Centre v12')")).insertId;
+    const tk2 = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('200000000000000041', 'u41', 'nc12-2', 'open', 'Centre v12 bis')")).insertId;
+    const dmS1 = () => memberDms.filter(m => m.id === U.S1);
+    memberDms.length = 0;
+    r = await req('POST', `/api/tickets/${tk}/notes`, { sid: sessions.F, body: { content: '@S1 première' } });
+    await req('POST', `/api/tickets/${tk}/notes`, { sid: sessions.F, body: { content: '@S1 deuxième' } });
+    await req('POST', `/api/tickets/${tk2}/notes`, { sid: sessions.F, body: { content: '@S1 autre ticket' } });
+    await wait(300);
+    r = await req('GET', '/api/notifications/center', { sid: sessions.S1 });
+    const mine = r.body.items || [];
+    check(P + 'les mentions sont gardées, non lues, les plus récentes d abord', r.status === 200 && mine.length === 3 && r.body.unread === 3 && mine.every(n => n.event === 'mention' && !n.read)
+      && mine[0].ticketId === tk2 && mine[2].data.excerpt === '@S1 première', JSON.stringify(r.body).slice(0, 400));
+    const log = (await redis.lrange(`sse:log:${G}`, 0, 50)).map(x => JSON.parse(x));
+    check(P + 'l événement en direct porte le numéro de la notification', log.some(m => m.event === 'mention' && m.userId === U.S1 && m.data.notifId === mine[0].id), JSON.stringify(log.slice(0, 3)));
+    r = await req('GET', '/api/notifications/center', { sid: sessions.S2 });
+    check(P + 'chacun ne voit que les siennes', r.status === 200 && r.body.items.length === 0 && r.body.unread === 0, JSON.stringify(r.body));
+    r = await req('POST', '/api/notifications/center/read', { sid: sessions.S2, body: { ids: [mine[0].id] } });
+    check(P + 'marquer celles d un autre ne change rien', r.status === 200 && r.body.changed === 0, JSON.stringify(r.body));
+    r = await req('POST', '/api/notifications/center/read', { sid: sessions.S1, body: { ids: [mine[0].id] } });
+    check(P + 'marquer comme lue', r.status === 200 && r.body.changed === 1 && r.body.unread === 2, JSON.stringify(r.body));
+    const sync = (await redis.lrange(`sse:log:${G}`, 0, 5)).map(x => JSON.parse(x)).find(m => m.event === 'notif_sync');
+    check(P + 'les autres onglets suivent (notif_sync, non gardé dans le centre)', sync?.userId === U.S1 && sync.data.unread === 2 && (await db("SELECT COUNT(*) AS n FROM staff_notifications WHERE event = 'notif_sync'"))[0].n === 0, JSON.stringify(sync));
+    r = await req('POST', '/api/notifications/center/read', { sid: sessions.S1, body: { ids: [mine[0].id], read: false } });
+    check(P + 'de nouveau non lue', r.status === 200 && r.body.unread === 3, JSON.stringify(r.body));
+    r = await req('POST', '/api/notifications/center/read', { sid: sessions.S1, body: { all: true, read: false } });
+    check(P + 'tout remettre en non lu : refusé', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/notifications/center/read', { sid: sessions.S1, body: { ticketId: tk } });
+    check(P + 'toutes celles d un ticket d un coup (regroupement)', r.status === 200 && r.body.changed === 2 && r.body.unread === 1, JSON.stringify(r.body));
+    r = await req('GET', '/api/notifications/center', { sid: sessions.S1, query: { unread: '1' } });
+    check(P + 'filtre non lues', r.body.items.length === 1 && r.body.items[0].ticketId === tk2, JSON.stringify(r.body.items.map(n => n.id)));
+    r = await req('GET', '/api/notifications/center', { sid: sessions.S1, query: { limit: '2' } });
+    const r2 = await req('GET', '/api/notifications/center', { sid: sessions.S1, query: { limit: '2', before: String(r.body.items[1].id) } });
+    check(P + 'historique par pages', r.body.items.length === 2 && r.body.more === true && r2.body.items.length === 1 && r2.body.more === false && r2.body.items[0].id === mine[2].id, JSON.stringify([r.body.more, r2.body]).slice(0, 300));
+    // A ticket the person can no longer see: its number only
+    await db('UPDATE tickets SET visibility_grade_id = ? WHERE id = ?', [g2, tk2]);
+    r = await req('GET', '/api/notifications/center', { sid: sessions.S1 });
+    const hid = r.body.items.find(n => n.ticketId === tk2);
+    check(P + 'ticket devenu invisible : le numéro seulement', hid?.hidden === true && !hid.data.excerpt && !JSON.stringify(hid).includes('autre ticket'), JSON.stringify(hid));
+    await db('UPDATE tickets SET visibility_grade_id = NULL WHERE id = ?', [tk2]);
+    r = await req('DELETE', `/api/notifications/center/${mine[0].id}`, { sid: sessions.S2 });
+    check(P + 'supprimer celle d un autre : introuvable', r.status === 404, JSON.stringify(r.body));
+    r = await req('DELETE', `/api/notifications/center/${mine[0].id}`, { sid: sessions.S1 });
+    check(P + 'supprimer une notification', r.status === 200 && r.body.unread === 0, JSON.stringify(r.body));
+    r = await req('DELETE', '/api/notifications/center', { sid: sessions.S1 });
+    const left = await db('SELECT id, read_at FROM staff_notifications WHERE user_id = ?', [U.S1]);
+    check(P + 'effacer les lues garde les non lues', r.status === 200 && r.body.removed === 2 && left.length === 0, JSON.stringify([r.body, left]));
+    await mk('OUTnc', { user: { id: U.OUT, username: 'OUT', role: null }, currentGuildId: G });
+    r = await req('GET', '/api/notifications/center', { sid: sessions.OUTnc });
+    check(P + 'réservé au staff', r.status === 401 || r.status === 403, String(r.status));
+
+    // Do not disturb
+    for (const [body, why] of [[{ quietStart: '22:00' }, 'heures calmes sans fin'], [{ quietStart: '25:00', quietEnd: '07:00' }, 'heure invalide'], [{ timezone: 'Mars/Olympus' }, 'fuseau inconnu'],
+      [{ dndUntil: new Date(Date.now() + 40 * 86400000).toISOString() }, 'plus de 30 jours'], [{ digest: 'hourly' }, 'fréquence inconnue'], [{ digest: 'daily', digestHour: 24 }, 'heure du résumé']]) {
+      r = await req('PUT', '/api/notifications/center/settings', { sid: sessions.S1, body });
+      check(P + `réglage refusé : ${why}`, r.status === 400, JSON.stringify(r.body));
+    }
+    r = await req('PUT', '/api/notifications/center/settings', { sid: sessions.S1, body: { dndUntil: new Date(Date.now() + 3600000).toISOString(), timezone: 'Europe/Paris' } });
+    check(P + 'ne pas déranger pendant une heure', r.status === 200 && r.body.quiet === true && !!r.body.settings.dndUntil, JSON.stringify(r.body));
+    memberDms.length = 0;
+    await req('POST', `/api/tickets/${tk}/notes`, { sid: sessions.F, body: { content: '@S1 pendant la pause' } });
+    await wait(300);
+    const [q] = await db('SELECT * FROM staff_notifications WHERE user_id = ? ORDER BY id DESC LIMIT 1', [U.S1]);
+    check(P + 'pendant la pause : gardée (marquée calme), pas de MP Discord', q?.event === 'mention' && Number(q.quiet) === 1 && dmS1().length === 0, JSON.stringify([q, dmS1().length]));
+    const liveQ = (await redis.lrange(`sse:log:${G}`, 0, 20)).map(x => JSON.parse(x)).find(m => m.event === 'mention' && m.userId === U.S1);
+    check(P + 'pendant la pause : l événement en direct dit de ne pas afficher de bulle', liveQ?.data.quiet === true, JSON.stringify(liveQ));
+    const N = app('./utils/notifications');
+    const [tkRow] = await db('SELECT * FROM tickets WHERE id = ?', [tk]);
+    // The rule « assigned » by DM, turned on for S1 here (an earlier test turned it off)
+    const prevPrefs = await N.prefsOf(db, U.S1);
+    await N.savePrefs(db, U.S1, { assigned: { discord: true } });
+    memberDms.length = 0;
+    const told = await N.notify(db, G, 'assigned', tkRow, { by: 'F', byId: U.F, assigneeId: U.S1, client: fakeClient });
+    check(P + 'pendant la pause : règle « attribué » sans MP, mais dans le centre', told.includes(U.S1) && dmS1().length === 0, JSON.stringify([told, dmS1().length]));
+    r = await req('PUT', '/api/notifications/center/settings', { sid: sessions.S1, body: { dndUntil: null, timezone: 'Europe/Paris' } });
+    memberDms.length = 0;
+    await N.notify(db, G, 'assigned', tkRow, { by: 'F', byId: U.F, assigneeId: U.S1, client: fakeClient });
+    check(P + 'pause finie : le MP revient', r.body.quiet === false && dmS1().length === 1, JSON.stringify([r.body, dmS1().length]));
+    await N.savePrefs(db, U.S1, prevPrefs);
+    // Daily quiet hours, in the person's time zone (overnight too)
+    const night = { quietStart: '22:00', quietEnd: '07:00', timezone: 'Europe/Paris' };
+    const day = { quietStart: '12:00', quietEnd: '14:00', timezone: 'America/New_York' };
+    check(P + 'heures calmes de nuit (fuseau de la personne)', NC.quietNow(night, new Date('2026-12-11T22:30:00Z')) && NC.quietNow(night, new Date('2026-12-12T05:30:00Z')) && !NC.quietNow(night, new Date('2026-12-12T06:30:00Z')) && !NC.quietNow(night, new Date('2026-12-11T20:00:00Z')));
+    check(P + 'heures calmes de jour (autre fuseau)', NC.quietNow(day, new Date('2026-12-11T17:30:00Z')) && !NC.quietNow(day, new Date('2026-12-11T12:30:00Z')));
+
+    // Digest
+    const IM = app('./utils/instanceMail'), realSend = IM.sendInstanceMail, mails = [];
+    IM.sendInstanceMail = async m => { mails.push(m); };
+    const [hadAcc] = await globalQuery('SELECT id FROM accounts WHERE id = ?', [U.S1]);
+    if (!hadAcc) await globalQuery("INSERT INTO accounts (id, email, email_verified, display_name, password_hash) VALUES (?, 's1-v12@example.com', 1, 'S1', 'x')", [U.S1]);
+    await db('DELETE FROM staff_notifications WHERE user_id = ?', [U.S1]);
+    await req('POST', `/api/tickets/${tk}/notes`, { sid: sessions.F, body: { content: '@S1 pour le résumé' } });
+    await wait(300);
+    const now = new Date();
+    r = await req('PUT', '/api/notifications/center/settings', { sid: sessions.S1, body: { digest: 'daily', digestHour: now.getUTCHours(), timezone: 'UTC', lang: 'en' } });
+    let sent = await NC.sendDigests(db, G, now);
+    check(P + 'résumé quotidien à l heure choisie, dans la langue choisie', r.status === 200 && sent === 1 && mails.length === 1 && mails[0].template === 'staffDigest' && mails[0].lang === 'en'
+      && mails[0].vars.body.includes(`F mentioned you in ticket #${tk}`) && mails[0].vars.count === '1', JSON.stringify(mails).slice(0, 400));
+    sent = await NC.sendDigests(db, G, new Date(now.getTime() + 60000));
+    check(P + 'une seule fois par jour', sent === 0 && mails.length === 1, String(mails.length));
+    await db('UPDATE staff_notification_settings SET digest_last_at = NULL WHERE user_id = ?', [U.S1]);
+    await req('POST', '/api/notifications/center/read', { sid: sessions.S1, body: { all: true } });
+    sent = await NC.sendDigests(db, G, now);
+    check(P + 'tout est lu : pas de résumé', sent === 0 && mails.length === 1, String(mails.length));
+    const wk = { digest: 'weekly', digestHour: 8, timezone: 'Europe/Paris' };
+    check(P + 'résumé hebdomadaire : le lundi à l heure locale', NC.digestDue(wk, null, new Date('2026-12-14T07:10:00Z')) && !NC.digestDue(wk, null, new Date('2026-12-15T07:10:00Z')) && !NC.digestDue(wk, null, new Date('2026-12-14T08:10:00Z'))
+      && !NC.digestDue(wk, new Date('2026-12-14T07:00:00Z'), new Date('2026-12-14T07:50:00Z')));
+    IM.sendInstanceMail = realSend;
+    if (!hadAcc) await globalQuery('DELETE FROM accounts WHERE id = ?', [U.S1]);
+
+    // 90 days kept
+    await db("INSERT INTO staff_notifications (user_id, event, data, created_at) VALUES (?, 'followed', '{}', NOW() - INTERVAL 100 DAY), (?, 'followed', '{}', NOW() - INTERVAL 10 DAY)", [U.S1, U.S1]);
+    const purged = await NC.purge(db);
+    const rest = await db("SELECT COUNT(*) AS n FROM staff_notifications WHERE user_id = ? AND event = 'followed'", [U.S1]);
+    check(P + 'gardées 90 jours', purged >= 1 && Number(rest[0].n) === 1, JSON.stringify([purged, rest]));
+    await db('DELETE FROM staff_notifications WHERE user_id IN (?)', [[U.S1, U.S2]]);
+    await db('DELETE FROM staff_notification_settings WHERE user_id IN (?)', [[U.S1, U.S2]]);
+    await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[tk, tk2]]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);

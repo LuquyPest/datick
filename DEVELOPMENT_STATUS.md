@@ -6,7 +6,7 @@
 
 ## Phase actuelle
 
-Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : terminée côté code (2.1 à 2.8, PR #304 à #311, empilées, non fusionnées) : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.4 (SLA des contrats), 2.5 (automatisations), 2.6 (permissions par champ et pièce jointe), 2.7 (SSO des organisations), 2.8 (portail). Phase 3 — Collaboration et expérience : en cours ; 3.1 (base de connaissances, branche `feat/v12-base-connaissances`, PR #312) 3.2 (incident majeur, branche `feat/v12-incident-majeur`, PR #313) et 3.3 (mentions `@équipe`, branche `feat/v12-mentions-equipe`) faits, empilés sur 2.5.
+Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : terminée côté code (2.1 à 2.8, PR #304 à #311, empilées, non fusionnées) : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.4 (SLA des contrats), 2.5 (automatisations), 2.6 (permissions par champ et pièce jointe), 2.7 (SSO des organisations), 2.8 (portail). Phase 3 — Collaboration et expérience : en cours ; 3.1 (base de connaissances, branche `feat/v12-base-connaissances`, PR #312) 3.2 (incident majeur, branche `feat/v12-incident-majeur`, PR #313), 3.3 (mentions `@équipe`, branche `feat/v12-mentions-equipe`, PR #314) et 3.4 (centre de notifications, branche `feat/v12-centre-notifications`) faits, empilés sur 2.5.
 
 ## Terminé dans cette session
 
@@ -32,6 +32,7 @@ Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR
 | Base de connaissances : visibilité par grades, responsable et rythme de relecture avec notification, validation avant publication (permission « Valider les articles », modification en attente), article depuis un ticket résolu ou fermé, export / import Markdown (`.md`, `.zip`) (branche `feat/v12-base-connaissances`, migration 126) | 3.1 |
 | Incident majeur : état, périmètre (organisations, services, composants), chronologie, mise à jour diffusée sur les tickets liés (demandeurs prévenus une fois) et la page de statut, tickets liés à la main ou d'un coup, panneau de la fiche ticket (branche `feat/v12-incident-majeur`, migration 127) | 3.2 |
 | Mentions `@équipe` dans les notes internes : suggestions, une notification par personne, nom le plus long entre grade et équipe, notifications dans la langue de chacun (branche `feat/v12-mentions-equipe`, sans migration) | 3.3 |
+| Centre de notifications persistant : lu / non lu, historique, regroupement par ticket, synchronisation entre onglets, ne pas déranger (jusqu'à une date, heures calmes), résumé par e-mail quotidien ou hebdomadaire, rétention 90 jours (branche `feat/v12-centre-notifications`, migration 128) | 3.4 |
 | Permissions par champ (qui voit, qui modifie) et par pièce jointe conservée, masquage partout (fiche, filtres, recherche, contact, modèles, salon, API), permission de clé API `read_restricted` (branche `feat/v12-permissions-champs`, migration 122) | 2.6 |
 | SLA des contrats : objectif et horaires du contrat en vigueur à l'ouverture du ticket, gardés après la fin du contrat ; contrat affiché sur la fiche ; conformité SLA filtrée et ventilée par contrat (branche `feat/v12-sla-contrats`, migration 123) | 2.4 |
 | SSO des organisations : plusieurs fournisseurs par organisation, SSO obligatoire sur les domaines prouvés, comptes de secours (branche `feat/v12-sso-organisations`, sans migration) | 2.7 |
@@ -79,6 +80,8 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Test de fumée du dashboard, lot 3.2 | dark : 174 réussis, 0 échec (état, suivi, diffusion, chronologie, tickets liés, panneau de la fiche) ; en : 8 réussis, 0 échec |
 | Suite d'intégration, lot 3.3 (mentions `@équipe`), empilé sur 3.2 | 2738 réussies, 0 échec (8 nouvelles vérifications « mentions équipe v12 »). Premier passage : 3 échecs qui ont révélé un défaut réel — « @Support N2 v12 » visait aussi le grade « Support » (corrigé : à chaque `@`, le nom le plus long l'emporte) — et un test de langue écrit sans passer la langue du bot en « automatique » (corrigé dans le test) |
 | Test de fumée du dashboard, lot 3.3 | dark : 175 réussis, 0 échec (suggestion d'une équipe en tapant « @Pai » dans une note) ; en : 8 réussis, 0 échec. Deux premiers passages : la vérification cliquait sur le bandeau d'une note épinglée « Note interne : … » au lieu du bouton de mode (sélecteur corrigé, nom exact) |
+| Suite d'intégration, lot 3.4 (centre de notifications), empilé sur 3.3 | 2772 réussies, 0 échec (34 nouvelles vérifications « centre notifications v12 »). Premier passage : 1 échec dû au test — S1 avait coupé le MP d'attribution dans un test antérieur ; le test le rallume le temps de la vérification puis rétablit la préférence |
+| Test de fumée du dashboard, lot 3.4 | dark : 180 réussis, 0 échec (page Notifications, historique, cloche regroupée par ticket, réglages) ; en : 8 réussis, 0 échec |
 | Suite d'intégration, lot 2.6 (permissions par champ et pièce jointe), empilé sur 2.4 | 2640 réussies, 0 échec (34 nouvelles vérifications « permissions champs v12 ») au premier passage après rebase. Avant rebase, premier passage : 1 échec dû au code (« journal: filtre catégorie », action nommée `attachment_access` au lieu de `ticket_attachment_access`), corrigé dans le code |
 | Test de fumée du dashboard (dark), lot 2.6 | 162 réussis, 0 échec (pièce jointe restreinte, accès d'un champ) |
 | Suite d'intégration, lot 2.4 (SLA des contrats), empilé sur 2.7 | 2606 réussies, 0 échec (18 nouvelles vérifications « sla contrats v12 »), au premier passage après rebase |
@@ -109,7 +112,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 4 (attente, réouverture) | 2400 réussies, 0 échec (12 « attente v12 », 6 « e-mail v12 » de réouverture). Premier passage : 2 échecs, dus au test (salon Discord inexistant pour le faux client), corrigés en utilisant un ticket sans salon |
 | Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
 | `npm run lint` | réussi, 0 avertissement |
-| `npm run test:i18n` | réussi (3414 textes, 1313 modèles, lot 3.3) |
+| `npm run test:i18n` | réussi (3456 textes, 1326 modèles, lot 3.4) |
 | `npx vite build` | réussi |
 | Test de fumée du dashboard (dark), lot 9, dans l'image Playwright | 154 réussis, 0 échec |
 | CI des PR #292 à #299 après la réécriture de l'historique (attribution retirée), puis #300 | toutes vertes, test de fumée (dark) compris |
@@ -145,5 +148,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 ## Prochaine action
 
-1. PR #292 à #303 (Phase 1), puis #304 à #311 (Phase 2), puis #312 (3.1), #313 (3.2) et la PR du lot 3.3, empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
-2. Ensuite : Phase 3, lot 3.4 (centre de notifications persistant).
+1. PR #292 à #303 (Phase 1), puis #304 à #311 (Phase 2), puis #312 (3.1), #313 (3.2), #314 (3.3) et la PR du lot 3.4, empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
+2. Ensuite : Phase 3, lot 3.5 (administrateur délégué côté client).

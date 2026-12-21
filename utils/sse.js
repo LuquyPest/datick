@@ -183,7 +183,15 @@ async function replay(res, userId, guildId, lastId) {
 }
 
 const broadcast = (event, data, guildId) => publish({ event, data, guildId: guildId || null });
-const sendToUser = (guildId, userId, event, data) => publish({ event, data, guildId: guildId || null, userId });
+// v12 (ROADMAP 3.4): the personal notifications are kept first (utils/notificationCenter.js); the live
+// event then carries their id (notifId), and quiet when the person is not to be disturbed
+const sendToUser = (guildId, userId, event, data) => {
+  const NC = require('./notificationCenter');
+  if (!guildId || !NC.PERSISTED.has(event)) return publish({ event, data, guildId: guildId || null, userId });
+  NC.store(guildId, userId, event, data)
+    .then(kept => publish({ event, data: kept ? { ...data, notifId: kept.id, quiet: kept.quiet, at: kept.at } : data, guildId, userId }))
+    .catch(() => publish({ event, data, guildId, userId }));
+};
 
 async function stopBus() {
   if (bus) await bus.quit().catch(() => {});

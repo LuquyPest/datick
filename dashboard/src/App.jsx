@@ -47,6 +47,7 @@ const MemberPortal = lazy(() => import('./pages/MemberPortal'));
 const Activity    = lazy(() => import('./pages/Activity'));
 const EcoWatch    = lazy(() => import('./pages/EcoWatch'));
 const Incidents   = lazy(() => import('./pages/Incidents'));
+const Notifications = lazy(() => import('./pages/Notifications'));
 const ApiDocs     = lazy(() => import('./pages/ApiDocs'));
 const Procedures  = lazy(() => import('./pages/Procedures'));
 const Profiles    = lazy(() => import('./pages/Profiles'));
@@ -294,6 +295,7 @@ export default function App() {
                         <Route path="tableaux" element={<ErrorBoundary><Boards /></ErrorBoundary>} />
                         <Route path="changements/:id" element={<ErrorBoundary><Changes /></ErrorBoundary>} />
                         <Route path="procedures" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Procedures /></ErrorBoundary></RequireRole>} />
+                        <Route path="notifications" element={<ErrorBoundary><Notifications /></ErrorBoundary>} />
                         <Route path="incidents"  element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Incidents /></ErrorBoundary></RequireRole>} />
                         <Route path="veille-ovh" element={<RequireDiscord><ErrorBoundary><EcoWatch /></ErrorBoundary></RequireDiscord>} />
                         <Route path="fields" element={<LegacySettings to="champs" />} />

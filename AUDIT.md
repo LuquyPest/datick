@@ -207,7 +207,7 @@ C'est le plus gros manque structurel de la mission.
 | Fonctionnalité | État | Constat |
 |---|---|---|
 | Événements, destinataires, canaux (e-mail, Discord, SMS, Slack, Teams, push) | EXISTING | `notification_rules`, `user_notification_prefs` |
-| **Centre de notifications persistant (lu / non lu, historique)** | **PARTIAL** | la cloche (`NotificationContext.jsx`) garde les notifications **en mémoire** : perdues au rechargement |
+| **Centre de notifications persistant (lu / non lu, historique)** | **PARTIAL → TESTED (v12)** | la cloche (`NotificationContext.jsx`) gardait les notifications **en mémoire** : perdues au rechargement. v12 : `staff_notifications` (`utils/notificationCenter.js`), lu / non lu, historique, regroupement par ticket, ne pas déranger, résumé par e-mail |
 | Ne pas déranger, plages silencieuses, résumé quotidien | MISSING | |
 
 ### 3.13 Rapports (§16)

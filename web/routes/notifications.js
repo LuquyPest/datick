@@ -21,6 +21,60 @@ router.put('/prefs', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ── Notification centre (v12, ROADMAP 3.4, utils/notificationCenter.js): own notifications only ──
+const NC = require('../../utils/notificationCenter');
+const me = req => String(req.session.user.id);
+// The other open tabs of this person follow (not kept: utils/sse.js keeps only PERSISTED events)
+const sync = (req, data) => require('../../utils/sse').sendToUser(req.guildId, me(req), 'notif_sync', data);
+
+router.get('/center', async (req, res, next) => {
+  try {
+    res.json(await NC.list(req.guildDb, me(req), { before: req.query.before, unread: req.query.unread === '1', event: req.query.event, limit: req.query.limit }));
+  } catch (err) { next(err); }
+});
+router.post('/center/read', async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    const what = Array.isArray(b.ids) ? { ids: b.ids } : b.ticketId ? { ticketId: b.ticketId } : b.all === true ? { all: true } : null;
+    if (!what) return res.status(400).json({ error: 'Indique les notifications' });
+    const read = b.read !== false;
+    if (!read && !what.ids) return res.status(400).json({ error: 'Seules des notifications choisies redeviennent non lues' });
+    const changed = await NC.markRead(req.guildDb, me(req), what, read);
+    const unread = await NC.unreadCount(req.guildDb, me(req));
+    sync(req, { ...what, read, unread });
+    res.json({ changed, unread });
+  } catch (err) { next(err); }
+});
+router.delete('/center/:id', async (req, res, next) => {
+  try {
+    if (!(await NC.remove(req.guildDb, me(req), req.params.id))) return res.status(404).json({ error: 'Notification introuvable' });
+    const unread = await NC.unreadCount(req.guildDb, me(req));
+    sync(req, { removed: [Number(req.params.id)], unread });
+    res.json({ ok: true, unread });
+  } catch (err) { next(err); }
+});
+// Clears what is read (the unread ones stay)
+router.delete('/center', async (req, res, next) => {
+  try {
+    const removed = await NC.clearRead(req.guildDb, me(req));
+    sync(req, { clearedRead: true, unread: await NC.unreadCount(req.guildDb, me(req)) });
+    res.json({ removed });
+  } catch (err) { next(err); }
+});
+router.get('/center/settings', async (req, res, next) => {
+  try {
+    const settings = await NC.settingsOf(req.guildDb, me(req));
+    res.json({ settings, quiet: NC.quietNow(settings) });
+  } catch (err) { next(err); }
+});
+router.put('/center/settings', async (req, res, next) => {
+  try {
+    const r = await NC.saveSettings(req.guildDb, me(req), req.body);
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json({ settings: r.value, quiet: NC.quietNow(r.value) });
+  } catch (err) { next(err); }
+});
+
 // ── Rules of the space ──
 router.get('/', founders, async (req, res, next) => {
   try { res.json({ rules: await N.listRules(req.guildDb), events: N.EVENTS, recipients: N.RECIPIENTS, channels: N.CHANNELS }); } catch (err) { next(err); }
