@@ -10,6 +10,8 @@ const kb = require('../../utils/knowledgeBase');
 const { allowBurst } = require('../../utils/rateLimit');
 
 const NOT_FOUND = { error: 'Page introuvable' };
+// What a visitor sees of the space (v12: its portal name, icon, links and legal texts)
+const publicView = s => ({ id: s.id, name: s.name, logo: s.logo, color: s.color, favicon: s.favicon, links: s.links, terms: s.terms, privacy: s.privacy });
 
 router.get('/:guildId', async (req, res, next) => {
   try {
@@ -17,7 +19,7 @@ router.get('/:guildId', async (req, res, next) => {
     if (!space) return res.status(404).json(NOT_FOUND);
     res.setHeader('Cache-Control', 'no-store');
     res.json({
-      space: { id: space.id, name: space.name, logo: space.logo, color: space.color },
+      space: publicView(space),
       articles: await kb.publicArticles(space.db, { lang: /^[a-z]{2}$/.test(req.query.lang || '') ? req.query.lang : null }),
     });
   } catch (err) { next(err); }
@@ -63,7 +65,7 @@ router.get('/:guildId/articles/:id', async (req, res, next) => {
     const article = await kb.publicArticle(space.db, id, { count, lang: /^[a-z]{2}$/.test(req.query.lang || '') ? req.query.lang : null });
     if (!article) return res.status(404).json({ error: 'Article introuvable' });
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ space: { id: space.id, name: space.name, logo: space.logo, color: space.color }, article });
+    res.json({ space: publicView(space), article });
   } catch (err) { next(err); }
 });
 

@@ -58,6 +58,7 @@ button:disabled{opacity:.6}.note{font-size:12px;color:var(--muted);margin-top:10
 .log{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;padding:4px 0;margin:8px 0}.b{max-width:85%;padding:8px 10px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word}
 .b.v{align-self:flex-end;background:var(--accent);color:#fff}.b.s{align-self:flex-start;border:1px solid var(--line)}.who{display:block;font-size:11px;opacity:.75;margin-bottom:2px}
 .bbtn{display:flex;flex-wrap:wrap;gap:6px}.bbtn button,.bbtn a{margin:0;width:auto;padding:7px 11px;border:1px solid var(--accent);background:transparent;color:var(--fg);border-radius:999px;font-weight:500;font-size:13px;text-decoration:none}
+.foot{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-size:12px}.foot a,.foot summary{color:var(--muted);text-decoration:underline;cursor:pointer}.foot details{flex-basis:100%}.legal{white-space:pre-wrap;color:var(--fg);max-height:240px;overflow-y:auto;margin:6px 0 0}
 .row{display:flex;gap:6px}.row textarea{min-height:44px;flex:1}.row button{width:auto;margin:0;padding:0 14px}.link{background:none;border:0;color:var(--muted);text-decoration:underline;width:auto;padding:0;margin-top:8px;font-weight:400;font-size:12px}
 </style></head><body><main>${body}</main></body></html>`;
 }
@@ -80,7 +81,15 @@ pages.get('/widget/:token', async (req, res, next) => {
     const { subjects } = await require('../../utils/memberPortal').openingForm(w.guildId);
     const rules = await require('../../utils/requesterFiles').uploadRules(w.db);
     const tree = await require('../../utils/widgetBot').publicTree(w.db, w.guildId).catch(() => null);
-    const body = `<h1>${esc(L('widget.title'))}${space?.guild_name ? ` · ${esc(space.guild_name)}` : ''}</h1>
+    // The space's portal (v12): its name, links and legal texts under the form — never an organisation's
+    const brand = await require('../../utils/portalBranding').brandingFor(w.db);
+    const shownName = brand.name || space?.guild_name;
+    const legal = (kind, label) => (!brand[kind] ? '' : brand[kind].url
+      ? `<a href="${esc(brand[kind].url)}" target="_blank" rel="noopener noreferrer" translate="no">${esc(label)}</a>`
+      : `<details><summary>${esc(label)}</summary><p class="legal" translate="no">${esc(brand[kind].text)}</p></details>`);
+    const footer = [...brand.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" translate="no">${esc(l.label)}</a>`),
+      legal('terms', L('widget.terms')), legal('privacy', L('widget.privacyPolicy'))].filter(Boolean);
+    const body = `<h1>${esc(L('widget.title'))}${shownName ? ` · <span translate="no">${esc(shownName)}</span>` : ''}</h1>
 ${tree ? `<section id="bot" aria-live="polite"><div id="bl" class="log"></div><div id="bb" class="bbtn"></div><button type="button" id="bh" class="link">${esc(L('widget.botTalk'))}</button></section>
 <script type="application/json" id="bt">${JSON.stringify(tree).replace(/</g, '\\u003c')}</script>` : ''}
 <div id="tabs" class="tabs" hidden><button type="button" id="tc" aria-pressed="false">${esc(L('widget.chatStart'))}</button><button type="button" id="tf" aria-pressed="true">${esc(L('widget.chatForm'))}</button></div>
@@ -100,6 +109,7 @@ ${rules.enabled ? `<label for="fi">${esc(L('widget.files', { max: 3, mb: rules.m
 <button id="b" type="submit">${esc(L('widget.send'))}</button>
 <p class="note">${esc(L('widget.privacy'))}</p><div id="r" role="status" aria-live="polite"></div>
 </form>
+${footer.length ? `<footer class="foot">${footer.join('')}</footer>` : ''}
 <script nonce="${nonce}">
 (function(){var m=document.getElementById('m'),k=document.getElementById('k'),kl=document.getElementById('kl'),tm=null,last='';
 m.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(function(){var q=m.value.trim();if(q.length<8||q===last)return;last=q;

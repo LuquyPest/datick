@@ -12,10 +12,11 @@ const { escapeHtml } = require('./transcript');
 const MEMBER_SOURCES = ['user', 'reply', 'scheduled', 'system'];
 const SNOWFLAKE_RE = /^\d{17,20}$/;
 
-// Server colours in the member space (logo, accent colour, welcome text)
-async function guildBranding(db) {
-  const [cfg] = await db('SELECT portal_logo, portal_color, portal_welcome FROM guild_config WHERE id = 1').catch(() => []);
-  return { logo: cfg?.portal_logo || null, color: cfg?.portal_color || null, welcome: cfg?.portal_welcome || null };
+// The space as the member sees it (utils/portalBranding.js, v12): its name, logo, colour, welcome
+// text, links and legal texts, those of the member's organisation first when it sets them
+async function guildView(db, base, ids) {
+  const { name, ...brand } = await require('./portalBranding').brandingFor(db, ids);
+  return { ...base, name: name || base.name, ...brand };
 }
 
 async function portalEnabled(db) {
@@ -82,7 +83,7 @@ async function listMemberTickets(member, client) {
       if (!tickets.length && !orgTickets.length) continue;
       const g = client?.guilds?.cache?.get(guild_id);
       out.push({
-        guild: { id: guild_id, name: g?.name || guild_name || guild_id, icon: g?.iconURL?.({ size: 64 }) || null, ...(await guildBranding(db)) },
+        guild: await guildView(db, { id: guild_id, name: g?.name || guild_name || guild_id, icon: g?.iconURL?.({ size: 64 }) || null }, ids),
         tickets: tickets.map(({ owner_id, ...t }) => ({ ...t, assigned: !!Number(t.assigned), participant: !ids.includes(owner_id) })),
         orgTickets: orgTickets.map(({ owner_tag, ...t }) => ({ ...t, assigned: !!Number(t.assigned), requester: owner_tag })),
       });
@@ -138,7 +139,7 @@ async function memberTicket(member, guildId, ticketId, client, { allowOrg = fals
   const { owner_id, owner_tag, ...t } = ticket;
   return {
     access,
-    guild: { id: guildId, name: g?.name || guild.guild_name || guildId, icon: g?.iconURL?.({ size: 64 }) || null, ...(await guildBranding(db)) },
+    guild: await guildView(db, { id: guildId, name: g?.name || guild.guild_name || guildId, icon: g?.iconURL?.({ size: 64 }) || null }, ids),
     ticket: { ...t, assigned: !!Number(t.assigned), confidential: !!Number(t.confidential), participant: access === 'own' && !ids.includes(owner_id), ...(access === 'org' ? { requester: owner_tag } : {}) },
     messages: notes.map(n => ({
       id: n.id,
@@ -209,7 +210,7 @@ async function memberGuilds(member, client) {
       if (member.email) { if (!(await emailOpen(db))) continue; }
       else if (!g || !(await g.members.fetch(member.id).catch(() => null))) continue;
       if (!(await portalEnabled(db))) continue;
-      out.push({ id: guild_id, name: g?.name || guild_name || guild_id, icon: g?.iconURL?.({ size: 64 }) || null, ...(await guildBranding(db)), kb: await require('./knowledgeBase').kbEnabled(db) });
+      out.push({ ...(await guildView(db, { id: guild_id, name: g?.name || guild_name || guild_id, icon: g?.iconURL?.({ size: 64 }) || null }, memberIds(member))), kb: await require('./knowledgeBase').kbEnabled(db) });
     } catch { /* tenant DB unavailable */ }
   }
   await redis.set(key, JSON.stringify(out), 'EX', 300).catch(() => null);

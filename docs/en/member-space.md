@@ -84,3 +84,16 @@ Signing in with Discord only asks for the identity (scope `identify`); signing i
 ## In the server's colours
 
 **Settings → Features → Member web space**: turn it on or off for this server (on by default), and choose its logo, its accent colour (text switches to black or white depending on contrast) and its welcome message.
+
+In the same box (v12):
+
+- **Displayed name**: replaces the server's name in the member space, the public knowledge base and the web form.
+- **Tab icon**: a small image (reduced to 64 px, 50 KB at most) that replaces the Datick icon in the browser tab when a page shows only this space.
+- **Links**: 5 at most, each with a label and an `https://` address (service status, website, contact…), shown at the foot of the space's pages.
+- **Terms of use** and **privacy policy**: an `https://` address (the portal shows a link) or the text itself, as plain text, which unfolds at the foot of the pages. They also appear under the button that opens a ticket and under the web form.
+
+Only `https://` addresses are accepted, and no HTML is interpreted: what is typed is shown as is.
+
+### An organisation's portal
+
+**Organisations → an organisation → Organisation portal** (founders and the **Settings** permission): the same set (name, logo, icon, colour, welcome, links, terms, privacy) for the members attached to this organisation. A field left empty keeps the space's value; a sub-organisation takes what its parent set, except what it sets itself. The public knowledge base and the web form, open to anyone without signing in, always keep the space's portal. Members see the change at most 5 minutes after it is saved.

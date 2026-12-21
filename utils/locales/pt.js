@@ -207,6 +207,8 @@ module.exports = {
   'widget.maybe': 'Estes artigos talvez respondam à sua pergunta:',
   'widget.files': 'Arquivos (opcional, no máximo {max}, {mb} MB cada)',
   'widget.tooManyFiles': 'No máximo {max} arquivos',
+  'widget.terms': 'Termos de uso',
+  'widget.privacyPolicy': 'Política de privacidade',
   'portal.fileTooBig': 'Arquivo grande demais ou arquivos demais',
   'resolution.title': '✅ Solução proposta',
   'resolution.body': 'O suporte acredita ter resolvido sua solicitação. Se for o caso, confirme; senão, apenas responda e o ticket continua.',

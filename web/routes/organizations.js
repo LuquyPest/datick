@@ -63,6 +63,28 @@ router.put('/:id', manage, async (req, res, next) => {
     res.json({ organizations: await orgs.listOrgs(req.guildDb) });
   } catch (err) { next(err); }
 });
+// GET / PUT /api/organizations/:id/portal — what the organisation overrides in the portal of its
+// members (v12, utils/portalBranding.js): name, logo, tab icon, colour, welcome, links, legal texts
+router.get('/:id/portal', manage, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id) || 0;
+    if (!(await req.guildDb('SELECT 1 FROM organizations WHERE id = ?', [id])).length) return res.status(404).json({ error: 'Organisation introuvable' });
+    res.json({ portal: await require('../../utils/portalBranding').getOrgPortal(req.guildDb, id) });
+  } catch (err) { next(err); }
+});
+router.put('/:id/portal', manage, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id) || 0;
+    const pb = require('../../utils/portalBranding');
+    const r = await pb.saveOrgPortal(req.guildDb, id, req.body || {});
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    // The journal says which fields are set, never the images or the texts themselves
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'organization_portal', targetType: 'organization', targetId: id,
+      details: { fields: Object.entries(r.value).filter(([, v]) => (Array.isArray(v) ? v.length : v)).map(([k]) => k) } });
+    // The member space keeps the spaces of a member 5 minutes: the change shows on the next load
+    res.json({ portal: await pb.getOrgPortal(req.guildDb, id) });
+  } catch (err) { next(err); }
+});
 router.delete('/:id', manage, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id) || 0;

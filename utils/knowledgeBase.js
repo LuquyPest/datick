@@ -16,9 +16,11 @@ async function publicSpace(guildId) {
   const [g] = await globalQuery('SELECT guild_id, guild_name FROM guilds WHERE guild_id = ? AND status = "active" AND maintenance_mode = 0', [guildId]).catch(() => []);
   if (!g) return null;
   const db = getTenantDb(g.guild_id);
-  const [cfg] = await db('SELECT kb_public, portal_logo, portal_color FROM guild_config WHERE id = 1').catch(() => []);
+  const [cfg] = await db('SELECT kb_public FROM guild_config WHERE id = 1').catch(() => []);
   if (!Number(cfg?.kb_public)) return null;
-  return { id: g.guild_id, name: g.guild_name || 'Support', logo: cfg.portal_logo || null, color: cfg.portal_color || null, db };
+  // The space's portal (v12): never an organisation's, a visitor here is anonymous
+  const { name, ...brand } = await require('./portalBranding').brandingFor(db);
+  return { id: g.guild_id, name: name || g.guild_name || 'Support', ...brand, db };
 }
 
 async function kbEnabled(db) {

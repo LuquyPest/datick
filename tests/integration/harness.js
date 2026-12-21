@@ -8341,6 +8341,151 @@ async function main() {
     guildObj.members.fetch = origMembers;
   }
 
+  // ── v12 (ROADMAP 2.8): portail : nom, icône, liens, CGU et confidentialité par espace et par organisation ──
+  {
+    const PB = app('./utils/portalBranding');
+    const O = app('./utils/organizations');
+    const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const MP = '200000000000000031', MQ = '200000000000000032', MR = '200000000000000033';
+    const m120 = app('./utils/tenantMigrations').MIGRATIONS.find(m => m.version === 120);
+    const cols = (await db("SHOW COLUMNS FROM guild_config LIKE 'portal_%'")).map(c => c.Field);
+    const opTable = await db("SHOW TABLES LIKE 'organization_portal'");
+    check('portail v12: migration 120 (colonnes de l espace, table des organisations), sans suppression', !!m120 && ['portal_name', 'portal_favicon', 'portal_links', 'portal_terms_text', 'portal_terms_url', 'portal_privacy_text', 'portal_privacy_url'].every(c => cols.includes(c))
+      && opTable.length === 1 && !m120.statements.some(s => /\bDROP\b|\bMODIFY\b|\bCHANGE\b/i.test(s)), JSON.stringify(cols));
+    const [kb0] = await db('SELECT kb_public FROM guild_config WHERE id = 1');
+
+    // Space settings: managers only, strict checks
+    r = await req('PATCH', '/api/config', { sid: sessions.S1, body: { portalName: 'Pirate' } });
+    check('portail v12: réglages réservés à qui gère les paramètres', r.status === 403, r.status);
+    const bad = [
+      [{ portalTermsUrl: 'http://example.com/cgu' }, /https/], [{ portalPrivacyUrl: 'javascript:alert(1)' }, /https/],
+      [{ portalLinks: [{ label: 'X', url: 'javascript:alert(1)' }] }, /https/], [{ portalLinks: [{ label: 'X', url: 'https://user:pw@example.com' }] }, /https/],
+      [{ portalLinks: Array.from({ length: 6 }, (_, i) => ({ label: `L${i}`, url: 'https://example.com' })) }, /5 liens/],
+      [{ portalLinks: [{ label: 'x'.repeat(61), url: 'https://example.com' }] }, /libellé/], [{ portalName: 'n'.repeat(81) }, /80/],
+      [{ portalFavicon: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }, /Icône/], [{ portalFavicon: `data:image/png;base64,${Buffer.from('<svg onload=alert(1)>').toString('base64')}` }, /Icône/],
+      [{ portalTermsText: 't'.repeat(20001) }, /20000/],
+    ];
+    const refused = [];
+    for (const [body, re] of bad) { r = await req('PATCH', '/api/config', { sid: sessions.F, body }); if (!(r.status === 400 && re.test(r.body?.error || ''))) refused.push([body, r.status, r.body]); }
+    check('portail v12: https seulement, longueurs bornées, image vérifiée (type et contenu)', refused.length === 0, JSON.stringify(refused).slice(0, 400));
+    r = await req('PATCH', '/api/config', { sid: sessions.F, body: {
+      portalName: '  Support   Sunset ', portalFavicon: PNG, portalColor: '#e67e22',
+      portalLinks: [{ label: 'Statut <b>', url: 'https://status.example.com' }],
+      portalTermsText: '<script>alert(1)</script>\r\nArticle 1\u0000', portalTermsUrl: '', portalPrivacyUrl: 'https://example.com/confidentialite', portalPrivacyText: null,
+    } });
+    const [pc] = await db('SELECT portal_name, portal_favicon, portal_links, portal_terms_text, portal_terms_url, portal_privacy_url FROM guild_config WHERE id = 1');
+    check('portail v12: réglages de l espace enregistrés, nettoyés (texte brut, adresse normalisée)', r.status === 200 && pc.portal_name === 'Support Sunset' && pc.portal_favicon === PNG
+      && JSON.parse(pc.portal_links)[0].url === 'https://status.example.com/' && pc.portal_terms_text === '<script>alert(1)</script>\nArticle 1' && pc.portal_terms_url === null && pc.portal_privacy_url === 'https://example.com/confidentialite', JSON.stringify([r.body, pc]).slice(0, 400));
+    r = await req('GET', '/api/config', { sid: sessions.F });
+    check('portail v12: relus par la page Réglages', Array.isArray(r.body.portalLinks) && r.body.portalLinks[0]?.label === 'Statut <b>' && r.body.portalName === 'Support Sunset', JSON.stringify(r.body.portalLinks));
+    const [hist] = await db('SELECT changes FROM config_history ORDER BY id DESC LIMIT 1').catch(() => []);
+    check('portail v12: l icône n est pas recopiée dans l historique', !!hist && !String(hist.changes).includes('iVBORw0KGgo'), String(hist?.changes).slice(0, 200));
+
+    // The member space: the space's portal
+    const mkPerson = async (d, id, name) => {
+      const [had] = await d('SELECT contact_id FROM contact_identities WHERE value = ?', [id]);
+      if (had) return had.contact_id;
+      const cid = (await d('INSERT INTO contacts (display_name, seed) VALUES (?, ?)', [name, id])).insertId;
+      await d("INSERT INTO contact_identities (value, contact_id, kind, label) VALUES (?, ?, 'discord', ?)", [id, cid, name]);
+      return cid;
+    };
+    const vch = () => app('./utils/virtualChannel').newVirtualChannelId();
+    const mkT = async (d, owner) => (await d("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES (?, ?, ?, 'open', 'Portail v12')", [owner, `m${owner.slice(-2)}`, vch()])).insertId;
+    const cP = await mkPerson(db, MP, 'Paula'), cQ = await mkPerson(db, MQ, 'Quentin'), cR = await mkPerson(db, MR, 'Rita');
+    const tP = await mkT(db, MP), tQ = await mkT(db, MQ), tR = await mkT(db, MR);
+    await mk('PTP', { member: { id: MP, username: 'paula', avatar: null } });
+    await mk('PTQ', { member: { id: MQ, username: 'quentin', avatar: null } });
+    await mk('PTR', { member: { id: MR, username: 'rita', avatar: null } });
+    const guildOf = async (sid, t) => (await req('GET', `/api/member/tickets/${G}/${t}`, { sid })).body?.guild || {};
+    let gv = await guildOf(sessions.PTP, tP);
+    check('portail v12: espace membre → nom, icône, liens et mentions de l espace', gv.name === 'Support Sunset' && gv.favicon === PNG && gv.links?.[0]?.label === 'Statut <b>'
+      && gv.terms?.text === '<script>alert(1)</script>\nArticle 1' && gv.terms?.url === null && gv.privacy?.url === 'https://example.com/confidentialite' && gv.color === '#e67e22', JSON.stringify(gv).slice(0, 400));
+    memberRoles.set(MP, new Map());
+    await redis.del(`memberguilds:${MP}`);
+    r = await req('GET', '/api/member/guilds', { sid: sessions.PTP });
+    const gList = Array.isArray(r.body) ? r.body.find(g => g.id === G) : null;
+    check('portail v12: le choix de l espace (ouverture de ticket) porte les mentions', gList?.name === 'Support Sunset' && gList?.privacy?.url === 'https://example.com/confidentialite' && gList?.links?.length === 1, JSON.stringify(r.body).slice(0, 300));
+
+    // Organisation override: managers only, strict, wins over the space; its sub-organisations inherit
+    r = await req('POST', '/api/organizations', { sid: sessions.F, body: { name: 'Acme Portail SA' } });
+    const org = r.body.id;
+    r = await req('POST', '/api/organizations', { sid: sessions.F, body: { name: 'Acme Lyon', parentId: org } });
+    const sub = r.body.id;
+    await O.setContactOrg(db, cP, org); await O.setContactOrg(db, cQ, sub);
+    r = await req('GET', `/api/organizations/${org}/portal`, { sid: sessions.S1 });
+    const r2 = await req('PUT', `/api/organizations/${org}/portal`, { sid: sessions.S1, body: { name: 'Pirate' } });
+    check('portail v12: portail d organisation réservé (comme la page Organisations)', r.status === 403 && r2.status === 403, JSON.stringify([r.status, r2.status]));
+    r = await req('PUT', `/api/organizations/${org}/portal`, { sid: sessions.F, body: { termsUrl: 'http://acme.example/cgu' } });
+    const r3 = await req('PUT', `/api/organizations/${org}/portal`, { sid: sessions.F, body: { color: 'red' } });
+    const r4 = await req('PUT', `/api/organizations/${org}/portal`, { sid: sessions.F, body: { logo: 'data:image/png;base64,AAAA' } });
+    const r5 = await req('PUT', '/api/organizations/999999/portal', { sid: sessions.F, body: { name: 'x' } });
+    check('portail v12: organisation → adresse, couleur et logo vérifiés ; organisation inconnue', r.status === 400 && r3.status === 400 && r4.status === 400 && r5.status === 404, JSON.stringify([r.body, r3.body, r4.body, r5.status]));
+    r = await req('PUT', `/api/organizations/${org}/portal`, { sid: sessions.F, body: { name: 'Acme Portail', color: '#112233', logo: PNG, links: [{ label: 'Intranet Acme', url: 'https://intranet.acme.example' }], termsUrl: 'https://acme.example/cgu', welcome: 'Bonjour Acme' } });
+    const rg = await req('GET', `/api/organizations/${org}/portal`, { sid: sessions.F });
+    const [ev] = await db("SELECT details FROM audit_log WHERE action = 'organization_portal' ORDER BY id DESC LIMIT 1");
+    check('portail v12: portail d organisation enregistré, relu, au journal (sans les contenus)', r.status === 200 && rg.body.portal?.name === 'Acme Portail' && rg.body.portal?.links?.[0]?.url === 'https://intranet.acme.example/'
+      && !!ev && JSON.stringify(ev.details).includes('termsUrl') && !JSON.stringify(ev.details).includes('acme.example/cgu') && !JSON.stringify(ev.details).includes('iVBORw0KGgo'), JSON.stringify([r.status, ev, rg.body.portal?.name]));
+    await req('PUT', `/api/organizations/${sub}/portal`, { sid: sessions.F, body: { color: '#445566' } });
+    gv = await guildOf(sessions.PTP, tP);
+    check('portail v12: membre de l organisation → ses valeurs l emportent, le reste vient de l espace', gv.name === 'Acme Portail' && gv.color === '#112233' && gv.logo === PNG && gv.welcome === 'Bonjour Acme'
+      && gv.links.length === 1 && gv.links[0].label === 'Intranet Acme' && gv.terms?.url === 'https://acme.example/cgu' && gv.terms?.text === null && gv.privacy?.url === 'https://example.com/confidentialite' && gv.favicon === PNG, JSON.stringify(gv).slice(0, 400));
+    gv = await guildOf(sessions.PTQ, tQ);
+    check('portail v12: sous-organisation → sa couleur, le reste de sa parente', gv.name === 'Acme Portail' && gv.color === '#445566' && gv.links?.[0]?.label === 'Intranet Acme', JSON.stringify(gv).slice(0, 300));
+    gv = await guildOf(sessions.PTR, tR);
+    r = await req('GET', '/api/member/tickets', { sid: sessions.PTR });
+    check('portail v12: un membre hors organisation ne voit rien de l organisation', gv.name === 'Support Sunset' && gv.links?.[0]?.label === 'Statut <b>' && !JSON.stringify(gv).includes('Acme') && !JSON.stringify(r.body).includes('Acme'), JSON.stringify(gv).slice(0, 300));
+
+    // Another space: its own portal only, nothing from this one (nor from its organisations)
+    const GP = '723456789012345678';
+    await globalQuery(`INSERT INTO guilds (guild_id, guild_name, owner_discord_id, owner_discord_tag, status, db_name) VALUES (?, 'GP', ?, 'f', 'active', ?)`, [GP, U.F, 'ticketbot_guild_' + GP]);
+    await app('./utils/tenantSchema').ensureTenantSchema(GP);
+    const dbp = getTenantDb(GP);
+    await dbp('INSERT INTO guild_config (id) VALUES (1) ON DUPLICATE KEY UPDATE id = id');
+    await dbp("UPDATE guild_config SET portal_name = 'Autre espace', kb_public = 1 WHERE id = 1");
+    await mkPerson(dbp, MP, 'Paula');
+    const tGP = await mkT(dbp, MP);
+    r = await req('GET', '/api/member/tickets', { sid: sessions.PTP });
+    const grpG = (Array.isArray(r.body) ? r.body : []).find(x => x.guild.id === G), grpP = (Array.isArray(r.body) ? r.body : []).find(x => x.guild.id === GP);
+    check('portail v12: deux espaces → chacun son portail, aucune fuite', grpG?.guild.name === 'Acme Portail' && grpP?.guild.name === 'Autre espace' && grpP.tickets.some(t => t.id === tGP)
+      && grpP.guild.links.length === 0 && grpP.guild.terms === null && grpP.guild.favicon === null && !JSON.stringify(grpP).includes('Acme') && !JSON.stringify(grpP).includes('Sunset'), JSON.stringify(grpP).slice(0, 300));
+
+    // Public pages: the space's portal, never an organisation's
+    await db('UPDATE guild_config SET kb_public = 1 WHERE id = 1');
+    r = await req('GET', `/api/kb/${G}`);
+    const rp = await req('GET', `/api/kb/${GP}`);
+    check('portail v12: base publique → portail de l espace, jamais celui d une organisation ni d un autre espace', r.status === 200 && r.body.space.name === 'Support Sunset' && r.body.space.favicon === PNG && r.body.space.privacy?.url === 'https://example.com/confidentialite'
+      && !JSON.stringify(r.body).includes('Acme') && rp.body.space?.name === 'Autre espace' && !JSON.stringify(rp.body).includes('Sunset')
+      && (await PB.brandingFor(db)).name === 'Support Sunset' && (await PB.brandingFor(db, [MP])).name === 'Acme Portail', JSON.stringify([r.body.space, rp.body.space]).slice(0, 300));
+    r = await req('GET', `/aide/${G}`);
+    check('portail v12: page publique rendue par le serveur → icône de l espace, nom', r.status === 200 && r.body.includes(`<link rel="icon" href="${PNG}">`) && r.body.includes('<title>Support Sunset · Aide'), String(r.body).slice(0, 300));
+
+    // Web form (widget): the space's name, links and legal texts, escaped
+    const wasMail = (await app('./utils/instanceMail').mailSettings()).enabled;
+    await app('./utils/instanceMail').saveMailSettings({ enabled: true, host: 'smtp.example.com', port: 587, from: 'datick@example.com' });
+    r = await req('PUT', '/api/widget-settings', { sid: sessions.F, body: { enabled: true, origins: 'https://site.example.test' } });
+    const WT = r.body.token;
+    r = await req('GET', `/widget/${WT}`);
+    const wb = String(r.body);
+    check('portail v12: formulaire web → nom, liens et mentions de l espace, sans HTML injecté', r.status === 200 && wb.includes('Support Sunset') && wb.includes('href="https://status.example.com/"') && wb.includes('Statut &lt;b&gt;')
+      && wb.includes('href="https://example.com/confidentialite"') && wb.includes('&lt;script&gt;alert(1)&lt;/script&gt;') && !wb.includes('<script>alert(1)') && !wb.includes('Acme'), wb.slice(0, 300));
+    await db('UPDATE guild_config SET widget_enabled = 0, widget_token = NULL, widget_origins = NULL WHERE id = 1');
+    if (!wasMail) await app('./utils/instanceMail').saveMailSettings({ enabled: false });
+
+    // An organisation deleted takes its portal with it
+    await req('DELETE', `/api/organizations/${sub}`, { sid: sessions.F });
+    await req('DELETE', `/api/organizations/${org}`, { sid: sessions.F });
+    const [left] = await db('SELECT COUNT(*) AS n FROM organization_portal WHERE organization_id IN (?)', [[org, sub]]);
+    gv = await guildOf(sessions.PTP, tP);
+    check('portail v12: organisation supprimée → son portail aussi, retour à celui de l espace', Number(left.n) === 0 && gv.name === 'Support Sunset', JSON.stringify([left, gv.name]));
+
+    memberRoles.delete(MP);
+    await globalQuery('DELETE FROM guilds WHERE guild_id = ?', [GP]);
+    await db('UPDATE guild_config SET portal_name = NULL, portal_favicon = NULL, portal_links = NULL, portal_terms_text = NULL, portal_terms_url = NULL, portal_privacy_text = NULL, portal_privacy_url = NULL, portal_color = NULL, kb_public = ? WHERE id = 1', [kb0?.kb_public ?? 0]);
+    await db('DELETE FROM tickets WHERE id IN (?)', [[tP, tQ, tR]]);
+    await db('DELETE FROM contact_identities WHERE contact_id IN (?)', [[cP, cQ, cR]]);
+    await db('DELETE FROM contacts WHERE id IN (?)', [[cP, cQ, cR]]);
+  }
+
   // ── Ticket handling: search operators, following, grade mentions, bulk actions, preferences ──
   {
     const mkT = async (owner, tag, extra = {}) => (await db(

@@ -4,6 +4,7 @@ import { ArrowLeft, BookOpen, FileText, Loader2, Search, LifeBuoy } from 'lucide
 import api from '../api';
 import MessageContent from '../components/MessageContent';
 import { STR, MEMBER_LANG, memberLocale } from '../i18n/member';
+import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 
 // /aide/:guildId[/:articleId] — the public knowledge base of a space (web/routes/kb.js), read
 // without signing in. Only the articles marked « public » by the staff are listed.
@@ -134,9 +135,8 @@ export default function KnowledgeBase() {
     // In the reader's language when the staff translated it (v5.6)
     api.get(url, { params: { lang: MEMBER_LANG } }).then(r => setData(r.data)).catch(() => setData(null));
   }, [guildId, articleId]);
-  useEffect(() => {
-    if (data?.space) document.title = `${data.article ? `${data.article.question} · ` : ''}${data.space.name} · ${STR.kbTitle}`;
-  }, [data]);
+  // Tab title and icon of the space (v12: its portal name and icon)
+  usePortalHead(data?.space, data?.article ? `${data.article.question} · ${STR.kbTitle}` : STR.kbTitle);
 
   return (
     <div data-no-translate lang={MEMBER_LANG} className="min-h-screen bg-base">
@@ -146,6 +146,7 @@ export default function KnowledgeBase() {
           : data === null ? <p className="text-sm text-ink-3 py-16 text-center">{articleId ? STR.kbArticleNotFound : STR.kbNotFound}</p>
           : data.article ? <Article space={data.space} article={data.article} />
           : <ArticleList space={data.space} articles={data.articles} />}
+        {data?.space && <PortalLegal guild={data.space} className="mt-8 pt-4 border-t border-overlay/6" />}
       </main>
     </div>
   );

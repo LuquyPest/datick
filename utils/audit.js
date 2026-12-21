@@ -170,6 +170,7 @@ const ACTIONS = {
   organization_save:        ['Organisation enregistrée', 'config'],
   organization_delete:      ['Organisation supprimée', 'config'],
   organization_import:      ['Organisations importées', 'config'],
+  organization_portal:      ['Portail d\'une organisation modifié', 'config'],
   ticket_rule:              ['Règle automatique appliquée', 'tickets'],
   rule_save:                ['Règle automatique enregistrée', 'config'],
   rule_delete:              ['Règle automatique supprimée', 'config'],

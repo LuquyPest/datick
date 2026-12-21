@@ -2199,6 +2199,30 @@ const MIGRATIONS = [
         CONSTRAINT fk_td_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE)`,
     ],
   },
+  // 119: taken by another v12 lot (the loop skips applied versions, a gap is harmless)
+  {
+    version: 120,
+    name: 'Portail : nom, icône, liens, CGU et confidentialité par espace et par organisation',
+    statements: [
+      // utils/portalBranding.js: the space's portal (member space, public knowledge base, widget)
+      `ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS portal_name VARCHAR(80) DEFAULT NULL,
+         ADD COLUMN IF NOT EXISTS portal_favicon MEDIUMTEXT DEFAULT NULL,
+         ADD COLUMN IF NOT EXISTS portal_links TEXT DEFAULT NULL,
+         ADD COLUMN IF NOT EXISTS portal_terms_text TEXT DEFAULT NULL,
+         ADD COLUMN IF NOT EXISTS portal_terms_url VARCHAR(500) DEFAULT NULL,
+         ADD COLUMN IF NOT EXISTS portal_privacy_text TEXT DEFAULT NULL,
+         ADD COLUMN IF NOT EXISTS portal_privacy_url VARCHAR(500) DEFAULT NULL`,
+      // What an organisation overrides for its members (NULL: the space's value)
+      `CREATE TABLE IF NOT EXISTS organization_portal (
+        organization_id INT NOT NULL PRIMARY KEY,
+        name VARCHAR(80) DEFAULT NULL, logo MEDIUMTEXT DEFAULT NULL, favicon MEDIUMTEXT DEFAULT NULL,
+        color VARCHAR(7) DEFAULT NULL, welcome VARCHAR(500) DEFAULT NULL, links TEXT DEFAULT NULL,
+        terms_text TEXT DEFAULT NULL, terms_url VARCHAR(500) DEFAULT NULL,
+        privacy_text TEXT DEFAULT NULL, privacy_url VARCHAR(500) DEFAULT NULL,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_op_org FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE)`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
