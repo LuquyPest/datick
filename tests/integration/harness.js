@@ -4347,6 +4347,21 @@ async function main() {
     await db('DELETE FROM teams WHERE id IN (?)', [[teamA, teamB, teamC]]);
   }
 
+  // ── Accessibilité v12 (ROADMAP 3.8) : raccourcis à une touche désactivables (WCAG 2.1.4) ──
+  {
+    const P = 'accessibilité v12: ';
+    await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id = ?', [U.S1]);
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { singleKeys: false, dateFormat: 'dmy' } } });
+    check(P + 'raccourcis à une touche coupés, enregistré sur le compte', r.status === 200 && r.body.display.singleKeys === false && r.body.display.dateFormat === 'dmy', JSON.stringify(r.body));
+    r = await req('GET', '/api/profile/prefs', { sid: sessions.S1 });
+    check(P + 'retrouvé au chargement', r.body.display?.singleKeys === false, JSON.stringify(r.body.display));
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { singleKeys: true } } });
+    check(P + 'remis, sans toucher au reste', r.status === 200 && r.body.display.singleKeys === true && r.body.display.dateFormat === 'dmy', JSON.stringify(r.body));
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { singleKeys: 'non' } } });
+    check(P + 'valeur autre qu un booléen refusée', r.status === 400, JSON.stringify(r.body));
+    await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id = ?', [U.S1]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);

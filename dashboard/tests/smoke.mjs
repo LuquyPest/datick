@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const OUT = path.resolve('tests/screenshots');
-// Accessibility audit (axe-core, WCAG 2.1 A/AA): serious and critical violations fail the test
+// Accessibility audit (axe-core, WCAG 2.2 A/AA): serious and critical violations fail the test
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const A11Y_IMPACTS = new Set(['serious', 'critical']);
 mkdirSync(OUT, { recursive: true });
@@ -294,7 +294,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     }
     await page.screenshot({ path: path.join(OUT, `${theme}-${name}.png`) });
     await page.addScriptTag({ content: AXE });
-    const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })).violations
+    const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations
       .map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => `${n.target.join(' ')} ${(n.any[0]?.message || '').replace(/\s+/g, ' ').slice(0, 140)}`) })));
     for (const v of violations.filter(x => A11Y_IMPACTS.has(x.impact))) failures.push(`[${theme}] ${name} a11y ${v.impact} ${v.id} — ${v.help} : ${v.nodes.join(' | ')}`);
     console.log(`${visible ? 'PASS' : 'FAIL'}  ${theme} ${name}`);
@@ -413,6 +413,94 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} préférences d'affichage (format des dates, panneau redimensionnable)`);
     await page.unroute('**/api/profile/prefs');
     await page.evaluate(() => localStorage.removeItem('displayPrefs'));
+  }
+
+  // v12 (ROADMAP 3.8): keyboard checks axe cannot make — skip link (WCAG 2.4.1); on the first 30
+  // stops of several pages, a visible focus ring (2.4.7) on an element not hidden by another (2.4.11);
+  // a modal window keeps the focus, closes with Escape and gives the focus back (2.1.2, 2.4.3)
+  if (theme === 'dark') {
+    anonymous = false;
+    const problems = [];
+    await page.goto(base + '/tickets', { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Tab');
+    const skip = await page.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return { text: a.textContent.trim(), visible: r.width > 20 && r.height > 10 }; });
+    if (skip.text !== 'Aller au contenu' || !skip.visible) problems.push(`lien d'évitement : premier arrêt « ${skip.text} », visible ${skip.visible}`);
+    await page.keyboard.press('Enter');
+    const landed = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+    if (landed !== 'contenu') problems.push(`lien d'évitement : focus sur ${landed}`);
+    let stops = 0;
+    for (const p of ['/', '/tickets', '/tickets/1', '/settings', '/analytics?tab=builder', '/planning', '/profile']) {
+      await page.goto(base + p, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(500);
+      await page.evaluate(() => document.activeElement?.blur());
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Tab');
+        const r = await page.evaluate(() => {
+          const el = document.activeElement;
+          if (!el || el === document.body) return null;
+          const cs = getComputedStyle(el);
+          const transparent = c => c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
+          const ring = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 1 && !transparent(cs.outlineColor)) || (cs.boxShadow && cs.boxShadow !== 'none');
+          const b = el.getBoundingClientRect();
+          const pts = [[b.left + b.width / 2, b.top + b.height / 2], [b.left + 2, b.top + 2], [b.right - 2, b.top + 2], [b.left + 2, b.bottom - 2], [b.right - 2, b.bottom - 2]];
+          const seen = b.width > 0 && b.height > 0 && pts.some(([x, y]) => { const h = document.elementFromPoint(x, y); return h && (h === el || el.contains(h) || h.contains(el)); });
+          return { name: `${el.tagName.toLowerCase()} « ${(el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)} »`, ring, seen };
+        });
+        if (!r) break;
+        stops++;
+        if (!r.ring) problems.push(`${p} : focus invisible sur ${r.name}`);
+        if (!r.seen) problems.push(`${p} : élément focalisé caché par un autre, ${r.name}`);
+      }
+    }
+    await page.goto(base + '/tickets', { waitUntil: 'networkidle' });
+    const opener = page.getByRole('button', { name: 'Nouveau ticket', exact: true });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('dialog').waitFor({ timeout: 3000 }).catch(() => {});
+    let inside = 0;
+    for (let i = 0; i < 12; i++) {
+      if (await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))) inside++;
+      await page.keyboard.press('Tab');
+    }
+    await page.keyboard.press('Escape');
+    const closed = await page.getByRole('dialog').count() === 0;
+    const back = await page.evaluate(() => document.activeElement?.textContent?.trim());
+    if (inside !== 12 || !closed || back !== 'Nouveau ticket') problems.push(`fenêtre « Nouveau ticket » : focus dedans ${inside}/12, fermée par Échap ${closed}, focus rendu à « ${back} »`);
+    // WCAG 2.5.7: a planned task moves to the next day without dragging; panel widths chosen without dragging
+    let moved = null;
+    await page.route('**/api/tickets/1/tasks/1', r => { if (r.request().method() === 'PATCH') moved = r.request().postDataJSON(); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+    await page.goto(base + '/planning', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Décaler « Préparer le poste de Léa » au jour suivant' }).click().catch(() => {});
+    await page.waitForTimeout(500);
+    const nextDay = new Date(); nextDay.setDate(nextDay.getDate() + 1); nextDay.setHours(10, 0, 0, 0);
+    if (!moved || new Date(moved.dueAt).getTime() !== nextDay.getTime()) problems.push(`planning : tâche décalée au jour suivant ${JSON.stringify(moved)}`);
+    await page.unroute('**/api/tickets/1/tasks/1');
+    let widths = null;
+    await page.route('**/api/profile/prefs', r => { if (r.request().method() === 'PUT') widths = r.request().postDataJSON(); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'GET' ? { splitView: false, tourDone: 'v99', uiSkin: null, display: {} } : { ok: true }) }); });
+    await page.goto(base + '/profile', { waitUntil: 'networkidle' });
+    await page.getByLabel('Panneau d\'informations du ticket').selectOption('400').catch(() => {});
+    await page.waitForTimeout(800);
+    if (widths?.display?.panels?.ticketSide !== 400) problems.push(`préférences : largeur du panneau choisie sans glisser ${JSON.stringify(widths)}`);
+    await page.unroute('**/api/profile/prefs');
+    await page.evaluate(() => localStorage.removeItem('displayPrefs'));
+    // WCAG 2.1.4: single-key shortcuts turned off in the profile (« ? » no longer opens the help), back on by default
+    const helpOpens = async () => {
+      await page.goto(base + '/tickets', { waitUntil: 'networkidle' });
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.keyboard.press('?');
+      const open = await page.getByRole('dialog', { name: 'Raccourcis clavier' }).waitFor({ timeout: 1500 }).then(() => true).catch(() => false);
+      if (open) await page.keyboard.press('Escape');
+      return open;
+    };
+    await page.evaluate(() => localStorage.setItem('displayPrefs', JSON.stringify({ singleKeys: false })));
+    const offOpens = await helpOpens();
+    await page.evaluate(() => localStorage.removeItem('displayPrefs'));
+    const onOpens = await helpOpens();
+    if (offOpens || !onOpens) problems.push(`raccourcis à une touche : aide ouverte par « ? » une fois coupés ${offOpens}, par défaut ${onOpens}`);
+    const ok = problems.length === 0 && stops > 100;
+    if (!ok) { failures.push(`[${theme}] clavier (${stops} arrêts) : ${problems.slice(0, 12).join(' | ')}${problems.length > 12 ? ` … (${problems.length})` : ''}`); await page.screenshot({ path: path.join(OUT, 'echec-clavier.png') }); }
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} clavier : lien d'évitement, focus visible et non masqué (${stops} arrêts), fenêtre modale, sans glisser (planning, largeur des panneaux), raccourcis à une touche désactivables`);
   }
 
   // v12 (ROADMAP 3.4): the bell groups a ticket's notifications; the centre's settings (do not disturb, digest)

@@ -175,6 +175,7 @@ const DISPLAY = {
   timeZone: v => v === null || (typeof v === 'string' && v.length <= 64 && (() => { try { new Intl.DateTimeFormat('en-US', { timeZone: v }); return true; } catch { return false; } })()),
   dateFormat: v => ['auto', 'dmy', 'mdy', 'ymd'].includes(v),
   clock: v => ['auto', '24h', '12h'].includes(v),
+  singleKeys: v => typeof v === 'boolean', // v12 (ROADMAP 3.8, WCAG 2.1.4): single-key shortcuts on or off
   sidebarGroups: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, b]) => /^[a-z]{1,20}$/.test(k) && typeof b === 'boolean'),
   panels: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, n]) => PANELS[k] && Number.isFinite(n) && n >= PANELS[k][0] && n <= PANELS[k][1]),
 };

@@ -3563,6 +3563,22 @@ export const ENTRIES = [
   ["Attendent une réponse depuis le plus longtemps", "In attesa di risposta da più tempo"],
   ["Aucun ticket en attente", "Nessun ticket in attesa"],
   ["Autres", "Altri"],
+  // v12 : accessibilité
+  ["Aller au contenu", "Vai al contenuto"],
+  ["Jour précédent", "Giorno precedente"],
+  ["Jour suivant", "Giorno successivo"],
+  ["Panneau d'informations du ticket", "Pannello delle informazioni del ticket"],
+  ["Liste à côté d'un ticket (vue partagée)", "Elenco accanto a un ticket (vista divisa)"],
+  ["Étroit", "Stretto"],
+  ["Large", "Largo"],
+  ["Très large", "Molto largo"],
+  ["Étroite", "Stretta"],
+  ["Ces réglages, le thème, les sections ouvertes du menu et la largeur des panneaux suivent ton compte sur tous tes appareils. Les panneaux se règlent aussi en faisant glisser la barre qui les sépare, ou avec les flèches du clavier sur cette barre.", "Queste impostazioni, il tema, le sezioni aperte del menu e la larghezza dei pannelli seguono il tuo account su tutti i tuoi dispositivi. I pannelli si regolano anche trascinando la barra che li separa, o con le frecce della tastiera su quella barra."],
+  ["Supprimer le grade", "Elimina il grado"],
+  // v12 : accessibilité (raccourcis)
+  ["Raccourcis à une touche", "Scorciatoie a un tasto"],
+  ["j, k, r, n, a, ?, « g » puis une lettre… Décoche si tu utilises la commande vocale ou si une touche part par erreur. Ctrl+K, les flèches, Entrée et Échap restent.", "j, k, r, n, a, ?, « g » poi una lettera… Deseleziona se usi il controllo vocale o se un tasto parte per errore. Ctrl+K, le frecce, Invio ed Esc restano."],
+  ["Les raccourcis à une touche se désactivent dans Profil → Affichage.", "Le scorciatoie a un tasto si disattivano in Profilo → Visualizzazione."],
 ];
 
 export const TEMPLATES = [
@@ -4929,4 +4945,11 @@ export const TEMPLATES = [
   ["{} ticket(s) ayant reçu leur 1re réponse aujourd'hui", "{1} ticket che hanno ricevuto la 1ª risposta oggi"],
   ["{} · depuis {} · {} ticket(s) lié(s)", "{1} · da {2} · {3} ticket collegati"],
   ["Semaine du {}", "Settimana del {1}"],
+  // v12 : accessibilité
+  ["Décaler « {} » au jour précédent", "Sposta « {1} » al giorno precedente"],
+  ["Décaler « {} » au jour suivant", "Sposta « {1} » al giorno successivo"],
+  ["Retirer « {} » comme grade par défaut", "Rimuovi « {1} » come grado predefinito"],
+  ["Définir « {} » comme grade par défaut", "Imposta « {1} » come grado predefinito"],
+  ["Modifier le grade « {} »", "Modifica il grado « {1} »"],
+  ["Supprimer le grade « {} »", "Elimina il grado « {1} »"],
 ];

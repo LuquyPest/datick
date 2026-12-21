@@ -3,6 +3,7 @@ import { Loader2, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../utils/format';
+import useDialog from '../hooks/useDialog';
 
 // Instance → Serveurs → Restaurer (v8): a space backup (.datick) replaces every table of this space.
 // v11: or an archive taken from a scheduled backup's destination (this space's, or the instance's)
@@ -16,6 +17,7 @@ export default function SpaceRestoreModal({ guild, onClose, onDone }) {
   const [pass, setPass] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  const dialogRef = useDialog(onClose, { busy });
   const [result, setResult] = useState(null);
   const input = 'w-full bg-surface border border-overlay/8 rounded-xl px-3 py-2 text-sm text-ink-1';
   const loadRemote = async f => {
@@ -43,7 +45,7 @@ export default function SpaceRestoreModal({ guild, onClose, onDone }) {
     setBusy(false);
   };
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Restaurer une sauvegarde">
+    <div ref={dialogRef} className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Restaurer une sauvegarde">
       <div className="w-full max-w-md bg-surface-card border border-overlay/8 rounded-2xl p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink-1">Restaurer une sauvegarde — <span translate="no">{guild.guild_name}</span></h2>

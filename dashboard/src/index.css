@@ -163,6 +163,15 @@
   }
 }
 
+/* v12 (ROADMAP 3.8, WCAG 2.5.8): an icon button gets a target of at least 24 × 24 px */
+@utility tap {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 @utility glass {
   /* ── Glass surfaces ─────────────────────────────────── */
   background: rgba(13, 13, 24, 0.72);
@@ -743,3 +752,12 @@ html[data-ui="pro"] :focus-visible { outline-color: var(--color-primary); border
    its own outer padding goes, its own title stays for screen readers only */
 .settings-embedded > :first-child { padding: 0 !important; max-width: none !important; }
 .settings-embedded h1 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* v12 (ROADMAP 3.8, WCAG 2.4.7 and 1.4.11): every element reached with the keyboard shows the same
+   ring, even when its classes hide the outline (unlayered: wins over the utilities). The containers
+   focused by script (tabindex -1: main content, dialogs) keep no ring. */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+:is(input, select, textarea):focus-visible:not([type="checkbox"]):not([type="radio"]) { outline-offset: 1px; }

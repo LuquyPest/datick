@@ -335,7 +335,7 @@ export default function Sidebar() {
               {user?.role !== 'nouveau' && (
                 <select value={availability} onChange={e => changeAvailability(e.target.value)} data-tour="availability"
                   aria-label="Ma disponibilité" title="Ma disponibilité (visible quand on attribue un ticket)"
-                  className="block mt-0.5 bg-transparent text-[10px] text-ink-3 hover:text-ink-1 focus:outline-hidden cursor-pointer">
+                  className="block mt-0.5 min-h-6 bg-transparent text-[10px] text-ink-3 hover:text-ink-1 cursor-pointer">
                   {Object.entries(AVAILABILITY).map(([v, av]) => <option key={v} value={v}>{av.label}</option>)}
                 </select>
               )}

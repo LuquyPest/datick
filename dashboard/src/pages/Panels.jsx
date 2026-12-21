@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, Save, X, Send, Unlink, Loader2, Eye, ChevronDown, ChevronUp } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import useDialog from '../hooks/useDialog';
 
 const BASE = "w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary transition-colors";
 
@@ -250,6 +251,7 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
 // ─── Publish Modal ────────────────────────────────────────────────────────────
 
 function PublishModal({ panel, channels, onPublish, onUnpublish, onClose }) {
+  const dialogRef = useDialog(onClose);
   const [channelId, setChannelId] = useState(panel.channel_id || '');
   const [loading, setLoading]     = useState(false);
 
@@ -283,7 +285,7 @@ function PublishModal({ panel, channels, onPublish, onUnpublish, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4"
+      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4"
            onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-ink-1">Publier le panel</h3>

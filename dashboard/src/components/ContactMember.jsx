@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, X, Loader2, Search } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import useDialog from '../hooks/useDialog';
 
 const input = 'w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-xl px-3 py-2 text-sm focus:outline-hidden focus:border-primary/50';
 
@@ -31,6 +32,7 @@ export default function ContactMember() {
     return () => clearTimeout(timer.current);
   }, [query, open, member]);
 
+  const dialogRef = useDialog(() => close(), { open, busy });
   const close = () => { setOpen(false); setMember(null); setQuery(''); setSubject(''); setMessage(''); };
   const submit = async (e) => {
     e.preventDefault();
@@ -52,7 +54,7 @@ export default function ContactMember() {
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={close}>
-          <form role="dialog" aria-modal="true" aria-labelledby="contact-title" onSubmit={submit} onClick={e => e.stopPropagation()}
+          <form ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="contact-title" onSubmit={submit} onClick={e => e.stopPropagation()}
             className="w-full max-w-md bg-surface-card border border-overlay/8 rounded-2xl p-5 space-y-3 shadow-2xl">
             <div className="flex items-center">
               <h2 id="contact-title" className="flex-1 text-sm font-semibold text-ink-1">Nouveau ticket</h2>

@@ -7,6 +7,7 @@ import { useAuth } from '../App';
 import FormatBar from '../components/FormatBar';
 import KbTree from '../components/KbTree';
 import { fmtDate } from '../utils/format';
+import useDialog from '../hooks/useDialog';
 
 const input = 'w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-xl px-3 py-2 text-sm focus:outline-hidden focus:border-primary/50';
 
@@ -50,6 +51,7 @@ function ArticleImage({ entryId, onAdded }) {
 }
 
 function EntryModal({ entry, categories, originals = [], approval = false, canApprove = false, onClose, onSave }) {
+  const dialogRef = useDialog(onClose);
   const [form, setForm] = useState({ question: entry?.question || '', answer: entry?.answer || '', keywords: entry?.keywords || '', category: entry?.category || '', visibility: entry?.visibility || 'members',
     status: entry?.status || 'published', organization_id: entry?.organization_id || '', team_id: entry?.team_id || '', review_at: entry?.review_at ? String(entry.review_at).slice(0, 10) : '',
     expires_at: entry?.expires_at ? String(entry.expires_at).slice(0, 10) : '', lang: entry?.lang || '', translation_of: entry?.translation_of || '',
@@ -81,7 +83,7 @@ function EntryModal({ entry, categories, originals = [], approval = false, canAp
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-lg shadow-2xl space-y-4">
+      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-lg shadow-2xl space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink-1">{entry ? 'Modifier l\'article' : 'Nouvel article'}</h2>
           <button onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={16} /></button>

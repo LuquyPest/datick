@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../App';
 import TicketDetail from './TicketDetail';
 import ShortcutsHelp from '../components/ShortcutsHelp';
+import { isSingleKey, singleKeysOn } from '../utils/displayPrefs';
 
 // Boîte d'équipe (v8, conception/v8.md §3.4): the open tickets of one or more teams in columns —
 // not taken, mine, waiting, late on the SLA — with the ticket on the right and keyboard moves:
@@ -43,6 +44,7 @@ export default function Inbox() {
   useEffect(() => {
     const onKey = e => {
       if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
+      if (isSingleKey(e) && !singleKeysOn()) return;
       if (openId && document.activeElement?.closest?.('[data-inbox-preview]')) return;
       const move = (dc, dr) => setCursor(c => {
         const col = Math.max(0, Math.min(cols.length - 1, c.col + dc));

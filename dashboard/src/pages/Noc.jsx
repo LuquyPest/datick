@@ -8,6 +8,7 @@ import api from '../api';
 import { useSSECtx } from '../context/SSEContext';
 import { fmtMinutes } from '../components/SlaBadge';
 import { fmtTime } from '../utils/format';
+import { isSingleKey, singleKeysOn } from '../utils/displayPrefs';
 
 const REFRESH_MS = 30000;
 const age = d => fmtMinutes(Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)));
@@ -66,7 +67,7 @@ export default function Noc() {
   useEffect(() => {
     const onChange = () => setFull(!!document.fullscreenElement);
     const onKey = e => {
-      if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || (isSingleKey(e) && !singleKeysOn())) return;
       toggleFull();
     };
     document.addEventListener('fullscreenchange', onChange);

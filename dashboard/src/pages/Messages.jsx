@@ -4,8 +4,10 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../utils/format';
 import { confirmToast } from '../utils/confirmToast';
+import useDialog from '../hooks/useDialog';
 
 function AddModal({ onClose, onAdded }) {
+  const dialogRef = useDialog(onClose);
   const [form, setForm] = useState({ ticket_id: '', content: '', send_at: '' });
   const [loading, setLoading] = useState(false);
 
@@ -35,7 +37,7 @@ function AddModal({ onClose, onAdded }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-md shadow-2xl">
+      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-md shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-semibold text-ink-1">Programmer un message</h2>
           <button onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={18} /></button>

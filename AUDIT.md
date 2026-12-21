@@ -22,7 +22,7 @@
 | Temps réel | SSE (`utils/sse.js`) avec bus Redis ; événements liés à un ticket filtrés par `canUserSeeTicket` |
 | Frontend | React 19, Vite, Tailwind 4 ; ~60 pages, ~100 composants ; i18n maison (`dashboard/src/i18n/`, fr dans le code, en/es/de/it/pt en dictionnaires) |
 | Haute dispo | actif-passif par élection d'un leader dans Redis (`utils/leader.js`) |
-| Tests | une suite d'intégration unique (`tests/integration/harness.js`, ~10 800 lignes) contre MariaDB, Redis, OpenLDAP et Keycloak jetables ; test de fumée Playwright + axe-core du dashboard ; test de charge hebdomadaire ; pas de tests unitaires séparés |
+| Tests | une suite d'intégration unique (`tests/integration/harness.js`, ~10 800 lignes) contre MariaDB, Redis, OpenLDAP et Keycloak jetables ; test de fumée Playwright + axe-core du dashboard (WCAG 2.2 AA et clavier depuis la v12) ; test de charge hebdomadaire ; pas de tests unitaires séparés |
 | CI | intégration, `npm audit`, ESLint, test de fumée, build du site et de l'image, charge hebdomadaire ; Dependabot avec fusion automatique |
 
 **Isolation multi-tenant** : forte par construction (une base MariaDB par espace, le middleware `web/middleware/guild.js` fournit `req.guildDb` lié à l'espace de la session). Les clés Redis sont préfixées par l'espace. Les jetons (API, invités, liens signés) portent l'identifiant de l'espace et ne sont vérifiés que dans sa base.
@@ -138,6 +138,7 @@ C'est le plus gros manque structurel de la mission.
 | Fuseau horaire, format de date personnels | MISSING |
 | Préférences synchronisées entre appareils | PARTIAL (`user_prefs` côté serveur pour une partie) → TESTED (v12) : `user_prefs.display_prefs` (thème, fuseau, format des dates, heure, menu, panneaux) |
 | Panneaux redimensionnables | MISSING → TESTED (v12) : `Splitter` (souris, toucher, clavier), panneau de la fiche ticket et vue fractionnée |
+| Accessibilité | PARTIAL (WCAG 2.1 AA automatique) → TESTED (v12) pour WCAG 2.2 AA automatique et le clavier scripté (lien d'évitement, focus, fenêtres modales, sans glisser, raccourcis à une touche désactivables) ; vérification par une personne (lecteurs d'écran, zoom, commande vocale) **non faite** |
 
 ### 3.7 SLA et OLA (§10)
 

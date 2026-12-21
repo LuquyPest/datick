@@ -155,7 +155,7 @@ function Detail({ id, types, ctx, onChanged }) {
               <li key={x.id} className="flex items-center gap-1.5 text-xs">
                 <span className="text-ink-4 w-16 shrink-0">{{ contact: 'Contact', staff: 'Staff', asset: 'Élément' }[x.kind]}</span>
                 {x.kind === 'asset' ? <Link to={`/parc/${x.ref}`} className="text-ink-1 hover:underline">{x.label}</Link> : <span className="text-ink-1" translate="no">{x.label}</span>}
-                <button type="button" onClick={() => unassign(x)} aria-label={`Retirer le siège de « ${x.label} »`} className="ml-auto text-ink-4 hover:text-red-400"><X size={11} /></button>
+                <button type="button" onClick={() => unassign(x)} aria-label={`Retirer le siège de « ${x.label} »`} className="tap ml-auto text-ink-4 hover:text-red-400"><X size={11} /></button>
               </li>
             ))}
           </ul>

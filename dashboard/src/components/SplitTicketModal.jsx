@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Loader2, Scissors, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../utils/format';
+import useDialog from '../hooks/useDialog';
 
 // Split a ticket (v9): the ticked messages become a new ticket of the same requester; they are
 // copied and stay in this ticket (utils/ticketSplit.js)
@@ -14,13 +15,9 @@ export default function SplitTicketModal({ ticket, notes, onClose, onDone }) {
   const [subject, setSubject] = useState('');
   const [picked, setPicked] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
+  const dialogRef = useDialog(onClose, { busy });
   const messages = (notes || []).filter(n => COPIED.includes(n.source) && !n.deleted_at);
 
-  useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape' && !busy) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [busy, onClose]);
 
   const toggle = id => setPicked(prev => {
     const next = new Set(prev);
@@ -39,7 +36,7 @@ export default function SplitTicketModal({ ticket, notes, onClose, onDone }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Découper le ticket">
+    <div ref={dialogRef} className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Découper le ticket">
       <div className="w-full max-w-xl max-h-[90vh] flex flex-col bg-surface-card border border-overlay/8 rounded-2xl p-5 gap-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink-1">{`Découper le ticket #${ticket.id}`}</h2>

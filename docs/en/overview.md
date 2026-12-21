@@ -41,7 +41,7 @@ The same person writing on Discord then by e-mail has a single **[contact card](
 | **Team** | Grades with fine-grained permissions, teams with their queue and automatic assignment, roles tied to tags, invitations by e-mail or sync with Discord roles, planned absences, goals, statistics, period comparison, reports by team, category and channel (CSV), monthly PDF reports, public statistics in a channel |
 | **Requesters** | Replies by DM, by e-mail or on the web, in their language (English, French, Spanish, German, Italian, Portuguese), a web space to follow and open tickets, browsable help, rating, reopening |
 | **Instance** | Spaces with or without a Discord server, ways to sign in of your choice (Discord, Google, Microsoft, OpenID Connect, password), Discord servers active as soon as the bot joins, health, errors and alerts, log, encrypted backups checked and copied off the server, one-click updates |
-| **Interface** | English and French, light and dark themes, « Pro » or « Classic » interface, accessible (WCAG 2.1 AA), works on a phone |
+| **Interface** | English and French, light and dark themes, « Pro » or « Classic » interface, accessible (aims at WCAG 2.2 AA, [details](/en/accessibility)), works on a phone |
 
 ## Architecture
 
