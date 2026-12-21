@@ -228,6 +228,7 @@ module.exports = {
   'portal.openFailed': 'Não foi possível abrir o ticket, tente de novo ou escreva ao bot por DM',
   'portal.badEmail': 'Endereço de e-mail inválido',
   'portal.emailOff': 'O login por e-mail não está disponível nesta instância',
+  'portal.ssoRequired': 'Sua organização pede que você entre por « {name} »: use « Continuar com o endereço da minha organização »',
   'portal.mailFailed': 'Não foi possível enviar o e-mail, tente mais tarde',
   'portal.linkInvalid': 'Este link de login expirou ou já foi usado: peça um novo',
   'portal.messageLength': 'Mensagem vazia ou longa demais (máx. 2000 caracteres)',

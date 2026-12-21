@@ -56,6 +56,7 @@ export default function OrgSsoSettings() {
     <section className="bg-surface-card border border-overlay/6 rounded-2xl p-5 space-y-3">
       <h2 className="text-sm font-semibold text-ink-1 inline-flex items-center gap-2"><Building2 size={15} aria-hidden="true" />Organisations</h2>
       <p className="text-xs text-ink-3">Un fournisseur d'identité par organisation cliente (Entra ID, Okta, Google Workspace, Keycloak…), pour ses propres domaines. Sur les pages de connexion, la personne tape son adresse et part vers le fournisseur de son domaine. Un fournisseur n'est cru que pour ses domaines.</p>
+      <p className="text-xs text-ink-3">Une organisation peut avoir plusieurs fournisseurs pour les mêmes domaines : la personne choisit le sien après avoir tapé son adresse.</p>
       {list.length === 0 && <p className="text-[11px] text-ink-4">Aucun fournisseur d'organisation.</p>}
       {list.map((p, i) => (
         <fieldset key={p.id || `new-${i}`} className="border border-overlay/8 rounded-xl p-3 space-y-2">
@@ -136,6 +137,17 @@ export default function OrgSsoSettings() {
               </div>
             </div>
           )}
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-2 text-xs text-ink-1"><input type="checkbox" checked={!!p.required} onChange={e => set(i, { required: e.target.checked })} className="accent-primary" />SSO obligatoire sur les domaines vérifiés</label>
+            <p className="text-[11px] text-ink-3">{p.audience === 'staff'
+              ? 'Un compte dont l\'adresse confirmée est sur un domaine vérifié ne se connecte plus que par ce fournisseur (ou un autre de la même organisation) : ni mot de passe, ni passkey, ni LDAP, ni Discord. Le propriétaire de l\'instance et les fondateurs d\'espace ne sont jamais concernés.'
+              : 'Un demandeur dont l\'adresse est sur un domaine vérifié ne reçoit plus de lien par e-mail : il passe par ce fournisseur.'}</p>
+            {p.required && !Object.keys(p.verifiedDomains || {}).length && (
+              <p className="text-[11px] text-amber-400" role="status">Aucun domaine vérifié : l'obligation ne s'applique pas encore.</p>
+            )}
+            {p.audience === 'staff' && field('Comptes de secours (identifiants de compte, séparés par des virgules, 10 au plus)', Array.isArray(p.breakGlass) ? p.breakGlass.join(', ') : p.breakGlass, v => set(i, { breakGlass: v }), { placeholder: 'u_…' })}
+            {p.audience === 'staff' && <p className="text-[11px] text-ink-3">Ils se connectent comme d'habitude si le fournisseur est en panne ; chaque connexion est inscrite au journal de l'instance.</p>}
+          </div>
           <details className="rounded-lg border border-overlay/6 px-3 py-2">
             <summary className="text-xs text-ink-2 cursor-pointer">Réglages avancés</summary>
             <div className="grid gap-2 sm:grid-cols-2 mt-2">

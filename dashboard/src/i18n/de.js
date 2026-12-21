@@ -3231,6 +3231,17 @@ export const ENTRIES = [
   ["Rattachement inconnu (type, sujet, service, équipe ou organisation)", "Unbekannter Geltungsbereich (Typ, Thema, Dienst, Team oder Organisation)"],
   ["Permis", "Erlaubt"],
   ["Refusé", "Abgelehnt"],
+  // v12 : SSO des organisations
+  ["SSO de l'organisation exigé", "SSO der Organisation erforderlich"],
+  ["Ton organisation demande de te connecter par son fournisseur d'identité : utilise « Continuer avec l'adresse de mon organisation ».", "Deine Organisation verlangt die Anmeldung über ihren Identitätsanbieter: nutze « Mit der Adresse meiner Organisation fortfahren »."],
+  ["Choisis le fournisseur de ton organisation :", "Wähle den Anbieter deiner Organisation:"],
+  ["SSO obligatoire sur les domaines vérifiés", "SSO auf den verifizierten Domains erforderlich"],
+  ["Un compte dont l'adresse confirmée est sur un domaine vérifié ne se connecte plus que par ce fournisseur (ou un autre de la même organisation) : ni mot de passe, ni passkey, ni LDAP, ni Discord. Le propriétaire de l'instance et les fondateurs d'espace ne sont jamais concernés.", "Ein Konto, dessen bestätigte Adresse auf einer verifizierten Domain liegt, meldet sich nur noch über diesen Anbieter (oder einen anderen derselben Organisation) an: kein Passwort, kein Passkey, kein LDAP, kein Discord. Der Besitzer der Instanz und die Gründer der Bereiche sind nie betroffen."],
+  ["Un demandeur dont l'adresse est sur un domaine vérifié ne reçoit plus de lien par e-mail : il passe par ce fournisseur.", "Ein Anfragender, dessen Adresse auf einer verifizierten Domain liegt, erhält keinen Link per E-Mail mehr: er geht über diesen Anbieter."],
+  ["Aucun domaine vérifié : l'obligation ne s'applique pas encore.", "Keine verifizierte Domain: die Pflicht gilt noch nicht."],
+  ["Comptes de secours (identifiants de compte, séparés par des virgules, 10 au plus)", "Notfallkonten (Konto-IDs, durch Kommas getrennt, höchstens 10)"],
+  ["Ils se connectent comme d'habitude si le fournisseur est en panne ; chaque connexion est inscrite au journal de l'instance.", "Sie melden sich wie gewohnt an, wenn der Anbieter ausfällt; jede Anmeldung wird im Protokoll der Instanz vermerkt."],
+  ["Une organisation peut avoir plusieurs fournisseurs pour les mêmes domaines : la personne choisit le sien après avoir tapé son adresse.", "Eine Organisation kann mehrere Anbieter für dieselben Domains haben: die Person wählt ihren, nachdem sie ihre Adresse eingegeben hat."],
 ];
 
 export const TEMPLATES = [
@@ -4503,4 +4514,8 @@ export const TEMPLATES = [
   ["Version {}", "Version {1}"],
   ["{} transition(s)", "{1} Übergang/Übergänge"],
   ["{} éléments au plus par condition de rattachement", "Höchstens {1} Einträge pro Bedingung des Geltungsbereichs"],
+  // v12 : SSO des organisations
+  ["Ton organisation demande de te connecter par « {} » : utilise « Continuer avec l'adresse de mon organisation »", "Deine Organisation verlangt die Anmeldung über « {1} »: nutze « Mit der Adresse meiner Organisation fortfahren »"],
+  ["« {} » : {} comptes de secours au plus", "« {1} »: höchstens {2} Notfallkonten"],
+  ["« {} » : compte de secours invalide", "« {1} »: ungültiges Notfallkonto"],
 ];

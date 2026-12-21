@@ -43,6 +43,9 @@ router.post('/password-login', async (req, res) => {
       return res.status(401).json({ error: GENERIC });
     }
     if (account.disabled) { logLogin(req, account.id, email, 'disabled'); return res.status(403).json({ error: 'Ce compte est désactivé. Contacte le propriétaire de l\'instance.' }); }
+    // v12 (2.7): an organisation that requires its SSO (break-glass accounts excepted)
+    const ssoBlock = await require('../../utils/orgSso').signInBlocked(account.id, 'password');
+    if (ssoBlock) { logLogin(req, account.id, account.display_name, 'sso_required'); return res.status(403).json({ error: ssoBlock.error, ssoRequired: ssoBlock.provider }); }
     await getRedis().del(failKey).catch(() => null);
     await accounts.touchLogin(account.id);
 

@@ -220,6 +220,8 @@ async function ensureGlobalTables(config) {
         UNIQUE KEY uq_accounts_email (email)
       )`,
       `ALTER TABLE login_logs MODIFY status ENUM('success','2fa_required','blocked','disabled') NOT NULL DEFAULT 'success'`,
+      // v12 (ROADMAP 2.7): sign-in refused because the organisation requires its SSO
+      `ALTER TABLE login_logs MODIFY status ENUM('success','2fa_required','blocked','disabled','sso_required') NOT NULL DEFAULT 'success'`,
       // Spaces (v4 PR 7): discord = 0 for a space without a Discord server (created from the
       // dashboard); every other row — a server the bot joined — is a Discord one by default.
       // discord_guild_id: the Discord server of the space; created_by: who created it from the dashboard.

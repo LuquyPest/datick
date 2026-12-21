@@ -201,7 +201,7 @@ function LoginCard({ error }) {
         ))}
         {options.orgSso && <>
           {(options.discord || options.email) && <p className="flex items-center gap-3 text-xs text-ink-4"><span className="h-px flex-1 bg-overlay/8" />{STR.or}<span className="h-px flex-1 bg-overlay/8" /></p>}
-          <OrgSsoForm audience="members" text={{ button: STR.orgLogin, email: STR.orgEmail, submit: STR.orgSubmit, none: STR.orgNone, failed: STR.error2 }} />
+          <OrgSsoForm audience="members" text={{ button: STR.orgLogin, email: STR.orgEmail, submit: STR.orgSubmit, none: STR.orgNone, failed: STR.error2, choose: STR.orgChoose }} />
         </>}
         {!options.discord && !options.email && !options.orgSso && <p className="text-sm text-ink-3">{STR.noLogin}</p>}
       </>}

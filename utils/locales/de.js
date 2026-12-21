@@ -228,6 +228,7 @@ module.exports = {
   'portal.openFailed': 'Das Ticket konnte nicht geöffnet werden, versuche es erneut oder schreibe dem Bot per DM',
   'portal.badEmail': 'Ungültige E-Mail-Adresse',
   'portal.emailOff': 'Die Anmeldung per E-Mail ist auf dieser Instanz nicht verfügbar',
+  'portal.ssoRequired': 'Deine Organisation verlangt die Anmeldung über « {name} »: nutze « Mit der Adresse meiner Organisation fortfahren »',
   'portal.mailFailed': 'Die E-Mail konnte nicht gesendet werden, versuche es später erneut',
   'portal.linkInvalid': 'Dieser Anmeldelink ist abgelaufen oder wurde bereits benutzt: fordere einen neuen an',
   'portal.messageLength': 'Leere oder zu lange Nachricht (max. 2000 Zeichen)',
