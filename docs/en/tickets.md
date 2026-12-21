@@ -64,6 +64,17 @@ The **tab bar** above the ticket is always shown, even with a single ticket. Its
 
 To work on **two, three or four tickets side by side**, drag a tab onto the ticket (the drop area shows up), or use **Open side by side** (when hovering a tab, or in the search of the +). With four windows, a ticket dropped on one of them replaces it. Each window has **Show alone** and **Close the window**; closing a tab also closes its window. The layout is in the address (`/tickets/12?avec=8,15`): a link or a bookmark gives it back. Keyboard shortcuts (`r`, `n`…) act on the window you are in. On a small screen, only the first window is shown.
 
+**Tabs** tell the state of their ticket: a red dot when the SLA is exceeded, orange when it soon will be, pink when the ticket is urgent; a **New** badge when a message came since your last visit. On hover (or when the tab has the keyboard focus), a **preview** shows the state, priority, requester and last message; for a confidential ticket, the text of the message is not shown. Escape closes the preview. All this updates every minute.
+
+**Layouts** (grid icon on the right of the bar) keep a set of windows under a name, for example « Morning: #12, #8 », and open it again in one click. 10 at most; they follow your account from one device to another.
+
+### Replying faster
+
+- In the conversation, a line marks each **new day** (« Today », « Yesterday »…) and a **New messages** line sits above the messages that came since your last visit (not your own).
+- **Next ticket** (at the top of the ticket, or the `.` key; `,` for the previous one) opens the next open ticket of the list.
+- **Send and close**, next to **Send**, sends the reply, then closes the ticket. The reply box grows with the text; **Ctrl+Enter** sends.
+- **Density** (My profile → Display → Ticket view density): *Compact* reduces the room around messages and properties, handy with several tickets side by side.
+
 ### Message colours
 
 In **My profile → Display → Message colours**, everyone picks the colour of the requester's messages, staff replies and internal notes. The space can **enforce** its own for the whole team (**Settings → General → Message colours**): they then replace everyone's.

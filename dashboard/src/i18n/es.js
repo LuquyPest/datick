@@ -4029,6 +4029,30 @@ export const ENTRIES = [
   ["N°, sujet ou demandeur…", "N.º, asunto o solicitante…"],
   ["Ouvrir à côté", "Abrir al lado"],
   ["Résumé du ticket", "Resumen del ticket"],
+  // v12 : confort de la fiche ticket
+  ["Hier", "Ayer"],
+  ["Nouveaux messages", "Mensajes nuevos"],
+  ["Ticket ouvert suivant (touche .)", "Siguiente ticket abierto (tecla .)"],
+  ["Envoyer et fermer", "Enviar y cerrar"],
+  ["Envoyer la réponse puis fermer le ticket", "Enviar la respuesta y luego cerrar el ticket"],
+  ["Densité de la fiche ticket", "Densidad de la ficha del ticket"],
+  ["Compacte : moins d'espace autour des messages et des propriétés, pratique avec plusieurs tickets côte à côte.", "Compacta: menos espacio alrededor de los mensajes y las propiedades, práctica con varios tickets lado a lado."],
+  ["Confortable", "Cómoda"],
+  ["Compacte", "Compacta"],
+  ["SLA dépassé", "SLA superado"],
+  ["SLA bientôt dépassé", "SLA casi superado"],
+  ["note interne", "nota interna"],
+  ["Ticket confidentiel : aperçu masqué", "Ticket confidencial: vista previa oculta"],
+  ["Message sans texte", "Mensaje sin texto"],
+  ["Dispositions enregistrées", "Disposiciones guardadas"],
+  ["Aucune pour l'instant. Ouvre des tickets côte à côte, puis enregistre la disposition.", "Ninguna por ahora. Abre tickets lado a lado y guarda la disposición."],
+  ["Nom, par ex. Matin", "Nombre, p. ej. Mañana"],
+  ["Nom de la disposition", "Nombre de la disposición"],
+  ["Enregistrer celle-ci", "Guardar esta"],
+  ["Ce nom est déjà pris.", "Este nombre ya está en uso."],
+  ["Dispositions", "Disposiciones"],
+  // v12 : nouveau message
+  ["Nouveau message", "Mensaje nuevo"],
 ];
 
 export const TEMPLATES = [
@@ -5491,4 +5515,7 @@ export const TEMPLATES = [
   ["Ouvrir #{} à côté", "Abrir #{1} al lado"],
   ["Ouvrir le ticket #{} à côté", "Abrir el ticket #{1} al lado"],
   ["Ticket #{}", "Ticket #{1}"],
+  // v12 : confort de la fiche ticket
+  ["Supprimer la disposition « {} »", "Eliminar la disposición « {1} »"],
+  ["{} dispositions au plus : supprime-en une pour en ajouter.", "{1} disposiciones como máximo: elimina una para añadir otra."],
 ];

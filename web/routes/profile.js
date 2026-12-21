@@ -177,6 +177,7 @@ const DISPLAY = {
   clock: v => ['auto', '24h', '12h'].includes(v),
   singleKeys: v => typeof v === 'boolean', // v12 (ROADMAP 3.8, WCAG 2.1.4): single-key shortcuts on or off
   messageColors: v => require('../../utils/messageColors').valid(v), // v12.1: colours of the messages of a ticket
+  density: v => ['comfortable', 'compact'].includes(v), // v12.2: room around the messages and the panels of a ticket
   sidebarGroups: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, b]) => /^[a-z]{1,20}$/.test(k) && typeof b === 'boolean'),
   panels: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, n]) => PANELS[k] && Number.isFinite(n) && n >= PANELS[k][0] && n <= PANELS[k][1]),
 };
@@ -293,16 +294,24 @@ router.get('/ui-prefs', requireAuthWithGuild, async (req, res) => {
 // v12 (ROADMAP 1.14): also the tabs of tickets kept open (`ticketTabs`, 12 at most), followed from
 // one device to another; each key sent replaces its own value, the others are kept
 const MAX_TABS = 12;
+// v12.2: saved layouts of ticket windows (« Matin : 12, 8 »), 10 at most, each of 1 to 4 tickets
+const MAX_LAYOUTS = 10;
+const validLayouts = v => Array.isArray(v) && v.length <= MAX_LAYOUTS && v.every(l => l && typeof l === 'object' && !Array.isArray(l)
+  && typeof l.name === 'string' && l.name.trim().length >= 1 && l.name.length <= 40
+  && Array.isArray(l.ids) && l.ids.length >= 1 && l.ids.length <= 4 && l.ids.every(t => Number.isInteger(t) && t > 0) && new Set(l.ids).size === l.ids.length)
+  && new Set(v.map(l => l.name.trim().toLowerCase())).size === v.length;
 router.put('/ui-prefs', requireAuthWithGuild, async (req, res) => {
   try {
-    const { listColumns: cols, ticketTabs: tabs } = req.body || {};
-    if (cols === undefined && tabs === undefined) return res.status(400).json({ error: 'Colonnes inconnues' });
+    const { listColumns: cols, ticketTabs: tabs, ticketLayouts: layouts } = req.body || {};
+    if (cols === undefined && tabs === undefined && layouts === undefined) return res.status(400).json({ error: 'Colonnes inconnues' });
+    if (layouts !== undefined && !validLayouts(layouts)) return res.status(400).json({ error: `Dispositions invalides (${MAX_LAYOUTS} au plus, 1 à 4 tickets chacune, noms différents)` });
     if (cols !== undefined && (!Array.isArray(cols) || cols.some(c => !LIST_COLUMNS.includes(c)))) return res.status(400).json({ error: 'Colonnes inconnues' });
     if (tabs !== undefined && (!Array.isArray(tabs) || tabs.length > MAX_TABS || tabs.some(t => !Number.isInteger(t) || t <= 0))) return res.status(400).json({ error: `Onglets invalides (${MAX_TABS} au plus)` });
     const [u] = await req.guildDb('SELECT ui_prefs FROM dashboard_users WHERE user_id = ?', [req.session.user.id]);
     const prefs = { ...(require('../../utils/jsonField').parseJsonField(u?.ui_prefs, {}) || {}) };
     if (cols !== undefined) prefs.listColumns = [...new Set(cols)];
     if (tabs !== undefined) prefs.ticketTabs = [...new Set(tabs)];
+    if (layouts !== undefined) prefs.ticketLayouts = layouts.map(l => ({ name: l.name.trim(), ids: l.ids }));
     await req.guildDb('UPDATE dashboard_users SET ui_prefs = ? WHERE user_id = ?', [JSON.stringify(prefs), req.session.user.id]);
     res.json(prefs);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
