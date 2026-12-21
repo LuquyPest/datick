@@ -496,14 +496,16 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     finally { setSavingNote(false); }
   };
 
-  // @mentions in internal notes: suggestions while typing "@abc" — staff members and grades
-  // ("@Chef support" notifies every member of that grade)
+  // @mentions in internal notes: suggestions while typing "@abc" — staff members, grades and teams
+  // ("@Chef support" notifies every member of that grade; v12: "@Support N2" every member of that team)
   const mentionQuery = composeMode === 'note' ? (/(?:^|\s)@([\w.]{0,32})$/.exec(newNote)?.[1] ?? null) : null;
   const mentionMatches = mentionQuery === null ? [] : [
     ...staff.filter(m => m.user_id !== user?.id && m.username?.toLowerCase().startsWith(mentionQuery.toLowerCase()))
       .map(m => ({ key: `u${m.user_id}`, label: m.username })),
     ...grades.filter(g => g.name?.toLowerCase().startsWith(mentionQuery.toLowerCase()))
       .map(g => ({ key: `g${g.id}`, label: g.name, grade: true })),
+    ...teamList.filter(tm => tm.name?.toLowerCase().startsWith(mentionQuery.toLowerCase()))
+      .map(tm => ({ key: `t${tm.id}`, label: tm.name, team: true })),
   ].slice(0, 8);
   const insertMention = (label) => {
     setNewNote(n => n.replace(/@([\w.]{0,32})$/, `@${label} `));
@@ -1636,13 +1638,13 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
 
             {/* @mention suggestions (internal notes) */}
             {mentionQuery !== null && mentionMatches.length > 0 && (
-              <div className="mb-2 flex flex-wrap gap-1.5" role="listbox" aria-label="Mentionner un membre du staff ou un grade">
+              <div className="mb-2 flex flex-wrap gap-1.5" role="listbox" aria-label="Mentionner un membre du staff, un grade ou une équipe">
                 {mentionMatches.map(m => (
                   <button key={m.key} role="option" aria-selected="false" onClick={() => insertMention(m.label)}
-                    title={m.grade ? 'Grade : prévient tous ses membres' : undefined}
+                    title={m.grade ? 'Grade : prévient tous ses membres' : m.team ? 'Équipe : prévient tous ses membres' : undefined}
                     className={`px-2 py-1 rounded-lg text-[11px] bg-surface border hover:text-ink-1 hover:border-primary/40
-                                ${m.grade ? 'border-violet-500/30 text-violet-300' : 'border-overlay/8 text-ink-2'}`}>
-                    @{m.label}{m.grade && <span className="ml-1 text-[9px] uppercase opacity-70">grade</span>}
+                                ${m.grade ? 'border-violet-500/30 text-violet-300' : m.team ? 'border-sky-500/30 text-sky-300' : 'border-overlay/8 text-ink-2'}`}>
+                    @{m.label}{m.grade && <span className="ml-1 text-[9px] uppercase opacity-70">grade</span>}{m.team && <span className="ml-1 text-[9px] uppercase opacity-70">équipe</span>}
                   </button>
                 ))}
               </div>

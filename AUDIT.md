@@ -44,7 +44,7 @@
 | Reconnexion temps réel | PARTIAL → TESTED (v12) | `EventSource` se reconnecte seul ; pas de rattrapage des événements manqués (pas de `Last-Event-ID`). v12 : événements numérotés, rejeu filtré, `resync` |
 | Participants, observateurs, abonnés | EXISTING | `ticket_participants`, `ticket_followers`, `ticket_cc`, `ticket_assignees` (plusieurs techniciens) |
 | Équipes collaboratrices | PARTIAL | une seule équipe par ticket (`tickets.team_id`) |
-| Mentions | PARTIAL | `@pseudo`, `<@id>`, `@Grade` dans les notes (`utils/mentions.js`) ; pas de `@équipe` |
+| Mentions | PARTIAL → TESTED (v12) | `@pseudo`, `<@id>`, `@Grade` dans les notes (`utils/mentions.js`) ; v12 : `@équipe` |
 | Création au nom d'un utilisateur | EXISTING | `POST /api/tickets/open` (staff), API v1–v3 |
 | Actions en masse | EXISTING | `POST /api/tickets/bulk` (statut, étape, priorité, tags, attribution, fusion…), 100 tickets max, visibilité vérifiée |
 | Export d'une sélection | EXISTING | `GET /api/tickets/export` (CSV) |

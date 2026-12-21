@@ -386,6 +386,21 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     if (kept !== DRAFT) failures.push(`[${theme}] brouillon perdu (« ${kept} »)`);
     console.log(`${kept === DRAFT ? 'PASS' : 'FAIL'}  ${theme} brouillon`);
   }
+
+  // v12 (ROADMAP 3.3): typing « @Pai » in an internal note suggests the team « Paiements »
+  if (theme === 'dark') {
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    // The compose toggle (exact name: a pinned note « Note interne : … » is a button too)
+    await page.getByRole('button', { name: 'Note interne', exact: true }).click();
+    const box = page.locator('textarea:visible').first();
+    await box.fill('');
+    await box.pressSequentially('Peux-tu voir @Pai');
+    const sugg = page.getByRole('option', { name: /@Paiements/ });
+    const shown = await sugg.waitFor({ timeout: 4000 }).then(() => true).catch(() => false) && /équipe/.test(await sugg.textContent().catch(() => ''));
+    if (!shown) { failures.push(`[${theme}] mention d'équipe : suggestion absente`); await page.screenshot({ path: path.join(OUT, 'echec-mention-equipe.png') }); }
+    console.log(`${shown ? 'PASS' : 'FAIL'}  ${theme} mention d'équipe suggérée`);
+    await box.fill('');
+  }
   await page.close();
 }
 

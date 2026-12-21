@@ -3944,6 +3944,45 @@ async function main() {
     await db('DELETE FROM organizations WHERE id IN (?)', [[sub, org, other]]);
   }
 
+  // ── Mentions @équipe v12 (ROADMAP 3.3) ──
+  {
+    const P = 'mentions équipe v12: ';
+    const i18nM = app('./utils/i18n');
+    const team = (await db("INSERT INTO teams (name) VALUES ('Support N2 v12')")).insertId;
+    await db('INSERT INTO team_members (team_id, user_id) VALUES (?, ?), (?, ?)', [team, U.S1, team, U.S2]);
+    const tk = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('200000000000000040', 'u40', 'men12-1', 'open', 'Mentions v12')")).insertId;
+    const dmOf = id => memberDms.filter(m => m.id === id).map(m => m.p?.embeds?.[0]?.data?.description || '');
+    memberDms.length = 0;
+    r = await req('POST', `/api/tickets/${tk}/notes`, { sid: sessions.F, body: { content: '@support n2 v12 pouvez-vous regarder ?' } });
+    check(P + 'les membres de l équipe sont prévenus (nom avec espaces, sans casse)', r.status === 200 && [...r.body.mentioned].sort().join() === [U.S1, U.S2].sort().join(), JSON.stringify(r.body.mentioned));
+    check(P + 'MP qui nomme l équipe', dmOf(U.S1)[0]?.includes('a mentionné ton équipe **Support N2 v12**'), JSON.stringify(dmOf(U.S1)));
+    memberDms.length = 0;
+    r = await req('POST', `/api/tickets/${tk}/notes`, { sid: sessions.F, body: { content: '@S1 et @Support N2 v12, merci' } });
+    check(P + 'mention directe et d équipe : une seule notification, la directe', r.body.mentioned.filter(id => id === U.S1).length === 1 && dmOf(U.S1).length === 1 && dmOf(U.S1)[0].includes("t'a mentionné"), JSON.stringify([r.body.mentioned, dmOf(U.S1)]));
+    r = await req('POST', `/api/tickets/${tk}/notes`, { sid: sessions.F, body: { content: 'écrire à contact@Support N2 v12.fr' } });
+    check(P + 'pas de faux positif dans une adresse', r.status === 200 && r.body.mentioned.length === 0, JSON.stringify(r.body.mentioned));
+    const tSecret = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, visibility_grade_id) VALUES ('200000000000000040', 'u40', 'men12-2', 'open', 'Secret v12', ?)", [g2])).insertId;
+    r = await req('POST', `/api/tickets/${tSecret}/notes`, { sid: sessions.F, body: { content: '@Support N2 v12 urgent' } });
+    check(P + 'un membre qui ne voit pas le ticket n est pas prévenu', r.status === 200 && r.body.mentioned.length === 0, JSON.stringify(r.body.mentioned));
+    // The person's language (utils/i18n.js), with the space's bot language on « automatic »
+    await req('PATCH', '/api/config', { sid: sessions.F, body: { botLanguage: 'auto' } });
+    await i18nM.rememberLocale(U.S2, 'en-US');
+    memberDms.length = 0;
+    r = await req('POST', `/api/tickets/${tk}/notes`, { sid: sessions.F, body: { content: '@Support N2 v12 encore' } });
+    check(P + 'notification dans la langue de chacun', dmOf(U.S2)[0]?.includes('mentioned your team **Support N2 v12**') && dmOf(U.S1)[0]?.includes('a mentionné ton équipe'), JSON.stringify([dmOf(U.S2), dmOf(U.S1)]));
+    await redis.del(`locale:${U.S2}`);
+    await req('PATCH', '/api/config', { sid: sessions.F, body: { botLanguage: 'fr' } });
+    // A grade whose name starts the team's (« Support » / « Support N2 v12 »): the longest name wins at each « @ »
+    const [gS] = await db('SELECT name FROM grades WHERE id = ?', [g1]);
+    const M = app('./utils/mentions');
+    const onlyTeam = await M.findMentionedStaff(db, '@Support N2 v12 merci');
+    check(P + 'nom d équipe qui commence par un nom de grade : seule l équipe', gS.name === 'Support' && onlyTeam.length > 0 && onlyTeam.every(x => x.team === 'Support N2 v12' && !x.grade), JSON.stringify(onlyTeam));
+    const both = await M.findMentionedStaff(db, `@${gS.name}, et @Support N2 v12`);
+    check(P + 'grade et équipe : chacun une fois, le grade d abord', both.find(x => x.user_id === U.S1)?.grade === gS.name && both.filter(x => x.user_id === U.S1).length === 1, JSON.stringify(both));
+    await db('DELETE FROM teams WHERE id = ?', [team]);
+    await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[tk, tSecret]]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);

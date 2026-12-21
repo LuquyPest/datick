@@ -3434,6 +3434,10 @@ export const ENTRIES = [
   ["Organisations introuvables", "Organizzazioni non trovate"],
   ["Services introuvables", "Servizi non trovati"],
   ["Composants introuvables", "Componenti non trovati"],
+  // v12 : mentions @équipe
+  ["Mentionner un membre du staff, un grade ou une équipe", "Menziona un membro dello staff, un grado o un team"],
+  ["Équipe : prévient tous ses membres", "Team: avvisa tutti i suoi membri"],
+  ["équipe", "team"],
 ];
 
 export const TEMPLATES = [
@@ -4771,4 +4775,6 @@ export const TEMPLATES = [
   ["Suivi ({} ticket(s) ouverts)", "Seguito ({1} ticket aperti)"],
   ["Dernière mise à jour · {}", "Ultimo aggiornamento · {1}"],
   ["Écris la mise à jour ({} caractères au plus)", "Scrivi l'aggiornamento ({1} caratteri al massimo)"],
+  // v12 : mentions @équipe
+  ["{} a mentionné ton équipe « {} » dans le ticket #{} : {}", "{1} ha menzionato il tuo team “{2}” nel ticket #{3}: {4}"],
 ];
