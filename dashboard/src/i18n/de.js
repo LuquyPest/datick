@@ -3904,6 +3904,34 @@ export const ENTRIES = [
   ["Ce ticket est anonymisé", "Dieses Ticket ist anonymisiert"],
   ["Une demande à l'IA est déjà en cours", "Eine Anfrage an die KI läuft bereits"],
   ["Limite de demandes à l'IA du jour atteinte pour cet espace", "Tageslimit der KI-Anfragen für diesen Bereich erreicht"],
+  // v12 : recherche par le sens
+  ["Recherche par le sens", "Suche nach Bedeutung"],
+  ["Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots. Il faut un service compatible OpenAI qui propose des modèles d'« embeddings » (Mistral, OpenAI, Ollama…) ; Claude n'en propose pas. Rien n'est envoyé tant qu'un espace ne l'a pas activée dans Réglages → Tickets.", "Einen Artikel der Wissensdatenbank finden, auch wenn die Frage andere Wörter verwendet. Nötig ist ein OpenAI-kompatibler Dienst mit „Embeddings“-Modellen (Mistral, OpenAI, Ollama…); Claude bietet keine an. Nichts wird gesendet, solange ein Bereich sie nicht unter Einstellungen → Tickets aktiviert hat."],
+  ["Adresse du service de recherche par le sens", "Adresse des Dienstes für die Suche nach Bedeutung"],
+  ["Modèle d'« embeddings »", "„Embeddings“-Modell"],
+  ["Clé d'API du service de recherche par le sens", "API-Schlüssel des Dienstes für die Suche nach Bedeutung"],
+  ["Recherches au plus par jour et par espace", "Höchstzahl der Suchen pro Tag und Bereich"],
+  ["Essayer et enregistrer", "Testen und speichern"],
+  ["Retirer le service", "Dienst entfernen"],
+  ["Service essayé et enregistré", "Dienst getestet und gespeichert"],
+  ["Service retiré", "Dienst entfernt"],
+  ["Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots.", "Einen Artikel der Wissensdatenbank finden, auch wenn die Frage andere Wörter verwendet."],
+  ["Aucun service de recherche par le sens n'est réglé. Le propriétaire de l'instance le choisit dans Instance → Santé.", "Kein Dienst für die Suche nach Bedeutung eingestellt. Der Eigentümer der Instanz wählt ihn unter Instanz → Zustand."],
+  ["Partent chez le service ci-dessous : les articles publiés, les recherches de l'équipe dans la base, le sujet et le premier message des tickets qu'elle ouvre, sans les secrets, les adresses e-mail ni les numéros de téléphone. Jamais un ticket confidentiel, ni un article réservé à une équipe ou à des grades.", "An den Dienst unten gehen: die veröffentlichten Artikel, die Suchen des Teams in der Wissensdatenbank, Betreff und erste Nachricht der Tickets, die es öffnet, ohne Geheimnisse, E-Mail-Adressen und Telefonnummern. Nie ein vertrauliches Ticket und nie ein Artikel, der einem Team oder Rängen vorbehalten ist."],
+  ["Autoriser la recherche par le sens", "Suche nach Bedeutung erlauben"],
+  ["Mettre à jour maintenant", "Jetzt aktualisieren"],
+  ["Articles à jour", "Artikel aktualisiert"],
+  ["Les articles sont préparés dans les dix minutes après l'enregistrement.", "Die Artikel werden innerhalb von zehn Minuten nach dem Speichern vorbereitet."],
+  ["Chercher un article", "Artikel suchen"],
+  ["Chercher", "Suchen"],
+  ["Tout afficher", "Alle anzeigen"],
+  ["Limite : de 1 à 100 000 demandes par jour et par espace", "Grenze: 1 bis 100 000 Anfragen pro Tag und Bereich"],
+  ["Ce modèle ne rapproche pas les textes de même sens : choisis un modèle d'« embeddings »", "Dieses Modell bringt Texte mit gleicher Bedeutung nicht zusammen: Wähle ein „Embeddings“-Modell"],
+  ["Ce service n'a pas renvoyé de vecteurs : vérifie l'adresse et le modèle", "Dieser Dienst hat keine Vektoren geliefert: Prüfe Adresse und Modell"],
+  ["Limite de recherches par le sens du jour atteinte pour cet espace", "Tageslimit der Suchen nach Bedeutung für diesen Bereich erreicht"],
+  ["Une mise à jour est déjà en cours", "Eine Aktualisierung läuft bereits"],
+  // v12 : conservation des pièces jointes
+  ["Conservation jamais réglée : les pièces jointes sont gardées sans limite. Choisis une durée, 90 jours par exemple, puis enregistre : les fichiers des tickets fermés depuis plus longtemps seront supprimés la nuit suivante.", "Aufbewahrung nie eingestellt: Anhänge werden unbegrenzt aufbewahrt. Wähle eine Dauer, zum Beispiel 90 Tage, und speichere: Die Dateien länger geschlossener Tickets werden in der folgenden Nacht gelöscht."],
 ];
 
 export const TEMPLATES = [
@@ -5353,4 +5381,8 @@ export const TEMPLATES = [
   ["Le fournisseur répond ({})", "Der Anbieter antwortet ({1})"],
   ["{} demande(s) aujourd'hui, {} au plus", "{1} Anfrage(n) heute, höchstens {2}"],
   ["Le fournisseur d'IA a répondu par une erreur ({})", "Der KI-Anbieter antwortete mit einem Fehler ({1})"],
+  // v12 : recherche par le sens
+  ["{} recherche(s) aujourd'hui, {} au plus", "{1} Suche(n) heute, höchstens {2}"],
+  ["{} article(s) prêt(s) sur {}", "{1} von {2} Artikel(n) bereit"],
+  ["{} article(s) trouvé(s)", "{1} Artikel gefunden"],
 ];

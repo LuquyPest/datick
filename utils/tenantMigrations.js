@@ -2524,6 +2524,18 @@ const MIGRATIONS = [
       'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS ai_instructions TEXT DEFAULT NULL',
     ],
   },
+  {
+    version: 136,
+    name: 'Recherche par le sens dans la base de connaissances, éteinte par défaut (v12)',
+    statements: [ // utils/kbSemantic.js
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS kb_semantic TINYINT(1) NOT NULL DEFAULT 0',
+      `CREATE TABLE IF NOT EXISTS faq_embeddings (
+        faq_id INT NOT NULL PRIMARY KEY, model_key CHAR(16) NOT NULL, text_hash CHAR(64) NOT NULL, vec MEDIUMBLOB NOT NULL,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_fe_faq FOREIGN KEY (faq_id) REFERENCES faq_entries(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

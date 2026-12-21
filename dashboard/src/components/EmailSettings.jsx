@@ -288,9 +288,12 @@ export default function EmailSettings() {
                 <input type="number" min={10} max={50000} value={att.quotaMb ?? 500} onChange={e => setAtt('quotaMb', Number(e.target.value))} className={`${INPUT} mt-1`} />
               </label>
               <label className="block text-xs text-ink-3">Garder après la fermeture du ticket (jours, 0 = toujours)
-                <input type="number" min={0} max={3650} value={att.retentionDays ?? 90} onChange={e => setAtt('retentionDays', Number(e.target.value))} className={`${INPUT} mt-1`} />
+                <input type="number" min={0} max={3650} value={att.retentionDays ?? 0} onChange={e => setAtt('retentionDays', Number(e.target.value))} className={`${INPUT} mt-1`} />
               </label>
             </div>
+            {att.retentionSaved === false && (
+              <p className="text-xs text-ink-3">Conservation jamais réglée : les pièces jointes sont gardées sans limite. Choisis une durée, 90 jours par exemple, puis enregistre : les fichiers des tickets fermés depuis plus longtemps seront supprimés la nuit suivante.</p>
+            )}
             <label className="block text-xs text-ink-3">Types refusés (extensions, séparées par des virgules)
               <input value={Array.isArray(att.blocked) ? att.blocked.join(', ') : att.blocked || ''} onChange={e => setAtt('blocked', e.target.value)} className={`${INPUT} mt-1`} />
             </label>

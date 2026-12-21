@@ -37,7 +37,32 @@ Il faut la permission **Répondre**.
 
 L'IA peut se tromper. Relis toujours, surtout les chiffres, les dates et les promesses.
 
-## Ce qui est envoyé au fournisseur
+## La recherche par le sens
+
+Réglage séparé, éteint par défaut lui aussi. Il aide à trouver un article de la **base de connaissances** quand la question n'emploie pas les mêmes mots : « je n'arrive plus à entrer » trouve « Réinitialiser ses identifiants ». Il complète la recherche par mots et sert à trois endroits :
+
+- les **articles suggérés** dans un ticket ;
+- **Chercher un article**, sur la page de la base de connaissances ;
+- le choix des articles publics lus par **Proposer une réponse**.
+
+Pour l'activer :
+
+1. Le **propriétaire de l'instance** règle un service dans **Instance → Santé → Recherche par le sens**. Il faut un service compatible OpenAI et un modèle d'« embeddings », qui compare le sens des textes : `mistral-embed` chez Mistral, `text-embedding-3-small` chez OpenAI, `bge-m3` avec Ollama. Claude n'en propose pas. Le service est essayé avant d'être enregistré.
+2. Un **fondateur** l'autorise dans **Réglages → Tickets → Recherche par le sens**.
+
+Les articles sont préparés dans les dix minutes, puis suivis : un article modifié est refait, un article supprimé est oublié. **Mettre à jour maintenant** évite d'attendre.
+
+| Envoyé au service | Jamais envoyé |
+|---|---|
+| Articles publiés | Articles réservés à une **équipe** ou à des **grades**, brouillons, traductions |
+| Ce que le staff cherche dans la base | Tickets **confidentiels** ou anonymisés |
+| Sujet et premier message d'un ticket ouvert par le staff | Secrets reconnus, adresses e-mail, numéros de téléphone, nom du demandeur |
+
+Les articles gardés pour les membres, une organisation ou le staff sont donc envoyés. Les droits de lecture restent les mêmes : personne ne voit un article qu'il ne pouvait pas lire.
+
+Si le service ne répond pas, ou si la limite du jour est atteinte (1000 demandes par espace, réglable), la recherche par mots continue seule. Les visiteurs, l'espace membre et le bot n'utilisent que la recherche par mots.
+
+## Ce que l'aide à la rédaction envoie
 
 | Envoyé | Jamais envoyé |
 |---|---|

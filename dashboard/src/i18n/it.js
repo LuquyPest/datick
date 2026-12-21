@@ -3904,6 +3904,34 @@ export const ENTRIES = [
   ["Ce ticket est anonymisé", "Questo ticket è anonimizzato"],
   ["Une demande à l'IA est déjà en cours", "Una richiesta all'IA è già in corso"],
   ["Limite de demandes à l'IA du jour atteinte pour cet espace", "Limite giornaliero di richieste all'IA raggiunto per questo spazio"],
+  // v12 : recherche par le sens
+  ["Recherche par le sens", "Ricerca per significato"],
+  ["Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots. Il faut un service compatible OpenAI qui propose des modèles d'« embeddings » (Mistral, OpenAI, Ollama…) ; Claude n'en propose pas. Rien n'est envoyé tant qu'un espace ne l'a pas activée dans Réglages → Tickets.", "Trovare un articolo della base di conoscenza anche quando la domanda non usa le stesse parole. Serve un servizio compatibile con OpenAI che offra modelli di «embeddings» (Mistral, OpenAI, Ollama…); Claude non ne offre. Non viene inviato nulla finché uno spazio non l'ha attivata in Impostazioni → Ticket."],
+  ["Adresse du service de recherche par le sens", "Indirizzo del servizio di ricerca per significato"],
+  ["Modèle d'« embeddings »", "Modello di «embeddings»"],
+  ["Clé d'API du service de recherche par le sens", "Chiave API del servizio di ricerca per significato"],
+  ["Recherches au plus par jour et par espace", "Ricerche al massimo al giorno e per spazio"],
+  ["Essayer et enregistrer", "Prova e salva"],
+  ["Retirer le service", "Rimuovi il servizio"],
+  ["Service essayé et enregistré", "Servizio provato e salvato"],
+  ["Service retiré", "Servizio rimosso"],
+  ["Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots.", "Trovare un articolo della base di conoscenza anche quando la domanda non usa le stesse parole."],
+  ["Aucun service de recherche par le sens n'est réglé. Le propriétaire de l'instance le choisit dans Instance → Santé.", "Nessun servizio di ricerca per significato impostato. Il proprietario dell'istanza lo sceglie in Istanza → Salute."],
+  ["Partent chez le service ci-dessous : les articles publiés, les recherches de l'équipe dans la base, le sujet et le premier message des tickets qu'elle ouvre, sans les secrets, les adresses e-mail ni les numéros de téléphone. Jamais un ticket confidentiel, ni un article réservé à une équipe ou à des grades.", "Vengono inviati al servizio qui sotto: gli articoli pubblicati, le ricerche del team nella base, l'oggetto e il primo messaggio dei ticket che apre, senza i segreti, gli indirizzi e-mail né i numeri di telefono. Mai un ticket riservato, né un articolo riservato a un team o a dei gradi."],
+  ["Autoriser la recherche par le sens", "Consenti la ricerca per significato"],
+  ["Mettre à jour maintenant", "Aggiorna ora"],
+  ["Articles à jour", "Articoli aggiornati"],
+  ["Les articles sont préparés dans les dix minutes après l'enregistrement.", "Gli articoli vengono preparati entro dieci minuti dal salvataggio."],
+  ["Chercher un article", "Cerca un articolo"],
+  ["Chercher", "Cerca"],
+  ["Tout afficher", "Mostra tutto"],
+  ["Limite : de 1 à 100 000 demandes par jour et par espace", "Limite: da 1 a 100 000 richieste al giorno e per spazio"],
+  ["Ce modèle ne rapproche pas les textes de même sens : choisis un modèle d'« embeddings »", "Questo modello non avvicina i testi con lo stesso significato: scegli un modello di «embeddings»"],
+  ["Ce service n'a pas renvoyé de vecteurs : vérifie l'adresse et le modèle", "Questo servizio non ha restituito vettori: verifica l'indirizzo e il modello"],
+  ["Limite de recherches par le sens du jour atteinte pour cet espace", "Limite giornaliero di ricerche per significato raggiunto per questo spazio"],
+  ["Une mise à jour est déjà en cours", "Un aggiornamento è già in corso"],
+  // v12 : conservation des pièces jointes
+  ["Conservation jamais réglée : les pièces jointes sont gardées sans limite. Choisis une durée, 90 jours par exemple, puis enregistre : les fichiers des tickets fermés depuis plus longtemps seront supprimés la nuit suivante.", "Conservazione mai impostata: gli allegati sono conservati senza limite. Scegli una durata, 90 giorni per esempio, poi salva: i file dei ticket chiusi da più tempo saranno eliminati la notte seguente."],
 ];
 
 export const TEMPLATES = [
@@ -5353,4 +5381,8 @@ export const TEMPLATES = [
   ["Le fournisseur répond ({})", "Il fornitore risponde ({1})"],
   ["{} demande(s) aujourd'hui, {} au plus", "{1} richiesta/e oggi, {2} al massimo"],
   ["Le fournisseur d'IA a répondu par une erreur ({})", "Il fornitore di IA ha risposto con un errore ({1})"],
+  // v12 : recherche par le sens
+  ["{} recherche(s) aujourd'hui, {} au plus", "{1} ricerca/he oggi, {2} al massimo"],
+  ["{} article(s) prêt(s) sur {}", "{1} articolo/i pronto/i su {2}"],
+  ["{} article(s) trouvé(s)", "{1} articolo/i trovato/i"],
 ];

@@ -192,7 +192,7 @@ The receiving address is recognised in `To`, `Cc`, or the headers added by the m
 | Keep the attachments | yes (otherwise, only their name is noted) |
 | Maximum size per file | 10 MB (up to 25) |
 | Total space of the server | 500 MB; beyond it, new ones are no longer kept |
-| Keep after the ticket is closed | 90 days (0 = forever); deleted every night after that |
+| Keep after the ticket is closed | 0 = forever; deleted every night after that. As long as the page has never been saved, nothing is deleted: choose a duration (90 days for example) and save |
 | Refused types | executables and scripts (`exe`, `bat`, `js`, `html`, `svg`…), editable |
 | Also post in the Discord channel | yes, up to 8 MB per file |
 

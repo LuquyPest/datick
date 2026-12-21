@@ -3904,6 +3904,34 @@ export const ENTRIES = [
   ["Ce ticket est anonymisé", "Este ticket está anonimizado"],
   ["Une demande à l'IA est déjà en cours", "Um pedido à IA já está em andamento"],
   ["Limite de demandes à l'IA du jour atteinte pour cet espace", "Limite diário de pedidos à IA atingido neste espaço"],
+  // v12 : recherche par le sens
+  ["Recherche par le sens", "Pesquisa pelo sentido"],
+  ["Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots. Il faut un service compatible OpenAI qui propose des modèles d'« embeddings » (Mistral, OpenAI, Ollama…) ; Claude n'en propose pas. Rien n'est envoyé tant qu'un espace ne l'a pas activée dans Réglages → Tickets.", "Encontrar um artigo da base de conhecimento mesmo quando a pergunta não usa as mesmas palavras. É preciso um serviço compatível com OpenAI que ofereça modelos de «embeddings» (Mistral, OpenAI, Ollama…); o Claude não oferece. Nada é enviado enquanto um espaço não a tiver ativado em Definições → Tickets."],
+  ["Adresse du service de recherche par le sens", "Endereço do serviço de pesquisa pelo sentido"],
+  ["Modèle d'« embeddings »", "Modelo de «embeddings»"],
+  ["Clé d'API du service de recherche par le sens", "Chave de API do serviço de pesquisa pelo sentido"],
+  ["Recherches au plus par jour et par espace", "Pesquisas no máximo por dia e por espaço"],
+  ["Essayer et enregistrer", "Testar e guardar"],
+  ["Retirer le service", "Remover o serviço"],
+  ["Service essayé et enregistré", "Serviço testado e guardado"],
+  ["Service retiré", "Serviço removido"],
+  ["Trouver un article de la base de connaissances même quand la question n'emploie pas les mêmes mots.", "Encontrar um artigo da base de conhecimento mesmo quando a pergunta não usa as mesmas palavras."],
+  ["Aucun service de recherche par le sens n'est réglé. Le propriétaire de l'instance le choisit dans Instance → Santé.", "Nenhum serviço de pesquisa pelo sentido configurado. O proprietário da instância escolhe-o em Instância → Saúde."],
+  ["Partent chez le service ci-dessous : les articles publiés, les recherches de l'équipe dans la base, le sujet et le premier message des tickets qu'elle ouvre, sans les secrets, les adresses e-mail ni les numéros de téléphone. Jamais un ticket confidentiel, ni un article réservé à une équipe ou à des grades.", "São enviados ao serviço abaixo: os artigos publicados, as pesquisas da equipa na base, o assunto e a primeira mensagem dos tickets que ela abre, sem os segredos, os endereços de e-mail nem os números de telefone. Nunca um ticket confidencial, nem um artigo reservado a uma equipa ou a graus."],
+  ["Autoriser la recherche par le sens", "Permitir a pesquisa pelo sentido"],
+  ["Mettre à jour maintenant", "Atualizar agora"],
+  ["Articles à jour", "Artigos atualizados"],
+  ["Les articles sont préparés dans les dix minutes après l'enregistrement.", "Os artigos são preparados nos dez minutos após guardar."],
+  ["Chercher un article", "Procurar um artigo"],
+  ["Chercher", "Procurar"],
+  ["Tout afficher", "Mostrar tudo"],
+  ["Limite : de 1 à 100 000 demandes par jour et par espace", "Limite: de 1 a 100 000 pedidos por dia e por espaço"],
+  ["Ce modèle ne rapproche pas les textes de même sens : choisis un modèle d'« embeddings »", "Este modelo não aproxima os textos com o mesmo sentido: escolha um modelo de «embeddings»"],
+  ["Ce service n'a pas renvoyé de vecteurs : vérifie l'adresse et le modèle", "Este serviço não devolveu vetores: verifique o endereço e o modelo"],
+  ["Limite de recherches par le sens du jour atteinte pour cet espace", "Limite diário de pesquisas pelo sentido atingido neste espaço"],
+  ["Une mise à jour est déjà en cours", "Já há uma atualização em curso"],
+  // v12 : conservation des pièces jointes
+  ["Conservation jamais réglée : les pièces jointes sont gardées sans limite. Choisis une durée, 90 jours par exemple, puis enregistre : les fichiers des tickets fermés depuis plus longtemps seront supprimés la nuit suivante.", "Conservação nunca configurada: os anexos são guardados sem limite. Escolha uma duração, 90 dias por exemplo, e guarde: os ficheiros dos tickets fechados há mais tempo serão apagados na noite seguinte."],
 ];
 
 export const TEMPLATES = [
@@ -5353,4 +5381,8 @@ export const TEMPLATES = [
   ["Le fournisseur répond ({})", "O provedor responde ({1})"],
   ["{} demande(s) aujourd'hui, {} au plus", "{1} pedido(s) hoje, {2} no máximo"],
   ["Le fournisseur d'IA a répondu par une erreur ({})", "O provedor de IA respondeu com um erro ({1})"],
+  // v12 : recherche par le sens
+  ["{} recherche(s) aujourd'hui, {} au plus", "{1} pesquisa(s) hoje, {2} no máximo"],
+  ["{} article(s) prêt(s) sur {}", "{1} artigo(s) pronto(s) de {2}"],
+  ["{} article(s) trouvé(s)", "{1} artigo(s) encontrado(s)"],
 ];

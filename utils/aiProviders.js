@@ -38,25 +38,53 @@ async function anthropic(s, { system, text }) {
   }
 }
 
-async function openai(s, { system, text }) {
+// One call to a service of the OpenAI form → { data } (null when it is not JSON) or { error }
+async function post(s, path, body, options = {}) {
   const { safeFetch } = require('./webhookEmitter');
   let r;
   try {
-    r = await safeFetch(`${s.url}/chat/completions`, {
-      method: 'POST', timeoutMs: TIMEOUT_MS, allowPrivate: allowPrivate(),
+    r = await safeFetch(`${s.url}${path}`, {
+      method: 'POST', timeoutMs: TIMEOUT_MS, ...options, allowPrivate: allowPrivate(),
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(s.token ? { Authorization: `Bearer ${s.token}` } : {}) },
-      body: JSON.stringify({ model: s.model, stream: false, messages: [{ role: 'system', content: system }, { role: 'user', content: text }] }),
+      body: JSON.stringify(body),
     });
   } catch (err) {
     if (err.blocked) return { error: 'Adresse du fournisseur d\'IA refusée (réseau local ou http) : voir AI_ALLOW_PRIVATE_HOSTS' };
     return { error: ['TimeoutError', 'AbortError'].includes(err.name) ? TIMEOUT : UNREACHABLE };
   }
   if (!r.ok) return { error: byStatus(r.status) };
-  let d = null;
-  try { d = JSON.parse(r.text); } catch { /* not the expected form */ }
+  try { return { data: JSON.parse(r.text) }; } catch { return { data: null }; }
+}
+
+async function openai(s, { system, text }) {
+  const r = await post(s, '/chat/completions', { model: s.model, stream: false, messages: [{ role: 'system', content: system }, { role: 'user', content: text }] });
+  if (r.error) return r;
+  const d = r.data;
   const choice = d?.choices?.[0];
   if (choice?.finish_reason === 'content_filter' || choice?.message?.refusal) return { error: REFUSED };
   return { text: choice?.message?.content, model: d?.model, input: d?.usage?.prompt_tokens, output: d?.usage?.completion_tokens };
+}
+
+// ── Vectors (v12, ROADMAP 5.2): the « embeddings » form shared by OpenAI, Mistral, Ollama… Claude has none ──
+const BAD_VECTORS = 'Ce service n\'a pas renvoyé de vecteurs : vérifie l\'adresse et le modèle';
+
+// The address of a service of that form, without its last slash, or { error }
+function serviceUrl(value) {
+  let u = null;
+  try { u = new URL(value); } catch { /* invalid */ }
+  if (!u || u.username || u.search || !(u.protocol === 'https:' || (u.protocol === 'http:' && allowPrivate()))) return { error: 'Adresse du service : une adresse https:// (par exemple https://api.mistral.ai/v1)' };
+  return { url: `${u.origin}${u.pathname.replace(/\/+$/, '')}` };
+}
+
+// embed({ url, token, model }, texts) → { vectors: [[numbers]] }, in the order of the texts, or { error }
+async function embed(s, texts, timeoutMs = TIMEOUT_MS) {
+  const r = await post(s, '/embeddings', { model: s.model, input: texts }, { timeoutMs, maxBytes: 16 * 1024 * 1024 });
+  if (r.error) return r;
+  const data = Array.isArray(r.data?.data) ? [...r.data.data].sort((a, b) => a?.index - b?.index) : [];
+  const vectors = data.map(d => d?.embedding);
+  const size = vectors[0]?.length;
+  if (vectors.length !== texts.length || !(size >= 2 && size <= 8192) || !vectors.every(v => Array.isArray(v) && v.length === size && v.every(Number.isFinite))) return { error: BAD_VECTORS };
+  return { vectors };
 }
 
 const PROVIDERS = { anthropic, openai };
@@ -71,4 +99,4 @@ async function complete(s, prompt) {
   return { text, model: String(r.model || s.model).slice(0, 100), input: n(r.input), output: n(r.output) };
 }
 
-module.exports = { PROVIDERS: Object.keys(PROVIDERS), complete, allowPrivate };
+module.exports = { PROVIDERS: Object.keys(PROVIDERS), complete, embed, serviceUrl, BAD_VECTORS };

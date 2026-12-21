@@ -64,6 +64,7 @@ export const PAGE_FIELDS = {
   "tickets": [
     "aiEnabled",
     "aiInstructions",
+    "kbSemantic",
     "escalationAlertHours",
     "escalationCloseHours",
     "inactiveHours",

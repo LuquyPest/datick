@@ -44,6 +44,7 @@ async function facts(db, guildId) {
     kbPublic: !!Number(cfg?.kb_public),
     sms,
     ai: await require('./aiAssist').status(db, guildId).then(s => (s.ready ? s.host : null)).catch(() => null), // v12
+    meaning: await require('./kbSemantic').status(db, guildId).then(s => (s.ready ? s.host : null)).catch(() => null), // v12
     crm: cfg?.crm_provider || null,
     dev: Object.entries(dev).filter(([, s]) => s?.enabled).map(([k]) => ({ github: 'GitHub', gitlab: 'GitLab', jira: 'Jira' }[k] || k)),
     slackTeams: chatIntegrations > 0,
@@ -73,6 +74,7 @@ async function build(db, guildId) {
     f.sms && 'la passerelle SMS réglée sur l\'instance (Twilio, OVHcloud ou passerelle HTTP)',
     f.crm && `le CRM ${f.crm === 'hubspot' ? 'HubSpot' : 'Salesforce'} (lecture des fiches par adresse e-mail)`,
     f.dev.length && `${f.dev.join(', ')} (issues créées depuis des tickets)`,
+    f.meaning && `le service de recherche par le sens réglé sur l'instance (${f.meaning}) : articles publiés de la base de connaissances, recherches du staff, sujet et premier message d'un ticket ouvert par le staff, sans les secrets, adresses e-mail, numéros de téléphone ni tickets confidentiels`,
     f.ai && `le fournisseur d'IA réglé sur l'instance (${f.ai}) : sujet et messages d'un ticket, à la demande du staff, sans les secrets, adresses e-mail, numéros de téléphone ni tickets confidentiels`,
     f.slackTeams && 'Slack ou Microsoft Teams (notifications de l\'équipe)',
     f.webhooks && 'les services appelés par les webhooks sortants de l\'espace',
