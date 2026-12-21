@@ -275,6 +275,8 @@ const ACTIONS = {
   service_account_enable:   ['Compte de service réactivé', 'integrations'],
   service_account_disable:  ['Compte de service désactivé', 'integrations'],
   service_account_delete:   ['Compte de service supprimé', 'integrations'],
+  audit_chain_broken:       ['Journal modifié hors de Datick', 'config'],
+  audit_chain_restart:      ['Chaîne du journal redémarrée', 'config'],
   newsletter_send:          ['Newsletter envoyée', 'integrations'],
 };
 
@@ -312,6 +314,7 @@ async function recordEvent(db, { actor, action, ticketId = null, targetType = nu
         details ? JSON.stringify(details) : null,
       ]
     );
+    require('./auditChain').schedule(db); // sealed just after (v12): never UPDATE or DELETE audit_log directly
   } catch (e) {
     console.error('recordEvent error:', e.message);
   }

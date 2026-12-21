@@ -148,11 +148,13 @@ router.delete('/:userId', async (req, res) => {
     else await db('UPDATE contacts SET seed = NULL WHERE id = ? AND seed = ?', [ident.contact_id, userId]);
     counts.contactRemoved = !Number(n);
   }
-  counts.journalAnonymised = (await db(
+  // Through the chain of the journal (v12): the erasure leaves a signed mark
+  counts.journalAnonymised = await require('../../utils/auditChain').redact(db, {
     // SET runs left to right: actor_tag must be rewritten before actor_id changes
-    "UPDATE audit_log SET actor_tag = IF(actor_id = ?, '[membre supprimé]', actor_tag), actor_id = IF(actor_id = ?, 'supprime', actor_id), target_id = IF(target_id = ?, NULL, target_id), details = NULL WHERE actor_id = ? OR target_id = ?",
-    [userId, userId, userId, userId, userId]
-  )).affectedRows;
+    set: "actor_tag = IF(actor_id = ?, '[membre supprimé]', actor_tag), actor_id = IF(actor_id = ?, 'supprime', actor_id), target_id = IF(target_id = ?, NULL, target_id), details = NULL",
+    setParams: [userId, userId, userId],
+    where: 'actor_id = ? OR target_id = ?', params: [userId, userId],
+  });
 
   // Pending DM conversations and remembered language
   try {

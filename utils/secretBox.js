@@ -81,4 +81,7 @@ const isCurrent = stored => typeof stored === 'string' && (stored.startsWith(`${
 // Tests and the rotation script reload the configuration
 const resetKeys = () => { _keys = null; };
 
-module.exports = { seal, open, isSealed, isCurrent, resetKeys };
+// Signing keys for another use (HMAC), derived from the same keys, current first: [{ id, key }]
+const macKeys = purpose => keys().map(k => ({ id: k.id, key: Buffer.from(crypto.hkdfSync('sha256', k.key, 'ticketbot', purpose, 32)) }));
+
+module.exports = { macKeys, seal, open, isSealed, isCurrent, resetKeys };

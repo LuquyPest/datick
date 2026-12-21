@@ -163,6 +163,13 @@ async function forward() {
   return { sent };
 }
 
+// End of each space's journal chain, once a day (v12, utils/auditChain.js): a copy kept elsewhere
+async function sendAnchors(anchors) {
+  const s = { ...DEFAULTS, ...(await getSetting(KEY, DEFAULTS)) };
+  if (!s.enabled || !s.spaces) return;
+  await send(s, anchors.map(a => ({ source: 'space', guildId: a.guildId, id: 0, at: new Date().toISOString(), action: 'audit_anchor', actor: { id: 'system', name: 'Datick' }, details: { seq: a.seq, hash: a.hash } })));
+}
+
 // « Tester »: one event, sent now
 async function test() {
   const s = { ...DEFAULTS, ...(await getSetting(KEY, DEFAULTS)) };
@@ -173,4 +180,4 @@ async function test() {
   } catch (err) { return { ok: false, error: String(err.message).slice(0, 300) }; }
 }
 
-module.exports = { KEY, settings, save, forward, test, syslogLine, sign };
+module.exports = { KEY, settings, save, forward, sendAnchors, test, syslogLine, sign };

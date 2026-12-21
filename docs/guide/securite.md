@@ -41,6 +41,23 @@ Ces e-mails partent par l'[e-mail de l'instance](./instance#e-mail-de-l-instance
 | **Allowlist IP** | Par serveur (IPv4, IPv6, plages CIDR) |
 | **Journal** | Chaque action du dashboard, de Discord, de l'API et de l'instance, avec son auteur |
 
+### Un journal qui montre s'il a été modifié
+
+Chaque ligne du **journal d'activité** d'un espace est liée à la précédente par une empreinte, et la fin de la chaîne est signée avec une clé dérivée de la clé de chiffrement, qui n'est pas dans la base. Une ligne changée, supprimée ou déplacée directement dans la base ne l'empêche pas, mais **se voit** : à la vérification de chaque nuit (les fondateurs reçoivent une notification, une seule fois) ou quand tu cliques sur **Vérifier maintenant** (**Journal → Intégrité**).
+
+- **Ce que Datick efface lui-même reste valide.** L'effacement des données d'un membre (RGPD), l'anonymisation des tickets et la durée de conservation du journal retirent vraiment les données et laissent une marque signée. Le reste de la chaîne se vérifie toujours.
+- **Preuve à garder ailleurs** : un petit fichier signé, sans donnée du journal, qui fixe son état du jour. Garde-le hors du serveur ; **Comparer une preuve** dit plus tard si ce que le journal contenait alors a changé. Avec un [SIEM](./instance#journal-vers-un-siem), la fin de chaîne de chaque espace intact y est aussi envoyée chaque jour (événement `audit_anchor`).
+- **Redémarrer la chaîne** (fondateurs, seulement si elle est rompue) : une nouvelle chaîne commence sur le journal tel qu'il est ; l'explication et ce qui a été trouvé y sont inscrits.
+- **Restaurer une sauvegarde** garde la chaîne si elle est intacte, et en commence une nouvelle sinon.
+
+Ses limites :
+
+- Les lignes écrites avant la v12 sont scellées telles qu'elles étaient à la mise à jour : rien ne garantit ce qui s'est passé avant.
+- Une ligne est scellée environ une seconde après l'action (une minute au plus si le serveur redémarre à ce moment). Changée avant, elle est scellée déjà changée.
+- Une ligne **ajoutée** directement dans la base est en général scellée comme les autres : la chaîne protège ce qui est écrit, elle ne dit pas qui l'a écrit.
+- Quelqu'un qui a **à la fois** la base et la clé de chiffrement (un administrateur du serveur) peut refaire toute la chaîne. Seuls une preuve ou un SIEM hors du serveur le montrent.
+- Le journal de l'instance n'est pas chaîné.
+
 ## Application web
 
 | | |
@@ -69,5 +86,5 @@ Pour changer `ENCRYPTION_KEY` sans rien rendre illisible :
 
 1. Génère une clé : `docker compose exec bot node scripts/rotate-encryption-key.js --generate`
 2. Mets la nouvelle clé dans `ENCRYPTION_KEY` et l'ancienne dans `dashboard.previousEncryptionKeys` d'un [`config.json`](./configuration#reglages-rares-config-json), puis redémarre le bot.
-3. Rechiffre tout : `docker compose exec bot node scripts/rotate-encryption-key.js` (rapport par table, relançable sans risque).
+3. Rechiffre tout : `docker compose exec bot node scripts/rotate-encryption-key.js` (rapport par table, relançable sans risque). Les signatures des journaux sont refaites aussi : si l'ancienne clé est retirée avant, la vérification signale une signature invalide.
 4. Retire l'ancienne clé et redémarre.

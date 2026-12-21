@@ -209,6 +209,7 @@ async function restoreChecked(targetGuildId, { header, end, plain }, actor) {
     const file = path.join(dirs[prefix], name);
     if (!fs.existsSync(file)) { fs.writeFileSync(file, Buffer.from(o.b64, 'base64'), { mode: 0o600 }); files++; }
   }
+  await require('./auditChain').afterRestore(targetGuildId).catch(err => require('./logger').error('audit chain after restore', { guildId: targetGuildId, err: err.message }));
   await require('./audit').recordEvent(require('./tenantDb').getTenantDb(targetGuildId), { actor, action: 'space_restore', details: { from: header.guildId || null, createdAt: header.createdAt || null, rows: end.rows, files } }).catch(() => null);
   return { ok: true, rows: Object.values(counts).reduce((a, b) => a + b, 0), tables: Object.keys(counts).length, files, from: { guildId: header.guildId || null, name: header.guildName || null, createdAt: header.createdAt || null, appVersion: header.appVersion || null } };
 }

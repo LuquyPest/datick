@@ -41,6 +41,23 @@ These e-mails go out through the [e-mail of the instance](./instance#e-mail-of-t
 | **IP allowlist** | Per server (IPv4, IPv6, CIDR ranges) |
 | **Log** | Every action of the dashboard, Discord, the API and the instance, with its author |
 
+### A log that shows whether it was changed
+
+Each row of a space's **activity log** is linked to the previous one by a hash, and the end of the chain is signed with a key derived from the encryption key, which is not in the database. This does not prevent a row from being changed, deleted or moved straight in the database, but it **shows**: at the check run every night (the founders get one notification) or when you click **Check now** (**Activity log → Integrity**).
+
+- **What Datick erases itself stays valid.** Erasing a member's data (GDPR), anonymising tickets and the log's retention period really remove the data and leave a signed mark. The rest of the chain can still be checked.
+- **Proof to keep elsewhere**: a small signed file, without any data from the log, that records its state that day. Keep it off the server; **Compare a proof** later says whether what the log contained then has changed. With a [SIEM](./instance#journal-to-a-siem), the end of the chain of each intact space is also sent there daily (`audit_anchor` event).
+- **Restart the chain** (founders, only when it is broken): a new chain begins on the log as it is; the explanation and what was found are written in it.
+- **Restoring a backup** keeps the chain if it is intact, and starts a new one otherwise.
+
+Its limits:
+
+- Rows written before v12 are sealed as they were at the update: nothing vouches for what happened before.
+- A row is sealed about one second after the action (one minute at most if the server restarts at that moment). Changed before that, it is sealed as changed.
+- A row **added** straight into the database is usually sealed like the others: the chain protects what is written, it does not say who wrote it.
+- Someone who has **both** the database and the encryption key (a server administrator) can rebuild the whole chain. Only a proof or a SIEM outside the server shows it.
+- The instance's own log is not chained.
+
 ## Web application
 
 | | |
@@ -69,5 +86,5 @@ To change `ENCRYPTION_KEY` without making anything unreadable:
 
 1. Generate a key: `docker compose exec bot node scripts/rotate-encryption-key.js --generate`
 2. Put the new key in `ENCRYPTION_KEY` and the old one in `dashboard.previousEncryptionKeys` of a [`config.json`](./configuration#rare-settings-config-json), then restart the bot.
-3. Re-encrypt everything: `docker compose exec bot node scripts/rotate-encryption-key.js` (report per table, safe to run again).
+3. Re-encrypt everything: `docker compose exec bot node scripts/rotate-encryption-key.js` (report per table, safe to run again). The signatures of the logs are redone too: if the old key is removed before that, the check reports an invalid signature.
 4. Remove the old key and restart.
