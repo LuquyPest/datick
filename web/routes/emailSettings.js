@@ -122,6 +122,11 @@ router.delete('/quarantine/:id', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// v12: diagnostic — what came in, what went out, what failed (utils/emailDiagnostics.js)
+router.get('/diagnostics', async (req, res, next) => {
+  try { res.json(await require('../../utils/emailDiagnostics').report(req.guildDb, await email.emailSettings(req.guildDb))); } catch (err) { next(err); }
+});
+
 // v12: the outbox — messages waiting for a retry, given up, and the delivery history (utils/emailOutbox.js)
 const outbox = require('../../utils/emailOutbox');
 router.get('/outbox', async (req, res, next) => {

@@ -6,7 +6,7 @@
 
 ## Phase actuelle
 
-Phase 1 — Fondamentaux du ticketing. Lots 1 à 7 codés (e-mail fiable, webhooks, collisions, mise en attente et réouverture, preuve des domaines SSO, épingler / spam, rattrapage du temps réel). CI verte sur #292 à #296.
+Phase 1 — Fondamentaux du ticketing. Lots 1 à 8 codés (e-mail fiable, webhooks, collisions, mise en attente et réouverture, preuve des domaines SSO, épingler / spam, rattrapage du temps réel, diagnostic e-mail). CI verte sur #292 à #296.
 
 ## Terminé dans cette session
 
@@ -22,6 +22,7 @@ Phase 1 — Fondamentaux du ticketing. Lots 1 à 7 codés (e-mail fiable, webhoo
 | SSO : preuve des domaines par DNS TXT ; un compte existant n'est rattaché par son adresse (connexion ou SCIM d'organisation) que sur un domaine prouvé, jamais celui d'un fondateur (branche `feat/v12-sso`) | 1.16 |
 | Épingler un ticket (personnel), marquer comme spam (fermeture silencieuse, blocage au choix du fondateur) (branche `feat/v12-epingle`, migration 115) | 1.11 |
 | Rattrapage du temps réel après reconnexion : événements numérotés, journal Redis court, rejeu filtré, `resync` (branche `feat/v12-sse`) | 1.6 |
+| Diagnostic e-mail dans Réglages : voyant, contrôles, compteurs, erreurs fréquentes (branche `feat/v12-diag-email`) | 1.3 |
 
 Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et v11.0.0 datée (PR #291, branche `docs/readme-v11`), puis publication de la v11.0.0.
 
@@ -45,6 +46,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
 | Suite d'intégration, lot 2 (webhooks) | 2371 réussies, 0 échec (17 nouvelles vérifications « webhooks v12 ») |
 | Suite d'intégration, lot 3 (collisions) | 2382 réussies, 0 échec (11 nouvelles vérifications « collisions v12 ») |
+| Suite d'intégration, lot 8 (diagnostic e-mail) | 2432 réussies, 0 échec (6 nouvelles vérifications). Premier passage : 3 échecs et arrêt de la suite, dus au test (session fondateur `F` déjà déconnectée à cet endroit du harness), corrigé avec la session `FV` |
 | Suite d'intégration, lot 7 (rattrapage SSE) | 2426 réussies, 0 échec (8 nouvelles vérifications « SSE v12 ») |
 | Suite d'intégration, lot 6 (épingler, spam) | 2418 réussies, 0 échec (10 nouvelles vérifications « épingle v12 » / « spam v12 »). Premier passage : 1 échec dû au test (le support choisi avait reçu un grade plus tôt dans le harness), corrigé avec un ticket restreint à un grade que personne n'a |
 | Suite d'intégration, lot 5 (SSO) | 2408 réussies, 0 échec (8 nouvelles vérifications « SSO v12 ») |
@@ -75,5 +77,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 1. PR #292 (lot 1) puis la PR du lot 2 (empilée sur `feat/v12-audit`) : CI, relecture, fusion par le mainteneur.
 2. PR du lot 3 (empilée sur le lot 2).
-3. PR des lots 4 (#295), 5 (#296), 6 (épingler / spam) et 7 (rattrapage SSE), empilées dans cet ordre.
-4. Ensuite : diagnostic e-mail (1.3), corbeille (1.10), recherche (1.12).
+3. PR des lots 4 (#295), 5 (#296), 6 (#297), 7 (rattrapage SSE) et 8 (diagnostic e-mail), empilées dans cet ordre.
+4. Ensuite : corbeille (1.10), recherche (1.12), vues (1.13).

@@ -143,6 +143,12 @@ The **quarantine** lists the messages set aside, with the reason, for **30 days*
 
 **Each message is handled once**: an e-mail received twice (an inbound service that sends its webhook again, a message read again in the mailbox) is recognised by its `Message-ID`, or else by its sender, date, subject and text, and ignored the second time (fingerprints kept 30 days). A message whose handling fails (database briefly unavailable…) is not lost: it is read again the next minute, five times a day at most.
 
+The **diagnostics** (Settings → E-mail, founders) sum up the health of tickets by e-mail:
+- an **All good / To watch / Problem** light;
+- the checks: mailbox read within the last 10 minutes (or last message received by webhook), last recorded error, messages given up over 7 days, a message waiting for more than an hour, quarantine;
+- the counters: received over 24 h and 7 days, tickets opened by e-mail, sent, given up, waiting;
+- the most frequent sending errors of the week.
+
 The **outbox** keeps the e-mails the sending server did not take (outage, temporary `4xx` refusal, credentials to check) and sends them again on its own, further and further apart (1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h, 24 h), before marking them **given up**. A permanent refusal (`5xx`: unknown address…) gives up at once. The message keeps its `Message-ID` from one attempt to the next: the ticket's thread stays right and the person gets no duplicate. **Send again** retries a waiting or given-up message, **Cancel** removes it; both are in the log. The sending history (without content once sent) is kept 30 days; founders only. Erasing a requester's data also empties their messages from the outbox.
 
 **Answer to a closed ticket**: by default (0), an answer in the thread of a closed ticket opens a new ticket. With a delay (1 to 90 days), the requester's answer in the thread of a ticket closed for less time **reopens it** and adds their message (reason « email_reply » in the log). Only the requester's address reopens the ticket; an anonymised ticket is never reopened.

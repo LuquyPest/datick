@@ -29,7 +29,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 |---|---|---|---|---|---|
 | 1.1 | E-mail entrant : déduplication par Message-ID (IMAP et webhooks rejoués) | MISSING | TESTED | — | table par espace, purge à 30 jours |
 | 1.2 | E-mail sortant : file persistante, nouvelles tentatives avec backoff, erreurs temporaires / permanentes, historique, rejeu sans doublon | MISSING | TESTED | — | BullMQ + table `email_outbox` ; Message-ID fixé à la première tentative |
-| 1.3 | E-mail : diagnostic (file, erreurs, statistiques) dans Réglages | PARTIAL | PARTIAL | 1.1, 1.2 | |
+| 1.3 | E-mail : diagnostic (file, erreurs, statistiques) dans Réglages | PARTIAL | TESTED | 1.1, 1.2 | sans nouvelle table ; rebonds (NDR) pas encore reliés |
 | 1.4 | Webhooks : historique des livraisons, nouvelles tentatives, rejeu, désactivation après échecs, en-têtes horodatage + signature | PARTIAL | TESTED | 1.2 (même mécanique de file) | |
 | 1.5 | Verrouillage optimiste sur la fiche ticket (valeur attendue par champ, 409, message clair ; réponses vérifiées côté serveur) | MISSING | TESTED | — | |
 | 1.6 | Rattrapage SSE après reconnexion (`Last-Event-ID`) | PARTIAL | TESTED | — | journal Redis par espace, 500 événements / 15 min, `resync` au-delà |
