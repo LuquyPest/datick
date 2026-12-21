@@ -2428,6 +2428,33 @@ const MIGRATIONS = [
       'ALTER TABLE tickets ADD FULLTEXT INDEX IF NOT EXISTS ft_tickets_subject (subject, owner_tag)',
     ],
   },
+  {
+    version: 131,
+    name: 'Clés d\'API : rotation, comptes de service, alerte d\'expiration (ROADMAP 4.4)',
+    statements: [
+      // utils/apiKeys.js: a non-human identity that owns keys, with a person responsible for it
+      `CREATE TABLE IF NOT EXISTS service_accounts (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        name        VARCHAR(100) NOT NULL,
+        description VARCHAR(300) DEFAULT NULL,
+        owner_id    VARCHAR(32) NOT NULL,
+        permissions JSON NOT NULL DEFAULT ('[]'),
+        active      TINYINT(1) NOT NULL DEFAULT 1,
+        created_by  VARCHAR(32) NOT NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        disabled_at DATETIME DEFAULT NULL
+      )`,
+      // Rotation: the previous secret keeps working until previous_until (a grace period)
+      'ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS previous_hash VARCHAR(64) DEFAULT NULL, ADD COLUMN IF NOT EXISTS previous_until DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS rotated_at DATETIME DEFAULT NULL',
+      'ALTER TABLE api_keys ADD INDEX IF NOT EXISTS idx_api_keys_previous (previous_hash)',
+      'ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS service_account_id INT DEFAULT NULL, ADD INDEX IF NOT EXISTS idx_api_keys_service (service_account_id)',
+      // Last warning sent before the expiry (days before: 14, then 1), and where the key was last used from
+      'ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS expiry_warned_days SMALLINT DEFAULT NULL, ADD COLUMN IF NOT EXISTS last_used_ip VARCHAR(45) DEFAULT NULL',
+      'ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS revoked_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS revoked_by VARCHAR(32) DEFAULT NULL',
+      // Longest lifetime allowed for a new key (days, 0 = no limit, as before)
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS api_key_max_days SMALLINT NOT NULL DEFAULT 0',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

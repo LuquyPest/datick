@@ -120,6 +120,20 @@ export const MOCK = {
     { id: 1, name: 'Modération', color: '#ef4444', position: 0, members: [{ user_id: '2', username: 'Lina', avatar: null }], tags: [{ id: 1, name: 'Litige', color: '#f97316' }] },
     { id: 2, name: 'Comptabilité', color: '#22c55e', position: 1, members: [], tags: [] },
   ],
+  // v12 (ROADMAP 4.4): API keys with rotation, expiry and service accounts
+  '/api/api-keys': {
+    enabled: true, maxDays: 365, maxGraceHours: 168,
+    permissions: ['read_tickets', 'close_tickets', 'read_stats', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_restricted'],
+    keys: [
+      { id: 1, name: 'Intégration CRM', key_prefix: 'dtk_a1b2c3', permissions: ['read_tickets', 'create_tickets'], created_by: '1', last_used_at: new Date(Date.now() - 600000).toISOString(), last_used_ip: '203.0.113.7', expires_at: new Date(Date.now() + 10 * 86400000).toISOString(), active: true, created_at: '2026-09-01T08:00:00Z', rotated_at: new Date(Date.now() - 3600000).toISOString(), previous_until: new Date(Date.now() + 82800000).toISOString(), service_account_id: 1, service_account_name: 'Supervision', revoked_at: null, revoked_by: null, extension_name: null },
+      { id: 2, name: 'Extension météo', key_prefix: 'dtk_d4e5f6', permissions: ['read_tickets'], created_by: '1', last_used_at: null, last_used_ip: null, expires_at: null, active: true, created_at: '2026-08-01T08:00:00Z', rotated_at: null, previous_until: null, service_account_id: null, service_account_name: null, revoked_at: null, revoked_by: null, extension_name: 'Météo' },
+      { id: 3, name: 'Ancien script', key_prefix: 'dtk_0a0b0c', permissions: ['read_stats'], created_by: '1', last_used_at: null, last_used_ip: null, expires_at: null, active: false, created_at: '2026-05-01T08:00:00Z', rotated_at: null, previous_until: null, service_account_id: null, service_account_name: null, revoked_at: '2026-06-01T08:00:00Z', revoked_by: '1', extension_name: null },
+    ],
+    serviceAccounts: [
+      { id: 1, name: 'Supervision', description: 'Alertes de la supervision réseau', owner_id: '2', owner_name: 'Lina', owner_staff: true, permissions: ['read_tickets', 'create_tickets'], active: true, active_keys: 1 },
+      { id: 2, name: 'Ancien CRM', description: null, owner_id: '9', owner_name: null, owner_staff: false, permissions: ['read_contacts'], active: false, active_keys: 0 },
+    ],
+  },
   '/api/users': [
     { user_id: '2', username: 'Lina', avatar: null, role: 'support', grades: [] },
     { user_id: '3', username: 'Malo', avatar: null, role: 'support', grades: [] },

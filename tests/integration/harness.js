@@ -4519,6 +4519,132 @@ async function main() {
     await db('UPDATE ticket_approvals SET status = \'cancelled\' WHERE id = ?', [aid2]);
   }
 
+  // ── v12 (ROADMAP 4.4): API keys, expiry, rotation and service accounts ──
+  {
+    const P = 'clés API v12: ';
+    const K = app('./utils/apiKeys');
+    const VC = app('./utils/virtualChannel');
+    await db('UPDATE guild_config SET api_keys_enabled = 1, api_key_max_days = 0 WHERE id = 1');
+    const bearer = k => ({ headers: { Authorization: 'Bearer ' + k } });
+    const stats = k => req('GET', '/api/v1/stats', bearer(k));
+    const mkKey = body => req('POST', '/api/api-keys', { sid: sessions.F, body });
+
+    // Expiry: a preset lifetime, then a maximum for the space
+    r = await mkKey({ name: 'exp-90', permissions: ['read_stats'], expiresInDays: 90 });
+    const [e90] = r.body.id ? await db('SELECT TIMESTAMPDIFF(HOUR, NOW(), expires_at) AS h FROM api_keys WHERE id = ?', [r.body.id]) : [{}];
+    check(P + 'durée prédéfinie : la clé expire dans 90 jours', r.status === 200 && Math.abs(Number(e90.h) - 90 * 24) <= 1, JSON.stringify([r.status, r.body, e90]));
+    r = await mkKey({ name: 'exp-bad', permissions: ['read_stats'], expiresInDays: 0 });
+    check(P + 'durée invalide refusée', r.status === 400, JSON.stringify(r.body));
+    r = await req('PUT', '/api/api-keys/settings', { sid: sessions.F, body: { maxDays: 30 } });
+    check(P + 'durée maximale de l espace enregistrée', r.status === 200, JSON.stringify(r.body));
+    r = await mkKey({ name: 'sans-fin', permissions: ['read_stats'] });
+    check(P + 'durée maximale : une clé sans expiration est refusée', r.status === 400 && /30 jours/.test(r.body.error), JSON.stringify(r.body));
+    r = await mkKey({ name: 'trop-longue', permissions: ['read_stats'], expiresInDays: 90 });
+    check(P + 'durée maximale : une clé de 90 jours est refusée', r.status === 400, JSON.stringify(r.body));
+    r = await mkKey({ name: 'ok-30', permissions: ['read_stats'], expiresInDays: 30 });
+    check(P + 'durée maximale : une clé de 30 jours est acceptée', r.status === 200, JSON.stringify(r.body));
+    r = await req('GET', '/api/api-keys', { sid: sessions.F });
+    check(P + 'la liste donne la durée maximale et les comptes de service', r.status === 200 && r.body.maxDays === 30 && Array.isArray(r.body.serviceAccounts) && r.body.maxGraceHours === 168, JSON.stringify([r.body.maxDays, r.body.maxGraceHours]));
+    await db('UPDATE guild_config SET api_key_max_days = 0 WHERE id = 1');
+
+    // Rotation with a grace period
+    r = await mkKey({ name: 'rotation', permissions: ['read_stats'] });
+    const rotId = r.body.id, oldKey = r.body.key;
+    r = await req('POST', `/api/api-keys/${rotId}/rotate`, { sid: sessions.F, body: { graceHours: 24 } });
+    const newKey = r.body.key;
+    check(P + 'rotation : un nouveau secret, la fin de transition annoncée', r.status === 200 && !!newKey && newKey !== oldKey && !!r.body.previousUntil, JSON.stringify(r.body));
+    const sNew = await stats(newKey), sOld = await stats(oldKey);
+    check(P + 'rotation : le nouveau secret marche, sans signal', sNew.status === 200 && !sNew.headers['x-datick-key-rotated'], JSON.stringify([sNew.status, sNew.headers['x-datick-key-rotated']]));
+    check(P + 'rotation : l ancien marche pendant la transition, signalé dans la réponse', sOld.status === 200 && sOld.headers['x-datick-key-rotated'] === 'true', JSON.stringify([sOld.status, sOld.headers['x-datick-key-rotated']]));
+    await db('UPDATE api_keys SET previous_until = NOW() - INTERVAL 1 MINUTE WHERE id = ?', [rotId]);
+    check(P + 'rotation : l ancien est refusé une fois la transition passée', (await stats(oldKey)).status === 401, '');
+    r = await req('POST', `/api/api-keys/${rotId}/rotate`, { sid: sessions.F, body: { graceHours: 24 } });
+    const k3 = r.body.key;
+    r = await req('DELETE', `/api/api-keys/${rotId}/previous`, { sid: sessions.F });
+    check(P + 'arrêter l ancienne clé tout de suite', r.status === 200 && (await stats(newKey)).status === 401 && (await stats(k3)).status === 200, JSON.stringify(r.body));
+    r = await req('DELETE', `/api/api-keys/${rotId}/previous`, { sid: sessions.F });
+    check(P + 'arrêter une transition déjà finie → 404', r.status === 404, JSON.stringify(r.body));
+    r = await req('POST', `/api/api-keys/${rotId}/rotate`, { sid: sessions.F, body: { graceHours: 0 } });
+    check(P + 'rotation sans délai : l ancien s arrête tout de suite', r.status === 200 && !r.body.previousUntil && (await stats(k3)).status === 401 && (await stats(r.body.key)).status === 200, JSON.stringify(r.body));
+    r = await req('POST', `/api/api-keys/${rotId}/rotate`, { sid: sessions.F, body: { graceHours: 500 } });
+    check(P + 'délai de transition trop long refusé', r.status === 400, JSON.stringify(r.body));
+    const audRot = Number((await db("SELECT COUNT(*) AS n FROM audit_log WHERE action IN ('api_key_rotate', 'api_key_rotate_end')"))[0].n);
+    check(P + 'rotations et arrêt inscrits au journal', audRot >= 4, audRot);
+
+    // An extension's key rotates with its extension, not here
+    r = await mkKey({ name: 'ext-key', permissions: ['read_tickets'] });
+    const extKey = r.body.id;
+    const extId = (await db("INSERT INTO extensions (name, manifest, api_key_id) VALUES ('ext-cles-v12', '{}', ?)", [extKey])).insertId;
+    r = await req('POST', `/api/api-keys/${extKey}/rotate`, { sid: sessions.F, body: { graceHours: 0 } });
+    check(P + 'la clé d une extension ne tourne pas ici', r.status === 404, JSON.stringify(r.body));
+    await db('DELETE FROM extensions WHERE id = ?', [extId]);
+    await db('DELETE FROM api_keys WHERE id = ?', [extKey]);
+
+    // Service accounts
+    r = await req('POST', '/api/api-keys/service-accounts', { sid: sessions.F, body: { name: 'Supervision', ownerId: '999999999999999999', permissions: ['read_stats'] } });
+    check(P + 'compte de service : le responsable doit être du staff', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/api-keys/service-accounts', { sid: sessions.F, body: { name: 'Supervision', description: 'Alertes réseau', ownerId: U.S1, permissions: ['read_stats', 'delete_everything'] } });
+    const sa = r.body.id;
+    check(P + 'compte de service créé, permissions nettoyées', r.status === 200 && !!sa, JSON.stringify(r.body));
+    r = await mkKey({ name: 'sonde', permissions: ['read_tickets', 'close_tickets'], serviceAccountId: sa });
+    const saKey = r.body.key;
+    check(P + 'la clé du compte en prend les permissions', r.status === 200 && (await stats(saKey)).status === 200 && (await req('GET', '/api/v1/tickets', bearer(saKey))).status === 403, JSON.stringify(r.body));
+    r = await req('PATCH', `/api/api-keys/service-accounts/${sa}`, { sid: sessions.F, body: { permissions: ['read_stats', 'read_tickets', 'close_tickets'] } });
+    check(P + 'changer les permissions du compte change celles de ses clés', r.status === 200 && (await req('GET', '/api/v1/tickets', bearer(saKey))).status === 200, JSON.stringify(r.body));
+    const tSa = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('200000000000000143', 'sa', ?, 'open', 'compte de service')", [VC.newVirtualChannelId()])).insertId;
+    r = await req('POST', `/api/v1/tickets/${tSa}/close`, bearer(saKey));
+    const [tSaRow] = await db('SELECT status, closed_by_tag FROM tickets WHERE id = ?', [tSa]);
+    check(P + 'la fermeture porte le nom du compte de service', r.status === 200 && tSaRow.status === 'closed' && tSaRow.closed_by_tag === 'Service · Supervision', JSON.stringify([r.status, r.body, tSaRow]));
+    r = await req('GET', '/api/api-keys', { sid: sessions.F });
+    const saRow = r.body.serviceAccounts?.find(x => x.id === sa);
+    check(P + 'le compte est listé avec son responsable et ses clés actives', saRow?.owner_staff === true && saRow.active_keys === 1 && r.body.keys.some(k => k.service_account_name === 'Supervision'), JSON.stringify(saRow));
+    r = await req('PATCH', `/api/api-keys/service-accounts/${sa}`, { sid: sessions.F, body: { active: false } });
+    check(P + 'compte désactivé : ses clés sont refusées', r.status === 200 && (await stats(saKey)).status === 401, JSON.stringify(r.body));
+    r = await mkKey({ name: 'sonde-2', permissions: [], serviceAccountId: sa });
+    check(P + 'pas de nouvelle clé pour un compte désactivé', r.status === 400, JSON.stringify(r.body));
+    r = await req('PATCH', `/api/api-keys/service-accounts/${sa}`, { sid: sessions.F, body: { active: true } });
+    check(P + 'compte réactivé : ses clés marchent de nouveau', r.status === 200 && (await stats(saKey)).status === 200, JSON.stringify(r.body));
+    r = await req('POST', '/api/api-keys/service-accounts', { sid: sessions.S1, body: { name: 'x', ownerId: U.S1, permissions: [] } });
+    const r2 = await req('GET', '/api/api-keys', { sid: sessions.S1 });
+    const r3 = await req('POST', `/api/api-keys/${rotId}/rotate`, { sid: sessions.S1, body: { graceHours: 0 } });
+    check(P + 'hors fondateurs : comptes, liste et rotation refusés', r.status === 403 && r2.status === 403 && r3.status === 403, JSON.stringify([r.status, r2.status, r3.status]));
+    const audSa = (await db("SELECT action FROM audit_log WHERE action LIKE 'service_account_%'")).map(x => x.action);
+    check(P + 'création, modification, désactivation et réactivation du compte au journal', ['service_account_create', 'service_account_update', 'service_account_disable', 'service_account_enable'].every(a => audSa.includes(a)), JSON.stringify(audSa));
+
+    // Expiry warnings: once at 14 days, once at 1 day
+    const owner = U.S1;
+    const founders = (await db("SELECT user_id FROM dashboard_users WHERE role = 'fondateur'")).map(x => String(x.user_id));
+    const who = [...new Set([...founders, owner])];
+    await db("DELETE FROM staff_notifications WHERE kind = 'api_key'");
+    r = await mkKey({ name: 'bientôt', permissions: [], serviceAccountId: sa, expiresInDays: 10 });
+    const soonId = r.body.id;
+    const notes = async () => (await db("SELECT user_id, data FROM staff_notifications WHERE kind = 'api_key'")).map(x => ({ u: String(x.user_id), d: typeof x.data === 'string' ? JSON.parse(x.data) : x.data }));
+    const settle = async n => { for (let i = 0; i < 20 && (await notes()).length < n; i++) await new Promise(res => setTimeout(res, 100)); return notes(); };
+    await K.warnExpiring(db, G);
+    let ns = await settle(who.length);
+    check(P + 'alerte à 14 jours : chaque fondateur et le responsable du compte, une fois, lien vers les clés', ns.length === who.length && who.every(u => ns.filter(n => n.u === u).length === 1) && ns.every(n => n.d.link === '/api-keys' && /expire dans 10 jours/.test(n.d.body)), JSON.stringify(ns));
+    await K.warnExpiring(db, G);
+    await new Promise(res => setTimeout(res, 300));
+    check(P + 'alerte à 14 jours envoyée une seule fois', (await notes()).length === who.length, (await notes()).length);
+    await db('UPDATE api_keys SET expires_at = NOW() + INTERVAL 20 HOUR WHERE id = ?', [soonId]);
+    await K.warnExpiring(db, G);
+    ns = await settle(2 * who.length);
+    await K.warnExpiring(db, G);
+    await new Promise(res => setTimeout(res, 300));
+    ns = await notes();
+    check(P + 'alerte à 1 jour, une seule fois', ns.length === 2 * who.length && ns.filter(n => /moins d'un jour/.test(n.d.body)).length === who.length, JSON.stringify(ns.map(n => n.d.body)));
+    await db("DELETE FROM staff_notifications WHERE kind = 'api_key'");
+
+    // Revocation keeps who and when; deleting the account revokes its keys
+    r = await req('DELETE', `/api/api-keys/${rotId}`, { sid: sessions.F });
+    const [rv] = await db('SELECT active, revoked_at, revoked_by FROM api_keys WHERE id = ?', [rotId]);
+    check(P + 'révocation : date et auteur gardés', r.status === 200 && !Number(rv.active) && !!rv.revoked_at && String(rv.revoked_by) === U.F, JSON.stringify(rv));
+    r = await req('DELETE', `/api/api-keys/service-accounts/${sa}`, { sid: sessions.F });
+    const left = Number((await db('SELECT COUNT(*) AS n FROM api_keys WHERE service_account_id = ? AND active = 1', [sa]))[0].n);
+    check(P + 'supprimer le compte révoque ses clés', r.status === 200 && left === 0 && (await stats(saKey)).status === 401, JSON.stringify([r.body, left]));
+    await db('DELETE FROM tickets WHERE id = ?', [tSa]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);

@@ -44,6 +44,7 @@ const JOBS = {
   'contract-check':      { pattern: '10 7 * * *', run: () => require('./contracts').runContractCheck() },
   // Knowledge base articles to review: their owner is told, once per review date (utils/kbAccess.js, v12)
   'kb-review':           { pattern: '30 7 * * *', run: () => require('./kbAccess').runReviewReminders() },
+  'api-key-expiry':      { pattern: '0 8 * * *', run: () => require('./apiKeys').runExpiryWarnings() }, // v12 (ROADMAP 4.4): 14 days, then 1 day before
   // Notification centre (utils/notificationCenter.js, v12): the digests at each person's hour, the 90-day purge
   'notification-digest': { pattern: '*/10 * * * *', run: () => require('./notificationCenter').runDigests() },
   'notification-purge':  { pattern: '45 4 * * *', run: () => require('./notificationCenter').runPurge() },

@@ -69,6 +69,8 @@ const PAGES = [
   ['reglages-recherche', '/reglages/equipe', 'Rechercher un réglage'],
   ['reglages-mise-en-route', '/reglages/mise-en-route', 'Sauvegarde planifiée hors du serveur'],
   ['reglages-page-outils', '/reglages/general', 'Historique de cette page'],
+  ['cles-api-rotation', '/reglages/api', 'Ancienne clé acceptée jusqu'],
+  ['cles-api-comptes-service', '/reglages/api', 'La personne responsable ne fait plus partie du staff'],
   ['settings-salons', '/settings?tab=salons', 'Statistiques publiques'],
   ['settings-tickets', '/settings?tab=tickets', 'Tickets sur Discord'],
   ['settings-retention', '/settings?tab=tickets', 'Rétention et archives'],

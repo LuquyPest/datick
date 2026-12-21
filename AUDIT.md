@@ -229,7 +229,7 @@ C'est le plus gros manque structurel de la mission.
 | API v1, v2, v3, OpenAPI (`/openapi.json`), page de documentation | EXISTING | |
 | Clés d'idempotence | EXISTING | API v3 |
 | Limitation de débit | EXISTING | |
-| Clés API avec permissions | PARTIAL | permissions par clé ; pas d'expiration, de rotation ni de comptes de service |
+| Clés API avec permissions | PARTIAL → TESTED (v12) | permissions par clé ; pas d'expiration, de rotation ni de comptes de service. v12 : durée de vie et durée maximale de l'espace, alertes 14 j et 1 j, rotation avec délai de transition, comptes de service (responsable, permissions héritées, désactivation) |
 | Webhooks signés HMAC, protection SSRF (IP publique, DNS épinglé) | EXISTING | `utils/webhookEmitter.js` |
 | Horodatage | PARTIAL | dans le corps, pas en en-tête signé séparé |
 | **Historique des livraisons, nouvelles tentatives, rejeu, désactivation après échecs** | **MISSING** | envoi unique, erreur avalée (`catch {}`) |
