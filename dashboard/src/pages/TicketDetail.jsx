@@ -202,9 +202,9 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const [notes, setNotes] = useState([]);
   // Unsent texts survive leaving the page (per user, server and ticket)
   const draftKey = user ? `${user.id}:${user.guildId}:${id}` : null;
-  const [newNote, setNewNote, noteRestored] = useDraft(draftKey && `${draftKey}:note`);
+  const [newNote, setNewNote, noteRestored] = useDraft(draftKey && `${draftKey}:note`, { ticketId: id, kind: 'note' });
   const [savingNote, setSavingNote] = useState(false);
-  const [replyText, setReplyText, replyRestored] = useDraft(draftKey && `${draftKey}:reply`);
+  const [replyText, setReplyText, replyRestored] = useDraft(draftKey && `${draftKey}:reply`, { ticketId: id, kind: 'reply' });
   const [sendingReply, setSendingReply] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
   const [claimLoading, setClaimLoading] = useState(false);

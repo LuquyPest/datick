@@ -1385,6 +1385,11 @@ export const ENTRIES = [
   ["Partager avec tout le staff demande la permission « Paramètres »", "Sharing with the whole staff requires the « Settings » permission"],
   ["Vues attendues", "Views expected"],
   ["Combinaison des opérateurs", "Combination of the operators"],
+  // v12 : onglets, brouillons
+  ["Onglets de tickets", "Ticket tabs"],
+  ["(fermé)", "(closed)"],
+  ["Type de brouillon inconnu", "Unknown draft type"],
+  ["Texte attendu", "Text expected"],
 ];
 
 export const TEMPLATES = [
@@ -1771,4 +1776,8 @@ export const TEMPLATES = [
   ["Retirer la vue « {} » de la barre latérale", "Remove the view « {1} » from the sidebar"],
   ["Épingler la vue « {} » dans la barre latérale", "Pin the view « {1} » in the sidebar"],
   ["{} vues épinglées au plus", "{1} pinned views at most"],
+  // v12 : onglets, brouillons
+  ["Fermer l'onglet du ticket #{}", "Close the tab of ticket #{1}"],
+  ["Brouillon trop long ({} caractères au plus)", "Draft too long ({1} characters at most)"],
+  ["Onglets invalides ({} au plus)", "Invalid tabs ({1} at most)"],
 ];

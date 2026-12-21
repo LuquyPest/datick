@@ -255,7 +255,7 @@ router.patch('/', requireAuthWithGuild, async (req, res) => {
 });
 
 // GET / PUT /api/profile/ui-prefs — my display preferences in this space (v5.4): the columns of
-// the ticket list
+// the ticket list, and (v12) my open ticket tabs
 const LIST_COLUMNS = ['user', 'status', 'priority', 'assignee', 'created', 'closedBy', 'team', 'organization', 'last', 'type'];
 router.get('/ui-prefs', requireAuthWithGuild, async (req, res) => {
   try {
@@ -263,11 +263,19 @@ router.get('/ui-prefs', requireAuthWithGuild, async (req, res) => {
     res.json(require('../../utils/jsonField').parseJsonField(u?.ui_prefs, {}) || {});
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
+// v12 (ROADMAP 1.14): also the tabs of tickets kept open (`ticketTabs`, 12 at most), followed from
+// one device to another; each key sent replaces its own value, the others are kept
+const MAX_TABS = 12;
 router.put('/ui-prefs', requireAuthWithGuild, async (req, res) => {
   try {
-    const cols = req.body?.listColumns;
-    if (!Array.isArray(cols) || cols.some(c => !LIST_COLUMNS.includes(c))) return res.status(400).json({ error: 'Colonnes inconnues' });
-    const prefs = { listColumns: [...new Set(cols)] };
+    const { listColumns: cols, ticketTabs: tabs } = req.body || {};
+    if (cols === undefined && tabs === undefined) return res.status(400).json({ error: 'Colonnes inconnues' });
+    if (cols !== undefined && (!Array.isArray(cols) || cols.some(c => !LIST_COLUMNS.includes(c)))) return res.status(400).json({ error: 'Colonnes inconnues' });
+    if (tabs !== undefined && (!Array.isArray(tabs) || tabs.length > MAX_TABS || tabs.some(t => !Number.isInteger(t) || t <= 0))) return res.status(400).json({ error: `Onglets invalides (${MAX_TABS} au plus)` });
+    const [u] = await req.guildDb('SELECT ui_prefs FROM dashboard_users WHERE user_id = ?', [req.session.user.id]);
+    const prefs = { ...(require('../../utils/jsonField').parseJsonField(u?.ui_prefs, {}) || {}) };
+    if (cols !== undefined) prefs.listColumns = [...new Set(cols)];
+    if (tabs !== undefined) prefs.ticketTabs = [...new Set(tabs)];
     await req.guildDb('UPDATE dashboard_users SET ui_prefs = ? WHERE user_id = ?', [JSON.stringify(prefs), req.session.user.id]);
     res.json(prefs);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }

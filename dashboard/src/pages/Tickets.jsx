@@ -238,6 +238,9 @@ export default function Tickets() {
     api.put('/profile/ui-prefs', { listColumns: next }).catch(() => {});
   };
   const on = c => cols.includes(c);
+  // v12 (ROADMAP 1.15): tickets with a draft kept on the server (started on another device)
+  const [serverDrafts, setServerDrafts] = useState(() => new Set());
+  useEffect(() => { api.get('/tickets/drafts').then(r => setServerDrafts(new Set(Array.isArray(r.data) ? r.data : []))).catch(() => {}); }, []);
   // v12: where a view can be shared (teams, roles, whole staff)
   const [shareOpts, setShareOpts] = useState({ teams: [], roles: [], all: false });
   useEffect(() => {
@@ -886,7 +889,7 @@ export default function Tickets() {
                 {unread && <span className="w-1.5 h-1.5 rounded-full bg-primary-light shrink-0" title="Nouveau message" />}
                 <span className="font-mono text-ink-4 tabular-nums">#{t.id}</span>
                 {t.visibility_grade_id === -1 && <Lock size={11} className="text-red-400 shrink-0" aria-label="Confidentiel" />}
-                {hasDraft(`${user?.id}:${user?.guildId}:${t.id}:`) && <PenLine size={11} className="text-amber-400 shrink-0" aria-label="Brouillon" />}
+                {(hasDraft(`${user?.id}:${user?.guildId}:${t.id}:`) || serverDrafts.has(t.id)) && <PenLine size={11} className="text-amber-400 shrink-0" aria-label="Brouillon" />}
                 {viewersMark(t.id)}
                 <span className="text-ink-1 font-medium truncate">{t.owner_tag}</span>
                 <span className="ml-auto shrink-0"><Badge label={t.status} variant={t.status} /></span>
@@ -1016,7 +1019,7 @@ export default function Tickets() {
                   <td className="px-4 py-3.5 text-ink-4 font-mono text-xs tabular-nums">
                     <span className="inline-flex items-center gap-1">#{t.id}
                       {t.visibility_grade_id === -1 && <Lock size={11} className="text-red-400" role="img" aria-label="Ticket confidentiel" />}
-                      {hasDraft(`${user?.id}:${user?.guildId}:${t.id}:`) && <PenLine size={11} className="text-amber-400" aria-label="Brouillon non envoyé" />}
+                      {(hasDraft(`${user?.id}:${user?.guildId}:${t.id}:`) || serverDrafts.has(t.id)) && <PenLine size={11} className="text-amber-400" aria-label="Brouillon non envoyé" />}
                       {viewersMark(t.id)}
                     </span>
                   </td>

@@ -23,6 +23,7 @@ Phase 1 — Fondamentaux du ticketing. Lots 1 à 8 codés (e-mail fiable, webhoo
 | Épingler un ticket (personnel), marquer comme spam (fermeture silencieuse, blocage au choix du fondateur) (branche `feat/v12-epingle`, migration 115) | 1.11 |
 | Rattrapage du temps réel après reconnexion : événements numérotés, journal Redis court, rejeu filtré, `resync` (branche `feat/v12-sse`) | 1.6 |
 | Diagnostic e-mail dans Réglages : voyant, contrôles, compteurs, erreurs fréquentes (branche `feat/v12-diag-email`) | 1.3 |
+| Onglets de tickets persistants (préférences, suivis d'un appareil à l'autre) ; brouillons de réponse et de note synchronisés entre appareils (branche `feat/v12-onglets`, migration 118) | 1.14, 1.15 |
 | Vues : partage par rôle ou avec tout le staff, épinglage dans la barre latérale, compteurs en temps réel, « au moins une condition » (branche `feat/v12-vues`, migration 117) | 1.13 |
 | Recherche : opérateurs organisation, équipe, SLA, type, champ ; OU par virgules, SAUF par « - » ; recherche globale de la palette (tickets, articles, organisations, parc) (branche `feat/v12-recherche`) | 1.12 |
 | Corbeille des tickets fermés : masqués partout (listes, rapports, espace membre, API), restauration, anonymisation après 30 jours ou tout de suite par un fondateur (branche `feat/v12-corbeille`, migration 116) | 1.10 |
@@ -49,6 +50,8 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
 | Suite d'intégration, lot 2 (webhooks) | 2371 réussies, 0 échec (17 nouvelles vérifications « webhooks v12 ») |
 | Suite d'intégration, lot 3 (collisions) | 2382 réussies, 0 échec (11 nouvelles vérifications « collisions v12 ») |
+| Suite d'intégration, lot 12 (onglets, brouillons) | 2487 réussies, 0 échec (12 nouvelles vérifications « brouillons v12 » / « onglets v12 ») |
+| Test de fumée du dashboard (dark), lot 12 | 154 réussis, 0 échec |
 | Suite d'intégration, lot 11 (vues) | 2475 réussies, 0 échec (13 nouvelles vérifications « vues v12 »). Premier passage : 1 échec dû au test (`de:` est lui-même un opérateur, donc « au moins une condition » le comptait aussi) |
 | Test de fumée du dashboard (dark), lot 11 | 154 réussis, 0 échec. Premier passage : **échec** d'accessibilité (contraste des compteurs de vues, `opacity-70` sur du texte de 10 px) sur 3 pages ; corrigé (couleur du bouton, sans opacité) |
 | Suite d'intégration, lot 10 (recherche) | 2462 réussies, 0 échec (20 nouvelles vérifications « recherche v12 » / « recherche globale v12 »). Premier passage : 6 échecs. 5 dus au test (d'autres blocs du harness ont des tickets « remboursement » ; comparaison limitée aux tickets du bloc) et 1 vrai défaut : le OU ne gérait pas les valeurs entre guillemets (`tag:"VIP op","Gold op"`), corrigé dans le parseur |
@@ -61,7 +64,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 4 (attente, réouverture) | 2400 réussies, 0 échec (12 « attente v12 », 6 « e-mail v12 » de réouverture). Premier passage : 2 échecs, dus au test (salon Discord inexistant pour le faux client), corrigés en utilisant un ticket sans salon |
 | Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
 | `npm run lint` | réussi, 0 avertissement |
-| `npm run test:i18n` | réussi (3062 textes, 1224 modèles au lot 11) |
+| `npm run test:i18n` | réussi (3066 textes, 1227 modèles au lot 12) |
 | `npx vite build` | réussi |
 | Test de fumée du dashboard (dark), lot 9, dans l'image Playwright | 154 réussis, 0 échec |
 | CI des PR #292 à #299 après la réécriture de l'historique (attribution retirée), puis #300 | toutes vertes, test de fumée (dark) compris |
@@ -87,5 +90,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 1. PR #292 (lot 1) puis la PR du lot 2 (empilée sur `feat/v12-audit`) : CI, relecture, fusion par le mainteneur.
 2. PR du lot 3 (empilée sur le lot 2).
-3. PR des lots 4 (#295), 5 (#296), 6 (#297), 7 (#298, rattrapage SSE), 8 (#299, diagnostic e-mail), 9 (#300, corbeille), 10 (#301, recherche) et 11 (vues), empilées dans cet ordre.
-4. Ensuite : onglets (1.14), brouillons synchronisés (1.15).
+3. PR des lots 4 (#295), 5 (#296), 6 (#297), 7 (#298, rattrapage SSE), 8 (#299, diagnostic e-mail), 9 (#300, corbeille), 10 (#301, recherche), 11 (#302, vues) et 12 (onglets, brouillons), empilées dans cet ordre.
+4. Ensuite : Phase 2 de la ROADMAP.

@@ -18,6 +18,7 @@ const JOBS = {
   'webhook-retry':       { every: 60 * 1000,      run: () => require('./webhookDeliveries').runRetries() },
   'ticket-wake':         { every: 60 * 1000,      run: client => require('./snooze').runWakeups(client) },
   'trash-purge':         { every: 6 * 3600 * 1000, run: () => require('./ticketTrash').runPurge() },
+  'draft-purge':         { every: 24 * 3600 * 1000, run: () => require('./ticketDrafts').runPurge() },
   'escalation-check':    { every: 30 * 60 * 1000, run: client => require('./escalationChecker').runEscalationCheck(client) },
   'sla-escalation':      { every: 5 * 60 * 1000,  run: client => require('./slaEscalation').runSlaEscalation(client) },
   'rule-timers':         { every: 5 * 60 * 1000,  run: client => require('./ruleTimers').runRuleTimers(client) },

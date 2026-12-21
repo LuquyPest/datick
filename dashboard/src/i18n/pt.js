@@ -3074,6 +3074,11 @@ export const ENTRIES = [
   ["Partager avec tout le staff demande la permission « Paramètres »", "Compartilhar com toda a equipe exige a permissão « Configurações »"],
   ["Vues attendues", "Visualizações esperadas"],
   ["Combinaison des opérateurs", "Combinação dos operadores"],
+  // v12 : onglets, brouillons
+  ["Onglets de tickets", "Abas de tickets"],
+  ["(fermé)", "(fechado)"],
+  ["Type de brouillon inconnu", "Tipo de rascunho desconhecido"],
+  ["Texte attendu", "Texto esperado"],
 ];
 
 export const TEMPLATES = [
@@ -4311,4 +4316,8 @@ export const TEMPLATES = [
   ["Retirer la vue « {} » de la barre latérale", "Remover a visualização « {1} » da barra lateral"],
   ["Épingler la vue « {} » dans la barre latérale", "Fixar a visualização « {1} » na barra lateral"],
   ["{} vues épinglées au plus", "{1} visualizações fixadas no máximo"],
+  // v12 : onglets, brouillons
+  ["Fermer l'onglet du ticket #{}", "Fechar a aba do ticket #{1}"],
+  ["Brouillon trop long ({} caractères au plus)", "Rascunho longo demais ({1} caracteres no máximo)"],
+  ["Onglets invalides ({} au plus)", "Abas inválidas ({1} no máximo)"],
 ];

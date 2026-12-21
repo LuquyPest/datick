@@ -6689,6 +6689,58 @@ async function main() {
     await db('DELETE FROM access_roles WHERE id = ?', [role]);
   }
 
+  // ── v12 (ROADMAP 1.14, 1.15): drafts kept on the server, ticket tabs in the preferences ──
+  {
+    const VC = app('./utils/virtualChannel');
+    const D = app('./utils/ticketDrafts');
+    const mkD = async subject => (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('200000000000000082', 'brouillon82', ?, 'open', ?)", [VC.newVirtualChannelId(), subject])).insertId;
+    const d1 = await mkD('Brouillon v12 un'), d2 = await mkD('Brouillon v12 deux');
+    r = await req('PUT', `/api/tickets/${d1}/drafts/reply`, { sid: sessions.F, body: { text: 'Bonjour, je regarde ça' } });
+    const mineF = await req('GET', `/api/tickets/${d1}/drafts`, { sid: sessions.F });
+    const mineS1 = await req('GET', `/api/tickets/${d1}/drafts`, { sid: sessions.S1 });
+    check('brouillons v12: gardé sur le serveur, personnel', r.status === 200 && !!r.body.updatedAt && mineF.body.reply?.text === 'Bonjour, je regarde ça' && mineS1.status === 200 && !mineS1.body.reply, JSON.stringify([r.body, mineF.body, mineS1.body]));
+    const bad = await req('PUT', `/api/tickets/${d1}/drafts/secret`, { sid: sessions.F, body: { text: 'x' } });
+    const long = await req('PUT', `/api/tickets/${d1}/drafts/note`, { sid: sessions.F, body: { text: 'x'.repeat(20001) } });
+    const notStr = await req('PUT', `/api/tickets/${d1}/drafts/note`, { sid: sessions.F, body: { text: { a: 1 } } });
+    const hidden = await req('PUT', `/api/tickets/${t2}/drafts/note`, { sid: sessions.S1, body: { text: 'x' } });
+    check('brouillons v12: type inconnu, trop long, non-texte, ticket invisible → refusés', bad.status === 400 && long.status === 400 && notStr.status === 400 && hidden.status === 403, [bad.status, long.status, notStr.status, hidden.status].join());
+    const list = await req('GET', '/api/tickets/drafts', { sid: sessions.F });
+    check('brouillons v12: la liste connaît les tickets avec un brouillon', list.status === 200 && list.body.includes(d1) && !list.body.includes(d2), JSON.stringify(list.body));
+    r = await req('PUT', `/api/tickets/${d1}/drafts/reply`, { sid: sessions.F, body: { text: 'Bonjour, voici la solution' } });
+    const again = await req('GET', `/api/tickets/${d1}/drafts`, { sid: sessions.F });
+    check('brouillons v12: le plus récent remplace l ancien', again.body.reply?.text === 'Bonjour, voici la solution', JSON.stringify(again.body));
+    r = await req('POST', `/api/tickets/${d1}/reply`, { sid: sessions.F, body: { content: 'Bonjour, voici la solution' } });
+    const afterReply = await req('GET', `/api/tickets/${d1}/drafts`, { sid: sessions.F });
+    check('brouillons v12: effacé quand la réponse part', r.status === 200 && !afterReply.body.reply, JSON.stringify([r.status, r.body?.error, afterReply.body]));
+    await req('PUT', `/api/tickets/${d1}/drafts/note`, { sid: sessions.F, body: { text: 'Penser au remboursement' } });
+    r = await req('POST', `/api/tickets/${d1}/notes`, { sid: sessions.F, body: { content: 'Penser au remboursement' } });
+    const afterNote = await req('GET', `/api/tickets/${d1}/drafts`, { sid: sessions.F });
+    check('brouillons v12: effacé quand la note part', (r.status === 200 || r.status === 201) && !afterNote.body.note, JSON.stringify([r.status, afterNote.body]));
+    await req('PUT', `/api/tickets/${d2}/drafts/note`, { sid: sessions.F, body: { text: 'à vider' } });
+    r = await req('PUT', `/api/tickets/${d2}/drafts/note`, { sid: sessions.F, body: { text: '   ' } });
+    check('brouillons v12: un texte vide le supprime', r.status === 200 && r.body.updatedAt === null && !(await req('GET', `/api/tickets/${d2}/drafts`, { sid: sessions.F })).body.note, JSON.stringify(r.body));
+    await req('PUT', `/api/tickets/${d2}/drafts/reply`, { sid: sessions.F, body: { text: 'Donnée personnelle du demandeur' } });
+    await app('./utils/ticketRetention').anonymize(db, [d2]);
+    check('brouillons v12: effacés à l anonymisation du ticket', !(await db('SELECT 1 FROM ticket_drafts WHERE ticket_id = ?', [d2])).length, '');
+    await req('PUT', `/api/tickets/${d2}/drafts/reply`, { sid: sessions.F, body: { text: 'Vieux brouillon' } });
+    await db('UPDATE ticket_drafts SET updated_at = DATE_SUB(NOW(), INTERVAL 31 DAY) WHERE ticket_id = ?', [d2]);
+    await D.runPurge();
+    check('brouillons v12: oubliés après 30 jours (tâche draft-purge)', !(await db('SELECT 1 FROM ticket_drafts WHERE ticket_id = ?', [d2])).length && !!app('./utils/jobQueue').JOBS['draft-purge'], '');
+
+    // Tabs: kept with the other preferences, visible tickets only
+    await req('PUT', '/api/profile/ui-prefs', { sid: sessions.S1, body: { listColumns: ['user', 'status'] } });
+    r = await req('PUT', '/api/profile/ui-prefs', { sid: sessions.S1, body: { ticketTabs: [d2, d1] } });
+    const prefs = await req('GET', '/api/profile/ui-prefs', { sid: sessions.S1 });
+    check('onglets v12: gardés avec les colonnes (chaque clé remplace la sienne)', r.status === 200 && prefs.body.ticketTabs?.join() === `${d2},${d1}` && prefs.body.listColumns?.join() === 'user,status', JSON.stringify(prefs.body));
+    const tooMany = await req('PUT', '/api/profile/ui-prefs', { sid: sessions.S1, body: { ticketTabs: Array.from({ length: 13 }, (_, i) => i + 1) } });
+    const notIds = await req('PUT', '/api/profile/ui-prefs', { sid: sessions.S1, body: { ticketTabs: ['1'] } });
+    const nothing = await req('PUT', '/api/profile/ui-prefs', { sid: sessions.S1, body: {} });
+    check('onglets v12: 12 au plus, des numéros, un corps vide refusé', tooMany.status === 400 && notIds.status === 400 && nothing.status === 400, [tooMany.status, notIds.status, nothing.status].join());
+    const brief = await req('GET', '/api/tickets/brief', { sid: sessions.S1, query: { ids: `${d2},${t2},${d1},abc` } });
+    check('onglets v12: titres des onglets, dans l ordre, sans les tickets invisibles', brief.status === 200 && brief.body.map(t => t.id).join() === `${d2},${d1}` && brief.body[1].subject === 'Brouillon v12 un', JSON.stringify(brief.body));
+    await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[d1, d2]]);
+  }
+
   // ── Costs (utils/costs.js, v5.4) ──
   {
     r = await req('GET', '/api/costs/settings', { sid: sessions.S1 });
