@@ -1028,6 +1028,13 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
 
+  // v12: trash (closed tickets only, restorable from the ticket list for 30 days)
+  const moveToTrash = async () => {
+    if (!await confirmToast('Mettre ce ticket à la corbeille ? Il disparaît des listes, des rapports et de l\'espace membre, et reste restaurable 30 jours.')) return;
+    try { await api.post(`/tickets/${id}/trash`); toast.success('Ticket mis à la corbeille'); goBack(); }
+    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+
   const [voiceBusy, setVoiceBusy] = useState(false);
   const openVoice = async () => {
     setVoiceBusy(true);
@@ -2139,6 +2146,15 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                   <button onClick={markSpam} className="w-full py-1.5 rounded-lg text-xs text-red-300 border border-red-400/30 hover:bg-red-500/10">Marquer comme spam</button>
                 </>
               )}
+            </div>
+          )}
+
+          {/* CORBEILLE (v12) */}
+          {can('close_ticket') && ticket.status === 'closed' && (
+            <div className={panelCard}>
+              <SectionTitle>Corbeille</SectionTitle>
+              <p className="text-[11px] text-ink-4 mb-2">Masqué partout, restaurable 30 jours depuis la liste des tickets, puis anonymisé.</p>
+              <button onClick={moveToTrash} className="w-full py-1.5 rounded-lg text-xs text-ink-2 border border-overlay/[0.07] hover:text-ink-1 hover:bg-overlay/4">Mettre à la corbeille</button>
             </div>
           )}
 

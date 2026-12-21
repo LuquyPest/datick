@@ -26,9 +26,10 @@ const { escapeHtml } = require('../../utils/transcript');
 const { searchMessages, SOURCES } = require('../../utils/messageSearch');
 const presence = require('../../utils/ticketPresence');
 
-async function checkAccess(req, ticketId) {
+async function checkAccess(req, ticketId, { trashed = false } = {}) {
   const [ticket] = await req.guildDb('SELECT * FROM tickets WHERE id = ?', [ticketId]);
-  if (!ticket) return { ticket: null, denied: false };
+  // v12: a ticket in the trash does not exist for the other routes (nothing changes it there)
+  if (!ticket || !!ticket.deleted_at !== trashed) return { ticket: null, denied: false };
   if (req.userIsFondateur) return { ticket, denied: false };
   if (ticket.visibility_grade_id) {
     const visibleIds = await getVisibleGradeIds(req.session.user.id, req.guildDb);
@@ -51,6 +52,16 @@ async function loadTicket(req, res, ...perms) {
   const missing = ['view_tickets', ...perms].find(p => !hasPerm(req, p));
   if (missing) { res.status(403).json({ error: 'Permission insuffisante' }); return null; }
   const { ticket, denied } = await checkAccess(req, req.params.id);
+  if (!ticket) { res.status(404).json({ error: 'Ticket introuvable' }); return null; }
+  if (denied)  { res.status(403).json({ error: 'Accès refusé' }); return null; }
+  return ticket;
+}
+
+// v12: the same, for a ticket that is in the trash (restore, purge)
+async function loadTrashed(req, res, ...perms) {
+  const missing = ['view_tickets', ...perms].find(p => !hasPerm(req, p));
+  if (missing) { res.status(403).json({ error: 'Permission insuffisante' }); return null; }
+  const { ticket, denied } = await checkAccess(req, req.params.id, { trashed: true });
   if (!ticket) { res.status(404).json({ error: 'Ticket introuvable' }); return null; }
   if (denied)  { res.status(403).json({ error: 'Accès refusé' }); return null; }
   return ticket;
@@ -254,6 +265,44 @@ router.delete('/:id/pin', async (req, res) => {
     if (!ticket) return;
     await require('../../utils/ticketPins').unpin(req.guildDb, req.session.user.id, ticket.id);
     res.json({ pinned: false });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
+// v12: trash — GET /api/tickets/trash, POST /:id/trash (closed tickets), POST /:id/restore,
+// DELETE /:id/trash (anonymised at once, founder only; otherwise after TRASH_DAYS days)
+router.get('/trash', async (req, res) => {
+  if (!hasPerm(req, 'view_tickets') || !hasPerm(req, 'close_ticket')) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const T = require('../../utils/ticketTrash');
+    res.json({ days: T.TRASH_DAYS, items: await T.list(req.guildDb, await visibilityFilter(req, 'visibility_grade_id', { trashed: true })) });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.post('/:id/trash', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'close_ticket');
+    if (!ticket) return;
+    const r = await require('../../utils/ticketTrash').trash({ db: req.guildDb, guildId: req.guildId, ticket, actor: dashboardActor(req) });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.post('/:id/restore', async (req, res) => {
+  try {
+    const ticket = await loadTrashed(req, res, 'close_ticket');
+    if (!ticket) return;
+    const r = await require('../../utils/ticketTrash').restore({ db: req.guildDb, guildId: req.guildId, ticket, actor: dashboardActor(req) });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.delete('/:id/trash', async (req, res) => {
+  try {
+    if (!req.userIsFondateur) return res.status(403).json({ error: 'Supprimer définitivement est réservé au fondateur' });
+    const ticket = await loadTrashed(req, res, 'close_ticket');
+    if (!ticket) return;
+    const r = await require('../../utils/ticketTrash').purge({ db: req.guildDb, guildId: req.guildId, ticket, actor: dashboardActor(req) });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 

@@ -69,7 +69,7 @@ async function listMemberTickets(member, client) {
         `SELECT t.id, t.subject, t.status, ${STAGE_KIND} AS stage, t.created_at, t.closed_at, t.last_message_at, t.merged_into, t.owner_id, t.resolved_at,
                 EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id) AS assigned,
                 (SELECT rating FROM ticket_ratings r WHERE r.ticket_id = t.id LIMIT 1) AS rating
-         FROM tickets t WHERE ${ownTicketsSql}
+         FROM tickets t WHERE ${ownTicketsSql} AND t.deleted_at IS NULL
          ORDER BY COALESCE(t.last_message_at, t.created_at) DESC LIMIT 200`,
         [ids, ids]
       );
@@ -77,7 +77,7 @@ async function listMemberTickets(member, client) {
       const orgTickets = scope.length ? await db(
         `SELECT t.id, t.subject, t.status, ${STAGE_KIND} AS stage, t.created_at, t.closed_at, t.last_message_at, t.resolved_at, t.owner_tag,
                 EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id) AS assigned
-         FROM tickets t WHERE ${ORG_TICKET_SQL} AND NOT ${ownTicketsSql}
+         FROM tickets t WHERE ${ORG_TICKET_SQL} AND NOT ${ownTicketsSql} AND t.deleted_at IS NULL
          ORDER BY COALESCE(t.last_message_at, t.created_at) DESC LIMIT 200`, [scope, ids, ids]) : [];
       if (!tickets.length && !orgTickets.length) continue;
       const g = client?.guilds?.cache?.get(guild_id);
@@ -115,7 +115,7 @@ async function memberTicket(member, guildId, ticketId, client, { allowOrg = fals
             t.visibility_grade_id = -1 AS confidential, t.resolved_at, t.resolution,
             EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id) AS assigned,
             (SELECT rating FROM ticket_ratings r WHERE r.ticket_id = t.id LIMIT 1) AS rating
-     FROM tickets t WHERE t.id = ? AND ${ownTicketsSql}`,
+     FROM tickets t WHERE t.id = ? AND ${ownTicketsSql} AND t.deleted_at IS NULL`,
     [ticketId, ids, ids]
   );
   let access = 'own';

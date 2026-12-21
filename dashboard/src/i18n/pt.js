@@ -3031,6 +3031,21 @@ export const ENTRIES = [
   ["Un message attend d'être envoyé depuis plus d'une heure", "Uma mensagem aguarda envio há mais de uma hora"],
   ["File d'envoi à jour", "Fila de envio em dia"],
   ["Messages mis en quarantaine sur 7 jours", "Mensagens em quarentena em 7 dias"],
+  // v12 : corbeille
+  ["Corbeille", "Lixeira"],
+  ["Mettre à la corbeille", "Mover para a lixeira"],
+  ["Masqué partout, restaurable 30 jours depuis la liste des tickets, puis anonymisé.", "Oculto em todo lugar, restaurável por 30 dias na lista de tickets e depois anonimizado."],
+  ["Mettre ce ticket à la corbeille ? Il disparaît des listes, des rapports et de l'espace membre, et reste restaurable 30 jours.", "Mover este ticket para a lixeira? Ele some das listas, dos relatórios e do espaço do membro, e pode ser restaurado por 30 dias."],
+  ["Ticket mis à la corbeille", "Ticket movido para a lixeira"],
+  ["Ticket restauré de la corbeille", "Ticket restaurado da lixeira"],
+  ["Ticket supprimé définitivement (anonymisé)", "Ticket excluído definitivamente (anonimizado)"],
+  ["La corbeille est vide.", "A lixeira está vazia."],
+  ["Seul un ticket fermé peut aller à la corbeille", "Só um ticket fechado pode ir para a lixeira"],
+  ["Ticket déjà à la corbeille", "Ticket já está na lixeira"],
+  ["Ce ticket n'est pas à la corbeille", "Este ticket não está na lixeira"],
+  ["Ticket déjà purgé : il ne peut plus être restauré", "Ticket já excluído: não pode mais ser restaurado"],
+  ["Ticket déjà purgé", "Ticket já excluído"],
+  ["Supprimer définitivement est réservé au fondateur", "A exclusão definitiva é reservada ao fundador"],
 ];
 
 export const TEMPLATES = [
@@ -4251,4 +4266,11 @@ export const TEMPLATES = [
   ["{} tickets épinglés au plus", "{1} tickets fixados no máximo"],
   // v12 : diagnostic e-mail
   ["Dernier envoi réussi : {}", "Último envio bem-sucedido: {1}"],
+  // v12 : corbeille
+  ["Ticket #{} restauré", "Ticket #{1} restaurado"],
+  ["Ticket #{} supprimé définitivement", "Ticket #{1} excluído definitivamente"],
+  ["Supprimer définitivement le ticket #{} ? Son contenu et son demandeur sont anonymisés, sans retour possible.", "Excluir definitivamente o ticket #{1}? O conteúdo e o solicitante são anonimizados, sem volta."],
+  ["Les tickets restent ici {} jours, puis sont anonymisés.", "Os tickets ficam aqui {1} dias e depois são anonimizados."],
+  ["Mis à la corbeille le {}", "Movido para a lixeira em {1}"],
+  ["Anonymisé le {}", "Anonimizado em {1}"],
 ];

@@ -21,6 +21,7 @@ import { useSSE } from '../hooks/useSSE';
 import toast from 'react-hot-toast';
 import ContactMember from '../components/ContactMember';
 import PinnedTickets from '../components/PinnedTickets';
+import TicketTrash from '../components/TicketTrash';
 import TicketDetail from './TicketDetail';
 import SlaBadge from '../components/SlaBadge';
 import MessageSearch from '../components/MessageSearch';
@@ -480,6 +481,7 @@ export default function Tickets() {
         </div>
         <div className="flex items-center gap-2">
         {(user?.role === 'fondateur' || user?.permissions?.includes('create_ticket')) && !user?.demo && <ContactMember />}
+        {(user?.role === 'fondateur' || user?.permissions?.includes('close_ticket')) && <TicketTrash isFounder={user?.role === 'fondateur'} onChange={load} />}
         {user?.role === 'fondateur' && (
           <a
             href="/api/tickets/export"

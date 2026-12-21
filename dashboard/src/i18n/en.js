@@ -1342,6 +1342,21 @@ export const ENTRIES = [
   ["Un message attend d'être envoyé depuis plus d'une heure", "A message has been waiting to be sent for more than an hour"],
   ["File d'envoi à jour", "Outbox up to date"],
   ["Messages mis en quarantaine sur 7 jours", "Messages quarantined over 7 days"],
+  // v12 : corbeille
+  ["Corbeille", "Trash"],
+  ["Mettre à la corbeille", "Move to trash"],
+  ["Masqué partout, restaurable 30 jours depuis la liste des tickets, puis anonymisé.", "Hidden everywhere, restorable for 30 days from the ticket list, then anonymised."],
+  ["Mettre ce ticket à la corbeille ? Il disparaît des listes, des rapports et de l'espace membre, et reste restaurable 30 jours.", "Move this ticket to the trash? It disappears from lists, reports and the member space, and stays restorable for 30 days."],
+  ["Ticket mis à la corbeille", "Ticket moved to trash"],
+  ["Ticket restauré de la corbeille", "Ticket restored from trash"],
+  ["Ticket supprimé définitivement (anonymisé)", "Ticket permanently deleted (anonymised)"],
+  ["La corbeille est vide.", "The trash is empty."],
+  ["Seul un ticket fermé peut aller à la corbeille", "Only a closed ticket can go to the trash"],
+  ["Ticket déjà à la corbeille", "Ticket already in the trash"],
+  ["Ce ticket n'est pas à la corbeille", "This ticket is not in the trash"],
+  ["Ticket déjà purgé : il ne peut plus être restauré", "Ticket already purged: it can no longer be restored"],
+  ["Ticket déjà purgé", "Ticket already purged"],
+  ["Supprimer définitivement est réservé au fondateur", "Permanent deletion is reserved for the founder"],
 ];
 
 export const TEMPLATES = [
@@ -1711,4 +1726,11 @@ export const TEMPLATES = [
   ["{} tickets épinglés au plus", "{1} pinned tickets at most"],
   // v12 : diagnostic e-mail
   ["Dernier envoi réussi : {}", "Last successful sending: {1}"],
+  // v12 : corbeille
+  ["Ticket #{} restauré", "Ticket #{1} restored"],
+  ["Ticket #{} supprimé définitivement", "Ticket #{1} permanently deleted"],
+  ["Supprimer définitivement le ticket #{} ? Son contenu et son demandeur sont anonymisés, sans retour possible.", "Permanently delete ticket #{1}? Its content and requester are anonymised, with no way back."],
+  ["Les tickets restent ici {} jours, puis sont anonymisés.", "Tickets stay here {1} days, then are anonymised."],
+  ["Mis à la corbeille le {}", "Moved to trash on {1}"],
+  ["Anonymisé le {}", "Anonymised on {1}"],
 ];

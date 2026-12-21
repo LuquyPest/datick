@@ -24,6 +24,8 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 
 - Diagnostic e-mail : `GET /api/email/diagnostics` (fondateurs), bloc « Diagnostic » dans Réglages → E-mail.
 
+- Corbeille (`utils/ticketTrash.js`, tâche `trash-purge`) : `POST /api/tickets/:id/trash` (ticket fermé, permission de fermer), `GET /api/tickets/trash`, `POST /api/tickets/:id/restore`, `DELETE /api/tickets/:id/trash` (anonymisation immédiate, fondateurs) ; anonymisation automatique après 30 jours ; événements `ticket_trash`, `ticket_restore`, `ticket_purge`.
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
 - Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.
@@ -40,3 +42,4 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - 113 : table `webhook_deliveries`.
 - 114 : colonnes `tickets.snoozed_until`, `tickets.snooze_prev_stage` (index), `email_settings.reopen_days`.
 - 115 : table `ticket_pins`, colonnes `tickets.spam_at`, `tickets.spam_by`.
+- 116 : colonnes `tickets.deleted_at` (index), `tickets.deleted_by`.

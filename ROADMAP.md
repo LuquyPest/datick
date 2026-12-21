@@ -36,7 +36,7 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 | 1.7 | Événement SSE `assigned` filtré par visibilité | défaut | IMPLEMENTED | — | correctif d'une ligne |
 | 1.8 | Mise en attente jusqu'à une date, réveil automatique | MISSING | TESTED | — | réveil aussi sur message du demandeur |
 | 1.9 | Réouverture automatique d'un ticket fermé sur réponse e-mail du demandeur (délai réglable) | PARTIAL | TESTED | 1.1 | 0 par défaut (comportement d'avant) |
-| 1.10 | Corbeille (suppression douce, restauration, purge définitive sous permission) | MISSING | MISSING | — | doit rester compatible RGPD (`utils/retention.js`) |
+| 1.10 | Corbeille (suppression douce, restauration, purge définitive sous permission) | MISSING | TESTED | — | tickets fermés seulement ; purge = anonymisation (`ticketRetention.anonymize`), jamais de DELETE ; 30 jours |
 | 1.11 | Épingler un ticket, marquer comme spam | MISSING | TESTED | — | épingles personnelles ; spam = fermeture silencieuse + blacklist au choix |
 | 1.12 | Recherche : clés organisation, équipe, SLA, champ, OR / NOT, recherche globale (articles, organisations, parc) | PARTIAL | PARTIAL | — | MariaDB FULLTEXT conservé |
 | 1.13 | Vues : partage par rôle et global, conditions OR, compteurs temps réel, épinglage dans la barre latérale | PARTIAL | PARTIAL | 1.12 | |
