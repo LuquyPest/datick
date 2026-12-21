@@ -204,6 +204,21 @@ module.exports.testFiles = async function testFiles({ check, req, reqMultipart, 
     r = await req('DELETE', `/api/instance/guilds/${X1}`, { sid: sessions.OWN, body: { confirm: 'Espace fichiers' } });
     check(P + 'espace supprimé : ses fichiers aussi, ceux des autres restent', r.status === 200 && !fs.existsSync(path.join(base, X1)) && !fs.existsSync(path.join(base, 'kb', X1)) && fs.existsSync(big.file), JSON.stringify(r.body));
     await db('DELETE FROM faq_entries WHERE id = ?', [art]);
+
+    // ── Never saved: the page says what happens (kept with no limit), and the founder chooses ──
+    await db('DELETE FROM email_settings WHERE id = 1');
+    const tOld = await mk(M, 'closed');
+    await db('UPDATE tickets SET closed_at = NOW() - INTERVAL 200 DAY WHERE id = ?', [tOld]);
+    const old = await put(tOld, { content: 'pièce jointe d un ticket fermé il y a 200 jours' });
+    const neverSaved = (await req('GET', '/api/email', { sid: sessions.F })).body.attachments;
+    await EA.runAttachmentRetention(G, db);
+    const keptNight = fs.existsSync(old.file);
+    r = await req('POST', '/api/email/attachments/purge', { sid: sessions.F, body: { all: false } });
+    check(P + 'conservation jamais enregistrée : la page affiche « toujours », rien n est effacé', neverSaved.retentionDays === 0 && neverSaved.retentionSaved === false && keptNight && r.status === 200 && fs.existsSync(old.file), JSON.stringify([neverSaved, keptNight, r.status]));
+    const page = (await req('GET', '/api/email', { sid: sessions.F })).body;
+    r = await req('PUT', '/api/email', { sid: sessions.F, body: { ...page, attachments: { ...page.attachments, retentionDays: 90, blocked: page.attachments.blocked.join(',') } } });
+    await EA.runAttachmentRetention(G, db);
+    check(P + 'conservation choisie par le fondateur : appliquée la nuit suivante', r.status === 200 && r.body.attachments.retentionSaved === true && r.body.attachments.retentionDays === 90 && !fs.existsSync(old.file), JSON.stringify(r.body.attachments));
   } finally {
     const mineNow = (await db('SELECT id FROM tickets')).map(t => t.id).filter(id => !own.has(id));
     if (mineNow.length) await db("UPDATE tickets SET status = 'closed', closed_at = NOW() WHERE id IN (?)", [mineNow]);

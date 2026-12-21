@@ -192,7 +192,7 @@ L'adresse de réception est reconnue dans `To`, `Cc`, ou les en-têtes ajoutés 
 | Conserver les pièces jointes | oui (sinon, seul leur nom est noté) |
 | Taille maximale par fichier | 10 Mo (jusqu'à 25) |
 | Espace total du serveur | 500 Mo ; au-delà, les nouvelles ne sont plus gardées |
-| Garder après la fermeture du ticket | 90 jours (0 = toujours) ; supprimées chaque nuit après ce délai |
+| Garder après la fermeture du ticket | 0 = toujours ; supprimées chaque nuit après ce délai. Tant que la page n'a jamais été enregistrée, rien n'est supprimé : choisis une durée (90 jours par exemple) et enregistre |
 | Types refusés | exécutables et scripts (`exe`, `bat`, `js`, `html`, `svg`…), modifiables |
 | Publier aussi dans le salon Discord | oui, jusqu'à 8 Mo par fichier |
 

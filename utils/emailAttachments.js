@@ -24,8 +24,10 @@ const guildDir = guildId => {
   return fileStore.dirs(guildId).files;
 };
 
-// Settings stored in email_settings (attach_* columns) → plain object
+// Settings stored in email_settings (attach_* columns) → plain object. Never saved (no row): the files are
+// kept with no limit, and the page says so; the founder chooses a duration (v12, choice of the owner)
 function attachSettings(row = {}) {
+  const saved = !!row && row.id !== undefined;
   const num = (v, [min, max], def) => (Number.isFinite(Number(v)) && v !== null ? Math.min(max, Math.max(min, Math.round(Number(v)))) : def);
   let blocked = DEFAULT_BLOCKED;
   if (typeof row.attach_blocked === 'string') blocked = row.attach_blocked.split(',').map(x => x.trim().toLowerCase().replace(/^\./, '')).filter(Boolean);
@@ -33,7 +35,8 @@ function attachSettings(row = {}) {
     enabled: row.attach_enabled === undefined || row.attach_enabled === null ? DEFAULTS.enabled : !!Number(row.attach_enabled),
     maxMb: num(row.attach_max_mb, LIMITS.maxMb, DEFAULTS.maxMb),
     quotaMb: num(row.attach_quota_mb, LIMITS.quotaMb, DEFAULTS.quotaMb),
-    retentionDays: num(row.attach_retention_days, LIMITS.retentionDays, DEFAULTS.retentionDays),
+    retentionDays: saved ? num(row.attach_retention_days, LIMITS.retentionDays, DEFAULTS.retentionDays) : 0,
+    retentionSaved: saved,
     postDiscord: row.attach_post_discord === undefined || row.attach_post_discord === null ? DEFAULTS.postDiscord : !!Number(row.attach_post_discord),
     blocked,
   };
@@ -177,9 +180,10 @@ async function purge(db, guildId, { days, closedOnly = true } = {}) {
 // Daily retention (job « retention-purge »): per server, its own setting (0 = kept forever)
 async function runAttachmentRetention(guildId, db) {
   const [row] = await db('SELECT * FROM email_settings WHERE id = 1').catch(() => []);
-  // No e-mail settings saved yet: files of the member space may be there all the same (v12)
+  // No e-mail settings saved yet: files of the member space may be there all the same, kept until the
+  // founder chooses a duration (v12)
   const s = attachSettings(row);
-  if (!row || !s.retentionDays) return purgeOrphansOnly(db, guildId);
+  if (!s.retentionDays) return purgeOrphansOnly(db, guildId);
   return purge(db, guildId, { days: s.retentionDays });
 }
 const purgeOrphansOnly = (db, guildId) => purge(db, guildId, { days: 36500 });

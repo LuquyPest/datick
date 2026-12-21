@@ -3930,6 +3930,8 @@ export const ENTRIES = [
   ["Ce service n'a pas renvoyé de vecteurs : vérifie l'adresse et le modèle", "Questo servizio non ha restituito vettori: verifica l'indirizzo e il modello"],
   ["Limite de recherches par le sens du jour atteinte pour cet espace", "Limite giornaliero di ricerche per significato raggiunto per questo spazio"],
   ["Une mise à jour est déjà en cours", "Un aggiornamento è già in corso"],
+  // v12 : conservation des pièces jointes
+  ["Conservation jamais réglée : les pièces jointes sont gardées sans limite. Choisis une durée, 90 jours par exemple, puis enregistre : les fichiers des tickets fermés depuis plus longtemps seront supprimés la nuit suivante.", "Conservazione mai impostata: gli allegati sono conservati senza limite. Scegli una durata, 90 giorni per esempio, poi salva: i file dei ticket chiusi da più tempo saranno eliminati la notte seguente."],
 ];
 
 export const TEMPLATES = [

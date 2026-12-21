@@ -2241,6 +2241,8 @@ export const ENTRIES = [
   ["Ce service n'a pas renvoyé de vecteurs : vérifie l'adresse et le modèle", "This service did not return vectors: check the address and the model"],
   ["Limite de recherches par le sens du jour atteinte pour cet espace", "Daily limit of searches by meaning reached for this space"],
   ["Une mise à jour est déjà en cours", "An update is already running"],
+  // v12 : conservation des pièces jointes
+  ["Conservation jamais réglée : les pièces jointes sont gardées sans limite. Choisis une durée, 90 jours par exemple, puis enregistre : les fichiers des tickets fermés depuis plus longtemps seront supprimés la nuit suivante.", "Retention never set: attachments are kept with no limit. Choose a duration, 90 days for example, then save: the files of tickets closed for longer will be deleted the following night."],
 ];
 
 export const TEMPLATES = [
