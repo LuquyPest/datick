@@ -21,7 +21,8 @@ const ALL_PERMISSIONS = [
   { id: 'manage_settings',     label: 'Paramètres du bot' },
   { id: 'view_audit',          label: 'Journal d\'audit' },
   { id: 'manage_rules',        label: 'Gérer les règles automatiques' },
-  { id: 'manage_costs',        label: 'Voir et gérer les coûts' }
+  { id: 'manage_costs',        label: 'Voir et gérer les coûts' },
+  { id: 'approve_kb',          label: 'Valider les articles de la base de connaissances' }
 ];
 
 const PRESET_COLORS = [

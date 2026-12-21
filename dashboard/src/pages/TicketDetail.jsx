@@ -1969,11 +1969,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                       </button>
                     )}
                     <ResolutionPanel ticket={ticket} settings={ticket.resolutionSettings} onChange={loadTicket} />
-                    {/* An article of the knowledge base from the solution (v5.6), as a draft */}
-                    {ticket.resolution && (user?.role === 'fondateur' || user?.permissions?.includes('manage_settings')) && (
-                      <button type="button" onClick={async () => { try { await api.post('/faq', { question: (ticket.subject || `Ticket #${ticket.id}`).slice(0, 200), answer: ticket.resolution, status: 'draft', visibility: 'members' }); toast.success('Brouillon d\'article créé dans la base de connaissances'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } }}
-                        className="mt-1 text-[11px] text-primary-light underline">Créer un article à partir de la solution</button>
-                    )}
+                    {/* v5.6 « article from the solution »: the knowledge base panel below since v12 (ROADMAP 3.1) */}
                     {can('close_ticket') && (
                       <button onClick={() => changeStatus('closed')} disabled={actionLoading}
                         className="w-full py-2.5 px-3 text-xs rounded-xl font-semibold transition-all
@@ -2298,6 +2294,18 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
 
           {/* v11: suggested articles */}
           {ticket.status === 'open' && <KbSuggestions ticketId={ticket.id} panelClass={panelCard} onInsert={url => setReplyText(t => (t ? `${t}\n` : '') + url)} />}
+
+          {/* v12 (ROADMAP 3.1): a knowledge base article from a resolved or closed ticket (a draft for the staff) */}
+          {(ticket.status === 'closed' || ticket.resolved_at) && ticket.visibility_grade_id !== -1 && can('manage_settings') && (
+            <div className={panelCard}>
+              <SectionTitle>Base de connaissances</SectionTitle>
+              <p className="text-[11px] text-ink-3 mb-2">Un brouillon visible du staff seulement, avec le sujet et la résolution (ou les dernières réponses). Relis-le et retire ce qui est personnel avant de le publier.</p>
+              <button type="button" onClick={async () => {
+                try { const { data } = await api.post('/faq/from-ticket', { ticketId: ticket.id }); toast.success('Brouillon d\'article créé'); navigate(`/faq?edit=${data.id}`); }
+                catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+              }} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/10 text-ink-2 hover:text-ink-1 hover:bg-overlay/5">Créer un article depuis ce ticket</button>
+            </div>
+          )}
 
           {ticket.status === 'open' && ticket.visibility_grade_id !== -1 && can('close_ticket') && can('reply_ticket') && (
             <div className={panelCard}>

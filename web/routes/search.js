@@ -6,12 +6,9 @@ const { visibilityFilter } = require('../../utils/gradePermissions');
 const canView = req => req.userIsFondateur || req.userPermissions?.has('view_tickets');
 const canManage = req => req.userIsFondateur || req.userPermissions?.has('manage_settings');
 
-// Same rule as the knowledge base page (web/routes/faq.js): a team article stays within the team
-async function faqFilter(req) {
-  if (req.userIsFondateur) return { sql: '1=1', params: [] };
-  const mine = await require('../../utils/teams').teamIdsOf(req.guildDb, req.session.user.id);
-  return mine.length ? { sql: "(visibility <> 'team' OR team_id IN (?))", params: [mine] } : { sql: "visibility <> 'team'", params: [] };
-}
+// Same rule as the knowledge base page (utils/kbAccess.js): a team article stays within the team,
+// a grades' article within those grades (v12)
+const faqFilter = req => require('../../utils/kbAccess').staffFilter(req);
 
 router.get('/', async (req, res, next) => {
   try {

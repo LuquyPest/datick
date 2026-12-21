@@ -15,7 +15,8 @@ const PERMISSIONS = [
   'manage_settings',
   'view_audit',
   'manage_rules',
-  'manage_costs'
+  'manage_costs',
+  'approve_kb' // v12 (ROADMAP 3.1): validate the knowledge base articles
 ];
 
 async function getUserGradeIds(userId, db) {

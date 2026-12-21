@@ -745,7 +745,8 @@ router.get('/:id/kb-suggestions', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res);
     if (!ticket) return;
-    res.json(await require('../../utils/kbSuggest').suggest(req.guildDb, req.guildId, ticket));
+    // v12 (ROADMAP 3.1): only the articles this person reads (a team's, a grades' article)
+    res.json(await require('../../utils/kbSuggest').suggest(req.guildDb, req.guildId, ticket, { filter: await require('../../utils/kbAccess').staffFilter(req) }));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

@@ -197,7 +197,10 @@ export const MOCK = {
     article: { id: 3, question: 'Comment suivre ma livraison ?', answer: 'Le lien de suivi arrive par e-mail, dès l\'envoi du colis.', category: 'Commandes', updated_at: iso(600), created_at: iso(9000) } },
   '/api/faq/insights': { feedback: [{ id: 1, faq_id: 1, question: 'Suivre ma commande', helpful: 0, comment: 'Il manque le lien vers le transporteur', created_at: iso(60) }],
     useful: [], misses: [{ query: 'facture en double', misses: 4, last_at: iso(30) }], review: [] },
-  '/api/faq': { enabled: true, kbPublic: true, kbUrl: 'https://ticket.example/aide/123456789012345678', entries: [
+  '/api/faq': { enabled: true, kbPublic: true, kbUrl: 'https://ticket.example/aide/123456789012345678', approval: true, canApprove: true, entries: [
+    // v12 (ROADMAP 3.1): an article in review, a change waiting, an article for some grades with its owner and review
+    { id: 7, question: 'Réinitialiser la double authentification', answer: 'Écris au support avec une pièce d\'identité.', keywords: '', category: '', visibility: 'grades', view_grade_ids: [1], active: true, status: 'review', submitted_by_tag: 'Léa', owner_tag: 'Léa', review_at: '2020-01-01', shown_count: 0, solved_count: 0, view_count: 0 },
+    { id: 9, question: 'Horaires du support', answer: 'De 9 h à 18 h.', keywords: 'horaires', category: '', visibility: 'members', active: true, status: 'published', pending_changes: { answer: 'De 8 h à 19 h, samedi compris.', by: 'Marc', byId: '2', at: iso(30) }, source_ticket_id: 8, shown_count: 0, solved_count: 0, view_count: 0 },
     { id: 3, question: 'Comment suivre ma livraison ?', answer: 'Le lien de suivi arrive par e-mail.', keywords: 'livraison, colis', category: 'Commandes', visibility: 'public', active: true, shown_count: 12, solved_count: 5, view_count: 40 },
     { id: 5, question: 'Code promo des membres', answer: 'Code interne.', keywords: 'promo', category: '', visibility: 'members', active: true, shown_count: 2, solved_count: 1, view_count: 0 }] },
   '/api/member/guilds/123456789012345678/faq': [

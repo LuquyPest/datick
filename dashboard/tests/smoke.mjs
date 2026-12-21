@@ -148,6 +148,11 @@ const PAGES = [
   ['boite', '/boite', 'Non pris'],
   ['veille-ovh', '/veille-ovh', 'KS-A'],
   ['faq-retours', '/faq', 'Il manque le lien vers le transporteur'],
+  // v12 (ROADMAP 3.1): validation before publication, review, an article from a ticket
+  ['faq-validation', '/faq', 'Modification proposée par Marc'],
+  ['faq-relecture', '/faq', 'Marquer comme relu'],
+  ['faq-validation-reglage', '/faq', 'Validation avant publication'],
+  ['ticket-article', '/tickets/8', 'Créer un article depuis ce ticket', false, true],
   ['aide-avis', '/aide/123456789012345678/3', 'Cet article t\'a-t-il aidé ?', true],
   // v11.5: accessibility audit of every v9–v11 screen (each page here goes through axe)
   ['reglages-profil', '/reglages/profil', 'Profil et connexion'],

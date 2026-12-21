@@ -12,13 +12,13 @@ function words(text) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 8).map(([w]) => w);
 }
 
-async function suggest(db, guildId, ticket, { limit = 5 } = {}) {
+async function suggest(db, guildId, ticket, { limit = 5, filter = { sql: '1=1', params: [] } } = {}) {
   const [first] = await db("SELECT content FROM ticket_notes WHERE ticket_id = ? AND source = 'user' ORDER BY id LIMIT 1", [ticket.id]).catch(() => []);
   const ws = words(`${ticket.subject || ''} ${ticket.subject || ''} ${first?.content || ''}`);
   if (!ws.length) return [];
   const like = ws.map(() => '(question LIKE ? OR answer LIKE ?)').join(' OR ');
-  const rows = await db(`SELECT id, question, answer, visibility, solved_count FROM faq_entries WHERE ${LIVE} AND translation_of IS NULL AND (${like}) LIMIT 200`,
-    ws.flatMap(w => [`%${w}%`, `%${w}%`])).catch(() => []);
+  const rows = await db(`SELECT id, question, answer, visibility, solved_count FROM faq_entries WHERE ${LIVE} AND translation_of IS NULL AND ${filter.sql} AND (${like}) LIMIT 200`,
+    [...filter.params, ...ws.flatMap(w => [`%${w}%`, `%${w}%`])]).catch(() => []);
   return rows.map(r => {
     const q = fold(r.question), a = fold(r.answer);
     const score = ws.reduce((s, w) => s + (q.includes(w) ? 3 : 0) + (a.includes(w) ? 1 : 0), 0);
