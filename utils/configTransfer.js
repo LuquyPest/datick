@@ -42,7 +42,12 @@ async function exportConfig(db) {
     forms: forms.map(f => ({ name: f.name, subject: f.subject, active: !!f.active, fields: formFields.filter(x => x.form_id === f.id).map(({ form_id, choices, ...x }) => ({ ...x, choices: parseJsonField(choices, null) })) })),
     panels: panels.map(p => ({ name: p.name, title: p.title, description: p.description, color: p.color, footer_text: p.footer_text, image_url: p.image_url,
       buttons: buttons.filter(b => b.panel_id === p.id).map(({ panel_id, form_id, ...b }) => ({ ...b, form: formName.get(form_id) || null })) })),
-    fields: await db('SELECT label, type, required, subject, position, active, var_name FROM ticket_fields ORDER BY position, id'),
+    // v12 (ROADMAP 2.6): who sees / changes each field, the grades by name
+    fields: (await db('SELECT label, type, required, subject, position, active, var_name, view_access, view_grade_ids, edit_access, edit_grade_ids FROM ticket_fields ORDER BY position, id'))
+      .map(({ view_grade_ids, edit_grade_ids, ...f }) => {
+        const names = v => require('./fieldAccess').gradeList(v).map(id => gradeName.get(id)).filter(Boolean);
+        return { ...f, view_grades: names(view_grade_ids), edit_grades: names(edit_grade_ids) };
+      }),
     faq: await db('SELECT question, answer, keywords, category, visibility, active FROM faq_entries ORDER BY id'),
     templates: (await db("SELECT name, content, subject, actions FROM reply_templates WHERE scope = 'shared' ORDER BY id"))
       .map(t => {
@@ -238,8 +243,17 @@ async function importConfig(db, data, { includeDiscordIds = false, actor = null,
   for (const f of Array.isArray(data.fields) ? data.fields.slice(0, 20) : []) {
     if (!str(f.label, 80)) continue;
     const varName = /^[a-z][a-z0-9_]{0,39}$/.test(f.var_name || '') ? f.var_name : null;
-    await upsertBy('fields', 'ticket_fields', 'label', str(f.label, 80), ['type', 'required', 'subject', 'position', 'active', 'var_name'],
-      [f.type === 'number' ? 'number' : 'text', bool(f.required), str(f.subject, 100), int(f.position), bool(f.active ?? 1), varName]);
+    // v12: the access rules when the file has them (grades found by name; none found = founders only in practice)
+    const FA = require('./fieldAccess');
+    const access = [];
+    if (FA.FIELD_ACCESS.includes(f.view_access) && FA.FIELD_ACCESS.includes(f.edit_access)) {
+      const gradeIdOf = new Map((await db('SELECT id, name FROM grades')).map(g => [g.name, g.id]));
+      const ids = list => (Array.isArray(list) ? list : []).map(n => gradeIdOf.get(n)).filter(Boolean);
+      const json = list => (ids(list).length ? JSON.stringify(ids(list)) : null);
+      access.push(['view_access', f.view_access], ['view_grade_ids', json(f.view_grades)], ['edit_access', f.edit_access], ['edit_grade_ids', json(f.edit_grades)]);
+    }
+    await upsertBy('fields', 'ticket_fields', 'label', str(f.label, 80), ['type', 'required', 'subject', 'position', 'active', 'var_name', ...access.map(a => a[0])],
+      [f.type === 'number' ? 'number' : 'text', bool(f.required), str(f.subject, 100), int(f.position), bool(f.active ?? 1), varName, ...access.map(a => a[1])]);
   }
   for (const q of Array.isArray(data.faq) ? data.faq.slice(0, 200) : []) {
     if (!str(q.question, 200) || !str(q.answer, 5000)) continue;

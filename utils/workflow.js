@@ -208,8 +208,9 @@ async function check(db, ticket, to, can = null, cfg = null) {
     if (!assigned) return { ok: false, via, status: 409, error: 'Ce changement de statut demande qu\'une personne soit assignée' };
   }
   if (t.requiredFields.length) {
-    const rows = await db("SELECT f.id, f.label, fv.value FROM ticket_fields f LEFT JOIN ticket_field_values fv ON fv.field_id = f.id AND fv.ticket_id = ? WHERE f.id IN (?) AND f.active = 1", [ticket.id || 0, t.requiredFields]);
-    const missing = rows.filter(r => !String(r.value ?? '').trim()).map(r => r.label);
+    const rows = await db("SELECT f.id, f.label, f.view_access, fv.value FROM ticket_fields f LEFT JOIN ticket_field_values fv ON fv.field_id = f.id AND fv.ticket_id = ? WHERE f.id IN (?) AND f.active = 1", [ticket.id || 0, t.requiredFields]);
+    // v12 (ROADMAP 2.6): a restricted field is not named (the person may not be allowed to see it)
+    const missing = rows.filter(r => !String(r.value ?? '').trim()).map(r => ((r.view_access || 'all') === 'all' ? r.label : 'champ restreint'));
     if (missing.length) return { ok: false, via, status: 409, error: `Champ(s) à remplir avant ce changement de statut : ${missing.join(', ')}` };
   }
   return { ok: true, via };

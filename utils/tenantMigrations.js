@@ -2255,6 +2255,21 @@ const MIGRATIONS = [
     ],
   },
   {
+    version: 122,
+    name: 'Permissions par champ personnalisé et par pièce jointe',
+    statements: [
+      // utils/fieldAccess.js: who sees / changes each field ('all' = as before)
+      `ALTER TABLE ticket_fields ADD COLUMN IF NOT EXISTS view_access VARCHAR(10) NOT NULL DEFAULT 'all',
+         ADD COLUMN IF NOT EXISTS view_grade_ids TEXT DEFAULT NULL,
+         ADD COLUMN IF NOT EXISTS edit_access VARCHAR(10) NOT NULL DEFAULT 'all',
+         ADD COLUMN IF NOT EXISTS edit_grade_ids TEXT DEFAULT NULL`,
+      // Who opens each kept file ('all' = staff and requester, as before)
+      `ALTER TABLE email_attachments ADD COLUMN IF NOT EXISTS access VARCHAR(10) NOT NULL DEFAULT 'all',
+         ADD COLUMN IF NOT EXISTS access_grade_ids TEXT DEFAULT NULL,
+         ADD COLUMN IF NOT EXISTS access_by VARCHAR(100) DEFAULT NULL`,
+    ],
+  },
+  {
     version: 123,
     name: 'SLA des contrats : calendrier du contrat, contrat qui a fourni l\'objectif d\'un ticket',
     statements: [

@@ -17,7 +17,8 @@ async function labelsOf(db, memberId) {
 }
 
 // ids: the identities of the contact (utils/contacts.js); primary: the one the labels are kept under
-async function profile(db, ids, vis, primary = ids[0]) {
+// hiddenFields (v12, ROADMAP 2.6): ids of the custom fields this staff member may not see
+async function profile(db, ids, vis, primary = ids[0], hiddenFields = []) {
   // Every figure comes from the tickets this staff member may see (restricted and confidential
   // tickets stay out, custom field values included)
   const [tickets, [rating], [bl], [time], fieldRows, labels, [{ n: notes }]] = await Promise.all([
@@ -28,7 +29,7 @@ async function profile(db, ids, vis, primary = ids[0]) {
         FROM ticket_time tt JOIN tickets t ON t.id = tt.ticket_id WHERE t.owner_id IN (?) AND ${vis.sql}`, [ids, ...vis.params]).catch(() => [{ s: 0 }]),
     // Latest value of each custom field across the member's tickets (order number, in-game name…)
     db(`SELECT f.label, v.value FROM ticket_field_values v JOIN ticket_fields f ON f.id = v.field_id JOIN tickets t ON t.id = v.ticket_id
-        WHERE t.owner_id IN (?) AND ${vis.sql} ORDER BY t.id DESC`, [ids, ...vis.params]),
+        WHERE t.owner_id IN (?) AND ${vis.sql}${hiddenFields.length ? ' AND f.id NOT IN (?)' : ''} ORDER BY t.id DESC`, [ids, ...vis.params, ...(hiddenFields.length ? [hiddenFields] : [])]),
     labelsOf(db, primary),
     db('SELECT COUNT(*) AS n FROM member_notes WHERE member_id = ?', [primary]),
   ]);

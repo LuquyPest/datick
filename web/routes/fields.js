@@ -1,8 +1,28 @@
 // Custom ticket fields (utils/ticketFields.js). Read: staff; write: manage_settings.
+// v12 (ROADMAP 2.6): who sees / changes each field (utils/fieldAccess.js). A field hidden from the
+// person is not listed and cannot be changed by them; its rules can only be set to ones they meet.
 const express = require('express');
 const router = express.Router();
 const { recordEvent, dashboardActor } = require('../../utils/audit');
 const { TYPES, fieldVar, VAR_RE, RESERVED_VARS } = require('../../utils/ticketFields');
+const FA = require('../../utils/fieldAccess');
+
+const out = f => {
+  const { view_grade_ids, edit_grade_ids, ...rest } = f;
+  return { ...rest, ...FA.fieldAccessOut(f), required: !!f.required, active: !!f.active, variable: fieldVar(f) };
+};
+
+// The access rules of the body: checked, and kept within what the person meets themselves
+async function accessOf(req, body, current = {}) {
+  const r = await FA.cleanFieldAccess(req.guildDb, body);
+  if (r.error) return r;
+  if (!req.userIsFondateur) {
+    const next = { ...current, ...r.value };
+    const viewer = await FA.viewerOfReq(req);
+    if (!FA.canEditField(next, viewer)) return { error: 'Tu ne peux pas donner à un champ un accès que tu n\'as pas toi-même', status: 403 };
+  }
+  return r;
+}
 
 const canManage = req => req.userIsFondateur || req.userPermissions?.has('manage_settings');
 
@@ -38,8 +58,17 @@ function clean(body, partial = false) {
 
 router.get('/', async (req, res) => {
   const rows = await req.guildDb('SELECT * FROM ticket_fields ORDER BY position ASC, id ASC');
-  res.json(rows.map(f => ({ ...f, required: !!f.required, active: !!f.active, variable: fieldVar(f) })));
+  const viewer = await FA.viewerOfReq(req);
+  res.json(rows.filter(f => FA.canSeeField(f, viewer)).map(f => ({ ...out(f), editable: FA.canEditField(f, viewer) })));
 });
+
+// A field the person may see and change, or null (the response is sent)
+async function ownField(req, res) {
+  const [f] = await req.guildDb('SELECT * FROM ticket_fields WHERE id = ?', [parseInt(req.params.id) || 0]);
+  if (!f || !FA.canSeeField(f, await FA.viewerOfReq(req))) { res.status(404).json({ error: 'Champ introuvable' }); return null; }
+  if (!FA.canEditField(f, await FA.viewerOfReq(req))) { res.status(403).json({ error: 'Tu ne peux pas modifier ce champ' }); return null; }
+  return f;
+}
 
 // Two fields cannot share a template variable
 async function varConflict(req, fields, id = 0) {
@@ -56,19 +85,27 @@ router.post('/', async (req, res) => {
   if (error) return res.status(400).json({ error });
   const conflict = await varConflict(req, fields);
   if (conflict) return res.status(400).json({ error: conflict });
+  const access = await accessOf(req, req.body);
+  if (access.error) return res.status(access.status || 400).json({ error: access.error });
+  Object.assign(fields, access.value);
   const [{ n }] = await req.guildDb('SELECT COUNT(*) AS n FROM ticket_fields');
   if (Number(n) >= 20) return res.status(400).json({ error: '20 champs au maximum' });
   const keys = Object.keys(fields);
   const r = await req.guildDb(`INSERT INTO ticket_fields (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, keys.map(k => fields[k]));
   await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'field_create', targetType: 'field', targetId: r.insertId, details: { label: fields.label } });
   const [row] = await req.guildDb('SELECT * FROM ticket_fields WHERE id = ?', [r.insertId]);
-  res.json({ ...row, required: !!row.required, active: !!row.active, variable: fieldVar(row) });
+  res.json(out(row));
 });
 
 router.patch('/:id', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   const { fields, error } = clean(req.body, true);
   if (error) return res.status(400).json({ error });
+  const current = await ownField(req, res);
+  if (!current) return;
+  const access = await accessOf(req, req.body, current);
+  if (access.error) return res.status(access.status || 400).json({ error: access.error });
+  Object.assign(fields, access.value);
   const conflict = await varConflict(req, fields, parseInt(req.params.id) || 0);
   if (conflict) return res.status(400).json({ error: conflict });
   const keys = Object.keys(fields);
@@ -77,13 +114,13 @@ router.patch('/:id', async (req, res) => {
   if (!r.affectedRows) return res.status(404).json({ error: 'Champ introuvable' });
   await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'field_update', targetType: 'field', targetId: req.params.id, details: { fields: keys } });
   const [row] = await req.guildDb('SELECT * FROM ticket_fields WHERE id = ?', [parseInt(req.params.id)]);
-  res.json({ ...row, required: !!row.required, active: !!row.active, variable: fieldVar(row) });
+  res.json(out(row));
 });
 
 router.delete('/:id', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
-  const [f] = await req.guildDb('SELECT id, label FROM ticket_fields WHERE id = ?', [parseInt(req.params.id)]);
-  if (!f) return res.status(404).json({ error: 'Champ introuvable' });
+  const f = await ownField(req, res);
+  if (!f) return;
   await req.guildDb('DELETE FROM ticket_fields WHERE id = ?', [f.id]);
   await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'field_delete', targetType: 'field', targetId: f.id, details: { label: f.label } });
   res.json({ ok: true });

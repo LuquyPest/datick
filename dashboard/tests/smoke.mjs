@@ -55,6 +55,8 @@ const PAGES = [
   ['ticket-changement', '/tickets/1', 'Migration de la base de données', false, true],
   ['ticket-probleme', '/tickets/1', 'Se reconnecter sur vpn2.example.com', false, true],
   ['ticket-cout', '/tickets/1', 'Remboursement des frais de port', false, true],
+  ['ticket-pj-restreinte', '/tickets/1', 'Pièce jointe restreinte', false, true],
+  ['champs-acces', '/reglages/champs', 'Fondateurs seulement'],
   ['ticket-sla', '/tickets/1', 'Historique SLA', false, true], // v12 (ROADMAP 2.3)
   ['tickets-colonnes', '/tickets', 'Organisation', false, true],
   ['espace-taches', '/espace/123456789012345678/1', 'Rembourser la commande'],

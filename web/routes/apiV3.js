@@ -40,7 +40,9 @@ async function ticketView(req, id) {
   const [shaped] = await v2.shapeTickets(req.guildDb, [t]);
   const assignees = (await req.guildDb('SELECT user_id FROM ticket_assignees WHERE ticket_id = ? ORDER BY assigned_at', [id]).catch(() => [])).map(a => a.user_id);
   const cc = (await require('../../utils/ticketCc').listCc(req.guildDb, id)).map(c => c.address);
-  const fields = Object.fromEntries((await req.guildDb('SELECT field_id, value FROM ticket_field_values WHERE ticket_id = ?', [id]).catch(() => [])).map(f => [f.field_id, f.value]));
+  // v12 (ROADMAP 2.6): the restricted fields only with the key permission « read_restricted »
+  const hidden = new Set((await require('../../utils/fieldAccess').fieldRights(req.guildDb, require('../../utils/fieldAccess').viewerOfKey(req.apiKey))).hidden);
+  const fields = Object.fromEntries((await req.guildDb('SELECT field_id, value FROM ticket_field_values WHERE ticket_id = ?', [id]).catch(() => [])).filter(f => !hidden.has(f.field_id)).map(f => [f.field_id, f.value]));
   const { ticket_type, ...rest } = shaped;
   const [r] = await req.guildDb('SELECT resolved_at, urgency, impact, priority_level FROM tickets WHERE id = ?', [id]);
   const links = (await require('../../utils/ticketLinks').listLinks(req.guildDb, id, { sql: NOT_CONFIDENTIAL, params: [] })).map(l => ({ ticket_id: l.id, relation: l.relation, status: l.status }));
@@ -71,7 +73,7 @@ endpoint({
   if (b.priority !== undefined && !PRIORITIES.includes(b.priority)) return res.status(400).json({ error: `priority : ${PRIORITIES.join(', ')}` });
   const name = typeof b.requester?.name === 'string' ? b.requester.name.replace(/[\r\n\t"<>]+/g, ' ').trim().slice(0, 100) : null;
   const check = await checkChanges(req, { tags_add: b.tags, fields: b.fields, cc_add: b.cc, type: b.type });
-  if (check.error) return res.status(400).json({ error: check.error });
+  if (check.error) return res.status(check.status || 400).json({ error: check.error });
   const emailRe = require('../../utils/emailTickets').EMAIL_RE;
   if (check.value.cc_add.some(c => !emailRe.test(String(c).trim().toLowerCase()))) return res.status(400).json({ error: 'cc : adresse e-mail invalide' });
   if (check.value.cc_add.length > 10) return res.status(400).json({ error: 'cc : 10 copies au plus' });
@@ -215,9 +217,12 @@ async function checkChanges(req, b) {
   if (b.fields !== undefined) {
     if (!b.fields || typeof b.fields !== 'object' || Array.isArray(b.fields)) return { error: 'fields : objet { identifiant: valeur }' };
     const known = new Map((await db('SELECT id, type FROM ticket_fields')).map(f => [String(f.id), f]));
+    const FA = require('../../utils/fieldAccess');
+    const rights = await FA.fieldRights(db, FA.viewerOfKey(req.apiKey));
     for (const [id, v] of Object.entries(b.fields)) {
       const f = known.get(String(id));
       if (!f) return { error: `fields : champ ${id} inconnu` };
+      if (!rights.editable.has(f.id)) return { error: `fields.${id} : champ restreint, permission de la clé requise : read_restricted`, status: 403 };
       if (v !== null && v !== '' && (typeof v !== 'string' || v.length > 200)) return { error: `fields.${id} : texte de 200 caractères au plus` };
       if (v && f.type === 'number' && !Number.isFinite(Number(String(v).replace(',', '.')))) return { error: `fields.${id} : un nombre est attendu` };
     }
@@ -305,7 +310,7 @@ async function applyChanges(req, t, c) {
 
 endpoint({
   method: 'patch', path: '/tickets/{id}', perm: 'update_tickets', summary: 'Modifier un ticket',
-  description: 'Change ce qui est donné, le reste ne bouge pas : `type` (incident, request), `priority` (low, normal, urgent) ou, si l\'espace utilise la matrice, `urgency` et `impact` (1 à 5) et `priority_level` (1 à 6, forcé ; \`null\` : calculé), `stage` (open, waiting, in_progress ou le `s_<id>` d\'un statut de l\'espace), `team_id` (`null` : sans équipe ; une équipe qui attribue donne le ticket à l\'un de ses membres), `assignees_add` / `assignees_remove` (identifiants du staff), `tags_add` / `tags_remove` (noms), `fields` (`{ identifiant: valeur }`, `null` efface), `cc_add` / `cc_remove` (adresses, tickets par e-mail). Tout est vérifié avant d\'écrire : une erreur ne change rien. Chaque changement est au journal, au nom de la clé.',
+  description: 'Change ce qui est donné, le reste ne bouge pas : `type` (incident, request), `priority` (low, normal, urgent) ou, si l\'espace utilise la matrice, `urgency` et `impact` (1 à 5) et `priority_level` (1 à 6, forcé ; \`null\` : calculé), `stage` (open, waiting, in_progress ou le `s_<id>` d\'un statut de l\'espace), `team_id` (`null` : sans équipe ; une équipe qui attribue donne le ticket à l\'un de ses membres), `assignees_add` / `assignees_remove` (identifiants du staff), `tags_add` / `tags_remove` (noms), `fields` (`{ identifiant: valeur }`, `null` efface ; un champ restreint, réservé à certains grades ou aux fondateurs, demande la permission de clé `read_restricted`, sinon 403), `cc_add` / `cc_remove` (adresses, tickets par e-mail). Tout est vérifié avant d\'écrire : une erreur ne change rien. Chaque changement est au journal, au nom de la clé.',
   params: [{ name: 'id', type: 'integer', description: 'Numéro du ticket' }],
   body: { type: 'incident', priority: 'urgent', stage: 'in_progress', team_id: 2, assignees_add: ['234567890123456789'], tags_add: ['VIP'], fields: { 3: '1287' }, cc_add: ['direction@example.com'] },
   example: TICKET_OUT, errors: [400, 404],
@@ -313,7 +318,7 @@ endpoint({
   const t = await openTicketOf(req, res);
   if (!t) return;
   const check = await checkChanges(req, req.body || {});
-  if (check.error) return res.status(400).json({ error: check.error });
+  if (check.error) return res.status(check.status || 400).json({ error: check.error });
   const ccErr = await checkCc(req, t, check.value.cc_add);
   if (ccErr) return res.status(400).json({ error: ccErr });
   try { await applyChanges(req, t, check.value); } catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }

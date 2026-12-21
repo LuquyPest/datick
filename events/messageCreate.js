@@ -184,7 +184,8 @@ async function openTicketForGuildInLang(user, content, attachments, guildEntry, 
   }
   if (result.created && opts.fieldValues) {
     await saveFieldValues(db, result.ticket.id, opts.fieldValues);
-    const lines = (await fieldsForTicket(db, result.ticket.id)).filter(f => f.value).map(f => `**${f.label}** : ${f.value}`);
+    // v12: the restricted fields stay out of the channel (seen by all the Discord staff)
+    const lines = (await fieldsForTicket(db, result.ticket.id)).filter(f => f.value && !f.restricted).map(f => `**${f.label}** : ${f.value}`);
     if (lines.length) await result.channel?.send(`📋 **Informations du membre**\n${lines.join('\n')}`.slice(0, 2000)).catch(() => null);
   }
   await tm.sendWelcomeDm(user, result.created, subject || null, result.ticket?.id);

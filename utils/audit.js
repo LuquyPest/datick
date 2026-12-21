@@ -245,6 +245,7 @@ const ACTIONS = {
   field_update:             ['Champ personnalisé modifié', 'config'],
   field_delete:             ['Champ personnalisé supprimé', 'config'],
   ticket_fields_update:     ['Informations du ticket modifiées', 'tickets'],
+  ticket_attachment_access: ['Accès à une pièce jointe modifié', 'tickets'], // v12 (ROADMAP 2.6)
   faq_create:               ['Entrée de FAQ créée', 'config'],
   faq_update:               ['Entrée de FAQ modifiée', 'config'],
   faq_delete:               ['Entrée de FAQ supprimée', 'config'],

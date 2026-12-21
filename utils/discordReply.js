@@ -49,8 +49,9 @@ async function sendDiscordReply({ client, db, tm, guildId, ticket, author, chann
 }
 
 // Template variables, same as the dashboard; `fields` (fieldsForTicket) adds {{commande}}-style ones
-function resolveTemplateVars(text, ticket, staffName, fields = []) {
-  return require('./ticketFields').resolveFieldVars(String(text), fields)
+// (v12: those the sender may not see are in `hiddenVars` and become empty)
+function resolveTemplateVars(text, ticket, staffName, fields = [], hiddenVars = []) {
+  return require('./ticketFields').resolveFieldVars(String(text), fields, hiddenVars)
     .replace(/\{\{username\}\}/gi, ticket?.owner_tag ?? '')
     .replace(/\{\{ticket_id\}\}/gi, String(ticket?.id ?? ''))
     .replace(/\{\{date\}\}/gi, new Date().toLocaleDateString('fr-FR'))

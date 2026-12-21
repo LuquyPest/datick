@@ -3393,6 +3393,161 @@ async function main() {
   r = await req('GET', `/api/tickets?tag=${tagId}`, { sid: sessions.F });
   check('filtre: tag', r.status === 200 && r.body.tickets.map(t => t.id).join() === String(st1.id), JSON.stringify(r.body.tickets.map(t => t.id)));
 
+  // ── v12: permissions par champ et par pièce jointe ──
+  {
+    const P = 'permissions champs v12: ';
+    const fsx = require('fs');
+    const PA = '300000000000000881', PB = '300000000000000882', MWP = '200000000000000081';
+    await db("INSERT INTO dashboard_users (user_id, username, role) VALUES (?, 'PermA', 'support'), (?, 'PermB', 'support') ON DUPLICATE KEY UPDATE role = 'support'", [PA, PB]);
+    const gTop = (await db("INSERT INTO grades (name) VALUES ('PermChef')")).insertId;
+    const gSub = (await db("INSERT INTO grades (name, parent_id) VALUES ('PermN2', ?)", [gTop])).insertId;
+    const gOther = (await db("INSERT INTO grades (name) VALUES ('PermAutre')")).insertId;
+    for (const g of [gTop, gSub, gOther]) for (const p of ['view_tickets', 'reply_ticket']) await db('INSERT INTO grade_permissions VALUES (?, ?)', [g, p]);
+    await db('INSERT INTO grade_permissions VALUES (?, ?)', [gSub, 'manage_settings']);
+    await db('DELETE FROM user_grades WHERE user_id IN (?)', [[PA, PB]]);
+    await db('INSERT INTO user_grades (user_id, grade_id, assigned_by_id, assigned_by_tag) VALUES (?, ?, "x", "x"), (?, ?, "x", "x")', [PA, gSub, PB, gOther]);
+    await mk('PERMA', { user: { id: PA, username: 'PermA', role: null }, currentGuildId: G });
+    await mk('PERMB', { user: { id: PB, username: 'PermB', role: null }, currentGuildId: G });
+    await mk('PERMF', { user: { id: U.F, username: 'F', role: null }, currentGuildId: G });
+
+    // Fields and their rules
+    r = await req('POST', '/api/fields', { sid: sessions.PERMF, body: { label: 'Score fraude v12', var_name: 'fraude_v12', view_access: 'grades', view_grade_ids: [gSub], edit_access: 'founders' } });
+    const fSec = r.body.id;
+    check(P + 'création avec qui voit / qui modifie', r.status === 200 && r.body.view_access === 'grades' && r.body.view_grade_ids.join() === String(gSub) && r.body.edit_access === 'founders', JSON.stringify(r.body));
+    const fPub = (await req('POST', '/api/fields', { sid: sessions.PERMF, body: { label: 'Commande v12', var_name: 'cmd_v12' } })).body.id;
+    const fAdm = (await req('POST', '/api/fields', { sid: sessions.PERMF, body: { label: 'Note interne v12', var_name: 'note_v12', view_access: 'founders' } })).body.id;
+    const [defRow] = await db('SELECT view_access, edit_access FROM ticket_fields WHERE id = ?', [fPub]);
+    check(P + 'sans réglage, un champ reste visible et modifiable par tout le staff', defRow?.view_access === 'all' && defRow?.edit_access === 'all', JSON.stringify(defRow));
+    r = await req('POST', '/api/fields', { sid: sessions.PERMF, body: { label: 'x v12', view_access: 'personne' } });
+    const r2 = await req('POST', '/api/fields', { sid: sessions.PERMF, body: { label: 'y v12', view_access: 'grades', view_grade_ids: [999999] } });
+    check(P + 'accès ou grade inconnus refusés', r.status === 400 && r2.status === 400, JSON.stringify([r.body, r2.body]));
+
+    const tP = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES (?, 'member81', ?, 'open', 'Permissions v12')", [MWP, app('./utils/virtualChannel').newVirtualChannelId()])).insertId;
+    await db('INSERT INTO ticket_field_values (ticket_id, field_id, value) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)', [tP, fSec, '42', tP, fPub, 'A-1', tP, fAdm, 'secret-v12']);
+
+    // Ticket page
+    const ids = t => (t.body.fields || []).map(f => f.id).sort((a, b) => a - b).join();
+    const rA = await req('GET', `/api/tickets/${tP}`, { sid: sessions.PERMA });
+    const rB = await req('GET', `/api/tickets/${tP}`, { sid: sessions.PERMB });
+    const rF = await req('GET', `/api/tickets/${tP}`, { sid: sessions.PERMF });
+    check(P + 'fiche ticket : grade autorisé voit le champ restreint, sans pouvoir le modifier', rA.status === 200 && ids(rA) === [fSec, fPub].join() && rA.body.fields.find(f => f.id === fSec)?.editable === false && rA.body.fields.find(f => f.id === fPub)?.editable === true, JSON.stringify(rA.body.fields));
+    check(P + 'fiche ticket : autre grade ne voit ni le champ ni sa valeur', rB.status === 200 && ids(rB) === String(fPub) && !JSON.stringify(rB.body).includes('secret-v12') && !JSON.stringify(rB.body.fields).includes('42'), JSON.stringify(rB.body.fields));
+    check(P + 'fiche ticket : variables des champs masqués données vides', rB.body.masked_vars?.includes('fraude_v12') && rB.body.masked_vars?.includes('note_v12') && rA.body.masked_vars?.join() === 'note_v12', JSON.stringify([rA.body.masked_vars, rB.body.masked_vars]));
+    check(P + 'fiche ticket : le fondateur voit et modifie tout', ids(rF).split(',').length === 3 && rF.body.fields.every(f => f.editable) && rF.body.masked_vars?.length === 0, JSON.stringify(rF.body.fields));
+    r = await req('GET', '/api/fields', { sid: sessions.PERMB });
+    check(P + 'liste des champs : masqués absents', r.status === 200 && r.body.some(f => f.id === fPub) && !r.body.some(f => f.id === fSec || f.id === fAdm), JSON.stringify(r.body.map(f => f.id)));
+
+    // Changes
+    r = await req('PUT', `/api/tickets/${tP}/fields`, { sid: sessions.PERMA, body: { values: { [fSec]: '0' } } });
+    const vSec = async () => (await db('SELECT value FROM ticket_field_values WHERE ticket_id = ? AND field_id = ?', [tP, fSec]))[0]?.value;
+    check(P + 'modifier un champ visible sans le droit → 403', r.status === 403 && (await vSec()) === '42', JSON.stringify([r.status, r.body]));
+    r = await req('PUT', `/api/tickets/${tP}/fields`, { sid: sessions.PERMB, body: { values: { [fPub]: 'B-2', [fAdm]: '' } } });
+    const [pubNow] = await db('SELECT value FROM ticket_field_values WHERE ticket_id = ? AND field_id = ?', [tP, fPub]);
+    const [admNow] = await db('SELECT value FROM ticket_field_values WHERE ticket_id = ? AND field_id = ?', [tP, fAdm]);
+    check(P + 'champ masqué dans une modification → 403, rien n est écrit', r.status === 403 && pubNow?.value === 'A-1' && admNow?.value === 'secret-v12', JSON.stringify([r.status, pubNow, admNow]));
+    r = await req('PUT', `/api/tickets/${tP}/fields`, { sid: sessions.PERMB, body: { values: { [fPub]: 'B-2' } } });
+    check(P + 'champ ouvert : modification permise, réponse sans les champs masqués', r.status === 200 && r.body.fields.map(f => f.id).join() === String(fPub) && r.body.fields[0].value === 'B-2', JSON.stringify(r.body));
+    r = await req('PUT', `/api/tickets/${tP}/fields`, { sid: sessions.PERMF, body: { values: { [fSec]: '43' } } });
+    check(P + 'le fondateur modifie un champ réservé', r.status === 200 && (await vSec()) === '43', JSON.stringify(r.body));
+
+    // Filters and search
+    const listIds = x => (x.body.tickets || []).map(t => t.id);
+    r = await req('GET', '/api/tickets', { sid: sessions.PERMB, query: { field: fSec, fieldValue: '43', subject: 'Permissions v12' } });
+    const rOk = await req('GET', '/api/tickets', { sid: sessions.PERMA, query: { field: fSec, fieldValue: '43', subject: 'Permissions v12' } });
+    check(P + 'filtre sur un champ masqué : aucun résultat (pas de devinette)', r.status === 200 && !listIds(r).includes(tP) && rOk.status === 200 && listIds(rOk).includes(tP), JSON.stringify([listIds(r), listIds(rOk)]));
+    r = await req('GET', '/api/tickets', { sid: sessions.PERMB, query: { subject: 'Permissions v12 champ:"Score fraude v12=43"' } });
+    const rS = await req('GET', '/api/tickets', { sid: sessions.PERMA, query: { subject: 'Permissions v12 champ:"Score fraude v12=43"' } });
+    const rN = await req('GET', '/api/tickets', { sid: sessions.PERMB, query: { subject: 'Permissions v12 -champ:"Score fraude v12=43"' } });
+    check(P + 'recherche champ: : le champ masqué ne trouve rien, ni n exclut rien', r.status === 200 && !listIds(r).includes(tP) && listIds(rS).includes(tP) && listIds(rN).includes(tP), JSON.stringify([r.status, listIds(r), listIds(rS), listIds(rN)]));
+
+    // Contact card, template variables
+    r = await req('GET', `/api/profiles/${MWP}`, { sid: sessions.PERMB });
+    const rPF = await req('GET', `/api/profiles/${MWP}`, { sid: sessions.PERMF });
+    check(P + 'fiche contact : valeurs des champs masqués absentes', r.status === 200 && !r.body.fields.some(f => f.label === 'Score fraude v12' || f.label === 'Note interne v12') && rPF.body.fields.some(f => f.label === 'Note interne v12'), JSON.stringify([r.body.fields, rPF.body.fields]));
+    {
+      const FA = app('./utils/fieldAccess');
+      const TF = app('./utils/ticketFields');
+      const vB = await FA.viewerOfUser(db, PB);
+      const out = app('./utils/discordReply').resolveTemplateVars('[{{cmd_v12}}|{{fraude_v12}}|{{note_v12}}]', { id: tP }, 'PermB', await TF.fieldsForTicket(db, tP, vB), (await FA.fieldRights(db, vB)).hiddenVars);
+      const vF = await FA.viewerOfUser(db, U.F);
+      const outF = app('./utils/discordReply').resolveTemplateVars('[{{fraude_v12}}|{{note_v12}}]', { id: tP }, 'F', await TF.fieldsForTicket(db, tP, vF), (await FA.fieldRights(db, vF)).hiddenVars);
+      check(P + 'modèles de réponse (Discord) : variables masquées vides, jamais leur valeur', out === '[B-2||]' && outF === '[43|secret-v12]', JSON.stringify([out, outF]));
+    }
+
+    // Field rules changed by a non-founder manager
+    r = await req('PATCH', `/api/fields/${fPub}`, { sid: sessions.PERMA, body: { view_access: 'founders' } });
+    check(P + 'un gestionnaire ne donne pas un accès qu il n a pas', r.status === 403, JSON.stringify([r.status, r.body]));
+    r = await req('PATCH', `/api/fields/${fAdm}`, { sid: sessions.PERMA, body: { view_access: 'all' } });
+    const [admRule] = await db('SELECT view_access FROM ticket_fields WHERE id = ?', [fAdm]);
+    check(P + 'un champ masqué ne peut pas être rouvert par qui ne le voit pas', r.status === 404 && admRule.view_access === 'founders', JSON.stringify([r.status, admRule]));
+    r = await req('PATCH', `/api/fields/${fPub}`, { sid: sessions.PERMA, body: { edit_access: 'grades', edit_grade_ids: [gSub] } });
+    const rB2 = await req('PUT', `/api/tickets/${tP}/fields`, { sid: sessions.PERMB, body: { values: { [fPub]: 'C-3' } } });
+    check(P + 'modification réservée à un grade : les autres reçoivent 403', r.status === 200 && r.body.edit_access === 'grades' && rB2.status === 403, JSON.stringify([r.body, rB2.status]));
+    await req('PATCH', `/api/fields/${fPub}`, { sid: sessions.PERMF, body: { edit_access: 'all', edit_grade_ids: null } });
+
+    // API keys
+    await db('UPDATE guild_config SET api_keys_enabled = 1 WHERE id = 1');
+    r = await req('POST', '/api/api-keys', { sid: sessions.PERMF, body: { name: 'perm-v12', permissions: ['read_tickets', 'update_tickets'] } });
+    const kLim = { Authorization: `Bearer ${r.body.key}` };
+    r = await req('POST', '/api/api-keys', { sid: sessions.PERMF, body: { name: 'perm-v12-full', permissions: ['read_tickets', 'update_tickets', 'read_restricted'] } });
+    const kFull = { Authorization: `Bearer ${r.body.key}` };
+    check(P + 'permission de clé read_restricted proposée', r.status === 200 && r.body.permissions.includes('read_restricted'), JSON.stringify(r.body));
+    r = await req('PATCH', `/api/v3/tickets/${tP}`, { headers: kLim, body: { priority: 'normal' } });
+    check(P + 'API v3 : clé sans read_restricted, champs restreints absents', r.status === 200 && Object.keys(r.body.fields || {}).join() === String(fPub), JSON.stringify(r.body.fields));
+    r = await req('PATCH', `/api/v3/tickets/${tP}`, { headers: kLim, body: { fields: { [fSec]: '1' } } });
+    check(P + 'API v3 : écrire un champ restreint sans la permission → 403', r.status === 403 && (await vSec()) === '43', JSON.stringify([r.status, r.body]));
+    r = await req('PATCH', `/api/v3/tickets/${tP}`, { headers: kFull, body: { fields: { [fSec]: '44' } } });
+    check(P + 'API v3 : avec read_restricted, accès complet', r.status === 200 && r.body.fields?.[fSec] === '44' && r.body.fields?.[fAdm] === 'secret-v12', JSON.stringify(r.body.fields));
+
+    // Attachments
+    const attDir = app('./utils/config').config.attachmentsDir || require('fs').mkdtempSync(path.join(require('os').tmpdir(), 'tb-pj-'));
+    app('./utils/config').config.attachmentsDir = attDir;
+    fsx.mkdirSync(path.join(attDir, G), { recursive: true });
+    const stored = crypto.randomBytes(16).toString('hex');
+    fsx.writeFileSync(path.join(attDir, G, stored), Buffer.from('%PDF-1.4 passeport'));
+    const nP = (await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, 'member81', '📎 passeport.pdf (1 Ko)', 'user')", [tP, MWP])).insertId;
+    const aP = (await db("INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name) VALUES (?, ?, 'passeport.pdf', 'application/pdf', 18, 'x', ?)", [tP, nP, stored])).insertId;
+    const dlAs = (sid, q = '') => req('GET', `/api/tickets/${tP}/attachments/${aP}${q}`, { sid });
+    r = await req('GET', `/api/tickets/${tP}/attachments`, { sid: sessions.PERMB });
+    check(P + 'pièce jointe sans réglage : ouverte comme avant', r.status === 200 && r.body.find(f => f.id === aP)?.access === 'all' && r.body.find(f => f.id === aP)?.filename === 'passeport.pdf' && (await dlAs(sessions.PERMB)).status === 200, JSON.stringify(r.body));
+    r = await req('PUT', `/api/tickets/${tP}/attachments/${aP}/access`, { sid: sessions.PERMA, body: { access: 'grades', gradeIds: [gOther] } });
+    check(P + 'pièce jointe : pas de règle qui exclurait son auteur', r.status === 403, JSON.stringify([r.status, r.body]));
+    r = await req('PUT', `/api/tickets/${tP}/attachments/${aP}/access`, { sid: sessions.PERMA, body: { access: 'bidon' } });
+    check(P + 'pièce jointe : accès invalide → 400', r.status === 400, r.status);
+    r = await req('PUT', `/api/tickets/${tP}/attachments/${aP}/access`, { sid: sessions.PERMA, body: { access: 'grades', gradeIds: [gSub] } });
+    check(P + 'pièce jointe restreinte à un grade', r.status === 200 && r.body.access === 'grades' && r.body.access_grade_ids.join() === String(gSub), JSON.stringify(r.body));
+    r = await req('GET', `/api/tickets/${tP}/attachments`, { sid: sessions.PERMB });
+    const hidden = r.body.find(f => f.id === aP);
+    check(P + 'liste : la pièce restreinte est marquée, sans nom ni taille', hidden?.restricted === true && !hidden.filename && !hidden.size, JSON.stringify(r.body));
+    const dB = await dlAs(sessions.PERMB), dBi = await dlAs(sessions.PERMB, '?inline=1'), dA = await dlAs(sessions.PERMA), dF = await dlAs(sessions.PERMF);
+    check(P + 'téléchargement et aperçu refusés côté serveur, permis au grade et au fondateur', dB.status === 403 && dBi.status === 403 && dA.status === 200 && dF.status === 200 && String(dA.body).startsWith('%PDF'), JSON.stringify([dB.status, dBi.status, dA.status, dF.status]));
+    const [audit] = await db("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'ticket_attachment_access' AND ticket_id = ?", [tP]);
+    check(P + 'changement d accès d une pièce jointe au journal', Number(audit.n) === 1, JSON.stringify(audit));
+    await mk('PERMM', { member: { id: MWP, username: 'member81', avatar: null } });
+    const mGet = await req('GET', `/api/member/tickets/${G}/${tP}`, { sid: sessions.PERMM });
+    const mDl = await req('GET', `/api/member/tickets/${G}/${tP}/files/${aP}`, { sid: sessions.PERMM });
+    check(P + 'espace membre : pièce restreinte ni listée ni téléchargeable', mGet.status === 200 && !mGet.body.files.some(f => f.id === aP) && mDl.status === 404, JSON.stringify([mGet.status, mGet.body.files, mDl.status]));
+    r = await req('GET', `/api/v2/tickets/${tP}`, { headers: kLim });
+    const v2dl = await req('GET', `/api/v2/tickets/${tP}/attachments/${aP}`, { headers: kLim });
+    const v2Full = await req('GET', `/api/v2/tickets/${tP}`, { headers: kFull });
+    check(P + 'API v2 : pièce restreinte réservée aux clés read_restricted', r.status === 200 && !r.body.attachments.some(a => a.id === aP) && v2dl.status === 404 && v2Full.body.attachments.some(a => a.id === aP && a.access === 'grades'), JSON.stringify([r.body.attachments, v2dl.status, v2Full.body.attachments]));
+    r = await req('PUT', `/api/tickets/${tP}/attachments/${aP}/access`, { sid: sessions.PERMF, body: { access: 'staff' } });
+    const mGet2 = await req('GET', `/api/member/tickets/${G}/${tP}`, { sid: sessions.PERMM });
+    const r2b = await req('GET', `/api/v2/tickets/${tP}`, { headers: kLim });
+    check(P + 'staff seulement : tout le staff et les clés, pas le demandeur', r.status === 200 && (await dlAs(sessions.PERMB)).status === 200 && !mGet2.body.files.some(f => f.id === aP) && r2b.body.attachments.some(a => a.id === aP), JSON.stringify([r.body, mGet2.body.files]));
+    r = await req('PUT', `/api/tickets/${tP}/attachments/${aP}/access`, { sid: sessions.PERMF, body: { access: 'all' } });
+    const mGet3 = await req('GET', `/api/member/tickets/${G}/${tP}`, { sid: sessions.PERMM });
+    check(P + 'retour à « tous » : le demandeur la revoit', r.status === 200 && mGet3.body.files.some(f => f.id === aP), JSON.stringify(mGet3.body.files));
+
+    // Clean-up: nothing of this block is left active for the next ones
+    await db('UPDATE ticket_fields SET active = 0 WHERE id IN (?)', [[fSec, fPub, fAdm]]);
+    await db("UPDATE api_keys SET active = 0 WHERE name IN ('perm-v12', 'perm-v12-full')");
+    await db('DELETE FROM email_attachments WHERE id = ?', [aP]);
+    fsx.rmSync(path.join(attDir, G, stored), { force: true });
+    await db("UPDATE tickets SET status = 'closed', closed_at = NOW() WHERE id = ?", [tP]);
+    await db('DELETE FROM user_grades WHERE user_id IN (?)', [[PA, PB]]);
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);

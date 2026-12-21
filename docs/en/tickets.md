@@ -51,6 +51,15 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 | **Suggested articles** | The knowledge base articles whose words match the subject and first message (a word search, no AI); **Insert** puts the link (public article) or the text in the reply |
 | **Time** | Per-ticket timer and time added by hand, per-stage deadline (SLA) with time left and an « Overdue » alert |
 
+### Restricted fields and attachments
+
+By default, all the staff who see a ticket see its custom fields and attachments, as before. Two settings restrict them:
+
+- **A custom field** (**Fields** page, **Access** button, permission to manage the settings): **who sees it** and **who can change it** (among those who see it), either **all staff**, **some grades** or **founders only**. « Some grades » follows the grade hierarchy, like ticket visibility: the chosen grades and those above them. Founders see and change everything. For those who do not see it, the field appears nowhere: ticket page, list of fields, list filter, `field:` search operator (a hidden field neither finds nor excludes any ticket), contact card, reply template variables (they stay empty, in the dashboard as with `/template` on Discord), opening message posted in the ticket channel, workflow message (« restricted field »). Changing a field without the right is refused (403), nothing is written. A field can only be given an access you have yourself; a hidden field cannot be set by someone who does not see it. The member still answers the fields when opening: they are the one giving the information.
+- **A kept attachment** (files of e-mails and of the member space): the button next to the file, under its message (permission to reply), chooses **who can open it**: **staff and requester** (default), **staff only**, **some grades** or **founders only**. The check is done by the server, on download as on preview; for the others, the file is only marked « Restricted attachment », without name or size (the name stays in the text of the message). Once restricted, the requester no longer sees it in their space. Each change is in the log (« Attachment access changed »); splitting a ticket keeps the restriction on the copy. Files sent by the staff go through Discord and are not concerned.
+
+**API**: a key sees what staff without a grade sees (fields open to all staff, « staff and requester » or « staff only » attachments). The key permission **Restricted fields and attachments** (`read_restricted`) gives it full access; without it, writing a restricted field through API v3 answers 403.
+
 ## Splitting a ticket
 
 When a requester asks several things in the same ticket, **Split** (right panel of the ticket view, **Close** and **Reply** permissions) makes a second ticket out of it: tick the messages about it, give it a subject, confirm.

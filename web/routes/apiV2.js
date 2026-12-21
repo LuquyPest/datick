@@ -115,12 +115,16 @@ endpoint({
   if (!t) return;
   const [ticket] = await shapeTickets(req.guildDb, [t]);
   const messages = await req.guildDb('SELECT id, author_id, author_tag, content, source, created_at FROM ticket_notes WHERE ticket_id = ? ORDER BY created_at ASC, id ASC', [t.id]);
-  res.json({ ...ticket, messages, attachments: await attachmentsOf(req.guildDb, t.id) });
+  res.json({ ...ticket, messages, attachments: await attachmentsOf(req.guildDb, t.id, req.apiKey) });
 });
 
-async function attachmentsOf(db, ticketId) {
-  return (await db('SELECT id, filename, content_type, size, note_id, created_at FROM email_attachments WHERE ticket_id = ? ORDER BY id', [ticketId]).catch(() => []))
-    .map(({ note_id, ...a }) => ({ ...a, message_id: note_id }));
+// v12 (ROADMAP 2.6): the restricted files (not « all »/« staff ») only with the « read_restricted » permission
+async function attachmentsOf(db, ticketId, apiKey) {
+  const FA = require('../../utils/fieldAccess');
+  const viewer = FA.viewerOfKey(apiKey);
+  return (await db('SELECT id, filename, content_type, size, note_id, created_at, access, access_grade_ids FROM email_attachments WHERE ticket_id = ? ORDER BY id', [ticketId]).catch(() => []))
+    .filter(a => FA.canSeeFile(a, viewer))
+    .map(({ note_id, access, access_grade_ids, ...a }) => ({ ...a, message_id: note_id, access: access || 'all' }));
 }
 
 endpoint({
@@ -133,7 +137,7 @@ endpoint({
   const t = await ticketOf(req, res);
   if (!t) return;
   const found = await require('../../utils/emailAttachments').fileFor(req.guildDb, req.guildId, t.id, parseInt(req.params.fileId) || 0);
-  if (!found) return res.status(404).json({ error: 'Fichier introuvable' });
+  if (!found || !require('../../utils/fieldAccess').canSeeFile(found.row, require('../../utils/fieldAccess').viewerOfKey(req.apiKey))) return res.status(404).json({ error: 'Fichier introuvable' });
   res.set({
     'Content-Type': 'application/octet-stream',
     'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(found.row.filename)}`,

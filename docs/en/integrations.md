@@ -6,7 +6,7 @@
 
 ## Public API
 
-Turned on per space (**Settings → Connected services → Public API**), with **API keys** (**API keys** page) created by the founders: permissions of your choice, optional expiry date. Only a fingerprint of the key is stored. The same keys work for both versions.
+Turned on per space (**Settings → Connected services → Public API**), with **API keys** (**API keys** page) created by the founders: permissions of your choice, optional expiry date. Only a fingerprint of the key is stored. The same keys work for both versions. A restricted custom field or attachment (see [Restricted fields and attachments](./tickets#restricted-fields-and-attachments)) is read and written only with the `read_restricted` permission.
 
 **v3** (recommended: v2 plus writing) — every v2 route under `/api/v3/…`, and:
 

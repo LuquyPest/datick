@@ -42,6 +42,7 @@ import LabelChips from '../components/LabelChips';
 import { useSSE } from '../hooks/useSSE';
 import SlaBadge, { fmtMinutes } from '../components/SlaBadge';
 import { confirmToast } from '../utils/confirmToast';
+import AccessPicker, { accessSummary, FILE_ALL_LABEL } from '../components/AccessPicker';
 import { availabilityLabel } from '../utils/availability';
 
 // {{username}}, {{ticket_id}}… and the custom fields of the ticket ({{commande}}…)
@@ -49,7 +50,8 @@ function hasVars(text) { return /\{\{[a-z][a-z0-9_]*\}\}/i.test(text); }
 
 function resolveVars(text, ticket, staffUsername) {
   const date = new Date().toLocaleDateString(uiLocale());
-  const fieldValues = new Map((ticket?.fields || []).map(f => [f.variable, f.value ?? '']));
+  // v12 (ROADMAP 2.6): the variables of the fields this person may not see become empty
+  const fieldValues = new Map([...(ticket?.masked_vars || []).map(v => [v, '']), ...(ticket?.fields || []).map(f => [f.variable, f.value ?? ''])]);
   return text
     .replace(/\{\{([a-z][a-z0-9_]*)\}\}/gi, (m, v) => (fieldValues.has(v.toLowerCase()) ? fieldValues.get(v.toLowerCase()) : m))
     .replace(/\{\{username\}\}/gi,   ticket?.owner_tag   ?? '')
@@ -254,13 +256,23 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
     api.get(`/tickets/${id}/notes`).then(r => setNotes(r.data)).catch(() => {});
   }, [id]);
 
-  // Files kept from the e-mails of a ticket opened by e-mail, shown under their message
+  // Files kept on the server (e-mails, member space), shown under their message
   const [emailFiles, setEmailFiles] = useState([]);
-  const byEmail = String(ticket?.owner_id || '').startsWith('mail:');
   useEffect(() => {
-    if (!byEmail) { setEmailFiles([]); return; }
-    api.get(`/tickets/${id}/attachments`).then(r => setEmailFiles(r.data)).catch(() => setEmailFiles([]));
-  }, [id, byEmail, notes.length]);
+    if (!ticket?.id) { setEmailFiles([]); return; }
+    api.get(`/tickets/${id}/attachments`).then(r => setEmailFiles(Array.isArray(r.data) ? r.data : [])).catch(() => setEmailFiles([]));
+  }, [id, ticket?.id, notes.length]);
+  // v12 (ROADMAP 2.6): who may open a file
+  const [fileAccess, setFileAccess] = useState(null); // { id, mode, gradeIds }
+  const saveFileAccess = async () => {
+    if (fileAccess.mode === 'grades' && !fileAccess.gradeIds.length) return toast.error('Choisis au moins un grade');
+    try {
+      const { data } = await api.put(`/tickets/${id}/attachments/${fileAccess.id}/access`, { access: fileAccess.mode, gradeIds: fileAccess.gradeIds });
+      setEmailFiles(list => list.map(f => (f.id === data.id ? data : f)));
+      setFileAccess(null);
+      toast.success('Accès à la pièce jointe enregistré');
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
 
   useEffect(() => {
     loadTicket();
@@ -1471,21 +1483,46 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                     </div>
                   )}
                   {emailFiles.some(f => f.note_id === note.id) && (
-                    <ul className={`flex flex-wrap gap-2 max-w-sm ${isLeft ? '' : 'justify-end'}`} aria-label="Pièces jointes de l'e-mail">
+                    <ul className={`flex flex-wrap gap-2 max-w-sm ${isLeft ? '' : 'justify-end'}`} aria-label="Pièces jointes du message">
                       {emailFiles.filter(f => f.note_id === note.id).map(f => {
+                        // v12: a file restricted to others is only marked as such
+                        if (f.restricted) return (
+                          <li key={f.id} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-overlay/8 bg-surface text-xs text-ink-3">
+                            <Lock size={12} aria-hidden="true" /> Pièce jointe restreinte
+                          </li>
+                        );
                         const url = `/api/tickets/${id}/attachments/${f.id}`;
                         const image = /^image\/(png|jpeg|gif|webp)$/.test(f.content_type);
                         return (
-                          <li key={f.id}>
+                          <li key={f.id} className="flex items-center gap-1">
                             <a href={url} download className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-overlay/8 bg-surface text-xs text-ink-2 hover:text-ink-1 hover:border-overlay/15" translate="no">
                               {image ? <img src={`${url}?inline=1`} alt="" className="w-10 h-10 object-cover rounded" loading="lazy" /> : <Paperclip size={12} aria-hidden="true" />}
                               <span className="truncate max-w-[10rem]">{f.filename}</span>
                               <span className="text-ink-4">{f.size >= 1048576 ? `${(f.size / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(f.size / 1024))} Ko`}</span>
                             </a>
+                            {f.can_restrict && (
+                              <button type="button" onClick={() => setFileAccess(a => (a?.id === f.id ? null : { id: f.id, mode: f.access || 'all', gradeIds: f.access_grade_ids || [] }))}
+                                aria-label={`Accès à la pièce jointe : ${accessSummary(f.access, f.access_grade_ids, grades, FILE_ALL_LABEL)}`} title={accessSummary(f.access, f.access_grade_ids, grades, FILE_ALL_LABEL)}
+                                aria-expanded={fileAccess?.id === f.id}
+                                className={`p-1.5 rounded-lg hover:bg-overlay/5 ${f.access && f.access !== 'all' ? 'text-amber-400' : 'text-ink-3 hover:text-ink-1'}`}>
+                                {f.access && f.access !== 'all' ? <Lock size={12} aria-hidden="true" /> : <Eye size={12} aria-hidden="true" />}
+                              </button>
+                            )}
                           </li>
                         );
                       })}
                     </ul>
+                  )}
+                  {fileAccess && emailFiles.some(f => f.id === fileAccess.id && f.note_id === note.id) && (
+                    <div className="max-w-sm w-full rounded-xl border border-overlay/8 bg-surface p-3 space-y-2">
+                      <AccessPicker legend="Qui peut ouvrir cette pièce jointe" mode={fileAccess.mode} gradeIds={fileAccess.gradeIds} grades={grades}
+                        modes={['all', 'staff', 'grades', 'founders']} allLabel={FILE_ALL_LABEL} onChange={v => setFileAccess(a => ({ ...a, ...v }))} />
+                      <p className="text-[11px] text-ink-3">Le téléchargement et l'aperçu sont refusés aux autres ; le demandeur ne la voit plus dans son espace dès qu'elle est restreinte.</p>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={saveFileAccess} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary hover:bg-primary-light">Enregistrer</button>
+                        <button type="button" onClick={() => setFileAccess(null)} className="px-3 py-1.5 rounded-lg text-xs text-ink-2 hover:text-ink-1 hover:bg-overlay/5">Annuler</button>
+                      </div>
+                    </div>
                   )}
 
                   {/* Edited / deleted by the member in their DMs (previous versions kept for the staff) */}
@@ -1967,7 +2004,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
                 {ticket.fields.map(f => (
                   <label key={f.id} className="block">
                     <span className="text-[10px] text-ink-4">{f.label}</span>
-                    {can('reply_ticket') ? (
+                    {can('reply_ticket') && f.editable !== false ? (
                       <input value={fieldEdits[f.id] ?? f.value ?? ''} onChange={e => setFieldEdits(v => ({ ...v, [f.id]: e.target.value }))}
                         inputMode={f.type === 'number' ? 'decimal' : undefined} maxLength={200}
                         className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary/50" />
