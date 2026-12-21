@@ -280,12 +280,14 @@ async function applyChanges(req, t, c) {
     if ((await db('INSERT IGNORE INTO ticket_tag_assignments (ticket_id, tag_id) VALUES (?, ?)', [t.id, tagId])).affectedRows) {
       await recordEvent(db, { actor: a, action: 'ticket_tag_add', ticketId: t.id, targetType: 'tag', targetId: tagId });
       await require('../../utils/channelVisibility').syncAfterTagChange(db, req.app.locals.client, req.guildId, t.id, tagId).catch(() => null);
+      require('../../utils/ruleEngine').tagChanged({ db, client: req.app.locals.client, guildId: req.guildId, ticketId: t.id, tagId, added: true, actor: a });
     }
   }
   for (const tagId of c.tagIds?.remove || []) {
     if ((await db('DELETE FROM ticket_tag_assignments WHERE ticket_id = ? AND tag_id = ?', [t.id, tagId])).affectedRows) {
       await recordEvent(db, { actor: a, action: 'ticket_tag_remove', ticketId: t.id, targetType: 'tag', targetId: tagId });
       await require('../../utils/channelVisibility').syncAfterTagChange(db, req.app.locals.client, req.guildId, t.id, tagId).catch(() => null);
+      require('../../utils/ruleEngine').tagChanged({ db, client: req.app.locals.client, guildId: req.guildId, ticketId: t.id, tagId, added: false, actor: a });
     }
   }
   if (c.fields) {

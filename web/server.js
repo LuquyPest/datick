@@ -116,6 +116,7 @@ app.use(require('./routes/statusPublic'));
 app.use('/api/dev-hooks', require('./routes/devIntegrations').hooks);
 // Monitoring tools (v7): secret address per source, before the CSRF guard
 app.use('/api/monitoring', require('./routes/monitoring').hooks);
+app.use('/api/rule-hooks', require('./routes/rules').hooks); // v12: incoming webhook of a rule, before the CSRF guard
 // SAML (v7): the identity provider posts its signed response as a plain form, before the CSRF guard
 app.use('/api/auth', require('./routes/samlAuth'));
 // Identity providers of the organisations (v10): the SAML ones post a plain form, before the CSRF guard

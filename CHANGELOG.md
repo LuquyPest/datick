@@ -52,6 +52,11 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - **Permission de clé API `read_restricted`** (« Champs et pièces jointes restreints (API v2, v3) ») : sans elle, une clé voit ce que voit un membre du staff sans grade ; avec, l'accès complet.
 - Routes : `PUT /api/tickets/:id/attachments/:fileId/access` ; `POST/PATCH /api/fields` acceptent `view_access`, `view_grade_ids`, `edit_access`, `edit_grade_ids`.
 
+- Automatisations (ROADMAP 2.5, Réglages → Règles et automatismes) : conditions en **groupes** imbriqués (« toutes » ou « au moins une », deux niveaux de groupes sous la règle, 10 groupes et 20 conditions au plus) ; branche **Sinon** (`elseActions`, actions quand les conditions ne sont pas remplies) ; nouveaux déclencheurs **un tag est ajouté / retiré**, **quelqu'un est attribué / n'est plus attribué**, **une échéance SLA approche** (dernier quart du temps d'un objectif, une fois par échéance) et **appel du webhook entrant** ; nouvelles conditions **personne attribuée**, **tag ajouté ou retiré**, **objectif SLA qui approche** ; **au plus N fois par ticket** (`maxRuns`) ; nombre d'exécutions, tickets concernés et dernière exécution de chaque règle.
+- Versions des règles : une par enregistrement (20 gardées), `GET /api/rules/:id/versions`, `POST /api/rules/:id/versions/:versionId/restore` (au journal, `rule_restore`).
+- Simulation : `POST /api/rules/simulate { rule, limit, status }` sur les tickets récents visibles (200 au plus), sans rien modifier.
+- Webhook entrant d'une règle : `POST /api/rule-hooks/:guildId/:ruleId/:secret { ticket, message }` (secret de 48 caractères comparé à temps constant, 120 appels par minute et par espace, avant la protection CSRF) ; `POST /api/rules/:id/hook-secret` crée une nouvelle adresse (au journal, `rule_hook_secret`).
+
 ### Modifié
 - Réception e-mail : déduplication par `Message-ID` (ou expéditeur, date, objet, texte) dans `email_inbound_seen` ; un message IMAP dont le traitement échoue redevient non lu pour être retenté (5 fois par jour au plus).
 - Effacement RGPD d'un demandeur et anonymisation des tickets : la file d'envoi et les livraisons de webhooks qui le nomment sont effacées aussi.
@@ -67,11 +72,14 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - `GET /api/tickets/:id/attachments` : liste aussi les fichiers des tickets qui ne sont pas venus par e-mail (fichiers de l'espace membre) ; champs `access`, `access_grade_ids`, `can_restrict` ; entrée `{ id, note_id, restricted: true }` pour un fichier masqué. La fiche ticket les affiche désormais pour tous les tickets.
 - API v2 (`GET /tickets/{id}` et téléchargement) et v3 (champs de la réponse, `fields` en écriture → 403) suivent la permission `read_restricted`.
 - Export / import de configuration : les règles d'accès des champs sont exportées (grades par nom) et réappliquées.
+- Règles : « Arrêter après cette règle » vaut aussi quand la branche « Sinon » a joué ; une règle n'agit pas plus de 20 fois en une heure sur un même ticket (protection contre les boucles, toujours active) ; `POST /api/rules/test` renvoie l'arbre des conditions (`results` pour un groupe) et la branche (`branch`).
+- Export / import de configuration : groupes de conditions, actions « Sinon » et limite par ticket repris ; la condition « personne attribuée » et l'adresse d'un webhook entrant ne sont pas exportées.
 
 ### Sécurité
 - Fournisseur d'organisation (SSO) : un compte existant n'est plus rattaché par son adresse sur un domaine non prouvé, ni jamais s'il est fondateur d'un espace (nouvelles raisons de refus `sso_unverified_domain`, `sso_founder`). Le jeton SCIM d'une organisation n'adopte plus un compte existant dans ces mêmes cas. **Changement de comportement** : sur une instance existante, le propriétaire doit vérifier les domaines pour que des comptes déjà créés se connectent par le fournisseur de leur organisation pour la première fois (les comptes déjà rattachés ne sont pas touchés).
 
 ### Corrigé
+- « Tester » une règle dont une action est un objectif SLA, une compétence, une escalade ou un message dans un salon échouait (action sans description) ; elle est maintenant décrite.
 - Événement temps réel `assigned` filtré selon la visibilité du ticket (il était diffusé à tout le staff de l'espace).
 - Calendriers : le jour du retour à l'heure d'hiver, une heure locale entre le changement en UTC et le changement local (01:00 à 03:00 à Paris) était placée une heure trop tard, et l'heure répétée prenait sa seconde occurrence. Une plage ouvrée de nuit ce jour-là (ex. 01:00–05:00) comptait 4 h au lieu de 5. `zoned()` essaie maintenant les décalages de la veille et du lendemain (aussi utilisé par les tickets récurrents).
 
@@ -90,3 +98,4 @@ Les notes de chaque version publiée, en français et en anglais, sont tirées d
 - 122 : colonnes `ticket_fields.view_access`, `view_grade_ids`, `edit_access`, `edit_grade_ids` ; `email_attachments.access`, `access_grade_ids`, `access_by`. Ajouts uniquement ; sans réglage, comportement inchangé.
 - 123 : colonnes `contracts.calendar_id`, `tickets.sla_contract_id` (index `idx_tickets_sla_contract`). Ajouts uniquement.
 - 124 : colonnes `workflow_transitions.scope`, `guild_config.workflow_draft`, table `workflow_versions` ; la clé unique (départ, arrivée) de `workflow_transitions` devient un index simple (deux transitions peuvent différer par leur rattachement ; aucune ligne supprimée).
+- 125 : colonnes `ticket_rules.else_actions`, `ticket_rules.max_runs`, `ticket_rules.hook_secret`, tables `ticket_rule_runs` et `ticket_rule_versions`. Ajouts uniquement.

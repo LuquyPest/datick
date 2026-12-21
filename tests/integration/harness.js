@@ -3548,6 +3548,143 @@ async function main() {
     await db('DELETE FROM user_grades WHERE user_id IN (?)', [[PA, PB]]);
   }
 
+  // ── Automatisations v12 (ROADMAP 2.5): groups, SINON, triggers, limits, versions, simulation, incoming webhook ──
+  {
+    const P = 'automatisations v12: ';
+    const E = app('./utils/ruleEngine');
+    // The level follows the priority (urgent = 4), as the priority matrix block below checks it
+    const mkT = async (n, extra = {}) => (await db(`INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, priority, priority_level${extra.sla ? ', sla_policy_id, tto_due_at, created_at' : ''}) VALUES ('200000000000000125', 'u125', ?, 'open', ?, ?, ?${extra.sla ? ', ?, ?, ?' : ''})`,
+      [`au12-${n}`, `Auto v12 ${n}`, extra.priority || 'normal', extra.priority === 'urgent' ? 4 : 3, ...(extra.sla ? [extra.sla.policy, extra.sla.due, extra.sla.created] : [])])).insertId;
+    const notes = async (t, txt) => (await db('SELECT COUNT(*) AS n FROM ticket_notes WHERE ticket_id = ? AND content = ?', [t, txt]))[0].n;
+    const until = async (fn, ms = 3000) => { const end = Date.now() + ms; let v; while (Date.now() < end) { v = await fn(); if (v) return v; await new Promise(res => setTimeout(res, 100)); } return v; };
+    const ruleBy = async name => (await E.listRules(db)).find(x => x.name === name);
+    // Groups and SINON
+    const body = { name: 'Groupes v12', triggers: ['created'], match: 'all',
+      conditions: [{ field: 'priority', values: ['urgent'] }, { match: 'any', conditions: [{ field: 'text', values: ['panne v12'] }, { match: 'all', conditions: [{ field: 'channel', values: ['email'] }] }] }],
+      actions: [{ type: 'note', value: 'ALORS v12' }], elseActions: [{ type: 'note', value: 'SINON v12' }] };
+    r = await req('POST', '/api/rules', { sid: sessions.F, body });
+    const gId = r.body.id;
+    const saved = r.body.rules?.find(x => x.id === gId);
+    check(P + 'règle avec groupes imbriqués et « Sinon » enregistrée', r.status === 200 && saved?.conditions[1]?.match === 'any' && saved.conditions[1].conditions[1].conditions[0].field === 'channel' && saved.elseActions[0].value === 'SINON v12', JSON.stringify(r.body).slice(0, 300));
+    r = await req('POST', '/api/rules', { sid: sessions.F, body: { ...body, name: 'Trop profond v12', conditions: [{ match: 'all', conditions: [{ match: 'all', conditions: [{ match: 'all', conditions: [{ field: 'priority', values: ['urgent'] }] }] }] }] } });
+    const r2 = await req('POST', '/api/rules', { sid: sessions.F, body: { ...body, name: 'Sinon seul v12', conditions: [] } });
+    const r3 = await req('POST', '/api/rules', { sid: sessions.F, body: { ...body, name: 'Groupe vide v12', conditions: [{ match: 'any', conditions: [] }] } });
+    check(P + 'refus : trop de niveaux, « Sinon » sans condition, groupe vide', r.status === 400 && r2.status === 400 && r3.status === 400, JSON.stringify([r.body, r2.body, r3.body]));
+    const tA = await mkT('a', { priority: 'urgent' }), tB = await mkT('b');
+    await E.runRules({ db, client: null, guildId: G, ticketId: tA, trigger: 'created', message: 'grosse panne v12 ce matin' });
+    await E.runRules({ db, client: null, guildId: G, ticketId: tB, trigger: 'created', message: 'grosse panne v12 ce matin' });
+    const [evB] = await db("SELECT details FROM audit_log WHERE action = 'ticket_rule' AND ticket_id = ? ORDER BY id DESC LIMIT 1", [tB]);
+    const dB = typeof evB?.details === 'string' ? JSON.parse(evB.details) : evB?.details;
+    check(P + 'conditions remplies → « Alors » ; sinon → « Sinon » (noté au journal)', await notes(tA, 'ALORS v12') === 1 && await notes(tA, 'SINON v12') === 0 && await notes(tB, 'SINON v12') === 1 && dB?.branch === 'else', JSON.stringify(dB));
+    r = await req('POST', '/api/rules/test', { sid: sessions.F, body: { ticketId: tB, rule: body, message: 'rien à voir' } });
+    check(P + 'test : arbre des conditions et branche « Sinon »', r.status === 200 && r.body.matched === false && r.body.branch === 'else' && r.body.conditions[1].group === 'any' && Array.isArray(r.body.conditions[1].results) && /SINON v12/.test(r.body.actions[0]), JSON.stringify(r.body).slice(0, 300));
+    r = await req('POST', '/api/rules/test', { sid: sessions.F, body: { ticketId: tB, rule: { name: 'Desc v12', triggers: ['created'], actions: [{ type: 'escalate', value: 1 }] } } });
+    check(P + 'test d une action sans description auparavant (escalade) : plus d erreur', r.status === 200 && r.body.actions.length === 1, JSON.stringify(r.body));
+    // Limit of runs per ticket, and the guard against loops
+    r = await req('PUT', `/api/rules/${gId}`, { sid: sessions.F, body: { ...body, maxRuns: 2 } });
+    for (let i = 0; i < 4; i++) await E.runRules({ db, client: null, guildId: G, ticketId: tA, trigger: 'created', message: 'panne v12' });
+    check(P + 'au plus 2 fois par ticket', r.status === 200 && await notes(tA, 'ALORS v12') === 2, await notes(tA, 'ALORS v12'));
+    r = await req('PUT', `/api/rules/${gId}`, { sid: sessions.F, body: { ...body, maxRuns: 0 } });
+    check(P + 'limite invalide refusée', r.status === 400, r.status);
+    r = await req('POST', '/api/rules', { sid: sessions.F, body: { name: 'Boucle v12', triggers: ['priority'], actions: [{ type: 'note', value: 'BOUCLE v12' }] } });
+    const loopId = r.body.id;
+    const tL = await mkT('l');
+    for (let i = 0; i < 25; i++) await E.runRules({ db, client: null, guildId: G, ticketId: tL, trigger: 'priority' });
+    check(P + 'anti-boucle : 20 exécutions au plus en une heure sur un ticket', await notes(tL, 'BOUCLE v12') === E.GUARD_RUNS, await notes(tL, 'BOUCLE v12'));
+    r = await req('GET', '/api/rules', { sid: sessions.F });
+    const st = r.body.rules.find(x => x.id === gId)?.stats;
+    check(P + 'liste : exécutions et dernière fois', st?.runs === 3 && st.tickets === 2 && !!st.lastRunAt && !('hookSecret' in r.body.rules[0]), JSON.stringify(st));
+    // Versions
+    r = await req('GET', `/api/rules/${gId}/versions`, { sid: sessions.F });
+    const vs = r.body.versions || [];
+    check(P + 'une version par enregistrement réussi (2 ici)', r.status === 200 && vs.length === 2 && vs[0].rule.maxRuns === 2 && vs[1].rule.maxRuns === null && vs[0].by === 'F', JSON.stringify(vs.map(v => [v.by, v.rule.maxRuns])));
+    r = await req('POST', `/api/rules/${gId}/versions/${vs[1].id}/restore`, { sid: sessions.F });
+    const [ev] = await db("SELECT id FROM audit_log WHERE action = 'rule_restore' AND target_id = ?", [String(gId)]);
+    check(P + 'restaurer une version (journal, nouvelle version)', r.status === 200 && (await ruleBy('Groupes v12')).maxRuns === null && !!ev && (await E.listVersions(db, gId)).length === 3, r.status);
+    r = await req('POST', `/api/rules/${gId}/versions/999999/restore`, { sid: sessions.F });
+    check(P + 'version inconnue → 404', r.status === 404, r.status);
+    // Simulation on the recent tickets
+    r = await req('POST', '/api/rules/simulate', { sid: sessions.F, body: { rule: body, limit: 20 } });
+    check(P + 'simulation sur les derniers tickets (sans rien modifier)', r.status === 200 && r.body.total === 20 && r.body.then + r.body.else + r.body.none === 20 && r.body.else > 0 && await notes(tB, 'SINON v12') === 1, JSON.stringify(r.body).slice(0, 200));
+    r = await req('POST', '/api/rules/simulate', { sid: sessions.S1, body: { rule: body } });
+    check(P + 'simulation réservée à manage_rules', r.status === 403, r.status);
+    // Trigger « a tag is added » (event tag), not by the rules themselves
+    const tagId = (await db("INSERT INTO ticket_tags (name) VALUES ('Tag auto v12')")).insertId;
+    const tag2 = (await db("INSERT INTO ticket_tags (name) VALUES ('Autre auto v12')")).insertId;
+    r = await req('POST', '/api/rules', { sid: sessions.F, body: { name: 'Tag v12', triggers: ['tag_added'], conditions: [{ field: 'eventTag', values: [tagId] }], actions: [{ type: 'note', value: 'TAG v12' }, { type: 'tagAdd', value: tag2 }] } });
+    const tagRule = r.body.id;
+    const tT = await mkT('t');
+    await req('POST', `/api/tags/ticket/${tT}`, { sid: sessions.F, body: { tag_id: tag2 } });
+    r = await req('POST', `/api/tags/ticket/${tT}`, { sid: sessions.F, body: { tag_id: tagId } });
+    const gotTag = await until(async () => await notes(tT, 'TAG v12'));
+    check(P + 'déclencheur « Un tag est ajouté » avec le tag de l événement', r.status === 200 && gotTag === 1, gotTag);
+    const tT2 = await mkT('t2');
+    await req('POST', `/api/tags/ticket/${tT2}`, { sid: sessions.F, body: { tag_id: tag2 } });
+    await new Promise(res => setTimeout(res, 400));
+    check(P + 'un autre tag ne remplit pas la condition', await notes(tT2, 'TAG v12') === 0, await notes(tT2, 'TAG v12'));
+    // Trigger « someone is assigned » (assignee condition)
+    r = await req('POST', '/api/rules', { sid: sessions.F, body: { name: 'Attribué v12', triggers: ['assigned'], conditions: [{ field: 'assignee', values: [U.S2] }], actions: [{ type: 'note', value: 'ATTRIB v12' }] } });
+    const asRule = r.body.id;
+    const r4 = await req('POST', '/api/rules', { sid: sessions.F, body: { name: 'Attribué faux v12', triggers: ['assigned'], conditions: [{ field: 'assignee', values: ['200000000000000125'] }], actions: [{ type: 'note', value: 'x' }] } });
+    const tm = app('./utils/ticketManager').createManager(db, null, G);
+    const tS = await mkT('s');
+    await tm.addAssignee(tS, { id: U.S2, username: 'S2' }, { id: U.F, tag: 'F' });
+    const gotAs = await until(async () => await notes(tS, 'ATTRIB v12'));
+    check(P + 'déclencheur « Quelqu un est attribué », personne hors staff refusée', r.status === 200 && gotAs === 1 && r4.status === 400, JSON.stringify([gotAs, r4.body]));
+    // Trigger « an SLA deadline is close » (once per deadline)
+    r = await req('POST', '/api/rules', { sid: sessions.F, body: { name: 'SLA proche v12', triggers: ['sla_warning'], conditions: [{ field: 'slaObjective', values: ['tto'] }], actions: [{ type: 'note', value: 'SLA v12' }] } });
+    const slaRule = r.body.id;
+    const now = Date.now();
+    const tW = await mkT('w', { sla: { policy: 999999, due: new Date(now + 10 * 60000), created: new Date(now - 50 * 60000) } });
+    const tOk = await mkT('ok', { sla: { policy: 999999, due: new Date(now + 50 * 60000), created: new Date(now - 10 * 60000) } });
+    const rows = await db('SELECT * FROM tickets WHERE id IN (?)', [[tW, tOk]]);
+    const RT = app('./utils/ruleTimers');
+    await RT.runSlaWarnings({ db, client: null, guildId: G }, rows, now);
+    await RT.runSlaWarnings({ db, client: null, guildId: G }, rows, now + 60000);
+    check(P + 'déclencheur « Une échéance SLA approche » : dernier quart, une fois par échéance', r.status === 200 && await notes(tW, 'SLA v12') === 1 && await notes(tOk, 'SLA v12') === 0, JSON.stringify([await notes(tW, 'SLA v12'), await notes(tOk, 'SLA v12')]));
+    // Incoming webhook
+    r = await req('POST', '/api/rules', { sid: sessions.F, body: { name: 'Hook mixte v12', triggers: ['webhook', 'created'], actions: [{ type: 'note', value: 'x' }] } });
+    check(P + 'webhook entrant non combinable', r.status === 400, r.status);
+    r = await req('POST', '/api/rules', { sid: sessions.F, body: { name: 'Hook v12', triggers: ['webhook'], conditions: [{ field: 'text', values: ['alerte v12'] }], actions: [{ type: 'priority', value: 'urgent' }], elseActions: [{ type: 'note', value: 'HOOK SINON v12' }] } });
+    const hookRule = r.body.rules.find(x => x.name === 'Hook v12');
+    const hookPath = new URL(hookRule.hookUrl, 'http://x').pathname;
+    const tH = await mkT('h');
+    let h = await req('POST', hookPath.replace(/\/[^/]+$/, '/faux'), { body: { ticket: tH, message: 'alerte v12' } });
+    const h2 = await req('POST', hookPath, { body: { ticket: tH, message: 'grosse alerte v12' }, headers: { 'X-Requested-With': '' } });
+    const [pr] = await db('SELECT priority FROM tickets WHERE id = ?', [tH]);
+    check(P + 'webhook entrant : mauvais secret 404, bon secret → règle appliquée au ticket (sans en-tête CSRF)', h.status === 404 && h2.status === 200 && h2.body.applied[0]?.branch === 'then' && pr.priority === 'urgent', JSON.stringify([h.status, h2.body]));
+    h = await req('POST', hookPath, { body: { ticket: tH, message: 'rien' } });
+    check(P + 'webhook entrant : « Sinon » quand le message ne convient pas', h.status === 200 && await notes(tH, 'HOOK SINON v12') === 1, JSON.stringify(h.body));
+    await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [tH]);
+    h = await req('POST', hookPath, { body: { ticket: tH } });
+    const h3 = await req('POST', hookPath, { body: { ticket: 99999999 } });
+    check(P + 'webhook entrant : ticket fermé 409, inconnu 404', h.status === 409 && h3.status === 404, JSON.stringify([h.status, h3.status]));
+    r = await req('POST', `/api/rules/${hookRule.id}/hook-secret`, { sid: sessions.F });
+    const newPath = new URL(r.body.rules.find(x => x.id === hookRule.id).hookUrl, 'http://x').pathname;
+    h = await req('POST', hookPath, { body: { ticket: tA } });
+    const h4 = await req('POST', newPath, { body: { ticket: tA } });
+    check(P + 'nouvelle adresse : l ancienne ne fonctionne plus', r.status === 200 && newPath !== hookPath && h.status === 404 && h4.status === 200, JSON.stringify([h.status, h4.status]));
+    r = await req('POST', `/api/rules/${gId}/hook-secret`, { sid: sessions.F });
+    check(P + 'nouvelle adresse refusée pour une règle sans webhook', r.status === 404, r.status);
+    // Export of the configuration: groups, SINON, limit
+    const exp = await app('./utils/configTransfer').exportConfig(db);
+    const xr = exp.rules.find(x => x.name === 'Groupes v12');
+    const xt = exp.rules.find(x => x.name === 'Tag v12');
+    check(P + 'export : groupes, « Sinon », tag de l événement par nom', xr?.conditions[1]?.conditions?.length === 2 && xr.elseActions[0].value === 'SINON v12' && xt?.conditions[0]?.values[0] === 'Tag auto v12' && !exp.rules.find(x => x.name === 'Attribué v12')?.conditions.length, JSON.stringify([xr, xt]).slice(0, 300));
+    await db('DELETE FROM ticket_rules WHERE id = ?', [gId]);
+    const imp = await app('./utils/configTransfer').importConfig(db, { format: exp.format, version: exp.version, config: {}, rules: [xr] }, { applyConfig: async () => ({}) }).catch(err => ({ error: err.message }));
+    const back = await ruleBy('Groupes v12');
+    check(P + 'import : la règle revient avec ses groupes et « Sinon »', !imp?.error && back?.conditions[1]?.conditions[1]?.match === 'all' && back.elseActions.length === 1, JSON.stringify(imp).slice(0, 200));
+    // Deleting a rule removes its versions and counts
+    for (const id of [back?.id, loopId, tagRule, asRule, slaRule, hookRule.id]) if (id) await req('DELETE', `/api/rules/${id}`, { sid: sessions.F });
+    check(P + 'supprimer une règle retire ses versions et ses compteurs', !(await db('SELECT 1 FROM ticket_rule_versions WHERE rule_id IN (?)', [[loopId, hookRule.id]])).length && !(await db('SELECT 1 FROM ticket_rule_runs WHERE rule_id = ?', [loopId])).length, '');
+    await db("DELETE FROM ticket_rules WHERE name IN ('Groupes v12', 'Boucle v12', 'Tag v12', 'Attribué v12', 'SLA proche v12', 'Hook v12')");
+    await db('DELETE FROM ticket_tag_assignments WHERE tag_id IN (?)', [[tagId, tag2]]);
+    await db('DELETE FROM ticket_tags WHERE id IN (?)', [[tagId, tag2]]);
+    await db("DELETE FROM ticket_assignees WHERE ticket_id = ?", [tS]);
+    await db("UPDATE tickets SET status = 'closed', sla_policy_id = NULL, tto_due_at = NULL WHERE channel_id LIKE 'au12-%'");
+  }
+
   // ── Instance: remove founder ──
   r = await req('DELETE', `/api/instance/guilds/${G}/founders/300000000000000001`, { sid: sessions.NOWN });
   check('SA retrait fondateur: pas propriétaire -> 403', r.status === 403, r.status);
@@ -11459,7 +11596,7 @@ async function main() {
     const [{ n: nTickets }] = await db('SELECT COUNT(*) AS n FROM tickets');
     check('sauvegarde espace: toutes les tables et les fichiers, format documenté', header.format === 'datick-space' && header.version === 1 && header.tables.includes('tickets') && header.tables.includes('ticket_notes') && end.files >= 1 && end.rows > Number(nTickets), JSON.stringify({ ...header, tables: header.tables.length, end }));
     // The standalone script reads it without Datick
-    const out = require('child_process').execFileSync(process.execPath, [path.join(__dirname, '../../scripts/decrypt-space-backup.js'), (() => { const f = path.join(attDir, 'a.datick'); fsx.writeFileSync(f, archive); return f; })()], { env: { ...process.env, DATICK_PASSPHRASE: 'une phrase de passe longue' } }).toString();
+    const out = require('child_process').execFileSync(process.execPath, [path.join(__dirname, '../../scripts/decrypt-space-backup.js'), (() => { const f = path.join(attDir, 'a.datick'); fsx.writeFileSync(f, archive); return f; })()], { env: { ...process.env, DATICK_PASSPHRASE: 'une phrase de passe longue' }, maxBuffer: 256 * 1024 * 1024 }).toString(); // the test space passes 1 MiB (the default limit)
     check('sauvegarde espace: lisible sans Datick par le script de déchiffrement', JSON.parse(out.split('\n')[0]).format === 'datick-space' && out.split('\n').some(l => l.startsWith('{"t":"tickets"')), out.slice(0, 120));
     let wrong = null, tampered = null;
     try { await B.inspect(archive, 'une autre phrase de passe'); } catch (e) { wrong = e.message; }

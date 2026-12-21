@@ -36,12 +36,40 @@ async function due(db, t, timer, now, calCache) {
   return now >= at ? basis : null;
 }
 
-async function runForGuild({ db, client, guildId }, now = Date.now()) {
-  const rules = (await engine.listRules(db)).filter(r => r.active && r.triggers.includes('time') && r.timer);
+// v12 (ROADMAP 2.5): « an SLA deadline is close » — an objective (first response, resolution, next
+// response) in the last quarter of its time (slaPolicies.objectives, as the ticket view shows it).
+// Once per rule, ticket and deadline: the same rule_timer_fired, the deadline as its moment (plus
+// 0, 1 or 2 seconds so that two objectives due at the same time stay apart).
+const OBJ_OFFSET = { tto: 0, ttr: 1, nrt: 2 };
+async function runSlaWarnings({ db, client, guildId }, tickets, now) {
+  const rules = (await engine.listRules(db)).filter(r => r.active && r.triggers.includes('sla_warning'));
   if (!rules.length) return 0;
-  const tickets = await db(BASIS_SQL);
-  const calCache = new Map();
+  const { objectives } = require('./slaPolicies');
   let n = 0;
+  for (const t of tickets) {
+    if (!t.sla_policy_id || t.deleted_at) continue;
+    const o = objectives(t, now);
+    for (const objective of ['tto', 'ttr', 'nrt']) {
+      if (o?.[objective]?.state !== 'warning') continue;
+      const at = new Date(new Date(o[objective].dueAt).getTime() + OBJ_OFFSET[objective] * 1000);
+      for (const rule of rules) {
+        const r = await db('INSERT IGNORE INTO rule_timer_fired (ticket_id, rule_id, basis_at) VALUES (?, ?, ?)', [t.id, rule.id, at]);
+        if (!r.affectedRows) continue;
+        if ((await engine.runRules({ db, client, guildId, ticketId: t.id, trigger: 'sla_warning', only: [rule], event: { objective } })).length) n++;
+      }
+    }
+  }
+  return n;
+}
+
+async function runForGuild({ db, client, guildId }, now = Date.now()) {
+  const all = await engine.listRules(db);
+  const rules = all.filter(r => r.active && r.triggers.includes('time') && r.timer);
+  const warn = all.some(r => r.active && r.triggers.includes('sla_warning'));
+  if (!rules.length && !warn) return 0;
+  const tickets = await db(BASIS_SQL);
+  let n = warn ? await runSlaWarnings({ db, client, guildId }, tickets, now) : 0;
+  const calCache = new Map();
   for (const t of tickets) {
     for (const rule of rules) {
       const basis = await due(db, t, rule.timer, now, calCache);
@@ -55,6 +83,8 @@ async function runForGuild({ db, client, guildId }, now = Date.now()) {
   }
   // Moments long gone: forgotten after 90 days
   await db('DELETE FROM rule_timer_fired WHERE fired_at < NOW() - INTERVAL 90 DAY').catch(() => null);
+  // v12: counts of runs untouched for a year
+  await db('DELETE FROM ticket_rule_runs WHERE last_run_at < NOW() - INTERVAL 365 DAY').catch(() => null);
   return n;
 }
 
@@ -66,4 +96,4 @@ async function runRuleTimers(client) {
   }
 }
 
-module.exports = { basisOf, due, runForGuild, runRuleTimers };
+module.exports = { basisOf, due, runForGuild, runRuleTimers, runSlaWarnings };

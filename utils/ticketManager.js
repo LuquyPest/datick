@@ -701,6 +701,8 @@ function createManager(db, client, guildId) {
     await recordEvent(db, { actor: byUser || user, action: 'ticket_assign', ticketId, targetType: 'user', targetId: user.id, details: { assignee: tag } });
     fireTicketWebhook(db, 'ticket_claim', { ticketId, claimedBy: tag }).catch(() => null);
     require('./assignNotify').notifyAssignee(db, client, gid, ticketId, user, byUser).catch(() => null);
+    // v12 (ROADMAP 2.5): « someone is assigned » rules (not when a rule assigned)
+    require('./ruleEngine').emit({ db, client, guildId: gid, ticketId, trigger: 'assigned', actor: byUser, event: { userId: String(user.id) } });
     await db(
       `INSERT INTO admin_stats (admin_id, admin_tag, tickets_claimed, tickets_closed) VALUES (?, ?, 1, 0)
        ON DUPLICATE KEY UPDATE admin_tag=VALUES(admin_tag), tickets_claimed=tickets_claimed+1`,
@@ -724,6 +726,7 @@ function createManager(db, client, guildId) {
     if (r.affectedRows) {
       await syncPrimaryAssignee(ticketId);
       await recordEvent(db, { actor: byUser || { id: userId, tag: who?.username }, action: 'ticket_unassign', ticketId, targetType: 'user', targetId: userId, details: { assignee: who?.username || userId } });
+      require('./ruleEngine').emit({ db, client, guildId: gid, ticketId, trigger: 'unassigned', actor: byUser, event: { userId: String(userId) } });
     }
     return r.affectedRows > 0;
   }

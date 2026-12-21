@@ -6,7 +6,7 @@
 
 ## Phase actuelle
 
-Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : en cours. Faits : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.8 (portail). Fait aussi : 2.7 (SSO des organisations), 2.4 (SLA des contrats), 2.6 (permissions par champ et pièce jointe). Reste : 2.5.
+Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR #292 à #303). Phase 2 — Personnalisation : terminée côté code (2.1 à 2.8, PR #304 à #311, empilées, non fusionnées) : 2.1 et 2.2 (workflows et leur éditeur), 2.3 (SLA), 2.4 (SLA des contrats), 2.5 (automatisations), 2.6 (permissions par champ et pièce jointe), 2.7 (SSO des organisations), 2.8 (portail). Prochaine : Phase 3 (collaboration et expérience).
 
 ## Terminé dans cette session
 
@@ -28,6 +28,7 @@ Phase 1 — Fondamentaux du ticketing : terminée (1.1 à 1.16, lots 1 à 12, PR
 | Recherche : opérateurs organisation, équipe, SLA, type, champ ; OU par virgules, SAUF par « - » ; recherche globale de la palette (tickets, articles, organisations, parc) (branche `feat/v12-recherche`) | 1.12 |
 | Portail personnalisé : nom, icône d'onglet, liens, CGU et confidentialité par espace et par organisation (héritée par les sous-organisations) ; espace membre, base publique, widget (branche `feat/v12-portail`, migration 120) | 2.8 |
 | Workflows : transitions de statut permises, permission de grade, personne assignée et champs obligatoires par transition, vérifiés partout où une personne ou l'API change le statut ; statuts inaccessibles signalés (branche `feat/v12-workflows`, migration 121) | 2.1 |
+| Automatisations : groupes de conditions imbriqués, « Sinon », déclencheurs tag / attribution / échéance SLA proche / webhook entrant, versions, simulation sur les derniers tickets, limite par ticket et anti-boucle (branche `feat/v12-automatisations`, migration 125) | 2.5 |
 | Permissions par champ (qui voit, qui modifie) et par pièce jointe conservée, masquage partout (fiche, filtres, recherche, contact, modèles, salon, API), permission de clé API `read_restricted` (branche `feat/v12-permissions-champs`, migration 122) | 2.6 |
 | SLA des contrats : objectif et horaires du contrat en vigueur à l'ouverture du ticket, gardés après la fin du contrat ; contrat affiché sur la fiche ; conformité SLA filtrée et ventilée par contrat (branche `feat/v12-sla-contrats`, migration 123) | 2.4 |
 | SSO des organisations : plusieurs fournisseurs par organisation, SSO obligatoire sur les domaines prouvés, comptes de secours (branche `feat/v12-sso-organisations`, sans migration) | 2.7 |
@@ -54,7 +55,10 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 - 119 : `sla_policies.nrt_minutes`, `tickets.nrt_since`, `tickets.nrt_due_at`, `ticket_sla_events`
 - 120 : colonnes `portal_*` de `guild_config`, `organization_portal`
 - 121 : `guild_config.workflow_enabled`, `workflow_transitions`
+- 122 : `ticket_fields.view_access`, `view_grade_ids`, `edit_access`, `edit_grade_ids`, `email_attachments.access`, `access_grade_ids`, `access_by`
+- 123 : `contracts.calendar_id`, `tickets.sla_contract_id`
 - 124 : `workflow_transitions.scope`, `guild_config.workflow_draft`, `workflow_versions`
+- 125 : `ticket_rules.else_actions`, `max_runs`, `hook_secret`, `ticket_rule_runs`, `ticket_rule_versions`
 
 ## Tests exécutés (résultats réels)
 
@@ -64,6 +68,8 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration sur la branche (lot 1) | 2354 réussies, 0 échec (18 nouvelles vérifications « e-mail v12 ») |
 | Suite d'intégration, lot 2 (webhooks) | 2371 réussies, 0 échec (17 nouvelles vérifications « webhooks v12 ») |
 | Suite d'intégration, lot 3 (collisions) | 2382 réussies, 0 échec (11 nouvelles vérifications « collisions v12 ») |
+| Suite d'intégration, lot 2.5 (automatisations), empilé sur 2.6 | 2667 réussies, 0 échec (27 nouvelles vérifications « automatisations v12 »). Premier passage : 1 échec dû au test (« matrice: migration 55 » : tickets de test « urgents » insérés sans le niveau de priorité 4, corrigé dans les données du test) et arrêt de la suite dans « sauvegarde espace » (`ENOBUFS` : la sortie du script de déchiffrement dépassait la limite par défaut de 1 Mio de `execFileSync` avec les données de test ajoutées ; limite portée à 256 Mio dans le test, vérification inchangée) |
+| Test de fumée du dashboard, lot 2.5 | dark : 165 réussis, 0 échec (groupes, « Sinon », webhook entrant sur la page Règles) ; en : 8 réussis, 0 échec |
 | Suite d'intégration, lot 2.6 (permissions par champ et pièce jointe), empilé sur 2.4 | 2640 réussies, 0 échec (34 nouvelles vérifications « permissions champs v12 ») au premier passage après rebase. Avant rebase, premier passage : 1 échec dû au code (« journal: filtre catégorie », action nommée `attachment_access` au lieu de `ticket_attachment_access`), corrigé dans le code |
 | Test de fumée du dashboard (dark), lot 2.6 | 162 réussis, 0 échec (pièce jointe restreinte, accès d'un champ) |
 | Suite d'intégration, lot 2.4 (SLA des contrats), empilé sur 2.7 | 2606 réussies, 0 échec (18 nouvelles vérifications « sla contrats v12 »), au premier passage après rebase |
@@ -94,7 +100,7 @@ Hors mission, à la demande de l'utilisateur : README mis à jour pour la v11 et
 | Suite d'intégration, lot 4 (attente, réouverture) | 2400 réussies, 0 échec (12 « attente v12 », 6 « e-mail v12 » de réouverture). Premier passage : 2 échecs, dus au test (salon Discord inexistant pour le faux client), corrigés en utilisant un ticket sans salon |
 | Site de documentation (`vitepress build`) | réussi après correction d'un lien mort (`SECURITY.md` est inclus dans le site) |
 | `npm run lint` | réussi, 0 avertissement |
-| `npm run test:i18n` | réussi (3263 textes, 1265 modèles, lot 2.6) |
+| `npm run test:i18n` | réussi (3310 textes, 1271 modèles, lot 2.5) |
 | `npx vite build` | réussi |
 | Test de fumée du dashboard (dark), lot 9, dans l'image Playwright | 154 réussis, 0 échec |
 | CI des PR #292 à #299 après la réécriture de l'historique (attribution retirée), puis #300 | toutes vertes, test de fumée (dark) compris |
@@ -130,6 +136,5 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 ## Prochaine action
 
-1. PR #292 à #303 (Phase 1), empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
-2. PR de la Phase 2, empilées sur `feat/v12-onglets` (#303) : portail (`feat/v12-portail`, 2.8), puis workflows (`feat/v12-workflows`, 2.1), puis SLA (`feat/v12-sla`, 2.3).
-3. Ensuite : 2.2 (éditeur de workflows, versions, simulation), 2.4 à 2.7.
+1. PR #292 à #303 (Phase 1), puis #304 à #311 (Phase 2), empilées dans cet ordre : CI, relecture, fusion par le mainteneur.
+2. Ensuite : Phase 3 (collaboration et expérience), en commençant par 3.1 (base de connaissances, dépend de 2.6).

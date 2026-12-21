@@ -120,6 +120,7 @@ router.post('/ticket/:ticketId', requireTicketAccess, async (req, res) => {
       const [tag] = await req.guildDb('SELECT name FROM ticket_tags WHERE id = ?', [parseInt(tag_id)]);
       await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_tag_add', ticketId: req.ticketId, targetType: 'tag', targetId: tag_id, details: { tag: tag?.name } });
       syncAfterTagChange(req.guildDb, req.app.locals.client, req.guildId, req.ticketId, parseInt(tag_id)).catch(() => null);
+      require('../../utils/ruleEngine').tagChanged({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticketId: req.ticketId, tagId: parseInt(tag_id), added: true, actor: dashboardActor(req) });
     }
     res.json({ ok: true });
   } catch (err) {
@@ -138,6 +139,7 @@ router.delete('/ticket/:ticketId/:tagId', requireTicketAccess, async (req, res) 
       const [tag] = await req.guildDb('SELECT name FROM ticket_tags WHERE id = ?', [req.params.tagId]);
       await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_tag_remove', ticketId: req.ticketId, targetType: 'tag', targetId: req.params.tagId, details: { tag: tag?.name } });
       syncAfterTagChange(req.guildDb, req.app.locals.client, req.guildId, req.ticketId, parseInt(req.params.tagId)).catch(() => null);
+      require('../../utils/ruleEngine').tagChanged({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticketId: req.ticketId, tagId: parseInt(req.params.tagId), added: false, actor: dashboardActor(req) });
     }
     res.json({ ok: true });
   } catch (err) {

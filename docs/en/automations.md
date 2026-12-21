@@ -30,11 +30,34 @@ Every scheduled job goes through **BullMQ** (Redis): each one runs only once, an
 
 | | |
 |---|---|
-| **When** | A ticket is opened · the requester writes · the staff replies · the status changes · the priority changes (one or more) · **time passes** (see below) |
-| **If** (all, or at least one) | Channel (Discord, e-mail, web) · receiving address · type · subject (a category covers its sub-categories) · words in the message · requester (address, domain `@client.com`, name) · priority · status · tag · hours (support open or closed) · requester's language · requester's organisation (an organisation covers its sub-organisations) · **custom field** (its value among the given ones, letter case ignored); each condition can be reversed (« is not ») |
+| **When** | A ticket is opened · the requester writes · the staff replies · the status changes · the priority changes · **a tag is added** or **removed** · **someone is assigned** or **no longer assigned** · **an SLA deadline is close** (one or more) · **time passes** or **call of the incoming webhook** (alone, see below) |
+| **If** (all, or at least one) | Channel (Discord, e-mail, web) · receiving address · type · subject (a category covers its sub-categories) · words in the message · requester (address, domain `@client.com`, name) · priority · status · tag · hours (support open or closed) · requester's language · requester's organisation (an organisation covers its sub-organisations) · **custom field** (its value among the given ones, letter case ignored) · **assigned person** · **tag added or removed** (the one of the event) · **SLA objective getting close** (first response, resolution, next response); each condition can be reversed (« is not »); conditions can be put in **groups** (« all » or « at least one »), up to two levels of groups |
 | **Then** | Priority · urgency and impact · type · subject · team · assign to someone · add or remove a tag · status · restrict to a grade · watchers · notify staff members · automatic reply to the requester · internal note · task template · **SLA objective** (kept by the ticket instead of the automatic choice) · webhook · close |
+| **Otherwise** | The same actions, when the conditions are **not** met (a rule with « Otherwise » has at least one condition) |
 
-Rules run **in the order** of the list (arrows); **« stop after this rule »** prevents the next ones. Each rule applied is noted in the **ticket's journal** (« rule *VIP customers* applied: priority urgent, tag VIP »). **Test** shows, on an existing ticket, which conditions are met and what the rule would do, without changing anything.
+Rules run **in the order** of the list (arrows); **« stop after this rule »** prevents the next ones. Each rule applied is noted in the **ticket's journal** (« rule *VIP customers* applied: priority urgent, tag VIP »). **Test** shows, on an existing ticket, which conditions (and which groups) are met and what the rule would do (« Then » or « Otherwise »), without changing anything. **Simulate on the last 50 tickets** counts, without changing anything, how many would take « Then », « Otherwise » or nothing (without a message or an event: the conditions on the words of the message, the event's tag or the SLA objective are not met in the simulation).
+
+Example of groups: « If **urgent priority** and (**VIP tag** or **Acme organisation**): assign to Lea; **otherwise**: team L1 ».
+
+### Versions and limits
+
+Each save of a rule keeps a **version** (the last 20): **Versions** lists them with the date and the author, **Restore** goes back to one of them (in the journal; the restored version goes through today's checks again, a tag or a team deleted since makes it refused).
+
+**At most N times per ticket** limits how many times a rule acts on the same ticket (empty: no limit). Whatever happens, a rule does not act more than **20 times in one hour** on the same ticket (protection against loops, for example between two tools calling each other). The list shows how many times each rule acted, on how many tickets, and the last time.
+
+### An SLA deadline is close
+
+The rule plays when an objective (first response, resolution, next response) enters the **last quarter** of its time, once per deadline; the **SLA objective getting close** condition chooses which ones. For a precise delay (« 1 h before »), use **time passes** with an SLA deadline instead.
+
+### Incoming webhook
+
+A **Call of the incoming webhook** rule gets its own secret address once saved (copy it; **New address** creates another one and the old one stops working). An outside tool (monitoring, CI, form) calls it with `POST` and a JSON body:
+
+```json
+{ "ticket": 123, "message": "optional text" }
+```
+
+The rule then applies to this ticket if it is open (404 if the ticket or the address is unknown, 409 if it is closed or the rule is turned off); the message is used by the **Words in the message** conditions. The answer says which branch played and what was done. 120 calls per minute at most per space.
 
 ### When time passes
 
@@ -53,9 +76,9 @@ Since v6, **inactivity** and the **escalation** of urgent tickets are rules too,
 
 Change their delays, texts, conditions, or turn them off like any rule; a ticket already warned or alerted before the update is not warned again. The channel message accepts `{id}`, `{subject}`, `{requester}` and `{assignee}` (a confidential ticket shows neither requester nor subject there). The **Assigned** and **Resolved** conditions (yes / no) and the **last message** starting point also serve your own rules.
 
-Guards: a change made by a rule does not start the rules again (no loop); 50 actions at most per event; restricting to a grade also needs the **Manage grades** permission; a rule never lifts a confidential ticket, never changes its team and only notifies staff who can see it.
+Guards: a change made by a rule does not start the rules again (no loop); 50 actions at most per event; 20 runs at most per hour of a rule on a ticket; restricting to a grade also needs the **Manage grades** permission; a rule never lifts a confidential ticket, never changes its team and only notifies staff who can see it.
 
-The former **rules by subject and by keywords** (**Settings → Tickets**) are now rules of this engine, with the same effect; their simple form stays, and they run before these at the opening. Rules are part of the [configuration export](./integrations#backing-up-the-configuration) (tags, teams, grades and statuses by name; the people chosen are not exported).
+The former **rules by subject and by keywords** (**Settings → Tickets**) are now rules of this engine, with the same effect; their simple form stays, and they run before these at the opening. Rules are part of the [configuration export](./integrations#backing-up-the-configuration) (tags, teams, grades and statuses by name; groups, « Otherwise » and limit included; the people chosen are not exported, nor the address of an incoming webhook).
 
 ## Recurring tickets
 

@@ -30,11 +30,34 @@ Toutes les tâches planifiées passent par **BullMQ** (Redis) : chacune ne s'ex�
 
 | | |
 |---|---|
-| **Quand** | Un ticket est ouvert · le demandeur écrit · le staff répond · le statut change · la priorité change (un ou plusieurs) · **le temps passe** (voir ci-dessous) |
-| **Si** (toutes, ou au moins une) | Canal (Discord, e-mail, web) · adresse de réception · type · sujet (une catégorie couvre ses sous-catégories) · mots dans le message · demandeur (adresse, domaine `@client.fr`, nom) · priorité · statut · tag · horaires (support ouvert ou fermé) · langue du demandeur · organisation du demandeur (une organisation couvre ses sous-organisations) · **champ personnalisé** (sa valeur parmi celles données, majuscules ignorées) ; chaque condition peut être inversée (« n'est pas ») |
+| **Quand** | Un ticket est ouvert · le demandeur écrit · le staff répond · le statut change · la priorité change · **un tag est ajouté** ou **retiré** · **quelqu'un est attribué** ou **n'est plus attribué** · **une échéance SLA approche** (un ou plusieurs) · **le temps passe** ou **appel du webhook entrant** (seuls, voir ci-dessous) |
+| **Si** (toutes, ou au moins une) | Canal (Discord, e-mail, web) · adresse de réception · type · sujet (une catégorie couvre ses sous-catégories) · mots dans le message · demandeur (adresse, domaine `@client.fr`, nom) · priorité · statut · tag · horaires (support ouvert ou fermé) · langue du demandeur · organisation du demandeur (une organisation couvre ses sous-organisations) · **champ personnalisé** (sa valeur parmi celles données, majuscules ignorées) · **personne attribuée** · **tag ajouté ou retiré** (celui de l'événement) · **objectif SLA qui approche** (prise en charge, résolution, prochaine réponse) ; chaque condition peut être inversée (« n'est pas ») ; les conditions se rangent en **groupes** (« toutes » ou « au moins une »), jusqu'à deux niveaux de groupes |
 | **Alors** | Priorité · urgence et impact · type · sujet · équipe · attribuer à une personne · ajouter ou retirer un tag · statut · restreindre à un grade · observateurs · prévenir des membres du staff · réponse automatique au demandeur · note interne · modèle de tâches · **objectif SLA** (gardé par le ticket au lieu du choix automatique) · webhook · fermer |
+| **Sinon** | Les mêmes actions, quand les conditions ne sont **pas** remplies (une règle avec « Sinon » a au moins une condition) |
 
-Les règles passent **dans l'ordre** de la liste (flèches) ; **« arrêter après cette règle »** empêche les suivantes. Chaque règle appliquée est notée au **journal du ticket** (« règle *Clients VIP* appliquée : priorité urgente, tag VIP »). **Tester** montre, sur un ticket existant, quelles conditions sont remplies et ce que la règle ferait, sans rien changer.
+Les règles passent **dans l'ordre** de la liste (flèches) ; **« arrêter après cette règle »** empêche les suivantes. Chaque règle appliquée est notée au **journal du ticket** (« règle *Clients VIP* appliquée : priorité urgente, tag VIP »). **Tester** montre, sur un ticket existant, quelles conditions (et quels groupes) sont remplies et ce que la règle ferait (« Alors » ou « Sinon »), sans rien changer. **Simuler sur les 50 derniers tickets** compte, sans rien modifier, combien prendraient « Alors », « Sinon » ou rien (sans message ni événement : les conditions sur les mots du message, le tag de l'événement ou l'objectif SLA ne sont pas remplies dans la simulation).
+
+Exemple de groupes : « Si **priorité urgente** et (**tag VIP** ou **organisation Acme**) : attribuer à Léa ; **sinon** : équipe N1 ».
+
+### Versions et limites
+
+Chaque enregistrement d'une règle en garde une **version** (les 20 dernières) : **Versions** les liste avec la date et l'auteur, **Restaurer** revient à l'une d'elles (au journal ; la version restaurée repasse par les vérifications d'aujourd'hui, un tag ou une équipe supprimés depuis la font refuser).
+
+**Au plus N fois par ticket** limite le nombre de fois où une règle agit sur un même ticket (vide : sans limite). Quoi qu'il arrive, une règle n'agit pas plus de **20 fois en une heure** sur le même ticket (protection contre les boucles, par exemple entre deux outils qui s'appellent). La liste montre combien de fois chaque règle a agi, sur combien de tickets, et la dernière fois.
+
+### Une échéance SLA approche
+
+La règle joue quand un objectif (prise en charge, résolution, prochaine réponse) entre dans le **dernier quart** de son temps, une fois par échéance ; la condition **Objectif SLA qui approche** choisit lesquels. Pour un délai précis (« 1 h avant »), utilise plutôt **le temps passe** avec une échéance SLA.
+
+### Webhook entrant
+
+Une règle **Appel du webhook entrant** reçoit sa propre adresse secrète une fois enregistrée (copie-la ; **Nouvelle adresse** en crée une autre et l'ancienne ne marche plus). Un outil externe (supervision, CI, formulaire) l'appelle en `POST` avec un corps JSON :
+
+```json
+{ "ticket": 123, "message": "texte facultatif" }
+```
+
+La règle s'applique alors à ce ticket s'il est ouvert (404 si le ticket ou l'adresse sont inconnus, 409 s'il est fermé ou si la règle est désactivée) ; le message sert aux conditions **Mots dans le message**. La réponse dit quelle branche a joué et ce qui a été fait. 120 appels par minute au plus par espace.
 
 ### Quand le temps passe
 
@@ -53,9 +76,9 @@ Depuis la v6, l'**inactivité** et l'**escalade** des tickets urgents sont elles
 
 Change leurs délais, leurs textes, leurs conditions, ou désactive-les comme n'importe quelle règle ; un ticket déjà averti ou déjà alerté avant la mise à jour ne l'est pas une seconde fois. Le message dans un salon accepte `{id}`, `{subject}`, `{requester}` et `{assignee}` (un ticket confidentiel n'y montre ni demandeur ni sujet). Les conditions **Attribué** et **Résolu** (oui / non) et le point de départ **dernier message** servent aussi à vos propres règles.
 
-Garde-fous : une modification faite par une règle ne relance pas les règles (pas de boucle) ; 50 actions au plus par événement ; restreindre à un grade demande aussi la permission **Gérer les grades** ; une règle ne lève jamais un ticket confidentiel, ne le change pas d'équipe et ne prévient que du staff qui le voit.
+Garde-fous : une modification faite par une règle ne relance pas les règles (pas de boucle) ; 50 actions au plus par événement ; 20 exécutions au plus par heure d'une règle sur un ticket ; restreindre à un grade demande aussi la permission **Gérer les grades** ; une règle ne lève jamais un ticket confidentiel, ne le change pas d'équipe et ne prévient que du staff qui le voit.
 
-Les **règles par sujet et par mots-clés** d'avant (**Réglages → Tickets**) sont devenues des règles de ce moteur, avec le même effet ; leur formulaire simple reste, et elles passent avant celles-ci à l'ouverture. Les règles font partie de l'[export de configuration](./integrations#sauvegarde-de-la-configuration) (tags, équipes, grades et statuts par leur nom ; les personnes choisies ne sont pas exportées).
+Les **règles par sujet et par mots-clés** d'avant (**Réglages → Tickets**) sont devenues des règles de ce moteur, avec le même effet ; leur formulaire simple reste, et elles passent avant celles-ci à l'ouverture. Les règles font partie de l'[export de configuration](./integrations#sauvegarde-de-la-configuration) (tags, équipes, grades et statuts par leur nom ; groupes, « Sinon » et limite compris ; les personnes choisies ne sont pas exportées, ni l'adresse d'un webhook entrant).
 
 ## Les tickets récurrents
 
