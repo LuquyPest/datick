@@ -105,6 +105,10 @@ async function safeFetch(address, { method = 'GET', headers = {}, body = null, t
   });
 }
 
+// An internal note was written. Its text stays inside: the receiver reads it with the API, if its key
+// may. `via` lets an integration that writes notes ignore its own (otherwise: note → webhook → note…)
+const fireNoteWebhook = (db, { ticketId, noteId, author, via }) => fireTicketWebhook(db, 'ticket_note', { ticketId, noteId, author, via }).catch(() => null);
+
 // Fire webhook if enabled for this guild
 // v12: each call is a recorded delivery, sent again when the receiver fails (utils/webhookDeliveries.js)
 async function fireTicketWebhook(db, event, payload) {
@@ -122,10 +126,11 @@ async function fireTicketWebhook(db, event, payload) {
     if (cfg?.webhooks_enabled && cfg.webhook_url) {
       let events = [];
       try { events = Array.isArray(cfg.webhook_events) ? cfg.webhook_events : JSON.parse(cfg.webhook_events || '[]'); } catch {}
-      if (!events.length || events.includes(event)) jobs.push(deliveries.deliver(db, 'space', event, safe).catch(err => console.error('webhook', err.message)));
+      // « rule_applied » is the « webhook » action of a rule: asked for by the rule itself, not by this list
+      if (!events.length || event === 'rule_applied' || events.includes(event)) jobs.push(deliveries.deliver(db, 'space', event, safe).catch(err => console.error('webhook', err.message)));
     }
     await Promise.all(jobs);
   } catch {}
 }
 
-module.exports = { fireTicketWebhook, safePostJson, safeFetch, resolveAndPin, isPrivateIp };
+module.exports = { fireTicketWebhook, fireNoteWebhook, safePostJson, safeFetch, resolveAndPin, isPrivateIp };

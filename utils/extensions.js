@@ -13,7 +13,7 @@ const crypto = require('crypto');
 const { globalQuery } = require('./globalDb');
 
 const PERMISSIONS = ['read_tickets', 'reply_tickets', 'update_tickets', 'create_tickets', 'read_contacts', 'read_assets', 'write_assets'];
-const EVENTS = ['ticket_open', 'ticket_close', 'ticket_claim', 'rule_applied'];
+const EVENTS = ['ticket_open', 'ticket_close', 'ticket_claim', 'ticket_note', 'ticket_priority', 'rule_applied'];
 const MAX_EXTENSIONS = 20;
 const httpsUrl = v => { try { const u = new URL(String(v)); return u.protocol === 'https:' && !u.username && !u.password ? u : null; } catch { return null; } };
 

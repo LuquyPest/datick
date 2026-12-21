@@ -71,6 +71,10 @@ function translateString(s) {
   return lead + en + trail;
 }
 
+// A whole sentence, for the components that cut it up before showing it (descriptions of the API)
+// (in French, no dictionary is loaded)
+export const translateText = s => (exact && translateString(String(s || ''))) ?? String(s || '');
+
 const done = new WeakMap(); // text node → the English text we wrote (to ignore our own mutations)
 
 // forAttrs: what is typed in a field is never translated, but its placeholder and its label are (v12)

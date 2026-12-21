@@ -60,7 +60,16 @@ The key goes in the `Authorization: Bearer <key>` header. The **OpenAPI 3** desc
 
 ## Outgoing webhooks
 
-**Settings → Connected services**: an HTTPS address notified when a ticket opens, closes or is taken (`ticket_open`, `ticket_close`, `ticket_claim`).
+**Settings → Connected services**: an HTTPS address notified of the ticked events. By default: a ticket opens, closes or is taken. No box ticked: all of them are sent.
+
+| Event | When | Content specific to the event |
+|---|---|---|
+| `ticket_open`, `ticket_close`, `ticket_claim` | Ticket opened, closed, taken | |
+| `ticket_note` | Internal note written by a staff member (dashboard, `/note`) or through the API | `noteId`, `author`, `via` (`dashboard`, `discord` or `api`); **never the text** |
+| `ticket_priority` | Priority changed, by hand, by a rule or through the API | `from`, `to`, `changedBy`; `fromLevel` and `toLevel` when it comes from the impact × urgency matrix |
+| `rule_applied` | « Webhook » action of a rule | Always sent: the rule itself asks for it |
+
+An integration that writes notes through the API would also receive its own: ignore `ticket_note` when `via` is `api`, so that you do not answer yourself endlessly.
 
 - `X-TicketBot-Event` header, and an `X-TicketBot-Signature-256` signature (HMAC-SHA256 of the body) if a secret is set.
 - Private and internal addresses refused (SSRF protection), 5-second timeout.
@@ -291,7 +300,7 @@ An alert that fires **opens a ticket** (« Supervision · *source* »), which fo
 |---|---|
 | **Panel** | Shown in the ticket view, in a **sandboxed frame** (`sandbox` without `allow-same-origin`: it reaches neither the session nor the page). When it loads, it receives by `postMessage` `{ type: "datick:context", ticket: { id, subject, status, priority, stage, requester } }` (no requester for a confidential ticket). It may send `{ type: "datick:resize", height }` and `{ type: "datick:insertReply", text }` (text added to the reply, if the person can reply) — nothing else |
 | **Permissions** | Those of an [API v3 key](#public-api): `read_tickets`, `reply_tickets`, `update_tickets`, `create_tickets`, `read_contacts`, `read_assets`, `write_assets`. The extension gets **its own key**, limited to these permissions, shown once at installation; turning the extension off suspends it, removing it erases it |
-| **Webhook** | The chosen events (`ticket_open`, `ticket_close`, `ticket_claim`, `rule_applied`), signed with **its own secret**: header `X-Datick-Signature-256` = `sha256=` + HMAC-SHA256 of the body; public https address only |
+| **Webhook** | The chosen events (`ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note`, `ticket_priority`, `rule_applied`), signed with **its own secret**: header `X-Datick-Signature-256` = `sha256=` + HMAC-SHA256 of the body; public https address only |
 
 Only the addresses of the installed panels can be framed by the dashboard (content security policy). Each installation and removal is in the log.
 

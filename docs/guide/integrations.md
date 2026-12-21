@@ -60,7 +60,16 @@ La clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La description 
 
 ## Webhooks sortants
 
-**Réglages → Services branchés** : une adresse HTTPS prévenue à l'ouverture, à la fermeture et à la prise en charge d'un ticket (`ticket_open`, `ticket_close`, `ticket_claim`).
+**Réglages → Services branchés** : une adresse HTTPS prévenue des événements cochés. Par défaut : ouverture, fermeture et prise en charge d'un ticket. Aucune case cochée : tous sont envoyés.
+
+| Événement | Quand | Contenu propre à l'événement |
+|---|---|---|
+| `ticket_open`, `ticket_close`, `ticket_claim` | Ticket ouvert, fermé, pris en charge | |
+| `ticket_note` | Note interne écrite par un membre du staff (dashboard, `/note`) ou par l'API | `noteId`, `author`, `via` (`dashboard`, `discord` ou `api`) ; **jamais le texte** |
+| `ticket_priority` | Priorité changée, à la main, par une règle ou par l'API | `from`, `to`, `changedBy` ; `fromLevel` et `toLevel` si elle vient de la matrice impact × urgence |
+| `rule_applied` | Action « Webhook » d'une règle | Toujours envoyé : c'est la règle qui le demande |
+
+Une intégration qui écrit des notes par l'API recevrait aussi les siennes : ignore `ticket_note` quand `via` vaut `api`, pour ne pas te répondre sans fin.
 
 - En-tête `X-TicketBot-Event`, et signature `X-TicketBot-Signature-256` (HMAC-SHA256 du corps) si un secret est défini.
 - Adresses privées et internes refusées (protection anti-SSRF), délai de 5 secondes.
@@ -291,7 +300,7 @@ Une alerte qui se déclenche **ouvre un ticket** (« Supervision · *source* »)
 |---|---|
 | **Panneau** | Affiché dans la fiche ticket, dans un **cadre isolé** (`sandbox` sans `allow-same-origin` : il n'accède ni à la session ni à la page). À son chargement, il reçoit par `postMessage` `{ type: "datick:context", ticket: { id, subject, status, priority, stage, requester } }` (sans demandeur pour un ticket confidentiel). Il peut envoyer `{ type: "datick:resize", height }` et `{ type: "datick:insertReply", text }` (texte ajouté à la réponse, si la personne peut répondre) — rien d'autre |
 | **Permissions** | Celles d'une [clé API v3](#api-publique) : `read_tickets`, `reply_tickets`, `update_tickets`, `create_tickets`, `read_contacts`, `read_assets`, `write_assets`. L'extension reçoit **sa propre clé**, limitée à ces permissions, affichée une seule fois à l'installation ; couper l'extension la suspend, la supprimer l'efface |
-| **Webhook** | Les événements choisis (`ticket_open`, `ticket_close`, `ticket_claim`, `rule_applied`), signés avec **son propre secret** : en-tête `X-Datick-Signature-256` = `sha256=` + HMAC-SHA256 du corps ; adresse https publique seulement |
+| **Webhook** | Les événements choisis (`ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note`, `ticket_priority`, `rule_applied`), signés avec **son propre secret** : en-tête `X-Datick-Signature-256` = `sha256=` + HMAC-SHA256 du corps ; adresse https publique seulement |
 
 Seules les adresses des panneaux installés peuvent être affichées en cadre par le dashboard (politique de sécurité du contenu). Chaque installation et suppression est au journal.
 

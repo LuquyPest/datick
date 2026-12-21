@@ -164,6 +164,7 @@ endpoint({
   const a = actorOf(req);
   const { insertId } = await req.guildDb("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, 'web')", [t.id, a.id, a.tag, message]);
   await recordEvent(req.guildDb, { actor: a, action: 'ticket_note', ticketId: t.id, details: { excerpt: message.slice(0, 120) } });
+  require('../../utils/webhookEmitter').fireNoteWebhook(req.guildDb, { ticketId: t.id, noteId: insertId, author: a.tag, via: 'api' });
   broadcast('note', { ticketId: t.id, note: { id: insertId, ticket_id: t.id, author_id: a.id, author_tag: a.tag, content: message, source: 'web', created_at: new Date() } }, req.guildId);
   res.json({ ok: true, note_id: insertId });
 });
