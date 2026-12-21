@@ -4029,6 +4029,30 @@ export const ENTRIES = [
   ["N°, sujet ou demandeur…", "N°, oggetto o richiedente…"],
   ["Ouvrir à côté", "Apri accanto"],
   ["Résumé du ticket", "Riepilogo del ticket"],
+  // v12 : confort de la fiche ticket
+  ["Hier", "Ieri"],
+  ["Nouveaux messages", "Nuovi messaggi"],
+  ["Ticket ouvert suivant (touche .)", "Ticket aperto successivo (tasto .)"],
+  ["Envoyer et fermer", "Invia e chiudi"],
+  ["Envoyer la réponse puis fermer le ticket", "Invia la risposta, poi chiudi il ticket"],
+  ["Densité de la fiche ticket", "Densità della scheda ticket"],
+  ["Compacte : moins d'espace autour des messages et des propriétés, pratique avec plusieurs tickets côte à côte.", "Compatta: meno spazio attorno a messaggi e proprietà, comoda con più ticket affiancati."],
+  ["Confortable", "Comoda"],
+  ["Compacte", "Compatta"],
+  ["SLA dépassé", "SLA superato"],
+  ["SLA bientôt dépassé", "SLA quasi superato"],
+  ["note interne", "nota interna"],
+  ["Ticket confidentiel : aperçu masqué", "Ticket riservato: anteprima nascosta"],
+  ["Message sans texte", "Messaggio senza testo"],
+  ["Dispositions enregistrées", "Disposizioni salvate"],
+  ["Aucune pour l'instant. Ouvre des tickets côte à côte, puis enregistre la disposition.", "Nessuna per ora. Apri dei ticket affiancati, poi salva la disposizione."],
+  ["Nom, par ex. Matin", "Nome, ad es. Mattina"],
+  ["Nom de la disposition", "Nome della disposizione"],
+  ["Enregistrer celle-ci", "Salva questa"],
+  ["Ce nom est déjà pris.", "Questo nome è già usato."],
+  ["Dispositions", "Disposizioni"],
+  // v12 : nouveau message
+  ["Nouveau message", "Nuovo messaggio"],
 ];
 
 export const TEMPLATES = [
@@ -5491,4 +5515,7 @@ export const TEMPLATES = [
   ["Ouvrir #{} à côté", "Apri #{1} accanto"],
   ["Ouvrir le ticket #{} à côté", "Apri il ticket #{1} accanto"],
   ["Ticket #{}", "Ticket #{1}"],
+  // v12 : confort de la fiche ticket
+  ["Supprimer la disposition « {} »", "Elimina la disposizione « {1} »"],
+  ["{} dispositions au plus : supprime-en une pour en ajouter.", "Al massimo {1} disposizioni: eliminane una per aggiungerne un'altra."],
 ];

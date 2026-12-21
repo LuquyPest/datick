@@ -64,6 +64,17 @@ La **barre d'onglets** au-dessus de la fiche est toujours affichée, même avec 
 
 Pour travailler sur **deux, trois ou quatre tickets côte à côte**, glisse un onglet sur la fiche (la zone où le déposer s'affiche), ou utilise **Ouvrir à côté** (au survol d'un onglet, ou dans la recherche du +). Avec quatre fenêtres, un ticket déposé sur l'une d'elles la remplace. Chaque fenêtre a **Afficher seul** et **Fermer la fenêtre** ; fermer un onglet ferme aussi sa fenêtre. La disposition est dans l'adresse (`/tickets/12?avec=8,15`) : un lien ou un favori la redonne. Les raccourcis clavier (`r`, `n`…) agissent sur la fenêtre où tu es. Sur un petit écran, seule la première fenêtre est affichée.
 
+**Les onglets** disent l'état de leur ticket : un point rouge si le SLA est dépassé, orange s'il le sera bientôt, rose si le ticket est urgent ; un badge **Nouveau** quand un message est arrivé depuis ta dernière visite. Au survol (ou quand l'onglet a le focus clavier), un **aperçu** montre l'état, la priorité, le demandeur et le dernier message ; pour un ticket confidentiel, le texte du message n'est pas montré. Échap ferme l'aperçu. Tout cela se met à jour chaque minute.
+
+**Les dispositions** (icône en grille à droite de la barre) gardent un ensemble de fenêtres sous un nom, par exemple « Matin : #12, #8 », et le rouvrent en un clic. 10 au plus ; elles suivent ton compte d'un appareil à l'autre.
+
+### Répondre plus vite
+
+- Dans la conversation, une ligne marque chaque **nouveau jour** (« Aujourd'hui », « Hier »…) et une ligne **Nouveaux messages** se place au-dessus des messages arrivés depuis ta dernière visite (pas les tiens).
+- **Ticket suivant** (en haut de la fiche, ou la touche `.` ; `,` pour le précédent) ouvre le ticket ouvert suivant de la liste.
+- **Envoyer et fermer**, à côté de **Envoyer**, envoie la réponse puis ferme le ticket. La zone de réponse s'agrandit avec le texte ; **Ctrl+Entrée** envoie.
+- **Densité** (Mon profil → Affichage → Densité de la fiche ticket) : *Compacte* réduit l'espace autour des messages et des propriétés, pratique avec plusieurs tickets côte à côte.
+
 ### Les couleurs des messages
 
 Dans **Mon profil → Affichage → Couleurs des messages**, chacun choisit la couleur des messages du demandeur, des réponses du staff et des notes internes. L'espace peut **imposer** les siennes à toute l'équipe (**Réglages → Général → Couleurs des messages**) : elles remplacent alors celles de chacun.

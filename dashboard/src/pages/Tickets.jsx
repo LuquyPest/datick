@@ -29,6 +29,7 @@ import MessageSearch from '../components/MessageSearch';
 import { useStages, STAGE_CLS as STAGE_COLOR_CLS } from '../hooks/useStages';
 import Splitter from '../components/Splitter';
 import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '../utils/displayPrefs';
+import { isUnread } from '../utils/ticketSeen';
 
 /* ── Quick-filter pills config ────────────────────────────────── */
 const EMPTY_FILTERS = { status: '', priority: '', subject: '', stage: '', claimed: '', assignee: '', dateFrom: '', dateTo: '', tag: '', sla: '', field: '', fieldValue: '', following: '', team: '', type: '', organization: '', archived: '', match: '' };
@@ -203,13 +204,6 @@ function slaInfo(lastMessageAt, createdAt, status) {
     cls: days >= 3 ? 'text-red-400' : 'text-amber-400',
     urgent: days >= 3,
   };
-}
-
-function isUnread(ticketId, lastMessageAt) {
-  if (!lastMessageAt) return false;
-  const seen = localStorage.getItem(`ticket_seen_${ticketId}`);
-  if (!seen) return true;
-  return new Date(lastMessageAt).getTime() > parseInt(seen, 10);
 }
 
 export default function Tickets() {

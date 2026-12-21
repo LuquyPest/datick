@@ -1,10 +1,10 @@
-import React, { useEffect, useState, useCallback, useRef} from 'react';
+import React, { useEffect, useLayoutEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Star, FileText, User, Clock, X, Send,
   MessageSquare, Reply, UserPlus, Pencil,
   Lock, CheckCircle2, Eye, EyeOff, Layers, Check, ChevronDown, History, Users, Sparkles, GitMerge, Paperclip, AlarmClock, Link2, PanelRight, Pin, PinOff, Volume2, Bell, BellRing, ImagePlus, Scissors,
-  AlertTriangle, Ticket as TicketIcon, Activity, UserRound, SlidersHorizontal, Lightbulb, Ellipsis, ListChecks, ChevronRight, Maximize2
+  AlertTriangle, Ticket as TicketIcon, Activity, UserRound, SlidersHorizontal, Lightbulb, Ellipsis, ListChecks, ChevronRight, ChevronsRight, Maximize2
 } from 'lucide-react';
 import api from '../api';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
@@ -183,7 +183,7 @@ function SideGroup({ id, icon: Icon, title, open, onToggle, children }) {
     <section aria-labelledby={`grp-${id}`} className="rounded-2xl border border-overlay/8 bg-surface-card shadow-card overflow-hidden has-[[data-group-body]:empty]:hidden">
       <h2 id={`grp-${id}`}>
         <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`grp-${id}-body`}
-          className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold text-ink-1 hover:bg-overlay/3 transition-colors">
+          className="w-full flex items-center gap-3 px-4 py-3 in-data-[density=compact]:py-2 text-sm font-semibold text-ink-1 hover:bg-overlay/3 transition-colors">
           <span className="w-7 h-7 rounded-lg bg-primary/10 text-primary-light flex items-center justify-center shrink-0" aria-hidden="true"><Icon size={14} /></span>
           <span className="flex-1 text-left">{title}</span>
           <ChevronDown size={15} className={`text-ink-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -197,7 +197,7 @@ function SideGroup({ id, icon: Icon, title, open, onToggle, children }) {
 // v12.1: a property of the ticket in the right column: its name on the left, its value on the right
 function PropRow({ label, children }) {
   return (
-    <div className="px-4 py-2.5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 items-start">
+    <div className="px-4 py-2.5 in-data-[density=compact]:py-1.5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 items-start">
       <span className="text-xs text-ink-3 pt-1.5">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
@@ -226,6 +226,10 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const [infoOpen, setInfoOpen] = useState(false);
   // v12 (ROADMAP 3.6): width of the right column on a wide screen, resizable, kept on the account
   const displayPrefs = useDisplayPrefs();
+  const dense = displayPrefs.density === 'compact'; // v12.2: less room around messages and panels
+  // v12.2: when this ticket was last looked at, read before the page marks it seen: the messages
+  // that came after are under a « Nouveaux messages » line
+  const [seenBefore] = useState(() => Number(localStorage.getItem(`ticket_seen_${id}`)) || 0);
   const savedSide = displayPrefs.panels?.ticketSide || SIDE_DEFAULT;
   // v12.1: with several windows side by side, the keyboard shortcuts act on the window that has the focus
   const rootRef = useRef(null);
@@ -484,6 +488,13 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
 
   /* ── keyboard shortcuts ─────────────────────────────────────── */
   const replyRef = useRef(null);
+  // v12.2: the reply box grows with its text (up to 18 lines), then scrolls
+  useLayoutEffect(() => {
+    const el = replyRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight + 2, 360)}px`;
+  }, [replyText, newNote, composeMode, composerOpen]);
   useEffect(() => {
     function handler(e) {
       if (paneRef.current && !rootRef.current?.contains(document.activeElement)) return;
@@ -627,13 +638,14 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const [preview, setPreview] = useState(false);
 
   const sendReply = async () => {
-    if (!replyText.trim() && !replyFile) return;
+    if (!replyText.trim() && !replyFile) return false;
+    let sent = false;
     // Avoid double answers: a colleague replied since I started writing, or is writing a reply now
     const since = replyStartNote.current ?? Infinity;
     const answered = notes.filter(n => n.id > since && STAFF_REPLY_SOURCES.has(n.source) && n.author_id !== user?.id);
     const writing = Object.values(typers).filter(t => t.mode === 'reply').map(t => t.username);
-    if (answered.length && !await confirmToast(`${answered.at(-1).author_tag} a répondu au membre pendant que tu écrivais. Envoyer quand même ?`)) return;
-    if (!answered.length && writing.length && !await confirmToast(`${writing.join(', ')} ${writing.length > 1 ? 'écrivent' : 'écrit'} aussi une réponse. Envoyer quand même ?`)) return;
+    if (answered.length && !await confirmToast(`${answered.at(-1).author_tag} a répondu au membre pendant que tu écrivais. Envoyer quand même ?`)) return false;
+    if (!answered.length && writing.length && !await confirmToast(`${writing.join(', ')} ${writing.length > 1 ? 'écrivent' : 'écrit'} aussi une réponse. Envoyer quand même ?`)) return false;
     setSendingReply(true);
     // v12: the server checks too — messages that came after the last one shown (a live update may
     // have been missed): it asks, and « Envoyer quand même » sends with force (utils/ticketEditGuard.js)
@@ -647,6 +659,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
         toast.success(['Réponse envoyée', ...data.applied].join(' · '));
         data.warnings.forEach(w => toast.error(w, { duration: 6000 }));
         loadTicket();
+        sent = true;
         return {};
       }
       if (replyFile) {
@@ -662,6 +675,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
       }
       setReplyText('');
       toast.success('Réponse envoyée');
+      sent = true;
       return {};
     };
     try { await post(false); }
@@ -676,6 +690,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
       } else toast.error(err.response?.data?.error || 'Erreur');
     }
     finally { setSendingReply(false); }
+    return sent;
   };
 
   const addAssignee = async (userId) => {
@@ -696,17 +711,18 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const [showKeys, setShowKeys] = useState(false);
   const shortcutState = useRef({});
   shortcutState.current = { ticket, user, addAssignee };
+  // v12.2: also a button (« Ticket suivant ») besides the . and , keys
+  const neighbour = useCallback(async step => {
+    const { ticket: t } = shortcutState.current;
+    if (!t) return;
+    const { data: list } = await api.get('/tickets', { params: { status: 'open', page: 1 } }).catch(() => ({ data: { tickets: [] } }));
+    const ids = (list.tickets || []).map(x => x.id);
+    const i = ids.indexOf(t.id);
+    const next = ids[i === -1 ? 0 : i + step];
+    if (next && next !== t.id) navigate(`/tickets/${next}`);
+    else toast('Pas d\'autre ticket ouvert dans ce sens', { icon: 'ℹ️' });
+  }, [navigate]);
   useEffect(() => {
-    async function neighbour(step) {
-      const { ticket: t } = shortcutState.current;
-      if (!t) return;
-      const { data: list } = await api.get('/tickets', { params: { status: 'open', page: 1 } }).catch(() => ({ data: { tickets: [] } }));
-      const ids = (list.tickets || []).map(x => x.id);
-      const i = ids.indexOf(t.id);
-      const next = ids[i === -1 ? 0 : i + step];
-      if (next && next !== t.id) navigate(`/tickets/${next}`);
-      else toast('Pas d\'autre ticket ouvert dans ce sens', { icon: 'ℹ️' });
-    }
     function handler(e) {
       if (paneRef.current && !rootRef.current?.contains(document.activeElement)) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -721,7 +737,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
     }
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [navigate]);
+  }, [neighbour]);
 
   // Opened from the « Prendre » button of a Teams card: asked once
   const claimAsked = useRef(false);
@@ -1198,8 +1214,33 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
 
 
   /* ─── Shared panel card ─────────────────────────────────────── */
-  const panelCard = 'px-4 py-3.5'; // a part of a group of the right column
+  const panelCard = dense ? 'px-4 py-2' : 'px-4 py-3.5'; // a part of a group of the right column
   const tones = resolveMessageColors(displayPrefs.messageColors, ticket.messageColors); // v12.1
+  // v12.2: a line at each new day of the conversation, and one above the first message that came
+  // since the last visit (not my own, not an event)
+  const dayKey = d => fmtDay(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
+  const today = dayKey(new Date()), yesterday = dayKey(new Date(Date.now() - 86400000));
+  const firstNew = seenBefore ? notes.findIndex(n => new Date(n.created_at).getTime() > seenBefore && n.author_id !== user?.id && getBubbleAlign(n.source) !== 'event') : -1;
+  const conversationMarks = (note, i) => {
+    const k = dayKey(note.created_at);
+    const day = i === 0 || dayKey(notes[i - 1].created_at) !== k;
+    return [
+      day && (
+        <div key={`jour-${note.id}`} className="flex items-center gap-3 pt-1" data-day-separator>
+          <span className="h-px flex-1 bg-overlay/8" aria-hidden="true" />
+          <span className="text-[11px] font-medium text-ink-3 first-letter:uppercase">{k === today ? 'Aujourd\'hui' : k === yesterday ? 'Hier' : fmtDay(note.created_at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          <span className="h-px flex-1 bg-overlay/8" aria-hidden="true" />
+        </div>
+      ),
+      i === firstNew && (
+        <div key="nouveaux" id="nouveaux-messages" className="flex items-center gap-3">
+          <span className="h-px flex-1 bg-primary/50" aria-hidden="true" />
+          <span className="text-[11px] font-semibold text-primary-light">Nouveaux messages</span>
+          <span className="h-px flex-1 bg-primary/50" aria-hidden="true" />
+        </div>
+      ),
+    ];
+  };
   const tabCard = 'bg-surface-card rounded-xl border border-overlay/8 p-4'; // a card of the « Tâches et temps » and « Liens » tabs
   const headerIcon = 'p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all';
   const headerBtn = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all';
@@ -1210,7 +1251,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const openComposer = mode => { chooseTab('conversation'); setComposeMode(mode); setComposerOpen(true); setTimeout(() => replyRef.current?.focus(), 50); };
 
   return (
-    <div ref={rootRef} className="flex flex-1 min-h-0 h-full overflow-hidden">
+    <div ref={rootRef} data-density={dense ? 'compact' : undefined} className="flex flex-1 min-h-0 h-full overflow-hidden">
       {showKeys && <ShortcutsHelp which="ticket" onClose={() => setShowKeys(false)} />}
 
       {/* ── Modal: réouvrir ─────────────────────────────────── */}
@@ -1410,6 +1451,11 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
               className={`${embedded ? '' : 'lg:hidden '}${headerBtn}`}>
               <PanelRight size={13} /> <span className={pane ? 'sr-only' : ''}>Infos</span>
             </button>
+            {!embedded && (
+              <button onClick={() => neighbour(1)} title="Ticket ouvert suivant (touche .)" className={headerBtn}>
+                <span className="sr-only xl:not-sr-only">Ticket suivant</span> <ChevronsRight size={14} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -1476,7 +1522,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
 
         {/* Content of the open tab */}
         {/* focusable: it scrolls on its own, the keyboard must reach it even without a link inside (WCAG 2.1.1) */}
-        <div tabIndex={0} className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 space-y-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+        <div tabIndex={0} className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 space-y-5 in-data-[density=compact]:py-2 in-data-[density=compact]:space-y-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
           {tab === 'travail' && (
             <div role="tabpanel" id="panel-travail" aria-labelledby="tab-travail" className="grid gap-4 xl:grid-cols-2 items-start">
               {/* TEMPS PASSÉ */}
@@ -1569,7 +1615,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
             </div>
           )}
 
-          <div role="tabpanel" id="panel-conversation" aria-labelledby="tab-conversation" hidden={tab !== 'conversation'} className="space-y-4">
+          <div role="tabpanel" id="panel-conversation" aria-labelledby="tab-conversation" hidden={tab !== 'conversation'} className={dense ? 'space-y-2' : 'space-y-4'}>
           {notes.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full gap-3 text-center py-20">
               <div className="w-14 h-14 rounded-2xl bg-surface-card border border-overlay/[0.07]
@@ -1631,7 +1677,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
             </div>
           )}
 
-          {notes.map(note => {
+          {notes.map((note, i) => [...conversationMarks(note, i), (() => {
             const align = getBubbleAlign(note.source);
             if (align === 'event') {
               return (
@@ -1652,7 +1698,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
             const onHover = 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100';
             return (
               <article key={note.id} id={`note-${note.id}`}
-                className={`group rounded-xl border px-4 py-3.5 animate-fade-in transition-shadow ${cardClass(tones[isNote ? 'note' : note.source === 'user' ? 'user' : 'reply'])} ${isNote ? 'border-dashed' : ''}
+                className={`group rounded-xl border ${dense ? 'px-3 py-2' : 'px-4 py-3.5'} animate-fade-in transition-shadow ${cardClass(tones[isNote ? 'note' : note.source === 'user' ? 'user' : 'reply'])} ${isNote ? 'border-dashed' : ''}
                             ${note.deleted_at ? 'opacity-70 border-dashed' : ''}
                             ${flashNote === note.id ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-base' : ''}`}>
                 <header className="flex items-start gap-3">
@@ -1774,7 +1820,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                 </div>
               </article>
             );
-          })}
+          })()])}
           <div ref={bottomRef} />
           </div>
         </div>
@@ -2077,6 +2123,14 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                 )}
               </div>
 
+              <div className="flex items-center gap-2">
+              {composeMode === 'reply' && ticket.status === 'open' && can('close_ticket') && (
+                <button onClick={async () => { if (await sendReply()) await changeStatus('closed'); }}
+                  disabled={(!composeText.trim() && !replyFile) || composeSending || actionLoading} title="Envoyer la réponse puis fermer le ticket"
+                  className="flex items-center gap-1.5 py-2 px-3 text-xs rounded-xl font-semibold border border-overlay/10 text-ink-2 hover:text-ink-1 hover:bg-overlay/5 transition-all disabled:opacity-40">
+                  <CheckCircle2 size={12} aria-hidden="true" /> Envoyer et fermer
+                </button>
+              )}
               <button onClick={handleSend} disabled={(!composeText.trim() && !(composeMode === 'reply' && replyFile)) || composeSending}
                 className={`flex items-center gap-2 py-2 px-4 text-xs rounded-xl text-white font-semibold
                             transition-all disabled:opacity-40 ${composeMode === 'reply'
@@ -2085,6 +2139,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                 <Send size={12} />
                 {composeSending ? 'Envoi...' : composeMode === 'reply' ? 'Envoyer' : 'Ajouter'}
               </button>
+              </div>
             </div>
           </div>
         )}

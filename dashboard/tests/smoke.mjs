@@ -475,6 +475,56 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche ticket : tient dans l'écran, onglets, fenêtres côte à côte, couleurs des messages`);
   }
 
+  // v12.2: the comfort of the ticket view — tab state, badge and preview, day and « new messages » lines,
+  // « Ticket suivant », a reply box that grows, « Envoyer et fermer », saved layouts, compact density
+  if (theme === 'dark') {
+    await page.addInitScript(() => { if (!sessionStorage.getItem('vu-confort')) { sessionStorage.setItem('vu-confort', '1'); localStorage.setItem('ticket_seen_1', String(Date.now() - 20 * 60000)); localStorage.removeItem('ticket_seen_8'); } });
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    const tab8 = page.getByRole('navigation', { name: 'Onglets de tickets' }).getByRole('link').filter({ hasText: '#8' });
+    const tabText = await tab8.innerText().catch(() => '') + await tab8.textContent().catch(() => '');
+    const signals = /SLA dépassé/.test(tabText) && /Nouveau message/.test(tabText);
+    await tab8.hover().catch(() => {});
+    const preview = await page.getByRole('tooltip').getByText('Toujours pas accès au partage Compta').waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+    await page.keyboard.press('Escape');
+    const gone = await page.getByRole('tooltip').waitFor({ state: 'detached', timeout: 3000 }).then(() => true).catch(() => false);
+    await page.mouse.move(700, 600);
+    const conv = await page.getByRole('tabpanel', { name: 'Conversation' }).innerText().catch(() => '');
+    const lines = /Aujourd'hui|Hier/.test(conv) && /Nouveaux messages/.test(conv);
+    const box = page.locator('textarea').first();
+    const h0 = (await box.boundingBox().catch(() => null))?.height || 0;
+    await box.fill(Array.from({ length: 9 }, (_, i) => `Ligne ${i + 1}`).join('\n')).catch(() => {});
+    const h1 = (await box.boundingBox().catch(() => null))?.height || 0;
+    const grows = h1 > h0 + 40;
+    const calls = [];
+    await page.route('**/api/tickets/1/reply', r => { calls.push('reply'); r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":99}' }); });
+    await page.route('**/api/tickets/1/status', r => { calls.push(`status:${r.request().postDataJSON()?.status}`); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+    await page.getByRole('button', { name: 'Envoyer et fermer' }).click({ timeout: 4000 }).catch(() => {});
+    await page.getByRole('button', { name: 'Confirmer' }).click({ timeout: 2000 }).catch(() => {}); // a procedure step is left
+    await page.waitForTimeout(500);
+    const sendClose = calls.join() === 'reply,status:closed';
+    await page.unroute('**/api/tickets/1/reply'); await page.unroute('**/api/tickets/1/status');
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    let layouts = null;
+    await page.route('**/api/profile/ui-prefs', r => { if (r.request().method() === 'PUT' && r.request().postDataJSON()?.ticketLayouts) layouts = r.request().postDataJSON().ticketLayouts; r.fallback(); });
+    await page.getByRole('button', { name: 'Dispositions' }).click({ timeout: 4000 }).catch(() => {});
+    await page.getByRole('textbox', { name: 'Nom de la disposition' }).fill('Matin').catch(() => {});
+    await page.getByRole('button', { name: 'Enregistrer celle-ci' }).click({ timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(300);
+    const saved = JSON.stringify(layouts) === '[{"name":"Matin","ids":[1]}]';
+    await page.unroute('**/api/profile/ui-prefs');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Ticket suivant' }).click({ timeout: 4000 }).catch(() => {});
+    const next = await page.waitForURL(/\/tickets\/2\b/, { timeout: 4000 }).then(() => true).catch(() => false);
+    await page.route('**/api/profile/prefs', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'GET' ? { splitView: false, tourDone: 'v99', uiSkin: null, display: { density: 'compact' } } : { ok: true }) }));
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    const compact = await page.locator('[data-density="compact"]').count().catch(() => 0) === 1;
+    await page.unroute('**/api/profile/prefs');
+    await page.evaluate(() => localStorage.removeItem('displayPrefs'));
+    const ok = signals && preview && gone && lines && grows && sendClose && saved && next && compact;
+    if (!ok) { failures.push(`[${theme}] fiche ticket : confort ${JSON.stringify({ signals, preview, gone, lines, grows: [h0, h1], sendClose: calls, saved: layouts, next, compact })}`); await page.screenshot({ path: path.join(OUT, 'echec-confort.png') }); }
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche ticket : état des onglets, aperçu, repères, ticket suivant, envoyer et fermer, dispositions, densité`);
+  }
+
   // v12 (ROADMAP 3.6): the account's display preferences (date order, panel width) apply; the panel resizes with the keyboard
   if (theme === 'dark') {
     const display = { dateFormat: 'ymd', clock: '24h', panels: { ticketSide: 400 } };

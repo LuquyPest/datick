@@ -88,6 +88,28 @@ function MessageColors() {
   );
 }
 
+// v12.2: the room around the messages and the panels of a ticket (compact: more on screen, handy
+// with several windows side by side)
+function Density() {
+  const d = useDisplayPrefs();
+  const value = d.density || 'comfortable';
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium text-ink-1">Densité de la fiche ticket</legend>
+      <span className="block text-xs text-ink-4">Compacte : moins d'espace autour des messages et des propriétés, pratique avec plusieurs tickets côte à côte.</span>
+      <div className="flex flex-wrap gap-4">
+        {[['comfortable', 'Confortable'], ['compact', 'Compacte']].map(([k, label]) => (
+          <label key={k} className="flex items-center gap-2 text-sm text-ink-2 cursor-pointer">
+            <input type="radio" name="densite" checked={value === k}
+              onChange={() => updateDisplayPrefs({ density: k }, { delay: 0 }).catch(err => toast.error(err.response?.data?.error || 'Erreur'))} />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 // Interface preferences of the account (every browser): skin (classic / pro) and split view of
 // the Tickets page
 export default function InterfacePrefs() {
@@ -131,6 +153,7 @@ export default function InterfacePrefs() {
       <SingleKeys />
       <DatePrefs />
       <MessageColors />
+      <Density />
     </div>
   );
 }

@@ -4029,6 +4029,30 @@ export const ENTRIES = [
   ["N°, sujet ou demandeur…", "Nr., Betreff oder anfragende Person…"],
   ["Ouvrir à côté", "Daneben öffnen"],
   ["Résumé du ticket", "Ticket-Übersicht"],
+  // v12 : confort de la fiche ticket
+  ["Hier", "Gestern"],
+  ["Nouveaux messages", "Neue Nachrichten"],
+  ["Ticket ouvert suivant (touche .)", "Nächstes offenes Ticket (Taste .)"],
+  ["Envoyer et fermer", "Senden und schließen"],
+  ["Envoyer la réponse puis fermer le ticket", "Antwort senden, dann das Ticket schließen"],
+  ["Densité de la fiche ticket", "Dichte der Ticketansicht"],
+  ["Compacte : moins d'espace autour des messages et des propriétés, pratique avec plusieurs tickets côte à côte.", "Kompakt: weniger Abstand um Nachrichten und Eigenschaften, praktisch mit mehreren Tickets nebeneinander."],
+  ["Confortable", "Komfortabel"],
+  ["Compacte", "Kompakt"],
+  ["SLA dépassé", "SLA überschritten"],
+  ["SLA bientôt dépassé", "SLA bald überschritten"],
+  ["note interne", "interne Notiz"],
+  ["Ticket confidentiel : aperçu masqué", "Vertrauliches Ticket: Vorschau ausgeblendet"],
+  ["Message sans texte", "Nachricht ohne Text"],
+  ["Dispositions enregistrées", "Gespeicherte Anordnungen"],
+  ["Aucune pour l'instant. Ouvre des tickets côte à côte, puis enregistre la disposition.", "Noch keine. Öffne Tickets nebeneinander und speichere dann die Anordnung."],
+  ["Nom, par ex. Matin", "Name, z. B. Morgen"],
+  ["Nom de la disposition", "Name der Anordnung"],
+  ["Enregistrer celle-ci", "Diese speichern"],
+  ["Ce nom est déjà pris.", "Dieser Name ist schon vergeben."],
+  ["Dispositions", "Anordnungen"],
+  // v12 : nouveau message
+  ["Nouveau message", "Neue Nachricht"],
 ];
 
 export const TEMPLATES = [
@@ -5491,4 +5515,7 @@ export const TEMPLATES = [
   ["Ouvrir #{} à côté", "#{1} daneben öffnen"],
   ["Ouvrir le ticket #{} à côté", "Ticket #{1} daneben öffnen"],
   ["Ticket #{}", "Ticket #{1}"],
+  // v12 : confort de la fiche ticket
+  ["Supprimer la disposition « {} »", "Anordnung « {1} » löschen"],
+  ["{} dispositions au plus : supprime-en une pour en ajouter.", "Höchstens {1} Anordnungen: lösche eine, um eine neue hinzuzufügen."],
 ];

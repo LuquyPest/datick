@@ -4375,6 +4375,44 @@ async function main() {
     await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id = ?', [U.S1]);
   }
 
+  // ── Confort de la fiche ticket v12.2 : densité, dispositions enregistrées, onglets (SLA, dernier message) ──
+  {
+    const P = 'confort v12.2: ';
+    await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id = ?', [U.S1]);
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { density: 'compact' } } });
+    check(P + 'densité compacte enregistrée', r.status === 200 && r.body.display.density === 'compact', JSON.stringify(r.body));
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { density: 'serrée' } } });
+    check(P + 'densité inconnue refusée', r.status === 400, JSON.stringify(r.body));
+    await globalQuery('UPDATE user_prefs SET display_prefs = NULL WHERE user_id = ?', [U.S1]);
+
+    await req('PUT', '/api/profile/ui-prefs', { sid: sessions.S1, body: { ticketTabs: [3, 4] } });
+    r = await req('PUT', '/api/profile/ui-prefs', { sid: sessions.S1, body: { ticketLayouts: [{ name: ' Matin ', ids: [3, 4] }, { name: 'Urgences', ids: [5] }] } });
+    const kept = await req('GET', '/api/profile/ui-prefs', { sid: sessions.S1 });
+    check(P + 'dispositions enregistrées, onglets gardés', r.status === 200 && kept.body.ticketLayouts?.map(l => `${l.name}:${l.ids.join('+')}`).join() === 'Matin:3+4,Urgences:5' && kept.body.ticketTabs?.join() === '3,4', JSON.stringify(kept.body));
+    for (const [why, bad] of [['5 tickets', [{ name: 'A', ids: [1, 2, 3, 4, 5] }]], ['sans ticket', [{ name: 'A', ids: [] }]], ['nom vide', [{ name: '  ', ids: [1] }]],
+      ['noms en double', [{ name: 'A', ids: [1] }, { name: 'a', ids: [2] }]], ['ticket en double', [{ name: 'A', ids: [1, 1] }]], ['11 dispositions', Array.from({ length: 11 }, (_, i) => ({ name: `D${i}`, ids: [1] }))],
+      ['pas un tableau', { name: 'A', ids: [1] }]]) {
+      r = await req('PUT', '/api/profile/ui-prefs', { sid: sessions.S1, body: { ticketLayouts: bad } });
+      check(P + `disposition invalide refusée (${why})`, r.status === 400, JSON.stringify(r.body));
+    }
+    await req('PUT', '/api/profile/ui-prefs', { sid: sessions.S1, body: { ticketLayouts: [], ticketTabs: [] } });
+
+    const late = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, priority, ola_due_at) VALUES ('58','u58','confort','open','En retard','urgent', DATE_SUB(NOW(), INTERVAL 2 HOUR))")).insertId;
+    const calm = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject) VALUES ('58','u58','confort2','open','Calme')")).insertId;
+    const secret = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, visibility_grade_id) VALUES ('58','u58','confort3','open','Confidentiel', -1)")).insertId;
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, '58', 'u58', 'Premier message', 'user')", [late]);
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, '1', 'Daryu', 'Réponse   sur\nplusieurs lignes', 'reply')", [late]);
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source, deleted_at) VALUES (?, '1', 'Daryu', 'Retirée', 'reply', NOW())", [late]);
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, '58', 'u58', 'Mot de passe : hunter2', 'user')", [secret]);
+    r = await req('GET', '/api/tickets/brief', { sid: sessions.F, query: { ids: `${late},${calm},${secret}` } });
+    const [bl, bc, bs] = r.body || [];
+    check(P + 'onglet : SLA dépassé et priorité', r.status === 200 && bl?.sla === 'breached' && bl.priority === 'urgent' && bc?.sla === null, JSON.stringify(r.body));
+    check(P + 'onglet : dernier message (pas un retiré), texte sur une ligne', bl?.last?.source === 'reply' && bl.last.author_tag === 'Daryu' && bl.last.excerpt === 'Réponse sur plusieurs lignes' && bc?.last === null, JSON.stringify(bl?.last));
+    check(P + 'onglet : pas d extrait pour un ticket confidentiel', bs?.confidential === true && bs.last?.source === 'user' && bs.last.excerpt === null && !JSON.stringify(r.body).includes('hunter2'), JSON.stringify(bs));
+    await db('DELETE FROM ticket_notes WHERE ticket_id IN (?)', [[late, secret]]);
+    await db('DELETE FROM tickets WHERE id IN (?)', [[late, calm, secret]]);
+  }
+
   // ── Accessibilité v12 (ROADMAP 3.8) : raccourcis à une touche désactivables (WCAG 2.1.4) ──
   {
     const P = 'accessibilité v12: ';

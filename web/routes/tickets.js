@@ -344,8 +344,34 @@ router.get('/brief', async (req, res) => {
   if (!ids.length) return res.json([]);
   try {
     const vis = await visibilityFilter(req);
-    const rows = await req.guildDb(`SELECT id, subject, status, owner_tag FROM tickets WHERE id IN (?) AND ${vis.sql}`, [ids, ...vis.params]);
-    const byId = new Map(rows.map(r => [r.id, r]));
+    const rows = await req.guildDb(
+      `SELECT id, subject, status, owner_tag, priority, stage, stage_changed_at, created_at, last_message_at, visibility_grade_id,
+              first_response_at, resolved_at, closed_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at
+       FROM tickets WHERE id IN (?) AND ${vis.sql}`, [ids, ...vis.params]);
+    // v12.2: what the tabs show — the SLA state (colour) and, on hover, the last message
+    // (no excerpt for a confidential ticket: reading it is logged, a glance at a tab must not bypass that)
+    const lasts = rows.length ? await req.guildDb(
+      `SELECT n.ticket_id, n.source, n.author_tag, n.created_at, LEFT(n.content, 300) AS content FROM ticket_notes n
+       JOIN (SELECT ticket_id, MAX(id) AS id FROM ticket_notes WHERE ticket_id IN (?) AND deleted_at IS NULL GROUP BY ticket_id) m ON m.id = n.id`,
+      [rows.map(r => r.id)]) : [];
+    const lastOf = new Map(lasts.map(n => [n.ticket_id, n]));
+    const slaCfg = await require('../../utils/stages').withStageSla(req.guildDb, (await req.guildDb('SELECT sla_open_hours, sla_waiting_hours, sla_in_progress_hours FROM guild_config WHERE id = 1'))[0]);
+    const objectivesOf = require('../../utils/slaPolicies').objectives;
+    const { CONFIDENTIAL } = require('../../utils/gradePermissions');
+    const now = Date.now();
+    const brief = t => {
+      let sla = null;
+      if (t.status === 'open') {
+        const ob = objectivesOf(t, now), states = [slaStatus(t, slaCfg, now)?.state, ...[ob?.tto, ob?.nrt, ob?.ttr, ob?.ola].filter(Boolean).map(o => o.state)];
+        sla = states.includes('breached') ? 'breached' : states.includes('warning') ? 'warning' : null;
+      }
+      const n = lastOf.get(t.id);
+      const confidential = t.visibility_grade_id === CONFIDENTIAL;
+      return { id: t.id, subject: t.subject, status: t.status, owner_tag: t.owner_tag, priority: t.priority, stage: t.stage,
+        last_message_at: t.last_message_at, sla, confidential,
+        last: n ? { source: n.source, author_tag: n.author_tag, created_at: n.created_at, excerpt: confidential ? null : String(n.content || '').replace(/\s+/g, ' ').trim().slice(0, 160) } : null };
+    };
+    const byId = new Map(rows.map(r => [r.id, brief(r)]));
     res.json(ids.filter(id => byId.has(id)).map(id => byId.get(id)));
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });

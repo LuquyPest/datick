@@ -2340,6 +2340,30 @@ export const ENTRIES = [
   ["N°, sujet ou demandeur…", "No., subject or requester…"],
   ["Ouvrir à côté", "Open side by side"],
   ["Résumé du ticket", "Ticket summary"],
+  // v12 : confort de la fiche ticket
+  ["Hier", "Yesterday"],
+  ["Nouveaux messages", "New messages"],
+  ["Ticket ouvert suivant (touche .)", "Next open ticket (key .)"],
+  ["Envoyer et fermer", "Send and close"],
+  ["Envoyer la réponse puis fermer le ticket", "Send the reply, then close the ticket"],
+  ["Densité de la fiche ticket", "Ticket view density"],
+  ["Compacte : moins d'espace autour des messages et des propriétés, pratique avec plusieurs tickets côte à côte.", "Compact: less room around messages and properties, handy with several tickets side by side."],
+  ["Confortable", "Comfortable"],
+  ["Compacte", "Compact"],
+  ["SLA dépassé", "SLA exceeded"],
+  ["SLA bientôt dépassé", "SLA nearly exceeded"],
+  ["note interne", "internal note"],
+  ["Ticket confidentiel : aperçu masqué", "Confidential ticket: preview hidden"],
+  ["Message sans texte", "Message without text"],
+  ["Dispositions enregistrées", "Saved layouts"],
+  ["Aucune pour l'instant. Ouvre des tickets côte à côte, puis enregistre la disposition.", "None yet. Open tickets side by side, then save the layout."],
+  ["Nom, par ex. Matin", "Name, e.g. Morning"],
+  ["Nom de la disposition", "Layout name"],
+  ["Enregistrer celle-ci", "Save this one"],
+  ["Ce nom est déjà pris.", "This name is already taken."],
+  ["Dispositions", "Layouts"],
+  // v12 : nouveau message
+  ["Nouveau message", "New message"],
 ];
 
 export const TEMPLATES = [
@@ -2951,4 +2975,7 @@ export const TEMPLATES = [
   ["Ouvrir #{} à côté", "Open #{1} side by side"],
   ["Ouvrir le ticket #{} à côté", "Open ticket #{1} side by side"],
   ["Ticket #{}", "Ticket #{1}"],
+  // v12 : confort de la fiche ticket
+  ["Supprimer la disposition « {} »", "Delete the layout « {1} »"],
+  ["{} dispositions au plus : supprime-en une pour en ajouter.", "{1} layouts at most: delete one to add another."],
 ];

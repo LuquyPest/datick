@@ -309,7 +309,9 @@ export const MOCK = {
   '/api/costs/report': { currency: 'EUR', by: 'organization', totalCents: 41250, rows: [{ key: '1', label: 'Acme', tickets: 4, seconds: 21600, timeCents: 36000, fixedCents: 2000, extraCents: 3250, totalCents: 41250 }] },
   '/api/costs/tickets/1': { currency: 'EUR', time: [{ userId: '1', userTag: 'Daryu', seconds: 1800, rateCents: 6000, cents: 3000 }], fixedCents: 500, extras: [{ id: 1, label: 'Remboursement des frais de port', amountCents: 890, by: 'Daryu', createdAt: iso(20) }], totalCents: 4390 },
   '/api/profile/ui-prefs': { listColumns: ['user', 'status', 'priority', 'assignee', 'team', 'organization', 'created'], ticketTabs: [8, 1] },
-  '/api/tickets/brief': [{ id: 8, subject: 'Accès au partage', status: 'open', owner_tag: 'claire@ext.test' }, { id: 1, subject: 'Commande 1287', status: 'open', owner_tag: 'client@ext.test' }],
+  // v12.2: a tab tells the SLA state and the last message (preview on hover)
+  '/api/tickets/brief': [{ id: 8, subject: 'Accès au partage', status: 'open', owner_tag: 'claire@ext.test', priority: 'urgent', sla: 'breached', last_message_at: iso(1), last: { source: 'user', author_tag: 'claire@ext.test', created_at: iso(1), excerpt: 'Toujours pas accès au partage Compta' } },
+    { id: 1, subject: 'Commande 1287', status: 'open', owner_tag: 'client@ext.test', priority: 'normal', sla: null, last_message_at: iso(8), last: null }],
   '/api/tickets/drafts': [8],
   '/api/tickets/1/transitions': { enabled: true, options: [
     { stage: 'waiting', allowed: false, reason: 'Ce changement de statut demande qu\'une personne soit assignée' },
