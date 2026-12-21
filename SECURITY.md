@@ -22,7 +22,7 @@ Seule la dernière version publiée ([Releases](https://github.com/LuquyPest/dat
 
 Ce qui suit décrit les règles que le code doit respecter ; l'état détaillé et les écarts connus sont dans [AUDIT.md](https://github.com/LuquyPest/datick/blob/main/AUDIT.md), section 3.15.
 
-- **Isolation** : une base MariaDB par espace ; une route n'accède qu'à `req.guildDb`. Un jeton public porte l'identifiant de son espace et n'est vérifié que dans sa base. Les clés Redis sont préfixées par l'espace.
+- **Isolation** : une base MariaDB par espace ; une route n'accède qu'à `req.guildDb`. Un jeton public porte l'identifiant de son espace et n'est vérifié que dans sa base. Les clés Redis sont préfixées par l'espace. La suite d'intégration attaque toutes les routes (lues dans `web/server.js`, plus de 800) depuis un espace vers un autre rempli de témoins, et vérifie qu'aucune réponse n'en contient et que rien n'y change (ROADMAP 4.3).
 - **Visibilité** : toute lecture d'un ticket, toute recherche, tout export et tout événement temps réel lié à un ticket passent par `visibilityFilter` ou `canUserSeeTicket` (`utils/gradePermissions.js`). Refus par défaut.
 - **Écritures** : l'en-tête `X-Requested-With: XMLHttpRequest` est exigé (CSRF) ; les champs acceptés sont listés explicitement (pas d'affectation en masse du corps de la requête).
 - **Requêtes sortantes** vers une adresse fournie par un utilisateur : uniquement par `utils/webhookEmitter.js` (`safePostJson`, `resolveAndPin`) — adresses privées refusées, DNS épinglé.
