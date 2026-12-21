@@ -18,6 +18,18 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v12.2.1',
+    date: 'à venir',
+    title: 'La fiche ticket sur téléphone',
+    titleEn: 'The ticket view on a phone',
+    changes: [
+      { type: 'impr', text: 'Fiche ticket sur téléphone : la zone de réponse est repliée en une barre « Répondre » / « Note interne » pour laisser la place à la conversation, et les actions du haut tiennent sur moins de lignes ; « Réduire » replie la zone de réponse tant qu\'elle est vide, sur tous les écrans', en: 'Ticket view on a phone: the reply box is folded into a « Reply » / « Internal note » bar to leave the room to the conversation, and the actions at the top take fewer lines; « Collapse » folds the reply box while it is empty, on every screen' },
+      { type: 'fix', text: 'Sur téléphone, le bandeau « Nouveautés » écrasait la fiche ticket jusqu\'à la rendre invisible : la fiche garde au moins 80 % de l\'écran et la page défile', en: 'On a phone, the « What\'s new » banner squeezed the ticket view until it was invisible: the view keeps at least 80 % of the screen and the page scrolls' },
+      { type: 'fix', text: 'Sur téléphone, un onglet avec un badge (« Nouveau », SLA) élargissait la page : le téléphone dézoomait et laissait un grand vide sous la fiche', en: 'On a phone, a tab with a badge (« New », SLA) widened the page: the phone zoomed out and left a large empty area under the ticket' },
+      { type: 'fix', text: 'Le badge de statut affichait « open » ou « closed » au lieu de « Ouvert » ou « Fermé » (fiche ticket, liste, tableau de bord, recherche)', en: 'The status badge showed « open » or « closed » instead of « Open » or « Closed » (ticket view, list, dashboard, search)' },
+    ],
+  },
+  {
     version: 'v12.2.0',
     date: '21 décembre 2026',
     title: 'Plusieurs tickets à la fois',

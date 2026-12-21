@@ -273,7 +273,7 @@ export default function TicketTabs() {
               onDragEnd={() => announceDrag(false)}
               onMouseEnter={e => showPeek(t, e.currentTarget, 450)} onMouseLeave={() => hidePeek()}
               onFocus={e => { if (e.target === e.currentTarget) showPeek(t, e.currentTarget, 0); }} onBlur={() => hidePeek(0)}
-              className={`group flex items-center gap-1.5 max-w-[15rem] pl-3 pr-1 py-1.5 rounded-t-lg text-xs border border-b-0 transition-colors shrink-0
+              className={`group relative flex items-center gap-1.5 max-w-[15rem] pl-3 pr-1 py-1.5 rounded-t-lg text-xs border border-b-0 transition-colors shrink-0
                 ${active ? 'bg-surface-card text-ink-1 border-overlay/10' : 'text-ink-3 border-transparent hover:text-ink-1 hover:bg-overlay/4'}`}>
               {onScreen && panes.length > 1 && <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />}
               {signal && <span className={`w-2 h-2 rounded-full shrink-0 ${signal.cls}`} aria-hidden="true" />}

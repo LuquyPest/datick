@@ -45,7 +45,7 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 - **Three tabs**: *Conversation* (each message in its own card: by default the requester on a tinted background, staff replies on a plain one, internal notes in orange; see [message colours](#message-colours)), *Tasks and time* (time spent, checklists, tasks, cost, approvals) and *Links* (linked tickets, problems, major incidents, changes, assets, Jira, GitHub or GitLab issues). The open tab is in the address (`?onglet=liens`): a link leads straight to the right tab.
 - **On the right**, a summary always on top (state, stage, SLA time, requester, assignees, opening date), then five groups that fold: *State* (stage, SLA objectives, resolution, snoozing, satisfaction), *Requester* (information, contact card, organisation, participants, copies, CRM), *Properties* (priority, team, assignment, tags, fields, skills, visibility), *Help* (AI summary, suggested articles, similar tickets, extensions) and *More actions* (reminders, merging, splitting, secrets, signature, spam, trash, transcript). A folded group stays folded on that browser; an empty group is not shown.
 
-The view fits the screen: only the conversation scrolls, the reply box stays visible.
+The view fits the screen: only the conversation scrolls, the reply box stays visible. On a phone, the reply box is folded into a **Reply** / **Internal note** bar to leave the room to the conversation; **Collapse** folds it while it is empty (on every screen).
 
 | | |
 |---|---|

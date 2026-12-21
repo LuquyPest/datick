@@ -148,8 +148,8 @@ const PAGES = [
   ['validation', '/validation#abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Geste commercial de 50 €', true],
   ['solution', '/solution#123456789012345678.abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Le remboursement de 50 €', true],
   ['secret', '/secret#sec_123456789012345678_' + 'a1'.repeat(32), 'Accès VPN', true], // v12 (ROADMAP 4.10)
-  ['ticket-secrets', '/tickets/1', 'Mot de passe du routeur'],
-  ['ticket-ia', '/tickets/1', 'Résumer le ticket'], // v12 (ROADMAP 5.1)
+  ['ticket-secrets', '/tickets/1', 'Mot de passe du routeur', false, true], // on a phone: behind « Infos » (checked below)
+  ['ticket-ia', '/tickets/1', 'Résumer le ticket', false, true], // v12 (ROADMAP 5.1); on a phone: behind « Infos » (checked below)
   ['settings-ia', '/reglages/ia', 'Consignes de rédaction (facultatif)'],
   ['instance-ia', '/instance/health', 'Les demandes sont facturées'],
   ['espace-login', '/espace', 'Recevoir un lien de connexion', true],
@@ -319,7 +319,8 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const visible = await page.getByText(text, { exact: false }).locator('visible=true').first().isVisible().catch(() => false);
     if (!visible) failures.push(`[${theme}] ${name}: « ${text} » introuvable`);
     if (mobile) {
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      // against the phone's width: when the page is wider, a phone zooms out and window.innerWidth grows with it
+      const overflow = await page.evaluate(w => Math.max(document.documentElement.scrollWidth, window.innerWidth) - w, viewport.width);
       if (overflow > 1) failures.push(`[${theme}] ${name}: la page déborde de ${overflow} px en largeur`);
     }
     await page.screenshot({ path: path.join(OUT, `${theme}-${name}.png`) });
@@ -525,6 +526,37 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const ok = badge && signals && preview && gone && lines && grows && sendClose && saved && next && compact;
     if (!ok) { failures.push(`[${theme}] fiche ticket : confort ${JSON.stringify({ badge, signals, preview, gone, lines, grows: [h0, h1], sendClose: calls, saved: layouts, next, compact })}`); await page.screenshot({ path: path.join(OUT, 'echec-confort.png') }); }
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche ticket : état des onglets, aperçu, repères, ticket suivant, envoyer et fermer, dispositions, densité`);
+  }
+
+  // On a phone the right column of a ticket is a drawer behind « Infos »: the AI summary and the secrets are there
+  if (mobile) {
+    anonymous = false;
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Infos du ticket' }).click({ timeout: 4000 }).catch(() => {});
+    const inDrawer = [];
+    for (const text of ['Résumer le ticket', 'Mot de passe du routeur']) {
+      if (await page.getByText(text, { exact: false }).locator('visible=true').first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) inDrawer.push(text);
+    }
+    const ok = inDrawer.length === 2;
+    if (!ok) { failures.push(`[${theme}] fiche ticket sur téléphone : volet Infos ${JSON.stringify(inDrawer)}`); await page.screenshot({ path: path.join(OUT, 'echec-volet-infos.png') }); }
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche ticket sur téléphone : résumé IA et secrets dans le volet Infos`);
+  }
+
+  // v12.2: on a phone the reply box starts folded (the conversation keeps the room), opens with « Répondre »
+  // and folds back with « Réduire »; the header actions keep their names for screen readers
+  if (theme === 'dark') {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    const folded = !(await page.locator('textarea').first().isVisible().catch(() => false));
+    const named = await page.getByRole('button', { name: 'Fermer le ticket' }).count() > 0;
+    await page.getByRole('button', { name: 'Répondre', exact: true }).last().click({ timeout: 4000 }).catch(() => {});
+    const opened = await page.locator('textarea').first().isVisible().catch(() => false);
+    await page.getByRole('button', { name: 'Réduire' }).click({ timeout: 4000 }).catch(() => {});
+    const refolded = !(await page.locator('textarea').first().isVisible().catch(() => false));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const ok = folded && named && opened && refolded;
+    if (!ok) { failures.push(`[${theme}] fiche ticket sur téléphone ${JSON.stringify({ folded, named, opened, refolded })}`); await page.screenshot({ path: path.join(OUT, 'echec-telephone.png') }); }
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche ticket sur téléphone : réponse repliée, ouverte, repliée`);
   }
 
   // v12 (ROADMAP 3.6): the account's display preferences (date order, panel width) apply; the panel resizes with the keyboard

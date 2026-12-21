@@ -277,7 +277,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const [assigneeToAdd, setAssigneeToAdd] = useState('');
   const [composeMode, setComposeMode] = useState('reply');
   // v12.1: in a window side by side, the reply box opens on demand (two buttons) to leave room to the conversation
-  const [composerOpen, setComposerOpen] = useState(!pane);
+  // v12.2: on a phone the reply box starts folded (a « Répondre » bar), so that the conversation has the room
+  const [composerOpen, setComposerOpen] = useState(() => !pane && !(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches));
   // An extension's panel asks to insert a text in the reply (v7, components/ExtensionPanels.jsx)
   const insertFromExtension = useCallback(text => { setComposeMode('reply'); setReplyText(v => (v ? `${v}\n${text}` : text)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [grades, setGrades] = useState([]);
@@ -1433,13 +1434,13 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                   <Reply size={14} /> Répondre
                 </button>
                 <button onClick={() => openComposer('note')} className={headerBtn}>
-                  <Lock size={13} /> <span className={pane ? 'sr-only' : ''}>Ajouter une note</span>
+                  <Lock size={13} /> <span className={pane ? 'sr-only' : 'sr-only sm:not-sr-only'}>Ajouter une note</span>
                 </button>
               </>
             )}
             {ticket.status === 'open' && can('close_ticket') && (
               <button onClick={() => changeStatus('closed')} disabled={actionLoading} className={`${headerBtn} hover:text-red-400 disabled:opacity-50`}>
-                <CheckCircle2 size={13} /> <span className={pane ? 'sr-only' : ''}>{actionLoading ? 'En cours...' : 'Fermer le ticket'}</span>
+                <CheckCircle2 size={13} /> <span className={pane ? 'sr-only' : 'sr-only sm:not-sr-only'}>{actionLoading ? 'En cours...' : 'Fermer le ticket'}</span>
               </button>
             )}
             {ticket.status === 'closed' && can('close_ticket') && (
@@ -1449,7 +1450,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
             )}
             <button onClick={() => setInfoOpen(true)} aria-label="Infos du ticket" aria-expanded={infoOpen}
               className={`${embedded ? '' : 'lg:hidden '}${headerBtn}`}>
-              <PanelRight size={13} /> <span className={pane ? 'sr-only' : ''}>Infos</span>
+              <PanelRight size={13} /> <span className={pane ? 'sr-only' : 'sr-only sm:not-sr-only'}>Infos</span>
             </button>
             {!embedded && (
               <button onClick={() => neighbour(1)} title="Ticket ouvert suivant (touche .)" className={headerBtn}>
@@ -1837,9 +1838,10 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
           </div>
         )}
         {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && (composerOpen || !!composeText) && (
-          <div className="border-t border-overlay/6 glass-dark px-5 py-4 shrink-0">
-            {/* Mode toggle */}
-            <div className="flex gap-0.5 mb-3 bg-surface rounded-xl p-1 w-fit border border-overlay/6">
+          <div className="border-t border-overlay/6 glass-dark px-3 py-3 sm:px-5 sm:py-4 shrink-0">
+            {/* Mode toggle, and (v12.2) « Réduire » to give the room back to the conversation while nothing is written */}
+            <div className="flex items-start gap-2 mb-3">
+            <div className="flex gap-0.5 bg-surface rounded-xl p-1 w-fit border border-overlay/6">
               <button onClick={() => setComposeMode('reply')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold
                             transition-all ${composeMode === 'reply'
@@ -1856,6 +1858,13 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                 <Lock size={11} />
                 Note interne
               </button>
+            </div>
+            {!composeText && !(composeMode === 'reply' && replyFile) && (
+              <button type="button" onClick={() => setComposerOpen(false)} title="Replier la zone de réponse"
+                className="ml-auto flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-ink-3 hover:text-ink-1 hover:bg-overlay/6">
+                <ChevronDown size={13} aria-hidden="true" /> Réduire
+              </button>
+            )}
             </div>
 
             {/* Suggested replies for this subject */}

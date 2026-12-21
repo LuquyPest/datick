@@ -2364,6 +2364,8 @@ export const ENTRIES = [
   ["Dispositions", "Layouts"],
   // v12 : nouveau message
   ["Nouveau message", "New message"],
+  // v12 : fiche ticket sur téléphone
+  ["Replier la zone de réponse", "Fold the reply box"],
 ];
 
 export const TEMPLATES = [
