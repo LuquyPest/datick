@@ -119,6 +119,7 @@ const PAGES = [
   ['procedures', '/procedures', 'Vérifier sur le tableau Stripe'],
   ['patchnotes', '/patchnotes', 'Patchnotes'],
   ['profile', '/profile', 'Dernière utilisation'],
+  ['profil-dates', '/profile', 'Dates et heures'], // v12 (ROADMAP 3.6)
   ['docs-api', '/docs-api', 'Corps de la requête'],
   ['roles', '/roles', 'Comptabilité'],
   ['instance', '/instance/overview', "Vue d'ensemble"],
@@ -392,6 +393,24 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     const kept = await page.locator('textarea').first().inputValue().catch(() => '');
     if (kept !== DRAFT) failures.push(`[${theme}] brouillon perdu (« ${kept} »)`);
     console.log(`${kept === DRAFT ? 'PASS' : 'FAIL'}  ${theme} brouillon`);
+  }
+
+  // v12 (ROADMAP 3.6): the account's display preferences (date order, panel width) apply; the panel resizes with the keyboard
+  if (theme === 'dark') {
+    const display = { dateFormat: 'ymd', clock: '24h', panels: { ticketSide: 400 } };
+    await page.route('**/api/profile/prefs', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'GET' ? { splitView: false, tourDone: 'v99', uiSkin: null, display } : { ok: true }) }));
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    const bar = page.getByRole('separator', { name: 'Largeur du panneau du ticket' });
+    const before = await bar.getAttribute('aria-valuenow', { timeout: 4000 }).catch(() => null);
+    await bar.focus().catch(() => {});
+    await page.keyboard.press('ArrowLeft');
+    const after = await bar.getAttribute('aria-valuenow').catch(() => null);
+    const iso = /\b20\d\d-\d\d-\d\d \d\d:\d\d\b/.test(await page.locator('main').innerText().catch(() => ''));
+    const ok = before === '400' && after === '416' && iso;
+    if (!ok) { failures.push(`[${theme}] préférences d'affichage : panneau ${before} → ${after}, date année-mois-jour ${iso}`); await page.screenshot({ path: path.join(OUT, 'echec-preferences.png') }); }
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} préférences d'affichage (format des dates, panneau redimensionnable)`);
+    await page.unroute('**/api/profile/prefs');
+    await page.evaluate(() => localStorage.removeItem('displayPrefs'));
   }
 
   // v12 (ROADMAP 3.4): the bell groups a ticket's notifications; the centre's settings (do not disturb, digest)

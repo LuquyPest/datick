@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, PenLine, Send } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Signatures of a change, a release or a ticket (v8, utils/signatures.js): ask someone to sign
 // the frozen document by e-mail; follow the answers; download the certificate of a signed one
@@ -42,7 +42,7 @@ export default function SignaturesPanel({ type, id, compact = false }) {
           <li key={s.id} className="text-[11px] flex flex-wrap items-center gap-1.5">
             <span className="text-ink-1" translate="no">{s.signer.name}</span>
             <span className={STATUS[s.status]?.[1] || 'text-ink-4'}>{STATUS[s.status]?.[0] || s.status}</span>
-            {s.signedAt && <span className="text-ink-4">{new Date(s.signedAt).toLocaleString(uiLocale())}</span>}
+            {s.signedAt && <span className="text-ink-4">{fmtDate(s.signedAt)}</span>}
             {s.reason && <span className="text-ink-3">{`— ${s.reason}`}</span>}
             {s.status === 'signed' && <button type="button" onClick={() => download(s)} aria-label={`Certificat de signature de ${s.signer.name}`} className="text-ink-3 hover:text-ink-1"><Download size={11} /></button>}
           </li>

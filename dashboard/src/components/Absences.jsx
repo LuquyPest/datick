@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { CalendarOff, Loader2, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
 import { confirmToast } from '../utils/confirmToast';
+import { fmtDate } from '../utils/format';
 
 const input = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-sm focus:outline-hidden focus:border-primary/50';
-const fmt = d => new Date(d).toLocaleString(uiLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmt = d => fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 // <input type="datetime-local"> value for a Date, in local time
 const localInput = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 

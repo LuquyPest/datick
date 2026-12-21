@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Loader2 } from 'lucide-react';
 import api from '../api';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Réglages → E-mail → Diagnostic (v12, utils/emailDiagnostics.js): what came in, what went out,
 // what failed, with plain checks. Founders only, like the rest of the page.
@@ -10,7 +10,7 @@ const LEVEL = {
   warn: { dot: 'bg-amber-400', text: 'text-amber-300', label: 'À surveiller' },
   bad: { dot: 'bg-red-400', text: 'text-red-400', label: 'Problème' },
 };
-const when = d => new Date(d).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
+const when = d => fmtDate(d, { dateStyle: 'short', timeStyle: 'short' });
 
 function Stat({ label, value }) {
   return (

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, Network } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { fmtDate } from '../utils/format';
 
 // Instance → Connexion → Annuaire LDAP / Active Directory (utils/ldapDirectory.js, v5.7)
 const INPUT = 'w-full bg-surface border border-overlay/8 rounded-lg px-2.5 py-1.5 text-xs text-ink-1';
@@ -109,7 +110,7 @@ export default function LdapDirectory() {
         <p className="text-[11px] text-ink-3">Les personnes de l'annuaire deviennent des contacts de ces espaces, rattachés à leur organisation ; les fiches déjà importées sont mises à jour (nom, organisation).</p>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={syncNow} disabled={busy} className="px-2.5 py-1 rounded-lg border border-overlay/8 text-ink-2 hover:text-ink-1 disabled:opacity-50">Synchroniser maintenant</button>
-          {sync?.at && <span role="status" className="text-[11px] text-ink-3">{sync.results?.error ? `Dernière synchronisation en échec : ${sync.results.error}` : `Dernière synchronisation : ${new Date(sync.at).toLocaleString()} · ${sync.people} personne(s) · ${lastSync.created} créée(s), ${lastSync.updated} mise(s) à jour`}</span>}
+          {sync?.at && <span role="status" className="text-[11px] text-ink-3">{sync.results?.error ? `Dernière synchronisation en échec : ${sync.results.error}` : `Dernière synchronisation : ${fmtDate(sync.at)} · ${sync.people} personne(s) · ${lastSync.created} créée(s), ${lastSync.updated} mise(s) à jour`}</span>}
         </div>
         <p className="font-semibold text-ink-1 pt-2">Comptes</p>
         <label className="flex items-start gap-2"><input type="checkbox" checked={!!s.autoCreate} onChange={e => set('autoCreate', e.target.checked)} className="accent-primary mt-0.5" />

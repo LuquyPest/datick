@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, XCircle, RefreshCw, Loader2, FolderTree, Hash, Shield, KeyRound } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 function Status({ ok, label }) {
   return ok
@@ -62,7 +62,7 @@ export default function Health() {
           {problems.length ? `${problems.length} problème${problems.length > 1 ? 's' : ''} à corriger` : 'Tout fonctionne'}
         </p>
         {problems.length > 0 && <ul className="mt-2 space-y-1 text-sm text-ink-2 list-disc pl-6">{problems.map(p => <li key={p.id}>{p.text}</li>)}</ul>}
-        <p className="mt-2 text-[11px] text-ink-4">Vérifié le {new Date(report.checkedAt).toLocaleString(uiLocale())} · format : {MODE_LABEL[report.mode] || MODE_LABEL.auto}</p>
+        <p className="mt-2 text-[11px] text-ink-4">Vérifié le {fmtDate(report.checkedAt)} · format : {MODE_LABEL[report.mode] || MODE_LABEL.auto}</p>
       </div>
 
       <Card icon={KeyRound} title="Permissions du bot sur le serveur">

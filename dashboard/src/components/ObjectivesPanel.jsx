@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Timer, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api';
-import { uiLocale } from '../i18n';
 import { fmtMinutes } from './SlaBadge';
+import { fmtDate } from '../utils/format';
 
 // Fiche ticket → Objectifs SLA (v5.1): time to first response and to resolution; v12 (ROADMAP 2.3):
 // next response, and the ticket's SLA history (pauses, breaches, justified exceptions); v12 (ROADMAP
@@ -12,7 +12,6 @@ const STATE = {
   ok: ['Dans les temps', 'text-emerald-300'], warning: ['Bientôt dépassé', 'text-amber-300'], breached: ['Dépassé', 'text-red-300'],
   met: ['Tenu', 'text-emerald-300'], missed: ['Manqué', 'text-red-300'], paused: ['En pause (en attente du demandeur)', 'text-ink-3'],
 };
-const fmtDate = d => new Date(d).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
 function Line({ label, o }) {
   if (!o) return null;
   const [text, cls] = STATE[o.state] || ['—', 'text-ink-3'];

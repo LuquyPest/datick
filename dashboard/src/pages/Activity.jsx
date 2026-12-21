@@ -1,17 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { uiLocale } from '../i18n';
 import { MessageSquare, CheckCircle2, Clock, Star, Inbox, TrendingUp, Timer } from 'lucide-react';
 import { fmtSeconds } from '../utils/duration';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import api from '../api';
 import { fmtMinutes } from '../components/SlaBadge';
-import { fmtDate } from '../utils/format';
+import { fmtDate, fmtDay } from '../utils/format';
 
 const PERIODS = [7, 30, 90];
 const BAR = '#6c5ce7';
 const LINE = '#f59e0b';
 const axis = { fontSize: 10, fill: 'var(--color-ink-3)' };
-const weekLabel = d => new Date(d).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' });
+const weekLabel = d => fmtDay(d, { day: '2-digit', month: '2-digit' });
 
 function Tile({ icon: Icon, label, value, sub }) {
   return (

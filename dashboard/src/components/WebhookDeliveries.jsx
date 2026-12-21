@@ -3,7 +3,7 @@ import { Send, Clock, CheckCircle2, XCircle, Ban, Loader2, Zap } from 'lucide-re
 import { Link } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Réglages → Intégrations → Livraisons des webhooks (v12, utils/webhookDeliveries.js): each call of
 // the space's webhook and of the extensions', its outcome, « Renvoyer » (same delivery id) and « Annuler ».
@@ -15,7 +15,7 @@ const STATUS = {
   cancelled: { label: 'Annulé', icon: Ban, cls: 'text-ink-4' },
 };
 const FILTERS = [['', 'Tous'], ['pending', 'En attente'], ['failed', 'Abandonnés'], ['delivered', 'Livrés']];
-const when = d => new Date(d).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
+const when = d => fmtDate(d, { dateStyle: 'short', timeStyle: 'short' });
 
 export default function WebhookDeliveries() {
   const [data, setData] = useState(null);

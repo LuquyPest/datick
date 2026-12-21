@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback, useRef} from 'react';
-import { uiLocale } from '../i18n';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, Star, FileText, User, Clock, X, Send,
@@ -30,7 +29,7 @@ import { LEVEL_LABELS, URGENCY_LABELS, IMPACT_LABELS, LEVEL_CLS } from '../utils
 import Badge from '../components/Badge';
 import Select from '../components/Select';
 import toast from 'react-hot-toast';
-import { fmtDate } from '../utils/format';
+import { fmtDate, fmtDay } from '../utils/format';
 import { useAuth } from '../App';
 import useDraft from '../hooks/useDraft';
 import MessageContent from '../components/MessageContent';
@@ -45,12 +44,16 @@ import SlaBadge, { fmtMinutes } from '../components/SlaBadge';
 import { confirmToast } from '../utils/confirmToast';
 import AccessPicker, { accessSummary, FILE_ALL_LABEL } from '../components/AccessPicker';
 import { availabilityLabel } from '../utils/availability';
+import Splitter from '../components/Splitter';
+import { updateDisplayPrefs, useDisplayPrefs } from '../utils/displayPrefs';
+
+const SIDE_MIN = 220, SIDE_MAX = 640, SIDE_DEFAULT = 288; // px, same bounds as the server (web/routes/profile.js)
 
 // {{username}}, {{ticket_id}}… and the custom fields of the ticket ({{commande}}…)
 function hasVars(text) { return /\{\{[a-z][a-z0-9_]*\}\}/i.test(text); }
 
 function resolveVars(text, ticket, staffUsername) {
-  const date = new Date().toLocaleDateString(uiLocale());
+  const date = fmtDay();
   // v12 (ROADMAP 2.6): the variables of the fields this person may not see become empty
   const fieldValues = new Map([...(ticket?.masked_vars || []).map(v => [v, '']), ...(ticket?.fields || []).map(f => [f.variable, f.value ?? ''])]);
   return text
@@ -196,6 +199,10 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
   const [loading, setLoading] = useState(true);
   // Below lg the information column is a drawer
   const [infoOpen, setInfoOpen] = useState(false);
+  // v12 (ROADMAP 3.6): width of the right column on a wide screen, resizable, kept on the account
+  const savedSide = useDisplayPrefs().panels?.ticketSide || SIDE_DEFAULT;
+  const [sideW, setSideW] = useState(savedSide);
+  useEffect(() => { setSideW(savedSide); }, [savedSide]);
   useEffect(() => setInfoOpen(false), [id]);
   // ?note=<id> (from the message search): scroll to that message and highlight it
   const [searchParams] = useSearchParams();
@@ -1877,8 +1884,13 @@ export default function TicketDetail({ embeddedId = null, onClose = null }) {
       {/* ══════════════ Right column: sidebar (drawer below lg) ═════ */}
       {/* Embedded (split view): the column is always a drawer, the list takes the room */}
       {infoOpen && <div className={`fixed inset-0 z-30 bg-black/50 ${embedded ? '' : 'lg:hidden'}`} onClick={() => setInfoOpen(false)} />}
-      <div className={`fixed inset-y-0 right-0 z-40 w-[85vw] max-w-sm bg-surface transition-transform
-                      ${embedded ? '' : 'lg:sticky lg:top-0 lg:z-auto lg:w-72 lg:max-w-none lg:translate-x-0 lg:visible lg:bg-surface/60'}
+      {!embedded && (
+        <Splitter label="Largeur du panneau du ticket" value={sideW} min={SIDE_MIN} max={SIDE_MAX} defaultValue={SIDE_DEFAULT}
+          toValue={(dx, v) => v - dx} onChange={setSideW} onCommit={w => updateDisplayPrefs({ panels: { ticketSide: w } }).catch(() => {})}
+          className="hidden lg:block lg:sticky lg:top-0 h-screen" />
+      )}
+      <div style={embedded ? undefined : { '--side-w': `${sideW}px` }} className={`fixed inset-y-0 right-0 z-40 w-[85vw] max-w-sm bg-surface transition-transform
+                      ${embedded ? '' : 'lg:sticky lg:top-0 lg:z-auto lg:w-(--side-w) lg:max-w-none lg:translate-x-0 lg:visible lg:bg-surface/60'}
                       shrink-0 h-screen overflow-y-auto border-l border-overlay/6 backdrop-blur-xs
                       ${infoOpen ? 'translate-x-0' : 'translate-x-full invisible'}`}>
         <div className="p-5 space-y-4">

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Repeat, Loader2, Plus, Trash2, Play } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Paramètres → Catalogue → Tickets récurrents (v5.3, utils/recurring.js)
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -32,7 +32,7 @@ function Form({ initial, ctx, busy, onSave, onDelete, onRun }) {
       <div className="flex flex-wrap items-center gap-3 text-xs text-ink-2">
         <label className="inline-flex items-center gap-1"><input type="checkbox" checked={r.skipIfOpen} onChange={e => set('skipIfOpen', e.target.checked)} className="accent-primary" />Attendre que le précédent soit fermé</label>
         <label className="inline-flex items-center gap-1"><input type="checkbox" checked={r.active} onChange={e => set('active', e.target.checked)} className="accent-primary" />Active</label>
-        {initial.nextRunAt && <span className="text-ink-4">{`Prochaine ouverture : ${new Date(initial.nextRunAt).toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short' })}`}</span>}
+        {initial.nextRunAt && <span className="text-ink-4">{`Prochaine ouverture : ${fmtDate(initial.nextRunAt, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>}
       </div>
       <div className="flex flex-wrap gap-2">
         <button onClick={() => onSave(r)} disabled={busy || !r.name.trim() || !r.content.trim()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50 inline-flex items-center gap-1.5">

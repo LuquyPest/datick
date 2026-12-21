@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, Loader2, AlertTriangle, History, FlaskConical, ChevronDown, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api';
+import { fmtDate } from '../../utils/format';
 
 // Workflow of the space (v12, ROADMAP 2.1 and 2.2): the status changes allowed, and their conditions.
 // Off: every change is allowed (as before). Automatic moves (rules, snooze, approvals) are never held.
@@ -17,7 +18,7 @@ const field = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-
 const btn = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-overlay/8 text-ink-2 hover:text-ink-1 inline-flex items-center gap-1.5 disabled:opacity-50';
 const EMPTY_SCOPE = { types: [], subjects: [], services: [], teams: [], orgs: [] };
 const scopeCount = sc => Object.values(sc || {}).filter(l => Array.isArray(l) && l.length).length;
-const fmt = d => (d ? new Date(d).toLocaleString() : '');
+const fmt = d => (d ? fmtDate(d) : '');
 
 // Statuses on a circle, « any status » in the middle; an arrow per transition
 function Diagram({ stages, rows, label, onAdd, onPick, picked }) {

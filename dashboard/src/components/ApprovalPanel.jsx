@@ -3,7 +3,7 @@ import { BadgeCheck, Loader2, BellRing, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useSSE } from '../hooks/useSSE';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const STATUS = {
@@ -12,7 +12,7 @@ const STATUS = {
   rejected:  ['Refusée', 'text-red-300'],
   cancelled: ['Annulée', 'text-ink-4'],
 };
-const fmt = d => (d ? new Date(d).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '');
+const fmt = d => (d ? fmtDate(d, { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 // Fiche ticket → Validation (v4.2): ask a staff member, or someone by e-mail, for their agreement;
 // the person asked answers here (staff) or from the link they received (e-mail)

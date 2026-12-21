@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Tickets par e-mail → Quarantaine (v5.0): the messages kept aside (spam, sender outside the
 // allowed domains, too large), 30 days. Release = processed as if it had just arrived.
@@ -29,7 +29,7 @@ export default function EmailQuarantine({ onCount }) {
           <ShieldAlert size={14} className="text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
           <div className="flex-1 min-w-0">
             <p className="text-ink-1 font-medium truncate">{q.subject || '(sans objet)'}</p>
-            <p className="text-ink-3 truncate">{q.from_name ? `${q.from_name} · ` : ''}{q.from_address} · {new Date(q.received_at).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })}</p>
+            <p className="text-ink-3 truncate">{q.from_name ? `${q.from_name} · ` : ''}{q.from_address} · {fmtDate(q.received_at, { dateStyle: 'short', timeStyle: 'short' })}</p>
             <p className="text-amber-300 mt-0.5">{q.reason}</p>
             {q.excerpt && <p className="text-ink-4 mt-0.5 line-clamp-2">{q.excerpt}</p>}
           </div>

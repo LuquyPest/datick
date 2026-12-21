@@ -7,7 +7,7 @@ import api from '../api';
 import SignaturesPanel from '../components/SignaturesPanel';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Changements (v5.5, utils/changes.js): planned changes, their plans, risks, approvals and window
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -135,7 +135,7 @@ export default function Changes() {
             {list.map(c => (
               <li key={c.id}><Link to={`/changements/${c.id}`} className={`block rounded-xl border px-3 py-2 ${String(c.id) === id ? 'border-primary/40 bg-primary/5' : 'border-overlay/6 bg-surface-card hover:border-overlay/12'}`}>
                 <p className="text-sm text-ink-1 truncate">{c.title}</p>
-                <p className="text-[11px] text-ink-4">{[CHANGE_STATUS[c.status], c.startsAt && new Date(c.startsAt).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })].filter(Boolean).join(' · ')}</p>
+                <p className="text-[11px] text-ink-4">{[CHANGE_STATUS[c.status], c.startsAt && fmtDate(c.startsAt, { dateStyle: 'short', timeStyle: 'short' })].filter(Boolean).join(' · ')}</p>
               </Link></li>
             ))}
           </ul>

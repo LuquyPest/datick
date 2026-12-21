@@ -3,6 +3,7 @@ import { CheckCircle2, Loader2, Undo2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Fiche ticket → Actions → Résoudre (v5.1): the solution goes to the requester, who confirms (the
 // ticket closes) or writes again (it goes on); without an answer it closes after N days
@@ -23,7 +24,7 @@ export default function ResolutionPanel({ ticket, settings, onChange }) {
       <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 space-y-2 text-xs">
         <p className="font-semibold text-emerald-300 inline-flex items-center gap-1.5"><CheckCircle2 size={13} aria-hidden="true" />Résolu, en attente du demandeur</p>
         {ticket.resolution && <p className="text-ink-1 whitespace-pre-wrap bg-overlay/4 rounded-lg px-2.5 py-2">{ticket.resolution}</p>}
-        <p className="text-ink-3">{`Par ${ticket.resolved_by_tag || '—'} le ${new Date(ticket.resolved_at).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })}`}{closesAt ? ` · fermeture automatique le ${closesAt.toLocaleDateString(uiLocale(), { dateStyle: 'short' })}` : ''}</p>
+        <p className="text-ink-3">{`Par ${ticket.resolved_by_tag || '—'} le ${fmtDate(ticket.resolved_at, { dateStyle: 'short', timeStyle: 'short' })}`}{closesAt ? ` · fermeture automatique le ${closesAt.toLocaleDateString(uiLocale(), { dateStyle: 'short' })}` : ''}</p>
         <button type="button" onClick={() => run(() => api.post(`/tickets/${ticket.id}/unresolve`), 'Résolution annulée')} disabled={busy}
           className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-overlay/8 text-ink-3 hover:text-ink-1 disabled:opacity-50"><Undo2 size={11} aria-hidden="true" />Annuler la résolution</button>
       </div>

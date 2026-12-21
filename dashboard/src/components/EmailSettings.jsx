@@ -3,11 +3,11 @@ import { Loader2, Mail, CheckCircle2, XCircle, Copy, RefreshCw } from 'lucide-re
 import EmailTemplateEditor from './EmailTemplateEditor';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
 import EmailAddresses from './EmailAddresses';
 import EmailQuarantine from './EmailQuarantine';
 import EmailDiagnostics from './EmailDiagnostics';
 import EmailOutbox from './EmailOutbox';
+import { fmtDate } from '../utils/format';
 
 // Reception by webhook (utils/inboundEmail.js): where to paste the address at each provider
 const INBOUND = {
@@ -190,7 +190,7 @@ export default function EmailSettings() {
               <button type="button" aria-label="Nouvelle adresse de réception" title="Nouvelle adresse" onClick={newInboundUrl} disabled={busy}
                 className="p-1.5 rounded-lg border border-overlay/8 text-ink-3 hover:text-ink-1 disabled:opacity-50"><RefreshCw size={12} /></button>
             </div>
-            <p className="mt-1" role="status">{inb.lastInboundAt ? `Dernier e-mail reçu le ${new Date(inb.lastInboundAt).toLocaleString(uiLocale())}` : 'Aucun e-mail reçu pour l\'instant.'} L'adresse contient un secret : ne la partage pas.</p>
+            <p className="mt-1" role="status">{inb.lastInboundAt ? `Dernier e-mail reçu le ${fmtDate(inb.lastInboundAt)}` : 'Aucun e-mail reçu pour l\'instant.'} L'adresse contient un secret : ne la partage pas.</p>
           </div>
         )}
         <button type="button" onClick={saveInbound} disabled={busy} className="px-3 py-1.5 rounded-lg border border-overlay/8 text-xs text-ink-2 hover:text-ink-1 disabled:opacity-50">Enregistrer l'arrivée des e-mails</button>
@@ -316,7 +316,7 @@ export default function EmailSettings() {
       {s.enabled && (
         <p className="text-xs text-ink-3" role="status">
           {s.lastError ? <span className="text-red-400">{s.lastError}</span>
-            : s.lastFetchAt ? `Boîte lue le ${new Date(s.lastFetchAt).toLocaleString(uiLocale())}` : 'La boîte est lue chaque minute.'}
+            : s.lastFetchAt ? `Boîte lue le ${fmtDate(s.lastFetchAt)}` : 'La boîte est lue chaque minute.'}
         </p>
       )}
       <EmailAddresses />

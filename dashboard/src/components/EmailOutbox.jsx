@@ -3,7 +3,7 @@ import { Send, Clock, CheckCircle2, XCircle, Ban, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { uiLocale } from '../i18n';
+import { fmtDate } from '../utils/format';
 
 // Tickets par e-mail → File d'envoi (v12, utils/emailOutbox.js): the messages to requesters that
 // wait for a new try, the ones given up, and the delivery history of the last 30 days.
@@ -15,7 +15,7 @@ const STATUS = {
   cancelled: { label: 'Annulé', icon: Ban, cls: 'text-ink-4' },
 };
 const FILTERS = [['', 'Tous'], ['pending', 'En attente'], ['failed', 'Abandonnés'], ['sent', 'Envoyés']];
-const when = d => new Date(d).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
+const when = d => fmtDate(d, { dateStyle: 'short', timeStyle: 'short' });
 
 export default function EmailOutbox() {
   const [data, setData] = useState(null);

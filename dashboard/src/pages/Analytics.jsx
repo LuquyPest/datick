@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { uiLocale } from '../i18n';
 import {
   BarChart2, Activity, Users, Shield, Clock, AlertTriangle,
   TrendingUp, CheckCircle, RefreshCw, Star, Download, Timer, X
@@ -12,7 +11,7 @@ import {
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
-import {} from '../utils/format';
+import { fmtDay } from '../utils/format';
 import Badge from '../components/Badge';
 import { SkeletonCard } from '../components/Skeleton';
 import { fmtMinutes } from '../components/SlaBadge';
@@ -24,7 +23,7 @@ const PERIOD_LABELS = { today: "Aujourd'hui", week: '7 jours', month: '30 jours'
 const DAYS_FOR_PERIOD = { today: 1, week: 7, month: 30, all: 180 };
 
 function fmtDate(d) {
-  return new Date(d).toLocaleDateString(uiLocale(), { day: '2-digit', month: 'short' });
+  return fmtDay(d, { day: '2-digit', month: 'short' });
 }
 
 function buildVolumeData(opened, closed, days) {
@@ -565,7 +564,7 @@ function TabCompare() {
   const [period, setPeriod] = useState('month');
   const [data, setData] = useState(null);
   useEffect(() => { setData(null); api.get('/analytics/compare', { params: { period } }).then(r => setData(r.data)).catch(() => setData(false)); }, [period]);
-  const range = r => `${new Date(r.from).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })} → ${new Date(r.to).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' })}`;
+  const range = r => `${fmtDay(r.from, { day: 'numeric', month: 'short' })} → ${fmtDay(r.to, { day: 'numeric', month: 'short' })}`;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">

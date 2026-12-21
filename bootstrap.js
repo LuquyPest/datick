@@ -174,6 +174,8 @@ async function ensureGlobalTables(config) {
       `ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS split_view TINYINT(1) NOT NULL DEFAULT 0`,
       `ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS tour_done VARCHAR(20) DEFAULT NULL`,
       `ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS ui_skin VARCHAR(10) DEFAULT NULL`,
+      // v12 (ROADMAP 3.6): display preferences followed from one device to another (web/routes/profile.js)
+      `ALTER TABLE user_prefs ADD COLUMN IF NOT EXISTS display_prefs TEXT DEFAULT NULL`,
       // Journal of the instance section (utils/instanceAudit.js)
       `CREATE TABLE IF NOT EXISTS instance_audit_log (
         id         BIGINT AUTO_INCREMENT PRIMARY KEY,
