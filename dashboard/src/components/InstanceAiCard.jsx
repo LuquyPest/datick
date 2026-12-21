@@ -21,7 +21,7 @@ export default function InstanceAiCard() {
   return (
     <section className="bg-surface-card border border-overlay/6 rounded-2xl p-5 space-y-2.5">
       <h2 className="text-sm font-semibold text-ink-1 inline-flex items-center gap-2"><Sparkles size={15} aria-hidden="true" />Aide par IA</h2>
-      <p className="text-xs text-ink-3">Résumer un ticket, proposer une réponse, corriger un texte. Rien n'est envoyé tant qu'un espace ne l'a pas activée dans Réglages → Tickets. Les demandes sont facturées par le fournisseur.</p>
+      <p className="text-xs text-ink-3">Résumer un ticket, proposer une réponse, corriger un texte. Rien n'est envoyé tant qu'un espace ne l'a pas activée dans Réglages → Aide de l'IA. Les demandes sont facturées par le fournisseur.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <select value={f.provider || ''} onChange={e => setF(x => ({ ...x, provider: e.target.value, model: e.target.value === s.provider ? s.model : '', token: '' }))} aria-label="Fournisseur d'IA" className={INPUT}>
           <option value="">Aucun fournisseur</option><option value="anthropic">Claude (Anthropic)</option><option value="openai">Service compatible OpenAI (Mistral, Ollama…)</option>

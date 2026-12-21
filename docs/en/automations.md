@@ -26,7 +26,7 @@ Every scheduled job goes through **BullMQ** (Redis): each one runs only once, an
 
 ## Automatic rules
 
-**Settings → Rules and automations** (founders, or a grade's **Manage automatic rules** permission): *when* something happens to a ticket, *if* its conditions are met, *then* the rule acts.
+**Settings → Rules** (founders, or a grade's **Manage automatic rules** permission): *when* something happens to a ticket, *if* its conditions are met, *then* the rule acts.
 
 | | |
 |---|---|
@@ -78,7 +78,7 @@ Change their delays, texts, conditions, or turn them off like any rule; a ticket
 
 Guards: a change made by a rule does not start the rules again (no loop); 50 actions at most per event; 20 runs at most per hour of a rule on a ticket; restricting to a grade also needs the **Manage grades** permission; a rule never lifts a confidential ticket, never changes its team and only notifies staff who can see it.
 
-The former **rules by subject and by keywords** (**Settings → Tickets**) are now rules of this engine, with the same effect; their simple form stays, and they run before these at the opening. Rules are part of the [configuration export](./integrations#backing-up-the-configuration) (tags, teams, grades and statuses by name; groups, « Otherwise » and limit included; the people chosen are not exported, nor the address of an incoming webhook).
+The former **rules by subject and by keywords** (**Settings → Subjects and priorities**) are now rules of this engine, with the same effect; their simple form stays, and they run before these at the opening. Rules are part of the [configuration export](./integrations#backing-up-the-configuration) (tags, teams, grades and statuses by name; groups, « Otherwise » and limit included; the people chosen are not exported, nor the address of an incoming webhook).
 
 ## Recurring tickets
 

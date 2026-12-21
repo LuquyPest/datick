@@ -16,11 +16,11 @@ The member can also open a ticket from a button **panel** posted in a channel, o
 When picking the subject, the member can ask for a **confidential** ticket (reporting a staff member, harassment…). Only the **founders** see it, everywhere: list, ticket view, search, statistics, notifications, Discord channel closed to the staff before the first message. Each view is written to the log.
 :::
 
-**Language**: the bot's messages follow the server setting (**Settings → General → Bot language**) — English, French, Spanish, German, Italian, Portuguese, or **automatic**: the member's Discord language if it is one of these, English otherwise. Custom texts (welcome, closing, FAQ) and staff replies stay as written.
+**Language**: the bot's messages follow the server setting (**Settings → Name, language and messages → Bot language**) — English, French, Spanish, German, Italian, Portuguese, or **automatic**: the member's Discord language if it is one of these, English otherwise. Custom texts (welcome, closing, FAQ) and staff replies stay as written.
 
 ### Categories and sub-categories
 
-Subjects are arranged in **categories** and **sub-categories** (**Settings → General → Ticket subjects**): « Billing », then « Billing › Refund », « Billing › Plan change »… Two levels, up to 60 subjects; the subjects already there are categories. On Discord, the member picks the category, then the sub-category (or « other request » in the category); the member space and the widget list them with their path.
+Subjects are arranged in **categories** and **sub-categories** (**Settings → Subjects and priorities → Ticket subjects**): « Billing », then « Billing › Refund », « Billing › Plan change »… Two levels, up to 60 subjects; the subjects already there are categories. On Discord, the member picks the category, then the sub-category (or « other request » in the category); the member space and the widget list them with their path.
 
 A sub-category **inherits** what is set on its category: subject rules, custom fields, intake form, procedures, suggested templates, incidents, team. What is set on the sub-category applies to it only. Each subject can have a **deadline**: it replaces that of each stage that has one (a stage without a deadline stays without), the sub-category taking its category's when it has none of its own.
 
@@ -77,7 +77,7 @@ By default, all the staff who see a ticket see its custom fields and attachments
 
 A password written in a ticket stays there for years, with its copies. Datick recognises **passwords** and **PIN codes** announced by a word (« password: … », in the six languages), the **keys and tokens** of common services, **private keys** and **card numbers**.
 
-**Settings → Tickets → Secrets in the messages**:
+**Settings → Sign-in and security → Secrets in the messages**:
 
 | Setting | What happens |
 |---|---|
@@ -119,13 +119,13 @@ The other way round, **Merge** in the action bar of the ticket list (several ope
 
 In **Linked tickets** on the ticket view (**Reply** permission), a ticket is linked to another ticket of the space with a **relation**: *related to*, *duplicate of*, *blocks*, *blocked by*, *parent of*, *child of*. The link shows on both sides, the right way round (« duplicate of #12 » on one side, « has duplicate #31 » on the other); a pair has one relation, a new one replaces the old one. A still open ticket that blocks another one is shown in red.
 
-- **Parent and children**: a ticket has one parent at most, with no loop. The parent shows how many of its children are closed. With **Settings → General → Resolution and closing → Close the child tickets still open when their parent ticket is closed**, closing the parent (by any means: dashboard, Discord, rule, API, inactivity) closes its children, then theirs.
+- **Parent and children**: a ticket has one parent at most, with no loop. The parent shows how many of its children are closed. With **Settings → Closing and satisfaction → Resolution and closing → Close the child tickets still open when their parent ticket is closed**, closing the parent (by any means: dashboard, Discord, rule, API, inactivity) closes its children, then theirs.
 - **Open duplicates**: when the requester has another **open** ticket (less than 60 days old, under any identity of their contact card) with the **same subject**, or at least two distinctive words in common, the ticket view shows **Possible duplicate**: **Merge** into the other one (same identity only), **Mark as duplicate**, or **Not a duplicate** (the banner goes away, in the log). On the [member space](./member-space), the person sees their open tickets about the same thing before opening a new one, with a link to answer there.
 - Only the tickets one sees are shown; each link and removal is in the log of both tickets. The [API v3](./integrations#public-api) reads the links of a ticket and creates them.
 
 ## Types: incident or request
 
-In **Settings → General → Types of tickets**, a space can tell **incidents** (something no longer works) from **requests** (someone asks for something: an access, equipment, information), and rename them (« Outage », « Order »…).
+In **Settings → Subjects and priorities → Types of tickets**, a space can tell **incidents** (something no longer works) from **requests** (someone asks for something: an access, equipment, information), and rename them (« Outage », « Order »…).
 
 - **At the opening**, the type comes from the **subject** (set per subject; a sub-category takes its category's when it has none), otherwise it is a request. The [API v3](./integrations#public-api) can give it.
 - The staff **changes it from the ticket view** (reply permission), in the log. The list **filters by type**, and [Analytics → Reports](./team#reports) groups **by type**.
@@ -133,7 +133,7 @@ In **Settings → General → Types of tickets**, a space can tell **incidents**
 
 ## Resolution and closing
 
-In **Settings → General → Resolution and closing**, a space **resolves before closing**:
+In **Settings → Closing and satisfaction → Resolution and closing**, a space **resolves before closing**:
 
 1. The staff clicks **Resolve** (ticket view → Actions, close permission) and writes the **solution**. It goes to the requester on their channel; the ticket stays open, marked **Solved, waiting for the requester**, and its deadline (SLA) stops, as do the inactivity reminders.
 2. The requester **confirms**: **It's solved** button in DM, banner of the [member space](./member-space), or a **single-use link** received by e-mail (it shows only the solution). The ticket closes as usual: transcript, rating request.
@@ -144,7 +144,7 @@ The staff can **cancel the resolution**. Every step is in the log. An existing s
 
 ## Priority: urgency × impact
 
-In **Settings → General → Priority: urgency × impact**, the priority is **computed**: the **urgency** (for the requester) and the **impact** (how many people, how serious), each from *Very low* to *Very high*, give through an adjustable **matrix** one of **6 levels**: Very low, Low, Medium, High, Very high, Major. On the ticket view, set urgency and impact, or **force** a level (*Major* is picked this way).
+In **Settings → Subjects and priorities → Priority: urgency × impact**, the priority is **computed**: the **urgency** (for the requester) and the **impact** (how many people, how serious), each from *Very low* to *Very high*, give through an adjustable **matrix** one of **6 levels**: Very low, Low, Medium, High, Very high, Major. On the ticket view, set urgency and impact, or **force** a level (*Major* is picked this way).
 
 The **3 priorities** of before (low, normal, urgent) stay and follow the level: Very low and Low = low, Medium = normal, High and above = urgent. What uses them does not change (`/priority` on Discord, macros, subject rules, API v1 and v2, queue order); set the old way, they move the level (low → Low, normal → Medium, urgent → High) unless it is already in the right band. The [API v3](./integrations#public-api) accepts `urgency`, `impact` and `priority_level`. Off on an existing space until turned on; on for a new space.
 
@@ -172,7 +172,7 @@ The space picks its calendar; a **team** can have its own (**Team → Teams → 
 
 An objective applies to the tickets that meet **all** its criteria: priorities, types, subjects (a category covers its sub-categories), channels (Discord, e-mail, web); an empty criterion takes them all. When several fit, the **most precise** wins, then the first in the list (arrows for the order). Changing the priority, subject, type, team or a calendar recomputes the deadlines of open tickets.
 
-The ticket view shows both deadlines (on time, due soon, breached, met, missed, paused); the list flags a breached objective and the **SLA breached** filter finds it; reports by subject, team or type give the **rate of met objectives** (and the CSV export). The per-stage delays (**Settings → Tickets**) stay separate.
+The ticket view shows both deadlines (on time, due soon, breached, met, missed, paused); the list flags a breached objective and the **SLA breached** filter finds it; reports by subject, team or type give the **rate of met objectives** (and the CSV export). The per-stage delays (**Settings → Statuses and time limits**) stay separate.
 
 ### Escalation
 
@@ -190,7 +190,7 @@ The check runs every 5 minutes; each level plays **only once** per ticket, and i
 
 ## Statuses
 
-An open ticket is in a **status**: **Open**, **Waiting** or **In progress** by default. In **Settings → Tickets → Statuses**, a founder adds others of the space's own (« Waiting on supplier », « To approve »…), up to 20:
+An open ticket is in a **status**: **Open**, **Waiting** or **In progress** by default. In **Settings → Statuses and time limits → Statuses**, a founder adds others of the space's own (« Waiting on supplier », « To approve »…), up to 20:
 
 | Setting | |
 |---|---|
@@ -203,7 +203,7 @@ The status changes from the ticket view, in bulk from the list, through a macro,
 
 ### Workflow
 
-In **Settings → Tickets → Workflow**, a founder (or the « Settings » permission) chooses **which paths** a ticket takes from one status to another. Off (the default), every change is allowed. On, a ticket only goes from one status to another through a declared **transition**: **from** a status (or **Any status**) **to** another, with any of:
+In **Settings → Workflow**, a founder (or the « Settings » permission) chooses **which paths** a ticket takes from one status to another. Off (the default), every change is allowed. On, a ticket only goes from one status to another through a declared **transition**: **from** a status (or **Any status**) **to** another, with any of:
 
 | Condition | |
 |---|---|
@@ -263,7 +263,7 @@ On a **change**, a **release** or a **ticket** (a delivery), **Signatures → As
 
 ## Retention, archives and personal data
 
-**Settings → Tickets → Retention and archives** (founders):
+**Settings → Closing and satisfaction → Retention and archives** (founders):
 
 - **Tickets closed for more than N months** (1 to 240): **kept** (default), **anonymised** or **deleted**, every night. Anonymising removes the requester, the subject, the content of the messages, the transcripts, the attachments, the copies, the custom fields, the rating comment and the survey answers (its links are closed); the dates, status, type, team, assignees, times and costs stay, so the statistics keep their meaning. Deleting erases the ticket and everything attached to it. The setting shows how many tickets are concerned today; **Apply now** handles them right away, by batches (after a confirmation). Every night, retention handles what is due, up to 5,000 tickets; each run is written to the log.
 - **Archive the tickets closed for more than M months** (0: never): they leave the default ticket list, but a **search** always finds them, and the **Archives** filter (« With the archives », « Archives only ») shows them.
@@ -381,7 +381,7 @@ The **Expiring soon** filter shows what ends within 30 days (or has already ende
 
 ## Satisfaction survey
 
-When a ticket is closed, the requester gets the **satisfaction survey** (**Settings → Tickets → Satisfaction survey**):
+When a ticket is closed, the requester gets the **satisfaction survey** (**Settings → Closing and satisfaction → Satisfaction survey**):
 
 | | |
 |---|---|

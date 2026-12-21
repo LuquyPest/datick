@@ -15,6 +15,7 @@ import { adoptAccountSkin } from './ui/skin';
 import { adoptAccountDisplay, useDisplayPrefs } from './utils/displayPrefs';
 import { adoptAccountLang } from './i18n';
 import WhatsNew, { useWhatsNew } from './components/WhatsNew';
+import { tabPage } from './settings/registry';
 
 const InstanceApp = lazy(() => import('./pages/instance/InstanceApp'));
 const SettingsHub = lazy(() => import('./pages/SettingsHub'));
@@ -121,7 +122,7 @@ function LegacySettings({ to = null }) {
   let target = to;
   if (!target) {
     const tab = params.get('tab');
-    target = { general: 'general', acces: 'acces', tickets: 'tickets', horaires: 'horaires', catalogue: 'catalogue', regles: 'regles', notifications: 'notifications', salons: 'salons', fonctions: 'fonctions', integrations: 'integrations', sauvegarde: 'sauvegarde' }[tab] || 'general';
+    target = tabPage(tab);
     params.delete('tab');
   }
   const qs = params.toString();

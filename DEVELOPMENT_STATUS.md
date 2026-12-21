@@ -234,6 +234,7 @@ Voir [ARCHITECTURE.md](ARCHITECTURE.md), tableau « Décisions techniques », et
 
 État au 21 décembre 2026 : **toutes les PR de la v12 sont fusionnées dans `main`** (#292 à #324, #328 à #336, par commits de fusion, dans l'ordre de la pile ; #327, helmet 9, en « squash »). Avant de fusionner, le résultat complet a été construit et testé sur la machine (installation propre `npm ci`, intégration 3133 réussies, fumée 210, lint, traductions) ; `main` lui est identique. Les 33 alertes CodeQL de `main` sont fermées dans GitHub avec leur raison (§ 3.34 de `conception/v12.md`, plus deux nouvelles vérifiées : expression régulière bornée à 400 caractères, mesurée ; requête dans `safeFetch` elle-même).
 
+0. Réglages plus simples (§ 3.41 de `conception/v12.md`) : branche `feat/reglages-simples`, à relire et fusionner avant la publication.
 1. Publier la v12 (étiquette `v12.0.0`) : décision du propriétaire. Le contrôle « Image publiée » reste rouge tant que l'image `latest` est la v11 (56 alertes Grype : Node 22.23.5, OpenSSL, BusyBox, zlib). L'image v12 construite ici avec la dernière image de base (Node 22.24.0) : aucune faille trouvée par Grype.
 2. Déployer la v12 en production (`docker compose up -d`), puis relancer `rotate-encryption-key.js` si la clé de chiffrement avait déjà été changée : décision du propriétaire.
 3. GitGuardian : l'alerte 43428540 ne se ferme que dans son tableau de bord (pas d'accès ici) ; la cause est retirée de l'historique.

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Save, RefreshCw } from 'lucide-react';
+import { Save, RefreshCw, Check, CircleDot, Undo2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
@@ -18,9 +18,16 @@ import IntegrationsTab from './settings/IntegrationsTab';
 import SauvegardeTab from './settings/SauvegardeTab';
 import PageTools from './settings/PageTools';
 import { setDirty } from './settings/dirty';
+import { pageFields } from './settings/fields';
 import { cleanLinks as cleanPortalLinks } from '../components/PortalBranding';
 
-export default function Settings({ only = null }) {
+// only: one former tab as a page of Réglages; blocks (v12): the blocks [tab, part] a page of Réglages
+// shows, from one or several former tabs. Both share this state and the one « Sauvegarder ».
+const TAB_VIEWS = { general: GeneralTab, acces: AccesTab, tickets: TicketsTab, salons: SalonsTab, fonctions: FonctionsTab, horaires: HorairesTab, catalogue: CatalogueTab, regles: ReglesTab, notifications: NotificationsTab, integrations: IntegrationsTab, sauvegarde: SauvegardeTab };
+
+export default function Settings({ only: onlyTab = null, blocks: pageBlocks = null, name = null }) {
+  const blocks = pageBlocks || (onlyTab ? [[onlyTab]] : null);
+  const only = blocks ? blocks[0][0] : null;
   const { user, setUser } = useAuth();
   const [cfg, setCfg]               = useState(null);
   const [loading, setLoading]       = useState(true);
@@ -238,43 +245,55 @@ export default function Settings({ only = null }) {
 
   // v11: each page is its own component; they share the state of Settings
   const scope = { user, setUser, cfg, setCfg, loading, setLoading, saving, setSaving, channels, setChannels, categories, setCategories, roles, setRoles, grades, setGrades, historyKey, setHistoryKey, discordLoading, setDL, params, setParams, discord, tabs, tab, panel, setTab, savedJson, setSavedJson, botIdentity, setBotIdentity, botNickname, setBotNickname, avatarPreview, setAvatarPreview, avatarDataUrl, setAvatarDataUrl, savingIdentity, setSavingIdentity, avatarInputRef, load, loadBotIdentity, set, handleAvatarFile, saveIdentity, save, dirty, only };
+  // The tabs a page shows, in the order of its blocks, each with the parts it keeps (all when one block names none)
+  const views = blocks ? [...new Map(blocks.map(([t]) => [t, null])).keys()].filter(t => tabs.some(x => x.id === t)).map(t => {
+    const own = blocks.filter(([x]) => x === t);
+    return [t, own.some(b => !b[1]) ? null : own.map(b => b[1])];
+  }) : [[tab, null]];
   return (
     <div className={only ? 'space-y-5' : 'p-6 space-y-5 max-w-5xl'}>
-      {/* Header */}
-      <div className={only ? 'flex items-center justify-end sticky top-0 z-10 py-2 -mt-2 bg-surface/80 backdrop-blur' : 'flex items-start justify-between'}>
-        {!only && <div>
+      {!only && (
+        <div className="flex items-start justify-between">
           <h1 className="text-xl font-bold text-ink-1">Paramètres</h1>
-        </div>}
-        <div className="flex items-center gap-2">
-          {dirty && <span className="text-xs text-amber-300" role="status">Modifications non enregistrées</span>}
-          <button onClick={load}
-            className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors"
-            title="Recharger">
-            <RefreshCw size={16} />
-          </button>
-          <button onClick={save} disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-light
-                       text-white text-sm font-medium transition-colors disabled:opacity-50">
-            <Save size={15} />
-            {saving ? 'Sauvegarde…' : 'Sauvegarder'}
-          </button>
+          <div className="flex items-center gap-2">
+            {dirty && <span className="text-xs text-amber-300" role="status">Modifications non enregistrées</span>}
+            <button onClick={load} className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors" title="Recharger" aria-label="Recharger"><RefreshCw size={16} /></button>
+            <button onClick={save} disabled={saving} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-light text-white text-sm font-medium transition-colors disabled:opacity-50">
+              <Save size={15} />{saving ? 'Sauvegarde…' : 'Sauvegarder'}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {!only && <TabList tabs={tabs} current={tab} onChange={setTab} />}
 
-      {tab === 'general' && <GeneralTab {...scope} />}
-      {tab === 'acces' && <AccesTab {...scope} />}
-      {tab === 'tickets' && <TicketsTab {...scope} />}
-      {tab === 'salons' && <SalonsTab {...scope} />}
-      {tab === 'fonctions' && <FonctionsTab {...scope} />}
-      {tab === 'horaires' && <HorairesTab {...scope} />}
-      {tab === 'catalogue' && <CatalogueTab {...scope} />}
-      {tab === 'regles' && <ReglesTab {...scope} />}
-      {tab === 'notifications' && <NotificationsTab {...scope} />}
-      {tab === 'integrations' && <IntegrationsTab {...scope} />}
-      {tab === 'sauvegarde' && <SauvegardeTab {...scope} />}
-      {only && <PageTools tab={tab} cfg={cfg} setCfg={setCfg} channels={channels} categories={categories} roles={roles} grades={grades} onRestored={load} historyKey={historyKey} />}
+      {views.map(([t, parts]) => {
+        const View = TAB_VIEWS[t];
+        return View ? <View key={t} {...scope} parts={parts} /> : null;
+      })}
+
+      {/* v12: the save bar says plainly whether all is saved; with changes to save it stays in view at the
+          bottom of the page (only then: it would cover the end of the page for nothing) */}
+      {only && (
+        <div className={`${dirty ? 'sticky bottom-0 z-10 bg-surface/95 backdrop-blur' : ''} -mx-4 md:-mx-6 px-4 md:px-6 py-3 border-t border-overlay/8 flex flex-wrap items-center gap-3`}>
+          <p role="status" className={`text-sm inline-flex items-center gap-2 ${dirty ? 'text-amber-400 font-medium' : 'text-ink-3'}`}>
+            {dirty ? <CircleDot size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
+            {dirty ? 'Modifications non enregistrées' : 'Tout est enregistré'}
+          </p>
+          <div className="ml-auto flex items-center gap-2">
+            {dirty && (
+              <button type="button" onClick={load} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-ink-2 border border-overlay/10 hover:bg-overlay/4">
+                <Undo2 size={15} aria-hidden="true" />Annuler les modifications
+              </button>
+            )}
+            <button type="button" onClick={save} disabled={saving || !dirty}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-light text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              <Save size={15} aria-hidden="true" />{saving ? 'Sauvegarde…' : 'Sauvegarder'}
+            </button>
+          </div>
+        </div>
+      )}
+      {only && <PageTools tab={name || only} fields={pageFields(blocks)} cfg={cfg} setCfg={setCfg} channels={channels} categories={categories} roles={roles} grades={grades} onRestored={load} historyKey={historyKey} />}
     </div>
   );
 }

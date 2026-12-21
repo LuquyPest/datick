@@ -11,7 +11,7 @@ title: Aide par IA
 Deux personnes doivent dire oui.
 
 1. Le **propriétaire de l'instance** choisit un fournisseur dans **Instance → Santé → Aide par IA**, puis clique sur **Tester la connexion**.
-2. Un **fondateur** l'autorise pour son espace dans **Réglages → Tickets → Aide par IA**. Il peut ajouter des consignes de rédaction, par exemple « Vouvoie le demandeur ».
+2. Un **fondateur** l'autorise pour son espace dans **Réglages → Aide de l'IA**. Il peut ajouter des consignes de rédaction, par exemple « Vouvoie le demandeur ».
 
 | Fournisseur | À remplir |
 |---|---|
@@ -48,7 +48,7 @@ Réglage séparé, éteint par défaut lui aussi. Il aide à trouver un article 
 Pour l'activer :
 
 1. Le **propriétaire de l'instance** règle un service dans **Instance → Santé → Recherche par le sens**. Il faut un service compatible OpenAI et un modèle d'« embeddings », qui compare le sens des textes : `mistral-embed` chez Mistral, `text-embedding-3-small` chez OpenAI, `bge-m3` avec Ollama. Claude n'en propose pas. Le service est essayé avant d'être enregistré.
-2. Un **fondateur** l'autorise dans **Réglages → Tickets → Recherche par le sens**.
+2. Un **fondateur** l'autorise dans **Réglages → Aide de l'IA → Recherche par le sens**.
 
 Les articles sont préparés dans les dix minutes, puis suivis : un article modifié est refait, un article supprimé est oublié. **Mettre à jour maintenant** évite d'attendre.
 

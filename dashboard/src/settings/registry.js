@@ -1,9 +1,17 @@
 import { lazy } from 'react';
+import {
+  UserRound, Rocket, Building2, Ticket, Zap, Hash, Users, Plug, Database, Server,
+  Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
+  Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
+  UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
+  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity,
+} from 'lucide-react';
 
-// Réglages (v10, conception/v10.md §3.3): every settings page of the dashboard, by category. A page
-// is either a tab of Settings (tab), an existing page (page), or, for the owner of the instance, a
-// page of the Instance section (href). keywords feed the search; who may see a page follows the
-// rights of its routes (unchanged).
+// Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
+// family. A page is made of blocks of the former Settings tabs (blocks: [tab, part]), or is an
+// existing page (page), or, for the owner of the instance, a page of the Instance section (href).
+// keywords feed the search; who may see a page follows the rights of its routes (unchanged). The ids
+// of the former pages are kept, so links, bookmarks and the setup checklist still lead somewhere.
 const Settings     = lazy(() => import('../pages/Settings'));
 const Profile      = lazy(() => import('../pages/Profile'));
 const Equipe       = lazy(() => import('../pages/Equipe'));
@@ -21,55 +29,77 @@ const Health       = lazy(() => import('../pages/Health'));
 const SetupChecklist = lazy(() => import('../pages/settings/SetupChecklist'));
 const Workflow     = lazy(() => import('../pages/settings/Workflow'));
 
+// tone: the colour of the family's icon (text-*-400 is darkened by the light theme, index.css)
 export const CATEGORIES = [
-  { id: 'compte',       label: 'Mon compte' },
-  { id: 'espace',       label: 'Espace' },
-  { id: 'tickets',      label: 'Tickets' },
-  { id: 'discord',      label: 'Discord' },
-  { id: 'equipe',       label: 'Équipe et accès' },
-  { id: 'integrations', label: 'Intégrations' },
-  { id: 'donnees',      label: 'Données' },
-  { id: 'instance',     label: 'Instance' },
+  { id: 'compte',       label: 'Mon compte',             description: 'Ton profil, ta connexion et tes préférences.', icon: UserRound, tone: 'sky' },
+  { id: 'demarrer',     label: 'Bien démarrer',          description: 'Ce qui est prêt et ce qu\'il reste à régler.', icon: Rocket, tone: 'emerald' },
+  { id: 'espace',       label: 'Mon espace',             description: 'Le nom, la langue, les horaires et les fonctions de l\'espace.', icon: Building2, tone: 'violet' },
+  { id: 'tickets',      label: 'Tickets',                description: 'Comment un ticket s\'ouvre, avance et se ferme.', icon: Ticket, tone: 'amber' },
+  { id: 'automatismes', label: 'Automatisations',        description: 'Ce qui se fait tout seul, sans action de l\'équipe.', icon: Zap, tone: 'orange' },
+  { id: 'discord',      label: 'Discord',                description: 'Les salons, les rôles et les boutons du serveur.', icon: Hash, tone: 'blue' },
+  { id: 'equipe',       label: 'Équipe et sécurité',     description: 'Qui travaille dans l\'espace, avec quels droits, et comment on s\'y connecte.', icon: Users, tone: 'teal' },
+  { id: 'integrations', label: 'Autres outils',          description: 'E-mail, site web, messageries et services à brancher.', icon: Plug, tone: 'rose' },
+  { id: 'donnees',      label: 'Données et sauvegardes', description: 'Sauvegarder, importer, retrouver un changement, gérer les données des membres.', icon: Database, tone: 'sky' },
+  { id: 'instance',     label: 'Instance',               description: 'Les réglages communs à tous les espaces de ce serveur.', icon: Server, tone: 'ink' },
 ];
 
+export const TONES = {
+  sky: 'bg-sky-500/12 text-sky-400', emerald: 'bg-emerald-500/12 text-emerald-400', violet: 'bg-violet-500/12 text-violet-400',
+  amber: 'bg-amber-500/12 text-amber-400', orange: 'bg-orange-500/12 text-orange-400', blue: 'bg-blue-500/12 text-blue-400',
+  teal: 'bg-teal-500/12 text-teal-400', rose: 'bg-rose-500/12 text-rose-400', ink: 'bg-overlay/6 text-ink-2',
+};
+
 const founder = { roles: ['fondateur'] };
+const manage = { roles: ['fondateur'], perm: 'manage_settings' };
 export const PAGES = [
-  { id: 'profil', category: 'compte', label: 'Profil et connexion', description: 'Ton nom, ta photo, tes moyens de connexion, la double authentification, tes notifications et ta signature.', page: Profile, roles: ['nouveau', 'support', 'fondateur'], keywords: 'compte mot de passe 2fa double authentification signature notifications avatar langue thème' },
+  { id: 'profil', category: 'compte', label: 'Profil et connexion', description: 'Ton nom, ta photo, tes moyens de connexion, la double authentification, tes notifications et ta signature.', icon: UserRound, page: Profile, roles: ['nouveau', 'support', 'fondateur'], keywords: 'compte mot de passe 2fa double authentification signature notifications avatar langue thème' },
 
-  { id: 'mise-en-route', category: 'espace', label: 'Mise en route', description: 'Ce qui est réglé et ce qui reste à faire, d\'après l\'état réel de l\'espace.', page: SetupChecklist, ...founder, keywords: 'démarrer installation checklist premiers pas' },
-  { id: 'general', category: 'espace', label: 'Général', description: 'Le nom et l\'apparence de l\'espace, la langue du bot, la résolution et la clôture des tickets.', tab: 'general', ...founder, keywords: 'nom langue bot apparence clôture résolution espace membre logo couleur' },
-  { id: 'acces', category: 'espace', label: 'Accès et sécurité', description: 'Qui entre dans le dashboard, la double authentification exigée, les adresses autorisées, l\'inactivité.', tab: 'acces', ...founder, keywords: 'sécurité 2fa ip inactivité déconnexion webhooks' },
-  { id: 'horaires', category: 'espace', label: 'Horaires', description: 'Les heures d\'ouverture, les jours fériés et les calendriers du support.', tab: 'horaires', ...founder, keywords: 'calendrier ouverture fermé fériés' },
-  { id: 'notifications', category: 'espace', label: 'Notifications', description: 'Ce que le bot envoie aux membres et au staff, et ses textes.', tab: 'notifications', ...founder, keywords: 'messages modèles textes alertes' },
-  { id: 'fonctions', category: 'espace', label: 'Fonctionnalités', description: 'Les fonctions facultatives de l\'espace, à activer ou non.', tab: 'fonctions', ...founder, keywords: 'activer veille ovh objectifs classement notes internes' },
+  { id: 'mise-en-route', category: 'demarrer', label: 'Mise en route', description: 'Ce qui est réglé et ce qui reste à faire, d\'après l\'état réel de l\'espace.', icon: Rocket, page: SetupChecklist, ...founder, keywords: 'démarrer installation checklist premiers pas' },
 
-  { id: 'tickets', category: 'tickets', label: 'Tickets', description: 'Sujets, types, priorités, étapes, délais (SLA) et inactivité des tickets.', tab: 'tickets', ...founder, keywords: 'sla délais étapes priorité sujets types inactivité escalade' },
-  { id: 'catalogue', category: 'tickets', label: 'Catalogue de services', description: 'Les services que les demandeurs peuvent demander, et leurs formulaires.', tab: 'catalogue', ...founder, keywords: 'services demande formulaire' },
-  { id: 'regles', category: 'tickets', label: 'Règles et automatismes', description: 'Ce qui se passe tout seul à l\'ouverture, à une réponse ou quand le temps passe.', tab: 'regles', ...founder, keywords: 'automatisation règle déclencheur' },
-  { id: 'workflow', category: 'tickets', label: 'Workflow', description: 'Les changements de statut permis et leurs conditions (permission, personne assignée, champs à remplir).', page: Workflow, roles: ['fondateur'], perm: 'manage_settings', keywords: 'transitions statuts étapes conditions circuit' },
-  { id: 'formulaires', category: 'tickets', label: 'Formulaires', description: 'Les questions posées à l\'ouverture d\'un ticket.', page: Forms, ...founder, keywords: 'questions ouverture' },
-  { id: 'champs', category: 'tickets', label: 'Champs personnalisés', description: 'Les champs ajoutés aux tickets.', page: Fields, roles: ['fondateur'], perm: 'manage_settings', keywords: 'champ personnalisé' },
-  { id: 'tags', category: 'tickets', label: 'Tags', description: 'Les étiquettes des tickets.', page: Tags, ...founder, keywords: 'étiquettes' },
+  { id: 'general', category: 'espace', label: 'Nom, langue et messages', description: 'L\'apparence du bot, la langue de ses messages, le nom des tickets et les messages de bienvenue et de fermeture.', icon: Languages, blocks: [['general', 'bot'], ['general', 'langue'], ['general', 'messages']], ...founder, keywords: 'nom langue bot apparence avatar pseudo préfixe bienvenue fermeture message' },
+  { id: 'horaires', category: 'espace', label: 'Horaires', description: 'Les heures d\'ouverture, les jours fériés et les délais selon les calendriers.', icon: CalendarClock, blocks: [['horaires']], ...founder, keywords: 'calendrier ouverture fermé fériés sla politique heures ouvrées' },
+  { id: 'fonctions', category: 'espace', label: 'Fonctions facultatives', description: 'Les fonctions de l\'espace à activer ou non : espace membre, notes internes, classement, rappels.', icon: ToggleRight, blocks: [['fonctions']], ...founder, keywords: 'activer veille ovh objectifs classement notes internes portail espace membre rappel' },
+  { id: 'notifications', category: 'espace', label: 'Notifications', description: 'Ce que le bot envoie aux membres et à l\'équipe, et ses textes.', icon: BellRing, blocks: [['notifications']], ...founder, keywords: 'messages modèles textes alertes' },
 
-  { id: 'salons', category: 'discord', label: 'Salons et catégories', description: 'Où le bot crée les tickets et publie ses journaux sur Discord.', tab: 'salons', ...founder, discord: true, keywords: 'catégorie salon journal fil threads' },
-  { id: 'roles', category: 'discord', label: 'Rôles Discord', description: 'Les rôles Discord qui donnent accès au dashboard.', page: Roles, ...founder, discord: true, keywords: 'rôle support' },
-  { id: 'panels', category: 'discord', label: 'Panels', description: 'Les messages à boutons qui ouvrent un ticket.', page: Panels, ...founder, discord: true, keywords: 'bouton message ouverture' },
-  { id: 'sante', category: 'discord', label: 'Santé du serveur', description: 'Ce qui manque au bot sur le serveur Discord.', page: Health, roles: ['fondateur'], perm: 'manage_settings', discord: true, keywords: 'permissions diagnostic' },
+  { id: 'sujets', category: 'tickets', label: 'Sujets et priorités', description: 'Les sujets proposés à l\'ouverture, les types de tickets et le calcul de la priorité.', icon: ListTree, blocks: [['general', 'sujets'], ['general', 'types'], ['general', 'priorite']], ...founder, keywords: 'sujet catégorie sous-catégorie type incident demande priorité urgence impact matrice' },
+  { id: 'tickets', category: 'tickets', label: 'Statuts et délais', description: 'Les statuts des tickets, le temps permis dans chacun, l\'inactivité et les limites.', icon: Timer, blocks: [['tickets', 'statuts'], ['tickets', 'delais'], ['tickets', 'limites'], ['tickets', 'escalade']], ...founder, keywords: 'sla délais étapes statuts inactivité escalade limite réouverture' },
+  { id: 'cloture', category: 'tickets', label: 'Fermeture et satisfaction', description: 'Comment un ticket se résout et se ferme, l\'enquête envoyée ensuite, et combien de temps le garder.', icon: CircleCheckBig, blocks: [['general', 'cloture'], ['tickets', 'enquete'], ['tickets', 'retention']], ...founder, keywords: 'résolution clôture fermeture enquête satisfaction note archive rétention' },
+  { id: 'formulaires', category: 'tickets', label: 'Formulaires', description: 'Les questions posées à l\'ouverture d\'un ticket.', icon: ClipboardList, page: Forms, ...founder, keywords: 'questions ouverture' },
+  { id: 'champs', category: 'tickets', label: 'Champs personnalisés', description: 'Les champs ajoutés aux tickets.', icon: TextCursorInput, page: Fields, ...manage, keywords: 'champ personnalisé' },
+  { id: 'tags', category: 'tickets', label: 'Tags', description: 'Les étiquettes des tickets.', icon: TagsIcon, page: Tags, ...founder, keywords: 'étiquettes' },
+  { id: 'catalogue', category: 'tickets', label: 'Catalogue de services', description: 'Les services que les demandeurs peuvent demander, les demandes récurrentes et les modèles de tâches.', icon: LayoutGrid, blocks: [['catalogue']], ...founder, keywords: 'services demande formulaire récurrent tâches' },
+  { id: 'ia', category: 'tickets', label: 'Aide de l\'IA', description: 'Les propositions de réponse de l\'IA et la recherche par le sens dans la base de connaissances.', icon: Sparkles, blocks: [['tickets', 'ia']], ...founder, keywords: 'ia intelligence artificielle réponse résumé recherche sens embeddings' },
 
-  { id: 'equipe', category: 'equipe', label: 'Équipe', description: 'Les membres du staff, leurs rôles et les invitations.', page: Equipe, ...founder, keywords: 'staff invitation membre support fondateur équipes compétences' },
-  { id: 'grades', category: 'equipe', label: 'Grades et permissions', description: 'Ce que chaque grade du staff peut faire.', page: Grades, roles: ['fondateur'], perm: 'manage_grades', keywords: 'permission droits' },
-  { id: 'invites', category: 'equipe', label: 'Accès invités', description: 'Les accès en lecture donnés à des personnes extérieures.', page: GuestInvites, ...founder, keywords: 'invité externe lecture' },
+  { id: 'regles', category: 'automatismes', label: 'Règles', description: 'Ce qui se passe tout seul à l\'ouverture, à une réponse ou quand le temps passe.', icon: Repeat, blocks: [['regles']], ...founder, keywords: 'automatisation règle déclencheur' },
+  { id: 'workflow', category: 'automatismes', label: 'Workflow', description: 'Les changements de statut permis et leurs conditions (permission, personne assignée, champs à remplir).', icon: WorkflowIcon, page: Workflow, ...manage, keywords: 'transitions statuts étapes conditions circuit' },
 
-  { id: 'integrations', category: 'integrations', label: 'Services branchés', description: 'E-mail, chat, CRM, Jira, GitHub, GitLab, supervision, extensions et webhooks.', tab: 'integrations', ...founder, keywords: 'email crm jira github gitlab slack teams supervision extensions webhook' },
-  { id: 'api', category: 'integrations', label: 'Clés API', description: 'Les clés de l\'API publique.', page: ApiKeys, ...founder, keywords: 'api clé jeton' },
+  { id: 'salons', category: 'discord', label: 'Salons et catégories', description: 'Où le bot crée les tickets, sous quelle forme, et où il publie ses journaux.', icon: FolderTree, blocks: [['tickets', 'discord'], ['salons', 'journaux'], ['salons', 'automatisation'], ['salons', 'stats']], ...founder, discord: true, keywords: 'catégorie salon journal fil threads format logs statistiques' },
+  { id: 'roles', category: 'discord', label: 'Rôles Discord', description: 'Les rôles Discord qui donnent accès au dashboard.', icon: Shield, page: Roles, ...founder, discord: true, keywords: 'rôle support' },
+  { id: 'panels', category: 'discord', label: 'Panels', description: 'Les messages à boutons qui ouvrent un ticket.', icon: SquareMousePointer, page: Panels, ...founder, discord: true, keywords: 'bouton message ouverture' },
+  { id: 'sante', category: 'discord', label: 'Santé du serveur', description: 'Ce qui manque au bot sur le serveur Discord.', icon: HeartPulse, page: Health, ...manage, discord: true, keywords: 'permissions diagnostic' },
 
-  { id: 'sauvegarde', category: 'donnees', label: 'Sauvegarde et import', description: 'Sauvegarde de l\'espace, sauvegarde planifiée, import depuis un autre outil, transfert de configuration.', tab: 'sauvegarde', ...founder, keywords: 'export import s3 sftp archive restauration zendesk' },
-  { id: 'membres', category: 'donnees', label: 'Données des membres', description: 'Consulter, exporter ou effacer les données d\'un membre (RGPD).', page: Members, ...founder, keywords: 'rgpd effacer exporter' },
-  { id: 'blacklist', category: 'donnees', label: 'Blacklist', description: 'Les personnes qui ne peuvent plus ouvrir de ticket.', page: Blacklist, ...founder, keywords: 'bloquer bannir' },
+  { id: 'equipe', category: 'equipe', label: 'Équipe', description: 'Les membres du staff, leurs rôles et les invitations.', icon: UsersRound, page: Equipe, ...founder, keywords: 'staff invitation membre support fondateur équipes compétences' },
+  { id: 'grades', category: 'equipe', label: 'Grades et permissions', description: 'Ce que chaque grade du staff peut faire.', icon: KeyRound, page: Grades, roles: ['fondateur'], perm: 'manage_grades', keywords: 'permission droits' },
+  { id: 'invites', category: 'equipe', label: 'Accès invités', description: 'Les accès en lecture donnés à des personnes extérieures.', icon: UserPlus, page: GuestInvites, ...founder, keywords: 'invité externe lecture' },
+  { id: 'acces', category: 'equipe', label: 'Connexion et sécurité', description: 'Qui entre dans le dashboard, la double authentification exigée, l\'inactivité et les secrets écrits dans les tickets.', icon: Lock, blocks: [['acces', 'roles'], ['acces', 'securite'], ['tickets', 'secrets']], ...founder, keywords: 'sécurité 2fa ip inactivité déconnexion rôles accès secret mot de passe masquer' },
 
-  { id: 'instance-espaces', category: 'instance', label: 'Espaces', description: 'Le mode des espaces, et l\'espace de l\'instance.', href: '/instance/guilds', owner: true, keywords: 'espace serveur mode' },
-  { id: 'instance-connexion', category: 'instance', label: 'Connexion et organisations', description: 'Les moyens de connexion, les fournisseurs d\'identité des organisations, SAML, SCIM, LDAP.', href: '/instance/login', owner: true, keywords: 'sso saml oidc scim ldap entra okta organisations' },
-  { id: 'instance-sante', category: 'instance', label: 'Santé et services', description: 'Mise à jour, sauvegardes, e-mail de l\'instance, antivirus, métriques, démonstration.', href: '/instance/health', owner: true, keywords: 'antivirus clamav email smtp prometheus démo mise à jour' },
+  { id: 'integrations', category: 'integrations', label: 'E-mail', description: 'Recevoir les tickets par e-mail et répondre par e-mail.', icon: Mail, blocks: [['integrations', 'email']], ...founder, keywords: 'email e-mail smtp imap boîte adresse quarantaine oauth' },
+  { id: 'widget', category: 'integrations', label: 'Widget web', description: 'Un formulaire de ticket à mettre sur ton site.', icon: AppWindow, blocks: [['integrations', 'widget']], ...founder, keywords: 'site web formulaire intégrer' },
+  { id: 'messageries', category: 'integrations', label: 'Slack et Teams', description: 'Suivre et traiter les tickets depuis Slack ou Microsoft Teams.', icon: MessagesSquare, blocks: [['integrations', 'chat']], ...founder, keywords: 'slack teams microsoft messagerie' },
+  { id: 'outils', category: 'integrations', label: 'Jira, GitHub et CRM', description: 'Relier les tickets à Jira, GitHub, GitLab, HubSpot ou Salesforce.', icon: GitBranch, blocks: [['integrations', 'dev'], ['integrations', 'crm']], ...founder, keywords: 'jira github gitlab crm hubspot salesforce' },
+  { id: 'supervision', category: 'integrations', label: 'Alertes de supervision', description: 'Ouvrir un ticket quand un outil de supervision envoie une alerte.', icon: Siren, blocks: [['integrations', 'supervision']], ...founder, keywords: 'supervision monitoring alerte prometheus grafana uptime' },
+  { id: 'extensions', category: 'integrations', label: 'Extensions et webhooks', description: 'Les extensions installées et les adresses prévenues à chaque événement.', icon: Puzzle, blocks: [['integrations', 'extensions'], ['integrations', 'webhooks']], ...founder, keywords: 'extension webhook événement hmac' },
+  { id: 'api', category: 'integrations', label: 'Clés API', description: 'Les clés de l\'API publique.', icon: KeySquare, page: ApiKeys, ...founder, keywords: 'api clé jeton' },
+
+  { id: 'sauvegarde', category: 'donnees', label: 'Sauvegardes', description: 'Télécharger une sauvegarde de l\'espace, en planifier une, ou transférer la configuration.', icon: Archive, blocks: [['sauvegarde', 'complete'], ['sauvegarde', 'planifiee'], ['sauvegarde', 'transfert']], ...founder, keywords: 'export archive s3 sftp restauration transfert' },
+  { id: 'import', category: 'donnees', label: 'Importer', description: 'Reprendre les tickets d\'un autre outil ou d\'un autre bot.', icon: Upload, blocks: [['sauvegarde', 'import'], ['sauvegarde', 'bot']], ...founder, keywords: 'import zendesk freshdesk glpi osticket zammad csv json bot' },
+  { id: 'historique', category: 'donnees', label: 'Historique des modifications', description: 'Qui a changé quel réglage, et revenir à l\'état d\'avant.', icon: History, blocks: [['sauvegarde', 'historique']], ...founder, keywords: 'historique journal modification annuler revenir' },
+  { id: 'membres', category: 'donnees', label: 'Données des membres', description: 'Consulter, exporter ou effacer les données d\'un membre (RGPD).', icon: UserSearch, page: Members, ...founder, keywords: 'rgpd effacer exporter' },
+  { id: 'blacklist', category: 'donnees', label: 'Blacklist', description: 'Les personnes qui ne peuvent plus ouvrir de ticket.', icon: Ban, page: Blacklist, ...founder, keywords: 'bloquer bannir' },
+
+  { id: 'instance-espaces', category: 'instance', label: 'Espaces', description: 'Le mode des espaces, et l\'espace de l\'instance.', icon: Globe, href: '/instance/guilds', owner: true, keywords: 'espace serveur mode' },
+  { id: 'instance-connexion', category: 'instance', label: 'Connexion et organisations', description: 'Les moyens de connexion, les fournisseurs d\'identité des organisations, SAML, SCIM, LDAP.', icon: LogIn, href: '/instance/login', owner: true, keywords: 'sso saml oidc scim ldap entra okta organisations' },
+  { id: 'instance-sante', category: 'instance', label: 'Santé et services', description: 'Mise à jour, sauvegardes, e-mail de l\'instance, antivirus, métriques, démonstration.', icon: Activity, href: '/instance/health', owner: true, keywords: 'antivirus clamav email smtp prometheus démo mise à jour' },
 ];
 
 // What this person may open
@@ -84,7 +114,7 @@ export function visiblePages(user) {
 }
 
 const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-// Search: every word must appear in the label, the description, the keywords or the category
+// Search: every word must appear in the label, the description, the keywords or the family
 export function searchPages(pages, query) {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return pages;
@@ -94,9 +124,14 @@ export function searchPages(pages, query) {
   });
 }
 
+// The page a former Settings tab now leads to (/settings?tab=…): the page that holds its first block
+export function tabPage(tab) {
+  return PAGES.find(p => p.id === tab && p.blocks)?.id || PAGES.find(p => p.blocks?.some(([t]) => t === tab))?.id || 'general';
+}
+
 // Old addresses → new page
 export const LEGACY = {
-  '/settings': tab => `/reglages/${PAGES.some(p => p.tab === tab) ? PAGES.find(p => p.tab === tab).id : 'general'}`,
+  '/settings': tab => `/reglages/${tabPage(tab)}`,
   '/profile': () => '/reglages/profil', '/equipe': () => '/reglages/equipe', '/grades': () => '/reglages/grades', '/roles': () => '/reglages/roles',
   '/tags': () => '/reglages/tags', '/panels': () => '/reglages/panels', '/forms': () => '/reglages/formulaires', '/fields': () => '/reglages/champs',
   '/api-keys': () => '/reglages/api', '/acces-invites': () => '/reglages/invites', '/members': () => '/reglages/membres', '/blacklist': () => '/reglages/blacklist',

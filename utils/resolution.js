@@ -28,7 +28,7 @@ async function note(db, ticketId, actor, content) {
 // actor: who resolves (staff or API key). → { ok, url } (the confirmation link, for the tests)
 async function resolveTicket({ db, client, guildId, ticket, solution, actor }) {
   const s = await resolutionSettings(db);
-  if (!s.enabled) throw err('La résolution n\'est pas activée (Paramètres → Tickets) : ferme le ticket');
+  if (!s.enabled) throw err('La résolution n\'est pas activée (Réglages → Fermeture et satisfaction) : ferme le ticket');
   if (!ticket || ticket.status !== 'open') throw err('Ticket fermé');
   if (ticket.resolved_at) throw err('Ce ticket est déjà résolu, en attente du demandeur', 409);
   const text = typeof solution === 'string' ? solution.trim() : '';

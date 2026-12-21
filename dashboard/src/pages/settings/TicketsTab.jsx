@@ -14,13 +14,14 @@ const SECRET_HINT = {
 
 // Réglages → page « tickets » (v11: split out of pages/Settings.jsx; the state stays in Settings)
 export default function TicketsTab(props) {
+  const show = part => !props.parts || props.parts.includes(part);
   const { user, cfg, channels, categories, discordLoading, discord, panel, set } = props;
   return (
     <div {...panel('tickets')} className="space-y-5">
-  <Section title="Enquête de satisfaction" description="Ce que le demandeur reçoit quand son ticket est fermé : quand, et quelles questions.">
+  {show('enquete') && <Section title="Enquête de satisfaction" description="Ce que le demandeur reçoit quand son ticket est fermé : quand, et quelles questions.">
     <SurveySettings />
-  </Section>
-  <Section title="Secrets dans les messages" description="Mots de passe, clés, jetons et numéros de carte écrits dans un ticket.">
+  </Section>}
+  {show('secrets') && <Section title="Secrets dans les messages" description="Mots de passe, clés, jetons et numéros de carte écrits dans un ticket.">
     <Field label="Quand un message contient un secret" hint={SECRET_HINT[cfg.secretMode || 'warn']}>
       <select value={cfg.secretMode || 'warn'} onChange={e => set('secretMode', e.target.value)}
         className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary">
@@ -29,16 +30,15 @@ export default function TicketsTab(props) {
         <option value="off">Ne rien faire</option>
       </select>
     </Field>
-  </Section>
-  <AiSettings cfg={cfg} set={set} />
-  <MeaningSettings cfg={cfg} set={set} />
-  {user?.role === 'fondateur' && (
+  </Section>}
+  {show('ia') && <AiSettings cfg={cfg} set={set} />}
+  {show('ia') && <MeaningSettings cfg={cfg} set={set} />}
+  {user?.role === 'fondateur' && show('retention') && (
     <Section title="Rétention et archives" description="Combien de temps garder les tickets clos, et quand les sortir de la liste.">
       <RetentionSettings />
     </Section>
   )}
-  <Section title={discord ? 'Tickets sur Discord' : 'Délais par étape'} description={discord ? 'Où et sous quelle forme les tickets sont créés sur le serveur Discord, et combien de temps chaque étape peut durer.' : 'Combien de temps chaque étape d\'un ticket peut durer.'}>
-    {discord && <>
+  {discord && show('discord') && <Section title="Tickets sur Discord" description="Où et sous quelle forme les tickets sont créés sur le serveur Discord.">
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       <Field label="Format des tickets sur Discord" hint={TICKET_MODE_HINT[cfg.ticketMode || 'auto']}>
         <select value={cfg.ticketMode || 'auto'} onChange={e => set('ticketMode', e.target.value)}
@@ -68,7 +68,8 @@ export default function TicketsTab(props) {
         </Field>
       ))}
     </div>
-    </>}
+  </Section>}
+  {show('delais') && <Section title="Délais par étape" description="Combien de temps chaque étape d'un ticket peut durer.">
     <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
       {[
         ['slaOpenHours', 'Délai « Ouvert » (heures)'],
@@ -81,13 +82,13 @@ export default function TicketsTab(props) {
         </Field>
       ))}
     </div>
-  </Section>
-  {user?.role === 'fondateur' && (
+  </Section>}
+  {user?.role === 'fondateur' && show('statuts') && (
     <Section title="Statuts" description="Des statuts propres à l'espace, en plus de Ouvert, En attente et En cours. Enregistrés à part.">
       <StagesEditor discord={discord} categories={categories} />
     </Section>
   )}
-  <Section title="Limites et délais">
+  {show('limites') && <Section title="Limites et délais">
     <div className="grid grid-cols-2 gap-4">
       <Field label="Alerte note basse (étoiles)" hint="Une note inférieure ou égale prévient les fondateurs et chefs support — 0 = désactivé">
         <input type="number" min={0} max={4} value={cfg.lowRatingThreshold ?? 2}
@@ -119,10 +120,10 @@ export default function TicketsTab(props) {
     {cfg.timersInRules && (
       <p className="text-xs text-ink-3 mt-3">L'inactivité (avertissement puis fermeture) et l'escalade des tickets urgents sont des <a href="/settings?tab=regles" className="text-primary-light underline">règles « quand le temps passe »</a> : « Inactivité : avertissement », « Inactivité : fermeture », « Escalade : alerte », « Escalade : fermeture ». Change leurs délais, leurs textes ou désactive-les là.</p>
     )}
-  </Section>
+  </Section>}
 
   {/* Escalation (before v6; then a rule) */}
-  {!cfg.timersInRules && <Section title="Escalade automatique"
+  {!cfg.timersInRules && show('escalade') && <Section title="Escalade automatique"
     description="Un ticket urgent sans réponse staff déclenche une alerte puis une fermeture.">
     <div className="grid grid-cols-2 gap-4">
       <Field label="Délai d'alerte (h)" hint="Sans réponse avant alerte Discord">

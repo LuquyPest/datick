@@ -4,11 +4,12 @@ import { Section, Field, BASE, RoleMultiPicker } from './shared';
 
 // Réglages → page « acces » (v11: split out of pages/Settings.jsx; the state stays in Settings)
 export default function AccesTab(props) {
+  const show = part => !props.parts || props.parts.includes(part);
   const { user, cfg, roles, grades, discordLoading, discord, panel, set } = props;
   return (
     <div {...panel('acces')} className="space-y-5">
   {/* Access roles + category */}
-  {discord && (
+  {discord && show('roles') && (
   <Section title="Rôles d'accès" description="Rôles Discord ayant accès au bot et au dashboard. Leurs membres obtiennent automatiquement un compte dashboard avec le grade associé (retiré s'ils perdent le rôle).">
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       <Field label="Rôles support" hint="Accès standard aux tickets">
@@ -34,7 +35,7 @@ export default function AccesTab(props) {
   </Section>
   )}
 
-  <Section title="Sécurité">
+  {show('securite') && (<Section title="Sécurité">
     <Field label="Double authentification obligatoire" hint="Les comptes concernés sans 2FA ne peuvent plus accéder au dashboard tant qu'ils ne l'ont pas activée (depuis leur profil). Active d'abord la tienne.">
       <select value={cfg.require2fa || 'none'} onChange={e => set('require2fa', e.target.value)} className={BASE}>
         <option value="none">Non imposée</option>
@@ -59,7 +60,7 @@ export default function AccesTab(props) {
         <BackupKey />
       </Field>
     )}
-  </Section>
+  </Section>)}
 
     </div>
   );

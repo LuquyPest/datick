@@ -43,7 +43,7 @@ async function clean(db, input = {}) {
   const [cfg] = await db('SELECT ticket_subjects FROM guild_config WHERE id = 1');
   const known = parseJsonField(cfg?.ticket_subjects, []).map(x => (typeof x === 'string' ? x : x?.label || x?.name)).filter(Boolean);
   const subjects = [...new Set((Array.isArray(input.subjects) ? input.subjects : []).map(String))];
-  if (subjects.some(s => !known.includes(s))) return { error: 'Sujet inconnu (Paramètres → Tickets → Sujets)' };
+  if (subjects.some(s => !known.includes(s))) return { error: 'Sujet inconnu (Réglages → Sujets et priorités)' };
   const tagIds = [...new Set((Array.isArray(input.tagIds) ? input.tagIds : []).map(Number).filter(Number.isInteger))];
   if (tagIds.length) {
     const found = await db('SELECT id FROM ticket_tags WHERE id IN (?)', [tagIds]);

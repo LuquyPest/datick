@@ -14,11 +14,11 @@ Since v11: **Settings → Getting started** shows what is set and what is left (
 
 ## 1. Access roles and categories
 
-**Settings → Access and security**:
+**Settings → Sign-in and security**:
 
 - **Support roles** and **chief support roles**: Discord members with these roles get a dashboard account when they sign in, with the matching grade (*Support* or *Chef support*, created automatically). If they lose the role, their access is removed.
 
-**Settings → Tickets**:
+**Settings → Channels and categories**:
 
 - **Stage categories**: one Discord category per stage (*Open*, *Waiting*, *In progress*). Changing the stage of a ticket moves its channel.
 - **Ticket format on Discord**: one channel per ticket (default, with private threads beyond 500 channels), channels only, or private threads only.
@@ -29,11 +29,11 @@ The bot needs **Manage Channels** and **Manage Roles** to create private channel
 
 ## 2. Ticket subjects
 
-**Settings → General → Ticket subjects**: the list offered to the member as buttons (« Payment », « Account », « Report »…). For each subject, **automatic rules** can add a tag, set a priority or restrict the ticket to a grade. A rule fires on the subject or on keywords of the first message.
+**Settings → Subjects and priorities → Ticket subjects**: the list offered to the member as buttons (« Payment », « Account », « Report »…). For each subject, **automatic rules** can add a tag, set a priority or restrict the ticket to a grade. A rule fires on the subject or on keywords of the first message.
 
 ## 3. Messages and language
 
-In **Settings → General**:
+In **Settings → Name, language and messages**:
 - **Messages**: welcome message sent by DM when the ticket opens, closing message;
 - **Bot language**: language of the messages to members — English, French, Spanish, German, Italian, Portuguese, or automatic (their Discord language);
 - **Bot appearance on this server**: nickname and picture of the bot, on this server only.
@@ -53,7 +53,7 @@ In **Settings → General**:
 | **Panels** | Post a message with buttons in a channel to open a ticket without going through DMs |
 | **Tags** and **Roles** | Sort tickets, and reserve some tags to part of the team |
 | **Settings → Channels and categories** | Keep track of openings, closings and escalations in channels; public statistics |
-| **Settings → Access and security** | Enforce 2FA, sign out after inactivity, see the backup key (owner) |
+| **Settings → Sign-in and security** | Enforce 2FA, sign out after inactivity, see the backup key (owner) |
 
 ## 6. Test
 

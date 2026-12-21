@@ -6,9 +6,9 @@ import { PAGE_FIELDS } from './fields';
 
 // Under a page of Réglages (v11): its own history (restore limited to its fields) and the export /
 // import of its settings alone. An import only fills the page: nothing is saved until « Sauvegarder ».
-export default function PageTools({ tab, cfg, setCfg, channels, categories, roles, grades, onRestored, historyKey }) {
+export default function PageTools({ tab, fields: own = null, cfg, setCfg, channels, categories, roles, grades, onRestored, historyKey }) {
   const fileRef = useRef(null);
-  const fields = PAGE_FIELDS[tab] || [];
+  const fields = own || PAGE_FIELDS[tab] || [];
   if (!fields.length || !cfg) return null;
   const exportPage = () => {
     const data = { format: 'datick-settings-page', version: 1, page: tab, fields: Object.fromEntries(fields.map(k => [k, cfg[k] ?? null])) };

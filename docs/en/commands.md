@@ -4,7 +4,7 @@ Commands are for the staff, on an active server. They follow the same rules as t
 
 Discord shows the descriptions, options and choices of the commands **in the language of each person's Discord app**: English, French, Spanish, German, Italian or Portuguese (English for any other language). Command names stay the same everywhere (`/reply`, `/claim`…)
 
-The **replies of the bot to the staff** (commands, buttons, `/setup`) and its messages in ticket and log channels follow **Settings → General → Bot language for the staff**: French (default), English, Spanish, German, Italian, Portuguese, or **automatic** — each person's Discord language for what only they see, the server's for what everyone sees. It is independent of the language of the messages to members. Detailed error messages coming from the dashboard (move, merge…) stay in French.
+The **replies of the bot to the staff** (commands, buttons, `/setup`) and its messages in ticket and log channels follow **Settings → Name, language and messages → Bot language for the staff**: French (default), English, Spanish, German, Italian, Portuguese, or **automatic** — each person's Discord language for what only they see, the server's for what everyone sees. It is independent of the language of the messages to members. Detailed error messages coming from the dashboard (move, merge…) stay in French.
 
 ## Setting up the server: `/setup`
 
@@ -14,7 +14,7 @@ For **founders** (and the owner of the instance), visible to members who have *M
 2. **Categories**: one per stage (*Open*, *Waiting*, *In progress*), existing ones or **created by the bot**, hidden from everyone but the staff;
 3. **Panel**: a message with an « Open a ticket » button in the chosen channel, or nothing.
 
-The settings go through the same checks as the dashboard and show up in **Settings → Backup and import → History** (source « /setup wizard »). The rest — subjects, messages, grades, FAQ — is set in the dashboard.
+The settings go through the same checks as the dashboard and show up in **Settings → Change history** (source « /setup wizard »). The rest — subjects, messages, grades, FAQ — is set in the dashboard.
 
 ## In a ticket
 

@@ -26,7 +26,7 @@ FAQ entries from before v4.2 are kept as they were, for signed-in members: nothi
 
 As soon as the **instance e-mail** is set up (Instance → Santé), the sign-in page offers « Get a sign-in link »: the person types their address and receives a link **valid for 15 minutes, single use**. No password, no account to create.
 
-- **Where they can open a ticket**: in the spaces **open to everyone by e-mail** (Settings → Features → Member web space → « Open to everyone by e-mail »). A space created without Discord is open from the start; a Discord server is not until a founder ticks it.
+- **Where they can open a ticket**: in the spaces **open to everyone by e-mail** (Settings → Optional features → Member web space → « Open to everyone by e-mail »). A space created without Discord is open from the start; a Discord server is not until a founder ticks it.
 - **Staff answers** reach them through the instance e-mail, with a link to the conversation; they answer from the page (replies to the e-mail are not read).
 - **Browser notifications**: the bell at the top of the member space (instance with VAPID keys) shows a notification on each staff reply, without its content, that opens the conversation. Also works for a Discord account.
 - **Their tickets sent by e-mail** to the support mailbox from the same address show up too: the link proves they read that mailbox.
@@ -109,7 +109,7 @@ Signing in with Discord only asks for the identity (scope `identify`); signing i
 
 ## In the server's colours
 
-**Settings → Features → Member web space**: turn it on or off for this server (on by default), and choose its logo, its accent colour (text switches to black or white depending on contrast) and its welcome message.
+**Settings → Optional features → Member web space**: turn it on or off for this server (on by default), and choose its logo, its accent colour (text switches to black or white depending on contrast) and its welcome message.
 
 In the same box (v12):
 

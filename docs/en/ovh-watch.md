@@ -4,7 +4,7 @@ Mentions a member on Discord as soon as an OVH Eco server (Kimsufi, So you Start
 
 ## Turn it on
 
-**Settings → Features → OVH Eco stock watch**, then *Save*. You may pick a default channel. The space must be linked to a Discord server.
+**Settings → Optional features → OVH Eco stock watch**, then *Save*. You may pick a default channel. The space must be linked to a Discord server.
 
 The `/dispo` and `/alerte` commands then appear on that server, and the **OVH watch** page in the dashboard menu. Turning it off removes them and nothing more is sent; alerts are kept.
 
@@ -18,7 +18,7 @@ The `/dispo` and `/alerte` commands then appear on that server, and the **OVH wa
 | `/alerte pause id` | Pause or resume |
 | `/alerte supprimer id` | Delete |
 
-Replies and notifications follow **Settings → General → Bot language for the staff** (French, English, Spanish, German, Italian or Portuguese); in « automatic », a reply follows the person's Discord language and a notification the server's. The command descriptions show in everyone's Discord language; their names stay in French.
+Replies and notifications follow **Settings → Name, language and messages → Bot language for the staff** (French, English, Spanish, German, Italian or Portuguese); in « automatic », a reply follows the person's Discord language and a notification the server's. The command descriptions show in everyone's Discord language; their names stay in French.
 
 ## Dashboard
 

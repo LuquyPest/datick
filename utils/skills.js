@@ -69,7 +69,7 @@ async function saveSubjectMap(db, map = {}) {
   const [cfg] = await db('SELECT ticket_subjects FROM guild_config WHERE id = 1');
   const subjects = require('./jsonField').parseJsonField(cfg?.ticket_subjects, []).map(x => (typeof x === 'string' ? x : x?.label || x?.name)).filter(Boolean);
   const entries = Object.entries(map).map(([s, v]) => [String(s), ids(v).slice(0, MAX_PER_TICKET)]).filter(([, v]) => v.length);
-  if (entries.some(([s]) => !subjects.includes(s))) return { error: 'Sujet inconnu (Paramètres → Tickets → Sujets)' };
+  if (entries.some(([s]) => !subjects.includes(s))) return { error: 'Sujet inconnu (Réglages → Sujets et priorités)' };
   if (!(await known(db, [...new Set(entries.flatMap(([, v]) => v))]))) return { error: 'Compétence introuvable' };
   await db('DELETE FROM subject_skills');
   for (const [s, v] of entries) for (const id of v) await db('INSERT IGNORE INTO subject_skills (subject, skill_id) VALUES (?, ?)', [s, id]);

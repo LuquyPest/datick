@@ -7499,7 +7499,7 @@ async function main() {
     await db('UPDATE guild_config SET resolution_enabled = 0 WHERE id = 1');
     const t7 = await mkT(MR, 'membre71');
     r = await req('POST', `/api/tickets/${t7}/resolve`, { sid: sessions.F, body: { solution: 'x' } });
-    check('résolution: coupée → on ferme comme avant', r.status === 400 && /Paramètres/.test(r.body.error), JSON.stringify(r.body));
+    check('résolution: coupée → on ferme comme avant', r.status === 400 && /Réglages → Fermeture et satisfaction/.test(r.body.error), JSON.stringify(r.body));
     await db('UPDATE guild_config SET resolution_enabled = ?, resolution_autoclose_days = ? WHERE id = 1', [cfgR.resolution_enabled, cfgR.resolution_autoclose_days]);
     await db("UPDATE tickets SET status = 'closed' WHERE id IN (?)", [[t2, t6, t7]]);
   }

@@ -15,13 +15,13 @@ This guide brings the service desk of a GLPI (tickets, users, entities, knowledg
 | Urgency × impact → priority | [Priority matrix](./tickets) |
 | SLA / OLA | [SLA objectives and escalation](./setting-up-sla) |
 | Business rules | [Rules](./automations) |
-| Problem, change | Problems and changes (Settings → Features) |
+| Problem, change | Problems and changes (Settings → Optional features) |
 | Catalogue forms | [Service catalogue](./member-space) |
 
 ## 1. Prepare the space
 
 1. **Instance → Spaces → Create a space** (or your existing Discord space).
-2. **Settings → Tickets**: recreate your **ITIL categories** as subjects, with the same tree.
+2. **Settings → Subjects and priorities**: recreate your **ITIL categories** as subjects, with the same tree.
 3. **Settings → Hours**: your calendar (business hours, public holidays), then your [SLA objectives](./setting-up-sla).
 4. **Team → Teams**: one technician group = one team.
 
@@ -40,7 +40,7 @@ GLPI headers are recognised as they are, in English or French, and so is the `;`
 
 ## 3. Import, in this order
 
-**Settings → Backup and import → Import from another tool**, tool **GLPI**:
+**Settings → Import → Import from another tool**, tool **GLPI**:
 
 1. **Organisations**, then **Contacts** (attached to their organisation), then **Tickets**, then **Articles**.
 2. For each file: **Dry run** first. It counts the rows and shows how it understood the first one; fix the header if a column is missing, then **Import**.

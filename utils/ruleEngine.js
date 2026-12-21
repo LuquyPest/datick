@@ -114,7 +114,7 @@ async function cleanAction(db, a, { canGrade }) {
   switch (a.type) {
     case 'subject': {
       const s = str(v, 100);
-      return (await subjectsOf(db)).includes(s) ? { value: { type: a.type, value: s } } : { error: 'Sujet inconnu (Paramètres → Tickets → Sujets)' };
+      return (await subjectsOf(db)).includes(s) ? { value: { type: a.type, value: s } } : { error: 'Sujet inconnu (Réglages → Sujets et priorités)' };
     }
     case 'type': return ['incident', 'request'].includes(v) ? { value: { type: a.type, value: v } } : { error: 'Type invalide' };
     case 'urgency': case 'impact': return Number.isInteger(id) && id >= 1 && id <= 5 ? { value: { type: a.type, value: id } } : { error: 'Urgence et impact : de 1 à 5' };

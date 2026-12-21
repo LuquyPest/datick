@@ -19,7 +19,7 @@ The scripts, the receivers and the examples of the **API documentation** page ar
 
 ## Prepare the key
 
-1. **Settings → Connected services → Public API**: turn the API on.
+1. **Settings → Extensions and webhooks → Webhooks and API**: turn the API on.
 2. **API keys** page: create a key (or a [service account](./integrations#lifetime-rotation-and-service-accounts)) with only the permissions it needs. For the scripts below: `create_tickets`, `reply_tickets` and `read_tickets`.
 3. Keep it out of the code: the scripts read it from an environment variable.
 
@@ -73,7 +73,7 @@ Datick calls your address at each event you chose. A receiver must check the sig
 :::
 
 1. Run the receiver with `DATICK_WEBHOOK_SECRET`, behind your proxy: Datick only calls a **public https** address.
-2. **Settings → Connected services → Outgoing webhooks**: turn them on, paste the address and the same secret (16 characters at least), choose the events.
+2. **Settings → Extensions and webhooks → Webhooks and API**: turn them on, paste the address and the same secret (16 characters at least), choose the events.
 3. **Test the webhook**: the receiver prints `ping`.
 
 When `handle` fails, the receiver answers 500 and Datick [sends the event again later](./integrations#outgoing-webhooks). The event only holds the essentials (number, subject…): read the rest with `GET /api/v3/tickets/:id`.
@@ -88,7 +88,7 @@ In n8n, **Workflows → Import from file**, then replace `https://tickets.exampl
 
 1. **Expected signature** node: create the **Crypto** credential and put the secret of the webhook in **Hmac Secret**.
 2. **Read the ticket** node: the same **Header Auth** credential (permission `read_tickets`).
-3. Publish the workflow, then paste its production address (`…/webhook/datick`) in **Settings → Connected services → Outgoing webhooks**.
+3. Publish the workflow, then paste its production address (`…/webhook/datick`) in **Settings → Extensions and webhooks → Webhooks and API**.
 
 The signature node needs a version of n8n whose **Crypto** node uses a credential (version 2 of the node).
 
@@ -107,7 +107,7 @@ The calls go through the **HTTP** action, which needs a **Premium** licence. Azu
 
 Power Automate tries again by itself after an error; `workflow().run.name` stays the same during the whole run, so there is no duplicate. In the settings of the action, turn **Secure inputs** on: without it, the key can be read in the run history.
 
-**Receiving the webhooks**: **When an HTTP request is received** trigger, open to **Anyone**, then paste its address in **Settings → Connected services → Outgoing webhooks**. Power Automate cannot compute an HMAC signature: the address, with its `sig` parameter, is the secret. So do not trust what is received, and read the ticket with an **HTTP** action:
+**Receiving the webhooks**: **When an HTTP request is received** trigger, open to **Anyone**, then paste its address in **Settings → Extensions and webhooks → Webhooks and API**. Power Automate cannot compute an HMAC signature: the address, with its `sig` parameter, is the secret. So do not trust what is received, and read the ticket with an **HTTP** action:
 
 | Field | Value |
 |---|---|
