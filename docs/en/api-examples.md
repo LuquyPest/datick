@@ -8,13 +8,15 @@ Files ready to copy to connect Datick to another tool, both ways: opening ticket
 | **Python** 3.8+ | <a href="/examples/datick.py" download>datick.py</a> | <a href="/examples/webhook.py" download>webhook.py</a> |
 | **JavaScript** (Node.js 18+) | <a href="/examples/datick.mjs" download>datick.mjs</a> | <a href="/examples/webhook.mjs" download>webhook.mjs</a> |
 | **PowerShell** 5.1 or 7 | <a href="/examples/datick.ps1" download>datick.ps1</a> | — |
+| **Zapier** | <a href="/examples/zapier/index.js" download>index.js</a>, <a href="/examples/zapier/package.json" download>package.json</a> | the same app |
+| **Make** | <a href="/examples/make-open-ticket.json" download>make-open-ticket.json</a> | <a href="/examples/make-webhook.json" download>make-webhook.json</a> |
 | **n8n** | <a href="/examples/n8n-open-ticket.json" download>n8n-open-ticket.json</a> | <a href="/examples/n8n-webhook.json" download>n8n-webhook.json</a> |
 | **Power Automate**, Azure Logic Apps | <a href="/examples/power-automate-open-ticket.json" download>power-automate-open-ticket.json</a> | <a href="/examples/power-automate-webhook.json" download>power-automate-webhook.json</a> |
 
 For one given call (changing a priority, reading a contact, recording a computer…), the **API documentation** page of the dashboard gives the example of each route in cURL, Python, JavaScript and PowerShell, with the address of your instance.
 
 ::: info What is tested
-The scripts, the receivers and the examples of the **API documentation** page are run at every change of the server, against a real Datick. The two n8n workflows were imported and run in n8n 3.6.6. `datick.ps1` is run with PowerShell 7; for Windows PowerShell 5.1, only its compatibility is checked, by analysis. The Power Automate files **have not been run at Microsoft**: their format is validated with the official schema and their HTTP calls are sent to a real Datick.
+The scripts, the receivers and the examples of the **API documentation** page are run at every change of the server, against a real Datick. The two n8n workflows were imported and run in n8n 3.6.6. `datick.ps1` is run with PowerShell 7; for Windows PowerShell 5.1, only its compatibility is checked, by analysis. The Power Automate files **have not been run at Microsoft**: their format is validated with the official schema and their HTTP calls are sent to a real Datick. The Zapier app and the Make scenarios **have not been run at Zapier or Make**: the code of the app runs against a real Datick, with a stand-in for Zapier's request tool, and the HTTP calls of the Make scenarios are sent to it.
 :::
 
 ## Prepare the key
@@ -77,6 +79,30 @@ Datick calls your address at each event you chose. A receiver must check the sig
 3. **Test the webhook**: the receiver prints `ping`.
 
 When `handle` fails, the receiver answers 500 and Datick [sends the event again later](./integrations#outgoing-webhooks). The event only holds the essentials (number, subject…): read the rest with `GET /api/v3/tickets/:id`.
+
+## Zapier
+
+Datick is not in the public Zapier directory: you install the app on your own account, where it stays private. Node.js 22 or newer is needed.
+
+1. Put `index.js` and `package.json` in an empty folder.
+2. In this folder: `npm install`, `npx zapier-platform login`, `npx zapier-platform register "Datick"`, then `npx zapier-platform push`.
+3. In Zapier, create a Zap with **Datick** and give the address of your instance and a key with the permissions `read_tickets` and `manage_hooks`, plus those of the actions you use.
+
+| Triggers | Actions |
+|---|---|
+| Ticket opened, closed, claimed, priority changed | Open a ticket (`create_tickets`), reply or add a note (`reply_tickets`), find or create a contact (`write_contacts`) |
+
+Nothing to set on the webhook side: each Zap subscribes when you turn it on and unsubscribes when you turn it off ([subscriptions through the API](./integrations#subscriptions-through-the-api)). Of a confidential ticket, the Zap only gets the number.
+
+To open a ticket, fill **Unique reference** with the identifier of your order or form entry: a Zap run again does not create a duplicate.
+
+## Make
+
+In Make, create a scenario, then **Import blueprint**. Replace `https://tickets.example.com` and `tb_PASTE_YOUR_KEY` in the **HTTP** module, and create the address of the **Webhooks** module.
+
+**`make-open-ticket.json`**: an address receives `email`, `subject` and `message`, and opens a ticket. The three **JSON** modules protect the quotes and line breaks; keep them if you change the trigger.
+
+**`make-webhook.json`**: receives the events and reads the ticket (permission `read_tickets`). Paste the address of the **Webhooks** module in **Settings → Extensions and webhooks → Webhooks and API**, or subscribe it [through the API](./integrations#subscriptions-through-the-api). The scenario does not check the signature: keep the address secret and only trust the ticket that was read.
 
 ## n8n
 

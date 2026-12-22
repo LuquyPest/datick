@@ -7,7 +7,7 @@
 ## API publique
 
 ::: tip Exemples prêts à copier
-Scripts Python, JavaScript, PowerShell et cURL, workflows n8n, Power Automate et réception des webhooks : [Exemples d'intégration](./exemples-api).
+Scripts Python, JavaScript, PowerShell et cURL, Zapier, Make, n8n, Power Automate et réception des webhooks : [Exemples d'intégration](./exemples-api).
 :::
 
 Activable par espace (**Réglages → Extensions et webhooks → Webhooks et API**), avec des **clés API** (page **Clés API**) créées par les fondateurs : permissions au choix, durée de vie au choix (voir plus bas). Seule une empreinte de la clé est conservée. Les mêmes clés servent pour les deux versions. Un champ personnalisé ou une pièce jointe restreints (voir [Champs et pièces jointes restreints](./tickets#champs-et-pieces-jointes-restreints)) ne sont lus et écrits qu'avec la permission `read_restricted`.
@@ -25,6 +25,7 @@ Activable par espace (**Réglages → Extensions et webhooks → Webhooks et API
 | `GET` / `POST` / `PATCH` | `/api/v3/organizations` (filtres `q`, `domain`, `offset`) et `/api/v3/organizations/:id` — `name`, `parent_id`, `team_id`, `manager_id`, `domains`, `fields`, `notes` | `read_contacts` / `write_contacts` |
 | `POST` / `PATCH` | `/api/v3/contacts` (`email`, `name`, `organization_id` ; une adresse déjà connue renvoie sa fiche) et `/api/v3/contacts/:id` | `write_contacts` |
 | `GET` / `POST` / `PATCH` | `/api/v3/articles` (filtres `q`, `status`, `visibility`, `lang`) et `/api/v3/articles/:id` — `title`, `content` (Markdown), `category`, `visibility`, `status`… Un article créé est un **brouillon** sauf demande contraire ; si l'espace valide ses articles, ce que publie une clé attend un valideur | `read_articles` / `write_articles` |
+| `GET` / `POST` / `DELETE` | `/api/v3/hooks` et `/api/v3/hooks/:id` — `event`, `url` : voir [Abonnements par l'API](#abonnements-par-l-api) | `manage_hooks` et `read_tickets` |
 
 Une clé agit **à son nom** (« API · nom de la clé ») : chaque action est au journal, source *API*, et ne compte jamais comme un membre du staff dans les statistiques. Une modification est **vérifiée en entier avant d'écrire** : une erreur ne change rien. L'en-tête `Idempotency-Key` sur `POST /tickets` renvoie le même ticket si la requête est rejouée (24 h), même pendant que la première est encore en cours : pratique pour un outil qui réessaie. Écritures : 120 par minute et par clé ; au-delà, réponse 429 avec l'en-tête `Retry-After`. Les tickets confidentiels n'existent pas pour une clé.
 
@@ -97,6 +98,14 @@ const expected = crypto.createHmac('sha256', SECRET).update(`${t}.${rawBody}`).d
 const ok = t && Math.abs(Date.now() / 1000 - Number(t)) < 300
   && crypto.timingSafeEqual(Buffer.from(v1, 'hex'), Buffer.from(expected, 'hex'));
 ```
+
+### Abonnements par l'API
+
+Depuis la v12.4, une clé avec les permissions `manage_hooks` et `read_tickets` peut s'abonner elle-même, sans toucher au webhook de l'espace : c'est ce que fait l'application [Zapier](./exemples-api#zapier).
+
+- `POST /api/v3/hooks` avec `event` et `url` (https) renvoie l'`id` de l'abonnement et son `secret`, montré une seule fois : il signe `X-Datick-Signature`. 50 abonnements au plus par clé.
+- `GET /api/v3/hooks` liste les abonnements de la clé, `DELETE /api/v3/hooks/:id` en retire un.
+- Mêmes contenus et mêmes nouveaux essais que ci-dessus. Les appels s'arrêtent dès que la clé est révoquée, expirée ou perd ses permissions. Une adresse qui répond `410` est désabonnée.
 
 ## Notifications push
 

@@ -7,7 +7,7 @@
 ## Public API
 
 ::: tip Examples ready to copy
-Python, JavaScript, PowerShell and cURL scripts, n8n workflows, Power Automate and receiving webhooks: [Integration examples](./api-examples).
+Python, JavaScript, PowerShell and cURL scripts, Zapier, Make, n8n, Power Automate and receiving webhooks: [Integration examples](./api-examples).
 :::
 
 Turned on per space (**Settings → Extensions and webhooks → Webhooks and API**), with **API keys** (**API keys** page) created by the founders: permissions of your choice, a lifetime of your choice (see below). Only a fingerprint of the key is stored. The same keys work for both versions. A restricted custom field or attachment (see [Restricted fields and attachments](./tickets#restricted-fields-and-attachments)) is read and written only with the `read_restricted` permission.
@@ -25,6 +25,7 @@ Turned on per space (**Settings → Extensions and webhooks → Webhooks and API
 | `GET` / `POST` / `PATCH` | `/api/v3/organizations` (filters `q`, `domain`, `offset`) and `/api/v3/organizations/:id` — `name`, `parent_id`, `team_id`, `manager_id`, `domains`, `fields`, `notes` | `read_contacts` / `write_contacts` |
 | `POST` / `PATCH` | `/api/v3/contacts` (`email`, `name`, `organization_id`; a known address returns its card) and `/api/v3/contacts/:id` | `write_contacts` |
 | `GET` / `POST` / `PATCH` | `/api/v3/articles` (filters `q`, `status`, `visibility`, `lang`) and `/api/v3/articles/:id` — `title`, `content` (Markdown), `category`, `visibility`, `status`… A created article is a **draft** unless asked otherwise; when the space validates its articles, what a key publishes waits for a validator | `read_articles` / `write_articles` |
+| `GET` / `POST` / `DELETE` | `/api/v3/hooks` and `/api/v3/hooks/:id` — `event`, `url`: see [Subscriptions through the API](#subscriptions-through-the-api) | `manage_hooks` and `read_tickets` |
 
 A key acts **under its own name** (« API · key name »): each action is in the log, source *API*, and never counts as a staff member in the statistics. A change is **fully checked before writing**: an error changes nothing. The `Idempotency-Key` header on `POST /tickets` gives back the same ticket if the request is replayed (24 h), even while the first one is still running: handy for a tool that retries. Writes: 120 per minute and per key; beyond that, a 429 answer with the `Retry-After` header. Confidential tickets do not exist for a key.
 
@@ -97,6 +98,14 @@ const expected = crypto.createHmac('sha256', SECRET).update(`${t}.${rawBody}`).d
 const ok = t && Math.abs(Date.now() / 1000 - Number(t)) < 300
   && crypto.timingSafeEqual(Buffer.from(v1, 'hex'), Buffer.from(expected, 'hex'));
 ```
+
+### Subscriptions through the API
+
+Since v12.4, a key with the permissions `manage_hooks` and `read_tickets` can subscribe by itself, without touching the webhook of the space: this is what the [Zapier](./api-examples#zapier) app does.
+
+- `POST /api/v3/hooks` with `event` and `url` (https) gives the `id` of the subscription and its `secret`, shown only once: it signs `X-Datick-Signature`. 50 subscriptions at most per key.
+- `GET /api/v3/hooks` lists the subscriptions of the key, `DELETE /api/v3/hooks/:id` removes one.
+- Same contents and same new tries as above. The calls stop as soon as the key is revoked, expires or loses its permissions. An address answering `410` is unsubscribed.
 
 ## Push notifications
 

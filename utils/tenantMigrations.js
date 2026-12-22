@@ -2552,6 +2552,21 @@ const MIGRATIONS = [
       'ALTER TABLE ticket_cc ADD COLUMN IF NOT EXISTS hidden TINYINT(1) NOT NULL DEFAULT 0', // blind copy
     ],
   },
+  {
+    version: 139,
+    name: 'Abonnements aux événements par l\'API : Zapier, Make (v12.4)', // utils/apiHooks.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS api_hooks (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        api_key_id INT NOT NULL,
+        event      VARCHAR(40) NOT NULL,
+        url        VARCHAR(500) NOT NULL,
+        secret     VARCHAR(255) NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_hook_event (event), KEY idx_hook_key (api_key_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

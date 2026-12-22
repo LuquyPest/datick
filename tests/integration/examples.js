@@ -223,6 +223,106 @@ async function testExamples({ check, req, app, db, sid, base, guildId }) {
           check('exemples v12: n8n, corps modifié ou appel trop ancien → 401, rien d autre ne s exécute', refused.join() === '401,401' && !(await used()), JSON.stringify([refused, await used()]));
         }
       } else console.log('NOTE  exemples v12: n8n non lancé (N8N=1 pour l exécuter)');
+
+      // ── v12.4: subscriptions by a key (utils/apiHooks.js), the Zapier app and the Make scenarios ──
+      {
+        const inbox = [];
+        let answer = 200;
+        WE.safePostJson = async (url, body, headers) => { inbox.push({ url, body, headers }); return { status: answer }; };
+        const to = url => inbox.filter(c => c.url === url);
+        const perms = ['read_tickets', 'manage_hooks', 'create_tickets', 'reply_tickets', 'write_contacts'];
+        const kZ = await newKey('zapier', perms), kOther = await newKey('autre', perms), kBlind = await newKey('aveugle', ['manage_hooks']);
+        const hooks = (method, p, k, body) => req(method, `/api/v3/hooks${p}`, { headers: { Authorization: `Bearer ${k}` }, body });
+        const good = { event: 'ticket_open', url: 'https://zap.example.com/a' };
+        const no = [await hooks('POST', '', key, good), await hooks('POST', '', kBlind, good), await hooks('POST', '', kZ, { ...good, url: 'http://zap.example.com/a' }), await hooks('POST', '', kZ, { ...good, event: 'x' })];
+        check('abonnements API: sans permission → 403, sans read_tickets → 403, http ou événement inconnu → 400', no.map(x => x.status).join() === '403,403,400,400', no.map(x => x.status).join());
+
+        const appZ = require(path.join(DIR, 'zapier', 'index.js'));
+        const bundle = more => ({ authData: { url: `${base}/`, key: kZ }, inputData: {}, ...more });
+        const zOf = b => ({ request: async o => {
+          const r = appZ.beforeRequest.reduce((q, f) => f(q, null, b), { ...o, headers: { ...o.headers } });
+          const x = await fetch(r.url, { method: r.method || 'GET', headers: r.headers, body: r.body && JSON.stringify(r.body) });
+          const json = await x.json();
+          if (x.status >= 400 && !o.skipThrowForStatus) throw new Error(`${x.status} ${json.error}`);
+          return { status: x.status, json };
+        } });
+        const zap = (f, more) => { const b = bundle(more); return f(zOf(b), b); };
+        const who = await zap(appZ.authentication.test);
+        check('Zapier: la connexion est vérifiée', !!who.name, JSON.stringify(who));
+        const trig = appZ.triggers.ticket_open.operation, hookUrl = 'https://zap.example.com/hook';
+        const subscribeData = await zap(trig.performSubscribe, { targetUrl: hookUrl });
+        const mine = await hooks('GET', '', kZ), theirs = await hooks('GET', '', kOther), steal = await hooks('DELETE', `/${subscribeData.id}`, kOther);
+        check('abonnements API: une clé ne voit et ne retire que les siens, le secret n est plus montré', mine.body.hooks.length === 1 && !JSON.stringify(mine.body).includes(subscribeData.secret) && theirs.body.hooks.length === 0 && steal.status === 404, JSON.stringify([mine.body, theirs.body, steal.status]));
+
+        await WE.fireTicketWebhook(db, 'ticket_close', { ticketId: tid });
+        await WE.fireTicketWebhook(db, 'ticket_open', { ticketId: tid, subject: 'Double' });
+        const c = to(hookUrl)[0];
+        const received = { cleanedRequest: JSON.parse(c?.body || '{}'), rawRequest: { headers: { 'Http-X-Datick-Signature': c?.headers['X-Datick-Signature'] }, content: c?.body }, subscribeData };
+        const ran = await zap(trig.perform, received);
+        check('Zapier: seul l événement demandé arrive, signé, et le ticket est relu', to(hookUrl).length === 1 && ran.length === 1 && ran[0].ticketId === tid && ran[0].subject === 'Double' && ran[0].id.startsWith(`${tid}-`), JSON.stringify([to(hookUrl).length, ran]).slice(0, 600));
+        const fake = await zap(trig.perform, { ...received, rawRequest: { ...received.rawRequest, content: `${c?.body} ` } });
+        check('Zapier: un appel modifié est ignoré', fake.length === 0, JSON.stringify(fake));
+        const secretId = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, visibility_grade_id) VALUES ('49', 'u49', 'zap-conf', 'open', 'Très secret', -1)")).insertId;
+        await WE.fireTicketWebhook(db, 'ticket_open', { ticketId: secretId, subject: 'Très secret' });
+        const conf = to(hookUrl)[1];
+        const confRan = await zap(trig.perform, { cleanedRequest: JSON.parse(conf?.body || '{}'), rawRequest: {} });
+        check('Zapier: d un ticket confidentiel, seulement le numéro', !!conf && !conf.body.includes('secret') && confRan.length === 1 && Object.keys(confRan[0]).sort().join() === 'event,id,ticketId', JSON.stringify([conf?.body, confRan]));
+        const samples = await zap(trig.performList);
+        check('Zapier: exemples pour régler un Zap', samples.length > 0 && samples.every(x => x.id && x.ticketId === x.id), JSON.stringify(samples).slice(0, 300));
+
+        const act = (name, inputData) => zap(appZ.creates[name].operation.perform, { inputData });
+        const form = { email: 'zap@example.com', name: 'Zoé', subject: 'Depuis Zapier', message: 'L\'été\n"x"', priority: 'urgent', idempotency_key: 'commande-1' };
+        const t1 = await act('open_ticket', form), t2 = await act('open_ticket', form);
+        const rep = await act('reply_ticket', { id: String(t1.id), message: 'Réponse Zapier' }), note = await act('add_note', { id: t1.id, message: 'Note Zapier' });
+        const written = await db('SELECT source, content FROM ticket_notes WHERE id IN (?)', [[rep.note_id || 0, note.note_id || 0]]);
+        const card = await act('create_contact', { email: 'zap-contact@example.com', name: 'Zed' });
+        const failed = await act('add_note', { id: 99999999, message: 'x' }).catch(e => e.message);
+        check('Zapier: ouvrir (sans doublon), répondre, noter, créer un contact ; une erreur est dite', t1.id > 0 && t1.id === t2.id && t1.priority === 'urgent' && written.map(w => `${w.source}:${w.content}`).sort().join() === 'reply:Réponse Zapier,web:Note Zapier'
+          && card.id > 0 && card.display_name === 'Zed' && /404/.test(failed), JSON.stringify([t1.id, t2.id, t1.priority, written, card, failed]));
+
+        await zap(trig.performUnsubscribe, { subscribeData });
+        check('Zapier: Zap éteint → abonnement retiré', (await hooks('GET', '', kZ)).body.hooks.length === 0);
+        await hooks('POST', '', kZ, { event: 'ticket_open', url: 'https://zap.example.com/gone' });
+        answer = 410;
+        await WE.fireTicketWebhook(db, 'ticket_open', { ticketId: tid });
+        answer = 200;
+        const left = (await hooks('GET', '', kZ)).body.hooks.length;
+        const [end] = await db("SELECT status FROM webhook_deliveries WHERE target LIKE 'hook:%' ORDER BY id DESC LIMIT 1");
+        check('abonnements API: réponse 410 → abonnement retiré, rien n est renvoyé', left === 0 && end.status === 'failed', JSON.stringify([left, end]));
+        const last = 'https://zap.example.com/last';
+        await hooks('POST', '', kOther, { event: 'ticket_open', url: last });
+        await db("UPDATE api_keys SET active = 0 WHERE name = 'autre'");
+        await WE.fireTicketWebhook(db, 'ticket_open', { ticketId: tid });
+        const cutOff = to(last).length;
+        await db("UPDATE api_keys SET active = 1 WHERE name = 'autre'");
+        await WE.fireTicketWebhook(db, 'ticket_open', { ticketId: tid });
+        check('abonnements API: clé révoquée → plus aucun appel', cutOff === 0 && to(last).length === 1, JSON.stringify([cutOff, to(last).length]));
+        await db('DELETE FROM api_hooks');
+        await db('DELETE FROM tickets WHERE id = ?', [secretId]);
+
+        // Make cannot be run here: the HTTP calls of the files, their mappings replaced by the values of a run
+        const flow = f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')).flow;
+        const send = async (f, first) => {
+          const out = { 1: first };
+          for (const m of flow(f).slice(1)) {
+            const fill = s => String(s).replace(/\{\{([^}]+)\}\}/g, (_, e) => {
+              if (e === 'var.scenario.executionId') return 'run-1';
+              const [id, k] = e.split('.');
+              if (out[id]?.[k] === undefined) throw new Error(`valeur inconnue : ${e}`);
+              return out[id][k];
+            }).replace('https://tickets.example.com', base).replace('tb_PASTE_YOUR_KEY', key);
+            if (m.module === 'json:TransformToJSON') out[m.id] = { json: JSON.stringify(fill(m.mapper.object)) };
+            else {
+              const x = await fetch(fill(m.mapper.url), { method: m.mapper.method.toUpperCase(), body: m.mapper.data && fill(m.mapper.data), headers: { ...(m.mapper.contentType && { 'Content-Type': m.mapper.contentType }), ...Object.fromEntries(m.mapper.headers.map(h => [h.name, fill(h.value)])) } });
+              out.last = { status: x.status, body: await x.json() };
+            }
+          }
+          return out.last;
+        };
+        const o = await send('make-open-ticket.json', { email: 'make@example.com', subject: 'Depuis "Make"', message: 'L\'été\nsur deux lignes' });
+        const g = await send('make-webhook.json', { ticketId: o.body.id });
+        check('Make: les appels HTTP des scénarios acceptés par l API (non exécuté chez Make)', o.status === 200 && g.status === 200 && g.body.subject === 'Depuis "Make"' && g.body.messages[0].content === 'L\'été\nsur deux lignes', JSON.stringify([o, g]).slice(0, 500));
+      }
     } finally {
       WE.safePostJson = realPost;
       await db('UPDATE guild_config SET webhooks_enabled = ?, webhook_url = ?, webhook_secret = ?, webhook_events = ? WHERE id = 1', [saved.webhooks_enabled, saved.webhook_url, saved.webhook_secret, typeof saved.webhook_events === 'string' ? saved.webhook_events : JSON.stringify(saved.webhook_events || [])]);

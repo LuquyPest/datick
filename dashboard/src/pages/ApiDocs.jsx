@@ -76,7 +76,7 @@ export default function ApiDocs() {
         <Choice label="Langage des exemples" value={lang} onChange={chooseLang} options={LANGS} />
         <p className="text-sm text-ink-2">Les exemples lisent la clé dans la variable d'environnement <code className="px-1 rounded bg-overlay/6">DATICK_KEY</code>.</p>
         <a href={getLang() === 'fr' ? 'https://docs.bot.daryu.xyz/guide/exemples-api' : 'https://docs.bot.daryu.xyz/en/api-examples'} target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs text-primary-light hover:underline"><ExternalLink size={12} /> Scripts complets, n8n, Power Automate et réception des webhooks</a>
+          className="inline-flex items-center gap-1.5 text-xs text-primary-light hover:underline"><ExternalLink size={12} /> Scripts complets, Zapier, Make, n8n, Power Automate et réception des webhooks</a>
       </section>
 
       {ops.map(({ path, method, op }) => {

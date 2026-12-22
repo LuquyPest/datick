@@ -266,6 +266,8 @@ const ACTIONS = {
   field_delete:             ['Champ personnalisé supprimé', 'config'],
   ticket_fields_update:     ['Informations du ticket modifiées', 'tickets'],
   ticket_attachment_access: ['Accès à une pièce jointe modifié', 'tickets'], // v12 (ROADMAP 2.6)
+  api_hook_add:             ['Abonnement aux événements créé (API)', 'config'],
+  api_hook_remove:          ['Abonnement aux événements retiré (API)', 'config'],
   faq_create:               ['Entrée de FAQ créée', 'config'],
   faq_update:               ['Entrée de FAQ modifiée', 'config'],
   faq_delete:               ['Entrée de FAQ supprimée', 'config'],

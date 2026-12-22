@@ -4090,6 +4090,18 @@ export const ENTRIES = [
   ["Change ce qui est donné ; la version d'avant est gardée. Si l'espace valide ses articles, la modification d'un article publié attend un valideur (`pending: true`) et les lecteurs voient encore l'ancien texte.", "Ändert das Angegebene; die vorige Fassung bleibt erhalten. Prüft der Bereich seine Artikel, wartet die Änderung eines veröffentlichten Artikels auf eine Freigabe (`pending: true`) und die Leser sehen noch den alten Text."],
   // v12 : API fiches
   ["Langue", "Sprache"],
+  // v12 : abonnements API
+  ["S'abonner aux événements : Zapier, Make (API v3)", "Ereignisse abonnieren: Zapier, Make (API v3)"],
+  ["Abonnement aux événements créé (API)", "Ereignis-Abonnement erstellt (API)"],
+  ["Abonnement aux événements retiré (API)", "Ereignis-Abonnement entfernt (API)"],
+  ["Lister ses abonnements", "Eigene Abonnements auflisten"],
+  ["Les abonnements de cette clé aux événements.", "Die Ereignis-Abonnements dieses Schlüssels."],
+  ["S'abonner à un événement", "Ein Ereignis abonnieren"],
+  ["Appelle `url` (https) à chaque `event` : ticket_open, ticket_close, ticket_claim, ticket_note, ticket_priority, rule_applied. `secret` n'est donné qu'ici : il signe l'en-tête `X-Datick-Signature`. Demande aussi `read_tickets`. L'abonnement s'arrête avec la clé, ou si l'adresse répond 410.", "Ruft `url` (https) bei jedem `event` auf: ticket_open, ticket_close, ticket_claim, ticket_note, ticket_priority, rule_applied. `secret` wird nur hier ausgegeben: Es signiert den Header `X-Datick-Signature`. Benötigt auch `read_tickets`. Das Abonnement endet mit dem Schlüssel oder wenn die Adresse mit 410 antwortet."],
+  ["Se désabonner", "Abonnement beenden"],
+  ["Arrête les appels de cet abonnement.", "Beendet die Aufrufe dieses Abonnements."],
+  ["Identifiant de l'abonnement", "Kennung des Abonnements"],
+  ["Scripts complets, Zapier, Make, n8n, Power Automate et réception des webhooks", "Vollständige Skripte, Zapier, Make, n8n, Power Automate und Empfang von Webhooks"],
 ];
 
 export const TEMPLATES = [

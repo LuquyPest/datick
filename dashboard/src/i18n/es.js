@@ -4090,6 +4090,18 @@ export const ENTRIES = [
   ["Change ce qui est donné ; la version d'avant est gardée. Si l'espace valide ses articles, la modification d'un article publié attend un valideur (`pending: true`) et les lecteurs voient encore l'ancien texte.", "Cambia lo que se indica; se guarda la versión anterior. Si el espacio valida sus artículos, el cambio de un artículo publicado espera a un validador (`pending: true`) y los lectores siguen viendo el texto anterior."],
   // v12 : API fiches
   ["Langue", "Idioma"],
+  // v12 : abonnements API
+  ["S'abonner aux événements : Zapier, Make (API v3)", "Suscribirse a los eventos: Zapier, Make (API v3)"],
+  ["Abonnement aux événements créé (API)", "Suscripción a los eventos creada (API)"],
+  ["Abonnement aux événements retiré (API)", "Suscripción a los eventos eliminada (API)"],
+  ["Lister ses abonnements", "Listar sus suscripciones"],
+  ["Les abonnements de cette clé aux événements.", "Las suscripciones de esta clave a los eventos."],
+  ["S'abonner à un événement", "Suscribirse a un evento"],
+  ["Appelle `url` (https) à chaque `event` : ticket_open, ticket_close, ticket_claim, ticket_note, ticket_priority, rule_applied. `secret` n'est donné qu'ici : il signe l'en-tête `X-Datick-Signature`. Demande aussi `read_tickets`. L'abonnement s'arrête avec la clé, ou si l'adresse répond 410.", "Llama a `url` (https) en cada `event`: ticket_open, ticket_close, ticket_claim, ticket_note, ticket_priority, rule_applied. `secret` solo se da aquí: firma la cabecera `X-Datick-Signature`. También requiere `read_tickets`. La suscripción termina con la clave, o si la dirección responde 410."],
+  ["Se désabonner", "Cancelar la suscripción"],
+  ["Arrête les appels de cet abonnement.", "Detiene las llamadas de esta suscripción."],
+  ["Identifiant de l'abonnement", "Identificador de la suscripción"],
+  ["Scripts complets, Zapier, Make, n8n, Power Automate et réception des webhooks", "Scripts completos, Zapier, Make, n8n, Power Automate y recepción de webhooks"],
 ];
 
 export const TEMPLATES = [

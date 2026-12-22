@@ -20,6 +20,7 @@ const PERM_LABELS = {
   write_contacts: 'Créer et modifier contacts et organisations (API v3)',
   read_articles: 'Lire la base de connaissances (API v3)',
   write_articles: 'Écrire dans la base de connaissances (API v3)',
+  manage_hooks: 'S\'abonner aux événements : Zapier, Make (API v3)',
   read_restricted: 'Champs et pièces jointes restreints (API v2, v3)',
 };
 const LIFETIMES = [['30', '30 jours'], ['90', '90 jours'], ['180', '180 jours'], ['365', '1 an'], ['date', 'Jusqu\'à une date'], ['never', 'Sans expiration']];

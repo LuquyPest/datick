@@ -2414,6 +2414,18 @@ export const ENTRIES = [
   ["Change ce qui est donné ; la version d'avant est gardée. Si l'espace valide ses articles, la modification d'un article publié attend un valideur (`pending: true`) et les lecteurs voient encore l'ancien texte.", "Changes what is given; the previous version is kept. When the space validates its articles, a change to a published article waits for a validator (`pending: true`) and readers still see the former text."],
   // v12 : API fiches
   ["Langue", "Language"],
+  // v12 : abonnements API
+  ["S'abonner aux événements : Zapier, Make (API v3)", "Subscribe to the events: Zapier, Make (API v3)"],
+  ["Abonnement aux événements créé (API)", "Subscription to the events created (API)"],
+  ["Abonnement aux événements retiré (API)", "Subscription to the events removed (API)"],
+  ["Lister ses abonnements", "List its subscriptions"],
+  ["Les abonnements de cette clé aux événements.", "The subscriptions of this key to the events."],
+  ["S'abonner à un événement", "Subscribe to an event"],
+  ["Appelle `url` (https) à chaque `event` : ticket_open, ticket_close, ticket_claim, ticket_note, ticket_priority, rule_applied. `secret` n'est donné qu'ici : il signe l'en-tête `X-Datick-Signature`. Demande aussi `read_tickets`. L'abonnement s'arrête avec la clé, ou si l'adresse répond 410.", "Calls `url` (https) at each `event`: ticket_open, ticket_close, ticket_claim, ticket_note, ticket_priority, rule_applied. `secret` is only given here: it signs the `X-Datick-Signature` header. Also needs `read_tickets`. The subscription stops with the key, or when the address answers 410."],
+  ["Se désabonner", "Unsubscribe"],
+  ["Arrête les appels de cet abonnement.", "Stops the calls of this subscription."],
+  ["Identifiant de l'abonnement", "Identifier of the subscription"],
+  ["Scripts complets, Zapier, Make, n8n, Power Automate et réception des webhooks", "Complete scripts, Zapier, Make, n8n, Power Automate and receiving webhooks"],
 ];
 
 export const TEMPLATES = [
