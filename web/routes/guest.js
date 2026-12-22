@@ -4,7 +4,7 @@
 const express = require('express');
 const router = express.Router();
 const { recordEvent } = require('../../utils/audit');
-const { resolveToken, sessionInvite, guestSources } = require('../../utils/guestInvites');
+const { resolveToken, sessionInvite, guestSources, guestReads } = require('../../utils/guestInvites');
 
 const actorOf = invite => ({ id: `guest:${invite.id}`, tag: `Invité · ${invite.label}`.slice(0, 100), source: 'guest' });
 
@@ -54,9 +54,9 @@ router.get('/tickets/:id', requireGuest, async (req, res, next) => {
     if (!req.invite.ticket_ids.includes(id)) return res.status(404).json({ error: 'Ticket introuvable' });
     const [ticket] = await req.guestDb('SELECT id, subject, status, owner_tag, created_at, closed_at FROM tickets WHERE id = ? AND deleted_at IS NULL', [id]);
     if (!ticket) return res.status(404).json({ error: 'Ticket introuvable' });
-    const messages = await req.guestDb(
+    const messages = (await req.guestDb(
       'SELECT id, author_tag, content, source, created_at, deleted_at FROM ticket_notes WHERE ticket_id = ? AND source IN (?) ORDER BY created_at ASC, id ASC',
-      [id, guestSources(req.invite)]);
+      [id, guestSources(req.invite)])).filter(m => guestReads(req.invite, m));
     await recordEvent(req.guestDb, { actor: actorOf(req.invite), action: 'guest_view', ticketId: id, targetType: 'guest', targetId: req.invite.id });
     const [vis] = await req.guestDb('SELECT visibility_grade_id FROM tickets WHERE id = ?', [id]);
     await require('../../utils/confidentialAccess').logConfidentialAccess(req.guestDb, req.session.guest.guildId,

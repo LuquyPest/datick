@@ -131,10 +131,10 @@ async function memberTicket(member, guildId, ticketId, client, { allowOrg = fals
     }
   }
   if (!ticket) return null;
-  const notes = await db(
+  const notes = (await db(
     'SELECT id, author_id, author_tag, content, source, created_at, edited_at, deleted_at FROM ticket_notes WHERE ticket_id = ? AND source IN (?) ORDER BY created_at ASC, id ASC',
     [ticketId, MEMBER_SOURCES]
-  );
+  )).filter(require('./clientNotes').forClient);
   const g = client?.guilds?.cache?.get(guildId);
   const { owner_id, owner_tag, ...t } = ticket;
   return {
