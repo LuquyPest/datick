@@ -39,10 +39,10 @@ updates:
       docs:
         patterns: ["*"]
     ignore:
-      # mermaid 12 : vitepress-plugin-mermaid 2.0 n'accepte que mermaid 10 ou 11 ; à retirer quand
+      # mermaid 12 et suivants : vitepress-plugin-mermaid 2.0 n'accepte que mermaid 10 ou 11 ; à retirer quand
       # le plugin le prend en charge
       - dependency-name: mermaid
-        versions: ["12.x"]
+        versions: [">=12"]
 
   - package-ecosystem: github-actions
     directory: /
