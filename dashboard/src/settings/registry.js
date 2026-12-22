@@ -4,7 +4,7 @@ import {
   Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity,
+  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical,
 } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
@@ -93,6 +93,7 @@ export const PAGES = [
   { id: 'api', category: 'integrations', label: 'Clés API', description: 'Les clés de l\'API publique.', icon: KeySquare, page: ApiKeys, ...founder, keywords: 'api clé jeton' },
 
   { id: 'sauvegarde', category: 'donnees', label: 'Sauvegardes', description: 'Télécharger une sauvegarde de l\'espace, en planifier une, ou transférer la configuration.', icon: Archive, blocks: [['sauvegarde', 'complete'], ['sauvegarde', 'planifiee'], ['sauvegarde', 'transfert']], ...founder, keywords: 'export archive s3 sftp restauration transfert' },
+  { id: 'essai', category: 'donnees', label: 'Espace d\'essai', description: 'Tester des réglages dans une copie de l\'espace, puis appliquer ceux que tu gardes.', icon: FlaskConical, blocks: [['sauvegarde', 'essai']], ...founder, keywords: 'test essai copie bac à sable sandbox comparer appliquer' },
   { id: 'import', category: 'donnees', label: 'Importer', description: 'Reprendre les tickets d\'un autre outil ou d\'un autre bot.', icon: Upload, blocks: [['sauvegarde', 'import'], ['sauvegarde', 'bot']], ...founder, keywords: 'import zendesk freshdesk glpi osticket zammad csv json bot' },
   { id: 'historique', category: 'donnees', label: 'Historique des modifications', description: 'Qui a changé quel réglage, et revenir à l\'état d\'avant.', icon: History, blocks: [['sauvegarde', 'historique']], ...founder, keywords: 'historique journal modification annuler revenir' },
   { id: 'membres', category: 'donnees', label: 'Données des membres', description: 'Consulter, exporter ou effacer les données d\'un membre (RGPD).', icon: UserSearch, page: Members, ...founder, keywords: 'rgpd effacer exporter' },

@@ -18,6 +18,16 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v13.0.0',
+    date: 'à venir',
+    title: 'Essayer avant d\'appliquer',
+    titleEn: 'Try before you apply',
+    changes: [
+      { type: 'new', text: 'Espace d\'essai : une copie des réglages pour tester sans risque, sans qu\'aucun message ne soit envoyé, puis appliquer seulement les changements choisis (Réglages → Espace d\'essai)', en: 'Test space: a copy of the settings to try things safely, with no message sent, then apply only the changes you choose (Settings → Test space)' },
+      { type: 'fix', text: 'Importer une configuration ne retire plus les organisations ni l\'accord demandé d\'un service déjà présent dans le catalogue', en: 'Importing a configuration no longer removes the organisations or the approval of a service already in the catalogue' },
+    ],
+  },
+  {
     version: 'v12.4.0',
     date: '22 décembre 2026',
     title: 'Se brancher à tout',

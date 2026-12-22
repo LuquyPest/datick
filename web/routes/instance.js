@@ -420,6 +420,12 @@ router.delete('/guilds/:guildId', async (req, res) => {
       });
     }
 
+    // v13: a test space goes with its settings and its copy; a real one takes its test space with it
+    const testSpace = require('../../utils/testSpace');
+    if (guild.test_of) { await testSpace.drop(guild.guild_id); return res.json({ ok: true, leftDiscord: false, wasInDiscord: false }); }
+    const itsTest = await testSpace.of(guild.guild_id);
+    if (itsTest) await testSpace.drop(itsTest.guild_id);
+
     const dbName = getDbName(guild.guild_id);
     const cfg = require('../../utils/config').config.database;
     const conn = await mysql.createConnection({ host: cfg.host, port: cfg.port, user: cfg.user, password: cfg.password });

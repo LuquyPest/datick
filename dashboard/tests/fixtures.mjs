@@ -382,6 +382,14 @@ export const MOCK = {
       { id: 2, kind: 'staff', author: 'Support', content: 'Colis renvoyé, voici le suivi : https://example.com/suivi', created_at: iso(60) },
       { id: 3, kind: 'event', author: null, content: 'Ticket mis en attente', created_at: iso(50) },
     ] },
+  '/api/test-space': { space: { id: '9123456789012345678', name: 'Sunset FA (essai)', createdAt: iso(3000) } }, // v13
+  '/api/test-space/changes': { items: [
+    { id: 'config:maxTicketsPerDay', section: 'config', name: 'maxTicketsPerDay', kind: 'changed', before: 3, after: 5, conflict: false, blocked: null },
+    { id: 'config:lowRatingThreshold', section: 'config', name: 'lowRatingThreshold', kind: 'changed', before: 1, after: 3, conflict: true, blocked: null },
+    { id: 'rules:Imprimantes urgentes', section: 'rules', name: 'Imprimantes urgentes', kind: 'added', conflict: false, blocked: null },
+    { id: 'rules:Répartir les paiements', section: 'rules', name: 'Répartir les paiements', kind: 'changed', conflict: false, blocked: 'people' },
+    { id: 'tags:Ancien', section: 'tags', name: 'Ancien', kind: 'removed', conflict: false, blocked: 'removed' },
+  ] },
   '/api/config/history': { entries: [
     { id: 2, actor_id: '1', actor_tag: 'Daryu', source: 'settings', created_at: iso(10), changes: { maxTicketsPerDay: { before: 3, after: 5 }, webhookSecret: { secret: true } } },
     { id: 1, actor_id: '1', actor_tag: 'Daryu', source: 'import', created_at: iso(60), changes: { welcomeMessage: { before: null, after: 'Bienvenue !' } } },

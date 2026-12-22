@@ -19,7 +19,7 @@ router.get('/tickets', async (req, res, next) => {
   if (!user) return res.status(401).json({ error: 'Non authentifié' });
   if (user.demo) return res.json({ spaces: [], skipped: [] });
   try {
-    const guilds = await globalQuery("SELECT guild_id, guild_name, maintenance_mode FROM guilds WHERE status = 'active' ORDER BY guild_name");
+    const guilds = await globalQuery("SELECT guild_id, guild_name, maintenance_mode FROM guilds WHERE status = 'active' AND test_of IS NULL ORDER BY guild_name");
     const spaces = [], skipped = [];
     let totp = null;
     for (const g of guilds) {

@@ -77,7 +77,8 @@ router.get('/me', async (req, res) => {
   try {
     const db = getTenantDb(guildId);
     // discord: a Discord server is linked to the space (otherwise the Discord features are hidden)
-    const base = { ...user, guildId, ecoWatch: (await require('../../utils/ecoWatch').settings(db)).enabled, discord: await require('../../utils/spaces').hasDiscord(guildId), idleTimeoutMinutes: await require('../../utils/idleTimeout').idleMinutes(db, guildId, user.role) };
+    const [own] = await globalQuery('SELECT test_of FROM guilds WHERE guild_id = ?', [guildId]);
+    const base = { ...user, guildId, testOf: own?.test_of || null, ecoWatch: (await require('../../utils/ecoWatch').settings(db)).enabled, discord: await require('../../utils/spaces').hasDiscord(guildId), idleTimeoutMinutes: await require('../../utils/idleTimeout').idleMinutes(db, guildId, user.role) };
     if (user.role === 'fondateur') {
       return res.json({ ...base, permissions: require('../../utils/gradePermissions').PERMISSIONS });
     }
@@ -115,7 +116,7 @@ router.get('/guilds', async (req, res) => {
     if (!req.session.authMethod) return res.status(401).json({ error: 'Session expirée — reconnecte-toi' });
     try {
       const owner = await isOwner(req.app.locals.client, req.session.user.id);
-      const active = await globalQuery("SELECT guild_id, guild_name, guild_icon FROM guilds WHERE status = 'active' AND guild_id <> '999999999999999999'");
+      const active = await globalQuery("SELECT guild_id, guild_name, guild_icon FROM guilds WHERE status = 'active' AND test_of IS NULL AND guild_id <> '999999999999999999'");
       const out = [];
       for (const g of active) {
         let member = owner;
@@ -218,8 +219,10 @@ router.post('/select-guild', async (req, res) => {
       [guildId]
     );
     if (!guild) return res.status(404).json({ error: 'Serveur introuvable ou inactif' });
+    // A test space (v13) goes with the space it copies
+    if (guild.test_of && !(await globalQuery("SELECT 1 FROM guilds WHERE guild_id = ? AND status = 'active'", [guild.test_of])).length) return res.status(404).json({ error: 'Serveur introuvable ou inactif' });
     const mode = await require('../../utils/spaceMode').current();
-    if (mode.mode === 'single' && mode.guildId && guildId !== mode.guildId && guildId !== require('../../utils/demo').DEMO_GUILD_ID) {
+    if (mode.mode === 'single' && mode.guildId && guildId !== mode.guildId && guild.test_of !== mode.guildId && guildId !== require('../../utils/demo').DEMO_GUILD_ID) {
       return res.status(404).json({ error: 'Serveur introuvable ou inactif' });
     }
 

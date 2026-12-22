@@ -398,6 +398,23 @@ Seules les adresses des panneaux installés peuvent être affichées en cadre pa
 
 Depuis la v6, l'export contient aussi les **objectifs SLA** (sans leurs niveaux d'escalade, qui nomment des personnes), le **catalogue de services** et les **modèles de tâches** ; les organisations, champs et objectifs cités par les règles le sont par leur nom. L'import fusionne par nom et ne supprime rien. Une macro qui change le statut retrouve le statut du même nom dans l'espace d'arrivée. La catégorie Discord d'un statut n'est reprise que si tu coches la reprise des salons. Les équipes arrivent avec leurs réglages, leurs sujets et leurs tags, mais sans membres : ce sont des comptes propres à chaque espace, et une équipe déjà présente garde les siens.
 
+### Espace d'essai
+
+**Réglages → Espace d'essai** (fondateurs) : une copie de tes réglages, pour les changer sans risque.
+
+1. **Créer l'espace d'essai** : Datick copie les réglages, sans les tickets, les contacts ni l'équipe.
+2. **Entrer dans l'espace d'essai** : change ce que tu veux, ouvre des tickets pour voir l'effet de tes règles. Aucun message n'est envoyé : ni e-mail, ni message Discord, ni SMS, ni notification push.
+3. **Revenir à l'espace réel et comparer** : la page liste chaque changement fait dans l'essai. Coche ceux que tu gardes, puis **Appliquer à l'espace réel**.
+
+À savoir :
+
+- Un réglage aussi modifié dans l'espace réel depuis la copie est signalé et n'est pas coché d'avance.
+- Rien n'est supprimé dans l'espace réel. Un élément supprimé dans l'essai est à supprimer à la main.
+- Une règle qui nomme des personnes (assigner, prévenir) est à reporter à la main, pour ne pas perdre ces personnes.
+- Restent propres à chaque espace : salons et rôles Discord, webhooks, clés API, portail, adresses IP, double authentification, calendriers.
+- L'aide de l'IA, si elle est activée, appelle le fournisseur d'IA comme dans l'espace réel.
+- Un seul espace d'essai par espace. Les réglages remplacés se retrouvent dans **Historique des modifications**.
+
 ## Venir d'un autre bot de tickets
 
 **Réglages → Importer → Importer depuis un autre bot** reprend les tickets **encore ouverts** d'un autre bot (Ticket Tool, Tickets, Helper.gg…), sans rien supprimer :

@@ -68,7 +68,7 @@ async function allowExternalMail(guildId, actorId) {
 }
 
 async function requestApproval({ db, client, guildId, ticket, input, actor }) {
-  if (guildId === require('./demo').DEMO_GUILD_ID) throw err('Indisponible dans la démonstration', 403);
+  if (require('./demo').isolated(guildId)) throw err('Indisponible dans la démonstration ou un espace d\'essai', 403);
   if (!ticket || ticket.status !== 'open') throw err('Ticket fermé');
   const reason = typeof input?.reason === 'string' ? input.reason.trim().slice(0, 2000) : '';
   if (!reason) throw err('Explique ce qui doit être validé');

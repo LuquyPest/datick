@@ -3,6 +3,7 @@ import ConfigTransfer from '../../components/ConfigTransfer';
 import SpaceBackupCard from '../../components/SpaceBackupCard';
 import ScheduledBackupCard from '../../components/ScheduledBackupCard';
 import ConfigHistory from '../../components/ConfigHistory';
+import TestSpace from '../../components/TestSpace';
 import BotImport from '../../components/BotImport';
 import HelpdeskImport from '../../components/HelpdeskImport';
 import { Section } from './shared';
@@ -16,6 +17,11 @@ export default function SauvegardeTab(props) {
   {user?.role === 'fondateur' && show('import') && (
     <Section title="Importer depuis un autre outil" description="Zendesk, Freshdesk, GLPI, osTicket, Zammad, ou un CSV / JSON aux mêmes colonnes.">
       <HelpdeskImport />
+    </Section>
+  )}
+  {user?.role === 'fondateur' && show('essai') && (
+    <Section title="Essayer des réglages sans risque" description="Une copie de l'espace, pour tester avant d'appliquer.">
+      <TestSpace channels={channels} categories={categories} roles={roles} grades={grades} onApplied={load} />
     </Section>
   )}
   {user?.role === 'fondateur' && show('complete') && (

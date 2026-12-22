@@ -11,18 +11,20 @@ const { globalQuery } = require('./globalDb');
 
 const SPACE_ID_RE = /^9\d{18}$/;
 let discordless = new Set();
+let tests = new Set(); // test spaces (v13, utils/testSpace.js)
 let loadedAt = 0;
 const TTL_MS = 30 * 1000;
 
 async function refresh() {
-  const rows = await globalQuery('SELECT guild_id FROM guilds WHERE discord = 0').catch(() => null);
-  if (rows) { discordless = new Set(rows.map(r => r.guild_id)); loadedAt = Date.now(); }
+  const rows = await globalQuery('SELECT guild_id, test_of FROM guilds WHERE discord = 0').catch(() => null);
+  if (rows) { discordless = new Set(rows.map(r => r.guild_id)); tests = new Set(rows.filter(r => r.test_of).map(r => r.guild_id)); loadedAt = Date.now(); }
 }
 // Synchronous answer from the cache (refreshed in the background every 30 s and at each change)
 function isDiscordless(id) {
   if (Date.now() - loadedAt > TTL_MS) refresh().catch(() => null);
   return discordless.has(String(id));
 }
+const isTest = id => { isDiscordless(id); return tests.has(String(id)); };
 async function hasDiscord(id) {
   await refresh();
   return !discordless.has(String(id));
@@ -47,15 +49,15 @@ async function newSpaceId() {
 }
 
 // Creates a space without Discord. by: { id, username } of the account that creates it (founder).
-async function createSpace({ name, by }) {
+async function createSpace({ name, by, testOf = null }) {
   const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 100);
   if (!clean) return { error: 'Nom de l\'espace requis' };
   const id = await newSpaceId();
   const { getDbName } = require('./tenantDb');
   await globalQuery(
-    `INSERT INTO guilds (guild_id, guild_name, owner_discord_id, owner_discord_tag, status, db_name, created_by, discord, discord_guild_id)
-     VALUES (?, ?, ?, ?, 'active', ?, ?, 0, NULL)`,
-    [id, clean, String(by.id), String(by.username || by.id).slice(0, 100), getDbName(id), String(by.id)]
+    `INSERT INTO guilds (guild_id, guild_name, owner_discord_id, owner_discord_tag, status, db_name, created_by, discord, discord_guild_id, test_of)
+     VALUES (?, ?, ?, ?, 'active', ?, ?, 0, NULL, ?)`,
+    [id, clean, String(by.id), String(by.username || by.id).slice(0, 100), getDbName(id), String(by.id), testOf]
   );
   await require('./tenantSchema').ensureTenantSchema(id);
   const db = require('./tenantDb').getTenantDb(id);
@@ -69,7 +71,7 @@ async function createSpace({ name, by }) {
 
 // Active spaces without Discord where the account is in the team (or every one for the owner)
 async function discordlessSpacesFor(userId, { owner = false } = {}) {
-  const rows = await globalQuery("SELECT guild_id, guild_name FROM guilds WHERE status = 'active' AND discord = 0");
+  const rows = await globalQuery("SELECT guild_id, guild_name FROM guilds WHERE status = 'active' AND discord = 0 AND test_of IS NULL");
   const out = [];
   for (const g of rows) {
     let member = owner;
@@ -111,7 +113,7 @@ async function requestLink(spaceId, discordGuildId) {
   const { config } = require('./config');
   if (!config.token || !config.clientId) throw fail(409, 'Le bot Discord n\'est pas configuré sur cette instance (DISCORD_TOKEN)');
   if (!SNOWFLAKE.test(String(discordGuildId || '')) || SPACE_ID_RE.test(String(discordGuildId))) throw fail(400, 'Identifiant de serveur Discord invalide');
-  const [space] = await globalQuery('SELECT guild_id, discord FROM guilds WHERE guild_id = ?', [String(spaceId)]);
+  const [space] = await globalQuery('SELECT guild_id, discord FROM guilds WHERE guild_id = ? AND test_of IS NULL', [String(spaceId)]);
   if (!space) throw fail(404, 'Espace introuvable');
   if (Number(space.discord) === 1) throw fail(409, 'Cet espace est déjà relié à un serveur Discord');
   const [taken] = await globalQuery('SELECT guild_id FROM guilds WHERE guild_id = ? OR discord_guild_id = ?', [String(discordGuildId), String(discordGuildId)]);
@@ -142,6 +144,7 @@ async function rekeySpace(spaceId, guild) {
     'UPDATE guilds SET guild_id = ?, db_name = ?, discord = 1, discord_guild_id = ?, guild_icon = ?, member_count = ? WHERE guild_id = ?',
     [X, to, X, guild.iconURL?.() || null, guild.memberCount ?? null, S]
   );
+  await globalQuery('UPDATE guilds SET test_of = ? WHERE test_of = ?', [X, S]); // its test space follows
   // Its files too, and the addresses of its images (v12)
   await require('./fileStore').moveSpace(require('./tenantDb').getTenantDb(X), S, X).catch(err => require('./logger').error('Fichiers de l\'espace non déplacés', { from: S, to: X, err: err.message }));
   // Traces of the space in the instance tables follow it
@@ -179,6 +182,6 @@ async function unlinkDiscord(client, spaceId) {
 }
 
 module.exports = {
-  createSpace, isDiscordless, hasDiscord, discordlessSpacesFor, refresh, SPACE_ID_RE,
+  createSpace, isDiscordless, isTest, hasDiscord, discordlessSpacesFor, refresh, SPACE_ID_RE,
   requestLink, takePendingLink, rekeySpace, unlinkDiscord, inviteUrl,
 };

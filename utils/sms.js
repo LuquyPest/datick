@@ -88,6 +88,7 @@ async function underLimit(guildId, limit) {
   return n <= limit;
 }
 async function send(guildId, to, text) {
+  if (require('./demo').isolated(guildId)) return { error: 'Indisponible dans un espace d\'essai : rien n\'en sort' };
   const s = await rawSettings();
   if (!s.provider) return { error: 'Aucune passerelle SMS' };
   if (!PHONE_RE.test(String(to || ''))) return { error: 'Numéro invalide (format international, +33…)' };

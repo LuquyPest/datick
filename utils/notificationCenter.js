@@ -197,6 +197,7 @@ function digestDue(s, lastAt, now = new Date()) {
 }
 
 async function sendDigests(db, guildId, now = new Date()) {
+  if (require('./demo').isolated(guildId)) return 0;
   const rows = await db("SELECT * FROM staff_notification_settings WHERE digest <> 'off'").catch(() => []);
   let sent = 0;
   for (const row of rows) {

@@ -18,7 +18,7 @@ const TTL_MS = 30 * 1000;
 const clearCache = () => { cache = null; };
 
 async function realSpaces() {
-  return globalQuery('SELECT guild_id, guild_name, status, suspension_reason, discord, discord_guild_id FROM guilds WHERE guild_id <> ? ORDER BY created_at, guild_id', [DEMO()]);
+  return globalQuery('SELECT guild_id, guild_name, status, suspension_reason, discord, discord_guild_id FROM guilds WHERE guild_id <> ? AND test_of IS NULL ORDER BY created_at, guild_id', [DEMO()]);
 }
 
 // → { mode, guildId } ; guildId: the space of the instance in « single » (null when there is none yet)
@@ -49,7 +49,7 @@ async function setMode({ mode, guildId }, actor) {
     if (keep && keep.status !== 'active' && keep.suspension_reason !== REASON) return { error: 'Cet espace est suspendu : réactive-le d\'abord' };
     if (keep) {
       await globalQuery("UPDATE guilds SET status = 'active', suspension_reason = NULL WHERE guild_id = ? AND suspension_reason = ?", [keep.guild_id, REASON]);
-      await globalQuery("UPDATE guilds SET status = 'suspended', suspension_reason = ? WHERE guild_id <> ? AND guild_id <> ? AND status = 'active'", [REASON, keep.guild_id, DEMO()]);
+      await globalQuery("UPDATE guilds SET status = 'suspended', suspension_reason = ? WHERE guild_id <> ? AND guild_id <> ? AND status = 'active' AND test_of IS NULL", [REASON, keep.guild_id, DEMO()]);
     }
     await setSetting(KEY, { mode, guildId: keep?.guild_id || null });
   } else {

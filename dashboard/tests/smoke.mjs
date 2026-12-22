@@ -90,6 +90,7 @@ const PAGES = [
   ['settings-sauvegarde', '/reglages/import', 'Importer depuis un autre bot'],
   ['settings-import-outil', '/reglages/import', 'Importer depuis un autre outil'],
   ['settings-sauvegarde-espace', '/settings?tab=sauvegarde', 'Télécharger la sauvegarde'],
+  ['settings-essai', '/reglages/essai', 'Aussi modifié dans l\'espace réel'], // v13
   ['settings-integrations', '/settings?tab=integrations', 'Tickets par e-mail'],
   ['settings-widget', '/reglages/widget', 'Voir le formulaire'],
   ['settings-adresses', '/settings?tab=integrations', 'Autres adresses'],
@@ -363,6 +364,21 @@ async function pass(spec) {
     await page.screenshot({ path: path.join(OUT, `${theme}-search.png`) });
     await page.getByRole('button', { name: 'Sujets', exact: true }).click();
     console.log(`${found ? 'PASS' : 'FAIL'}  ${theme} recherche messages`);
+  }
+
+  // v13: the banner of a test space, on every page, and nothing to compare from inside it
+  if (theme === 'dark') {
+    state.anonymous = false;
+    await page.route('**/api/auth/me', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK['/api/auth/me'], testOf: '1' }) }));
+    await page.goto(base + '/reglages/essai', { waitUntil: 'networkidle' });
+    const banner = await page.getByRole('button', { name: 'Revenir à l\'espace réel et comparer' }).count();
+    const inside = await page.getByText('Tu es dans l\'espace d\'essai.', { exact: false }).count();
+    const apply = await page.getByRole('button', { name: /Appliquer à l'espace réel/ }).count();
+    const ok = banner === 1 && inside === 1 && apply === 0;
+    if (!ok) failures.push(`[${theme}] espace d'essai : bandeau ${banner}, message ${inside}, appliquer ${apply}`);
+    await page.screenshot({ path: path.join(OUT, `${theme}-espace-essai.png`) });
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} espace d'essai`);
+    await page.unroute('**/api/auth/me');
   }
 
   // With and without a linked Discord server: the Discord features only show when there is one

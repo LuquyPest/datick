@@ -51,7 +51,7 @@ async function listFor(db, type, id) {
 
 // input: { email, name } or { userId } (a staff member), message (added to the document)
 async function request({ db, guildId, type, id, input = {}, actor }) {
-  if (require('./demo').DEMO_GUILD_ID === String(guildId)) throw err('Indisponible dans la démonstration', 403);
+  if (require('./demo').isolated(guildId)) throw err('Indisponible dans la démonstration ou un espace d\'essai', 403);
   if (!TARGETS.includes(type)) throw err('Cible : change, release ou ticket');
   const doc = await documentOf(db, type, id, clip(input.message, 2000).trim());
   if (!doc) throw err('Introuvable', 404);

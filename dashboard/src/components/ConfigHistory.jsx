@@ -6,7 +6,7 @@ import { confirmToast } from '../utils/confirmToast';
 import Pagination from './Pagination';
 import { fmtDate } from '../utils/format';
 
-const FIELD_LABELS = {
+export const FIELD_LABELS = {
   ticketPrefix: 'Préfixe des tickets', welcomeMessage: 'Message de bienvenue', closeMessage: 'Message de fermeture',
   ticketSubjects: 'Sujets de ticket', subjectSla: 'Délais par catégorie', maxTicketsPerDay: 'Tickets max par jour', inactiveWarningHours: 'Avertissement d\'inactivité (h)',
   inactiveHours: 'Fermeture pour inactivité (h)', replyRateLimitSeconds: 'Délai entre deux messages (s)',
@@ -26,6 +26,13 @@ const FIELD_LABELS = {
   internalNotesEnabled: 'Notes internes', monthlyGoalsEnabled: 'Objectifs mensuels', leaderboardEnabled: 'Classement',
   webhooksEnabled: 'Webhooks', webhookEvents: 'Événements du webhook', apiKeysEnabled: 'Clés API',
   subjectWelcomeMessages: 'Messages de bienvenue par sujet', ipAllowlist: 'Adresses IP autorisées',
+  ticketMode: 'Forme des tickets', threadParentChannelId: 'Salon des fils', healthAlertsEnabled: 'Alertes de santé', idleTimeoutMinutes: 'Déconnexion après inactivité (min)',
+  idleTimeoutFounderMinutes: 'Déconnexion après inactivité — fondateurs (min)', portalLogo: 'Portail — logo', portalColor: 'Portail — couleur', portalWelcome: 'Portail — accueil',
+  portalName: 'Portail — nom', portalFavicon: 'Portail — icône', portalLinks: 'Portail — liens', portalTermsText: 'Portail — conditions (texte)', portalTermsUrl: 'Portail — conditions (adresse)',
+  portalPrivacyText: 'Portail — confidentialité (texte)', portalPrivacyUrl: 'Portail — confidentialité (adresse)', ticketTypesEnabled: 'Types de tickets', ticketTypeLabels: 'Noms des types',
+  subjectTypes: 'Type par sujet', resolutionEnabled: 'Résolution avant fermeture', closeChildrenWithParent: 'Fermer les sous-tickets avec le parent', resolutionAutocloseDays: 'Fermeture après résolution (jours)',
+  secretMode: 'Secrets dans les messages', aiEnabled: 'Aide de l\'IA', aiInstructions: 'Consignes de l\'IA', aiTranslate: 'Traduction automatique', kbSemantic: 'Recherche par le sens', messageColors: 'Couleurs des messages',
+  priorityMatrixEnabled: 'Matrice de priorité', priorityMatrix: 'Contenu de la matrice de priorité', calendarId: 'Calendrier', ecoWatchEnabled: 'Suivi de stock Eco', ecoWatchChannelId: 'Salon — suivi de stock Eco',
 };
 const SOURCE = { settings: null, import: 'Import', restore: 'Restauration', setup: 'Assistant /setup' };
 const CHANNEL_KEYS = /ChannelId$|CategoryId$/;
@@ -33,7 +40,7 @@ const LANG = { fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', i
 const TWO_FA = { none: 'Non', founders: 'Fondateurs', staff: 'Tout le staff' };
 
 // Short, readable rendering of a setting value (names instead of Discord ids)
-function useFormatter({ channels, categories, roles, grades }) {
+export function useFormatter({ channels, categories, roles, grades }) {
   return (key, v) => {
     if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return '—';
     if (CHANNEL_KEYS.test(key)) {
@@ -41,7 +48,7 @@ function useFormatter({ channels, categories, roles, grades }) {
       return c ? `#${c.name}` : `salon ${v}`;
     }
     if (key === 'supportRoleIds' || key === 'chiefRoleIds') return v.map(id => `@${roles.find(r => r.id === id)?.name || id}`).join(', ');
-    if (key === 'supportGradeId' || key === 'chiefGradeId') return grades.find(g => g.id === v)?.name || `grade ${v}`;
+    if (key === 'supportGradeId' || key === 'chiefGradeId') return typeof v === 'string' ? v : grades.find(g => g.id === v)?.name || `grade ${v}`;
     if (key === 'botLanguage' || key === 'staffLanguage') return LANG[v] || v;
     if (key === 'require2fa') return TWO_FA[v] || v;
     if (typeof v === 'boolean' || ((v === 0 || v === 1) && /Enabled$|^notify/.test(key))) return v ? 'Activé' : 'Désactivé';
