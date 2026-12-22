@@ -34,7 +34,7 @@ function VersionCard({ v }) {
                 <span className={`mt-0.5 shrink-0 px-1.5 py-0.5 rounded-sm text-xs font-medium border ${tag.cls}`}>
                   {tag.label}
                 </span>
-                <p className="text-sm text-ink-2 leading-relaxed">{c.text}</p>
+                <p className="min-w-0 wrap-break-word text-sm text-ink-2 leading-relaxed">{c.text}</p>
               </div>
             );
           })}

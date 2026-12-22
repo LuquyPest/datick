@@ -42,7 +42,7 @@ export default function Transcripts() {
         />
       </div>
 
-      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-hidden">
+      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-x-auto" tabIndex={0} role="region" aria-label="Transcripts">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-overlay/6 text-xs text-ink-3 uppercase tracking-wider">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Plus, Trash2, Save, X, GripVertical, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -8,34 +8,35 @@ const BASE = "w-full bg-surface border border-overlay/8 text-ink-1 placeholder-i
 const EMPTY_FIELD = () => ({ label: '', placeholder: '', style: 'short', required: true, min_length: null, max_length: null });
 
 function FieldEditor({ field, index, total, onChange, onRemove, onMove }) {
+  const uid = useId();
   return (
     <div className="bg-surface-card border border-overlay/6 rounded-xl p-4 space-y-3">
       <div className="flex items-center gap-2">
         <GripVertical size={14} className="text-ink-4 shrink-0" />
         <span className="text-xs font-semibold text-ink-3 flex-1">Champ {index + 1}</span>
-        <button onClick={() => onMove(index, -1)} disabled={index === 0}
+        <button aria-label={`Monter le champ ${index + 1}`} onClick={() => onMove(index, -1)} disabled={index === 0}
           className="p-1 text-ink-4 hover:text-ink-2 disabled:opacity-30 transition-colors">
           <ChevronUp size={14} />
         </button>
-        <button onClick={() => onMove(index, 1)} disabled={index === total - 1}
+        <button aria-label={`Descendre le champ ${index + 1}`} onClick={() => onMove(index, 1)} disabled={index === total - 1}
           className="p-1 text-ink-4 hover:text-ink-2 disabled:opacity-30 transition-colors">
           <ChevronDown size={14} />
         </button>
-        <button onClick={() => onRemove(index)} className="p-1 text-red-400 hover:text-red-400 transition-colors">
+        <button aria-label={`Retirer le champ ${index + 1}`} onClick={() => onRemove(index)} className="p-1 text-red-400 hover:text-red-400 transition-colors">
           <X size={14} />
         </button>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs text-ink-3 block mb-1">Label <span className="text-red-400">*</span></label>
-          <input type="text" value={field.label} maxLength={45}
+          <label htmlFor={`${uid}-1`} className="text-xs text-ink-3 block mb-1">Label <span className="text-red-400">*</span></label>
+          <input id={`${uid}-1`} type="text" value={field.label} maxLength={45}
             onChange={e => onChange(index, 'label', e.target.value)}
             placeholder="Question" className={BASE} />
         </div>
         <div>
-          <label className="text-xs text-ink-3 block mb-1">Placeholder</label>
-          <input type="text" value={field.placeholder || ''} maxLength={100}
+          <label htmlFor={`${uid}-2`} className="text-xs text-ink-3 block mb-1">Placeholder</label>
+          <input id={`${uid}-2`} type="text" value={field.placeholder || ''} maxLength={100}
             onChange={e => onChange(index, 'placeholder', e.target.value)}
             placeholder="Texte indicatif (optionnel)" className={BASE} />
         </div>
@@ -43,21 +44,21 @@ function FieldEditor({ field, index, total, onChange, onRemove, onMove }) {
 
       <div className="grid grid-cols-3 gap-3">
         <div>
-          <label className="text-xs text-ink-3 block mb-1">Type</label>
-          <select value={field.style} onChange={e => onChange(index, 'style', e.target.value)} className={BASE + " cursor-pointer"}>
+          <label htmlFor={`${uid}-3`} className="text-xs text-ink-3 block mb-1">Type</label>
+          <select id={`${uid}-3`} value={field.style} onChange={e => onChange(index, 'style', e.target.value)} className={BASE + " cursor-pointer"}>
             <option value="short">Ligne courte</option>
             <option value="paragraph">Paragraphe</option>
           </select>
         </div>
         <div>
-          <label className="text-xs text-ink-3 block mb-1">Min. caractères</label>
-          <input type="number" min={0} max={4000}
+          <label htmlFor={`${uid}-4`} className="text-xs text-ink-3 block mb-1">Min. caractères</label>
+          <input id={`${uid}-4`} type="number" min={0} max={4000}
             value={field.min_length ?? ''} onChange={e => onChange(index, 'min_length', e.target.value ? parseInt(e.target.value) : null)}
             placeholder="—" className={BASE} />
         </div>
         <div>
-          <label className="text-xs text-ink-3 block mb-1">Max. caractères</label>
-          <input type="number" min={1} max={4000}
+          <label htmlFor={`${uid}-5`} className="text-xs text-ink-3 block mb-1">Max. caractères</label>
+          <input id={`${uid}-5`} type="number" min={1} max={4000}
             value={field.max_length ?? ''} onChange={e => onChange(index, 'max_length', e.target.value ? parseInt(e.target.value) : null)}
             placeholder="—" className={BASE} />
         </div>
@@ -119,13 +120,13 @@ function FormEditor({ form, onSave, onCancel }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="text-xs text-ink-3 block mb-1">Nom du formulaire <span className="text-red-400">*</span></label>
-          <input type="text" value={name} onChange={e => setName(e.target.value)} maxLength={100}
+          <label htmlFor="forms-6" className="text-xs text-ink-3 block mb-1">Nom du formulaire <span className="text-red-400">*</span></label>
+          <input id="forms-6" type="text" value={name} onChange={e => setName(e.target.value)} maxLength={100}
             placeholder="Titre" className={BASE} />
         </div>
         <div>
-          <label className="text-xs text-ink-3 block mb-1">Sujet associé</label>
-          <input type="text" value={subject} onChange={e => setSubject(e.target.value)} maxLength={100}
+          <label htmlFor="forms-7" className="text-xs text-ink-3 block mb-1">Sujet associé</label>
+          <input id="forms-7" type="text" value={subject} onChange={e => setSubject(e.target.value)} maxLength={100}
             placeholder="Laisser vide = tous les sujets" className={BASE} />
         </div>
       </div>
@@ -139,7 +140,7 @@ function FormEditor({ form, onSave, onCancel }) {
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-ink-3">Champs ({fields.length}/5)</span>
           <button onClick={addField}
-            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary-light hover:bg-primary/20 transition-colors">
             <Plus size={12} /> Ajouter un champ
           </button>
         </div>
@@ -242,7 +243,7 @@ export default function Forms() {
                     <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${f.active ? 'bg-green-500/15 text-green-400' : 'bg-overlay/5 text-ink-4'}`}>
                       {f.active ? 'Actif' : 'Inactif'}
                     </span>
-                    {f.subject && <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{f.subject}</span>}
+                    {f.subject && <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary-light font-medium">{f.subject}</span>}
                   </div>
                   <p className="text-xs text-ink-4 mt-1">{f.fields?.length || 0} champ{f.fields?.length !== 1 ? 's' : ''}</p>
                   {f.fields?.length > 0 && (
@@ -260,7 +261,7 @@ export default function Forms() {
                     className="px-3 py-1.5 text-xs rounded-lg bg-overlay/4 hover:bg-overlay/8 text-ink-2 transition-colors">
                     Modifier
                   </button>
-                  <button onClick={() => deleteForm(f)}
+                  <button aria-label={`Supprimer « ${f.name} »`} onClick={() => deleteForm(f)}
                     className="p-1.5 rounded-lg text-red-400 hover:text-red-400 hover:bg-red-400/10 transition-colors">
                     <Trash2 size={14} />
                   </button>

@@ -16,6 +16,7 @@ import { fmtDay, fmtDuration } from '../utils/format';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useSSE } from '../hooks/useSSE';
 import { useAuth } from '../App';
+import ChartData from '../components/ChartData';
 
 function fmtChartDate(d) {
   return fmtDay(d, { day: '2-digit', month: 'short' });
@@ -258,6 +259,7 @@ export default function Dashboard() {
               <Area type="monotone" dataKey="unclaimed" name="Non claim" stroke="#f59e0b" fill="url(#gUnclaimed)" strokeWidth={1.5} dot={false} strokeDasharray="4 2" />
             </AreaChart>
           </ResponsiveContainer>
+<ChartData label="Activité des tickets" data={activity} x={['Jour', 'date']} series={[['Ouverts', 'opened'], ['Fermés', 'closed'], ['Non claim', 'unclaimed']]} />
         </div>
 
         {/* Priority donut */}
@@ -282,7 +284,7 @@ export default function Dashboard() {
                   />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="mt-3 space-y-2">
+              <div data-chart-data className="mt-3 space-y-2">
                 {donutData.map(d => (
                   <div key={d.key} className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-2">
@@ -398,6 +400,7 @@ export default function Dashboard() {
           <span className="text-xs text-ink-4 ml-1">tickets ouverts par heure — 30 derniers jours</span>
         </div>
         {heatmap.length > 0 ? (
+          <>
           <ResponsiveContainer width="100%" height={110}>
             <BarChart data={heatmap} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
               <XAxis dataKey="hour" tick={{ fill: '#54546a', fontSize: 10 }}
@@ -419,6 +422,8 @@ export default function Dashboard() {
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+          <ChartData label="Heatmap horaire" data={heatmap} x={['Heure', h => `${String(h.hour).padStart(2, '0')} h`]} series={[['Tickets', 'count']]} />
+          </>
         ) : (
           <div className="flex items-center justify-center h-20 text-ink-4 text-sm">Aucune donnée</div>
         )}

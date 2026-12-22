@@ -49,7 +49,7 @@ export default function Journal() {
           <option value="">Toutes les actions</option>
           {Object.entries(LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <input value={filters.guild_id} onChange={e => set('guild_id', e.target.value.trim())} placeholder="ID de l\'espace" className={`${input} font-mono`} />
+        <input value={filters.guild_id} onChange={e => set('guild_id', e.target.value.trim())} placeholder="ID de l'espace" className={`${input} font-mono`} />
       </div>
 
       <div className="glass-dark rounded-2xl border border-overlay/8 overflow-hidden">

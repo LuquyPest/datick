@@ -10,6 +10,7 @@ import StarRating from '../components/StarRating';
 import TeamsEditor from '../components/TeamsEditor';
 import SkillsEditor from '../components/SkillsEditor';
 import useDialog from '../hooks/useDialog';
+import ChartData from '../components/ChartData';
 
 // ─── Grade tag component ───────────────────────────────────────────
 function GradeTag({ grade, onRemove, canManage }) {
@@ -19,7 +20,7 @@ function GradeTag({ grade, onRemove, canManage }) {
       <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: grade.color }} />
       {grade.name}
       {canManage && onRemove && (
-        <button onClick={() => onRemove(grade)} className="ml-0.5 hover:opacity-70 transition-opacity"><X size={9} /></button>
+        <button aria-label={`Retirer le grade « ${grade.name} »`} onClick={() => onRemove(grade)} className="ml-0.5 hover:opacity-70 transition-opacity"><X size={9} /></button>
       )}
     </span>
   );
@@ -200,7 +201,7 @@ function GestionTab({ me }) {
 
       {canManage && <Invitations me={me} grades={grades} onAccepted={load} />}
 
-      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-hidden">
+      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-x-auto" tabIndex={0} role="region" aria-label="Membres de l'équipe">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-overlay/6 text-xs text-ink-3 uppercase tracking-wider">
@@ -274,11 +275,11 @@ function GestionTab({ me }) {
                               <option value="">— Choisir...</option>
                               {availableGrades.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
                             </select>
-                            <button onClick={() => assignGrade(u.user_id)} disabled={!selectedGrade}
+                            <button aria-label="Attribuer le grade" onClick={() => assignGrade(u.user_id)} disabled={!selectedGrade}
                               className="p-1 rounded-sm text-emerald-400 hover:bg-emerald-400/10 disabled:opacity-30 transition-colors">
                               <Shield size={12} />
                             </button>
-                            <button onClick={() => { setAssigningTo(null); setSelectedGrade(''); }}
+                            <button aria-label="Annuler" onClick={() => { setAssigningTo(null); setSelectedGrade(''); }}
                               className="p-1 rounded-sm text-ink-3 hover:text-ink-2 hover:bg-surface-hover transition-colors">
                               <X size={12} />
                             </button>
@@ -355,7 +356,7 @@ function StaffDetailModal({ adminId, onClose }) {
             <h2 className="text-sm font-semibold text-ink-1">{loading ? '...' : detail?.admin_tag || 'Membre'}</h2>
             <p className="text-xs text-ink-3 mt-0.5">Statistiques détaillées</p>
           </div>
-          <button onClick={onClose} className="text-ink-3 hover:text-ink-2 transition-colors"><X size={16} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="text-ink-3 hover:text-ink-2 transition-colors"><X size={16} /></button>
         </div>
 
         {loading ? (
@@ -385,6 +386,7 @@ function StaffDetailModal({ adminId, onClose }) {
               {detail.activity.length === 0 ? (
                 <div className="bg-surface/50 rounded-2xl p-6 text-center text-ink-4 text-sm">Aucune activité sur cette période</div>
               ) : (
+                <>
                 <div className="h-40">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={detail.activity} margin={{ top: 4, right: 0, left: -20, bottom: 0 }}>
@@ -397,6 +399,8 @@ function StaffDetailModal({ adminId, onClose }) {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
+                <ChartData label="Activité — 30 derniers jours" data={detail.activity} x={['Jour', d => d.day.slice(5)]} series={[['Tickets fermés', 'count']]} />
+                </>
               )}
             </div>
 
@@ -466,20 +470,20 @@ function StatsTab() {
       <div className="flex items-center justify-between">
         <p className="text-sm text-ink-3">{staff.length} membre(s) actif(s)</p>
         <div className="flex items-center gap-2">
-          <select value={sort} onChange={e => setSort(e.target.value)}
+          <select aria-label="Trier par" value={sort} onChange={e => setSort(e.target.value)}
             className="bg-surface/50 border border-overlay/[0.07] text-ink-2 rounded-lg px-3 py-1.5 text-xs focus:outline-hidden focus:border-primary/60">
             <option value="tickets_closed">Trier par fermetures</option>
             <option value="tickets_claimed">Trier par claims</option>
             <option value="avgRating">Trier par note</option>
             <option value="avgResponseSeconds">Trier par temps de réponse</option>
           </select>
-          <button onClick={load} className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors">
+          <button aria-label="Actualiser" onClick={load} className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors">
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
 
-      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-hidden">
+      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-x-auto" tabIndex={0} role="region" aria-label="Statistiques de l'équipe">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-overlay/6">
@@ -519,7 +523,8 @@ function StatsTab() {
                 <td className="px-4 py-3 text-ink-4 font-mono text-xs">{i + 1}</td>
                 <td className="px-4 py-3">
                   <div>
-                    <p className="text-ink-1 font-medium text-sm">{s.admin_tag}</p>
+                    {/* The row opens with a click: its name does it with the keyboard */}
+                    <button type="button" className="text-ink-1 font-medium text-sm hover:underline">{s.admin_tag}</button>
                     <p className="text-[10px] text-ink-4 font-mono mt-0.5">{s.admin_id}</p>
                   </div>
                 </td>
@@ -572,7 +577,7 @@ export default function Equipe() {
         </div>
       </div>
 
-      <div className="flex gap-1 bg-surface-card border border-overlay/6 rounded-xl p-1 w-fit">
+      <div className="flex flex-wrap gap-1 bg-surface-card border border-overlay/6 rounded-xl p-1 w-fit max-w-full">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button key={key} onClick={() => setTab(key)}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${tab === key ? 'bg-indigo-600/20 text-ink-1 shadow-xs' : 'text-ink-3 hover:text-ink-2'}`}>

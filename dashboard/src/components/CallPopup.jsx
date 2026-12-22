@@ -77,14 +77,14 @@ export default function CallPopup() {
   if (!on || pathname === '/appels') return null;
   const close = id => { closed.add(id); drop(id); };
   return (
-    <div role="region" aria-label="Appels en cours" aria-live="polite" className="fixed bottom-4 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] space-y-2">
+    <div role="region" aria-label="Appels en cours" aria-live="polite" className="fixed bottom-4 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto space-y-2">
       {calls.map(c => (
         <section key={c.id} className="rounded-2xl border border-emerald-500/40 bg-surface-elevated shadow-card p-3 space-y-2">
           <div className="flex items-start gap-2">
             <Phone size={16} className={`mt-0.5 shrink-0 text-emerald-400 ${c.status === 'ringing' ? 'animate-pulse' : ''}`} aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="text-[11px] text-ink-3">{c.status === 'ringing' ? 'Appel entrant' : c.status === 'answered' ? 'En communication' : 'Appel terminé'}</p>
-              <p className="text-sm font-semibold text-ink-1 truncate">{c.name || c.phone ? <span translate="no">{c.name || c.phone}</span> : 'Numéro masqué'}</p>
+              <p className="text-sm font-semibold text-ink-1 wrap-break-word">{c.name || c.phone ? <span translate="no">{c.name || c.phone}</span> : 'Numéro masqué'}</p>
               {c.name && c.phone && <p className="text-xs text-ink-3" translate="no">{c.phone}</p>}
               {c.member && <Link to={`/profils/${encodeURIComponent(c.member)}`} className="text-xs text-primary-light hover:underline">Voir sa fiche</Link>}
             </div>

@@ -51,7 +51,7 @@ export default function LoginLogs() {
         <div>
           <h1 className="text-xl font-bold text-ink-1">Logs de connexion</h1>
         </div>
-        <button onClick={load} className="p-2 text-ink-3 hover:text-ink-1 hover:bg-surface rounded-lg transition-colors">
+        <button aria-label="Actualiser" onClick={load} className="p-2 text-ink-3 hover:text-ink-1 hover:bg-surface rounded-lg transition-colors">
           <RefreshCw size={15} />
         </button>
       </div>
@@ -74,7 +74,7 @@ export default function LoginLogs() {
         ))}
         <div className="ml-auto flex items-center gap-2">
           <span className="text-xs text-ink-4">Afficher</span>
-          <select
+          <select aria-label="Entrées affichées"
             value={limit}
             onChange={e => setLimit(Number(e.target.value))}
             className="bg-surface border border-overlay/8 text-ink-2 rounded-lg px-2 py-1
@@ -93,14 +93,14 @@ export default function LoginLogs() {
         ) : filtered.length === 0 ? (
           <div className="text-sm text-ink-4 text-center py-10">Aucun log trouvé</div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Logs de connexion">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-overlay/4 text-[11px] text-ink-4 uppercase tracking-wider">
                   <th className="text-left px-5 py-3 font-medium">Utilisateur</th>
                   <th className="text-left px-4 py-3 font-medium">Statut</th>
-                  <th className="text-left px-4 py-3 font-medium hidden md:table-cell">IP</th>
-                  <th className="text-left px-4 py-3 font-medium hidden lg:table-cell">Navigateur</th>
+                  <th className="text-left px-4 py-3 font-medium">IP</th>
+                  <th className="text-left px-4 py-3 font-medium">Navigateur</th>
                   <th className="text-left px-4 py-3 font-medium">Date</th>
                 </tr>
               </thead>
@@ -122,10 +122,10 @@ export default function LoginLogs() {
                     <td className="px-4 py-3">
                       <StatusBadge status={log.status} />
                     </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
+                    <td className="px-4 py-3">
                       <span className="font-mono text-xs text-ink-3">{log.ip_address || '—'}</span>
                     </td>
-                    <td className="px-4 py-3 hidden lg:table-cell">
+                    <td className="px-4 py-3">
                       <span className="text-xs text-ink-3 truncate max-w-[200px] block" title={log.user_agent}>
                         {log.user_agent ? parseUa(log.user_agent) : '—'}
                       </span>

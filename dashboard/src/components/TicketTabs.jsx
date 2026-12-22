@@ -260,7 +260,7 @@ export default function TicketTabs() {
 
   return (
     <nav aria-label="Onglets de tickets" className="flex items-end gap-1 pl-14 lg:pl-3 pr-3 pt-2 border-b border-overlay/6 shrink-0">
-      <div className="flex items-end gap-1 overflow-x-auto min-w-0">
+      <div data-scroll-x className="flex items-end gap-1 overflow-x-auto min-w-0">
         {tabs.map(t => {
           const onScreen = panes.includes(t.id);
           const active = t.id === panes[0] || (panes.length > 1 && onScreen);

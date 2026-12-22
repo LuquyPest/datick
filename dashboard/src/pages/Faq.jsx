@@ -86,7 +86,7 @@ function EntryModal({ entry, categories, originals = [], approval = false, canAp
       <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-lg shadow-2xl space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink-1">{entry ? 'Modifier l\'article' : 'Nouvel article'}</h2>
-          <button onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={16} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={16} /></button>
         </div>
         <label className="block space-y-1.5">
           <span className="text-xs text-ink-3">Question</span>
@@ -279,7 +279,7 @@ export default function Faq() {
           <h1 className="text-xl font-bold text-ink-1">FAQ et base de connaissances</h1>
         </div>
         {canManage && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button onClick={toggleEnabled} role="switch" aria-checked={data.enabled}
               className={`px-3 py-2 rounded-xl text-xs font-semibold border ${data.enabled ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-overlay/4 text-ink-3 border-overlay/8'}`}>
               {data.enabled ? 'FAQ en MP activée' : 'FAQ en MP désactivée'}
@@ -396,8 +396,8 @@ export default function Faq() {
         ) : (
           <ul className="divide-y divide-overlay/5">
             {listed.map(e => (
-              <li key={e.id} className={`px-5 py-4 flex gap-4 ${e.active ? '' : 'opacity-60'}`}>
-                <div className="flex-1 min-w-0">
+              <li key={e.id} className={`px-5 py-4 flex flex-wrap sm:flex-nowrap gap-x-4 gap-y-2 ${e.active ? '' : 'opacity-60'}`}>
+                <div className="flex-1 min-w-48 sm:min-w-0">
                   <p className="text-sm font-semibold text-ink-1 flex items-center gap-2 flex-wrap">
                     {e.question}
                     {e.status === 'draft' && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md text-amber-300 border border-amber-500/30">Brouillon</span>}
@@ -420,7 +420,7 @@ export default function Faq() {
                   {(e.owner_tag || e.source_ticket_id) && <p className="text-[10px] text-ink-3 mt-0.5">{e.owner_tag && <span>{`Responsable : ${e.owner_tag}`}</span>}{e.owner_tag && e.source_ticket_id && ' · '}{e.source_ticket_id && <a href={`/tickets/${e.source_ticket_id}`} className="text-primary-light hover:underline">{`Écrit depuis le ticket #${e.source_ticket_id}`}</a>}</p>}
                 </div>
                 {canManage && (
-                  <div className="flex items-start gap-1 shrink-0">
+                  <div className="flex flex-wrap items-start gap-1 sm:shrink-0">
                     <button onClick={() => toggleEntry(e)} className="px-2 py-1 rounded-lg text-[11px] text-ink-3 hover:text-ink-1 hover:bg-overlay/5">
                       {e.active ? 'Désactiver' : 'Activer'}
                     </button>

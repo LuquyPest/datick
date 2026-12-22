@@ -65,8 +65,8 @@ export default function TotpVerify() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-ink-3">Code 2FA</label>
-              <input
+              <label htmlFor="totpverify-1" className="text-xs font-medium text-ink-3">Code 2FA</label>
+              <input id="totpverify-1"
                 type="text"
                 value={code}
                 onChange={e => setCode(e.target.value)}

@@ -88,7 +88,7 @@ export default function NotificationBell() {
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-primary
+            className="absolute -top-0.5 -right-0.5 min-w-[1.75em] h-[1.75em] rounded-full bg-primary
                        text-white text-[8px] font-bold flex items-center justify-center
                        shadow-[0_0_8px_rgba(124,110,243,0.6)] leading-none"
           >

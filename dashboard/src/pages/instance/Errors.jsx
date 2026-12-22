@@ -5,6 +5,7 @@ import api from '../../api';
 import toast from 'react-hot-toast';
 import { confirmToast } from '../../utils/confirmToast';
 import { fmtDate } from '../../utils/format';
+import ChartData from '../../components/ChartData';
 
 const PAGE = 50;
 const PERIODS = [[24, '24 h'], [168, '7 jours'], [720, '30 jours'], [0, 'Tout']];
@@ -210,6 +211,7 @@ export default function Errors() {
                   <Bar dataKey="n" fill="var(--viz-2)" radius={[4, 4, 0, 0]} maxBarSize={14} />
                 </BarChart>
               </ResponsiveContainer>
+<ChartData label="Erreurs par heure (24 h)" data={hourly} x={['Heure', 'label']} series={[['Erreurs', 'n']]} />
             </div>
             <div className={`${card} p-5`}>
               <h2 className="text-sm font-semibold text-ink-1 mb-3">Sources fréquentes (7 jours)</h2>

@@ -81,8 +81,8 @@ export default function Fields() {
           <ul className="divide-y divide-overlay/5">
             {fields.map(f => (
               <React.Fragment key={f.id}>
-              <li className={`px-5 py-3 flex items-center gap-3 ${f.active ? '' : 'opacity-60'}`}>
-                <div className="flex-1 min-w-0">
+              <li className={`px-5 py-3 flex flex-wrap items-center gap-3 ${f.active ? '' : 'opacity-60'}`}>
+                <div className="flex-1 min-w-0 basis-48">
                   <p className="text-sm font-semibold text-ink-1">{f.label}</p>
                   <p className="text-[11px] text-ink-4">
                     {f.type === 'number' ? 'Nombre' : 'Texte'} · {f.required ? 'obligatoire' : 'facultatif'} · {f.subject ? `sujet « ${f.subject} »` : 'tous les sujets'}{f.active ? '' : ' · désactivé'}

@@ -125,7 +125,7 @@ function Shell({ me, onLogout, children, hasOrg = false }) {
         </div>
       </header>
       {me && (
-        <nav className="max-w-3xl mx-auto px-4 pt-4 flex gap-1" aria-label={STR.title}>
+        <nav className="max-w-3xl mx-auto px-4 pt-4 flex flex-wrap gap-1" aria-label={STR.title}>
           {[['/espace', STR.tabs.tickets, Inbox], ['/espace/nouveau', STR.tabs.new, Plus], ['/espace/aide', STR.tabs.help, HelpCircle], ...(hasOrg ? [['/espace/organisation', STR.tabs.org, Building2]] : [])].map(([to, label, Icon]) => {
             const active = to === '/espace' ? !/^\/espace\/(nouveau|aide|organisation)/.test(window.location.pathname) : window.location.pathname.startsWith(to);
             return (

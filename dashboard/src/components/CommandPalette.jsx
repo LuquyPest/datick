@@ -8,6 +8,7 @@ import {
 import api from '../api';
 import { useAuth } from '../App';
 import { visiblePages, searchPages } from '../settings/registry';
+import useDialog from '../hooks/useDialog';
 
 const ALL_COMMANDS = [
   { id: 'dashboard',   label: 'Dashboard',   icon: LayoutDashboard, to: '/',            roles: ['support','fondateur'] },
@@ -33,6 +34,7 @@ export default function CommandPalette({ open, onClose }) {
   const [selected, setSelected] = useState(0);
   const inputRef   = useRef(null);
   const listRef    = useRef(null);
+  const boxRef     = useDialog(onClose, { open });
   // v12: global search (tickets, articles, organisations, inventory) — GET /api/search
   const [found, setFound] = useState([]);
   const staff = user?.role === 'support' || user?.role === 'fondateur';
@@ -112,6 +114,7 @@ export default function CommandPalette({ open, onClose }) {
       onClick={onClose}
     >
       <div
+        ref={boxRef} aria-label="Palette de commandes"
         className="w-full max-w-lg bg-surface-card border border-overlay/12 rounded-2xl
                    shadow-[0_32px_80px_rgba(0,0,0,0.8)] overflow-hidden animate-scale-in"
         onClick={e => e.stopPropagation()}
@@ -123,7 +126,8 @@ export default function CommandPalette({ open, onClose }) {
             ref={inputRef}
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Rechercher une page, un ticket, un article…"
+            placeholder="Rechercher une page, un ticket, un article…" aria-label="Rechercher une page, un ticket, un article…"
+            role="combobox" aria-expanded="true" aria-controls="palette-liste" aria-activedescendant={commands[selected] ? `palette-${selected}` : undefined}
             className="flex-1 bg-transparent text-ink-1 placeholder-ink-4 text-sm focus:outline-hidden"
           />
           <kbd className="flex items-center px-1.5 py-0.5 rounded-md bg-surface text-ink-4
@@ -133,15 +137,15 @@ export default function CommandPalette({ open, onClose }) {
         </div>
 
         {/* Results */}
-        <div ref={listRef} className="max-h-72 overflow-y-auto py-1.5">
+        <div ref={listRef} id="palette-liste" role={commands.length ? 'listbox' : undefined} aria-label="Résultats" className="max-h-72 overflow-y-auto py-1.5">
           {commands.length === 0 ? (
-            <p className="text-sm text-ink-4 text-center py-8">Aucun résultat</p>
+            <p role="status" className="text-sm text-ink-4 text-center py-8">Aucun résultat</p>
           ) : commands.map((cmd, i) => {
             const Icon = cmd.icon;
             const active = i === selected;
             return (
               <button
-                key={cmd.id}
+                key={cmd.id} id={`palette-${i}`} role="option" aria-selected={active} tabIndex={-1}
                 onClick={() => execute(cmd)}
                 onMouseEnter={() => setSelected(i)}
                 className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors

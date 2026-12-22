@@ -167,7 +167,7 @@ function memberTranscriptHtml({ guild, ticket, messages }, username, lang = 'fr'
 <title>Ticket #${ticket.id} — ${escapeHtml(guild.name)}</title>
 <style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1f2330;background:#fff}
 h1{font-size:20px;margin:0}.meta{color:#5b6075;font-size:13px;margin:4px 0 24px}.m{margin:12px 0;padding:10px 14px;border-radius:12px;background:#f2f3f7}
-.m.s{background:#ecebff}.m b{font-size:13px}.m span{color:#6b7085;font-size:12px}.m p{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
+.m.s{background:#ecebff}.m b{font-size:13px}.m span{color:#5b6075;font-size:12px}.m p{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
 .ev{text-align:center;color:#6b7085;font-size:12px;margin:14px 0}</style></head><body>
 <h1>Ticket #${ticket.id}${ticket.subject ? ` — ${escapeHtml(ticket.subject)}` : ''}</h1>
 <p class="meta">${escapeHtml(guild.name)} · ${escapeHtml(t('portal.openedOn', { date: fmt(ticket.created_at) }))}${ticket.closed_at ? ` · ${escapeHtml(t('portal.closedOn', { date: fmt(ticket.closed_at) }))}` : ''}</p>

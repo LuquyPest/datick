@@ -60,7 +60,7 @@ export default function SamlSettings() {
       <div className="space-y-1 text-[11px] text-ink-3">
         <p>À déclarer chez le fournisseur :</p>
         {[['Identifiant (entity ID) et métadonnées', s.spEntityId], ['Adresse de retour (ACS, HTTP-POST)', s.acsUrl], ...(s.logoutUrl ? [['Déconnexion unique (SLO, HTTP-Redirect)', s.sloUrl]] : [])].map(([l, v]) => (
-          <p key={l} className="flex flex-wrap items-center gap-2"><span>{l} :</span><code className="px-1 rounded bg-overlay/6 text-ink-2" translate="no">{v}</code><button type="button" onClick={() => copy(v)} className="underline hover:text-ink-1">Copier</button></p>
+          <p key={l} className="flex flex-wrap items-center gap-2"><span>{l} :</span><code className="px-1 rounded bg-overlay/6 text-ink-2" translate="no">{v}</code><button type="button" onClick={() => copy(v)} className="min-h-6 underline hover:text-ink-1">Copier</button></p>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">

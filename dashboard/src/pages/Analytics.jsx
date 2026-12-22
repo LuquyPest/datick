@@ -18,6 +18,7 @@ import Badge from '../components/Badge';
 import { SkeletonCard } from '../components/Skeleton';
 import { fmtMinutes } from '../components/SlaBadge';
 import SlaCompliance from '../components/SlaCompliance';
+import ChartData from '../components/ChartData';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -87,7 +88,7 @@ function CustomTooltip({ active, payload, label }) {
 
 function PeriodSelector({ value, onChange }) {
   return (
-    <div className="flex gap-1">
+    <div className="flex flex-wrap gap-1">
       {Object.entries(PERIOD_LABELS).map(([k, label]) => (
         <button key={k} onClick={() => onChange(k)}
           className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all
@@ -162,6 +163,7 @@ function TabVolume({ period, onPeriodChange }) {
             <Area type="monotone" dataKey="closed" name="Fermés" stroke="#10b981" fill="url(#gradClosed)" strokeWidth={1.5} dot={false} />
           </AreaChart>
         </ResponsiveContainer>
+<ChartData label="Volume de tickets" data={volumeData} x={['Jour', 'date']} series={[['Ouverts', 'opened'], ['Fermés', 'closed']]} />
       </ChartCard>
 
       {/* Hourly heatmap + subjects side by side */}
@@ -178,11 +180,13 @@ function TabVolume({ period, onPeriodChange }) {
               <Bar dataKey="count" name="Tickets" fill="#7c6ef3" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
+<ChartData label="Répartition horaire" data={hourlyData} x={['Heure', 'name']} series={[['Tickets', 'count']]} />
         </ChartCard>
 
         {/* Subjects pie */}
         <ChartCard title="Répartition par sujet" icon={Activity}>
           {subjects?.length ? (
+            <>
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
                 <Pie data={subjects} dataKey="count" nameKey="subject"
@@ -197,6 +201,8 @@ function TabVolume({ period, onPeriodChange }) {
                   formatter={(v) => <span style={{ fontSize: 11, color: '#9ca3af' }}>{v.slice(0, 18)}</span>} />
               </PieChart>
             </ResponsiveContainer>
+            <ChartData label="Répartition par sujet" data={subjects} x={['Sujet', 'subject']} series={[['Tickets', 'count']]} />
+            </>
           ) : (
             <div className="h-[180px] flex items-center justify-center">
               <p className="text-xs text-ink-4">Aucun sujet configuré</p>
@@ -208,6 +214,7 @@ function TabVolume({ period, onPeriodChange }) {
       {/* Response time trend */}
       <ChartCard title="Tendance temps de première réponse" icon={TrendingUp}>
         {trend?.length ? (
+          <>
           <ResponsiveContainer width="100%" height={160}>
             <LineChart data={trend} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
@@ -219,6 +226,8 @@ function TabVolume({ period, onPeriodChange }) {
                 stroke="#f59e0b" strokeWidth={1.5} dot={false} />
             </LineChart>
           </ResponsiveContainer>
+          <ChartData label="Tendance temps de première réponse" data={trend} x={['Jour', 'date']} series={[['Moy. réponse (min)', 'avgMinutes']]} />
+          </>
         ) : (
           <p className="text-xs text-ink-4 py-8 text-center">Pas encore assez de données</p>
         )}

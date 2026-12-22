@@ -42,7 +42,7 @@ function DatePrefs() {
       </div>
       <p className="text-xs text-ink-4" role="status">Aperçu : <span translate="no">{`${fmtDate(new Date())} · ${fmtDay(new Date(), { dateStyle: 'long' })}`}</span></p>
       {/* v12 (ROADMAP 3.8, WCAG 2.5.7): the widths set by dragging a bar, also chosen here without dragging */}
-      <div className="grid sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="text-xs text-ink-3 flex flex-col gap-1">Panneau d'informations du ticket
           <select value={nearest(SIDE_WIDTHS, d.panels?.ticketSide ?? 288)} onChange={e => save({ panels: { ticketSide: Number(e.target.value) } })} className={FIELD}>
             {SIDE_WIDTHS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
@@ -117,7 +117,7 @@ function Writing() {
   return (
     <div className="space-y-2">
       <span className="block text-sm font-medium text-ink-1">Écriture des réponses</span>
-      <div className="grid sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="text-xs text-ink-3 flex flex-col gap-1">Zone de texte
           <select value={d.editor || 'visual'} onChange={e => save({ editor: e.target.value })} className={FIELD}>
             <option value="visual">Éditeur visuel (la mise en forme se voit)</option>

@@ -42,7 +42,7 @@ export default function KbTree({ canEdit, onOpenArticle, onChange }) {
   const moveTo = (kind, id) => e => { const v = e.target.value; e.target.value = ''; if (v !== '') move(kind, id, v === 'root' ? null : Number(v), null); };
 
   const renderArticle = (a, index, parentId) => (
-    <li key={`a${a.id}`} {...dragProps('article', a.id)} {...dropProps(`a${a.id}`, parentId, index)} className={`flex items-center gap-1.5 text-xs rounded-md px-1.5 py-1 ${ring(`a${a.id}`)}`}>
+    <li key={`a${a.id}`} {...dragProps('article', a.id)} {...dropProps(`a${a.id}`, parentId, index)} className={`flex max-sm:flex-wrap items-center gap-1.5 text-xs rounded-md px-1.5 py-1 ${ring(`a${a.id}`)}`}>
       {canEdit && <GripVertical size={12} className="text-ink-4 cursor-grab shrink-0" aria-hidden="true" />}
       <FileText size={12} className="text-ink-4 shrink-0" aria-hidden="true" />
       <button type="button" onClick={() => onOpenArticle?.(a.id)} className={`text-left truncate hover:underline ${a.status === 'draft' || !a.active ? 'text-ink-4' : 'text-ink-1'}`}>{a.question}</button>
@@ -51,7 +51,7 @@ export default function KbTree({ canEdit, onOpenArticle, onChange }) {
         <span className="ml-auto flex items-center gap-0.5 shrink-0">
           <button type="button" disabled={index === 0} onClick={() => move('article', a.id, parentId, index - 1)} aria-label={`Monter « ${a.question} »`} className="tap text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowUp size={11} /></button>
           <button type="button" disabled={index === articlesOf(parentId).length - 1} onClick={() => move('article', a.id, parentId, index + 1)} aria-label={`Descendre « ${a.question} »`} className="tap text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowDown size={11} /></button>
-          <select onChange={moveTo('article', a.id)} defaultValue="" aria-label={`Déplacer « ${a.question} » vers`} className="bg-transparent text-[10px] text-ink-4 w-5">
+          <select onChange={moveTo('article', a.id)} defaultValue="" aria-label={`Déplacer « ${a.question} » vers`} className="bg-transparent border border-transparent text-[10px] text-ink-4 w-5">
             <option value="" disabled>Déplacer vers…</option><option value="root">Sans catégorie</option>
             {all.map(c => <option key={c.id} value={c.id}>{`${'· '.repeat(c.depth)}${c.name}`}</option>)}
           </select>
@@ -65,7 +65,7 @@ export default function KbTree({ canEdit, onOpenArticle, onChange }) {
     const sibs = siblingsOf(c);
     return (
       <li key={`c${c.id}`}>
-        <div {...dragProps('category', c.id)} {...dropProps(`c${c.id}`, c.id)} className={`flex items-center gap-1.5 text-xs rounded-md px-1.5 py-1 ${ring(`c${c.id}`)}`}>
+        <div {...dragProps('category', c.id)} {...dropProps(`c${c.id}`, c.id)} className={`flex max-sm:flex-wrap items-center gap-1.5 text-xs rounded-md px-1.5 py-1 ${ring(`c${c.id}`)}`}>
           {canEdit && <GripVertical size={12} className="text-ink-4 cursor-grab shrink-0" aria-hidden="true" />}
           <button type="button" onClick={() => setOpen(o => ({ ...o, [c.id]: !isOpen }))} aria-expanded={isOpen} aria-label={`${isOpen ? 'Replier' : 'Déplier'} « ${c.name} »`} className="text-ink-4">{isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}</button>
           <Folder size={12} className="text-primary-light shrink-0" aria-hidden="true" />

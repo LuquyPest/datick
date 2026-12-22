@@ -39,22 +39,22 @@ function AddModal({ onClose, onAdded }) {
       <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-md shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-semibold text-ink-1">Ajouter à la blacklist</h2>
-          <button onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={18} /></button>
         </div>
         <form onSubmit={submit} className="space-y-3">
           <div>
-            <label className="text-xs text-ink-3 mb-1 block">User ID Discord *</label>
-            <input type="text" value={form.userId} onChange={e => setForm(f => ({ ...f, userId: e.target.value }))} placeholder="123456789012345678"
+            <label htmlFor="blacklist-1" className="text-xs text-ink-3 mb-1 block">User ID Discord *</label>
+            <input id="blacklist-1" type="text" value={form.userId} onChange={e => setForm(f => ({ ...f, userId: e.target.value }))} placeholder="123456789012345678"
               className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary" />
           </div>
           <div>
-            <label className="text-xs text-ink-3 mb-1 block">Username *</label>
-            <input type="text" value={form.userTag} onChange={e => setForm(f => ({ ...f, userTag: e.target.value }))} placeholder="user#0000"
+            <label htmlFor="blacklist-2" className="text-xs text-ink-3 mb-1 block">Username *</label>
+            <input id="blacklist-2" type="text" value={form.userTag} onChange={e => setForm(f => ({ ...f, userTag: e.target.value }))} placeholder="user#0000"
               className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary" />
           </div>
           <div>
-            <label className="text-xs text-ink-3 mb-1 block">Raison (optionnel)</label>
-            <input type="text" value={form.reason} onChange={e => setForm(f => ({ ...f, reason: e.target.value }))} placeholder="Raison"
+            <label htmlFor="blacklist-3" className="text-xs text-ink-3 mb-1 block">Raison (optionnel)</label>
+            <input id="blacklist-3" type="text" value={form.reason} onChange={e => setForm(f => ({ ...f, reason: e.target.value }))} placeholder="Raison"
               className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary" />
           </div>
           <div>
@@ -126,7 +126,7 @@ export default function Blacklist() {
         </button>
       </div>
 
-      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-hidden">
+      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-x-auto" tabIndex={0} role="region" aria-label="Blacklist">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-overlay/6 text-xs text-ink-3 uppercase tracking-wider">
@@ -158,7 +158,7 @@ export default function Blacklist() {
                     : <span className="text-ink-4 italic">Permanent</span>}
                 </td>
                 <td className="px-4 py-3">
-                  <button
+                  <button aria-label={`Retirer ${u.user_tag} de la blacklist`}
                     onClick={() => remove(u.user_id, u.user_tag)}
                     className="p-1.5 rounded-lg text-ink-4 hover:text-red-400 hover:bg-red-600/10 transition-colors"
                   >

@@ -97,6 +97,14 @@
   }
 }
 
+/* v13 (WCAG 1.4.10): nothing pushes the page sideways on a narrow or zoomed screen — a field, a group of
+   fields and a long word all give way */
+@layer base {
+  body { overflow-wrap: break-word; }
+  fieldset { min-width: 0; }
+  input, select, textarea { min-width: 0; max-width: 100%; }
+}
+
 /* v12 (ROADMAP 3.8, WCAG 2.5.8): an icon button gets a target of at least 24 × 24 px */
 @utility tap {
   min-width: 1.5rem;
@@ -709,3 +717,23 @@ html[data-ui="pro"] :focus-visible { outline-color: var(--color-primary); border
 .visual-editor code { font-family: ui-monospace, monospace; font-size: .9em; padding: 0 .25rem; border-radius: .25rem; background: rgba(127, 127, 127, .18); }
 .visual-editor pre { padding: .5rem .75rem; border-radius: .5rem; background: rgba(127, 127, 127, .14); white-space: pre-wrap; }
 .visual-editor pre code { padding: 0; background: none; }
+
+/* v13: forced colours (Windows contrast themes). Backgrounds and shadows go: what only they showed
+   gets an edge, or one of the colours the person chose. */
+@media (forced-colors: active) {
+  button, [role="button"], a[class*="bg-primary"] { border: 1px solid ButtonBorder; }
+  input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea, [contenteditable="true"] { border: 1px solid FieldText !important; }
+  :focus-visible:not([tabindex="-1"]) { outline: 3px solid Highlight; }
+  /* The chosen tab, page, filter or option */
+  :is([aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"])):is(a, button, [role="option"], [role="tab"]),
+  :is([aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"])):is(a, button, [role="option"], [role="tab"]) * { background-color: Highlight; color: HighlightText; }
+  .switch { background-color: ButtonFace; }
+  .switch > span { background-color: ButtonText; }
+  .switch[aria-checked="true"] { background-color: Highlight; }
+  .switch[aria-checked="true"] > span { background-color: HighlightText; }
+  [role="progressbar"] { border: 1px solid CanvasText; }
+  [role="progressbar"] > * { background-color: Highlight; }
+  /* Dots, bars and colour samples: their colour is what they say */
+  :is(span, div, i):empty:is([style*="background"], [style*="width"], .rounded-full) { forced-color-adjust: none; }
+  [role="progressbar"] > :empty, .switch > :empty { forced-color-adjust: auto; }
+}

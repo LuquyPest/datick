@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v13.1.0',
+    date: 'à venir',
+    title: 'Accessible à plus de monde',
+    titleEn: 'Accessible to more people',
+    changes: [
+      { type: 'new', text: 'Graphiques : « Voir les chiffres » donne sous chaque graphique le même contenu en tableau', en: 'Charts: « Show the figures » gives the same content as a table under every chart' },
+      { type: 'new', text: 'Accessibilité : couleurs forcées de Windows prises en charge, nouveau ticket et erreurs signalés aux lecteurs d\'écran, résultats de la palette de commandes décrits', en: 'Accessibility: Windows forced colours supported, new tickets and errors flagged to screen readers, command palette results described' },
+      { type: 'fix', text: 'L\'enquête de satisfaction s\'ouvre de nouveau pour un client qui n\'est pas connecté : il était renvoyé vers la page de connexion', en: 'The satisfaction survey opens again for a customer who is not signed in: they were sent to the sign-in page' },
+      { type: 'fix', text: 'Sur un petit écran ou une page agrandie à 400 %, les pages tiennent dans l\'écran : pages de l\'instance, listes de l\'équipe, FAQ, tickets, espace membre et réglages', en: 'On a small screen or a page zoomed to 400 %, the pages fit the screen: instance pages, team lists, FAQ, tickets, member space and settings' },
+      { type: 'fix', text: 'Mode vacances et notifications du profil se règlent au clavier ; boutons et champs sans nom nommés ; textes de la page d\'état plus lisibles', en: 'Holiday mode and the profile notifications work with the keyboard; unnamed buttons and fields now have a name; status page texts are easier to read' },
+    ],
+  },
+  {
     version: 'v13.0.1',
     date: '22 décembre 2026',
     title: 'Une conversation plus claire pour le client',

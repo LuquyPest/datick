@@ -50,8 +50,8 @@ export default function FonctionsTab(props) {
       checked={cfg.staffReminderEnabled} onChange={v => set('staffReminderEnabled', v)}
     >
       <div className="flex items-center gap-2">
-        <label className="text-xs text-ink-3">Délai (h)</label>
-        <input type="number" min={1} max={168} value={cfg.staffReminderHours ?? 4}
+        <label htmlFor="fonctionstab-1" className="text-xs text-ink-3">Délai (h)</label>
+        <input id="fonctionstab-1" type="number" min={1} max={168} value={cfg.staffReminderHours ?? 4}
           onChange={e => set('staffReminderHours', parseInt(e.target.value))} className={NUM_INPUT} />
       </div>
     </FeatureToggle>
@@ -62,13 +62,13 @@ export default function FonctionsTab(props) {
     >
       <div className="grid grid-cols-2 gap-3">
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-3 whitespace-nowrap">Avertissement (h)</label>
-          <input type="number" min={1} max={720} value={cfg.userInactiveWarnHours ?? 24}
+          <label htmlFor="fonctionstab-2" className="text-xs text-ink-3 whitespace-nowrap">Avertissement (h)</label>
+          <input id="fonctionstab-2" type="number" min={1} max={720} value={cfg.userInactiveWarnHours ?? 24}
             onChange={e => set('userInactiveWarnHours', parseInt(e.target.value))} className={NUM_INPUT} />
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-ink-3 whitespace-nowrap">Fermeture (h)</label>
-          <input type="number" min={1} max={720} value={cfg.userInactiveCloseHours ?? 72}
+          <label htmlFor="fonctionstab-3" className="text-xs text-ink-3 whitespace-nowrap">Fermeture (h)</label>
+          <input id="fonctionstab-3" type="number" min={1} max={720} value={cfg.userInactiveCloseHours ?? 72}
             onChange={e => set('userInactiveCloseHours', parseInt(e.target.value))} className={NUM_INPUT} />
         </div>
       </div>

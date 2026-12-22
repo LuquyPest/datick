@@ -122,7 +122,7 @@ export default function Staff() {
           <h1>{isSupport ? 'Mes stats' : 'Staff'}</h1>
           <p>{isSupport ? 'Vos performances personnelles' : `${staff.length} membre(s) actif(s)`}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Period toggle */}
           <div className="flex gap-0.5 bg-surface rounded-xl p-0.5 border border-overlay/6">
             {[['all', 'Tout'], ['month', 'Ce mois']].map(([v, l]) => (
@@ -136,7 +136,7 @@ export default function Staff() {
             ))}
           </div>
           {!isSupport && (
-            <select
+            <select aria-label="Trier par"
               value={sort}
               onChange={e => setSort(e.target.value)}
               className="bg-surface border border-overlay/[0.07] text-ink-2 rounded-xl px-3 py-1.5 text-xs
@@ -239,7 +239,7 @@ export default function Staff() {
       )}
 
       {/* Table */}
-      <div className="bg-surface-card border border-overlay/6 rounded-2xl overflow-hidden shadow-card">
+      <div className="bg-surface-card border border-overlay/6 rounded-2xl overflow-x-auto shadow-card" tabIndex={0} role="region" aria-label="Classement équipe">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-overlay/6">

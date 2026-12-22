@@ -162,7 +162,7 @@ export default function GuildSelect() {
               <p className="text-xs text-ink-4">
                 {user?.isOwner
                   ? <>Invite le bot sur un serveur où tu as la permission « Gérer le serveur ».</>
-                  : <>Demande au fondateur de l\'espace de t'ajouter au staff.</>}
+                  : <>Demande au fondateur de l'espace de t'ajouter au staff.</>}
               </p>
             </div>
           )}

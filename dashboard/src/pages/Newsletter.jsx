@@ -58,8 +58,8 @@ export default function Newsletter() {
           <h3 className="text-sm font-semibold text-ink-2">Rédaction</h3>
 
           <div>
-            <label className="text-xs text-ink-3 block mb-1">Sujet <span className="text-ink-4">(optionnel)</span></label>
-            <input
+            <label htmlFor="newsletter-1" className="text-xs text-ink-3 block mb-1">Sujet <span className="text-ink-4">(optionnel)</span></label>
+            <input id="newsletter-1"
               type="text"
               value={subject}
               onChange={e => setSubject(e.target.value)}
@@ -71,8 +71,8 @@ export default function Newsletter() {
           </div>
 
           <div>
-            <label className="text-xs text-ink-3 block mb-1">Message</label>
-            <textarea
+            <label htmlFor="newsletter-2" className="text-xs text-ink-3 block mb-1">Message</label>
+            <textarea id="newsletter-2"
               value={message}
               onChange={e => setMessage(e.target.value)}
               placeholder="Message"
@@ -112,12 +112,12 @@ export default function Newsletter() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2 mb-1">
                   <span className="text-sm font-semibold text-white">Bot Ticket</span>
-                  <span className="text-[10px] text-[#949cf7] bg-[#949cf7]/20 rounded-sm px-1 py-0.5">BOT</span>
+                  <span className="text-[10px] text-[#c9cdfb] bg-[#c9cdfb]/20 rounded-sm px-1 py-0.5">BOT</span>
                 </div>
                 <div className="text-sm text-[#dbdee1] leading-relaxed whitespace-pre-wrap wrap-break-word">
                   {message.trim()
                     ? preview.replace(/\*\*(.*?)\*\*/g, '**$1**')
-                    : <span className="text-[#6d757d] italic">Ton message apparaîtra ici</span>
+                    : <span className="text-[#b5bac1] italic">Ton message apparaîtra ici</span>
                   }
                 </div>
               </div>

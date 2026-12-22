@@ -60,6 +60,7 @@ button:disabled{opacity:.6}.note{font-size:12px;color:var(--muted);margin-top:10
 .bbtn{display:flex;flex-wrap:wrap;gap:6px}.bbtn button,.bbtn a{margin:0;width:auto;padding:7px 11px;border:1px solid var(--accent);background:transparent;color:var(--fg);border-radius:999px;font-weight:500;font-size:13px;text-decoration:none}
 .foot{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-size:12px}.foot a,.foot summary{color:var(--muted);text-decoration:underline;cursor:pointer}.foot details{flex-basis:100%}.legal{white-space:pre-wrap;color:var(--fg);max-height:240px;overflow-y:auto;margin:6px 0 0}
 .row{display:flex;gap:6px}.row textarea{min-height:44px;flex:1}.row button{width:auto;margin:0;padding:0 14px}.link{background:none;border:0;color:var(--muted);text-decoration:underline;width:auto;padding:0;margin-top:8px;font-weight:400;font-size:12px}
+@media (forced-colors:active){button{border:1px solid ButtonBorder}}
 </style></head><body><main>${body}</main></body></html>`;
 }
 

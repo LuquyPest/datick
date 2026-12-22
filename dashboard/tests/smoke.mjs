@@ -4,7 +4,8 @@
 //   npm run build && npm run test:smoke
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -15,6 +16,7 @@ const A11Y_IMPACTS = new Set(['serious', 'critical']);
 mkdirSync(OUT, { recursive: true });
 
 import { now, MOCK, PNG } from './fixtures.mjs';
+import { CHECKS } from './a11y-checks.mjs';
 
 // [name, path, text that must be visible, anonymous visitor, desktop only]
 const PAGES = [
@@ -230,11 +232,74 @@ const PAGES = [
   ['changements-liste', '/changements', 'Changements'],
   ['comite-liste', '/comite', 'Comité des changements'],
   ['mises-en-production-liste', '/mises-en-production', 'Mises en production'],
+  // v13: the last pages the accessibility checks did not open
+  ['enquete', '/enquete#1.jeton', 'Nous recommanderiez-vous ?', true],
+  ['double-authentification', '/totp-verify', 'Vérification 2FA', false, false, { needsTotp: true }],
+  ['compte-en-attente', '/pending', 'Compte en attente'],
+  ['staff', '/staff', 'Collègue'],
+  ['transcripts', '/transcripts', 'transcript(s) archivé(s)'],
+  ['recherche', '/search', 'Recherche'],
+  ['messages-programmes', '/messages', 'Votre colis est parti ce matin.'],
+  ['newsletter', '/newsletter', 'Newsletter staff'],
+  ['connexions', '/login-logs', '192.0.2.77'],
+  ['organisations-liste', '/organisations', 'Organisations'],
+  ['changement', '/changements/1', 'Changements'],
+  ['liste-noire', '/reglages/blacklist', 'spammeur'],
+  ['hors-ligne', '/offline.html', 'Pas de connexion', true],
+  // Written by the server (tests/server-pages.mjs)
+  ['serveur-statut', '/__serveur/statut', 'Paiements refusés', true],
+  ['serveur-widget', '/__serveur/widget', 'Sunset FA', true],
+  ['serveur-etiquette', '/__serveur/etiquette', 'Sunset FA', true],
+  ['serveur-etiquettes', '/__serveur/etiquettes', 'IMP-2E', true],
+  ['serveur-conversation', '/__serveur/conversation', 'Je regarde.', true],
+];
+
+// v13: what opens over a page, or inside it, checked by axe like a page.
+//   [name, path, what opens it, what must then be there]
+const button = (name, exact = false) => p => p.getByRole('button', { name, exact }).locator('visible=true').first().click({ timeout: 4000 });
+const dialog = p => p.locator('[role="dialog"]').locator('visible=true').last();
+const STATES = [
+  ['palette', '/', p => p.keyboard.press('Control+k'), p => p.getByRole('listbox', { name: 'Résultats' })],
+  ['notifications', '/', button(/^Notifications/), dialog],
+  ['raccourcis', '/tickets/1', p => p.keyboard.press('?'), dialog],
+  ['onglet-nouveau', '/tickets/1', button('Ouvrir un ticket', true), dialog],
+  ['dispositions', '/tickets/1', button('Dispositions', true), dialog],
+  ['menu-ia', '/tickets/1', button('IA', true), p => p.getByRole('menu')],
+  ['historique-membre', '/tickets/1', button('membre1', true), dialog],
+  ['corbeille', '/tickets', button('Corbeille'), dialog],
+  ['chiffres', '/analytics', async p => { await p.locator('.recharts-bar-rectangle').first().waitFor({ timeout: 4000 }); await p.locator('summary').first().click({ timeout: 4000 }); }, p => p.locator('details[open] table').first()],
+  ['tag', '/reglages/tags', button('Nouveau tag'), dialog],
+  ['grade', '/reglages/grades', button('Nouveau grade'), dialog],
+  ['role', '/reglages/roles', button('Nouveau rôle'), dialog],
+  ['blocage', '/reglages/blacklist', button('Ajouter', true), dialog],
+  ['panel', '/reglages/panels', button('Nouveau panel'), p => p.getByLabel('Nom interne')],
+  ['formulaire', '/reglages/formulaires', button('Nouveau formulaire'), p => p.getByLabel('Nom du formulaire')],
+  ['fiche-membre', '/equipe', async p => { await button('Statistiques', true)(p); await button('Daryu', true)(p); }, p => p.locator('summary', { hasText: 'Voir les chiffres' })],
+  ['article', '/faq', button('Nouvel article'), dialog],
+  ['message-programme', '/messages', button('Programmer', true), dialog],
+  ['tableau', '/tableaux', button('Nouveau tableau'), p => p.getByRole('group', { name: /^Widget/ }).first()],
+  ['organisation', '/organisations', button('Nouvelle organisation'), p => p.locator('main input').nth(3)],
+  ['element', '/parc', button('Nouvel élément'), p => p.locator('main input').nth(1)],
+  ['objet', '/objets', button('Nouvel objet'), p => p.getByRole('button', { name: 'Créer', exact: true })],
+  ['type-element', '/parc', async p => { await button('Types', true)(p); await button('Nouveau type')(p); }, p => p.getByLabel('Nom du type')],
+  ['audit-analytique', '/audit', button('Analytique', true), p => p.locator('.recharts-bar-rectangle').first()],
+  ['appel-ticket', '/appels', button('Ticket…', true), p => p.getByLabel('Sujet de l\'appel')],
+  // The call comes by the live stream: one event, once the page listens
+  ['fiche-appel', '/tickets', async p => {
+    await p.route('**/api/events*', async r => { await new Promise(ok => setTimeout(ok, 1000)); return r.fulfill({ status: 200, contentType: 'text/event-stream', body: 'retry: 600000\nevent: call\ndata: {"id":4,"status":"ringing","direction":"in","agentId":null}\n\n' }); });
+    await p.reload({ waitUntil: 'load' });
+    await p.getByText('Paul Appelant').waitFor({ timeout: 5000 }).finally(() => p.unroute('**/api/events*'));
+  }, p => p.getByRole('region', { name: 'Appels en cours' })],
+  ['espace-nouveau', '/instance/guilds', button('Créer un espace'), p => p.locator('input:focus, [role="dialog"]').first()],
 ];
 // EventSource has no mock: its connection errors are expected
 const IGNORED = /EventSource|text\/event-stream|MIME type|\/api\/events|status of 401/;
 
-const server = await preview({ preview: { host: '127.0.0.1', port: 4175, strictPort: true, proxy: {} }, logLevel: 'error' });
+// The public pages of the server, written beforehand by smoke-docker.sh (its container only sees dashboard/)
+if (existsSync('../web/routes')) execFileSync(process.execPath, ['tests/server-pages.mjs'], { stdio: 'inherit' });
+
+const server = await preview({ preview: { host: '127.0.0.1', port: 4175, strictPort: true, proxy: {} }, logLevel: 'error',
+  plugins: [{ name: 'pages-du-serveur', configurePreviewServer: s => { s.middlewares.use('/__serveur', (req, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(readFileSync(path.join(OUT, 'serveur', `${path.basename(new URL(req.url, 'http://x').pathname)}.html`))); }); } }] });
 // proxy: {} — no backend here; the « leave the ticket » beacon (keepalive) escapes page.route
 const base = 'http://127.0.0.1:4175';
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -248,11 +313,16 @@ const RUNS = [
   { run: 'en', theme: 'dark', viewport: { width: 1440, height: 900 }, lang: 'en' },
   { run: 'pro', theme: 'dark', viewport: { width: 1440, height: 900 } },
   { run: 'pro-light', theme: 'light', viewport: { width: 1440, height: 900 }, skin: 'pro' },
+  // v13: every page as at 400 % (320 px wide), its text spaced, enlarged, then in forced colours
+  { run: 'zoom', theme: 'light', viewport: { width: 320, height: 640 }, zoom: true },
 ];
 // SMOKE_RUNS=dark,light… runs only these passes (the CI runs each one on its own machine, in parallel)
 const ONLY = (process.env.SMOKE_RUNS || '').split(',').map(x => x.trim()).filter(Boolean);
 const unknown = ONLY.filter(r => !RUNS.some(x => x.run === r));
 if (unknown.length) { console.error(`SMOKE_RUNS inconnus : ${unknown.join(', ')}`); process.exit(1); }
+
+// SMOKE_PAGES=analytics,objets… : only the pages whose name starts so (while working on one)
+const SOME = (process.env.SMOKE_PAGES || '').split(',').map(x => x.trim()).filter(Boolean);
 
 // One browser page of a pass, with the API mocked. state: what a test asks for on purpose.
 async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang, skin }) {
@@ -265,6 +335,7 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
   await page.route('**/api/**', route => {
     const u = new URL(route.request().url());
     if (state.anonymous && (u.pathname.endsWith('/auth/me') || u.pathname === '/api/member/me')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
+    if (state.me && u.pathname === '/api/auth/me') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK[u.pathname], ...state.me }) });
     if (u.pathname === '/api/attachment') return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
     // v12.3: the detailed checks of « dark » write in the Markdown box, without the delay to undo; the other passes keep the defaults
     if (theme === 'dark' && u.pathname === '/api/profile/prefs' && route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ splitView: false, tourDone: 'v99', uiSkin: null, display: { editor: 'markdown', undoSend: 0 } }) });
@@ -276,11 +347,52 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
   return { page, state };
 }
 
+// axe-core on what is on the screen: WCAG 2.2 AA, and (v13) the visible text of a button or link in its
+// accessible name (2.5.3), which axe leaves out by default
+async function axe(page, label) {
+  await page.addScriptTag({ content: AXE });
+  const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], rules: { 'label-content-name-mismatch': { enabled: true } } })).violations
+    .map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => `${n.target.join(' ')} ${(n.any[0]?.message || '').replace(/\s+/g, ' ').slice(0, 140)}`) })));
+  for (const v of violations.filter(x => A11Y_IMPACTS.has(x.impact))) failures.push(`${label} a11y ${v.impact} ${v.id} — ${v.help} : ${v.nodes.join(' | ')}`);
+}
+
+// v13: the figures of the charts on the screen
+async function charts(page, label) {
+  if (!await page.locator('.recharts-wrapper').count()) return;
+  await page.addScriptTag({ content: CHECKS });
+  for (const c of await page.evaluate(() => window.__a11y.charts())) failures.push(`${label} ${c}`);
+}
+
+// v13: the checks of a11y-checks.mjs on a page already open
+async function adapted(page, label) {
+  if (page.viewportSize().width !== 320) throw new Error(`${label} : fenêtre de ${page.viewportSize().width} px au lieu de 320`);
+  await page.addScriptTag({ content: CHECKS });
+  const say = (what, list) => { if (list.length) failures.push(`${label} ${what} : ${[...new Set(list)].slice(0, 6).join(' | ')}${list.length > 6 ? ` … (${list.length})` : ''}`); };
+  say('à 320 px', await page.evaluate(() => [...window.__a11y.sideways(), ...window.__a11y.cuts()]));
+  say('texte espacé', await page.evaluate(() => window.__a11y.spaced()));
+  say('graphiques', await page.evaluate(() => window.__a11y.charts()));
+  // Larger text alone, the window as it is (a page zoomed whole is the 320 px above)
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(150);
+  say('texte espacé à 1280 px', await page.evaluate(() => window.__a11y.spaced()));
+  say('texte à 200 %', await page.evaluate(() => window.__a11y.doubled()));
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.waitForTimeout(60); // an element with transition-all takes its border a frame later
+  await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+  say('couleurs forcées', await page.evaluate(() => [...window.__a11y.forced(), ...window.__a11y.focus()]));
+  await page.emulateMedia({ forcedColors: 'none' });
+}
+
+const KEY_PAGES = new Set(['dashboard', 'tickets', 'ticket', 'analytics', 'faq', 'profile', 'settings', 'objets', 'instance', 'espace-ticket']);
+
+const lost = [...KEY_PAGES].filter(n => !PAGES.some(([x]) => x === n));
+if (lost.length) { console.error(`KEY_PAGES inconnues : ${lost.join(', ')}`); process.exit(1); }
+
 // The pages of a pass are shared between a few browser pages working at the same time
 const WORKERS = Number(process.env.SMOKE_WORKERS) || 3;
 
 async function pass(spec) {
-  const { run: theme, viewport, mobile, lang } = spec;
+  const { run: theme, viewport, mobile, lang, zoom } = spec;
   const { page, state } = await openPage(spec);
   // Dashboard in English: interface translated, what people wrote and the public pages untouched
   if (lang === 'en') {
@@ -330,9 +442,11 @@ async function pass(spec) {
     return;
   }
 
-  const todo = PAGES.filter(([, , , , desktopOnly]) => !(desktopOnly && mobile));
-  const visit = async ({ page, state }, [name, p, text, anon = false]) => {
+  const todo = PAGES.filter(([name, , , , desktopOnly]) => !(desktopOnly && (mobile || zoom)) && (!SOME.length || SOME.some(x => name.startsWith(x))));
+  const visit = async ({ page, state }, [name, p, text, anon = false, , me = null]) => {
     state.anonymous = anon;
+    state.me = me;
+    if (zoom) await page.setViewportSize(viewport); // the checks of the page before left it at 1280 px
     await page.goto(base + p, { waitUntil: 'networkidle' });
     // Only pages with a chart wait for its entry animation (1.5 s, drawn by Recharts): the others are
     // final once the network is idle (a fixed wait on every page made this pass 9 minutes long)
@@ -346,15 +460,85 @@ async function pass(spec) {
       if (overflow > 1) failures.push(`[${theme}] ${name}: la page déborde de ${overflow} px en largeur`);
     }
     await page.screenshot({ path: path.join(OUT, `${theme}-${name}.png`) });
-    await page.addScriptTag({ content: AXE });
-    const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations
-      .map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => `${n.target.join(' ')} ${(n.any[0]?.message || '').replace(/\s+/g, ' ').slice(0, 140)}`) })));
-    for (const v of violations.filter(x => A11Y_IMPACTS.has(x.impact))) failures.push(`[${theme}] ${name} a11y ${v.impact} ${v.id} — ${v.help} : ${v.nodes.join(' | ')}`);
+    if (zoom) { await adapted(page, `[${theme}] ${name}`); console.log(`${visible ? 'PASS' : 'FAIL'}  ${theme} ${name}`); return; }
+    await axe(page, `[${theme}] ${name}`);
+    // The pages of the server follow the theme of the browser, not ours: read in the other one too
+    if (p.startsWith('/__serveur/')) {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await axe(page, `[${theme}] ${name} (sombre)`);
+      await page.emulateMedia({ colorScheme: 'light' });
+    }
+    await charts(page, `[${theme}] ${name}`);
+    // The other passes leave these checks to « zoom »; the one of the pull requests keeps the key pages
+    if (theme === 'dark' && KEY_PAGES.has(name)) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.waitForTimeout(150);
+      await adapted(page, `[${theme}] ${name}`);
+      await page.setViewportSize(viewport);
+    }
     console.log(`${visible ? 'PASS' : 'FAIL'}  ${theme} ${name}`);
   };
   const others = await Promise.all(Array.from({ length: WORKERS - 1 }, () => openPage(spec)));
   await Promise.all([{ page, state }, ...others].map(async w => { while (todo.length) await visit(w, todo.shift()); }));
+  // v13: what opens over the pages. The phone and « zoom » keep the pages alone
+  if (!mobile && !zoom) {
+    const states = STATES.filter(([name]) => !SOME.length || SOME.some(x => `etat-${name}`.startsWith(x)));
+    await Promise.all([{ page, state }, ...others].map(async w => {
+      while (states.length) {
+        const [name, p, open, opened] = states.shift();
+        w.state.anonymous = false; w.state.me = null;
+        await w.page.goto(base + p, { waitUntil: 'networkidle' });
+        const ok = await open(w.page).then(() => opened(w.page).waitFor({ timeout: 4000 })).then(() => true, () => false);
+        if (!ok) failures.push(`[${theme}] état ouvert ${name} : non atteint`);
+        await w.page.waitForTimeout(100);
+        await w.page.screenshot({ path: path.join(OUT, `${theme}-etat-${name}.png`) });
+        await axe(w.page, `[${theme}] état ouvert ${name}`);
+        await charts(w.page, `[${theme}] état ouvert ${name}`);
+        console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} état ouvert ${name}`);
+      }
+    }));
+  }
   await Promise.all(others.map(w => w.page.close()));
+  if (SOME.length && theme !== 'dark') { await page.close(); return; }
+
+  // v13 (WCAG 4.1.3): what happens is said to a screen reader — the message sits in a live region,
+  // an error in one that interrupts
+  if (theme === 'dark') {
+    state.anonymous = false;
+    const said = async (text, urgent) => {
+      const el = page.getByText(text, { exact: true }).locator('visible=true').last();
+      if (!await el.waitFor({ timeout: 4000 }).then(() => true, () => false)) return 'absent';
+      return el.evaluate((e, u) => { const r = e.closest('[role="status"], [role="alert"], [role="log"], [aria-live]'); return !r ? `sans annonce ${e.outerHTML.slice(0, 200)}` : u && r.getAttribute('role') !== 'alert' ? 'annonce non prioritaire' : ''; }, urgent);
+    };
+    // One event, once the page listens; the stream then ends, and the dashboard asks again 5 s later
+    await page.route('**/api/events*', async r => { await new Promise(ok => setTimeout(ok, 1000)); return r.fulfill({ status: 200, contentType: 'text/event-stream', body: `retry: 600000\nevent: new_ticket\ndata: ${JSON.stringify({ id: 77, ownerTag: 'cliente', subject: 'Imprimante en panne' })}\n\n` }); });
+    await page.goto(base + '/tickets/1', { waitUntil: 'load' });
+    const results = { 'nouveau ticket': await said('cliente — Imprimante en panne') };
+    await page.unroute('**/api/events*');
+    await page.goto(base + '/reglages/tags', { waitUntil: 'networkidle' });
+    await page.route('**/api/tags', r => (r.request().method() === 'POST' ? r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":9,"name":"Urgent","color":"#6366f1"}' }) : r.fallback()));
+    await button('Nouveau tag')(page).catch(() => {});
+    await page.getByLabel('Nom', { exact: true }).fill('Refusé').catch(() => {});
+    await page.route('**/api/tags', r => (r.request().method() === 'POST' ? r.fulfill({ status: 409, contentType: 'application/json', body: '{"error":"Ce tag existe déjà"}' }) : r.fallback()), { times: 1 });
+    state.expect409 = true;
+    await dialog(page).getByRole('button', { name: 'Créer' }).click({ timeout: 4000 }).catch(() => {});
+    results.erreur = await said('Ce tag existe déjà', true);
+    state.expect409 = false;
+    await page.getByLabel('Nom', { exact: true }).fill('Urgent').catch(() => {});
+    await dialog(page).getByRole('button', { name: 'Créer' }).click({ timeout: 4000 }).catch(() => {});
+    results.enregistrement = await said('Tag créé');
+    await page.unroute('**/api/tags');
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    await page.route('**/api/tickets/1/reply', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":99}' }));
+    await page.locator('textarea').first().fill('Bonjour');
+    await page.locator('textarea').first().press('Control+Enter');
+    results.envoi = await said('Réponse envoyée');
+    await page.unroute('**/api/tickets/1/reply');
+    const bad = Object.entries(results).filter(([, v]) => v);
+    if (bad.length) { failures.push(`[${theme}] messages d'état : ${bad.map(([k, v]) => `${k} ${v}`).join(', ')}`); await page.screenshot({ path: path.join(OUT, 'echec-annonces.png') }); }
+    console.log(`${bad.length ? 'FAIL' : 'PASS'}  ${theme} messages d'état annoncés : ${Object.keys(results).join(', ')}`);
+  }
+  if (SOME.length) { await page.close(); return; }
 
   // Searching inside messages shows the matching excerpt
   if (theme === 'dark') {
@@ -382,6 +566,15 @@ async function pass(spec) {
     await live({ id: 4, status: 'ringing', direction: 'in', agentId: null });
     const rings = await seen('Paul Appelant'), over = await card.getByText('Léa Martin').count();
     await p2.screenshot({ path: path.join(OUT, `${theme}-appel-direct.png`) });
+    // The card on a narrow screen, in a live region: a call is said without looking for it
+    if (!await card.evaluate(e => ['polite', 'assertive'].includes(e.getAttribute('aria-live')))) failures.push(`[${theme}] fiche d'appel : non annoncée`);
+    await p2.setViewportSize({ width: 320, height: 640 });
+    await p2.waitForTimeout(150);
+    await p2.screenshot({ path: path.join(OUT, `${theme}-appel-direct-320.png`) });
+    const box = await card.boundingBox();
+    if (!box || box.y < 0 || box.x < 0 || box.x + box.width > 320 || box.y + box.height > 640) failures.push(`[${theme}] fiche d'appel : sort de l'écran à 320 px ${JSON.stringify(box)}`);
+    await adapted(p2, `[${theme}] fiche d'appel`);
+    await p2.setViewportSize(spec.viewport);
     await live({ id: 4, status: 'answered', direction: 'in', agentId: '2' });
     await card.getByText('Paul Appelant').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
     const left = await card.getByText('Paul Appelant').count();
@@ -390,6 +583,7 @@ async function pass(spec) {
     await p2.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
     const back = await p2.locator('a[href="tel:+33611110004"]').count();
     await p2.screenshot({ path: path.join(OUT, `${theme}-ticket-telephone.png`) });
+    await axe(p2, `[${theme}] ticket ouvert par téléphone`);
     const ok = rings && !over && !left && back === 1;
     if (!ok) failures.push(`[${theme}] fiche d'appel : ${JSON.stringify({ rings, over, left, back })}`);
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche d'appel en direct`);
