@@ -24,10 +24,12 @@ function requireAuthWithGuild(req, res, next) {
 async function guardSpace(req, res) {
   if (req.session.user.demo) return true;
   if (await require('../middleware/guild').ipRefused(req, req.guildDb)) { res.status(403).json({ error: 'Accès refusé depuis cette adresse IP' }); return false; }
+  // v14.4: and only for its people, as every other page (web/middleware/role.js)
+  const [u] = await req.guildDb('SELECT role FROM dashboard_users WHERE user_id = ?', [req.session.user.id]);
+  if (!u) { res.status(403).json({ error: 'Utilisateur introuvable dans ce serveur' }); return false; }
   if (req.method === 'GET') return true;
   const { requiredFor, guildPolicy, hasTotp } = require('../../utils/twoFactorPolicy');
-  const [u] = await req.guildDb('SELECT role FROM dashboard_users WHERE user_id = ?', [req.session.user.id]);
-  if (requiredFor(await guildPolicy(req.guildDb), u?.role) && !(await hasTotp(req.session.user.id))) {
+  if (requiredFor(await guildPolicy(req.guildDb), u.role) && !(await hasTotp(req.session.user.id))) {
     res.status(403).json({ error: 'Cet espace demande la double authentification : active-la d\'abord', code: '2fa_required' });
     return false;
   }

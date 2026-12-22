@@ -29,6 +29,8 @@ const orgOf = async (db, id) => (await listOrgs(db)).find(o => o.id === Number(i
 async function clean(db, id, input = {}) {
   const name = typeof input.name === 'string' ? input.name.replace(/\s+/g, ' ').trim().slice(0, 100) : '';
   if (!name) return { error: 'Nom de l\'organisation requis (100 caractères au plus)' };
+  const [same] = await db('SELECT id FROM organizations WHERE name = ? AND id <> ?', [name, Number(id) || 0]);
+  if (same) return { error: 'Une organisation porte déjà ce nom', status: 409, id: same.id };
   const parentId = input.parentId ? Number(input.parentId) : null;
   if (parentId) {
     if (parentId === Number(id)) return { error: 'Une organisation ne peut pas être sa propre parente' };

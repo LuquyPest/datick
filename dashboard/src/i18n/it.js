@@ -4688,6 +4688,19 @@ export const ENTRIES = [
   ["Comment c'est calculé", "Come viene calcolato"],
   ["Pas encore assez d'historique pour mesurer l'erreur de cette méthode.", "Storico ancora insufficiente per misurare l'errore di questo metodo."],
   ["Un événement inhabituel (panne, lancement, soldes) ne peut pas être deviné.", "Un evento insolito (guasto, lancio, saldi) non si può indovinare."],
+  // v12 : v14.4
+  ["E-mail à un tiers", "E-mail a un terzo"],
+  ["Adresse du tiers", "Indirizzo del terzo"],
+  ["Autres destinataires", "Altri destinatari"],
+  ["Autres destinataires (facultatif)", "Altri destinatari (facoltativo)"],
+  ["Autres destinataires, séparés par des virgules", "Altri destinatari, separati da virgole"],
+  ["Séparés par des virgules", "Separati da virgole"],
+  ["Ils voient les adresses des uns et des autres, et leurs réponses arrivent ici aussi.", "Vedono gli indirizzi degli altri e anche le loro risposte arrivano qui."],
+  ["Le demandeur ne voit pas cet e-mail ; les réponses arrivent dans l'onglet Tiers du ticket.", "Il richiedente non vede questa e-mail; le risposte arrivano nella scheda Terzi del ticket."],
+  ["Bonjour, pouvez-vous regarder la demande #{id} ?", "Buongiorno, potete guardare la richiesta #{id}?"],
+  ["Autres destinataires : une liste d'adresses", "Altri destinatari: un elenco di indirizzi"],
+  // v12 : v14.4 organisations
+  ["Une organisation porte déjà ce nom", "Un'organizzazione ha già questo nome"],
 ];
 
 export const TEMPLATES = [
@@ -6275,4 +6288,11 @@ export const TEMPLATES = [
   ["{} sur {} présents · {} tickets attendus", "{1} su {2} presenti · {3} ticket previsti"],
   ["Moyenne de chaque jour de la semaine sur les {} derniers jours, où les semaines récentes comptent plus. Les jours de fermeture du calendrier sont prévus comme le jour le plus calme.", "Media di ogni giorno della settimana sugli ultimi {1} giorni, in cui le settimane recenti contano di più. I giorni di chiusura del calendario sono previsti come il giorno più tranquillo."],
   ["Appliquée aux quatre dernières semaines, cette méthode s'est trompée de {} % en moyenne sur le total de la semaine.", "Applicato alle ultime quattro settimane, questo metodo ha sbagliato in media del {1} % sul totale della settimana."],
+  // v12 : v14.4
+  ["{} destinataires au plus par conversation", "Al massimo {1} destinatari per conversazione"],
+  ["{} : Adresse e-mail invalide", "{1}: indirizzo e-mail non valido"],
+  ["{} : C'est l'adresse du demandeur : réponds-lui dans la conversation", "{1}: è l'indirizzo del richiedente: rispondi nella conversazione"],
+  ["{} : Cette personne est en copie du ticket : elle lit déjà la conversation", "{1}: questa persona è in copia del ticket: legge già la conversazione"],
+  ["{} : C'est une adresse du support", "{1}: è un indirizzo del supporto"],
+  ["E-mail à un tiers : {}", "E-mail a un terzo: {1}"],
 ];

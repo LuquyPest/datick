@@ -107,7 +107,9 @@ The **Third parties** tab of a ticket is for writing by e-mail to somebody outsi
 ![The Third parties tab: an exchange with a supplier](/images/tiers.png)
 
 - The space needs a [mailbox](./integrations#tickets-by-e-mail), and writing takes the **Reply** permission. Seeing the ticket is enough to read.
-- An answer enters the thread only if it comes from **the address you wrote to**, with the thread's mark. Otherwise it goes the usual way of a received e-mail.
+- **Several recipients**: ten people at most per conversation. They get the same e-mail and see each other's addresses. The list can change with each message; a person taken out can no longer write in the thread.
+- An answer enters the thread only if it comes from **an address you wrote to**, with the thread's mark. Otherwise it goes the usual way of a received e-mail.
+- **By a rule**: the action [E-mail to a third party](./automations#automatic-rules) starts the conversation on its own, for instance when a tag is added.
 - The requester's address and those in copy of the ticket are refused. A confidential ticket has no conversation with a third party.
 - A refused or undelivered e-mail is shown in the thread, with the reason.
 - The conversations follow the ticket when it is merged, and disappear when it is anonymised or deleted. What was exchanged with a person is part of the export and the erasure of their [personal data](#retention-archives-and-personal-data).

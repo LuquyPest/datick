@@ -3,9 +3,10 @@
 // of it is written in ticket_notes, its files are for the staff only, and its e-mails carry their own mark
 // ([~id-token] in the subject, <side-id.token…> in the Message-ID), never the ticket's.
 //
-// An answer is taken only with the right token AND from the address written to; anything else follows the
-// usual way of an incoming e-mail (utils/emailTickets.js). Like copies, never on a confidential ticket.
-// Tables: side_conversations, side_messages; files: email_attachments.side_message_id.
+// An answer is taken only with the right token AND from an address written to (the main one, or one in copy
+// of the thread, v14.4); anything else follows the usual way of an incoming e-mail (utils/emailTickets.js).
+// Like copies of a ticket, never on a confidential one.
+// Tables: side_conversations, side_copies, side_messages; files: email_attachments.side_message_id.
 const crypto = require('crypto');
 const { config } = require('./config');
 const { recordEvent } = require('./audit');
@@ -15,6 +16,7 @@ const { canUserSeeTicket } = require('./gradePermissions');
 const MAX_PER_TICKET = 20;
 const MESSAGE_MAX = 8000;
 const SUBJECT_MAX = 150;
+const COPIES_MAX = 9; // with the main address: 10 people
 const FILES_MAX = 10;
 const FILES_BYTES = 15 * 1024 * 1024;
 const PER_HOUR = 100; // messages of one space
@@ -51,7 +53,7 @@ async function blockedBy(db, ticket) {
 async function list(db, ticket, { userId = null, viewer = { founder: true } } = {}) {
   const convs = await db('SELECT id, subject, address, name, status, unread, created_by_tag, created_at, last_at FROM side_conversations WHERE ticket_id = ? ORDER BY last_at DESC, id DESC', [ticket.id]);
   const ids = convs.map(c => c.id);
-  const [messages, files, hidden] = ids.length ? await Promise.all([
+  const [messages, files, hidden, copies] = ids.length ? await Promise.all([
     // What became of an e-mail: its row in the outbox, kept 30 days (none left: it went)
     db(`SELECT m.id, m.side_id, m.direction, m.author_tag, m.content, m.sent_files, m.created_at,
         (SELECT o.status FROM email_outbox o WHERE o.ticket_id = c.ticket_id AND o.message_id = m.message_id ORDER BY o.id DESC LIMIT 1) AS delivery,
@@ -61,7 +63,8 @@ async function list(db, ticket, { userId = null, viewer = { founder: true } } = 
       JOIN side_messages m ON m.id = a.side_message_id WHERE m.side_id IN (?) ORDER BY a.id`, [ids]),
     db(`SELECT s.id, s.side_message_id, s.type, s.value_enc IS NOT NULL AS readable FROM ticket_secrets s
       JOIN side_messages m ON m.id = s.side_message_id WHERE m.side_id IN (?) ORDER BY s.id`, [ids]),
-  ]) : [[], [], []];
+    db('SELECT side_id, address, name FROM side_copies WHERE side_id IN (?) ORDER BY id', [ids]),
+  ]) : [[], [], [], []];
   const { canSeeFile } = require('./fieldAccess');
   const { parseJsonField } = require('./jsonField');
   const shape = m => ({
@@ -77,7 +80,7 @@ async function list(db, ticket, { userId = null, viewer = { founder: true } } = 
   return {
     blocked: await blockedBy(db, ticket),
     conversations: convs.map(c => ({
-      id: c.id, subject: c.subject, address: c.address, name: c.name, status: c.status, unread: Number(c.unread),
+      id: c.id, subject: c.subject, address: c.address, name: c.name, copies: copies.filter(x => x.side_id === c.id).map(x => ({ address: x.address, name: x.name })), status: c.status, unread: Number(c.unread),
       by: c.created_by_tag, createdAt: c.created_at, lastAt: c.last_at, messages: messages.filter(m => m.side_id === c.id).map(shape),
     })),
     known,
@@ -112,6 +115,20 @@ async function cleanAddress(db, ticket, v) {
   if ((await cc.ourAddresses(db)).has(address)) return fail('C\'est une adresse du support');
   return { value: address };
 }
+// The other people of the thread: a list of addresses → { value: [address] }, each checked like the main one
+async function cleanCopies(db, ticket, main, v) {
+  if (v === undefined || v === null || v === '') return { value: [] };
+  if (!Array.isArray(v)) return fail('Autres destinataires : une liste d\'adresses');
+  const list = [...new Set(v.map(x => norm(typeof x === 'string' ? x : x?.address)).filter(Boolean))].filter(a => a !== main);
+  if (list.length > COPIES_MAX) return fail(`${COPIES_MAX + 1} destinataires au plus par conversation`);
+  for (const a of list) { const r = await cleanAddress(db, ticket, a); if (r.error) return { ...r, error: `${a} : ${r.error}`.slice(0, 300) }; }
+  return { value: list };
+}
+const copiesOf = (db, sideId) => db('SELECT address, name FROM side_copies WHERE side_id = ? ORDER BY id', [sideId]);
+async function setCopies(db, sideId, list) {
+  await db(`DELETE FROM side_copies WHERE side_id = ?${list.length ? ' AND address NOT IN (?)' : ''}`, list.length ? [sideId, list] : [sideId]);
+  for (const a of list) await db('INSERT IGNORE INTO side_copies (side_id, address) VALUES (?, ?)', [sideId, a]);
+}
 // Files of the ticket to send along: only those the person may open → { value: [{ filename, content }] }
 async function pickFiles(db, guildId, ticket, ids, viewer) {
   if (ids === undefined || ids === null) return { value: [] };
@@ -140,7 +157,7 @@ const mayWrite = async (db, guildId, ticket) => {
 // The message is written first, then sent: a refused e-mail stays in the thread, marked as such
 async function deliver({ db, client, guildId, conv, content, files, actor }) {
   const email = require('./emailTickets');
-  const s = await settings(db);
+  const s = await settings(db), copies = await copiesOf(db, conv.id);
   const messageId = `<side-${conv.id}.${tokenFor(guildId, conv.id)}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}@${String(s.address).split('@')[1] || 'localhost'}>`;
   const { insertId } = await db("INSERT INTO side_messages (side_id, direction, author_id, author_tag, content, message_id, sent_files) VALUES (?, 'out', ?, ?, ?, ?, ?)",
     [conv.id, String(actor.id), tagOf(actor), content, messageId, files.length ? JSON.stringify(files.map(f => f.filename)) : null]);
@@ -149,6 +166,7 @@ async function deliver({ db, client, guildId, conv, content, files, actor }) {
   const msg = {
     from: s.display_name ? { name: s.display_name, address: s.address } : s.address,
     to: conv.name ? { name: conv.name, address: conv.address } : conv.address,
+    ...(copies.length ? { cc: copies.map(c => (c.name ? { name: c.name, address: c.address } : c.address)) } : {}),
     subject: `${subjectTag(guildId, conv.id)} ${conv.subject}`,
     text, html, attachments: files, messageId,
     ...(conv.last_message_id ? { inReplyTo: conv.last_message_id, references: [conv.last_message_id] } : {}),
@@ -161,12 +179,13 @@ async function deliver({ db, client, guildId, conv, content, files, actor }) {
   return { ok: true, id: conv.id, messageId: Number(insertId), delivery: r.failed ? 'failed' : r.queued ? 'pending' : 'sent' };
 }
 
-// input: { address, name, subject, message, fileIds }
+// input: { address, name, copies: [address], subject, message, fileIds }
 async function start({ db, client, guildId, ticket, input = {}, actor, viewer }) {
   const no = await mayWrite(db, guildId, ticket);
   if (no) return no;
   const address = await cleanAddress(db, ticket, input.address), message = cleanMessage(input.message), files = await pickFiles(db, guildId, ticket, input.fileIds, viewer);
-  const bad = [address, message, files].find(x => x.error);
+  const copies = address.error ? address : await cleanCopies(db, ticket, address.value, input.copies);
+  const bad = [address, copies, message, files].find(x => x.error);
   if (bad) return bad;
   const subject = line(input.subject, SUBJECT_MAX);
   if (!subject) return fail('Donne un objet à l\'e-mail');
@@ -175,20 +194,24 @@ async function start({ db, client, guildId, ticket, input = {}, actor, viewer })
   const conv = { ticket_id: ticket.id, address: address.value, name: line(input.name, 100) || null, subject, last_message_id: null };
   conv.id = Number((await db('INSERT INTO side_conversations (ticket_id, subject, address, name, created_by, created_by_tag) VALUES (?, ?, ?, ?, ?, ?)',
     [ticket.id, subject, conv.address, conv.name, String(actor.id), tagOf(actor)])).insertId);
+  await setCopies(db, conv.id, copies.value);
   const r = await deliver({ db, client, guildId, conv, content: message.value, files: files.value, actor });
-  await recordEvent(db, { actor, action: 'side_conversation', ticketId: ticket.id, targetType: 'side', targetId: conv.id, details: { step: 'start', address: conv.address, subject } });
+  await recordEvent(db, { actor, action: 'side_conversation', ticketId: ticket.id, targetType: 'side', targetId: conv.id, details: { step: 'start', address: conv.address, ...(copies.value.length ? { copies: copies.value } : {}), subject } });
   return r;
 }
 
+// input.copies: the other people from now on (left as they are when absent)
 async function reply({ db, client, guildId, ticket, conv, input = {}, actor, viewer }) {
   const no = await mayWrite(db, guildId, ticket);
   if (no) return no;
   // The requester may have been given this address since: their copies would then read the thread
   const address = await cleanAddress(db, ticket, conv.address), message = cleanMessage(input.message), files = await pickFiles(db, guildId, ticket, input.fileIds, viewer);
-  const bad = [address, message, files].find(x => x.error);
+  const copies = address.error ? address : await cleanCopies(db, ticket, address.value, input.copies ?? await copiesOf(db, conv.id));
+  const bad = [address, copies, message, files].find(x => x.error);
   if (bad) return bad;
+  await setCopies(db, conv.id, copies.value);
   const r = await deliver({ db, client, guildId, conv, content: message.value, files: files.value, actor });
-  await recordEvent(db, { actor, action: 'side_conversation', ticketId: ticket.id, targetType: 'side', targetId: conv.id, details: { step: 'reply', address: conv.address } });
+  await recordEvent(db, { actor, action: 'side_conversation', ticketId: ticket.id, targetType: 'side', targetId: conv.id, details: { step: 'reply', address: conv.address, ...(copies.value.length ? { copies: copies.value } : {}) } });
   return r;
 }
 
@@ -207,13 +230,30 @@ async function markRead({ db, guildId, conv }) {
   return { ok: true };
 }
 
+// ── Written by a rule (v14.4, utils/ruleEngine.js) ──
+// The addresses are fixed by who writes the rule; the text may name the ticket ({id}, {subject}), never its requester
+function cleanRuleMail(v) {
+  const m = v && typeof v === 'object' ? v : {};
+  const address = norm(m.address), copies = [...new Set((Array.isArray(m.copies) ? m.copies : []).map(norm).filter(Boolean))].filter(a => a !== address);
+  if (![address, ...copies].every(a => EMAIL_RE.test(a) && a.length <= 254)) return fail('Adresse e-mail invalide');
+  if (copies.length > COPIES_MAX) return fail(`${COPIES_MAX + 1} destinataires au plus par conversation`);
+  const subject = line(m.subject, SUBJECT_MAX), text = typeof m.text === 'string' ? m.text.trim().slice(0, 2000) : '';
+  if (!subject) return fail('Donne un objet à l\'e-mail');
+  return text ? { value: { address, copies, subject, text } } : fail('Texte requis (2000 caractères au plus)');
+}
+function ruleMail(v, ticket) {
+  const fill = s => s.replace(/\{(id|subject)\}/g, (m, k) => String(k === 'id' ? ticket.id : ticket.subject || '—'));
+  return { address: v.address, copies: v.copies, subject: fill(v.subject), message: fill(v.text) };
+}
+
 // ── An incoming e-mail ──
 // → null when it is not an answer to one of these threads. Taken even when the ticket is closed since: the
 // people in charge are told, and the thread opens again.
 async function receive({ db, guildId, mail, settings: s, address }) {
   const id = threadId(guildId, mail);
   if (!id) return null;
-  const [conv] = await db('SELECT c.* FROM side_conversations c JOIN tickets t ON t.id = c.ticket_id WHERE c.id = ? AND c.address = ? AND t.deleted_at IS NULL', [id, address]);
+  const [conv] = await db(`SELECT c.*, k.id AS copy_id, k.name AS copy_name FROM side_conversations c JOIN tickets t ON t.id = c.ticket_id LEFT JOIN side_copies k ON k.side_id = c.id AND k.address = ?
+    WHERE c.id = ? AND (c.address = ? OR k.id IS NOT NULL) AND t.deleted_at IS NULL`, [address, id, address]);
   if (!conv) return null;
   const attach = require('./emailAttachments'), secrets = require('./ticketSecrets');
   const decisions = await attach.decide(db, await attach.pickFiles(db, mail), s, guildId);
@@ -221,9 +261,9 @@ async function receive({ db, guildId, mail, settings: s, address }) {
   let messageId;
   try {
     const [safe] = await secrets.hideOnArrival(db, [require('./emailTickets').newText(mail), ...refused].filter(Boolean).join('\n') || '*[aucun texte]*');
-    const author = line(mail.from?.value?.[0]?.name, 100) || conv.name || address;
-    messageId = Number((await db("INSERT INTO side_messages (side_id, direction, author_id, author_tag, content, message_id) VALUES (?, 'in', NULL, ?, ?, ?)",
-      [conv.id, author.slice(0, 100), safe.text, String(mail.messageId || '').slice(0, 255) || null])).insertId);
+    const author = line(mail.from?.value?.[0]?.name, 100) || (conv.copy_id ? conv.copy_name : conv.name) || address;
+    messageId = Number((await db("INSERT INTO side_messages (side_id, direction, author_id, author_tag, address, content, message_id) VALUES (?, 'in', NULL, ?, ?, ?, ?)",
+      [conv.id, author.slice(0, 100), address, safe.text, String(mail.messageId || '').slice(0, 255) || null])).insertId);
     await secrets.keep(db, { ticketId: conv.ticket_id, sideMessageId: messageId, sealed: safe.sealed });
   } catch (err) { await attach.cancel(guildId, decisions); throw err; }
   // Files for the staff only: neither the requester nor a guest sees them
@@ -231,33 +271,37 @@ async function receive({ db, guildId, mail, settings: s, address }) {
   await db("UPDATE side_conversations SET unread = unread + 1, last_at = NOW(), status = 'open', last_message_id = COALESCE(?, last_message_id) WHERE id = ?", [String(mail.messageId || '').slice(0, 255) || null, conv.id]);
   await recordEvent(db, { actor: { id: 'side', tag: address.slice(0, 100), source: 'system' }, action: 'side_conversation', ticketId: conv.ticket_id, targetType: 'side', targetId: conv.id, details: { step: 'answer', address } });
   broadcast('side', { ticketId: conv.ticket_id, sideId: conv.id, answer: true }, guildId);
-  await tell(db, guildId, conv);
+  await tell(db, guildId, conv, conv.copy_id ? conv.copy_name || address : conv.name || address);
   return { ticketId: conv.ticket_id, created: false, side: conv.id };
 }
 // The people of the ticket, and who started the thread
-async function tell(db, guildId, conv) {
+async function tell(db, guildId, conv, from) {
   const [ticket] = await db('SELECT * FROM tickets WHERE id = ?', [conv.ticket_id]);
   const ids = new Set([conv.created_by, ...(await db('SELECT user_id FROM ticket_assignees WHERE ticket_id = ?', [conv.ticket_id])).map(a => a.user_id)].filter(Boolean).map(String));
   for (const uid of ids) {
     if (!(await canUserSeeTicket(db, uid, ticket).catch(() => false))) continue;
-    sendToUser(guildId, uid, 'followed', { ticketId: ticket.id, kind: 'side', title: 'Réponse d\'un tiers', body: `#${ticket.id} · ${conv.name || conv.address}` });
+    sendToUser(guildId, uid, 'followed', { ticketId: ticket.id, kind: 'side', title: 'Réponse d\'un tiers', body: `#${ticket.id} · ${from}` });
   }
 }
 
 // ── Personal data ──
 // Everything exchanged with this address, for the export and the erasure of a person
 const forAddress = (db, address) => db(`SELECT c.ticket_id, c.subject, c.name, m.direction, m.author_tag, m.content, m.created_at FROM side_conversations c
-  JOIN side_messages m ON m.side_id = c.id WHERE c.address = ? ORDER BY m.id`, [address]);
+  JOIN side_messages m ON m.side_id = c.id WHERE c.address = ? OR EXISTS (SELECT 1 FROM side_copies k WHERE k.side_id = c.id AND k.address = ?) ORDER BY m.id`, [address, address]);
 // The address behind an identity by e-mail or on the web (a hash of it), when it was written to here
 async function addressOf(db, ownerId) {
   if (!/^(mail|web):/.test(String(ownerId))) return null;
   const { ownerIdFor } = require('./emailTickets'), { webOwnerIdFor } = require('./webRequesters');
-  return (await db('SELECT DISTINCT address FROM side_conversations')).map(r => r.address).find(a => [ownerIdFor(a), webOwnerIdFor(a)].includes(ownerId)) || null;
+  return (await db('SELECT address FROM side_conversations UNION SELECT address FROM side_copies')).map(r => r.address).find(a => [ownerIdFor(a), webOwnerIdFor(a)].includes(ownerId)) || null;
 }
+// The threads written to this person go; in the thread of somebody else, only what this person wrote and their address
 async function eraseAddress(db, guildId, address) {
-  await (await require('./fileStore').filesOf(db, guildId, 'a.side_message_id IN (SELECT m.id FROM side_messages m JOIN side_conversations c ON c.id = m.side_id WHERE c.address = ?)', [address])).erase();
-  await db('DELETE s FROM ticket_secrets s JOIN side_messages m ON m.id = s.side_message_id JOIN side_conversations c ON c.id = m.side_id WHERE c.address = ?', [address]);
-  return (await db('DELETE FROM side_conversations WHERE address = ?', [address])).affectedRows;
+  const theirs = '(c.address = ? OR m.address = ?)', args = [address, address];
+  await (await require('./fileStore').filesOf(db, guildId, `a.side_message_id IN (SELECT m.id FROM side_messages m JOIN side_conversations c ON c.id = m.side_id WHERE ${theirs})`, args)).erase();
+  await db(`DELETE s FROM ticket_secrets s JOIN side_messages m ON m.id = s.side_message_id JOIN side_conversations c ON c.id = m.side_id WHERE ${theirs}`, args);
+  const { affectedRows } = await db('DELETE FROM side_conversations WHERE address = ?', [address]);
+  await db('DELETE FROM side_messages WHERE address = ?', [address]);
+  return affectedRows + (await db('DELETE FROM side_copies WHERE address = ?', [address])).affectedRows;
 }
 
-module.exports = { MAX_PER_TICKET, MESSAGE_MAX, tokenFor, subjectTag, threadId, list, counts, find, start, reply, setStatus, markRead, receive, forAddress, addressOf, eraseAddress };
+module.exports = { cleanRuleMail, ruleMail, MAX_PER_TICKET, MESSAGE_MAX, tokenFor, subjectTag, threadId, list, counts, find, start, reply, setStatus, markRead, receive, forAddress, addressOf, eraseAddress };

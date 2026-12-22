@@ -2823,6 +2823,22 @@ const MIGRATIONS = [
       'ALTER TABLE ticket_secrets ADD COLUMN IF NOT EXISTS side_message_id INT DEFAULT NULL',
     ],
   },
+  {
+    version: 151,
+    name: 'Conversations avec un tiers : plusieurs destinataires (v14.4)', // utils/sideConversations.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS side_copies (
+        id      INT AUTO_INCREMENT PRIMARY KEY,
+        side_id INT NOT NULL,
+        address VARCHAR(254) NOT NULL,
+        name    VARCHAR(100) DEFAULT NULL,
+        UNIQUE KEY uq_side_copy (side_id, address), INDEX idx_side_copy_address (address),
+        CONSTRAINT fk_side_copy FOREIGN KEY (side_id) REFERENCES side_conversations(id) ON DELETE CASCADE
+      )`,
+      // Who wrote an answer (NULL: the main address, the only one before)
+      'ALTER TABLE side_messages ADD COLUMN IF NOT EXISTS address VARCHAR(254) DEFAULT NULL',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -62,6 +62,15 @@ function reqMultipart(path, { sid, fields = {}, file }) {
   });
 }
 
+// The bodies the suite sent with success, by address: played again against another space by the last block (v14.4)
+const accepted = new Map();
+function keepBody(method, path, body) {
+  if (method === 'GET' || !body || typeof body !== 'object' || Array.isArray(body)) return;
+  const p = path.split('?')[0], key = `${method} ${p}`, text = JSON.stringify(body);
+  if (text.length > 20000) return;
+  if (!accepted.has(key)) accepted.set(key, new Map());
+  accepted.get(key).set(Object.keys(body).sort().join(), text); // one per set of fields
+}
 function req(method, path, { sid, body, headers = {}, query } = {}) {
   if (query) path += '?' + new URLSearchParams(query);
   return new Promise((resolve, reject) => {
@@ -74,6 +83,7 @@ function req(method, path, { sid, body, headers = {}, query } = {}) {
       const chunks = []; res.on('data', c => chunks.push(c)); res.on('end', () => {
         const d = Buffer.concat(chunks).toString('utf8'); // decoded once: a chunk may end mid-character
         let json = null; try { json = JSON.parse(d); } catch {}
+        if (res.statusCode >= 200 && res.statusCode < 300) keepBody(method, path, body);
         resolve({ status: res.statusCode, body: json ?? d, headers: res.headers });
       });
     });
@@ -8398,6 +8408,8 @@ async function main() {
     check('organisations: créée avec domaines, responsable et champs', r.status === 200 && r.body.organizations.find(o => o.id === acme)?.domains.includes('acme.test') && r.body.organizations.find(o => o.id === acme).fields.Contrat === 'Or', JSON.stringify(r.body).slice(0, 300));
     r = await req('POST', '/api/organizations', { sid: sessions.F, body: { name: 'Autre', domains: 'acme.test' } });
     check('organisations: un domaine n appartient qu à une organisation', r.status === 400, JSON.stringify(r.body));
+    r = await req('POST', '/api/organizations', { sid: sessions.F, body: { name: 'acme' } });
+    check('organisations: un nom déjà pris est dit (409), pas une erreur du serveur', r.status === 409 && r.body.error === 'Une organisation porte déjà ce nom', JSON.stringify([r.status, r.body]));
     r = await req('POST', '/api/organizations', { sid: sessions.F, body: { name: 'Acme Lyon', parentId: acme } });
     const lyon = r.body.id;
     r = await req('POST', '/api/organizations', { sid: sessions.F, body: { name: 'Acme Lyon Est', parentId: lyon } });
@@ -14439,6 +14451,64 @@ async function main() {
       JSON.stringify({ changedTenant, changedGlobal: changedGlobal.map(k => [k, before.global[k].slice(0, 200), after.global[k].slice(0, 200)]) }).slice(0, 1500));
     console.log(`multi-tenant v12: ${list.length} routes, ${counts.total} requêtes, ${counts.refused} refusées, ${counts.errors} erreurs 5xx`);
     for (const e of errors5xx) console.log(`  5xx ${e}`);
+
+    // v14.4: the same routes with bodies they accept. The suite above sent real ones: each is played again with
+    // every reference turned towards B (space, ticket, ids), so the request goes past the checks of its form and
+    // reaches the data. Same two oracles. A write that works changes space A: what lets the attackers in is put back.
+    const turn = (v, k = '') => {
+      if (Array.isArray(v)) return v.map(x => turn(x, k));
+      if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([kk, x]) => [kk, turn(x, kk)]));
+      if (v === G) return GB;
+      if (/guild|space/i.test(k) && typeof v === 'string' && /^\d{17,20}$/.test(v)) return GB;
+      if (/(^|_)ids?$|Ids?$|^(into|ticket|target|value|parent|team|organization)$/.test(k) && (typeof v === 'number' || (typeof v === 'string' && /^\d{1,9}$/.test(v)))) return typeof v === 'number' ? 900001 : '900001';
+      return v;
+    };
+    const PER_ROUTE = 4;
+    const shapes = list.filter(x => x.method !== 'GET').map(x => ({ ...x, re: new RegExp('^' + x.path.split('/').map(seg => (seg.startsWith(':') ? '[^/]+' : seg.startsWith('*') ? '.+' : seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('/') + '$'), bodies: new Map() }));
+    for (const [key, bodies] of accepted) {
+      const [m, p] = key.split(' ');
+      // The route written with the fewest parameters is the one Express takes
+      const hitOn = shapes.filter(x => x.method === m && x.re.test(p)).sort((a, b) => (a.path.match(/:/g) || []).length - (b.path.match(/:/g) || []).length)[0];
+      if (hitOn) for (const [fields, text] of bodies) if (hitOn.bodies.size < PER_ROUTE) hitOn.bodies.set(fields, text);
+    }
+    const withBodies = shapes.filter(x => x.bodies.size);
+    const [cfgA] = await db('SELECT * FROM guild_config WHERE id = 1');
+    const [guildA] = await globalQuery('SELECT * FROM guilds WHERE guild_id = ?', [G]);
+    const restoreA = async () => {
+      const put = async (run, table, where, id, row) => { const k = Object.keys(row).filter(x => x !== where); await run(`UPDATE ${table} SET ${k.map(x => `\`${x}\` = ?`).join(', ')} WHERE ${where} = ?`, [...k.map(x => (row[x] && typeof row[x] === 'object' && !(row[x] instanceof Date) && !Buffer.isBuffer(row[x]) ? JSON.stringify(row[x]) : row[x])), id]); };
+      await put(db, 'guild_config', 'id', 1, cfgA);
+      await put(globalQuery, 'guilds', 'guild_id', G, guildA);
+      await db("INSERT INTO dashboard_users (user_id, username, role) VALUES (?, 'FA', 'fondateur') ON DUPLICATE KEY UPDATE role = 'fondateur'", [FA]);
+      app('./utils/cacheBus').clear?.();
+    };
+    const before2 = await fingerprint();
+    const c2 = { total: 0, ok: 0, reached: 0, limited: 0, blind: 0 }, leaks2 = [], errors2 = [];
+    for (const { method, path: p, bodies } of withBodies) {
+      if (SKIP.test(p)) continue;
+      const url = fill(p) + `?guildId=${GB}&guild=${GB}`;
+      for (const text of bodies.values()) {
+        const sentBody = { ...turn(JSON.parse(text)), guildId: GB, guild_id: GB };
+        for (const [label, opt] of [...Object.keys(sid).map(k => [k, { sid: sid[k] }]), ...(bearer && /^\/api\/v[123]\//.test(p) ? [['clé A', { headers: bearer }]] : [])]) {
+          const res = await hit(method, url, { ...opt, body: sentBody });
+          c2.total++;
+          if (res.status === 429) c2.limited++;
+          else if (res.status >= 500) errors2.push(`${label} ${method} ${p} → ${res.status} ${res.text.slice(0, 120)}`);
+          if (res.status >= 200 && res.status < 300) c2.ok++;
+          if (![400, 401, 403].includes(res.status)) c2.reached++;
+          if (res.text.includes(CANARY)) leaks2.push(`${label} ${method} ${p} ${text.slice(0, 120)} → ${res.status}`);
+        }
+      }
+      await remake();
+      if ((await hit('GET', '/api/tickets', { sid: sid.FA })).status !== 200) { c2.blind++; await restoreA(); await remake(); }
+    }
+    const after2 = await fingerprint();
+    const moved2 = Object.keys(before2.tenant).filter(k => before2.tenant[k] !== after2.tenant[k]), movedGlobal2 = Object.keys(before2.global).filter(k => before2.global[k] !== after2.global[k]);
+    console.log(`multi-tenant v14.4: ${withBodies.length} routes, ${withBodies.reduce((x, y) => x + y.bodies.size, 0)} corps, ${JSON.stringify(c2)}`);
+    for (const e of errors2) console.log(`  5xx ${e}`);
+    check('multi-tenant v14.4: des corps acceptés pour la plupart des routes qui écrivent', withBodies.length >= shapes.length * 0.5, `${withBodies.length} / ${shapes.length}`);
+    check('multi-tenant v14.4: ces corps dépassent la vérification de leur forme', c2.reached > c2.total * 0.2 && c2.limited < c2.total * 0.02, JSON.stringify(c2));
+    check('multi-tenant v14.4: aucune donnée de l espace B avec un corps valide', leaks2.length === 0, leaks2.slice(0, 12).join(' | '));
+    check('multi-tenant v14.4: rien n a changé dans l espace B', !moved2.length && !movedGlobal2.length, JSON.stringify([moved2, movedGlobal2.map(k => [k, before2.global[k].slice(0, 200), after2.global[k].slice(0, 200)])]).slice(0, 1500));
   }
 
   console.log(`\n${pass} passed, ${failed} failed`);
