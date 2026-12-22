@@ -29,6 +29,7 @@ export const VERSIONS = [
       { type: 'new', text: 'Une demande peut ouvrir plusieurs tickets, chacun avec son équipe et sa consigne, selon les réponses : « Arrivée d\'un salarié » ouvre par exemple un ticket pour le matériel et un pour les comptes (Réglages → Catalogue de services)', en: 'A request can open several tickets, each with its team and its instruction, depending on the answers: “New employee” opens for example a ticket for the hardware and one for the accounts (Settings → Service catalogue)' },
       { type: 'new', text: 'Chaque formulaire peut avoir sa propre adresse à partager, avec connexion ou ouverte à tous ; ouverte à tous, le nombre d\'envois est limité', en: 'Each form can have its own address to share, with signing in or open to everyone; when open to everyone, the number of requests is limited' },
       { type: 'impr', text: 'Un bouton ou un lien peut ouvrir directement une demande précise du catalogue', en: 'A button or a link can open a given request of the catalogue directly' },
+      { type: 'fix', text: 'Tableaux de conformité SLA, de délais et de matériel qui se font défiler au clavier ; sur un téléphone, la note épinglée ne recouvre plus la conversation', en: 'SLA compliance, response time and equipment tables scroll with the keyboard; on a phone, the pinned note no longer covers the conversation' },
     ],
   },
   {

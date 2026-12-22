@@ -964,7 +964,7 @@ function OrgPage({ orgs }) {
           <div className={box}>
             <h2 className="text-sm font-semibold text-ink-2">{O.assets}</h2>
             {org.assets.length === 0 ? <p className="text-xs text-ink-4">{O.noAsset}</p> : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={O.assets}>
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-ink-4"><th className="py-1 pr-3 font-medium">{O.type}</th><th className="py-1 pr-3 font-medium"><span className="sr-only">{O.assets}</span></th><th className="py-1 pr-3 font-medium">{O.status}</th><th className="py-1 pr-3 font-medium">{O.serial}</th><th className="py-1 font-medium">{O.location}</th></tr></thead>
                   <tbody>{org.assets.map(a => <tr key={a.id} className="border-t border-overlay/6"><td className="py-1 pr-3 text-ink-3" translate="no">{a.type}</td><td className="py-1 pr-3 text-ink-1" translate="no">{a.name}</td><td className="py-1 pr-3 text-ink-2">{O.assetStatus[a.status] || a.status}</td><td className="py-1 pr-3 text-ink-3" translate="no">{a.serial || '—'}</td><td className="py-1 text-ink-3" translate="no">{a.location || '—'}</td></tr>)}</tbody>

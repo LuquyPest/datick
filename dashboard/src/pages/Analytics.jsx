@@ -487,7 +487,7 @@ function TabQuality() {
         <Metric label="Sans réponse" value={fr.unanswered} sub={`sur ${fr.tickets} ticket(s) ouverts sur la période`} />
       </div>
 
-      <div className={`${qcard} overflow-x-auto`}>
+      <div className={`${qcard} overflow-x-auto`} tabIndex={0} role="region" aria-label="Respect des délais par étape">
         <h2 className="text-sm font-semibold text-ink-1 mb-1">Respect des délais par étape</h2>
         <table className="w-full text-xs">
           <thead>
