@@ -112,6 +112,7 @@ app.use('/api/ical', require('./routes/ical')); // iCal feed of the planning, by
 // Public status page (v7): its subscription form is a plain HTML form (no JavaScript, no session),
 // confirmed by an e-mail link — before the CSRF guard
 app.use(require('./routes/statusPublic'));
+app.use(require('./routes/assetQr')); // QR code of an element of the inventory (v12.4)
 // Jira, GitHub, GitLab webhooks (v7): secret in the URL, signature checked, raw body — before the CSRF guard
 app.use('/api/dev-hooks', require('./routes/devIntegrations').hooks);
 // Monitoring tools (v7): secret address per source, before the CSRF guard

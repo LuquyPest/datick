@@ -167,6 +167,7 @@ const PAGES = [
   ['espace-admin-ajout', '/espace/organisation', 'Le prévenir par e-mail'],
   ['signature', '/signature#abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Serveur installé, sauvegardes vérifiées', true],
   ['espace-nouveau', '/espace/nouveau', 'Signaler une panne'],
+  ['espace-nouveau-etiquette', '/espace/nouveau?guild=123456789012345678&element=AbCdEfGh23456789', 'IMP-2E · Imprimante'], // v12.4
   ['aide-publique', '/aide/123456789012345678', 'Comment suivre ma livraison', true],
   ['aide-article', '/aide/123456789012345678/3', 'dès l\'envoi du colis', true],
   ['registre-rgpd', '/members', 'Registre des traitements (RGPD)'],

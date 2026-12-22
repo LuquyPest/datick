@@ -112,6 +112,25 @@ router.get('/', async (req, res, next) => {
     res.json(await A.listAssets(req.guildDb, { typeId: q.type, status: q.status, orgId: q.organization, contactId: q.contact, q: typeof q.q === 'string' ? q.q : '', limit: q.limit, offset: q.offset, expiring: q.expiring === '1' }));
   } catch (err) { next(err); }
 });
+// GET /api/assets/labels?ids=1,2 (or the filters of the list) &lang= — labels to print, with the QR
+// code of each element (utils/assetQr.js, v12.4)
+router.get('/labels', async (req, res, next) => {
+  try {
+    const Q = require('../../utils/assetQr'), TEXTS = require('../../utils/locales/assetQr'), q = req.query;
+    const lang = Object.hasOwn(TEXTS, String(q.lang)) ? String(q.lang) : 'fr';
+    let assets;
+    if (typeof q.ids === 'string') {
+      const ids = [...new Set(q.ids.split(',').map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, Q.MAX_LABELS);
+      assets = (await Promise.all(ids.map(n => A.getAsset(req.guildDb, n)))).filter(Boolean);
+    } else {
+      assets = (await A.listAssets(req.guildDb, { typeId: q.type, status: q.status, q: typeof q.q === 'string' ? q.q : '', expiring: q.expiring === '1', limit: Q.MAX_LABELS })).assets;
+    }
+    if (!assets.length) return res.status(404).json({ error: 'Élément introuvable' });
+    const html = await Q.sheet(req.guildDb, req.guildId, assets, { spaceName: req.guild?.guild_name || '', texts: TEXTS[lang], lang });
+    if (!html) return res.status(409).json({ error: 'L\'adresse publique du tableau de bord n\'est pas réglée' });
+    res.type('html').send(html);
+  } catch (err) { next(err); }
+});
 router.get('/:id', async (req, res, next) => {
   try {
     const a = await A.getAsset(req.guildDb, id(req));

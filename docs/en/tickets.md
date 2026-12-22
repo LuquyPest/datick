@@ -405,6 +405,15 @@ The list is searched by name, serial number or location, and filtered by type, s
 - **CSV import and export**: columns `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (e-mail address), the type's fields by their name, `notes`. An element with the same serial number, else the same type and name, is updated; each faulty line is reported.
 - **Automatic inventory**: no agent installed on the computers; an inventory tool feeds the inventory through the [API v3](./integrations#public-api) (`PUT /assets`, by serial number).
 
+### QR code labels
+
+**Print the label** on the record of an element, or **Print the labels** above the list (200 at most, following the search and the filters). Each label carries a QR code, and the name, type and serial number of the element. Once scanned:
+
+- **the staff**, signed in to this space, land on the record of the element;
+- **everyone else** sees **Report a problem**: they sign in to the [member space](./member-space), and the ticket they open is linked to the element, even when it is not theirs. Before the sign-in, the page says nothing about the element. Without a member space, it invites them to contact the support.
+
+The code of an element never changes: a label already in place stays valid. The printed address is the one of the dashboard: if it changes, the labels must be printed again.
+
 ### Licences and warranties
 
 Each element can have an **end of warranty**, an **end of vendor support** and a **cost**. An element with a **number of seats** is a **licence**: it also has an **expiry date**, and **seats are assigned** to it (a contact by their card number, a staff member by their ID, or another element, a computer for instance). The view shows the seats used and free, in red when there are more than the licence has; each assignment is in the history.

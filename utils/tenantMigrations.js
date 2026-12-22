@@ -2567,6 +2567,14 @@ const MIGRATIONS = [
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
     ],
   },
+  {
+    version: 141,
+    name: 'QR codes du parc (v12.4)',
+    statements: [
+      'ALTER TABLE assets ADD COLUMN IF NOT EXISTS qr_code VARCHAR(16) DEFAULT NULL', // utils/assetQr.js
+      'ALTER TABLE assets ADD UNIQUE INDEX IF NOT EXISTS uq_assets_qr (qr_code)',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
