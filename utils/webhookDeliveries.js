@@ -31,6 +31,8 @@ async function resolveTarget(db, target) {
     // Headers of the space's webhook since v1, kept for the receivers that check them
     return { url: cfg.webhook_url, secret, legacy: (body, event) => ({ 'X-TicketBot-Event': event, ...(secret ? { 'X-TicketBot-Signature-256': `sha256=${hmac(secret, body)}` } : {}) }) };
   }
+  const hook = /^hook:(\d+)$/.exec(target); // subscribed by an API key (v12.4, utils/apiHooks.js)
+  if (hook) return require('./apiHooks').target(db, Number(hook[1]));
   const m = /^ext:(\d+)$/.exec(target);
   if (!m) return null;
   const [e] = await db('SELECT id, active, manifest, webhook_secret FROM extensions WHERE id = ?', [Number(m[1])]).catch(() => []);
@@ -68,7 +70,10 @@ async function settle(db, row, attempts, res) {
     await db("UPDATE webhook_deliveries SET status = 'delivered', response_status = ?, last_error = NULL, next_attempt_at = NULL, delivered_at = NOW() WHERE id = ?", [res.status, row.id]);
     return 'delivered';
   }
-  const done = res.permanent || attempts >= MAX_ATTEMPTS;
+  const hook = /^hook:(\d+)$/.exec(row.target);
+  const gone = !!hook && res.status === 410; // the automation was turned off without saying so
+  if (gone) await require('./apiHooks').gone(db, Number(hook[1]));
+  const done = res.permanent || gone || attempts >= MAX_ATTEMPTS;
   if (done) {
     await db("UPDATE webhook_deliveries SET status = 'failed', response_status = ?, last_error = ?, next_attempt_at = NULL WHERE id = ?", [res.status || null, String(res.error).slice(0, 300), row.id]);
     if (row.target === 'space') await maybeDisable(db);
@@ -161,7 +166,7 @@ const STATUSES = ['pending', 'sending', 'delivered', 'failed', 'cancelled'];
 async function list(db, { status = '', target = '', limit = 50 } = {}) {
   const where = [], params = [];
   if (STATUSES.includes(status)) { where.push('status = ?'); params.push(status); }
-  if (target === 'space' || /^ext:\d+$/.test(target)) { where.push('target = ?'); params.push(target); }
+  if (target === 'space' || /^(ext|hook):\d+$/.test(target)) { where.push('target = ?'); params.push(target); }
   const rows = await db(`SELECT id, delivery_id, target, ticket_id, url, event, status, attempts, response_status, last_error, next_attempt_at, created_at, delivered_at
     FROM webhook_deliveries ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY id DESC LIMIT ?`, [...params, limit]);
   const counts = Object.fromEntries((await db('SELECT status, COUNT(*) AS n FROM webhook_deliveries GROUP BY status')).map(r => [r.status, Number(r.n)]));

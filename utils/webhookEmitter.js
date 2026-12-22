@@ -121,7 +121,7 @@ async function fireTicketWebhook(db, event, payload) {
     }
     const deliveries = require('./webhookDeliveries');
     // The extensions of the space (v7), each with its own signature, side by side with the space's webhook
-    const jobs = [require('./extensions').deliver(db, event, safe).catch(() => null)];
+    const jobs = [require('./extensions').deliver(db, event, safe).catch(() => null), require('./apiHooks').deliver(db, event, safe).catch(() => null)];
     const [cfg] = await db('SELECT webhooks_enabled, webhook_url, webhook_events FROM guild_config LIMIT 1');
     if (cfg?.webhooks_enabled && cfg.webhook_url) {
       let events = [];

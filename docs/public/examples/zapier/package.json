@@ -1,0 +1,9 @@
+{
+  "name": "datick-zapier",
+  "version": "1.0.0",
+  "description": "Datick for Zapier: triggers and actions on the tickets of your instance",
+  "main": "index.js",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "dependencies": { "zapier-platform-core": "19.4.0" }
+}
