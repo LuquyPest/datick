@@ -135,7 +135,7 @@ function Step({ a, i, n, path, ctx, dnd, room, onChange, onRemove }) {
   const branches = a.type === 'parallel' ? a.value.branches : [];
   const setBranch = (b, v) => onChange({ ...a, value: { branches: branches.map((x, j) => (j === b ? v : x)) } });
   return (
-    <li className={`rounded-xl border border-overlay/10 bg-overlay/2.5 p-2 ${dnd.drag?.path === path && dnd.drag.i === i ? 'opacity-50' : ''}`}>
+    <div className={`rounded-xl border border-overlay/10 bg-overlay/2.5 p-2 ${dnd.drag?.path === path && dnd.drag.i === i ? 'opacity-50' : ''}`}>
       <div className="flex items-start gap-1">
         <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
         <span draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); dnd.start({ path, i, parallel: a.type === 'parallel' }); }} onDragEnd={dnd.end}
@@ -175,7 +175,7 @@ function Step({ a, i, n, path, ctx, dnd, room, onChange, onRemove }) {
           </p>
         </div>
       )}
-    </li>
+    </div>
   );
 }
 
@@ -187,10 +187,10 @@ export default function StepList({ list, path, ctx, dnd, room, onChange, empty }
     <div>
       <ol>
         {list.map((a, i) => (
-          <React.Fragment key={i}>
-            <li className="list-none" role="presentation"><Gap path={path} at={i} dnd={dnd} /></li>
+          <li key={i}>
+            <Gap path={path} at={i} dnd={dnd} />
             <Step a={a} i={i} n={list.length} path={path} ctx={ctx} dnd={dnd} room={room} onChange={v => onChange(list.map((x, j) => (j === i ? v : x)))} onRemove={() => onChange(list.filter((_, j) => j !== i))} />
-          </React.Fragment>
+          </li>
         ))}
       </ol>
       <Gap path={path} at={list.length} dnd={dnd} />
