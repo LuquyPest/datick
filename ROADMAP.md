@@ -1,6 +1,6 @@
 # Roadmap — vers une plateforme de ticketing professionnelle
 
-> Suivi de la mission du 9 décembre 2026. État initial : [AUDIT.md](AUDIT.md). Dernière session : [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+> Suivi de la mission du 9 décembre 2026. Ce qui a été publié, version par version : [`dashboard/src/data/patchnotes.js`](dashboard/src/data/patchnotes.js).
 > Les grandes évolutions restent décrites dans `conception/` avant d'être codées (règle du dépôt) ; cette roadmap en est l'index d'avancement.
 
 États : EXISTING · PARTIAL · MISSING · IN_PROGRESS · IMPLEMENTED · TESTED · BLOCKED.
@@ -17,9 +17,9 @@ Une ligne passe à **TESTED** seulement quand le code, l'interface si besoin, le
 
 | # | Élément | État |
 |---|---|---|
-| 0.1 | Analyse du dépôt, inventaire, risques (AUDIT.md) | TESTED |
+| 0.1 | Analyse du dépôt, inventaire, risques | TESTED |
 | 0.2 | Exécution des contrôles existants (lint, intégration) | TESTED — 2336 réussies, 0 échec |
-| 0.3 | Fichiers de suivi (ROADMAP, AUDIT, CHANGELOG, ARCHITECTURE, DEVELOPMENT_STATUS, SECURITY) | TESTED |
+| 0.3 | Fichiers de suivi (ROADMAP, ARCHITECTURE, SECURITY) | TESTED |
 
 ## Phase 1 — Fondamentaux du ticketing
 
@@ -94,4 +94,4 @@ Ordre retenu : d'abord ce qui **perd ou duplique des données** (1.1 à 1.4), pu
 
 ## Déjà en place (non repris)
 
-Canaux Discord / e-mail / portail / widget / API, fiche contact unique, tâches, fusion et découpage, confidentiels, notes, macros, procédures, SLA et OLA en heures ouvrées, catalogue, ITIL (problèmes, changements, CAB, mises en production), CMDB, organisations et contrats, OIDC / SAML / LDAP / SCIM / passkeys / 2FA, règles automatiques, notifications multicanales, intégrations, ClamAV, audit et SIEM, RGPD, multi-espaces, sauvegardes et restauration, haute disponibilité, mise à jour réversible, PWA, six langues, EcoWatch. Détail dans [AUDIT.md](AUDIT.md).
+Canaux Discord / e-mail / portail / widget / API, fiche contact unique, tâches, fusion et découpage, confidentiels, notes, macros, procédures, SLA et OLA en heures ouvrées, catalogue, ITIL (problèmes, changements, CAB, mises en production), CMDB, organisations et contrats, OIDC / SAML / LDAP / SCIM / passkeys / 2FA, règles automatiques, notifications multicanales, intégrations, ClamAV, audit et SIEM, RGPD, multi-espaces, sauvegardes et restauration, haute disponibilité, mise à jour réversible, PWA, six langues, EcoWatch.

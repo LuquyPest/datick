@@ -28,7 +28,7 @@ cd dashboard && npm run test:smoke:docker                # dashboard pages, acce
 VOLUME=10k npm run test:load                             # load: 10k, 100k or 1m tickets, objectives in tests/load/volumes.json (throwaway MariaDB + Redis)
 ```
 
-The CI runs only what a change touches (integration, smoke test in dark then English on one machine, linting, documentation site, Docker image); a new push cancels the run still going. The suite also sends malformed bodies to every public and staff route (none may answer 500), plus `npm audit`. The six smoke passes and the load test (*Actions → Charge*, any size) are started by hand before a release; the load test fails when an objective is missed and its report stays 90 days as an artifact. A PR is merged once it passes the CI and has been reviewed.
+The CI runs only what a change touches (integration, smoke test in dark and English on one machine, linting, documentation site, Docker image); a new push cancels the run still going, and nothing runs again after a merge or on the version commit of a release. The suite also sends malformed bodies to every public and staff route (none may answer 500), plus `npm audit`. The six smoke passes and the load test (*Actions → Charge*, any size) are started by hand before a release; the load test fails when an objective is missed and its report stays 90 days as an artifact. A PR is merged once it passes the CI and has been reviewed.
 
 Rules of the repository:
 

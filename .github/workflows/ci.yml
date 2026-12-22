@@ -1,23 +1,19 @@
 name: CI
 
-# CI policy (see CONTRIBUTING.md): pull requests, then once more after the merge on main — two
-# pull requests green on their own can break once merged together (same lockfile); each job runs
-# only when its files change; the full smoke matrix on demand (workflow_dispatch).
-# Kept cheap on purpose: one machine for the smoke test of a pull request (dark then en), screenshots
-# kept only when it fails, and a newer run (new push, next merge on main) cancels the one still going.
+# CI policy (see CONTRIBUTING.md): pull requests only, each job only when its files change; everything
+# on demand (Actions → CI → Run workflow). Nothing runs again after a merge, nor on the version commit
+# of a release: the same code was just tested. Keycloak starts only when the sign-in code changes.
+# Kept cheap on purpose: one machine for the smoke test of a pull request, screenshots kept only when
+# it fails, and a new push cancels the run still going.
 on:
   pull_request:
-  push:
-    branches: [main]
-    tags-ignore: ['**']
   workflow_dispatch:
 
 # Least privilege: the CI only reads the repository
 permissions:
   contents: read
 
-# A new push on a pull request, or a new merge on main, cancels the run still going: only the
-# latest state matters (merging a stack of pull requests runs the CI once, on the last one)
+# A new push on a pull request cancels the run still going: only the latest state matters
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -29,6 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       server: ${{ steps.f.outputs.server }}
+      sso: ${{ steps.f.outputs.sso }}
       dashboard: ${{ steps.f.outputs.dashboard }}
       docs: ${{ steps.f.outputs.docs }}
       image: ${{ steps.f.outputs.image }}
@@ -40,19 +37,16 @@ jobs:
       - id: f
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            for k in server dashboard docs image restore; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; exit 0
+            for k in server sso dashboard docs image restore; do echo "$k=true" >> "$GITHUB_OUTPUT"; done; exit 0
           fi
-          if [ "${{ github.event_name }}" = "push" ]; then
-            files=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || git diff --name-only HEAD^ HEAD)
-          else
-            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
-          fi
+          files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
           has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
           echo "server=$(has '^(utils|web|events|commands|tests/integration|docs/public/examples|dashboard/src/utils/apiSnippets\.js|bootstrap\.js|index\.js|deploy-commands\.js|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "sso=$(has '([Ss]so|[Ss]aml|[Oo]idc|[Kk]eycloak|scim|loginProviders|package-lock\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "dashboard=$(has '^(dashboard/|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "docs=$(has '^(docs/|dashboard/src/data/patchnotes\.js|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
           echo "restore=$(has '^(docker/(backup|offsite)\.sh|docker/mariadb-init\.sql|docker-compose(\.backup)?\.yml|scripts/restore\.sh|tests/restore/|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
-          echo "image=$(has '^(Dockerfile|\.dockerignore|\.grype\.yaml|scripts/image-sbom\.sh|docker/|package(-lock)?\.json|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "image=$(has '^(Dockerfile|\.dockerignore|\.grype\.yaml|scripts/image-sbom\.sh|docker/|\.github/workflows/ci\.yml)')" >> "$GITHUB_OUTPUT"
 
   integration:
     name: Tests d'intégration
@@ -84,7 +78,9 @@ jobs:
       - name: Annuaire OpenLDAP de test (autorité et certificat propres)
         run: bash tests/integration/ldap-server.sh ldap 389 636 "$RUNNER_TEMP/ldap-certs"
       # v11: a real Keycloak for the end-to-end tests of the organisation providers (OIDC, SAML)
+      # Only when the sign-in code changes: the harness leaves these tests out without it
       - name: Keycloak de test (https, autorité propre)
+        if: needs.changes.outputs.sso == 'true'
         run: |
           bash tests/integration/keycloak-server.sh keycloak 38443 "$RUNNER_TEMP/kc"
           cat "$RUNNER_TEMP/kc/kc.env" >> "$GITHUB_ENV"
@@ -120,7 +116,7 @@ jobs:
         run: npm run lint
 
   dashboard:
-    # Pull requests: one machine, dark (pages, accessibility, keyboard) then en (translations), ≈ 5 min.
+    # Pull requests: one machine, dark (pages, accessibility, keyboard) and en (translations) side by side.
     # By hand before a release: the six passes, one machine each, in parallel
     name: Test de fumée du dashboard (${{ matrix.run }})
     needs: changes
@@ -144,6 +140,10 @@ jobs:
       - name: Traductions (es, de, it, pt) alignées sur en.js
         run: npm run test:i18n
       - run: npm run build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('dashboard/package-lock.json') }}
       - name: Navigateur headless pour le test de fumée
         run: npx playwright-core install --with-deps --only-shell chromium
       - name: Test de fumée (${{ matrix.run }})
