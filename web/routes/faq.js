@@ -177,75 +177,90 @@ router.put('/enabled', async (req, res) => {
   res.json({ ok: true, enabled: req.body.enabled });
 });
 
-router.post('/', async (req, res) => {
-  if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
-  const { fields, error } = clean(req.body);
-  if (error) return res.status(400).json({ error });
-  if (fields.owner_id === undefined) fields.owner_id = String(req.session.user.id); // v12: the author owns it by default
-  const bad = await checkTargets(req.guildDb, fields);
-  if (bad) return res.status(400).json({ error: bad });
+// who: { db, guildId, actor, by: { id, name }, canApprove } — the dashboard, or an API key (v12.4). → { row } or { error }
+async function createEntry({ db, guildId, actor, by, canApprove }, body) {
+  const { fields, error } = clean(body);
+  if (error) return { error };
+  if (fields.owner_id === undefined && by.id) fields.owner_id = by.id; // v12: the author owns it by default
+  const bad = await checkTargets(db, fields);
+  if (bad) return { error: bad };
   // v12: with the validation on, someone who does not validate submits instead of publishing
   let status = fields.status || 'published';
-  const submitted = status === 'published' && await KA.approvalOn(req.guildDb) && !KA.canApprove(req);
+  const submitted = status === 'published' && await KA.approvalOn(db) && !canApprove;
   if (submitted) status = 'review';
-  const r = await req.guildDb(
+  const r = await db(
     `INSERT INTO faq_entries (question, answer, keywords, category, visibility, active, created_by_tag, status, organization_id, team_id, review_at, expires_at, lang, translation_of,
        view_grade_ids, owner_id, owner_tag, review_every_days, submitted_by_id, submitted_by_tag)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [fields.question, fields.answer, fields.keywords || '', fields.category || '', fields.visibility || 'members', fields.active ?? 1, req.session.user.username,
+    [fields.question, fields.answer, fields.keywords || '', fields.category || '', fields.visibility || 'members', fields.active ?? 1, by.name,
       status, fields.organization_id ?? null, fields.team_id ?? null, fields.review_at ?? null, fields.expires_at ?? null, fields.lang ?? null, fields.translation_of ?? null,
       fields.view_grade_ids ?? null, fields.owner_id ?? null, fields.owner_tag ?? null, fields.review_every_days ?? null,
-      submitted ? String(req.session.user.id) : null, submitted ? req.session.user.username : null]
+      submitted ? by.id : null, submitted ? by.name : null]
   );
-  if (submitted) KA.tell(req.guildId, await KA.approvers(req.guildDb), `Article à valider : ${fields.question}`, `Proposé par ${req.session.user.username}`);
-  if (fields.category) await require('../../utils/kbTree').syncArticle(req.guildDb, r.insertId).catch(() => null); // v8: the tree
-  await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'faq_create', targetType: 'faq', targetId: r.insertId, details: { question: fields.question, visibility: fields.visibility || 'members', ...(submitted ? { submitted: true } : {}) } });
-  const [row] = await req.guildDb('SELECT * FROM faq_entries WHERE id = ?', [r.insertId]);
-  res.json(shapeEntry(row));
+  if (submitted) KA.tell(guildId, await KA.approvers(db), `Article à valider : ${fields.question}`, `Proposé par ${by.name}`);
+  if (fields.category) await require('../../utils/kbTree').syncArticle(db, r.insertId).catch(() => null); // v8: the tree
+  await recordEvent(db, { actor: actor, action: 'faq_create', targetType: 'faq', targetId: r.insertId, details: { question: fields.question, visibility: fields.visibility || 'members', ...(submitted ? { submitted: true } : {}) } });
+  const [row] = await db('SELECT * FROM faq_entries WHERE id = ?', [r.insertId]);
+  return { row };
+}
+
+async function updateEntry({ db, guildId, actor, by, canApprove }, entry, body) {
+  const { fields, error } = clean(body, true);
+  if (error) return { error };
+  const bad = await checkTargets(db, fields, entry);
+  if (bad) return { error: bad };
+  // v12: a new review date is reminded again
+  if (fields.review_at !== undefined && String(fields.review_at || '') !== String(entry.review_at ? new Date(entry.review_at).toISOString().slice(0, 10) : '')) fields.review_notified_at = null;
+  // v12: validation — someone who does not validate never changes what readers see
+  if (await KA.approvalOn(db) && !canApprove) {
+    if (entry.status === 'published') {
+      const changes = Object.fromEntries(KA.PENDING_KEYS.filter(k => fields[k] !== undefined && String(fields[k] ?? '') !== String(entry[k] ?? '')).map(k => [k, fields[k]]));
+      for (const k of [...KA.PENDING_KEYS, 'status']) delete fields[k];
+      if (Object.keys(changes).length) {
+        const pending = { ...(entry.pending_changes ? JSON.parse(entry.pending_changes) : {}), ...changes, by: by.name, byId: by.id, at: new Date().toISOString() };
+        fields.pending_changes = JSON.stringify(pending);
+        fields.review_comment = null;
+        KA.tell(guildId, await KA.approvers(db), `Modification à valider : ${entry.question}`, `Proposée par ${by.name}`);
+      }
+    } else if (fields.status === 'published') {
+      fields.status = 'review';
+      fields.submitted_by_id = by.id; fields.submitted_by_tag = by.name; fields.review_comment = null;
+      KA.tell(guildId, await KA.approvers(db), `Article à valider : ${fields.question || entry.question}`, `Proposé par ${by.name}`);
+    }
+  }
+  const keys = Object.keys(fields);
+  // The text changes: the version before is kept (révisions)
+  if (['question', 'answer', 'category'].some(k => fields[k] !== undefined && fields[k] !== entry[k])) {
+    await db('INSERT INTO faq_revisions (faq_id, question, answer, category, edited_by_tag) VALUES (?, ?, ?, ?, ?)', [entry.id, entry.question, entry.answer, entry.category || '', entry.created_by_tag || null]);
+    await db('DELETE FROM faq_revisions WHERE faq_id = ? AND id NOT IN (SELECT id FROM (SELECT id FROM faq_revisions WHERE faq_id = ? ORDER BY id DESC LIMIT 50) x)', [entry.id, entry.id]);
+  }
+  if (keys.length) {
+    // v12: « updated » only when what readers see changes (not for a change waiting for validation, an owner, a date)
+    const visible = keys.some(k => KA.PENDING_KEYS.includes(k) || k === 'status');
+    await db(`UPDATE faq_entries SET ${keys.map(k => `${k} = ?`).join(', ')}${visible ? ', updated_at = NOW()' : ''} WHERE id = ?`, [...keys.map(k => fields[k]), entry.id]);
+    if (fields.category !== undefined && fields.category !== entry.category) await require('../../utils/kbTree').syncArticle(db, entry.id).catch(() => null); // v8: the tree
+    await recordEvent(db, { actor: actor, action: 'faq_update', targetType: 'faq', targetId: entry.id, details: { fields: keys, ...(fields.visibility ? { visibility: fields.visibility } : {}), ...(fields.pending_changes ? { pending: true } : {}) } });
+  }
+  const [row] = await db('SELECT * FROM faq_entries WHERE id = ?', [entry.id]);
+  return { row };
+}
+
+const whoOf = req => ({ db: req.guildDb, guildId: req.guildId, actor: dashboardActor(req), by: { id: String(req.session.user.id), name: req.session.user.username }, canApprove: KA.canApprove(req) });
+
+router.post('/', async (req, res) => {
+  if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  const r = await createEntry(whoOf(req), req.body);
+  if (r.error) return res.status(400).json({ error: r.error });
+  res.json(shapeEntry(r.row));
 });
 
 router.patch('/:id', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   const entry = await entryFor(req, parseInt(req.params.id) || 0);
   if (!entry) return res.status(404).json({ error: 'Entrée introuvable' });
-  const { fields, error } = clean(req.body, true);
-  if (error) return res.status(400).json({ error });
-  const bad = await checkTargets(req.guildDb, fields, entry);
-  if (bad) return res.status(400).json({ error: bad });
-  // v12: a new review date is reminded again
-  if (fields.review_at !== undefined && String(fields.review_at || '') !== String(entry.review_at ? new Date(entry.review_at).toISOString().slice(0, 10) : '')) fields.review_notified_at = null;
-  // v12: validation — someone who does not validate never changes what readers see
-  if (await KA.approvalOn(req.guildDb) && !KA.canApprove(req)) {
-    if (entry.status === 'published') {
-      const changes = Object.fromEntries(KA.PENDING_KEYS.filter(k => fields[k] !== undefined && String(fields[k] ?? '') !== String(entry[k] ?? '')).map(k => [k, fields[k]]));
-      for (const k of [...KA.PENDING_KEYS, 'status']) delete fields[k];
-      if (Object.keys(changes).length) {
-        const pending = { ...(entry.pending_changes ? JSON.parse(entry.pending_changes) : {}), ...changes, by: req.session.user.username, byId: String(req.session.user.id), at: new Date().toISOString() };
-        fields.pending_changes = JSON.stringify(pending);
-        fields.review_comment = null;
-        KA.tell(req.guildId, await KA.approvers(req.guildDb), `Modification à valider : ${entry.question}`, `Proposée par ${req.session.user.username}`);
-      }
-    } else if (fields.status === 'published') {
-      fields.status = 'review';
-      fields.submitted_by_id = String(req.session.user.id); fields.submitted_by_tag = req.session.user.username; fields.review_comment = null;
-      KA.tell(req.guildId, await KA.approvers(req.guildDb), `Article à valider : ${fields.question || entry.question}`, `Proposé par ${req.session.user.username}`);
-    }
-  }
-  const keys = Object.keys(fields);
-  // The text changes: the version before is kept (révisions)
-  if (['question', 'answer', 'category'].some(k => fields[k] !== undefined && fields[k] !== entry[k])) {
-    await req.guildDb('INSERT INTO faq_revisions (faq_id, question, answer, category, edited_by_tag) VALUES (?, ?, ?, ?, ?)', [entry.id, entry.question, entry.answer, entry.category || '', entry.created_by_tag || null]);
-    await req.guildDb('DELETE FROM faq_revisions WHERE faq_id = ? AND id NOT IN (SELECT id FROM (SELECT id FROM faq_revisions WHERE faq_id = ? ORDER BY id DESC LIMIT 50) x)', [entry.id, entry.id]);
-  }
-  if (keys.length) {
-    // v12: « updated » only when what readers see changes (not for a change waiting for validation, an owner, a date)
-    const visible = keys.some(k => KA.PENDING_KEYS.includes(k) || k === 'status');
-    await req.guildDb(`UPDATE faq_entries SET ${keys.map(k => `${k} = ?`).join(', ')}${visible ? ', updated_at = NOW()' : ''} WHERE id = ?`, [...keys.map(k => fields[k]), entry.id]);
-    if (fields.category !== undefined && fields.category !== entry.category) await require('../../utils/kbTree').syncArticle(req.guildDb, entry.id).catch(() => null); // v8: the tree
-    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'faq_update', targetType: 'faq', targetId: entry.id, details: { fields: keys, ...(fields.visibility ? { visibility: fields.visibility } : {}), ...(fields.pending_changes ? { pending: true } : {}) } });
-  }
-  const [row] = await req.guildDb('SELECT * FROM faq_entries WHERE id = ?', [entry.id]);
-  res.json(shapeEntry(row));
+  const r = await updateEntry(whoOf(req), entry, req.body);
+  if (r.error) return res.status(400).json({ error: r.error });
+  res.json(shapeEntry(r.row));
 });
 
 // ── v12 (ROADMAP 3.1): validation, review, Markdown, an article from a ticket ──
@@ -446,3 +461,5 @@ router.delete('/:id', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.createEntry = createEntry;
+module.exports.updateEntry = updateEntry;

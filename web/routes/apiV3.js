@@ -442,6 +442,8 @@ endpoint({
   res.json({ created: !existing, asset: assetOut(await A.getAsset(req.guildDb, existing ? existing.id : r.id)) });
 });
 
+require('./apiV3Records')(endpoint, actorOf); // organisations, contacts, articles (v12.4)
+
 function buildOpenApi(name = 'Datick') {
   return v1.makeOpenApi({
     endpoints: [...v2.ENDPOINTS, ...ENDPOINTS], version: 3, title: `${name} — API publique v3`,
