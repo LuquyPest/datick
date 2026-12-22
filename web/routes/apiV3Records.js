@@ -25,10 +25,8 @@ module.exports = (endpoint, actorOf) => {
     return { value: Object.fromEntries(Object.entries(ORG_KEYS).filter(([k]) => b[k] !== undefined).map(([k, to]) => [to, b[k]])) };
   };
   async function saveOrg(req, res, id, input) {
-    const [same] = input.name ? await req.guildDb('SELECT id FROM organizations WHERE name = ? AND id <> ?', [String(input.name).replace(/\s+/g, ' ').trim().slice(0, 100), id || 0]) : [];
-    if (same) return res.status(409).json({ error: 'Une organisation porte déjà ce nom', id: same.id });
     const r = await orgs.saveOrg(req.guildDb, id, input);
-    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error, id: r.id });
     const out = await orgs.orgOf(req.guildDb, r.id);
     await recordEvent(req.guildDb, { actor: actorOf(req), action: 'organization_save', targetType: 'organization', targetId: r.id, details: { name: out.name } });
     res.json(orgOut(out));

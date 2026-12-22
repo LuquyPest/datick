@@ -3012,6 +3012,19 @@ export const ENTRIES = [
   ["Comment c'est calculé", "How it is calculated"],
   ["Pas encore assez d'historique pour mesurer l'erreur de cette méthode.", "Not enough history yet to measure the error of this method."],
   ["Un événement inhabituel (panne, lancement, soldes) ne peut pas être deviné.", "An unusual event (outage, launch, sales) cannot be guessed."],
+  // v12 : v14.4
+  ["E-mail à un tiers", "E-mail to a third party"],
+  ["Adresse du tiers", "Address of the third party"],
+  ["Autres destinataires", "Other recipients"],
+  ["Autres destinataires (facultatif)", "Other recipients (optional)"],
+  ["Autres destinataires, séparés par des virgules", "Other recipients, separated by commas"],
+  ["Séparés par des virgules", "Separated by commas"],
+  ["Ils voient les adresses des uns et des autres, et leurs réponses arrivent ici aussi.", "They see each other's addresses, and their answers arrive here too."],
+  ["Le demandeur ne voit pas cet e-mail ; les réponses arrivent dans l'onglet Tiers du ticket.", "The requester does not see this e-mail; the answers arrive in the Third parties tab of the ticket."],
+  ["Bonjour, pouvez-vous regarder la demande #{id} ?", "Hello, could you look at request #{id}?"],
+  ["Autres destinataires : une liste d'adresses", "Other recipients: a list of addresses"],
+  // v12 : v14.4 organisations
+  ["Une organisation porte déjà ce nom", "An organisation already has this name"],
 ];
 
 export const TEMPLATES = [
@@ -3748,4 +3761,11 @@ export const TEMPLATES = [
   ["{} sur {} présents · {} tickets attendus", "{1} of {2} present · {3} tickets expected"],
   ["Moyenne de chaque jour de la semaine sur les {} derniers jours, où les semaines récentes comptent plus. Les jours de fermeture du calendrier sont prévus comme le jour le plus calme.", "Average of each day of the week over the last {1} days, where recent weeks count more. The closed days of the calendar are forecast like the calmest day."],
   ["Appliquée aux quatre dernières semaines, cette méthode s'est trompée de {} % en moyenne sur le total de la semaine.", "Applied to the last four weeks, this method was off by {1}% on average on the week's total."],
+  // v12 : v14.4
+  ["{} destinataires au plus par conversation", "{1} recipients at most per conversation"],
+  ["{} : Adresse e-mail invalide", "{1}: invalid e-mail address"],
+  ["{} : C'est l'adresse du demandeur : réponds-lui dans la conversation", "{1}: this is the requester's address: answer them in the conversation"],
+  ["{} : Cette personne est en copie du ticket : elle lit déjà la conversation", "{1}: this person is in copy of the ticket: they already read the conversation"],
+  ["{} : C'est une adresse du support", "{1}: this is an address of the support"],
+  ["E-mail à un tiers : {}", "E-mail to a third party: {1}"],
 ];

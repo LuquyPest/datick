@@ -107,7 +107,9 @@ L'onglet **Tiers** d'un ticket sert à écrire par e-mail à quelqu'un d'extéri
 ![L'onglet Tiers : un échange avec un fournisseur](/images/tiers.png)
 
 - Il faut une [boîte e-mail](./integrations#tickets-par-e-mail) réglée sur l'espace, et la permission **Répondre** pour écrire. Voir le ticket suffit pour lire.
-- Une réponse n'entre dans le fil que si elle vient de **l'adresse à laquelle tu as écrit**, avec la marque du fil. Sinon, elle suit le chemin habituel d'un e-mail reçu.
+- **Plusieurs destinataires** : dix personnes au plus par conversation. Elles reçoivent le même e-mail et voient les adresses des uns et des autres. La liste se change à chaque message ; une personne retirée ne peut plus écrire dans le fil.
+- Une réponse n'entre dans le fil que si elle vient d'**une adresse à laquelle tu as écrit**, avec la marque du fil. Sinon, elle suit le chemin habituel d'un e-mail reçu.
+- **Par une règle** : l'action [E-mail à un tiers](./automatismes#les-regles-automatiques) ouvre la conversation toute seule, par exemple quand un tag est ajouté.
 - L'adresse du demandeur et celles en copie du ticket sont refusées. Un ticket confidentiel n'a pas de conversation avec un tiers.
 - Un e-mail refusé ou non remis est signalé dans le fil, avec la raison.
 - Les conversations suivent le ticket quand il est fusionné, et disparaissent quand il est anonymisé ou supprimé. Ce qui a été échangé avec une personne entre dans l'export et l'effacement de ses [données personnelles](#retention-archives-et-donnees-personnelles).

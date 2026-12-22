@@ -19,6 +19,12 @@ module.exports.testSideTalks = async function testSideTalks({ check, req, app, d
   await mkSession('TIS', { user: { id: S, username: 'Lecteur tiers', role: 'support' }, currentGuildId: G });
   const f = (m, p, body) => req(m, p, { sid: sessions.TIF, body }), s = (m, p, body) => req(m, p, { sid: sessions.TIS, body });
   let r;
+  // The profile of a space is for its people only (v14.4): a session still pointed at a space its person has left
+  const GONE = '100000000000014401';
+  await mkSession('TIG', { user: { id: GONE, username: 'Parti', role: 'support' }, currentGuildId: G });
+  const gone = (m, p, body) => req(m, p, { sid: sessions.TIG, body });
+  const closed = [await gone('PATCH', '/api/profile', { notifyAssignDm: false }), await gone('PUT', '/api/profile/availability', { availability: 'busy' }), await gone('GET', '/api/profile/ui-prefs')];
+  check('profil v14.4: hors de l équipe, le profil de l espace est fermé et rien n est écrit', closed.every(x => x.status === 403) && await count('SELECT COUNT(*) AS n FROM user_notification_prefs WHERE user_id = ?', [GONE]) === 0, closed.map(x => x.status).join());
   try {
     r = await f('PUT', '/api/email', { enabled: true, address: 'support@tiers.test', displayName: 'Support tiers', imapHost: 'imap.example.com', imapUser: 'support', smtpHost: 'smtp.example.com', smtpUser: 'support', imapPassword: 'x', smtpPassword: 'y', filters: { spamAction: 'off' } });
     check(P + 'boîte e-mail prête', r.status === 200, JSON.stringify(r.body).slice(0, 300));
@@ -98,6 +104,54 @@ module.exports.testSideTalks = async function testSideTalks({ check, req, app, d
     const shut = (await list()).conversations[0].status;
     await incoming('sav@fournisseur.test', 'SAV', re, 'Une dernière chose');
     check(P + 'terminée, elle reprend à la réponse suivante', shut === 'closed' && (await list()).conversations[0].status === 'open');
+
+    // ── Several people in a thread (v14.4) ──
+    const P4 = 'tiers v14.4: ';
+    const G4 = await mkTicket('Imprimante {id}');
+    const refusedCopies = [];
+    for (const copies of ['x@y.test', ['pas-une-adresse'], ['claire@client.test'], ['support@tiers.test'], Array.from({ length: 10 }, (_, i) => `p${i}@y.test`)]) refusedCopies.push((await start(G4, { copies })).status);
+    check(P4 + 'copies refusées : pas une liste, invalide, demandeur, support, plus de dix personnes ; rien d écrit', refusedCopies.every(x => x === 400) && (await list(G4)).conversations.length === 0, JSON.stringify(refusedCopies));
+    sent.length = 0;
+    r = await start(G4, { address: 'chef@imprimeur.test', copies: ['Atelier@Imprimeur.test', 'chef@imprimeur.test', 'compta@imprimeur.test'] });
+    const many = r.body.id, tag4 = `RE: ${sent[0]?.subject}`;
+    check(P4 + 'un seul e-mail, au destinataire principal et aux autres en copie, sans doublon', r.status === 200 && sent.length === 1 && sent[0].to.address === 'chef@imprimeur.test' && JSON.stringify(sent[0].cc) === '["atelier@imprimeur.test","compta@imprimeur.test"]', JSON.stringify([r.body, sent[0]?.cc]));
+    res = await incoming('atelier@imprimeur.test', 'Léa', tag4, 'Je passe demain', { attachments: [{ ...pdf, filename: 'plan-atelier.txt' }] });
+    const intruder = await incoming('autre@imprimeur.test', 'Autre', tag4, 'Moi aussi');
+    let t4 = (await list(G4)).conversations[0];
+    check(P4 + 'la réponse d une personne en copie entre dans le fil, pas celle d une autre', res.side === many && !intruder.side && t4.messages.length === 2 && t4.messages[1].author === 'Léa' && t4.copies.length === 2, JSON.stringify([res, intruder, t4.copies]));
+    sent.length = 0;
+    await f('POST', `/api/tickets/${G4}/side/${many}/messages`, { message: 'Entendu' });
+    const keptCc = JSON.stringify(sent[0]?.cc);
+    await f('POST', `/api/tickets/${G4}/side/${many}/messages`, { message: 'Sans la compta', copies: ['atelier@imprimeur.test'] });
+    const late = await incoming('compta@imprimeur.test', 'Compta', tag4, 'Et moi ?');
+    check(P4 + 'copies gardées, puis changées : la personne retirée n écrit plus dans le fil', keptCc === '["atelier@imprimeur.test","compta@imprimeur.test"]' && JSON.stringify(sent[1]?.cc) === '["atelier@imprimeur.test"]' && !late.side, JSON.stringify([keptCc, sent[1]?.cc, late]));
+    r = await f('GET', '/api/members/resolve?email=atelier@imprimeur.test');
+    const lea = r.body.ids?.[0]?.id;
+    const leaExport = lea && JSON.stringify((await f('GET', `/api/members/${lea}/export`)).body);
+    const leaFile = (await db("SELECT stored_name FROM email_attachments WHERE filename = 'plan-atelier.txt'"))[0]?.stored_name;
+    const there = () => fs.readdirSync(attDir, { recursive: true }).some(x => String(x).endsWith(leaFile));
+    const hadFile = !!leaFile && there();
+    r = lea ? await f('DELETE', `/api/members/${lea}`, { confirm: lea }) : { status: 0 };
+    t4 = (await list(G4)).conversations[0];
+    check(P4 + 'effacer une personne en copie : ses messages, ses fichiers et son adresse, pas le fil', /Je passe demain/.test(leaExport) && r.status === 200 && hadFile && !there() && t4?.messages.length === 3 && !t4.messages.some(m => /demain/.test(m.content)) && t4.copies.length === 0, JSON.stringify([r.status, hadFile, t4]));
+
+    // ── Written by a rule ──
+    const Rules = app('./utils/ruleEngine');
+    const mailRule = value => ({ name: 'Prévenir l imprimeur', triggers: ['tag_added'], actions: [{ type: 'sideMail', value }] });
+    const value = { address: 'Hotline@imprimeur.test', copies: ['garde@imprimeur.test'], subject: 'Demande #{id} : {subject}', text: 'Merci de regarder #{id}. {requester}' };
+    const badRules = [];
+    for (const v of [null, 'x', { ...value, address: 'x' }, { ...value, copies: ['x'] }, { ...value, subject: '' }, { ...value, text: ' ' }]) badRules.push((await f('POST', '/api/rules', mailRule(v))).status);
+    r = await f('POST', '/api/rules', mailRule(value));
+    const ruleId = r.body.id || r.body.rule?.id;
+    check(P4 + 'règle : adresse, objet et texte exigés, puis enregistrée', badRules.every(x => x === 400) && r.status < 300, JSON.stringify([badRules, r.body]));
+    const [ruleRow] = (await Rules.listRules(db)).filter(x => x.name === 'Prévenir l imprimeur');
+    sent.length = 0;
+    await Rules.runRules({ db, client: fakeClient, guildId: G, ticketId: G4, trigger: 'tag_added', only: [ruleRow], actor: { id: F, tag: 'F' } });
+    const auto = (await list(G4)).conversations.find(x => x.address === 'hotline@imprimeur.test');
+    check(P4 + 'la règle écrit au tiers dans un fil du ticket, sans rien dire du demandeur', sent.length === 1 && sent[0].subject.endsWith(`Demande #${G4} : Imprimante {id}`) && sent[0].cc[0] === 'garde@imprimeur.test' && /\{requester\}/.test(sent[0].text) && !/claire/.test(JSON.stringify(sent[0])) && auto?.messages.length === 1, JSON.stringify([sent[0]?.subject, sent[0]?.cc, auto]));
+    await Rules.runRules({ db, client: fakeClient, guildId: G, ticketId: secretT, trigger: 'tag_added', only: [ruleRow], actor: { id: F, tag: 'F' } });
+    check(P4 + 'jamais sur un ticket confidentiel', sent.length === 1 && await count('SELECT COUNT(*) AS n FROM side_conversations WHERE ticket_id = ?', [secretT]) === 0);
+    await db('DELETE FROM ticket_rules WHERE id = ?', [ruleId || ruleRow.id]);
 
     // ── Not delivered ──
     refuse = Object.assign(new Error('550 no such user'), { responseCode: 550, response: '550 no such user' });

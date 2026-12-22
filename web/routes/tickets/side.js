@@ -1,6 +1,6 @@
 // Conversations with a third party, by e-mail, that the requester does not see (utils/sideConversations.js, v14.3)
-// GET /api/tickets/:id/side ; POST { address, name, subject, message, fileIds } ;
-// POST /:sid/messages { message, fileIds } ; /:sid/status { status } ; /:sid/read
+// GET /api/tickets/:id/side ; POST { address, name, copies, subject, message, fileIds } ;
+// POST /:sid/messages { message, copies, fileIds } ; /:sid/status { status } ; /:sid/read
 // Reading takes the ticket; writing takes « Répondre ».
 const express = require('express');
 const router = express.Router();

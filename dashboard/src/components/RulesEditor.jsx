@@ -4,6 +4,7 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { useStages } from '../hooks/useStages';
 import { fmtDate } from '../utils/format';
+import AddressList from './AddressList';
 
 // Paramètres → Règles (v5.2): WHEN · IF · THEN, in order (utils/ruleEngine.js)
 // v12 (ROADMAP 2.5): nested groups of conditions, SINON, new triggers, runs per ticket, versions, simulation
@@ -20,7 +21,7 @@ const FIELDS = [['channel', 'Canal'], ['address', 'Adresse de réception'], ['ty
   ['assignee', 'Personne attribuée'], ['eventTag', 'Tag ajouté ou retiré'], ['slaObjective', 'Objectif SLA qui approche']];
 const ACTIONS = [['priority', 'Priorité'], ['urgency', 'Urgence'], ['impact', 'Impact'], ['type', 'Type'], ['subject', 'Sujet'], ['team', 'Équipe'], ['assign', 'Attribuer à'],
   ['tagAdd', 'Ajouter le tag'], ['tagRemove', 'Retirer le tag'], ['stage', 'Statut'], ['grade', 'Restreindre au grade'], ['follower', 'Observateur'], ['notify', 'Prévenir'],
-  ['reply', 'Réponse automatique'], ['note', 'Note interne'], ['tasks', 'Modèle de tâches'], ['sla', 'Objectif SLA'], ['skill', 'Compétence demandée'], ['escalate', 'Escalader au niveau supérieur'], ['channelPost', 'Message dans un salon Discord'], ['webhook', 'Webhook'], ['close', 'Fermer le ticket']];
+  ['reply', 'Réponse automatique'], ['note', 'Note interne'], ['tasks', 'Modèle de tâches'], ['sla', 'Objectif SLA'], ['skill', 'Compétence demandée'], ['escalate', 'Escalader au niveau supérieur'], ['channelPost', 'Message dans un salon Discord'], ['sideMail', 'E-mail à un tiers'], ['webhook', 'Webhook'], ['close', 'Fermer le ticket']];
 const CHOICES = {
   channel: [['discord', 'Discord'], ['email', 'E-mail'], ['web', 'Web'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram'], ['sms', 'SMS'], ['phone', 'Téléphone']], type: [['incident', 'Incident'], ['request', 'Demande']],
   priority: [['low', 'Basse'], ['normal', 'Normale'], ['urgent', 'Urgente']], hours: [['open', 'Support ouvert'], ['closed', 'Support fermé']],
@@ -93,13 +94,24 @@ function ActionRow({ a, ctx, onChange, onRemove }) {
       </>);
       break;
     }
+    case 'sideMail': {
+      const v = a.value && typeof a.value === 'object' ? a.value : { address: '', copies: [], subject: '', text: '' };
+      input = (<div className="flex-1 min-w-60 grid gap-1.5 sm:grid-cols-2">
+        <input type="email" value={v.address || ''} onChange={e => set({ ...v, address: e.target.value })} maxLength={254} placeholder="sav@fournisseur.fr" aria-label="Adresse du tiers" className={INPUT} />
+        <AddressList value={v.copies} onChange={copies => set({ ...v, copies })} label="Autres destinataires" placeholder="Autres destinataires, séparés par des virgules" className={INPUT} />
+        <input value={v.subject || ''} onChange={e => set({ ...v, subject: e.target.value })} maxLength={150} aria-label="Objet de l'e-mail" placeholder="Ticket #{id} : {subject}" className={`${INPUT} sm:col-span-2`} />
+        <textarea value={v.text || ''} onChange={e => set({ ...v, text: e.target.value })} maxLength={2000} rows={3} aria-label="Texte du message" placeholder="Bonjour, pouvez-vous regarder la demande #{id} ?" className={`${INPUT} sm:col-span-2`} />
+        <span className="sm:col-span-2 text-[11px] text-ink-3">Le demandeur ne voit pas cet e-mail ; les réponses arrivent dans l'onglet Tiers du ticket.</span>
+      </div>);
+      break;
+    }
     case 'follower': case 'notify': input = <Chips options={ctx.staff.map(s => [s.user_id, s.username])} value={Array.isArray(a.value) ? a.value : []} onChange={set} label="Personnes" />; break;
     case 'reply': case 'note': input = <textarea value={a.value || ''} onChange={e => set(e.target.value)} maxLength={2000} rows={2} aria-label="Texte" placeholder={a.type === 'reply' ? 'Bonjour, nous avons bien reçu ta demande…' : 'À traiter avant midi'} className={`${INPUT} flex-1 min-w-60`} />; break;
     default: input = null;
   }
   return (
     <div className="flex flex-wrap items-center gap-2 bg-overlay/2.5 rounded-lg px-2 py-1.5">
-      <select value={a.type} onChange={e => onChange({ type: e.target.value, value: ['webhook', 'close'].includes(e.target.value) ? true : e.target.value === 'escalate' ? 1 : ['follower', 'notify'].includes(e.target.value) ? [] : e.target.value === 'channelPost' ? { channelId: '', text: '' } : '' })} aria-label="Action" className={INPUT}>
+      <select value={a.type} onChange={e => onChange({ type: e.target.value, value: ['webhook', 'close'].includes(e.target.value) ? true : e.target.value === 'escalate' ? 1 : ['follower', 'notify'].includes(e.target.value) ? [] : e.target.value === 'channelPost' ? { channelId: '', text: '' } : e.target.value === 'sideMail' ? { address: '', copies: [], subject: '', text: '' } : '' })} aria-label="Action" className={INPUT}>
         {ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
       {input}

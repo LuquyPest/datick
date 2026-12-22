@@ -69,7 +69,7 @@ export const MOCK = {
     actions: [{ type: 'priority', value: 'urgent' }, { type: 'tagAdd', value: 1 }, { type: 'note', value: 'Client VIP : traiter avant midi' }, { type: 'notify', value: ['1'] }],
     // v12 (ROADMAP 2.5): a group of conditions, SINON, a limit, the runs
     elseActions: [{ type: 'note', value: 'Pas VIP : file habituelle' }], maxRuns: 3, stats: { runs: 12, tickets: 5, lastRunAt: '2026-12-01T10:00:00Z' }, hookUrl: null },
-    { id: 3, name: 'Alerte supervision', position: 3, active: true, origin: null, triggers: ['webhook'], match: 'all', stop: false, conditions: [], actions: [{ type: 'priority', value: 'urgent' }], elseActions: [], maxRuns: null,
+    { id: 3, name: 'Alerte supervision', position: 3, active: true, origin: null, triggers: ['webhook'], match: 'all', stop: false, conditions: [], actions: [{ type: 'priority', value: 'urgent' }, { type: 'sideMail', value: { address: 'astreinte@hebergeur.example', copies: ['noc@hebergeur.example'], subject: 'Alerte #{id}', text: 'Bonjour, une alerte vient d\'arriver.' } }], elseActions: [], maxRuns: null,
       stats: { runs: 0, tickets: 0, lastRunAt: null }, hookUrl: '/api/rule-hooks/123456789012345678/3/0123456789abcdef0123456789abcdef0123456789abcdef' },
     { id: 2, name: 'Relance du demandeur', position: 2, active: true, origin: null, triggers: ['time'], timer: { basis: 'last_staff', minutes: 2880, direction: 'after', businessHours: true }, match: 'all', stop: false,
       conditions: [{ field: 'stage', not: false, values: ['waiting'] }], actions: [{ type: 'reply', value: 'Bonjour, as-tu pu essayer notre solution ?' }] }] },
@@ -91,10 +91,10 @@ export const MOCK = {
   '/api/approvals/link': { space: 'Sunset FA', ticketId: 42, subject: 'Remboursement', requester: 'membre', open: true, reason: 'Geste commercial de 50 € sur la commande 1287', by: 'Daryu', approver: 'La cheffe' },
   // v12 (ROADMAP 2.6): fields and kept files with their access rules
   '/api/tickets/1/side': { blocked: null, known: [{ address: 'sav@fournisseur.example', name: 'SAV Écrans' }], conversations: [
-    { id: 2, subject: 'Retour de l\'écran cassé', address: 'sav@fournisseur.example', name: 'SAV Écrans', status: 'open', unread: 1, by: 'Daryu', createdAt: iso(300), lastAt: iso(20), messages: [
+    { id: 2, subject: 'Retour de l\'écran cassé', address: 'sav@fournisseur.example', name: 'SAV Écrans', copies: [{ address: 'atelier@fournisseur.example', name: null }], status: 'open', unread: 1, by: 'Daryu', createdAt: iso(300), lastAt: iso(20), messages: [
       { id: 3, direction: 'out', author: 'Daryu', content: 'Bonjour, un écran livré la semaine dernière est arrivé fendu. Pouvez-vous le reprendre et en renvoyer un ?', createdAt: iso(300), delivery: 'sent', deliveryError: null, sentFiles: ['photo-ecran.jpg'], files: [], hidden: [] },
       { id: 4, direction: 'in', author: 'Paul, SAV Écrans', content: 'Bonjour, bien sûr. Voici le bon de retour : le transporteur passe jeudi matin.', createdAt: iso(20), delivery: null, deliveryError: null, sentFiles: [], files: [{ id: 91, filename: 'bon-de-retour.pdf', type: 'application/pdf', size: 48000 }], hidden: [] }] },
-    { id: 1, subject: 'Point relais fermé', address: 'agence@transport.example', name: null, status: 'closed', unread: 0, by: 'Alice', createdAt: iso(2000), lastAt: iso(1500), messages: [
+    { id: 1, subject: 'Point relais fermé', address: 'agence@transport.example', name: null, copies: [], status: 'closed', unread: 0, by: 'Alice', createdAt: iso(2000), lastAt: iso(1500), messages: [
       { id: 1, direction: 'out', author: 'Alice', content: 'Le point relais est-il rouvert ?', createdAt: iso(2000), delivery: 'bounced', deliveryError: '552 Mailbox full', sentFiles: [], files: [], hidden: [] }] }] },
   '/api/tickets/1/attachments': [
     { id: 1, note_id: 4, filename: 'facture.pdf', content_type: 'application/pdf', size: 48213, created_at: iso(10), access: 'all', access_grade_ids: [], can_restrict: true },

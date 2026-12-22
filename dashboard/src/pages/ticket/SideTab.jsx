@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import useDraft, { dropDraft } from '../../hooks/useDraft';
 import { useSSE } from '../../hooks/useSSE';
 import { fmtDate } from '../../utils/format';
+import AddressList from '../../components/AddressList';
 import MessageContent from '../../components/MessageContent';
 import { RevealSecret, SECRET_TYPE } from '../../components/TicketSecrets';
 
@@ -64,14 +65,15 @@ function Thread({ ticket, conv, open, onToggle, canWrite, files, withSecrets, dr
   const key = draftKey && `${draftKey}:tiers:${conv.id}`;
   const [text, setText] = useDraft(key);
   const [picked, setPicked] = useState([]);
+  const [copies, setCopies] = useState(null); // the other people, when changed here
   const [busy, setBusy] = useState(false);
   const send = async () => {
     setBusy(true);
     try {
-      const { data } = await withSecrets(false, extra => api.post(`/tickets/${ticket.id}/side/${conv.id}/messages`, { message: text, fileIds: picked, ...extra }));
+      const { data } = await withSecrets(false, extra => api.post(`/tickets/${ticket.id}/side/${conv.id}/messages`, { message: text, fileIds: picked, ...(copies ? { copies } : {}), ...extra }));
       if (data) {
         if (key) dropDraft(key);
-        setText(''); setPicked([]);
+        setText(''); setPicked([]); setCopies(null);
         if (data.delivery === 'sent') toast.success('E-mail envoyé'); else toast.error('L\'e-mail n\'est pas parti : la raison est dans la conversation');
         reload();
       }
@@ -84,7 +86,7 @@ function Thread({ ticket, conv, open, onToggle, canWrite, files, withSecrets, dr
       <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-overlay/3 rounded-xl">
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-ink-1 truncate" translate="no">{conv.subject}</span>
-          <span className="block text-xs text-ink-3 truncate"><span translate="no">{conv.name ? `${conv.name} · ${conv.address}` : conv.address}</span> · <span>{when(conv.lastAt)}</span></span>
+          <span className="block text-xs text-ink-3 truncate"><span translate="no">{[conv.name ? `${conv.name} · ${conv.address}` : conv.address, ...conv.copies.map(c => c.address)].join(', ')}</span> · <span>{when(conv.lastAt)}</span></span>
         </span>
         {conv.unread > 0 && <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary text-white">Nouvelle réponse</span>}
         {conv.status === 'closed' && <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] bg-overlay/6 text-ink-3">Terminée</span>}
@@ -96,6 +98,7 @@ function Thread({ ticket, conv, open, onToggle, canWrite, files, withSecrets, dr
           {canWrite && ticket.status === 'open' && (
             <div className="space-y-2">
               <textarea value={text} onChange={e => setText(e.target.value)} rows={3} maxLength={8000} aria-label="Message au tiers" placeholder="Répondre au tiers…" className={`${INPUT} resize-y`} />
+              <label className="block text-xs text-ink-3">Autres destinataires<AddressList value={copies || conv.copies.map(c => c.address)} onChange={setCopies} placeholder="Séparés par des virgules" className={`${INPUT} mt-1`} /></label>
               <FilePicker files={files} value={picked} onChange={setPicked} />
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={send} disabled={busy || !text.trim()} className={MAIN}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} aria-hidden="true" />}Envoyer au tiers</button>
@@ -113,7 +116,7 @@ export default function SideTab({ ticket, canWrite, withSecrets, draftKey, tabCa
   const [data, setData] = useState(null);
   const [files, setFiles] = useState([]);
   const [open, setOpen] = useState(null);
-  const [form, setForm] = useState(null); // { address, name, subject, message, fileIds }
+  const [form, setForm] = useState(null); // { address, name, copies, subject, message, fileIds }
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => api.get(`/tickets/${ticket.id}/side`).then(r => { setData(r.data); return r.data; }).catch(() => { setData({ conversations: [], known: [], blocked: null, error: true }); return null; }), [ticket.id]);
   useEffect(() => {
@@ -149,7 +152,7 @@ export default function SideTab({ ticket, canWrite, withSecrets, draftKey, tabCa
     <div role="tabpanel" id="panel-tiers" aria-labelledby="tab-tiers" className="space-y-4 max-w-3xl">
       <div className={`${tabCard} flex flex-wrap items-center gap-3`}>
         <p className="flex-1 min-w-52 text-sm text-ink-2">Écris à un fournisseur, un transporteur ou un autre service sans quitter le ticket. <strong className="font-semibold text-ink-1">Le demandeur ne voit rien de ces échanges.</strong></p>
-        {mayStart && !form && <button type="button" onClick={() => setForm({ address: '', name: '', subject: ticket.subject || '', message: '', fileIds: [] })} className={MAIN}><Plus size={13} aria-hidden="true" />Écrire à un tiers</button>}
+        {mayStart && !form && <button type="button" onClick={() => setForm({ address: '', name: '', copies: [], subject: ticket.subject || '', message: '', fileIds: [] })} className={MAIN}><Plus size={13} aria-hidden="true" />Écrire à un tiers</button>}
         {data.blocked === 'confidential' && <p className="w-full text-xs text-ink-3">Un ticket confidentiel n'a pas de conversation avec un tiers.</p>}
         {data.blocked === 'email' && <p className="w-full text-xs text-ink-3">Règle d'abord la boîte e-mail de l'espace dans les paramètres (Intégrations) : c'est elle qui envoie et reçoit.</p>}
       </div>
@@ -160,6 +163,7 @@ export default function SideTab({ ticket, canWrite, withSecrets, draftKey, tabCa
             <label className="text-xs text-ink-3">Nom (facultatif)<input maxLength={100} value={form.name} onChange={e => set('name', e.target.value)} className={`${INPUT} mt-1`} /></label>
           </div>
           <datalist id="tiers-connus">{data.known.map(k => <option key={k.address} value={k.address}>{k.name || ''}</option>)}</datalist>
+          <label className="block text-xs text-ink-3">Autres destinataires (facultatif)<AddressList value={form.copies} onChange={v => set('copies', v)} placeholder="Séparés par des virgules" className={`${INPUT} mt-1`} /><span className="block mt-1">Ils voient les adresses des uns et des autres, et leurs réponses arrivent ici aussi.</span></label>
           <label className="block text-xs text-ink-3">Objet de l'e-mail<input required maxLength={150} value={form.subject} onChange={e => set('subject', e.target.value)} className={`${INPUT} mt-1`} /></label>
           <label className="block text-xs text-ink-3">Message<textarea required rows={5} maxLength={8000} value={form.message} onChange={e => set('message', e.target.value)} className={`${INPUT} mt-1 resize-y`} /></label>
           <FilePicker files={all} value={form.fileIds} onChange={v => set('fileIds', v)} />

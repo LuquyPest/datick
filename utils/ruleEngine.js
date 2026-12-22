@@ -27,7 +27,7 @@ const DUE_BASES = ['tto_due', 'ttr_due'];
 const FIELDS = ['channel', 'address', 'type', 'subject', 'text', 'requester', 'priority', 'stage', 'tag', 'hours', 'language', 'organization', 'customField', 'assigned', 'resolved', 'eventTag', 'assignee', 'slaObjective'];
 // v12: conditions on the event itself (the tag added or removed, the SLA objective close to its deadline)
 const OBJECTIVES = ['tto', 'ttr', 'nrt'];
-const ACTIONS = ['subject', 'type', 'urgency', 'impact', 'priority', 'team', 'assign', 'tagAdd', 'tagRemove', 'stage', 'grade', 'follower', 'reply', 'note', 'notify', 'webhook', 'close', 'tasks', 'sla', 'channelPost', 'skill', 'escalate'];
+const ACTIONS = ['subject', 'type', 'urgency', 'impact', 'priority', 'team', 'assign', 'tagAdd', 'tagRemove', 'stage', 'grade', 'follower', 'reply', 'note', 'notify', 'webhook', 'close', 'tasks', 'sla', 'channelPost', 'skill', 'escalate', 'sideMail'];
 const PRIORITIES = ['low', 'normal', 'urgent'];
 const { KINDS: CHANNELS, kindOf: channelOf } = require('./requesterKinds');
 const LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt'];
@@ -145,6 +145,11 @@ async function cleanAction(db, a, { canGrade }) {
       if (channelId && !/^\d{17,20}$/.test(channelId)) return { error: 'Salon Discord invalide' };
       if (!text) return { error: 'Texte du message requis (1500 caractères au plus)' };
       return { value: { type: a.type, value: { channelId: channelId || null, text } } };
+    }
+    // An e-mail to a third party (v14.4, utils/sideConversations.js), in a thread the requester does not see
+    case 'sideMail': {
+      const r = require('./sideConversations').cleanRuleMail(v);
+      return r.error ? r : { value: { type: a.type, value: r.value } };
     }
     default: return { error: 'Action inconnue' };
   }
@@ -477,6 +482,11 @@ async function apply(env, a, rule) {
       const r = await require('./supportLevels').escalate({ db, tm, ticket: t, reason: `Règle « ${rule.name} »`, actor: RULE_ACTOR });
       return r.ok ? `escalade au niveau ${r.team.level}` : null;
     }
+    case 'sideMail': {
+      const r = await require('./sideConversations').start({ db, client, guildId, ticket: t, actor: RULE_ACTOR, input: require('./sideConversations').ruleMail(a.value, t) });
+      if (r.error) logger.warn('Règle : e-mail à un tiers', { guildId, ticketId: t.id, rule: rule.name, err: r.error });
+      return r.error ? null : `e-mail à ${a.value.address}`;
+    }
     case 'skill': {
       // Asked for before the team assigns (at the opening, the team routes after the rules)
       if (!(await require('./skills').addTicketSkill(db, t.id, a.value))) return null;
@@ -582,7 +592,7 @@ const DESCRIBE = {
   stage: v => `Statut → ${v}`, grade: v => `Restreindre au grade #${v}`, follower: v => `Observateurs : ${v.join(', ')}`, reply: v => `Répondre : « ${v.slice(0, 80)} »`,
   note: v => `Note interne : « ${v.slice(0, 80)} »`, tasks: v => `Modèle de tâches #${v}`, notify: v => `Prévenir : ${v.join(', ')}`, webhook: () => 'Webhook', close: () => 'Fermer le ticket',
   // v12: these actions had no description (the test failed on them)
-  sla: v => `Objectif SLA #${v}`, skill: v => `Compétence #${v}`, escalate: () => 'Escalader au niveau supérieur', channelPost: v => `Message dans un salon : « ${String(v?.text || '').slice(0, 80)} »`,
+  sla: v => `Objectif SLA #${v}`, skill: v => `Compétence #${v}`, escalate: () => 'Escalader au niveau supérieur', sideMail: v => `E-mail à un tiers : ${[v.address, ...v.copies].join(', ')}`, channelPost: v => `Message dans un salon : « ${String(v?.text || '').slice(0, 80)} »`,
 };
 const describe = a => (DESCRIBE[a.type] ? DESCRIBE[a.type](a.value) : a.type);
 async function testRule(db, guildId, input, ticketId, { message = '' } = {}) {

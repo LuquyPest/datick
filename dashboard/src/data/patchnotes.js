@@ -18,6 +18,17 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.4.0',
+    date: 'à venir',
+    title: 'Écrire à plusieurs tiers, et par une règle',
+    titleEn: 'Writing to several third parties, and by a rule',
+    changes: [
+      { type: 'new', text: 'Fiche ticket → Tiers : jusqu\'à dix destinataires par conversation, à changer à chaque message ; la réponse de chacun revient dans le fil', en: 'Ticket page → Third parties: up to ten recipients per conversation, which can change with each message; everybody\'s answer comes back in the thread' },
+      { type: 'new', text: 'Règles : l\'action « E-mail à un tiers » écrit toute seule à un fournisseur ou à un autre service, sans que le demandeur le voie', en: 'Rules: the action “E-mail to a third party” writes on its own to a supplier or another department, without the requester seeing it' },
+      { type: 'tech', text: 'Sécurité : la séparation des espaces est attaquée à chaque version avec des demandes valides, en plus des demandes génériques', en: 'Security: the separation between spaces is attacked for every release with valid requests, on top of the generic ones' },
+    ],
+  },
+  {
     version: 'v14.3.0',
     date: '22 décembre 2026',
     title: 'Conversations avec un tiers et prévision de charge',

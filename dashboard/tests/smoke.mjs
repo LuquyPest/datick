@@ -43,6 +43,7 @@ const PAGES = [
   ['settings-regles-groupes', '/reglages/regles', 'Ajouter un groupe'],
   ['settings-regles-sinon', '/reglages/regles', 'Pas VIP : file habituelle'],
   ['settings-regles-webhook', '/reglages/regles', 'Nouvelle adresse'],
+  ['settings-regles-tiers', '/reglages/regles', 'Le demandeur ne voit pas cet e-mail'], // v14.4
   ['settings-notifications', '/settings?tab=notifications', 'Messages envoyés au demandeur'],
   ['settings-slack-teams', '/reglages/messageries', 'Interactivity → Request URL'],
   ['organisations', '/organisations', 'Domaines d\'adresse e-mail'],
