@@ -1421,7 +1421,7 @@ async function main() {
       (?, '1', 'Daryu', 'Colis renvoyé', 'reply'),
       (?, '1', 'Daryu', 'NOTE-INTERNE-SECRETE', 'web'),
       (?, '1', 'Daryu', 'BAVARDAGE-SALON-STAFF', 'discord'),
-      (?, '0', 'Système', 'Ticket fermé', 'system')`, [tA, MEM, tA, tA, tA, tA, tA]);
+      (?, '0', 'Système', '🔒 Ticket fermé par le membre.', 'system')`, [tA, MEM, tA, tA, tA, tA, tA]);
 
     r = await req('GET', '/api/member/me');
     check('espace membre: non connecté refusé', r.status === 401, r.status);
