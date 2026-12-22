@@ -14400,7 +14400,7 @@ async function main() {
     const sid = {};
     const remake = async () => { for (const [k, data] of Object.entries(who)) { await mk('MT' + k, data); sid[k] = sessions['MT' + k]; } };
     await remake();
-    r = await req('POST', '/api/api-keys', { sid: sid.FA, body: { name: 'attaque', permissions: ['read_tickets', 'close_tickets', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_contacts', 'read_organizations'] } });
+    r = await req('POST', '/api/api-keys', { sid: sid.FA, body: { name: 'attaque', permissions: ['read_tickets', 'close_tickets', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_contacts', 'read_organizations', 'read_reports'] } });
     const bearer = r.body?.key ? { Authorization: `Bearer ${r.body.key}` } : null;
     check('multi-tenant v12: clé d API de l espace A créée pour l attaque', !!bearer, JSON.stringify(r.body));
 
@@ -14422,7 +14422,7 @@ async function main() {
       if (payload) rq.write(payload);
       rq.end();
     });
-    const fill = p => p.replace(/:(\w*guild\w*|gid)\b/gi, GB).replace(/:(\w+)/g, '900001').replace(/\*\w*/g, 'x');
+    const fill = p => p.replace(/\\\$/g, '$').replace(/:table\b/, 'tickets').replace(/:(\w*guild\w*|gid)\b/gi, GB).replace(/:(\w+)/g, '900001').replace(/\*\w*/g, 'x');
     const body = { guildId: GB, guild_id: GB, guildIds: [GB], id: 900001, ticketId: 900001, ticket_id: 900001, ids: [900001], into: 900001, userId: '200000000000000777', email: 'x@example.com' };
     const leaks = [], errors5xx = [], counts = { total: 0, refused: 0, limited: 0, errors: 0 };
     const order = { GET: 0, POST: 1, PUT: 1, PATCH: 1, DELETE: 2 };
@@ -14432,7 +14432,7 @@ async function main() {
       if (SKIP.test(p)) continue;
       const url = fill(p) + (p.includes('?') ? '&' : '?') + `guildId=${GB}&guild=${GB}`;
       const attempts = [['anonyme', {}], ...Object.keys(sid).map(k => [k, { sid: sid[k] }])];
-      if (bearer && /^\/api\/v[123]\//.test(p)) attempts.push(['clé A', { headers: bearer }]);
+      if (bearer && /^\/api\/(v[123]|odata)(\/|$)/.test(p)) attempts.push(['clé A', { headers: bearer }]);
       for (const [label, opt] of attempts) {
         const res = await hit(method, url, { ...opt, body: method === 'GET' ? undefined : body });
         counts.total++;
@@ -14489,7 +14489,7 @@ async function main() {
       const url = fill(p) + `?guildId=${GB}&guild=${GB}`;
       for (const text of bodies.values()) {
         const sentBody = { ...turn(JSON.parse(text)), guildId: GB, guild_id: GB };
-        for (const [label, opt] of [...Object.keys(sid).map(k => [k, { sid: sid[k] }]), ...(bearer && /^\/api\/v[123]\//.test(p) ? [['clé A', { headers: bearer }]] : [])]) {
+        for (const [label, opt] of [...Object.keys(sid).map(k => [k, { sid: sid[k] }]), ...(bearer && /^\/api\/(v[123]|odata)(\/|$)/.test(p) ? [['clé A', { headers: bearer }]] : [])]) {
           const res = await hit(method, url, { ...opt, body: sentBody });
           c2.total++;
           if (res.status === 429) c2.limited++;
