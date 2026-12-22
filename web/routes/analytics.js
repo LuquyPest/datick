@@ -434,6 +434,34 @@ router.get('/export/builder.csv', async (req, res) => {
   }
 });
 
+// ── Workload forecast (utils/forecast.js, v14.3) ──
+// GET /api/analytics/forecast?days=14|28&team= ; the same as CSV
+const forecasts = require('../../utils/forecast');
+async function forecastOf(req, res) {
+  let teamId = null;
+  if (req.query.team) {
+    const [team] = await req.guildDb('SELECT id FROM teams WHERE id = ?', [parseInt(req.query.team) || 0]);
+    if (!team) { res.status(404).json({ error: 'Équipe introuvable' }); return null; }
+    teamId = team.id;
+  }
+  return forecasts.forecast(req.guildDb, await visibilityFilter(req, 't.visibility_grade_id'), { days: req.query.days, teamId });
+}
+router.get('/forecast', async (req, res) => {
+  try { const f = await forecastOf(req, res); if (f) res.json(f); } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+router.get('/export/forecast.csv', async (req, res) => {
+  try {
+    const f = await forecastOf(req, res);
+    if (f) sendCsv(res, `prevision-${f.horizon}j-${stamp()}.csv`, forecasts.CSV_HEADER, forecasts.csvRows(f));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 // ── NOC mode (utils/nocBoard.js, v12 3.7): the wall screen, read every 30 seconds ──
 router.get('/noc', async (req, res) => {
   try {

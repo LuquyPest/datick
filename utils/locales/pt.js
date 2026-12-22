@@ -273,6 +273,7 @@ module.exports = {
   'hours.closedBody': 'Sua solicitação foi registrada. Estamos fechados agora: respondemos assim que reabrirmos, {when}.',
   'hours.closedNoDate': 'Sua solicitação foi registrada. Estamos fechados agora: respondemos o quanto antes.',
   'email.replyFooter': 'Responda a este e-mail para adicionar uma mensagem à sua solicitação.',
+  'side.footer': 'Responda a este e-mail para continuar a conversa.',
   'faq.read': 'Ler o artigo',
   'portal.noAccount': 'Conta do Discord não encontrada',
   'portal.openFailed': 'Não foi possível abrir o ticket, tente de novo ou escreva ao bot por DM',

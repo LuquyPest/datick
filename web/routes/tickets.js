@@ -12,6 +12,7 @@ for (const part of [
   require('./tickets/properties'),
   require('./tickets/people'),
   require('./tickets/messages'),
+  require('./tickets/side'),
   require('./tickets/bulk'),
   require('./tickets/detail'),
 ]) router.use(part);

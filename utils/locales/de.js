@@ -273,6 +273,7 @@ module.exports = {
   'hours.closedBody': 'Deine Anfrage ist gespeichert. Wir haben gerade geschlossen: wir antworten, sobald wir wieder öffnen, {when}.',
   'hours.closedNoDate': 'Deine Anfrage ist gespeichert. Wir haben gerade geschlossen: wir antworten so bald wie möglich.',
   'email.replyFooter': 'Antworte auf diese E-Mail, um deiner Anfrage eine Nachricht hinzuzufügen.',
+  'side.footer': 'Antworte auf diese E-Mail, um die Unterhaltung fortzusetzen.',
   'faq.read': 'Artikel lesen',
   'portal.noAccount': 'Discord-Konto nicht gefunden',
   'portal.openFailed': 'Das Ticket konnte nicht geöffnet werden, versuche es erneut oder schreibe dem Bot per DM',

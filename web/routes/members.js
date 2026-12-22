@@ -48,7 +48,8 @@ router.get('/resolve', async (req, res, next) => {
       if (!MEMBER_RE.test(id)) continue;
       const [t] = await db('SELECT COUNT(*) AS n FROM tickets WHERE owner_id = ?', [id]);
       const [ci] = await db('SELECT 1 AS x FROM contact_identities WHERE value = ?', [id]).catch(() => []);
-      if (Number(t.n) || ci) ids.push({ id, kind: kindOf(id), tickets: Number(t.n) });
+      const third = !Number(t.n) && !ci && id.startsWith('mail:') && await require('../../utils/sideConversations').addressOf(db, id); // v14.3
+      if (Number(t.n) || ci || third) ids.push({ id, kind: kindOf(id), tickets: Number(t.n) });
     }
     res.json({ ids });
   } catch (err) { next(err); }
@@ -74,8 +75,11 @@ async function collect(db, userId) {
   const calls = await db('SELECT direction, status, phone, caller_name, seconds, ticket_id, started_at FROM calls WHERE owner_id = ? ORDER BY id', [userId]);
   const objects = await db('SELECT t.name AS type, o.name, o.fields, o.created_at FROM contact_identities ci JOIN custom_objects o ON o.contact_id = ci.contact_id JOIN object_types t ON t.id = o.type_id WHERE ci.value = ?', [userId]);
   const ecoAlerts = await db('SELECT * FROM eco_alerts WHERE user_id = ?', [userId]).catch(() => []);
+  // v14.3: what was exchanged with their address about other people's tickets, when they were the third party
+  const Side = require('../../utils/sideConversations'), third = await Side.addressOf(db, userId);
+  const sideConversations = third ? await Side.forAddress(db, third) : [];
   const { openTranscript } = require('../../utils/transcriptCrypto');
-  return { tickets, notes, ratings, transcripts: transcripts.map(t => ({ ...t, txt: openTranscript(t.txt) })), participations, otherMessages, blacklist, journal, calls, objects, staffNotes, labels: profileRow?.labels || null, contact: contact || null, ecoAlerts };
+  return { tickets, notes, ratings, transcripts: transcripts.map(t => ({ ...t, txt: openTranscript(t.txt) })), participations, otherMessages, blacklist, journal, calls, objects, staffNotes, labels: profileRow?.labels || null, contact: contact || null, ecoAlerts, sideConversations };
 }
 
 // GET /api/members/:userId — what the server holds about this member
@@ -143,6 +147,12 @@ router.delete('/:userId', async (req, res) => {
     const address = String(ec?.address || cc?.email || '').toLowerCase();
     // Only an address that is really this identity's (its hash gives back the identifier)
     const owns = address && [require('../../utils/emailTickets').ownerIdFor(address), require('../../utils/webRequesters').webOwnerIdFor(address)].includes(userId);
+    // v14.3: what was exchanged with them as a third party, on other people's tickets
+    const Side = require('../../utils/sideConversations'), third = await Side.addressOf(db, userId);
+    if (third) {
+      counts.sideConversations = await Side.eraseAddress(db, req.guildId, third);
+      await db('DELETE FROM email_outbox WHERE to_address = ?', [third]);
+    }
     await db('DELETE FROM email_contacts WHERE owner_id = ?', [userId]).catch(() => null);
     await db('DELETE FROM messaging_contacts WHERE owner_id = ?', [userId]).catch(() => null); // number or account of a messaging app (v12.4)
     if (owns) {

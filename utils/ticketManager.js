@@ -867,6 +867,10 @@ function createManager(db, client, guildId) {
     await db('UPDATE scheduled_messages SET ticket_id = ? WHERE ticket_id = ? AND sent = 0', [targetId, sourceId]);
     await db('UPDATE ticket_secrets SET ticket_id = ? WHERE ticket_id = ?', [targetId, sourceId]); // v12: what was masked in the messages, the links waiting
     await db('UPDATE ticket_time SET ticket_id = ? WHERE ticket_id = ?', [targetId, sourceId]).catch(() => null); // time spent follows
+    // v14.3: the conversations with third parties, with their files and the history of their e-mails
+    await db('UPDATE side_conversations SET ticket_id = ? WHERE ticket_id = ?', [targetId, sourceId]);
+    await db('UPDATE email_attachments SET ticket_id = ? WHERE ticket_id = ? AND side_message_id IS NOT NULL', [targetId, sourceId]);
+    await db("UPDATE email_outbox SET ticket_id = ? WHERE ticket_id = ? AND message_id LIKE '<side-%'", [targetId, sourceId]);
     await syncPrimaryAssignee(targetId);
     await db(
       `INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, 'system')`,

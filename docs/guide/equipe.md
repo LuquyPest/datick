@@ -125,6 +125,19 @@ Pour chaque groupe : tickets ouverts, fermés, encore ouverts, délai médian et
 
 Le choix est dans l'adresse de la page : **Copier le lien** partage ou garde le rapport. Le tableau s'exporte en **CSV**. Comme les autres rapports, il ne compte que les tickets que tu as le droit de voir.
 
+### La prévision de charge
+
+**Analytiques → Prévision** annonce les tickets à attendre sur **2 ou 4 semaines**, pour tout l'espace ou une équipe :
+
+- le **total attendu** et sa fourchette, comparé aux jours qui précèdent ;
+- les tickets **encore ouverts à la fin**, au rythme actuel des fermetures ;
+- le **temps à prévoir**, si le temps passé est noté sur au moins 10 tickets fermés ;
+- le **jour le plus chargé**, et les jours où des personnes sont absentes.
+
+![La prévision de charge](/images/prevision.png)
+
+Le calcul est simple : la moyenne de chaque jour de la semaine sur les 12 dernières semaines, où les plus récentes comptent plus. La fourchette contient 8 jours sur 10. La page indique aussi de combien la méthode s'est trompée sur les quatre dernières semaines. Un événement inhabituel (panne, lancement, soldes) ne peut pas être deviné. Il faut **28 jours** de tickets ; avant, aucun chiffre n'est affiché. Le tableau s'exporte en **CSV**, et ne compte que les tickets que tu as le droit de voir.
+
 ### Le mode NOC
 
 **Analytiques → Mode NOC** ouvre un écran sans menu, lisible de loin, pour un écran mural : tickets ouverts et sans personne attribuée, **sans première réponse** (et depuis quand attend le plus ancien), **objectif SLA dépassé** et à moins d'une heure de l'échéance, priorités urgentes, tickets ouverts et fermés **aujourd'hui** avec la médiane et le 90e centile de première réponse du jour, **incidents majeurs** en cours, charge **par équipe** et les tickets qui attendent depuis le plus longtemps. Il se met à jour toutes les 30 secondes et quelques secondes après un changement de ticket. **Plein écran** (ou la touche **F**) occupe tout l'écran ; **Échap** en sort.

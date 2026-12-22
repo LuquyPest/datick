@@ -54,10 +54,10 @@ async function hideOnArrival(db, ...texts) {
   return texts.map(t => (on && typeof t === 'string' ? hide(t) : { text: t, sealed: [] }));
 }
 
-async function keep(db, { ticketId, noteId = null, sealed, author = null }) {
+async function keep(db, { ticketId, noteId = null, sideMessageId = null, sealed, author = null }) {
   for (const s of sealed || []) {
-    await db("INSERT INTO ticket_secrets (ticket_id, note_id, kind, type, value_enc, created_by, created_by_tag) VALUES (?, ?, 'masked', ?, ?, ?, ?)",
-      [ticketId, noteId, s.type, s.value, author ? String(author.id).slice(0, 32) : null, author ? tagOf(author) : null]);
+    await db("INSERT INTO ticket_secrets (ticket_id, note_id, side_message_id, kind, type, value_enc, created_by, created_by_tag) VALUES (?, ?, ?, 'masked', ?, ?, ?, ?)",
+      [ticketId, noteId, sideMessageId, s.type, s.value, author ? String(author.id).slice(0, 32) : null, author ? tagOf(author) : null]);
   }
   if (sealed?.length) await recordEvent(db, { actor: null, action: 'secret_mask', ticketId, details: { count: sealed.length, types: [...new Set(sealed.map(s => s.type))] } });
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   BarChart2, Activity, Users, Shield, Clock, AlertTriangle,
-  TrendingUp, CheckCircle, RefreshCw, Star, Download, Timer, X, Table2, MonitorPlay
+  TrendingUp, CheckCircle, RefreshCw, Star, Download, Timer, X, Table2, MonitorPlay, CalendarClock
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ReportBuilder, { CalculationMethods } from '../components/ReportBuilder';
@@ -19,6 +19,7 @@ import { SkeletonCard } from '../components/Skeleton';
 import { fmtMinutes } from '../components/SlaBadge';
 import SlaCompliance from '../components/SlaCompliance';
 import ChartData from '../components/ChartData';
+import ForecastTab from '../components/ForecastTab';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -819,6 +820,7 @@ const TABS = [
   { id: 'staff',  label: 'Comparatif Staff',   icon: Users },
   { id: 'time',   label: 'Temps passé',        icon: Timer },
   { id: 'compare', label: 'Comparaison',        icon: TrendingUp },
+  { id: 'forecast', label: 'Prévision',         icon: CalendarClock },
   { id: 'reopens', label: 'Réouvertures',       icon: RefreshCw },
   { id: 'reports', label: 'Rapports',           icon: Activity },
   { id: 'builder', label: 'Constructeur',       icon: Table2 },
@@ -863,6 +865,7 @@ export default function Analytics() {
       {tab === 'staff'  && <TabStaff />}
       {tab === 'time'   && <TabTime />}
       {tab === 'compare' && <TabCompare />}
+      {tab === 'forecast' && <ForecastTab />}
       {tab === 'reopens' && <TabReopens />}
       {tab === 'reports' && <><TabReports /><SurveyStats /><ScheduledReports /><CalculationMethods /></>}
       {tab === 'builder' && <ReportBuilder />}

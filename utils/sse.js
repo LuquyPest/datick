@@ -26,6 +26,7 @@ const TICKET_ID_OF = {
   note_update:        d => d.ticketId,
   procedure:          d => d.ticketId,
   secret:             d => d.ticketId,
+  side:               d => d.ticketId,
 };
 
 const MAX_STREAMS_PER_USER = 5;

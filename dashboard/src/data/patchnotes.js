@@ -18,6 +18,17 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.3.0',
+    date: 'à venir',
+    title: 'Conversations avec un tiers et prévision de charge',
+    titleEn: 'Conversations with a third party and workload forecast',
+    changes: [
+      { type: 'new', text: 'Fiche ticket → Tiers : écrire par e-mail à un fournisseur, un transporteur ou un autre service, avec des fichiers du ticket ; ses réponses reviennent dans ce fil, que le demandeur ne voit jamais', en: 'Ticket page → Third parties: write by e-mail to a supplier, a carrier or another department, with files from the ticket; their answers come back in that thread, which the requester never sees' },
+      { type: 'new', text: 'Analytique → Prévision : tickets à attendre sur deux ou quatre semaines, par équipe, avec la fourchette, les tickets encore ouverts à la fin, le temps à prévoir et les absences ; la méthode et son erreur passée sont affichées', en: 'Analytics → Forecast: tickets to expect over two or four weeks, per team, with the range, the tickets still open at the end, the time to plan and the absences; the method and its past error are shown' },
+      { type: 'impr', text: 'Données personnelles : ce qui a été échangé avec une personne en tant que tiers entre dans son export et s\'efface avec elle', en: 'Personal data: what was exchanged with somebody as a third party is in their export and is erased with them' },
+    ],
+  },
+  {
     version: 'v14.2.0',
     date: '22 décembre 2026',
     title: 'Prêts de matériel et périodes bloquées',

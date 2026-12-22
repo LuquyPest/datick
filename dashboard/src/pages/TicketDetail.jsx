@@ -33,6 +33,7 @@ import HistoryModal from './ticket/HistoryModal';
 import TicketHeader from './ticket/TicketHeader';
 import TicketTitle from './ticket/TicketTitle';
 import WorkTab from './ticket/WorkTab';
+import SideTab from './ticket/SideTab';
 import LinksTab from './ticket/LinksTab';
 import Conversation from './ticket/Conversation';
 import Composer from './ticket/Composer';
@@ -175,6 +176,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
         return next;
       });
     },
+    side: (data) => { if (data.ticketId === ticketId) loadTicket(); }, // v14.3: the count on the « Tiers » tab
     procedure: (data) => { if (data.ticketId === ticketId) setProcedures(data.procedures || []); },
     note_update: (data) => {
       if (data.ticketId !== ticketId) return;
@@ -442,6 +444,9 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
           {tab === 'travail' && (
             <WorkTab help={help} stageList={stageList} user={user} can={can} ticket={ticket} staff={staff} ticketId={ticketId} loadTicket={loadTicket}
               tabCard={tabCard} />
+          )}
+          {tab === 'tiers' && (
+            <SideTab ticket={ticket} canWrite={can('reply_ticket')} withSecrets={composer.withSecrets} draftKey={draftKey} tabCard={tabCard} onRead={loadTicket} />
           )}
           {tab === 'liens' && (
             <LinksTab composer={composer} relations={relations} navigate={navigate} can={can} ticket={ticket} tabCard={tabCard} />

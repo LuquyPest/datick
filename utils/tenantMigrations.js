@@ -2786,6 +2786,43 @@ const MIGRATIONS = [
       'ALTER TABLE changes ADD COLUMN IF NOT EXISTS blackout_reason VARCHAR(500) DEFAULT NULL',
     ],
   },
+  {
+    version: 150,
+    name: 'Conversations avec un tiers dans un ticket (v14.3)', // utils/sideConversations.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS side_conversations (
+        id              INT AUTO_INCREMENT PRIMARY KEY,
+        ticket_id       INT NOT NULL,
+        subject         VARCHAR(150) NOT NULL,
+        address         VARCHAR(254) NOT NULL,
+        name            VARCHAR(100) DEFAULT NULL,
+        status          VARCHAR(10) NOT NULL DEFAULT 'open',
+        unread          INT NOT NULL DEFAULT 0,
+        last_message_id VARCHAR(255) DEFAULT NULL,
+        created_by      VARCHAR(32) DEFAULT NULL,
+        created_by_tag  VARCHAR(100) DEFAULT NULL,
+        created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_side_ticket (ticket_id, last_at), INDEX idx_side_address (address), INDEX idx_side_author (created_by),
+        CONSTRAINT fk_side_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
+      )`,
+      `CREATE TABLE IF NOT EXISTS side_messages (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        side_id    INT NOT NULL,
+        direction  VARCHAR(3) NOT NULL,
+        author_id  VARCHAR(32) DEFAULT NULL,
+        author_tag VARCHAR(100) DEFAULT NULL,
+        content    MEDIUMTEXT NOT NULL,
+        message_id VARCHAR(255) DEFAULT NULL,
+        sent_files TEXT DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_sm_side (side_id, id),
+        CONSTRAINT fk_sm_side FOREIGN KEY (side_id) REFERENCES side_conversations(id) ON DELETE CASCADE
+      )`,
+      'ALTER TABLE email_attachments ADD COLUMN IF NOT EXISTS side_message_id INT DEFAULT NULL',
+      'ALTER TABLE ticket_secrets ADD COLUMN IF NOT EXISTS side_message_id INT DEFAULT NULL',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

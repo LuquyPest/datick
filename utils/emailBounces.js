@@ -33,7 +33,7 @@ function reportText(mail) {
 function parseReport(mail) {
   const text = reportText(mail);
   const refs = [mail.inReplyTo, ...(Array.isArray(mail.references) ? mail.references : [mail.references])].filter(Boolean).join(' ');
-  const ids = [...new Set(`${refs}\n${text}`.match(/<ticket-\d{1,9}\.[0-9a-fx]{1,8}\.\d{10,16}\.[0-9a-f]{8}@[^\s<>]{1,255}>/g) || [])].slice(0, 10);
+  const ids = [...new Set(`${refs}\n${text}`.match(/<(?:ticket|side)-\d{1,9}\.[0-9a-fx]{1,12}\.\d{10,16}\.[0-9a-f]{8}@[^\s<>]{1,255}>/g) || [])].slice(0, 10);
   const action = /^\s*Action:\s*(\w+)/im.exec(text)?.[1]?.toLowerCase() || null;
   const status = /^\s*Status:\s*([245])\.(\d{1,3})\.(\d{1,3})/im.exec(text);
   // Without a status part (old servers), a 5xx answer in the text
@@ -48,7 +48,7 @@ async function handle(client, db, guildId, mail) {
   if (!isReport(mail)) return null;
   const r = parseReport(mail);
   if (!r.ids.length || !r.failed) return null;
-  const [row] = await db('SELECT id, ticket_id, to_address, status FROM email_outbox WHERE message_id IN (?) ORDER BY id DESC LIMIT 1', [r.ids]);
+  const [row] = await db('SELECT id, ticket_id, to_address, status, message_id FROM email_outbox WHERE message_id IN (?) ORDER BY id DESC LIMIT 1', [r.ids]);
   if (!row) return null;
   // One report per message is enough (some servers send one per attempt, or one per person in copy)
   const up = await db("UPDATE email_outbox SET status = 'bounced', bounced_at = NOW(), last_error = ? WHERE id = ? AND status <> 'bounced'", [r.reason || 'Refusé par le serveur du destinataire', row.id]);
@@ -61,6 +61,7 @@ async function handle(client, db, guildId, mail) {
   const ins = await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, 'system', 'E-mail', ?, 'system')", [ticket.id, content]);
   await recordEvent(db, { actor: SYSTEM, action: 'email_bounced', ticketId: ticket.id, details: { address, reason: r.reason } }).catch(() => null);
   broadcast('note', { ticketId: ticket.id, note: { id: ins.insertId, author_id: 'system', author_tag: 'E-mail', content, source: 'system', created_at: new Date() } }, guildId);
+  if (row.message_id.startsWith('<side-')) broadcast('side', { ticketId: ticket.id }, guildId); // v14.3
   await require('./followers').notifyFollowers(db, guildId, ticket, { kind: 'note', by: 'E-mail', byId: null, excerpt: content.slice(0, 160) }).catch(() => null);
   for (const a of await db('SELECT user_id FROM ticket_assignees WHERE ticket_id = ?', [ticket.id])) {
     require('./sse').sendToUser(guildId, a.user_id, 'reminder', { ticketId: ticket.id, subject: ticket.subject, note: content.split('\n')[0] });
@@ -68,9 +69,10 @@ async function handle(client, db, guildId, mail) {
   return { skipped: 'non remis', bounced: row.id, ticketId: ticket.id };
 }
 
-// What the ticket shows until a later message to the same address goes through
+// What the ticket shows until a later message to the same address goes through (what was sent to a third
+// party, utils/sideConversations.js, shows it in its own thread)
 async function forTicket(db, ticketId) {
-  const [last] = await db("SELECT id, to_address, status, last_error, bounced_at FROM email_outbox WHERE ticket_id = ? AND status IN ('sent', 'bounced', 'failed', 'pending') ORDER BY id DESC LIMIT 1", [ticketId]).catch(() => []);
+  const [last] = await db("SELECT id, to_address, status, last_error, bounced_at FROM email_outbox WHERE ticket_id = ? AND message_id NOT LIKE '<side-%' AND status IN ('sent', 'bounced', 'failed', 'pending') ORDER BY id DESC LIMIT 1", [ticketId]).catch(() => []);
   if (!last || last.status === 'sent') return null;
   return { status: last.status, address: last.to_address, reason: last.last_error || null, at: last.bounced_at || null };
 }

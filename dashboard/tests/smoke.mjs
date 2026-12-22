@@ -84,6 +84,8 @@ const PAGES = [
   ['equipes', '/equipe?tab=equipes', 'Reçoit les tickets des sujets'],
   ['competences', '/equipe?tab=competences', "Compétences de l'espace"],
   ['parc', '/parc/1', 'Historique'],
+  ['ticket-tiers', '/tickets/1?onglet=tiers', 'Le demandeur ne voit rien de ces échanges.'], // v14.3
+  ['analytics-prevision', '/analytics?tab=forecast', 'Jour le plus chargé'],
   ['parc-pret', '/parc/1', 'Chargeur et sacoche'], // v14.2
   ['changement-periode', '/changements/1', 'Créneau dans une période bloquée : Clôture comptable'],
   ['parc-licence', '/parc/1', '2 utilisé(s) sur 5'],
@@ -286,6 +288,8 @@ const STATES = [
   ['message-programme', '/messages', button('Programmer', true), dialog],
   ['tableau', '/tableaux', button('Nouveau tableau'), p => p.getByRole('group', { name: /^Widget/ }).first()],
   ['organisation', '/organisations', button('Nouvelle organisation'), p => p.locator('main input').nth(3)],
+  ['tiers-fil', '/tickets/1?onglet=tiers', button(/Retour de l'écran/), p => p.getByText('Voici le bon de retour')], // v14.3
+  ['tiers-nouveau', '/tickets/1?onglet=tiers', button('Écrire à un tiers'), p => p.getByLabel('Objet de l\'e-mail')],
   ['parc-prets', '/parc', button('Prêts', true), p => p.getByText('Libre sur une période', { exact: true })], // v14.2
   ['preter', '/parc/1', button('Prêter ou réserver'), p => p.getByLabel('Personne qui emprunte')],
   ['periode-bloquee', '/changements', button('Bloquer une période'), p => p.getByLabel('Nom de la période')],

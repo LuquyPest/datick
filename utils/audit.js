@@ -100,6 +100,7 @@ const ACTIONS = {
   signature_declined:       ['Signature refusée', 'tickets'],
   asset_expiry_alert:       ['Échéance proche dans le parc', 'config'],
   asset_loan:               ['Prêt de matériel', 'tickets'],
+  side_conversation:        ['Conversation avec un tiers', 'tickets'],
   change_blackout:          ['Période bloquée des changements', 'config'],
   gdpr_register:            ['Registre des traitements complété', 'config'],
   shared_planning:          ['Planning commun créé', 'config'],
