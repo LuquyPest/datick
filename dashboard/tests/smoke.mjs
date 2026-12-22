@@ -552,7 +552,8 @@ async function pass(spec) {
     // final once the network is idle (a fixed wait on every page made this pass 9 minutes long)
     await page.waitForTimeout(150);
     if (await page.locator('.recharts-wrapper').count()) await page.waitForTimeout(1500);
-    const visible = await page.getByText(text, { exact: false }).locator('visible=true').first().isVisible().catch(() => false);
+    // On a busy machine the text comes later: waited for, at most 5 s
+    const visible = await page.getByText(text, { exact: false }).locator('visible=true').first().waitFor({ timeout: 5000 }).then(() => true, () => false);
     if (!visible) failures.push(`[${theme}] ${name}: « ${text} » introuvable`);
     if (mobile || engine) {
       // against the phone's width: when the page is wider, a phone zooms out and window.innerWidth grows with it
