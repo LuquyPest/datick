@@ -19,7 +19,8 @@ hooks.get('/:channel/:token', async (req, res) => {
   const space = req.params.channel === 'whatsapp' ? await M.resolve('whatsapp', req.params.token).catch(() => null) : null;
   const word = req.query['hub.verify_token'], challenge = req.query['hub.challenge'];
   if (!space || req.query['hub.mode'] !== 'subscribe' || typeof word !== 'string' || word !== M.checkWord('whatsapp', req.params.token)) return res.status(404).end();
-  res.type('text/plain').send(/^[\w-]{1,200}$/.test(String(challenge)) ? String(challenge) : '');
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.send(/^[\w-]{1,200}$/.test(String(challenge)) ? String(challenge) : '');
 });
 hooks.post('/:channel/:token', express.raw({ type: () => true, limit: '1mb' }), async (req, res) => {
   const { channel, token } = req.params;
