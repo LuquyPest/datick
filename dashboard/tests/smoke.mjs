@@ -286,7 +286,7 @@ const STATES = [
   ['message-programme', '/messages', button('Programmer', true), dialog],
   ['tableau', '/tableaux', button('Nouveau tableau'), p => p.getByRole('group', { name: /^Widget/ }).first()],
   ['organisation', '/organisations', button('Nouvelle organisation'), p => p.locator('main input').nth(3)],
-  ['parc-prets', '/parc', button('Prêts', true), p => p.getByText('Libre sur une période')], // v14.2
+  ['parc-prets', '/parc', button('Prêts', true), p => p.getByText('Libre sur une période', { exact: true })], // v14.2
   ['preter', '/parc/1', button('Prêter ou réserver'), p => p.getByLabel('Personne qui emprunte')],
   ['periode-bloquee', '/changements', button('Bloquer une période'), p => p.getByLabel('Nom de la période')],
   ['element', '/parc', button('Nouvel élément'), p => p.locator('main input').nth(1)],

@@ -166,7 +166,7 @@ export function LoansOverview({ refresh }) {
         </div>
         {free && (free.length === 0 ? <p className="text-xs text-ink-4">Aucun élément ne se prête : coche « Se prête » sur sa fiche.</p> : (
           <ul className="space-y-0.5 max-h-48 overflow-y-auto">
-            {free.map(a => <li key={a.id} className="flex items-center gap-2 text-xs"><Link to={`/parc/${a.id}`} className={`truncate hover:underline ${a.free ? 'text-ink-1' : 'text-ink-3'}`} translate="no">{`${a.typeIcon ? `${a.typeIcon} ` : ''}${a.name}`}</Link><span className={`ml-auto shrink-0 text-[11px] ${a.free ? 'text-emerald-300' : 'text-ink-3'}`}>{a.free ? 'Libre' : 'Pris'}</span></li>)}
+            {free.map(a => <li key={a.id} className="flex items-center gap-2 text-xs"><Link to={`/parc/${a.id}`} className={`block truncate py-1 leading-4 hover:underline ${a.free ? 'text-ink-1' : 'text-ink-3'}`} translate="no">{`${a.typeIcon ? `${a.typeIcon} ` : ''}${a.name}`}</Link><span className={`ml-auto shrink-0 text-[11px] ${a.free ? 'text-emerald-300' : 'text-ink-3'}`}>{a.free ? 'Libre' : 'Pris'}</span></li>)}
           </ul>
         ))}
       </div>
