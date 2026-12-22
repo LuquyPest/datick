@@ -18,6 +18,17 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.2.0',
+    date: 'à venir',
+    title: 'Prêts de matériel et périodes bloquées',
+    titleEn: 'Equipment loans and blocked periods',
+    changes: [
+      { type: 'new', text: 'Parc : les éléments marqués « Se prête » se réservent, se remettent et se rendent, sans jamais deux prêts le même jour ; liste des prêts en cours et en retard, et de ce qui est libre sur une période', en: 'Inventory: elements marked “Can be lent” are booked, handed over and returned, never two loans on the same day; list of loans in progress and late, and of what is free over a period' },
+      { type: 'new', text: 'Prêts : rappel par e-mail la veille du retour, puis chaque semaine en cas de retard ; la personne qui a prêté est prévenue', en: 'Loans: e-mail reminder the day before the return, then every week when late; whoever lent it is warned' },
+      { type: 'new', text: 'Changements : périodes bloquées (soldes, clôture comptable) pendant lesquelles rien ne part en production sans une exception expliquée ; elles s\'affichent dans le planning', en: 'Changes: blocked periods (sales, year-end closing) during which nothing goes to production without an explained exception; they show in the planning' },
+    ],
+  },
+  {
     version: 'v14.1.0',
     date: '22 décembre 2026',
     title: 'Le code des tickets rangé par sujet',

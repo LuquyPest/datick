@@ -134,6 +134,12 @@ async function setStatus(db, id, status, actor) {
   if (status === 'deployment') {
     if (!rel.changes.length) return { error: 'Ajoute d\'abord au moins un changement', status: 409 };
     const notReady = rel.changes.filter(c => !['approved', 'in_progress'].includes(c.status));
+    // v14.2: during a blocked period, only the changes whose exception is explained go to production
+    const B = require('./changeBlackouts'), running = await B.between(db, new Date());
+    if (running.length) {
+      const left = await db('SELECT id FROM changes WHERE id IN (?) AND blackout_reason IS NULL ORDER BY id', [rel.changes.map(c => c.id)]);
+      if (left.length) return { error: `Période bloquée : ${running[0].title}. Changements sans exception expliquée : ${left.map(c => `#${c.id}`).join(', ')}`, status: 409 };
+    }
     if (notReady.length) return { error: `Changements pas encore approuvés : ${notReady.map(c => `#${c.id}`).join(', ')}`, status: 409 };
   }
   if (['done', 'rolled_back'].includes(status) && !rel.review.trim()) return { error: 'Écris d\'abord le bilan', status: 409 };

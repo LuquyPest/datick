@@ -28,9 +28,11 @@ async function events(db, { userIds, teamId = null, from, to, vis }) {
   const absences = await db(`SELECT a.id, a.user_id, u.username, a.starts_at, a.ends_at, a.reason FROM staff_absences a LEFT JOIN dashboard_users u ON u.user_id = a.user_id
     WHERE a.user_id IN (?) AND a.starts_at < ? AND a.ends_at > ? ORDER BY a.starts_at LIMIT 200`, [ids, to, from]);
   // Changes they lead (v5.5), when the space uses them
-  const changes = (await require('./changes').enabled(db).catch(() => false)) ? await require('./changes').inPeriod(db, userIds, teamId, from, to) : [];
+  const changesOn = await require('./changes').enabled(db).catch(() => false);
+  const changes = changesOn ? await require('./changes').inPeriod(db, userIds, teamId, from, to) : [];
+  const blackouts = changesOn ? await require('./changeBlackouts').between(db, from, to) : []; // v14.2
   return {
-    changes,
+    changes, blackouts,
     tasks: tasks.map(k => ({ id: k.id, ticketId: k.ticket_id, title: k.title, subject: k.subject, dueAt: k.due_at, plannedMinutes: k.planned_minutes, state: k.state, assigneeId: k.assignee_id, assigneeName: k.assignee_name })),
     deadlines: deadlines.map(d => ({ ticketId: d.id, subject: d.subject, dueAt: d.due_at, priority: d.priority })),
     absences: absences.map(a => ({ id: a.id, userId: a.user_id, username: a.username, startsAt: a.starts_at, endsAt: a.ends_at, reason: a.reason })),

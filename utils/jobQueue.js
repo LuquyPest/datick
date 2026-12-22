@@ -57,6 +57,7 @@ const JOBS = {
   // DKIM keys still in the DNS, S/MIME certificates about to end (utils/emailSigning.js, v12.4)
   'email-signing':       { pattern: '35 7 * * *', run: () => require('./emailSigning').runCheck() },
   'asset-expiry':        { pattern: '20 7 * * *', run: () => require('./assetLifecycle').runExpiryCheck() },
+  'asset-loans':         { pattern: '30 7 * * *', run: () => require('./assetLoans').runReminders() }, // v14.2
   'crm-sync':            { pattern: '50 3 * * *', run: () => require('./crm').runCrmSync() },
   'retention-purge':     { pattern: '30 4 * * *', run: () => require('./retention').runRetentionPurge() },
   'public-stats':        { discord: true, pattern: '5 * * * *',  run: client => require('./publicStats').refreshAllPublicStats(client) },

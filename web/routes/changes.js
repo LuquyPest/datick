@@ -19,7 +19,7 @@ router.use(async (req, res, next) => ((await C.enabled(req.guildDb).catch(() => 
 const canWrite = async req => req.userIsFondateur || (req.userPermissions || await getUserPermissions(req.session.user.id, req.guildDb)).has('reply_ticket');
 router.use(async (req, res, next) => {
   // Deciding is for the approvers themselves, whatever their permissions
-  if (req.method === 'GET' || /\/decide$/.test(req.path)) return next();
+  if (req.method === 'GET' || /\/decide$/.test(req.path) || /^\/blackouts(\/|$)/.test(req.path)) return next(); // blocked periods: their own check
   return (await canWrite(req)) ? next() : res.status(403).json({ error: 'Permission « Répondre » requise' });
 });
 
@@ -29,9 +29,18 @@ const visibleTicket = async (req, id) => {
   const [t] = await req.guildDb(`SELECT id FROM tickets WHERE id = ? AND ${vis.sql}`, [id, ...vis.params]);
   return t || null;
 };
-const send = async (req, res, r, id) => (r.error ? res.status(r.status || 400).json({ error: r.error }) : res.json(await one(req, id)));
+const refuse = (res, r) => res.status(r.status || 400).json({ error: r.error, ...(r.blackout ? { blackout: r.blackout } : {}) });
+const send = async (req, res, r, id) => (r.error ? refuse(res, r) : res.json(await one(req, id)));
 
 router.get('/', async (req, res, next) => { try { res.json({ changes: await C.listChanges(req.guildDb) }); } catch (err) { next(err); } });
+// v14.2: blocked periods (utils/changeBlackouts.js), written by the founders and the « Paramètres » permission
+const B = require('../../utils/changeBlackouts');
+const canBlock = async (req, res, next) => (req.userIsFondateur || (req.userPermissions || await getUserPermissions(req.session.user.id, req.guildDb)).has('manage_settings') ? next() : res.status(403).json({ error: 'Permission « Paramètres » requise' }));
+const blackouts = async (req, res, r) => (r?.error ? refuse(res, r) : res.json({ blackouts: await B.list(req.guildDb) }));
+router.get('/blackouts', async (req, res, next) => { try { await blackouts(req, res); } catch (err) { next(err); } });
+router.post('/blackouts', canBlock, async (req, res, next) => { try { await blackouts(req, res, await B.save(req.guildDb, null, req.body || {}, dashboardActor(req))); } catch (err) { next(err); } });
+router.put('/blackouts/:blackoutId', canBlock, async (req, res, next) => { try { await blackouts(req, res, await B.save(req.guildDb, parseInt(req.params.blackoutId) || -1, req.body || {}, dashboardActor(req))); } catch (err) { next(err); } });
+router.delete('/blackouts/:blackoutId', canBlock, async (req, res, next) => { try { await blackouts(req, res, await B.remove(req.guildDb, parseInt(req.params.blackoutId) || 0, dashboardActor(req))); } catch (err) { next(err); } });
 router.get('/ticket/:ticketId', async (req, res, next) => {
   try {
     const t = await visibleTicket(req, parseInt(req.params.ticketId) || 0);
@@ -45,7 +54,7 @@ router.get('/:id', async (req, res, next) => {
 router.post('/', async (req, res, next) => {
   try {
     const r = await C.createChange(req.guildDb, req.body || {}, dashboardActor(req));
-    if (r.error) return res.status(400).json({ error: r.error });
+    if (r.error) return refuse(res, r);
     if (req.body?.ticketId && await visibleTicket(req, parseInt(req.body.ticketId) || 0)) await C.link(req.guildDb, r.id, 'ticket', parseInt(req.body.ticketId), dashboardActor(req));
     res.json(await one(req, r.id));
   } catch (err) { next(err); }
@@ -54,7 +63,7 @@ router.patch('/:id', async (req, res, next) => {
   try { const id = parseInt(req.params.id) || 0; await send(req, res, await C.updateChange(req.guildDb, id, req.body || {}, dashboardActor(req)), id); } catch (err) { next(err); }
 });
 router.post('/:id/status', async (req, res, next) => {
-  try { const id = parseInt(req.params.id) || 0; await send(req, res, await C.setStatus(req.guildDb, id, req.body?.status, dashboardActor(req)), id); } catch (err) { next(err); }
+  try { const id = parseInt(req.params.id) || 0; await send(req, res, await C.setStatus(req.guildDb, id, req.body?.status, dashboardActor(req), req.body || {}), id); } catch (err) { next(err); }
 });
 router.post('/:id/approvers', async (req, res, next) => {
   try { const id = parseInt(req.params.id) || 0; await send(req, res, await C.addApprover(req.guildDb, id, req.body?.userId, dashboardActor(req)), id); } catch (err) { next(err); }

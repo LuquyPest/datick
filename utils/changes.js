@@ -5,6 +5,7 @@
 // → in progress → done (or failed); cancelled at any time. It can start only once approved.
 // Off until a space turns it on.
 const { recordEvent } = require('./audit');
+const B = require('./changeBlackouts'); // v14.2
 
 const STATUSES = ['draft', 'pending', 'approved', 'refused', 'in_progress', 'done', 'failed', 'cancelled'];
 const RISKS = ['low', 'medium', 'high'];
@@ -21,6 +22,7 @@ const shape = c => ({
   id: c.id, title: c.title, description: c.description || '', deployPlan: c.deploy_plan || '', rollbackPlan: c.rollback_plan || '', risks: c.risks || '', impact: c.impact || '',
   risk: c.risk_level, status: c.status, assigneeId: c.assignee_id || null, assigneeName: c.assignee_name || null, teamId: c.team_id || null,
   startsAt: c.starts_at || null, endsAt: c.ends_at || null, createdAt: c.created_at,
+  blackoutReason: c.blackout_reason || '',
 });
 async function listChanges(db) {
   return (await db(`SELECT c.*, u.username AS assignee_name FROM changes c LEFT JOIN dashboard_users u ON u.user_id = c.assignee_id
@@ -33,7 +35,7 @@ async function getChange(db, id, vis) {
   const problems = await db("SELECT p.id, p.title, p.status FROM change_links l JOIN problems p ON p.id = l.target_id WHERE l.change_id = ? AND l.kind = 'problem' ORDER BY p.id DESC", [id]).catch(() => []);
   const approvals = await db('SELECT a.id, a.approver_id, u.username, a.decision, a.comment, a.decided_at FROM change_approvals a LEFT JOIN dashboard_users u ON u.user_id = a.approver_id WHERE a.change_id = ? ORDER BY a.id', [id]);
   const tasks = await db('SELECT id, title, done FROM change_tasks WHERE change_id = ? ORDER BY id', [id]);
-  return { ...shape(c), tickets, problems,
+  return { ...shape(c), blackouts: await B.between(db, c.starts_at, c.ends_at), tickets, problems,
     approvals: approvals.map(a => ({ id: a.id, approverId: a.approver_id, approverName: a.username || a.approver_id, decision: a.decision, comment: a.comment || '', decidedAt: a.decided_at })),
     tasks: tasks.map(k => ({ id: k.id, title: k.title, done: !!Number(k.done) })) };
 }
@@ -64,38 +66,58 @@ async function clean(db, input = {}, partial = false) {
   if (v.starts_at && v.ends_at && v.ends_at <= v.starts_at) return { error: 'La fin du créneau doit suivre son début' };
   return { value: v };
 }
+// v14.2: the window, when it changes, against the blocked periods: refused unless the exception is
+// explained (blackoutReason, now or earlier); the reason leaves with the last blocked period
+async function checkWindow(db, v, input, cur = {}) {
+  const given = B.text(input.blackoutReason, 500);
+  if (v.starts_at === undefined && v.ends_at === undefined && !given) return null;
+  const found = await B.between(db, v.starts_at === undefined ? cur.starts_at : v.starts_at, v.ends_at === undefined ? cur.ends_at : v.ends_at);
+  if (!found.length) { if (cur.blackout_reason) v.blackout_reason = null; return null; }
+  if (!given && !cur.blackout_reason) return B.refusal(found);
+  if (given) v.blackout_reason = given;
+  return null;
+}
 async function createChange(db, input, actor) {
   const r = await clean(db, input);
   if (r.error) return r;
   const v = r.value;
+  const blocked = await checkWindow(db, v, input);
+  if (blocked) return blocked;
   const cols = Object.keys(v);
   const ins = await db(`INSERT INTO changes (${cols.join(', ')}, created_by) VALUES (${cols.map(() => '?').join(', ')}, ?)`, [...cols.map(k => (v[k] === '' ? null : v[k])), actor?.id || null]);
   await recordEvent(db, { actor, action: 'change_create', targetType: 'change', targetId: ins.insertId, details: { title: v.title } });
   return { ok: true, id: ins.insertId };
 }
 async function updateChange(db, id, input, actor) {
-  const [cur] = await db('SELECT status FROM changes WHERE id = ?', [id]);
+  const [cur] = await db('SELECT status, starts_at, ends_at, blackout_reason FROM changes WHERE id = ?', [id]);
   if (!cur) return { error: 'Changement introuvable', status: 404 };
   // The plans are frozen once approved: changing them goes back through the approvals
   if (['approved', 'in_progress', 'done'].includes(cur.status) && ['deployPlan', 'rollbackPlan', 'risks', 'risk'].some(k => input[k] !== undefined)) return { error: 'Plans et risques figés une fois validé : repasse en brouillon pour les changer', status: 409 };
   const r = await clean(db, input, true);
   if (r.error) return r;
+  const blocked = await checkWindow(db, r.value, input, cur);
+  if (blocked) return blocked;
   const cols = Object.keys(r.value);
   if (!cols.length) return { ok: true };
   await db(`UPDATE changes SET ${cols.map(c => `${c} = ?`).join(', ')} WHERE id = ?`, [...cols.map(k => (r.value[k] === '' ? null : r.value[k])), id]);
-  await recordEvent(db, { actor, action: 'change_update', targetType: 'change', targetId: id, details: { fields: cols } });
+  await recordEvent(db, { actor, action: 'change_update', targetType: 'change', targetId: id, details: { fields: cols, ...(r.value.blackout_reason ? { exception: r.value.blackout_reason } : {}) } });
   return { ok: true };
 }
 
 // Status change by hand (approved / refused come from the approvals)
-async function setStatus(db, id, status, actor) {
-  const [cur] = await db('SELECT status FROM changes WHERE id = ?', [id]);
+async function setStatus(db, id, status, actor, input = {}) {
+  const [cur] = await db('SELECT status, starts_at, ends_at, blackout_reason FROM changes WHERE id = ?', [id]);
   if (!cur) return { error: 'Changement introuvable', status: 404 };
   if (!STATUSES.includes(status) || !(NEXT[cur.status] || []).includes(status)) return { error: `Impossible de passer de « ${cur.status} » à « ${status} »`, status: 409 };
   if (status === 'pending' && !(await db('SELECT 1 FROM change_approvals WHERE change_id = ?', [id])).length) return { error: 'Ajoute au moins une validation avant de la demander', status: 409 };
+  // v14.2: a period blocked since then, or running now
+  const found = status === 'pending' ? await B.between(db, cur.starts_at, cur.ends_at) : status === 'in_progress' ? await B.between(db, new Date()) : [];
+  const exception = B.text(input.blackoutReason, 500);
+  if (found.length && !cur.blackout_reason && !exception) return B.refusal(found);
+  if (found.length && exception) await db('UPDATE changes SET blackout_reason = ? WHERE id = ?', [exception, id]);
   if (status === 'draft') await db("UPDATE change_approvals SET decision = 'pending', comment = NULL, decided_at = NULL WHERE change_id = ?", [id]);
   await db('UPDATE changes SET status = ? WHERE id = ?', [status, id]);
-  await recordEvent(db, { actor, action: 'change_status', targetType: 'change', targetId: id, details: { from: cur.status, to: status } });
+  await recordEvent(db, { actor, action: 'change_status', targetType: 'change', targetId: id, details: { from: cur.status, to: status, ...(found.length ? { exception: exception || cur.blackout_reason } : {}) } });
   return { ok: true };
 }
 

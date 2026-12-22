@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { Server, Loader2, Plus, QrCode, Trash2, Settings2, X } from 'lucide-react';
+import { HandHelping, Server, Loader2, Plus, QrCode, Trash2, Settings2, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
 import { fmtDate } from '../utils/format';
 import { getLang } from '../i18n';
+import { AssetLoans, LoansOverview } from '../components/AssetLoans';
 
 // Parc (v7, utils/assets.js): the elements of the space (computers, servers, software, licences,
 // services…), their types and fields, their relations and history
@@ -86,7 +87,7 @@ function TypesEditor({ types, onChange }) {
 function AssetForm({ asset, types, ctx, onSaved, onDeleted }) {
   const [a, setA] = useState(() => ({ typeId: asset?.typeId || types[0]?.id || '', name: asset?.name || '', status: asset?.status || 'in_use', serial: asset?.serial || '', location: asset?.location || '',
     ownerContactId: asset?.ownerContactId || '', ownerOrgId: asset?.ownerOrgId || '', fields: asset?.fields || {}, notes: asset?.notes || '',
-    warrantyEndsOn: asset?.warrantyEndsOn || '', supportEndsOn: asset?.supportEndsOn || '', seats: asset?.seats ?? '', licenceExpiresOn: asset?.licenceExpiresOn || '', cost: asset?.cost ?? '' }));
+    warrantyEndsOn: asset?.warrantyEndsOn || '', supportEndsOn: asset?.supportEndsOn || '', seats: asset?.seats ?? '', licenceExpiresOn: asset?.licenceExpiresOn || '', cost: asset?.cost ?? '', loanable: !!asset?.loanable }));
   const set = (k, v) => setA(x => ({ ...x, [k]: v }));
   const type = types.find(t => t.id === Number(a.typeId));
   const save = async () => {
@@ -129,6 +130,7 @@ function AssetForm({ asset, types, ctx, onSaved, onDeleted }) {
         <label className="text-[11px] text-ink-3">Sièges (licence)<input type="number" min="1" value={a.seats} onChange={e => set('seats', e.target.value)} placeholder="vide : pas une licence" className={`${INPUT} mt-0.5`} /></label>
         <label className="text-[11px] text-ink-3">Échéance de licence<input type="date" value={a.licenceExpiresOn} onChange={e => set('licenceExpiresOn', e.target.value)} className={`${INPUT} mt-0.5`} /></label>
       </fieldset>
+      <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={a.loanable} onChange={e => set('loanable', e.target.checked)} className="accent-primary" />Se prête (réservations, remise et retour)</label>
       <textarea value={a.notes} onChange={e => set('notes', e.target.value)} rows={2} maxLength={5000} placeholder="Notes" aria-label="Notes de l'élément" className={INPUT} />
       <div className="flex gap-2">
         <button type="button" onClick={save} disabled={!a.name.trim() || !a.typeId} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">{asset ? 'Enregistrer' : 'Créer l\'élément'}</button>
@@ -158,6 +160,7 @@ function Detail({ id, types, ctx, onChanged }) {
     <div className="space-y-4">
       <AssetForm key={a.updatedAt} asset={a} types={types} ctx={ctx} onSaved={d => { setA(d); onChanged(); }} onDeleted={del} />
       <button type="button" onClick={() => printLabels({ ids: id })} className={LABEL_BTN}><QrCode size={13} /> Imprimer l'étiquette (QR code)</button>
+      {a.loanable && <AssetLoans assetId={id} onChanged={() => { api.get(`/assets/${id}`).then(r => setA(r.data)).catch(() => {}); onChanged(); }} />}
       {a.seats != null && (
         <section className="space-y-1.5" aria-label="Sièges de la licence">
           <p className={`text-[11px] font-semibold ${a.assignments.length > a.seats ? 'text-red-400' : 'text-ink-3'}`}>{`Sièges : ${a.assignments.length} utilisé(s) sur ${a.seats}${a.assignments.length > a.seats ? ' — dépassé' : ` · ${a.seats - a.assignments.length} libre(s)`}`}</p>
@@ -230,6 +233,8 @@ export default function Assets() {
   const [adding, setAdding] = useState(false);
   const [showTypes, setShowTypes] = useState(false);
   const [csv, setCsv] = useState('');
+  const [showLoans, setShowLoans] = useState(false); // v14.2
+  const [loansTick, setLoansTick] = useState(0);
   const load = (f = filters) => api.get('/assets', { params: { q: f.q || undefined, type: f.type || undefined, status: f.status || undefined, expiring: f.expiring ? '1' : undefined } }).then(r => setList(r.data)).catch(() => setList({ total: 0, assets: [] }));
   const loadTypes = () => api.get('/assets/types').then(r => setTypes(r.data.types || [])).catch(() => {});
   useEffect(() => {
@@ -260,8 +265,10 @@ export default function Assets() {
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><Server size={20} className="text-primary-light" /> Parc</h1>
-          <button type="button" onClick={() => setShowTypes(s => !s)} aria-expanded={showTypes} className="ml-auto text-xs text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><Settings2 size={12} /> Types</button>
+          <button type="button" onClick={() => setShowLoans(s => !s)} aria-expanded={showLoans} className="ml-auto text-xs text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><HandHelping size={12} /> Prêts</button>
+          <button type="button" onClick={() => setShowTypes(s => !s)} aria-expanded={showTypes} className="text-xs text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><Settings2 size={12} /> Types</button>
         </div>
+        {showLoans && <LoansOverview refresh={loansTick} />}
         {showTypes && <TypesEditor types={types} onChange={setTypes} />}
         <input value={filters.q} onChange={e => setFilter('q', e.target.value)} placeholder="Nom, n° de série, lieu…" aria-label="Rechercher un élément" className={INPUT} />
         <div className="grid grid-cols-2 gap-1.5">
@@ -302,7 +309,7 @@ export default function Assets() {
       </div>
       <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4">
         {adding && !id ? <AssetForm types={types} ctx={ctx} onSaved={d => { setAdding(false); load(); loadTypes(); navigate(`/parc/${d.id}`); }} />
-          : id ? <Detail key={id} id={id} types={types} ctx={ctx} onChanged={() => { load(); loadTypes(); }} /> : <p className="text-sm text-ink-4">Choisis un élément.</p>}
+          : id ? <Detail key={id} id={id} types={types} ctx={ctx} onChanged={() => { load(); loadTypes(); setLoansTick(n => n + 1); }} /> : <p className="text-sm text-ink-4">Choisis un élément.</p>}
       </div>
     </div>
   );
