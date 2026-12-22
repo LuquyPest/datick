@@ -107,7 +107,7 @@ module.exports.testFormAddresses = async function testFormAddresses({ check, req
   check(P + 'la demande ouvre ses tickets au nom de l adresse donnée, sans donner leur numéro', r.status === 200 && JSON.stringify(r.body) === '{"ok":true}' && mine.map(x => x.subject).join() === 'Adresse arrivée,Matériel,Comptes', JSON.stringify([r, mine, kept]));
   const [cvNote] = mine[0] ? await db("SELECT content FROM ticket_notes WHERE ticket_id = ? AND content LIKE '%cv.pdf%' AND content LIKE 'Document%'", [mine[0].id]) : [];
   check(P + 'le fichier suit avec le nom de son champ', !!cvNote && kept.map(x => x.filename).join() === 'cv.pdf', JSON.stringify(kept));
-  const confirmations = mails.filter(x => x.to === E1 && /\/espace/.test(x.text || ''));
+  const confirmations = mails.filter(x => x.to === E1 && /Ticket #\d+ créé/.test(x.text || '') && /\/espace/.test(x.text));
   check(P + 'une seule confirmation part, avec le lien de suivi', confirmations.length === 1, JSON.stringify(mails.map(x => [x.to, (x.text || '').slice(0, 80)])));
   const more = [(await post({})).status, (await post({})).status, (await post({})).status];
   await free();
