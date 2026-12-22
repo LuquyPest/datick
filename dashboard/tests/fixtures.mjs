@@ -157,6 +157,7 @@ export const MOCK = {
     // v12 (ROADMAP 4.10): a password masked on arrival, a card number still readable
     { id: 5, ticket_id: 1, author_id: '20', author_tag: 'membre1', content: 'Mon mot de passe : [🔒 ••••••]', source: 'user', created_at: iso(9), hidden: [{ id: 11, note_id: 5, type: 'password', readable: true }], secret_types: [] },
     { id: 6, ticket_id: 1, author_id: '20', author_tag: 'membre1', content: 'Carte 4242 4242 4242 4242', source: 'user', created_at: iso(8), hidden: [], secret_types: ['card'] }],
+  '/api/tickets/1/translations': { translations: { 1: { from: 'es', text: 'Traduction affichée sous le message' } }, more: false }, // v12.4
   '/api/tickets/1/secrets': { mode: 'warn', secrets: [
     { id: 13, noteId: null, kind: 'request', type: null, label: 'Mot de passe du routeur', state: 'received', readable: true, by: 'Daryu', createdAt: iso(7), expiresAt: iso(-60), usedAt: iso(6) },
     { id: 12, noteId: null, kind: 'share', type: null, label: 'Accès VPN', state: 'waiting', readable: false, by: 'Daryu', createdAt: iso(8), expiresAt: iso(-1440), usedAt: null },
@@ -443,7 +444,7 @@ export const MOCK = {
   '/api/instance/ai/search': { url: 'https://api.mistral.ai/v1', model: 'mistral-embed', dailyLimit: 1000, tokenSet: true },
   '/api/ai/search': { available: true, enabled: true, ready: true, host: 'api.mistral.ai', model: 'mistral-embed', limit: 1000, used: 31, total: 4, indexed: 3 },
   '/api/faq/search': { ids: [5, 3] },
-  '/api/ai': { available: true, enabled: true, ready: true, provider: 'anthropic', host: 'api.anthropic.com', model: 'claude-opus-5-5', limit: 200, used: 12 },
+  '/api/ai': { available: true, enabled: true, ready: true, translate: true, provider: 'anthropic', host: 'api.anthropic.com', model: 'claude-opus-5-5', limit: 200, used: 12 },
   '/api/instance/storage': { defaultMb: 2000, disk: { freeBytes: 48318382080, totalBytes: 107374182400 }, last: { at: 1764572400000, files: 12, bytes: 5242880, recovered: 2, waiting: 3, missing: 1 }, spaces: [
     { id: '1', name: 'Support Sunset', files: 214, bytes: 1782579200, quotaMb: null, limitMb: 2000 }, { id: '2', name: 'Boutique', files: 3, bytes: 20480, quotaMb: 0, limitMb: 0 }] },
   '/api/instance/antivirus': { enabled: true, host: 'clamav', port: 3310, failClosed: false, reachable: true, version: 'ClamAV 1.4.2/27470/Mon Dec  1 09:00:00 2026', scanned: 1284, infected: 3, errors: 1, lastError: 'clamd ne répond pas', lastErrorAt: 1764572400000 },

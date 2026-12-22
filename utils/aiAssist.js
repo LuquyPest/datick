@@ -1,8 +1,9 @@
 // AI writing help for the staff (v12, ROADMAP 5.1). Off until two people turn it on: the owner of the
 // instance sets a provider (Instance → Santé), then a founder allows it for the space (Réglages → Tickets),
 // because the messages of the space then go to that provider.
-// Three tasks, always asked by someone, never on their own: summary of a ticket, draft of a reply, rewording
-// of a text. Nothing is sent to the requester nor written in the ticket: the staff reads, corrects, sends.
+// Always asked by someone: summary of a ticket, draft of a reply, rewording or translation of a text. Only
+// the translation of the requester's messages (utils/aiTranslate.js) starts by itself, when the space turned
+// it on. Nothing is sent to the requester nor written in the ticket: the staff reads, corrects, sends.
 // What leaves: the subject and the messages, without the secrets (utils/secretScan.js), addresses, phone
 // numbers, name of the requester nor links to files. Never: custom fields, contacts, attachments, and
 // nothing at all of a confidential ticket. The journal keeps who asked what, not the texts.
@@ -66,10 +67,10 @@ async function test() {
 const counterKey = guildId => `ai:${guildId}:${new Date().toISOString().slice(0, 10)}`;
 async function status(db, guildId) {
   const s = await rawSettings();
-  const [c] = await db('SELECT ai_enabled FROM guild_config WHERE id = 1');
+  const [c] = await db('SELECT ai_enabled, ai_translate FROM guild_config WHERE id = 1');
   const enabled = !!Number(c?.ai_enabled);
   return {
-    available: !!s.provider, enabled, ready: !!s.provider && enabled,
+    available: !!s.provider, enabled, ready: !!s.provider && enabled, translate: !!s.provider && enabled && !!Number(c?.ai_translate), // utils/aiTranslate.js
     ...(s.provider ? { provider: s.provider, host: hostOf(s), model: s.model, limit: Number(s.dailyLimit) || 200, used: Number(await require('./redis').getRedis().get(counterKey(guildId)).catch(() => 0)) || 0 } : {}),
   };
 }
@@ -148,13 +149,32 @@ async function prompt(db, guildId, ticket, { task, text, lang }) {
 
 // ── One request ──
 
-async function run({ db, guildId, ticket, task, text = null, lang = 'fr', actor }) {
-  if (!TASKS.includes(task)) return fail('Demande inconnue');
+// May this ticket go to the AI? → { s } (settings of the provider) or { error }
+async function allowed(db, ticket) {
   const s = await rawSettings();
   const [c] = await db('SELECT ai_enabled FROM guild_config WHERE id = 1');
   if (!s.provider || !Number(c?.ai_enabled)) return fail('L\'aide par IA n\'est pas activée sur cet espace', 403);
   if (ticket.visibility_grade_id === require('./gradePermissions').CONFIDENTIAL) return fail('Un ticket confidentiel n\'est jamais envoyé à l\'IA', 403);
   if (ticket.anonymized_at) return fail('Ce ticket est anonymisé');
+  return { s };
+}
+
+// Counted, sent, written in the journal without its texts
+async function request({ db, guildId, s, ticket, actor, task, system, text }) {
+  const key = counterKey(guildId);
+  const redis = require('./redis').getRedis();
+  const n = await redis.incr(key).catch(() => 0);
+  if (n === 1) await redis.expire(key, 2 * 86400).catch(() => null);
+  if (n > (Number(s.dailyLimit) || 200)) { await redis.decr(key).catch(() => null); return fail('Limite de demandes à l\'IA du jour atteinte pour cet espace', 429); }
+  const r = await providers.complete(s, { system, text });
+  await recordEvent(db, { actor, action: 'ai_request', ticketId: ticket.id, details: { task, provider: hostOf(s), model: r.model || s.model, ...(r.error ? { failed: true } : { input: r.input, output: r.output }) } });
+  return r.error ? fail(r.error, 502) : r;
+}
+
+async function run({ db, guildId, ticket, task, text = null, lang = 'fr', actor }) {
+  if (!TASKS.includes(task)) return fail('Demande inconnue');
+  const gate = await allowed(db, ticket);
+  if (gate.error) return gate;
   const p = await prompt(db, guildId, ticket, { task, text, lang });
   if (p.error) return p;
 
@@ -162,17 +182,12 @@ async function run({ db, guildId, ticket, task, text = null, lang = 'fr', actor 
   const busy = `ai:busy:${actor.id}`;
   if (await redis.set(busy, '1', 'EX', 130, 'NX').catch(() => 'OK') !== 'OK') return fail('Une demande à l\'IA est déjà en cours', 429);
   try {
-    const key = counterKey(guildId);
-    const n = await redis.incr(key).catch(() => 0);
-    if (n === 1) await redis.expire(key, 2 * 86400).catch(() => null);
-    if (n > (Number(s.dailyLimit) || 200)) { await redis.decr(key).catch(() => null); return fail('Limite de demandes à l\'IA du jour atteinte pour cet espace', 429); }
-    const r = await providers.complete(s, { system: p.system, text: p.text });
-    await recordEvent(db, { actor, action: 'ai_request', ticketId: ticket.id, details: { task, provider: hostOf(s), model: r.model || s.model, ...(r.error ? { failed: true } : { input: r.input, output: r.output }) } });
-    if (r.error) return fail(r.error, 502);
+    const r = await request({ db, guildId, s: gate.s, ticket, actor, task, system: p.system, text: p.text });
+    if (r.error) return r;
     return { text: r.text, model: r.model, left: p.left || 0, articles: p.articles || 0 };
   } finally {
     await redis.del(busy).catch(() => null);
   }
 }
 
-module.exports = { TASKS, INSTRUCTIONS_MAX, TEXT_MAX, settings, saveSettings, test, status, clean, namesOf, run, hostOf, rawSettings };
+module.exports = { TASKS, LANGS, DATA, PLACEHOLDERS, allowed, request, INSTRUCTIONS_MAX, TEXT_MAX, settings, saveSettings, test, status, clean, namesOf, run, hostOf, rawSettings };

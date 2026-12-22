@@ -125,6 +125,9 @@ router.delete('/:userId', async (req, res) => {
   // Their files: those of their tickets, and those of their messages on other people's tickets (v12)
   counts.files = await (await require('../../utils/fileStore').filesOf(db, req.guildId,
     "a.ticket_id IN (?) OR a.note_id IN (SELECT id FROM ticket_notes WHERE author_id = ? AND source = 'user')", [tickets.length ? tickets.map(t => t.id) : [0], userId])).erase();
+  // Translations of messages (v12.4): theirs, wherever they wrote
+  const wrote = await db("SELECT DISTINCT ticket_id FROM ticket_notes WHERE author_id = ? AND source = 'user'", [userId]);
+  await require('../../utils/aiTranslate').forget(req.guildId, [...new Set([...tickets.map(t => t.id), ...wrote.map(n => n.ticket_id)])]);
   counts.ticketsDeleted = tickets.length ? (await db('DELETE FROM tickets WHERE owner_id = ?', [userId])).affectedRows : 0;
   counts.messagesElsewhere = (await db("DELETE FROM ticket_notes WHERE author_id = ? AND source = 'user'", [userId])).affectedRows;
   counts.participations = (await db('DELETE FROM ticket_participants WHERE user_id = ?', [userId])).affectedRows;

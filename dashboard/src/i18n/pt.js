@@ -4143,6 +4143,12 @@ export const ENTRIES = [
   ["Twilio : Account SID (AC…), jeton et numéro au format international (+33…) requis", "Twilio: Account SID (AC…), token e número em formato internacional (+33…) obrigatórios"],
   ["Canal pas encore enregistré", "Canal ainda não guardado"],
   ["Canal inconnu", "Canal desconhecido"],
+  // v12 : traduction automatique
+  ["Traduire automatiquement les messages reçus", "Traduzir automaticamente as mensagens recebidas"],
+  ["Quand quelqu'un de l'équipe ouvre un ticket écrit dans une autre langue que la sienne, la traduction s'affiche sous chaque message du demandeur. Chaque ticket compte pour une ou plusieurs demandes à l'IA.", "Quando alguém da equipe abre um ticket escrito em um idioma diferente do seu, a tradução aparece abaixo de cada mensagem do solicitante. Cada ticket conta como uma ou mais solicitações à IA."],
+  ["Message très long : seul le début est traduit.", "Mensagem muito longa: apenas o início é traduzido."],
+  ["La traduction automatique n'est pas activée sur cet espace", "A tradução automática não está ativada neste espaço"],
+  ["La réponse de l'IA est illisible", "A resposta da IA é ilegível"],
 ];
 
 export const TEMPLATES = [
@@ -5620,4 +5626,7 @@ export const TEMPLATES = [
   ["Activer {}", "Ativar {1}"],
   ["Enregistrer {}", "Guardar {1}"],
   ["Dernier message reçu : {}", "Última mensagem recebida: {1}"],
+  // v12 : traduction automatique
+  ["Traduit par l'IA : {}", "Traduzido pela IA: {1}"],
+  ["Traduction automatique impossible : {}", "Tradução automática impossível: {1}"],
 ];

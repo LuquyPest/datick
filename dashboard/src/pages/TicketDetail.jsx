@@ -9,7 +9,7 @@ import api from '../api';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
 import ApprovalPanel from '../components/ApprovalPanel';
 import SignaturesPanel from '../components/SignaturesPanel';
-import { useAi, AiCompose, AiSummary } from '../components/AiAssist';
+import { useAi, useTranslations, AiCompose, AiSummary, MessageTranslation } from '../components/AiAssist';
 import TicketSecrets, { NoteSecrets, SecretChoice } from '../components/TicketSecrets';
 import CcPanel from '../components/CcPanel';
 import ResolutionPanel from '../components/ResolutionPanel';
@@ -319,6 +319,9 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const loadNotes = useCallback(() => {
     api.get(`/tickets/${id}/notes`).then(r => setNotes(r.data)).catch(() => {});
   }, [id]);
+
+  // v12.4: messages of the requester translated by the AI, when the space turned it on
+  const translated = useTranslations(ai, id, notes, !!ticket && String(ticket.id) === String(id) && (user?.role === 'fondateur' || !!user?.permissions?.includes('reply_ticket')) && ticket.visibility_grade_id !== -1 && !ticket.anonymized_at);
 
   // Files kept on the server (e-mails, member space), shown under their message
   const [emailFiles, setEmailFiles] = useState([]);
@@ -1724,6 +1727,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
             </div>
           )}
 
+          {translated.error && <p role="status" className="text-xs text-amber-400">{`Traduction automatique impossible : ${translated.error}`}</p>}
           {notes.map((note, i) => [...conversationMarks(note, i), (() => {
             const align = getBubbleAlign(note.source);
             if (align === 'event') {
@@ -1796,6 +1800,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                   {editingNote?.id === note.id ? noteEditor(note) : (
                     <div className="text-sm text-ink-1 leading-relaxed whitespace-pre-wrap wrap-break-word">
                       <MessageContent text={note.content} />
+                      {note.source === 'user' && !note.deleted_at && translated.byNote[note.id] && <MessageTranslation t={translated.byNote[note.id]} />}
                     </div>
                   )}
                     {emailFiles.some(f => f.note_id === note.id) && (

@@ -152,7 +152,9 @@ const PAGES = [
   ['secret', '/secret#sec_123456789012345678_' + 'a1'.repeat(32), 'Accès VPN', true], // v12 (ROADMAP 4.10)
   ['ticket-secrets', '/tickets/1', 'Mot de passe du routeur', false, true], // on a phone: behind « Infos » (checked below)
   ['ticket-ia', '/tickets/1', 'Résumer le ticket', false, true], // v12 (ROADMAP 5.1); on a phone: behind « Infos » (checked below)
+  ['ticket-traduction', '/tickets/1', 'Traduction affichée sous le message'], // v12.4
   ['settings-ia', '/reglages/ia', 'Consignes de rédaction (facultatif)'],
+  ['settings-ia-traduction', '/reglages/ia', 'Traduire automatiquement les messages reçus'],
   ['instance-ia', '/instance/health', 'Les demandes sont facturées'],
   ['espace-login', '/espace', 'Recevoir un lien de connexion', true],
   ['espace', '/espace', 'Ancienne commande'],

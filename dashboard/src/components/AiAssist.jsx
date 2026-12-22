@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Copy, Loader2, Sparkles, StickyNote } from 'lucide-react';
+import { Copy, Languages, Loader2, Sparkles, StickyNote } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { getLang } from '../i18n';
+import { getLang, uiLocale } from '../i18n';
 
 // AI writing help (v12, utils/aiAssist.js): shown only when the instance has a provider and the space
 // allows it. What it writes stays in front of the person, who reads, corrects and sends it.
@@ -15,6 +15,40 @@ export function useAi() {
 }
 
 const ask = (ticketId, body) => api.post(`/tickets/${ticketId}/ai`, body, { timeout: 150000 }).then(r => r.data);
+
+// v12.4: the requester's messages in the language of the reader, when the space turned it on
+// (utils/aiTranslate.js). Asked when the ticket opens and when a message arrives or changes
+export function useTranslations(ai, ticketId, notes, on) {
+  const [state, setState] = useState({ ticketId: null, byNote: {}, error: '' });
+  const key = notes.filter(n => n.source === 'user' && !n.deleted_at).map(n => `${n.id}:${n.edited_at || ''}`).join();
+  const active = !!(ai?.translate && on && key);
+  useEffect(() => {
+    if (!active) return undefined;
+    let stop = false, timer = null, rounds = 0;
+    const ask = async () => {
+      try {
+        const { data } = await api.post(`/tickets/${ticketId}/translations`, { lang: getLang() }, { timeout: 150000 });
+        if (stop) return;
+        setState({ ticketId, byNote: data.translations || {}, error: '' });
+        // A long ticket comes in several times; wait: a colleague's request is under way
+        if (data.more && ++rounds < 20) timer = setTimeout(ask, data.wait ? 4000 : 0);
+      } catch (err) { if (!stop) setState(s => ({ ticketId, byNote: s.ticketId === ticketId ? s.byNote : {}, error: err.response?.data?.error || 'Erreur' })); }
+    };
+    ask();
+    return () => { stop = true; clearTimeout(timer); };
+  }, [active, ticketId, key]);
+  return active && state.ticketId === ticketId ? state : { byNote: {}, error: '' };
+}
+const languageName = code => { try { return new Intl.DisplayNames([uiLocale()], { type: 'language' }).of(code); } catch { return code; } };
+export function MessageTranslation({ t }) {
+  return (
+    <details open className="mt-2 border-l-2 border-primary/40 pl-3">
+      <summary className="cursor-pointer select-none text-[11px] text-ink-3"><Languages size={11} className="inline mr-1" aria-hidden="true" /><span>{`Traduit par l'IA : ${languageName(t.from)}`}</span></summary>
+      <p translate="no" className="mt-1 text-ink-1 whitespace-pre-wrap wrap-break-word">{t.text}</p>
+      {t.cut && <p className="mt-1 text-[11px] text-amber-400">Message très long : seul le début est traduit.</p>}
+    </details>
+  );
+}
 
 // In the composer: draft of a reply, correction, translation. setText takes a function, as a state does
 export function AiCompose({ ai, ticketId, mode, text, setText }) {

@@ -99,6 +99,7 @@ const FIELD_MAP = {
   secretMode:               'secret_mode', // v12 (utils/ticketSecrets.js)
   aiEnabled:                'ai_enabled', // v12 (utils/aiAssist.js)
   aiInstructions:           'ai_instructions',
+  aiTranslate:              'ai_translate', // v12.4 (utils/aiTranslate.js)
   kbSemantic:               'kb_semantic', // v12 (utils/kbSemantic.js)
   messageColors:            'message_colors', // v12.1 (utils/messageColors.js)
   // v5.1 — priority matrix (utils/priorityMatrix.js)
@@ -126,6 +127,7 @@ const VALIDATORS = {
   closeChildrenWithParent:  v => v === 0 || v === 1 || v === true || v === false,
   secretMode:               v => require('../../utils/ticketSecrets').MODES.includes(v),
   aiEnabled:                v => v === 0 || v === 1 || v === true || v === false,
+  aiTranslate:              v => v === 0 || v === 1 || v === true || v === false,
   kbSemantic:               v => v === 0 || v === 1 || v === true || v === false,
   messageColors:            v => v === null || require('../../utils/messageColors').valid(v),
   aiInstructions:           v => v === null || (typeof v === 'string' && v.length <= require('../../utils/aiAssist').INSTRUCTIONS_MAX),

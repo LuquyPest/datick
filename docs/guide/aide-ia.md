@@ -4,7 +4,7 @@ title: Aide par IA
 
 # Aide par IA
 
-Éteinte par défaut. Quand elle est activée, l'équipe peut demander à une IA de **résumer** un ticket, de **proposer** une réponse, de **corriger** ou de **traduire** un texte. L'IA n'agit jamais seule : elle écrit un texte, une personne le relit et l'envoie.
+Éteinte par défaut. Quand elle est activée, l'équipe peut demander à une IA de **résumer** un ticket, de **proposer** une réponse, de **corriger** ou de **traduire** un texte. L'IA n'écrit jamais au demandeur : elle propose un texte, une personne le relit et l'envoie.
 
 ## L'activer
 
@@ -36,6 +36,17 @@ Il faut la permission **Répondre**.
 - **Résumé par l'IA** (colonne de droite) : ce qui est demandé, ce qui a été fait, ce qui reste. Les notes internes sont lues ; le résumé n'est vu que par toi, et tu peux le mettre en note.
 
 L'IA peut se tromper. Relis toujours, surtout les chiffres, les dates et les promesses.
+
+## Traduire automatiquement les messages reçus
+
+Réglage à part, éteint par défaut : **Réglages → Aide de l'IA → Traduire automatiquement les messages reçus** (fondateurs).
+
+Quand quelqu'un de l'équipe ouvre un ticket, les messages du demandeur écrits dans une autre langue que celle de son tableau de bord s'affichent avec leur traduction dessous. Le message d'origine reste toujours visible. Pour répondre dans la langue du demandeur, écris ta réponse puis **IA → Traduire pour le demandeur** : l'envoi reste ta décision.
+
+- **Ce qui part** : les messages du demandeur, nettoyés comme pour le reste (sans adresse e-mail, téléphone, nom ni secret reconnu). Ni les notes internes, ni les tickets confidentiels. Un message reconnu comme étant déjà dans ta langue ne quitte pas le serveur.
+- **Combien ça compte** : une demande à l'IA pour dix messages environ, dans la limite du jour. Une traduction faite sert à toute l'équipe et n'est pas refaite, sauf si le message change.
+- **Où elle est gardée** : 30 jours, hors du ticket. Elle n'est ni dans la transcription, ni dans les exports, ni dans les sauvegardes, et disparaît si le ticket est anonymisé ou effacé.
+- Les messages lus dans Discord ne sont pas traduits.
 
 ## La recherche par le sens
 

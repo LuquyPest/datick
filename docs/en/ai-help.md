@@ -4,7 +4,7 @@ title: AI help
 
 # AI help
 
-Off by default. When it is turned on, the team can ask an AI to **summarise** a ticket, **suggest** a reply, **correct** or **translate** a text. The AI never acts on its own: it writes a text, a person reads it and sends it.
+Off by default. When it is turned on, the team can ask an AI to **summarise** a ticket, **suggest** a reply, **correct** or **translate** a text. The AI never writes to the requester: it suggests a text, a person reads it and sends it.
 
 ## Turning it on
 
@@ -36,6 +36,17 @@ The **Reply** permission is needed.
 - **Summary by the AI** (right column): what is asked, what was done, what remains. Internal notes are read; only you see the summary, and you can put it in a note.
 
 The AI can be wrong. Always read again, especially figures, dates and promises.
+
+## Translating received messages automatically
+
+A separate setting, off by default: **Settings → AI help → Translate received messages automatically** (founders).
+
+When someone of the team opens a ticket, the messages of the requester written in another language than the one of their dashboard are shown with their translation underneath. The original message always stays visible. To answer in the language of the requester, write your reply, then **AI → Translate for the requester**: sending remains your decision.
+
+- **What leaves**: the messages of the requester, cleaned as for the rest (no e-mail address, phone number, name nor recognised secret). Neither the internal notes nor the confidential tickets. A message recognised as already being in your language does not leave the server.
+- **What it counts for**: one request to the AI for about ten messages, within the daily limit. A translation serves the whole team and is not made again, unless the message changes.
+- **Where it is kept**: 30 days, outside the ticket. It is neither in the transcript, nor in the exports, nor in the backups, and goes away when the ticket is anonymised or erased.
+- Messages read in Discord are not translated.
 
 ## Search by meaning
 
