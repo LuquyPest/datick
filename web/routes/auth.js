@@ -79,6 +79,7 @@ router.get('/me', async (req, res) => {
     // discord: a Discord server is linked to the space (otherwise the Discord features are hidden)
     const [own] = await globalQuery('SELECT test_of FROM guilds WHERE guild_id = ?', [guildId]);
     const base = { ...user, guildId, testOf: own?.test_of || null, ecoWatch: (await require('../../utils/ecoWatch').settings(db)).enabled, discord: await require('../../utils/spaces').hasDiscord(guildId), idleTimeoutMinutes: await require('../../utils/idleTimeout').idleMinutes(db, guildId, user.role) };
+    base.telephony = await require('../../utils/telephony').enabled(db); // v13
     // v13: the menu shows « Objets » to who has a type to see
     const O = require('../../utils/objects'), { getUserGradeIds } = require('../../utils/gradePermissions');
     base.objects = (await O.typesFor(db, { founder: user.role === 'fondateur', gradeIds: await getUserGradeIds(user.id, db) })).length > 0;

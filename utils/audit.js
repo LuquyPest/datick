@@ -276,6 +276,8 @@ const ACTIONS = {
   field_delete:             ['Champ personnalisé supprimé', 'config'],
   ticket_fields_update:     ['Informations du ticket modifiées', 'tickets'],
   ticket_attachment_access: ['Accès à une pièce jointe modifié', 'tickets'], // v12 (ROADMAP 2.6)
+  telephony_settings:       ['Téléphonie : réglages modifiés', 'config'],
+  call_ticket:              ['Appel relié au ticket', 'tickets'],
   messaging_settings:       ['WhatsApp, Telegram, SMS : réglages modifiés', 'config'],
   api_hook_add:             ['Abonnement aux événements créé (API)', 'config'],
   api_hook_remove:          ['Abonnement aux événements retiré (API)', 'config'],

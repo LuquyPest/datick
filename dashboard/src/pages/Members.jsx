@@ -66,7 +66,7 @@ export default function Members() {
           {choices.map(c => (
             <button key={c.id} type="button" onClick={() => lookup(c.id)}
               className={`px-2.5 py-1 rounded-lg border ${summary?.userId === c.id ? 'border-primary text-ink-1' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>
-              {`${{ email: 'E-mail', web: 'Web', discord: 'Discord', whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'SMS' }[c.kind]} · ${c.tickets} ticket(s)`}
+              {`${{ email: 'E-mail', web: 'Web', discord: 'Discord', whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'SMS', phone: 'Téléphone' }[c.kind]} · ${c.tickets} ticket(s)`}
             </button>
           ))}
         </div>

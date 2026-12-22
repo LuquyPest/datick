@@ -2681,6 +2681,41 @@ const MIGRATIONS = [
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
     ],
   },
+  {
+    version: 145,
+    name: 'Téléphonie : réglages et journal des appels (v13)', // utils/telephony.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS telephony_settings (
+        id           TINYINT PRIMARY KEY,
+        enabled      TINYINT(1) NOT NULL DEFAULT 0,
+        config       TEXT DEFAULT NULL,
+        secrets      TEXT DEFAULT NULL,
+        token        VARCHAR(400) DEFAULT NULL,
+        last_call_at DATETIME DEFAULT NULL,
+        last_error   VARCHAR(300) DEFAULT NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+      // The charset of the space's database, as contact_identities it is joined with
+      `CREATE TABLE IF NOT EXISTS calls (
+        id           INT AUTO_INCREMENT PRIMARY KEY,
+        provider_ref CHAR(64) NOT NULL,
+        direction    ENUM('in','out') NOT NULL,
+        status       ENUM('ringing','answered','ended','missed','voicemail') NOT NULL,
+        owner_id     VARCHAR(32) NOT NULL,
+        phone        VARCHAR(20) DEFAULT NULL,
+        caller_name  VARCHAR(100) DEFAULT NULL,
+        callee       VARCHAR(40) DEFAULT NULL,
+        agent_id     VARCHAR(32) DEFAULT NULL,
+        agent_tag    VARCHAR(100) DEFAULT NULL,
+        ticket_id    INT DEFAULT NULL,
+        seconds      INT DEFAULT NULL,
+        started_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        answered_at  DATETIME DEFAULT NULL,
+        ended_at     DATETIME DEFAULT NULL,
+        UNIQUE KEY uq_call_ref (provider_ref), INDEX idx_call_owner (owner_id), INDEX idx_call_started (started_at),
+        CONSTRAINT fk_call_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE SET NULL
+      ) ENGINE=InnoDB`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

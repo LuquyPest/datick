@@ -14257,6 +14257,7 @@ async function main() {
   await require('./semantic').testSemantic({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });
 
   // ── v12 (ROADMAP 4.8): the integration examples of the documentation, really run ──
+  await require('./telephony').testTelephony({ check, req, app, db, G, sessions, mkSession: mk, base: `http://127.0.0.1:${config.webServerPort}` });
   await require('./messaging').testMessaging({ check, req, app, db, G, sessions, fakeClient, redis, base: `http://127.0.0.1:${config.webServerPort}` });
 
   await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });

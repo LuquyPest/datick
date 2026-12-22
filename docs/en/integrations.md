@@ -291,6 +291,64 @@ Private keys are encrypted in the database and never shown again. Every morning,
 
 Messages are only signed, not encrypted. The e-mails of the instance (invitations, sign-in links) are not concerned.
 
+## Telephony
+
+Since v13, the team's calls arrive in Datick: a card shows while the phone rings (who is calling, their open tickets), every call is in the journal, and a missed call or a voice message opens a ticket. **Settings → Telephony**, founders. Off until something is set.
+
+| | Twilio | Other phone system |
+|---|---|---|
+| **For whom** | You have no phone system: Datick answers the number | You already have one (3CX, Asterisk…) |
+| **What you need** | A Twilio number, the Account SID and the token | A phone system, or a tool such as Zapier or Make, able to call a web address |
+| **Greeting and voicemail** | Done by Datick | Done by your phone system |
+| **Cost** | Calls received and forwarded, set by Twilio | Nothing more |
+
+### With Twilio
+
+Fill in the number, the Account SID, the token and the team's phone, then **Save**: Datick connects the number by itself. It must be reachable over https. The person hears the greeting, then the team's phone rings. Without an answer, they can leave a message of 3 minutes at most, attached to the ticket with its sound.
+
+::: tip The mobile's own voicemail
+When the team's phone is a mobile, its own voicemail counts as an answer. Keep the ringing shorter than its own: 15 to 20 seconds.
+:::
+
+### With another phone system
+
+Choose **Other phone system**, save, and have the address shown called (`POST`, JSON) at each step of a call:
+
+```json
+{ "id": "call-42", "event": "ringing", "from": "+33612345678", "agent": "firstname" }
+```
+
+| Field | Value |
+|---|---|
+| `id` | Required, the same for every event of a call |
+| `event` | Required: `ringing`, `answered`, `ended`, `missed` or `voicemail` |
+| `direction` | `in` (by default) or `out` for a call made |
+| `from`, `to` | Numbers in international format |
+| `agent` | Datick ID or username of the person who answers |
+| `name` | Name of the caller, when known |
+| `seconds` | Length, at the end |
+| `text`, `recording` | Transcription and address of the voice message |
+
+These calls are not signed: keep the address secret. If it leaked, **Change the address** cuts the old one at once.
+
+### Every day
+
+- **The call card** shows at the bottom right for whoever can see the tickets. It goes away when somebody else answers. From it you can link the call to an open ticket, or open one with what the person asks for.
+- **Calls** (menu): the journal of one year, with a search and the missed calls without a ticket. A click on a number dials it with the phone or the calling software of your computer.
+- **Who is calling?** Datick recognises a number already seen by WhatsApp or SMS, or a phone identity merged with a contact. Otherwise, a contact is created for the number.
+- **Answering**: an answer written in a ticket opened by phone does not reach the person. The ticket says so and gives the number to call back. When the caller also has a known e-mail address or account, the ticket is opened in that name and the answer goes there.
+- **Rules and SLA**: the **Phone** channel can be chosen like the others.
+
+### Limits
+
+- Conversations are **never recorded**, only the messages left on the voicemail. No calls from the browser.
+- The number shown can be forged: give nothing confidential on its word alone. Datick tells the caller nothing about the tickets.
+- A hidden number is in the journal, without a ticket for a missed call.
+
+::: info What is tested
+Tested with a server that imitates Twilio, from its documentation, **not yet with a real account or a real phone system**.
+:::
+
 ## Web widget
 
 A ticket form to paste on **your site**, for people without a Discord account. **Settings → Web widget**:

@@ -4,7 +4,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Rocket, Gavel,
   LayoutDashboard, Ticket, FileText, Settings, LogOut, Bot, ScrollText, ClipboardList,
   Kanban, BarChart2, Menu, X, Command, Sun, Moon,
-  Search, TrendingUp, Mail, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes,
+  Search, TrendingUp, Mail, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes, Phone,
 } from 'lucide-react';
 import { useAuth } from '../App';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
@@ -38,6 +38,7 @@ const NAV_GROUPS = [
     { to: '/comite',      label: 'Comité des changements', icon: Gavel, roles: ['support','fondateur'] },
     { to: '/mises-en-production', label: 'Mises en production', icon: Rocket, roles: ['support','fondateur'] },
     { to: '/parc',        label: 'Parc',         icon: Server,          roles: ['support','fondateur'] },
+    { to: '/appels',      label: 'Appels',       icon: Phone,           roles: ['support','fondateur'], feature: 'telephony' },
     { to: '/objets',      label: 'Objets',       icon: Boxes,           roles: ['support','fondateur'], feature: 'objects' },
     { to: '/veille-ovh',  label: 'Veille OVH',   icon: Radar,           roles: ['support','fondateur'], discord: true, feature: 'ecoWatch' },
     { to: '/search',      label: 'Recherche',    icon: Search,          roles: ['support','fondateur'] },

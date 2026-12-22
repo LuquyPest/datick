@@ -92,6 +92,8 @@ const PAGES = [
   ['settings-sauvegarde-espace', '/settings?tab=sauvegarde', 'Télécharger la sauvegarde'],
   ['objets', '/objets/1', 'CMD-1042'], // v13
   ['settings-objets', '/reglages/objets', 'Réservé à'],
+  ['appels', '/appels', '+33611110003'], // v13
+  ['settings-telephonie', '/reglages/telephonie', 'Ouvrir un ticket pour un appel manqué'],
   ['settings-essai', '/reglages/essai', 'Aussi modifié dans l\'espace réel'], // v13
   ['settings-integrations', '/settings?tab=integrations', 'Tickets par e-mail'],
   ['settings-widget', '/reglages/widget', 'Voir le formulaire'],
@@ -366,6 +368,32 @@ async function pass(spec) {
     await page.screenshot({ path: path.join(OUT, `${theme}-search.png`) });
     await page.getByRole('button', { name: 'Sujets', exact: true }).click();
     console.log(`${found ? 'PASS' : 'FAIL'}  ${theme} recherche messages`);
+  }
+
+  // v13: the card of a call shows while it rings, goes when somebody else answers, and says nothing of a call already over
+  if (theme === 'dark') {
+    const { page: p2 } = await openPage(spec);
+    await p2.addInitScript(() => { window.EventSource = class extends EventTarget { constructor() { super(); window.live = (type, d) => this.dispatchEvent(Object.assign(new Event(type), { data: JSON.stringify(d), lastEventId: '' })); } close() {} }; });
+    const card = p2.getByRole('region', { name: 'Appels en cours' });
+    const seen = async text => card.getByText(text, { exact: false }).first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
+    const live = d => p2.evaluate(x => window.live('call', x), d);
+    await p2.goto(base + '/tickets', { waitUntil: 'networkidle' });
+    await live({ id: 3, status: 'ringing', direction: 'in', agentId: null }); // the card says « missed »
+    await live({ id: 4, status: 'ringing', direction: 'in', agentId: null });
+    const rings = await seen('Paul Appelant'), over = await card.getByText('Léa Martin').count();
+    await p2.screenshot({ path: path.join(OUT, `${theme}-appel-direct.png`) });
+    await live({ id: 4, status: 'answered', direction: 'in', agentId: '2' });
+    await card.getByText('Paul Appelant').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+    const left = await card.getByText('Paul Appelant').count();
+    // Opened by phone: the ticket says that a written answer reaches nobody
+    await p2.route('**/api/tickets/1', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK['/api/tickets/1'], phoneCall: { phone: '+33611110004' } }) }));
+    await p2.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    const back = await p2.locator('a[href="tel:+33611110004"]').count();
+    await p2.screenshot({ path: path.join(OUT, `${theme}-ticket-telephone.png`) });
+    const ok = rings && !over && !left && back === 1;
+    if (!ok) failures.push(`[${theme}] fiche d'appel : ${JSON.stringify({ rings, over, left, back })}`);
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche d'appel en direct`);
+    await p2.close();
   }
 
   // v13: the banner of a test space, on every page, and nothing to compare from inside it

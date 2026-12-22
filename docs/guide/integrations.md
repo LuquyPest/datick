@@ -291,6 +291,64 @@ Les clés privées sont chiffrées en base et jamais réaffichées. Chaque matin
 
 Les messages ne sont pas chiffrés, seulement signés. Les e-mails de l'instance (invitations, liens de connexion) ne sont pas concernés.
 
+## Téléphonie
+
+Depuis la v13, les appels de l'équipe arrivent dans Datick : une fiche s'affiche pendant que ça sonne (qui appelle, ses tickets ouverts), chaque appel est au journal, et un appel manqué ou un message vocal ouvre un ticket. **Réglages → Téléphonie**, fondateurs. Éteinte tant que rien n'est réglé.
+
+| | Twilio | Autre standard |
+|---|---|---|
+| **Pour qui** | Tu n'as pas de standard : Datick répond au numéro | Tu as déjà un standard (3CX, Asterisk…) |
+| **Ce qu'il faut** | Un numéro Twilio, l'Account SID et le jeton | Un standard, ou un outil comme Zapier ou Make, capable d'appeler une adresse web |
+| **Accueil et messagerie** | Faits par Datick | Faits par ton standard |
+| **Coût** | Appels reçus et transférés, selon Twilio | Aucun de plus |
+
+### Avec Twilio
+
+Remplis le numéro, l'Account SID, le jeton et le téléphone de l'équipe, puis **Enregistrer** : Datick branche le numéro lui-même. Il doit être joignable en https. La personne entend la phrase d'accueil, puis le téléphone de l'équipe sonne. Sans réponse, elle peut laisser un message de 3 minutes au plus, joint au ticket avec le son.
+
+::: tip Le répondeur du mobile
+Si le téléphone de l'équipe est un mobile, son propre répondeur compte comme une réponse. Garde une sonnerie plus courte que la sienne : 15 à 20 secondes.
+:::
+
+### Avec un autre standard
+
+Choisis **Autre standard**, enregistre, et fais appeler l'adresse affichée (`POST`, JSON) à chaque étape d'un appel :
+
+```json
+{ "id": "appel-42", "event": "ringing", "from": "+33612345678", "agent": "prenom" }
+```
+
+| Champ | Valeur |
+|---|---|
+| `id` | Obligatoire, le même pour tous les événements d'un appel |
+| `event` | Obligatoire : `ringing`, `answered`, `ended`, `missed` ou `voicemail` |
+| `direction` | `in` (par défaut) ou `out` pour un appel émis |
+| `from`, `to` | Numéros au format international |
+| `agent` | Identifiant ou nom d'utilisateur Datick de la personne qui répond |
+| `name` | Nom de l'appelant, s'il est connu |
+| `seconds` | Durée, à la fin |
+| `text`, `recording` | Transcription et adresse du message vocal |
+
+Ces appels ne sont pas signés : garde l'adresse secrète. Si elle a fuité, **Changer l'adresse** coupe l'ancienne tout de suite.
+
+### Au quotidien
+
+- **La fiche d'appel** s'affiche en bas à droite pour qui peut voir les tickets. Elle disparaît quand quelqu'un d'autre répond. Tu peux y relier l'appel à un ticket ouvert, ou en ouvrir un avec ce que la personne demande.
+- **Appels** (menu) : le journal d'un an, avec une recherche et les appels manqués sans ticket. Un clic sur un numéro le compose avec le téléphone ou le logiciel d'appel de ton ordinateur.
+- **Qui appelle ?** Datick reconnaît un numéro déjà vu par WhatsApp ou SMS, ou une identité téléphone fusionnée avec une fiche contact. Sinon, une fiche est créée pour le numéro.
+- **Répondre** : une réponse écrite dans un ticket ouvert par téléphone n'arrive pas à la personne. Le ticket le dit et donne le numéro à rappeler. Si l'appelant a aussi une adresse e-mail ou un compte connu, le ticket est ouvert à ce nom et la réponse part par là.
+- **Règles et SLA** : le canal **Téléphone** se choisit comme les autres.
+
+### Limites
+
+- Les conversations **ne sont jamais enregistrées**, seulement les messages laissés sur la messagerie. Pas d'appel depuis le navigateur.
+- Un numéro affiché peut être falsifié : ne donne rien de confidentiel sur sa seule foi. Datick ne dit rien des tickets à l'appelant.
+- Un numéro masqué est au journal, sans ticket pour un appel manqué.
+
+::: info Ce qui est testé
+Testé avec un serveur qui imite Twilio, d'après sa documentation, **pas encore avec un vrai compte ni un vrai standard**.
+:::
+
 ## Widget web
 
 Un formulaire de ticket à coller sur **ton site**, pour les personnes sans compte Discord. **Réglages → Widget web** :

@@ -1,6 +1,7 @@
 import React from 'react';
 import EmailSettings from '../../components/EmailSettings';
 import MessagingSettings from '../../components/MessagingSettings';
+import TelephonySettings from '../../components/TelephonySettings';
 import WidgetSettings from '../../components/WidgetSettings';
 import ChatIntegrations from '../../components/ChatIntegrations';
 import CrmSettings from '../../components/CrmSettings';
@@ -75,6 +76,10 @@ export default function IntegrationsTab(props) {
 
   {show('messaging') && <Section title="WhatsApp, Telegram et SMS" description="Un message envoyé à ton numéro ou à ton bot ouvre un ticket ; les réponses de l'équipe repartent par le même canal. Enregistré à part (jetons chiffrés).">
     <MessagingSettings />
+  </Section>}
+
+  {show('telephonie') && <Section title="Téléphonie" description="Les appels de l'équipe dans Datick : qui appelle, ses tickets, le journal, et un ticket pour un appel manqué ou un message vocal.">
+    <TelephonySettings />
   </Section>}
 
   {show('widget') && <Section title="Widget web" description="Un formulaire de ticket à intégrer sur ton site, sans compte Discord. Enregistré à part.">
