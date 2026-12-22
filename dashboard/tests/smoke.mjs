@@ -564,7 +564,7 @@ async function pass(spec) {
     await page.getByRole('searchbox').fill('materiel');
     await page.getByRole('link', { name: /Demander du matériel/ }).first().click();
     await page.waitForURL(/service=1/).catch(() => ko('lien vers la demande'));
-    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: 'changer', exact: true }).waitFor({ timeout: 5000 }).catch(() => ko('formulaire non ouvert')); // the page has changed
     if (await page.getByText('Signaler une panne').count()) ko('la demande choisie n\'est pas ouverte directement');
     console.log(`${failures.some(f => f.includes('page d\'accueil des clients')) ? 'FAIL' : 'PASS'}  ${theme} page d'accueil des clients`);
   }
