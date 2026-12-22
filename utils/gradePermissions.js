@@ -132,6 +132,7 @@ async function logAudit(actorId, actorTag, action, targetType, targetId, details
 module.exports = {
   CONFIDENTIAL,
   PERMISSIONS,
+  getUserGradeIds,
   getUserPermissions,
   getVisibleGradeIds,
   canUserSeeTicket,

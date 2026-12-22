@@ -90,6 +90,8 @@ const PAGES = [
   ['settings-sauvegarde', '/reglages/import', 'Importer depuis un autre bot'],
   ['settings-import-outil', '/reglages/import', 'Importer depuis un autre outil'],
   ['settings-sauvegarde-espace', '/settings?tab=sauvegarde', 'Télécharger la sauvegarde'],
+  ['objets', '/objets/1', 'CMD-1042'], // v13
+  ['settings-objets', '/reglages/objets', 'Réservé à'],
   ['settings-essai', '/reglages/essai', 'Aussi modifié dans l\'espace réel'], // v13
   ['settings-integrations', '/settings?tab=integrations', 'Tickets par e-mail'],
   ['settings-widget', '/reglages/widget', 'Voir le formulaire'],

@@ -63,6 +63,7 @@ const AllSpaces   = lazy(() => import('./pages/AllSpaces'));
 const Costs       = lazy(() => import('./pages/Costs'));
 const Problems    = lazy(() => import('./pages/Problems'));
 const Assets      = lazy(() => import('./pages/Assets'));
+const Objects     = lazy(() => import('./pages/Objects'));
 const Releases    = lazy(() => import('./pages/Releases'));
 const Cab         = lazy(() => import('./pages/Cab'));
 const Changes     = lazy(() => import('./pages/Changes'));
@@ -313,6 +314,8 @@ export default function App() {
                         <Route path="mises-en-production/:id" element={<ErrorBoundary><Releases /></ErrorBoundary>} />
                         <Route path="parc" element={<ErrorBoundary><Assets /></ErrorBoundary>} />
                         <Route path="parc/:id" element={<ErrorBoundary><Assets /></ErrorBoundary>} />
+                        <Route path="objets" element={<ErrorBoundary><Objects /></ErrorBoundary>} />
+                        <Route path="objets/:id" element={<ErrorBoundary><Objects /></ErrorBoundary>} />
                         <Route path="changements" element={<ErrorBoundary><Changes /></ErrorBoundary>} />
                         <Route path="tableaux" element={<ErrorBoundary><Boards /></ErrorBoundary>} />
                         <Route path="changements/:id" element={<ErrorBoundary><Changes /></ErrorBoundary>} />

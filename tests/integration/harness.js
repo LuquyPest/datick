@@ -14249,6 +14249,7 @@ async function main() {
 
   // ── v12 (ROADMAP 5.1): AI writing help, with a local provider ──
   await require('./signing').testSigning({ check, req, app, db, sessions });
+  await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./test-space').testTestSpace({ check, req, app, db, G, sessions, globalQuery, mkSession: mk, fakeClient, channels, mkChannel });
   await require('./ai').testAi({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });
 

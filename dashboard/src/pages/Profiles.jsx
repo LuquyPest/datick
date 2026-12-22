@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Search, Users, ArrowLeft, Pin, PinOff, MessageSquare, Trash2, Pencil, Reply, Tag, Ban, Timer, Star, Ticket, Loader2, Mail, Globe, MessageCircle, Phone, Send, MessageSquareText, Merge, Unlink, Save } from 'lucide-react';
+import { ContactObjects } from '../components/ObjectsPanel';
 import api from '../api';
 import toast from 'react-hot-toast';
 import Badge from '../components/Badge';
@@ -221,6 +222,7 @@ function ContactCard({ p, memberId, canWrite, onChanged }) {
     <section aria-labelledby="card-title" className="bg-surface-card border border-overlay/6 rounded-2xl p-5 space-y-4">
       <h2 id="card-title" className="text-sm font-semibold text-ink-2">Fiche contact</h2>
       {p.organization && <OrgPicker memberId={memberId} org={p.organization} canWrite={canWrite} onChanged={onChanged} />}
+      <ContactObjects contactId={c.id} />
       <div>
         <h3 className="text-xs text-ink-4 mb-1.5">Identités</h3>
         <ul className="space-y-1">

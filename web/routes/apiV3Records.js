@@ -185,4 +185,52 @@ module.exports = (endpoint, actorOf) => {
     if (r.error) return res.status(400).json({ error: r.error });
     res.json(articleOut(r.row));
   });
+
+  // ── Custom objects (v13) ── types kept to some grades: only with « read_restricted »
+  const O = require('../../utils/objects');
+  const objectTypes = async req => (await O.listTypes(req.guildDb)).filter(t => !t.gradeIds.length || req.apiKey.permissions.has('read_restricted'));
+  const objectOut = o => ({ id: o.id, type_id: o.typeId, type: o.typeName, name: o.name, contact_id: o.contactId, organization_id: o.organizationId, fields: o.fields, created_at: o.createdAt, updated_at: o.updatedAt });
+  const OBJECT_OUT = { id: 12, type_id: 1, type: 'Commande', name: 'CMD-1042', contact_id: 7, organization_id: null, fields: { montant: 59.9, etat: 'Expédiée' }, created_at: '2026-12-22T08:00:00.000Z', updated_at: '2026-12-22T08:00:00.000Z' };
+  const saveObject = async (req, res, id, body) => {
+    const input = { typeId: body.type_id, name: body.name, contactId: body.contact_id, organizationId: body.organization_id, fields: body.fields };
+    const types = await objectTypes(req);
+    const r = await O.save(req.guildDb, types, id, input, actorOf(req));
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    if (r.changed) await recordEvent(req.guildDb, { actor: actorOf(req), action: 'object_save', targetType: 'object', targetId: r.id, details: { id: r.id, created: !id } });
+    res.json(objectOut(await O.get(req.guildDb, types, r.id)));
+  };
+  endpoint({
+    method: 'get', path: '/object-types', perm: 'read_objects', summary: 'Lister les types d\'objets',
+    description: 'Les types définis par l\'espace et leurs champs. `key` est le nom à utiliser dans `fields`. Un type réservé à des grades demande aussi `read_restricted`.',
+    example: { types: [{ id: 1, name: 'Commande', plural: 'Commandes', fields: [{ key: 'montant', label: 'Montant', type: 'number', required: false }] }] }, errors: [],
+  }, async (req, res) => res.json({ types: (await objectTypes(req)).map(({ id, name, plural, fields }) => ({ id, name, plural, fields })) }));
+  endpoint({
+    method: 'get', path: '/objects', perm: 'read_objects', summary: 'Lister les objets',
+    description: 'Par nom, 200 au plus par page. Filtres : `type_id`, `q` (nom et champs), `contact_id`, `organization_id`, `ticket_id`, `offset`.',
+    query: [['type_id', 'Type'], ['contact_id', 'Contact'], ['organization_id', 'Organisation'], ['ticket_id', 'Ticket lié'], ['offset', 'Décalage']].map(([name, description]) => ({ name, type: 'integer', description })).concat({ name: 'q', type: 'string', description: 'Nom ou valeur d\'un champ' }),
+    example: { total: 1, objects: [OBJECT_OUT] }, errors: [],
+  }, async (req, res) => {
+    const s = k => (typeof req.query[k] === 'string' && req.query[k] ? req.query[k] : null);
+    // A ticket the API does not show: as if nothing were linked to it
+    if (s('ticket_id') && !(await req.guildDb(`SELECT 1 FROM tickets WHERE id = ? AND ${require('./apiV1').NOT_CONFIDENTIAL}`, [parseInt(s('ticket_id')) || 0])).length) return res.json({ total: 0, objects: [] });
+    const r = await O.list(req.guildDb, await objectTypes(req), { typeId: s('type_id'), q: s('q') || '', contactId: s('contact_id'), organizationId: s('organization_id'), ticketId: s('ticket_id'), limit: 200, offset: s('offset') });
+    res.json({ total: r.total, objects: r.objects.map(objectOut) });
+  });
+  endpoint({
+    method: 'get', path: '/objects/{id}', perm: 'read_objects', summary: 'Lire un objet', description: 'L\'objet et ses champs.', params: ID('de l\'objet'), example: OBJECT_OUT, errors: [404],
+  }, async (req, res) => {
+    const o = await O.get(req.guildDb, await objectTypes(req), parseInt(req.params.id) || 0);
+    if (!o) return res.status(404).json({ error: 'Objet introuvable' });
+    res.json(objectOut(o));
+  });
+  endpoint({
+    method: 'post', path: '/objects', perm: 'write_objects', summary: 'Créer un objet',
+    description: '`type_id` et `name` sont requis, ainsi que les champs marqués requis par le type.',
+    body: { type_id: 1, name: 'CMD-1042', contact_id: 7, fields: { montant: 59.9, etat: 'Expédiée' } }, example: OBJECT_OUT, errors: [400],
+  }, (req, res) => saveObject(req, res, null, req.body || {}));
+  endpoint({
+    method: 'patch', path: '/objects/{id}', perm: 'write_objects', summary: 'Modifier un objet',
+    description: 'Change ce qui est donné, champ par champ. `null` vide un champ. Le type ne change pas.',
+    params: ID('de l\'objet'), body: { fields: { etat: 'Livrée' } }, example: OBJECT_OUT, errors: [400, 404],
+  }, (req, res) => saveObject(req, res, parseInt(req.params.id) || -1, req.body || {}));
 };

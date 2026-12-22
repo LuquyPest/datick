@@ -19,6 +19,7 @@ import CrmCard from '../components/CrmCard';
 import DevIssuesPanel from '../components/DevIssuesPanel';
 import ExtensionPanels from '../components/ExtensionPanels';
 import AssetLinksPanel from '../components/AssetLinksPanel';
+import ObjectsPanel from '../components/ObjectsPanel';
 import Recorder from '../components/Recorder';
 import TasksPanel from '../components/TasksPanel';
 import CostPanel from '../components/CostPanel';
@@ -1661,6 +1662,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
               <IncidentsPanel ticketId={ticket.id} panelCard={tabCard} canLink={can('manage_settings') && ticket.status === 'open'} />
               <ChangesPanel ticketId={ticket.id} panelCard={tabCard} />
               <AssetLinksPanel type="ticket" targetId={ticket.id} panelCard={tabCard} canEdit={can('reply_ticket')} />
+              <ObjectsPanel ticketId={ticket.id} panelCard={tabCard} canEdit={can('reply_ticket')} />
               <DevIssuesPanel ticket={ticket} panelCard={tabCard} canEdit={can('reply_ticket')} />
             </div>
           )}

@@ -420,6 +420,21 @@ Chaque élément peut avoir une **fin de garantie**, une **fin du support édite
 
 Le filtre **Expire bientôt** montre ce qui finit dans les 30 jours (ou est déjà fini) et les licences dépassées. Chaque matin, une tâche prévient les fondateurs (notification dans le dashboard, et e-mail si l'e-mail de l'instance est réglé) **30 jours puis 7 jours** avant la fin d'une garantie, d'un support ou d'une licence, une seule fois par échéance.
 
+## Les objets personnalisés
+
+**Objets** sert à suivre ce qui n'est ni un ticket ni un équipement : commandes, contrats, véhicules, logements… Pour les ordinateurs et les logiciels, utilise [le parc](#le-parc).
+
+**1. Définir un type** — **Réglages → Objets personnalisés** (permission **Paramètres**) : un nom, une icône, et ses champs. Un champ est un texte, un texte long, un nombre, une date, une case à cocher, un choix, un lien ou **un autre objet** (une commande nomme son véhicule, par exemple). Tu peux réserver un type à certains grades : pour les autres, ses objets n'existent pas, ni dans la liste, ni dans la recherche, ni sur un ticket. Un type qui a encore des objets ne se supprime pas.
+
+**2. Créer les objets** — la page **Objets** apparaît dans le menu dès qu'un type existe. Chaque objet a un nom, les champs de son type et, si tu veux, un contact et une organisation. Sa fiche montre ses tickets, les objets qui le nomment et son historique (qui a changé quoi, avant et après). Écrire demande la permission **Répondre**.
+
+**3. Les lier aux tickets** — sur un ticket, onglet **Liens**, **Objets** propose d'abord ceux du demandeur ou de son organisation.
+
+- **CSV** : *Exporter* et *Importer un fichier CSV*, un type à la fois, 5 000 lignes au plus. Colonnes `nom`, `contact` (adresse e-mail), `organisation`, puis les champs par leur nom. Un objet de même nom (ou de même `id`) est mis à jour ; une case vide ne change rien. Les lignes refusées sont listées avec leur raison.
+- **API v3** : [`/api/v3/objects`](./integrations#api-publique) pour les alimenter depuis une boutique ou un logiciel de gestion.
+- Les types suivent l'export de la configuration et l'[espace d'essai](./integrations#espace-d-essai) ; les objets, non.
+- Limites : 30 types, 40 champs par type, 50 objets par ticket. Les objets ne sont pas montrés aux demandeurs dans leur espace, et les règles d'automatisation ne les lisent pas.
+
 ## L'enquête de satisfaction
 
 Quand un ticket est fermé, le demandeur reçoit l'**enquête de satisfaction** (**Réglages → Fermeture et satisfaction → Enquête de satisfaction**) :

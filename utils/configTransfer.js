@@ -76,9 +76,36 @@ async function exportConfig(db) {
     // v6: SLA objectives (escalation levels name people of this space: left out), service catalogue
     // and task templates, teams by name
     ...await exportServiceDesk(db),
+    objectTypes: await exportObjectTypes(db, gradeName),
     teams: teams.map(t => ({ name: t.name, color: t.color, level: t.level ? Number(t.level) : null, assignMode: t.assign_mode, maxOpen: Number(t.max_open) || 0, subjects: parseJsonField(t.subjects, []),
       tags: parseJsonField(t.tag_ids, []).map(id => tagName.get(Number(id))).filter(Boolean) })),
   };
+}
+
+// Types of custom objects (v13): fields that point to a type, and grades, by name
+async function exportObjectTypes(db, gradeName) {
+  const types = await require('./objects').listTypes(db).catch(() => []);
+  return types.map(t => ({ name: t.name, plural: t.plural, icon: t.icon, grades: t.gradeIds.map(id => gradeName.get(id)).filter(Boolean),
+    fields: t.fields.map(f => (f.type === 'object' ? { ...f, target: types.find(x => x.id === f.target)?.name || null } : f)) }));
+}
+async function importObjectTypes(db, list, gradeId, count) {
+  const O = require('./objects');
+  const wanted = (Array.isArray(list) ? list : []).slice(0, 30).filter(t => t && typeof t.name === 'string');
+  const idOf = async () => new Map((await O.listTypes(db)).map(t => [t.name, t.id]));
+  const before = await idOf();
+  // First without the fields that point to a type (it may come later in the file), then with them
+  for (const last of [false, true]) {
+    const now = await idOf();
+    for (const t of wanted) {
+      const grades = (Array.isArray(t.grades) ? t.grades : []).map(n => gradeId.get(n));
+      if (grades.includes(undefined)) continue; // a grade unknown here: never opened to everyone by an import
+      const id = now.get(t.name) || null;
+      if (!last && id) continue;
+      const fields = (Array.isArray(t.fields) ? t.fields : []).filter(f => f && (f.type !== 'object' || (last && now.has(f.target)))).map(f => (f.type === 'object' ? { ...f, target: now.get(f.target) } : f));
+      const r = await O.saveType(db, id, { ...t, fields, gradeIds: grades });
+      if (last && r.ok) count('objectTypes', before.has(t.name) ? 'updated' : 'created');
+    }
+  }
 }
 
 async function exportServiceDesk(db) {
@@ -335,6 +362,7 @@ async function importConfig(db, data, { includeDiscordIds = false, actor = null,
 
   // v6: SLA objectives, catalogue, task templates (after the teams, before the rules that name them)
   await importServiceDesk(db, data, count);
+  await importObjectTypes(db, data.objectTypes, gradeId, count);
 
   // Business rules (by name), after the teams they may hand tickets to; what is unknown here is left out
   const engine = require('./ruleEngine');

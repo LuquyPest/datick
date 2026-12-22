@@ -4,7 +4,7 @@ import {
   Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical,
+  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes,
 } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
@@ -27,6 +27,7 @@ const Members      = lazy(() => import('../pages/Members'));
 const Blacklist    = lazy(() => import('../pages/Blacklist'));
 const Health       = lazy(() => import('../pages/Health'));
 const SetupChecklist = lazy(() => import('../pages/settings/SetupChecklist'));
+const ObjectTypes  = lazy(() => import('../pages/settings/ObjectTypes'));
 const Workflow     = lazy(() => import('../pages/settings/Workflow'));
 
 // tone: the colour of the family's icon (text-*-400 is darkened by the light theme, index.css)
@@ -66,6 +67,7 @@ export const PAGES = [
   { id: 'cloture', category: 'tickets', label: 'Fermeture et satisfaction', description: 'Comment un ticket se résout et se ferme, l\'enquête envoyée ensuite, et combien de temps le garder.', icon: CircleCheckBig, blocks: [['general', 'cloture'], ['tickets', 'enquete'], ['tickets', 'retention']], ...founder, keywords: 'résolution clôture fermeture enquête satisfaction note archive rétention' },
   { id: 'formulaires', category: 'tickets', label: 'Formulaires', description: 'Les questions posées à l\'ouverture d\'un ticket.', icon: ClipboardList, page: Forms, ...founder, keywords: 'questions ouverture' },
   { id: 'champs', category: 'tickets', label: 'Champs personnalisés', description: 'Les champs ajoutés aux tickets.', icon: TextCursorInput, page: Fields, ...manage, keywords: 'champ personnalisé' },
+  { id: 'objets', category: 'tickets', label: 'Objets personnalisés', description: 'Ce que l\'équipe suit en plus des tickets : commandes, contrats, véhicules…', icon: Boxes, page: ObjectTypes, ...manage, keywords: 'objet commande contrat véhicule entité type champ' },
   { id: 'tags', category: 'tickets', label: 'Tags', description: 'Les étiquettes des tickets.', icon: TagsIcon, page: Tags, ...founder, keywords: 'étiquettes' },
   { id: 'catalogue', category: 'tickets', label: 'Catalogue de services', description: 'Les services que les demandeurs peuvent demander, les demandes récurrentes et les modèles de tâches.', icon: LayoutGrid, blocks: [['catalogue']], ...founder, keywords: 'services demande formulaire récurrent tâches' },
   { id: 'ia', category: 'tickets', label: 'Aide de l\'IA', description: 'Les propositions de réponse de l\'IA et la recherche par le sens dans la base de connaissances.', icon: Sparkles, blocks: [['tickets', 'ia']], ...founder, keywords: 'ia intelligence artificielle réponse résumé recherche sens embeddings' },
