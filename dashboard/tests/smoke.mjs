@@ -1127,6 +1127,11 @@ async function pass(spec) {
     await step('filtre retiré', async () => { await press('Retirer le filtre Statut'); await page.waitForTimeout(300); return await rows.count() === 3; });
     await step('tri', async () => { const h = page.getByRole('columnheader', { name: 'Problème' }); await h.getByRole('button').click(); await page.waitForTimeout(300); return await h.getAttribute('aria-sort') === 'ascending' && (await rows.first().innerText()).includes('Ancien certificat'); });
     await step('modification de deux lignes', async () => { await page.getByRole('checkbox', { name: /^Sélectionner/ }).nth(0).check(); await page.getByRole('checkbox', { name: /^Sélectionner/ }).nth(1).check(); await page.getByLabel('Changer le statut').selectOption('closed'); await page.waitForTimeout(600); return calls.filter(([, b]) => b.status === 'closed').length === 2; });
+    const partly = r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK['/api/problems/1'], status: 'resolved', result: { ok: true, resolved: 1, skipped: 2 } }) });
+    await page.route('**/api/problems/1/resolve', partly);
+    await page.goto(base + '/problemes/1', { waitUntil: 'networkidle' });
+    await step('résolution : les tickets qui n\'ont pas reçu la solution sont dits', async () => { await press('Résoudre'); await page.getByLabel('Solution du problème').fill('Licence étendue'); await page.locator('#onglet-contenu').getByRole('button', { name: 'Résoudre', exact: true }).click({ timeout: 4000 }); await page.getByText('Solution non envoyée sur 2 ticket(s)').waitFor({ timeout: 3000 }); });
+    await page.unroute('**/api/problems/1/resolve', partly);
     calls.length = 0;
     await page.goto(base + '/organisations/1', { waitUntil: 'networkidle' });
     await step('une seule propriété envoyée', async () => { await page.getByLabel('Horaires', { exact: true }).selectOption(''); await page.waitForTimeout(400); return has('/api/organizations/1', { calendarId: null }); });

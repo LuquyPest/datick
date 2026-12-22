@@ -6739,4 +6739,6 @@ export const TEMPLATES = [
   ["Retirer le filtre {}", "Remover o filtro {1}"],
   ["Modifier : {}", "Editar: {1}"],
   ["· {} versions, jusqu'à la {}", "· {1} versões, até à {2}"],
+  // v12 : listes et fiches (v15.1)
+  ["Solution non envoyée sur {} ticket(s)", "Solução não enviada em {1} ticket(s)"],
 ];

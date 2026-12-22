@@ -45,7 +45,7 @@ function Detail({ id, canEdit }) {
           <div className="flex gap-1.5">
             <button type="button" disabled={!solution.trim()} className={PRIMARY} onClick={async () => {
               const d = await act(api.post(`/problems/${id}/resolve`, { solution, resolveTickets: all }));
-              if (d) { setSolving(false); toast.success(`Problème résolu · ${d.result?.resolved || 0} ticket(s)`); }
+              if (d) { setSolving(false); toast.success(`Problème résolu · ${d.result?.resolved || 0} ticket(s)`); if (d.result?.skipped) toast.error(`Solution non envoyée sur ${d.result.skipped} ticket(s)`, { duration: 7000 }); }
             }}>Résoudre</button>
             <button type="button" onClick={() => setSolving(false)} className={SECONDARY}>Annuler</button>
           </div>
