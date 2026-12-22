@@ -50,7 +50,7 @@ Générés par `setup.sh` (`openssl rand -hex 32` à la main). **Garde une copie
 |---|---|
 | `OWNER_IDS` | Comptes Discord co-propriétaires de l'instance, en plus du propriétaire de l'application (IDs séparés par des virgules) |
 | `ALLOWED_GUILDS` | Si renseigné, seuls ces serveurs Discord sont acceptés : le bot quitte aussitôt tout autre serveur |
-| `PRIVACY_URL` | Ta propre page de confidentialité (par défaut, la page intégrée `/confidentialite`) |
+| `PRIVACY_URL` | Ta propre page de confidentialité (par défaut, la page intégrée `/confidentialite`, en six langues) |
 | `CONTACT_EMAIL` | E-mail de contact affiché sur la page de confidentialité |
 | `TRANSCRIPT_RETENTION_DAYS` | Durée de conservation des transcripts, en jours (vide : indéfiniment) |
 | `BACKUP_TIME` / `BACKUP_KEEP_DAYS` | Heure de la sauvegarde nocturne (03:00) et durée de conservation des archives (30 jours) |
