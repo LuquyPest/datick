@@ -389,7 +389,7 @@ async function adapted(page, label) {
   await page.emulateMedia({ forcedColors: 'none' });
 }
 
-const KEY_PAGES = new Set(['dashboard', 'tickets', 'ticket', 'analytics', 'faq', 'profile', 'settings', 'objets', 'instance', 'espace-ticket']);
+const KEY_PAGES = new Set(['dashboard', 'tickets', 'ticket', 'analytics', 'faq', 'profile', 'settings', 'objets', 'instance', 'espace-ticket', 'espace-accueil', 'formulaire-public']);
 
 const lost = [...KEY_PAGES].filter(n => !PAGES.some(([x]) => x === n));
 if (lost.length) { console.error(`KEY_PAGES inconnues : ${lost.join(', ')}`); process.exit(1); }
