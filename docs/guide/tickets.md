@@ -96,6 +96,22 @@ Deux personnes du staff peuvent travailler sur un ticket en même temps sans s'�
 - **Fermer, rouvrir, fusionner** : un seul geste compte quand deux personnes le font au même moment (un transcript, un message au demandeur, une enquête, une fermeture dans les statistiques). Deux fusions croisées (#1 dans #2 pendant que #2 va dans #1) ne ferment jamais les deux tickets.
 - **Validations** : une réponse et une annulation au même moment, l'une des deux seulement ; une relance comptée une fois.
 
+### Écrire à un tiers
+
+L'onglet **Tiers** d'un ticket sert à écrire par e-mail à quelqu'un d'extérieur à la demande : un fournisseur, un transporteur, un autre service. **Le demandeur ne voit rien de ces échanges** : ni les messages, ni les fichiers, ni l'adresse.
+
+1. **Écrire à un tiers** : adresse, objet, message, et au besoin des fichiers du ticket (10 au plus, 15 Mo). Seul ce message part ; la conversation du ticket n'est pas jointe.
+2. La réponse revient dans ce fil, avec ses pièces jointes. L'onglet affiche le nombre de réponses non lues ; la personne qui a écrit et celles attribuées au ticket sont prévenues.
+3. **Marquer comme terminée** range la conversation. Une nouvelle réponse la rouvre.
+
+![L'onglet Tiers : un échange avec un fournisseur](/images/tiers.png)
+
+- Il faut une [boîte e-mail](./integrations#tickets-par-e-mail) réglée sur l'espace, et la permission **Répondre** pour écrire. Voir le ticket suffit pour lire.
+- Une réponse n'entre dans le fil que si elle vient de **l'adresse à laquelle tu as écrit**, avec la marque du fil. Sinon, elle suit le chemin habituel d'un e-mail reçu.
+- L'adresse du demandeur et celles en copie du ticket sont refusées. Un ticket confidentiel n'a pas de conversation avec un tiers.
+- Un e-mail refusé ou non remis est signalé dans le fil, avec la raison.
+- Les conversations suivent le ticket quand il est fusionné, et disparaissent quand il est anonymisé ou supprimé. Ce qui a été échangé avec une personne entre dans l'export et l'effacement de ses [données personnelles](#retention-archives-et-donnees-personnelles).
+
 ### Champs et pièces jointes restreints
 
 Par défaut, tout le staff qui voit un ticket voit ses champs personnalisés et ses pièces jointes, comme avant. Deux réglages le restreignent :

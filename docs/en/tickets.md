@@ -96,6 +96,22 @@ Two staff members can work on a ticket at the same time without overwriting each
 - **Close, reopen, merge**: only one action counts when two people do it at the same moment (one transcript, one message to the requester, one survey, one closing in the statistics). Two crossed merges (#1 into #2 while #2 goes into #1) never close both tickets.
 - **Approvals**: an answer and a cancellation at the same moment, only one of them; a reminder counted once.
 
+### Writing to a third party
+
+The **Third parties** tab of a ticket is for writing by e-mail to somebody outside the request: a supplier, a carrier, another department. **The requester sees nothing of these exchanges**: neither the messages, nor the files, nor the address.
+
+1. **Write to a third party**: address, subject, message, and files from the ticket if needed (10 at most, 15 MB). Only this message leaves; the ticket's conversation is not attached.
+2. The answer comes back in that thread, with its attachments. The tab shows how many answers are unread; whoever wrote and the people assigned to the ticket are told.
+3. **Mark as finished** puts the conversation away. A new answer reopens it.
+
+![The Third parties tab: an exchange with a supplier](/images/tiers.png)
+
+- The space needs a [mailbox](./integrations#tickets-by-e-mail), and writing takes the **Reply** permission. Seeing the ticket is enough to read.
+- An answer enters the thread only if it comes from **the address you wrote to**, with the thread's mark. Otherwise it goes the usual way of a received e-mail.
+- The requester's address and those in copy of the ticket are refused. A confidential ticket has no conversation with a third party.
+- A refused or undelivered e-mail is shown in the thread, with the reason.
+- The conversations follow the ticket when it is merged, and disappear when it is anonymised or deleted. What was exchanged with a person is part of the export and the erasure of their [personal data](#retention-archives-and-personal-data).
+
 ### Restricted fields and attachments
 
 By default, all the staff who see a ticket see its custom fields and attachments, as before. Two settings restrict them:

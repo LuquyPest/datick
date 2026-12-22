@@ -126,6 +126,19 @@ For each group: tickets opened, closed, still open, median and **90th percentile
 
 The choice is in the page's address: **Copy link** shares or keeps the report. The table exports as **CSV**. Like the other reports, it only counts the tickets you may see.
 
+### Workload forecast
+
+**Analytics → Forecast** tells how many tickets to expect over **2 or 4 weeks**, for the whole space or one team:
+
+- the **expected total** and its range, compared with the days before;
+- the tickets **still open at the end**, at the current closing pace;
+- the **time to plan**, if time spent is recorded on at least 10 closed tickets;
+- the **busiest day**, and the days when people are away.
+
+![The workload forecast](/images/prevision.png)
+
+The calculation is simple: the average of each day of the week over the last 12 weeks, where the most recent count more. The range holds 8 days out of 10. The page also says how far off the method was over the last four weeks. An unusual event (outage, launch, sales) cannot be guessed. It needs **28 days** of tickets; before that, no figure is shown. The table exports as **CSV**, and only counts the tickets you may see.
+
 ### NOC mode
 
 **Analytics → NOC mode** opens a screen without the menu, readable from a distance, for a wall screen: open tickets and those with nobody assigned, **without a first response** (and how long the oldest has waited), **SLA objective missed** and less than an hour from the deadline, urgent priorities, tickets opened and closed **today** with today's median and 90th percentile first response, **major incidents** in progress, load **per team** and the tickets waiting the longest. It refreshes every 30 seconds and a few seconds after a ticket changes. **Full screen** (or the **F** key) fills the screen; **Esc** leaves it.

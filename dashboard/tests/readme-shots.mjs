@@ -119,6 +119,8 @@ const SHOTS = [
   ['competences', '/equipe?tab=competences', PRO],
   ['parc', '/parc/1', PRO],
   ['prets', '/parc/1', { ...PRO, viewport: { width: 1280, height: 1000 }, after: async page => { await page.getByRole('button', { name: 'Prêts', exact: true }).click(); await page.getByRole('button', { name: 'Prêter ou réserver' }).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); } }], // v14.2
+  ['tiers', '/tickets/1?onglet=tiers', { ...PRO, after: async page => { await page.getByRole('button', { name: /Retour de l'écran/ }).click(); await page.getByText('Voici le bon de retour').waitFor(); } }],
+  ['prevision', '/analytics?tab=forecast', { ...PRO, viewport: { width: 1280, height: 1000 }, after: page => page.waitForTimeout(1800) }],
   ['changements', '/changements/1', PRO],
   ['mises-en-production', '/mises-en-production/1', PRO],
   ['comite', '/comite/1', PRO],

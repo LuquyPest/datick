@@ -62,7 +62,7 @@ async function anonymize(db, ids, guildId = null) {
   const attached = guildId ? await require('./fileStore').filesOfTickets(db, guildId, ids) : null;
   await db('UPDATE tickets SET owner_id = ?, owner_tag = ?, subject = ?, anonymized_at = NOW() WHERE id IN (?)', [ANON_ID, ANON, ANON, ids]);
   await db(`UPDATE ticket_notes SET content = ?, author_id = IF(source = 'user', ?, author_id), author_tag = IF(source = 'user', ?, author_tag) WHERE ticket_id IN (?)`, [ANON, ANON_ID, ANON, ids]);
-  for (const t of ['transcript_snapshots', 'email_threads', 'email_outbox', 'webhook_deliveries', 'ticket_cc', 'ticket_field_values', 'ticket_participants', 'ticket_drafts', 'ticket_secrets']) await opt(db(`DELETE FROM ${t} WHERE ticket_id IN (?)`, [ids]));
+  for (const t of ['transcript_snapshots', 'email_threads', 'email_outbox', 'webhook_deliveries', 'ticket_cc', 'ticket_field_values', 'ticket_participants', 'ticket_drafts', 'ticket_secrets', 'side_conversations']) await opt(db(`DELETE FROM ${t} WHERE ticket_id IN (?)`, [ids]));
   await opt(db('UPDATE ticket_ratings SET owner_id = ?, comment = NULL WHERE ticket_id IN (?)', [ANON_ID, ids]));
   // Survey links of the ticket closed, a survey not sent yet never leaves (#76)
   await opt(db('UPDATE survey_requests SET owner_id = ?, pending_token = NULL, expires_at = LEAST(expires_at, NOW()) WHERE ticket_id IN (?)', [ANON_ID, ids]));

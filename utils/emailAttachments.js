@@ -138,13 +138,14 @@ async function decide(db, attachments, settings, guildId = null) {
 const cancel = (guildId, decisions) => fileStore.release(guildId, decisions.map(d => d.place));
 
 // Writes the kept ones, linked to the ticket note; returns the stored rows
-async function store(db, guildId, ticketId, noteId, decisions) {
-  try { return await fileStore.withLock(guildId, () => write(db, guildId, ticketId, noteId, decisions)); } finally {
+// sideMessageId: a file of a conversation with a third party (utils/sideConversations.js), for the staff only
+async function store(db, guildId, ticketId, noteId, decisions, { sideMessageId = null } = {}) {
+  try { return await fileStore.withLock(guildId, () => write(db, guildId, ticketId, noteId, decisions, sideMessageId)); } finally {
     await cancel(guildId, decisions);
     await fileStore.warn(db, guildId).catch(() => null);
   }
 }
-async function write(db, guildId, ticketId, noteId, decisions) {
+async function write(db, guildId, ticketId, noteId, decisions, sideMessageId = null) {
   const kept = decisions.filter(d => d.keep && Buffer.isBuffer(d.a.content));
   if (!kept.length) return [];
   const dir = guildDir(guildId);
@@ -155,8 +156,8 @@ async function write(db, guildId, ticketId, noteId, decisions) {
     fs.writeFileSync(path.join(dir, stored), d.a.content, { mode: 0o600 });
     const { type } = detect(d.a.content, d.name);
     const sha = crypto.createHash('sha256').update(d.a.content).digest('hex');
-    const r = await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name, type_checked, in_body) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)',
-      [ticketId, noteId, d.name, type, d.a.content.length, sha, stored, d.a.inBody ? 1 : 0]);
+    const r = await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name, type_checked, in_body, side_message_id, access) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)',
+      [ticketId, noteId, d.name, type, d.a.content.length, sha, stored, d.a.inBody ? 1 : 0, sideMessageId, sideMessageId ? 'staff' : 'all']);
     rows.push({ id: Number(r.insertId), filename: d.name, size: d.a.content.length, content_type: type, buffer: d.a.content });
   }
   return rows;
@@ -170,7 +171,7 @@ async function postToChannel(channel, rows) {
 }
 
 const listForTicket = (db, ticketId) => db(
-  'SELECT id, note_id, filename, content_type, size, created_at, access, access_grade_ids, access_by, in_body FROM email_attachments WHERE ticket_id = ? ORDER BY id', [ticketId]
+  'SELECT id, note_id, filename, content_type, size, created_at, access, access_grade_ids, access_by, in_body FROM email_attachments WHERE ticket_id = ? AND side_message_id IS NULL ORDER BY id', [ticketId]
 );
 
 async function fileFor(db, guildId, ticketId, id) {

@@ -78,4 +78,4 @@ async function isCc(db, ticketId, address) {
   return !!row;
 }
 
-module.exports = { MAX, listCc, addCc, removeCc, addFromMail, copyHeaders, isCc };
+module.exports = { MAX, ourAddresses, listCc, addCc, removeCc, addFromMail, copyHeaders, isCc };

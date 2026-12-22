@@ -122,7 +122,7 @@ endpoint({
 async function attachmentsOf(db, ticketId, apiKey) {
   const FA = require('../../utils/fieldAccess');
   const viewer = FA.viewerOfKey(apiKey);
-  return (await db('SELECT id, filename, content_type, size, note_id, created_at, access, access_grade_ids FROM email_attachments WHERE ticket_id = ? ORDER BY id', [ticketId]).catch(() => []))
+  return (await db('SELECT id, filename, content_type, size, note_id, created_at, access, access_grade_ids FROM email_attachments WHERE ticket_id = ? AND side_message_id IS NULL ORDER BY id', [ticketId]).catch(() => []))
     .filter(a => FA.canSeeFile(a, viewer))
     .map(({ note_id, access, access_grade_ids, ...a }) => ({ ...a, message_id: note_id, access: access || 'all' }));
 }

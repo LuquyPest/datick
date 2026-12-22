@@ -1,5 +1,5 @@
 import React, { lazy } from 'react';
-import { MessageSquare, Eye, ChevronDown, Link2, ListChecks } from 'lucide-react';
+import { MessageSquare, Eye, ChevronDown, Link2, ListChecks, Mails } from 'lucide-react';
 import { STAGE_CLS } from '../../hooks/useStages';
 import { fmtDay } from '../../utils/format';
 
@@ -128,7 +128,7 @@ export const MESSAGE_KIND = {
   web: { verb: 'a ajouté une note interne', avatar: '' },
 };
 
-export const DETAIL_TABS = [['conversation', 'Conversation', MessageSquare], ['travail', 'Tâches et temps', ListChecks], ['liens', 'Liens', Link2]];
+export const DETAIL_TABS = [['conversation', 'Conversation', MessageSquare], ['travail', 'Tâches et temps', ListChecks], ['tiers', 'Tiers', Mails], ['liens', 'Liens', Link2]];
 
 // v12.1: a group of the right column (État, Demandeur…), that can be folded; hidden when it holds nothing
 export function SideGroup({ id, icon: Icon, title, open, onToggle, children }) {

@@ -272,7 +272,7 @@ async function requesterTicket(db, ownerId, ticketId) {
 // Sends what the bot would have sent by DM; returns a message-like object (or null)
 // The look of an e-mail of this space: signatures (the person's unless anonymous, then the
 // space's) and the template with its name, logo and colour
-async function emailLook(db, guildId, s, sender) {
+async function emailLook(db, guildId, s, sender, { footer = null } = {}) {
   const signatures = [];
   if (sender?.id && !sender.anonymous) {
     const [u] = await db('SELECT email_signature FROM dashboard_users WHERE user_id = ?', [String(sender.id)]).catch(() => []);
@@ -283,7 +283,7 @@ async function emailLook(db, guildId, s, sender) {
   const [cfg] = await db('SELECT portal_color, portal_logo FROM guild_config WHERE id = 1').catch(() => []);
   const { globalQuery } = require('./globalDb');
   const [g] = await globalQuery('SELECT guild_name FROM guilds WHERE guild_id = ?', [guildId]).catch(() => []);
-  const brand = { name: s.display_name || g?.guild_name || 'Support', logo: cfg?.portal_logo, color: cfg?.portal_color, footer: require('./i18n').t('email.replyFooter') };
+  const brand = { name: s.display_name || g?.guild_name || 'Support', logo: cfg?.portal_logo, color: cfg?.portal_color, footer: footer || require('./i18n').t('email.replyFooter') };
   // v7: the space's e-mail template (logo, colour, header, footer)
   const tpl = await require('./emailTemplate').getTemplate(db).catch(() => null);
   return { signatures, brand: tpl ? require('./emailTemplate').apply(brand, tpl) : brand };
@@ -410,6 +410,10 @@ async function processEmailInLang(client, guildId, mail, s, opts = {}) {
   const tm = createManager(db, client, guildId);
   if (await tm.isBlacklisted(ownerId)) return { skipped: 'bloqué' };
   if (!(await require('./rateLimit').allowBurst(`mailin:${guildId}:${ownerId}`, 10, 3600 * 1000))) return { skipped: 'trop de messages' };
+
+  // v14.3: the answer of a third party the staff wrote to (right token, that address): in its own thread
+  const side = await require('./sideConversations').receive({ db, guildId, mail, settings: s, address });
+  if (side) return side;
 
   // Attachments, and the images pasted in the message (those of a signature left out, v12.3): kept or refused per the server's settings
   const attach = require('./emailAttachments');

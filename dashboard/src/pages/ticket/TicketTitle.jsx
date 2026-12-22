@@ -63,6 +63,9 @@ export default function TicketTitle({ properties, can, ticket, tab, chooseTab, l
             className={`-mb-px flex items-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors
                         ${tab === key ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>
             <Icon size={14} aria-hidden="true" /> {label}
+            {key === 'tiers' && ticket.side?.unread > 0 && (
+              <span className="min-w-5 px-1.5 py-0.5 rounded-full bg-primary text-white text-[10px] font-bold leading-none text-center" aria-label={`${ticket.side.unread} réponse(s) non lue(s)`}>{ticket.side.unread}</span>
+            )}
           </button>
         ))}
       </div>

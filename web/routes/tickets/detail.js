@@ -74,6 +74,8 @@ router.get('/:id', async (req, res) => {
       messageColors: await require('../../../utils/messageColors').spaceColors(req.guildDb),
       // v12.3: the last e-mail to the requester did not arrive (utils/emailBounces.js)
       emailProblem: await require('../../../utils/emailBounces').forTicket(req.guildDb, ticket.id),
+      // v14.3: conversations with third parties (utils/sideConversations.js), for the mark on their tab
+      side: await require('../../../utils/sideConversations').counts(req.guildDb, ticket.id),
       // v12.4: WhatsApp refuses a free answer 24 h after the person's last message (utils/messaging.js)
       messaging: await require('../../../utils/messaging').stateOf(req.guildDb, ticket.owner_id),
       // v13: opened by phone, an answer written here reaches nobody (utils/telephony.js)
