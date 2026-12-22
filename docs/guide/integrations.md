@@ -272,6 +272,23 @@ Les jetons sont chiffrés en base et jamais réaffichés. La signature de Meta, 
 ::: info Ce qui est testé
 Ces canaux ont été testés avec des serveurs qui imitent Meta, Telegram et Twilio, d'après leur documentation, **pas encore avec de vrais comptes**.
 :::
+### Signer les e-mails envoyés
+
+**Réglages → E-mail → Signature des e-mails** (fondateurs). Deux signatures indépendantes, éteintes tant que rien n'est réglé.
+
+| | DKIM | S/MIME |
+|---|---|---|
+| **Ce qu'elle prouve** | L'e-mail vient bien de ton domaine | Qui a envoyé le message, et qu'il n'a pas été modifié |
+| **Qui la vérifie** | Le serveur du destinataire, pour trier les indésirables | Le logiciel du destinataire, qui affiche la signature |
+| **Ce qu'il faut** | Accès au DNS du domaine | Un certificat fait pour l'adresse, délivré par une autorité de certification |
+
+**DKIM** : **Créer une clé**, ajoute l'enregistrement TXT affiché dans le DNS du domaine, puis **Vérifier et activer**. La signature commence une fois l'enregistrement trouvé. **Changer la clé** en prépare une nouvelle ; l'ancienne signe jusqu'à ce que la nouvelle soit vérifiée. C'est inutile si ton serveur d'envoi signe déjà : Gmail, Microsoft 365 et les services d'envoi le font une fois ton domaine réglé chez eux.
+
+**S/MIME** : importe le fichier `.p12` ou `.pfx` de l'adresse, avec son mot de passe. Le mot de passe n'est pas gardé. Les clés RSA (2048 bits au moins) et à courbe elliptique (P-256, P-384, P-521) sont acceptées. Chaque adresse d'envoi a son certificat.
+
+Les clés privées sont chiffrées en base et jamais réaffichées. Chaque matin, Datick vérifie que la clé DKIM est toujours dans le DNS et prévient les fondateurs 30 jours, 7 jours et le jour même avant la fin d'un certificat. Un certificat expiré n'arrête pas les réponses : elles partent sans signature, et le **diagnostic** le signale.
+
+Les messages ne sont pas chiffrés, seulement signés. Les e-mails de l'instance (invitations, liens de connexion) ne sont pas concernés.
 
 ## Widget web
 

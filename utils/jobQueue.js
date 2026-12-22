@@ -54,6 +54,8 @@ const JOBS = {
   'notification-digest': { pattern: '*/10 * * * *', run: () => require('./notificationCenter').runDigests() },
   'notification-purge':  { pattern: '45 4 * * *', run: () => require('./notificationCenter').runPurge() },
   // Warranties, vendor support and licences ending in 30 and 7 days (utils/assetLifecycle.js, v8)
+  // DKIM keys still in the DNS, S/MIME certificates about to end (utils/emailSigning.js, v12.4)
+  'email-signing':       { pattern: '35 7 * * *', run: () => require('./emailSigning').runCheck() },
   'asset-expiry':        { pattern: '20 7 * * *', run: () => require('./assetLifecycle').runExpiryCheck() },
   'crm-sync':            { pattern: '50 3 * * *', run: () => require('./crm').runCrmSync() },
   'retention-purge':     { pattern: '30 4 * * *', run: () => require('./retention').runRetentionPurge() },

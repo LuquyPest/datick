@@ -4,6 +4,9 @@
 // (job « email-outbox ») until the server takes it, refuses it for good (5xx) or the attempts run
 // out. Before v12 a refused or unreachable server lost the staff's reply without a trace.
 //
+// The signatures (DKIM, S/MIME: utils/emailSigning.js, v12.4) are made at each attempt: the row keeps
+// the message without them.
+//
 // The Message-ID is fixed before the first attempt: sent twice (the server took it but its answer
 // was lost), it is the same message for the recipient's software, and the thread of the ticket
 // (email_threads.last_message_id) stays right. A failed message can be sent again by hand from
@@ -53,7 +56,7 @@ async function send(db, msg, { ticketId = null, transportOf }) {
   const id = ins.insertId;
   try {
     const transport = await transportOf();
-    try { await transport.sendMail(msg); } finally { transport.close?.(); }
+    try { await transport.sendMail(await require('./emailSigning').sign(db, msg)); } finally { transport.close?.(); }
     await db("UPDATE email_outbox SET status = 'sent', sent_at = NOW(), last_error = NULL WHERE id = ?", [id]);
     return { sent: true, id };
   } catch (err) {
@@ -77,7 +80,7 @@ async function attempt(db, row, transportOf) {
   try {
     const msg = deserialize(row.payload);
     const transport = await transportOf();
-    try { await transport.sendMail(msg); } finally { transport.close?.(); }
+    try { await transport.sendMail(await require('./emailSigning').sign(db, msg)); } finally { transport.close?.(); }
     await db("UPDATE email_outbox SET status = 'sent', sent_at = NOW(), last_error = NULL, payload = NULL, next_attempt_at = NULL WHERE id = ?", [row.id]);
     return 'sent';
   } catch (err) {

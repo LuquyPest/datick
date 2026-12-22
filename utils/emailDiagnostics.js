@@ -44,6 +44,7 @@ async function report(db, s) {
     ? { key: 'pending', level: 'warn', label: 'Un message attend d\'être envoyé depuis plus d\'une heure', count: pendingNow }
     : { key: 'pending', level: 'ok', label: 'File d\'envoi à jour', count: pendingNow });
   if (quarantined7d) checks.push({ key: 'quarantine', level: 'warn', label: 'Messages mis en quarantaine sur 7 jours', count: quarantined7d });
+  checks.push(...await require('./emailSigning').problems(db)); // v12.4: DKIM key, S/MIME certificate
 
   return {
     inbound: { mode: webhook ? 'webhook' : 'imap', lastAt: lastIn, received24h, received7d, created7d, quarantined7d, quarantineNow },
