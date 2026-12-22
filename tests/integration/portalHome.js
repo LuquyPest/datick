@@ -103,6 +103,10 @@ module.exports.testPortalHome = async function testPortalHome({ check, req, app,
   const report = await Transfer.importConfig(db, { format: file.format, version: file.version, homePages: file.homePages }, { applyConfig: async () => ({ ok: true, count: 0 }) }).catch(e => e.message);
   const back = await H.get(db, H.SPACE);
   check(P + 'exportée et importée par nom de service, sans ceux qui n existent plus', exported.includes('service:Accueil ouvert') && back?.enabled && back.page.blocks[0].to === `service:${open}` && back.page.blocks[1].ids.join() === String(open) && back.page.blocks[2].items.map(i => i.to).join() === 'tickets', JSON.stringify([exported, report, back]).slice(0, 1200));
+  // A file with pictures passes the import, and only there
+  const heavy = 'x'.repeat(900_000);
+  const sizes = [(await f('POST', '/api/config/import', { data: { heavy } })).status, (await f('PATCH', '/api/config', { heavy })).status];
+  check(P + 'un import avec des images est lu ; les autres réglages gardent leur limite', sizes[0] === 400 && sizes[1] === 413, JSON.stringify(sizes));
   await db('DELETE FROM catalog_services WHERE id = ?', [open]);
   await db('DELETE FROM portal_homes');
   await Transfer.importConfig(db, { format: file.format, version: file.version, homePages: file.homePages }, { applyConfig: async () => ({ ok: true, count: 0 }) }).catch(() => null);

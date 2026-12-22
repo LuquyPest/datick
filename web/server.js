@@ -133,7 +133,8 @@ app.use('/api/config/import', express.json({ limit: '2mb' }));
 app.use(['/api/assets/import', '/api/objects/types/:id/import'], express.json({ limit: '5mb' })); // CSV
 app.use('/api/imports', express.json({ limit: '12mb' })); // exports of other helpdesks (v5.7)
 app.use('/api/portal-home', express.json({ limit: '2mb' })); // images of the home page (v14)
-app.use('/api/config', express.json({ limit: '2mb' })); // an import carries the images of the home page (v14) // member space logo (data URL)
+app.use('/api/config/import', express.json({ limit: '2mb' })); // carries the images of the home page (v14)
+app.use('/api/config', express.json({ limit: '400kb' })); // member space logo (data URL)
 app.use(auditLog);
 app.use(httpErrorMiddleware);
 app.use(express.json());
