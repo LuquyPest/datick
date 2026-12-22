@@ -168,7 +168,8 @@ router.post('/:id/notes', async (req, res) => {
 // upload: { buffer, name } — a real file sent from the dashboard (attached to the channel
 // message and to the member's DM; the history keeps the channel attachment URL).
 // actor: who replies — the signed-in staff member, or an API key (API v3: { id: 'api:<key>', username, source: 'api' })
-async function sendStaffReply(req, ticket, { content, file_url, anonymous, upload = null, actor = null }) {
+// reached: a person who already has it (a WhatsApp template, v14.9)
+async function sendStaffReply(req, ticket, { content, file_url, anonymous, upload = null, actor = null, reached = null }) {
   const who = actor || dashboardActor(req);
   const sender = anonymous ? 'Support' : who.username;
   let msg = `--- ${sender} : ${content || ''}`.trim();
@@ -192,6 +193,7 @@ async function sendStaffReply(req, ticket, { content, file_url, anonymous, uploa
   // DM: embed naming the server and the ticket (a member can have tickets on several servers)
   // Each member receives the reply in their language
   for (const userId of linkedUserIds) {
+    if (userId === reached) continue;
     const dm = await sendToMember(client, userId, req.guildId, async () => {
       const dmEmbed = staffReplyDmEmbed(client, req.guildId, ticket, { sender, content, fileUrl: upload ? null : file_url });
       if (upload) dmEmbed.addFields({ name: t('reply.fileAttached'), value: upload.name.slice(0, 1024) });
@@ -375,6 +377,42 @@ router.post('/:id/reply', async (req, res) => {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
   }
+});
+
+// v14.9: WhatsApp templates, when the 24 hours are over (utils/waTemplates.js)
+router.get('/:id/whatsapp-templates', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    const r = await require('../../../utils/waTemplates').list(req.guildId, req.guildDb, { fresh: req.query.fresh === '1' });
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.post('/:id/whatsapp-template', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
+    if (!(await require('../../../utils/ticketEditGuard').checkReply(req, res, ticket))) return;
+    const { name, language, values } = req.body || {};
+    const given = values && typeof values === 'object' ? values : {};
+    if (!(await require('../../../utils/ticketSecrets').guardOutgoing(req, res, ticket, Object.values(given).join(' ')))) return;
+    const r = await require('../../../utils/waTemplates').send(req.guildId, req.guildDb, ticket, { name, language, values: given });
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    res.json(await sendStaffReply(req, ticket, { content: r.text, anonymous: false, reached: ticket.owner_id }));
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+// POST /api/tickets/:id/follow-link/replace — the link of the requester stops, a new one leaves by e-mail
+router.post('/:id/follow-link/replace', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    const r = await require('../../../utils/followLinks').replace(req.guildDb, req.guildId, ticket.id);
+    if (r.error) return res.status(400).json({ error: r.error });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'follow_link_replace', ticketId: ticket.id });
+    res.json({ ok: true });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
 // POST /api/tickets/:id/notes/:noteId/pin { pinned } — pin an internal note at the top of the ticket

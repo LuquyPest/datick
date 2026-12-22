@@ -283,6 +283,8 @@ module.exports = {
   'portal.mailFailed': 'Die E-Mail konnte nicht gesendet werden, versuche es später erneut',
   'portal.linkInvalid': 'Dieser Anmeldelink ist abgelaufen oder wurde bereits benutzt: fordere einen neuen an',
   'portal.messageLength': 'Leere oder zu lange Nachricht (max. 2000 Zeichen)',
+  'portal.newFollowLink': 'Hier ist dein neuer Link zur Verfolgung: Der vorherige funktioniert nicht mehr.',
+  'portal.followInvalid': 'Dieser Link zur Verfolgung ist nicht mehr gültig.',
   'portal.closed': 'Dieses Ticket ist geschlossen',
   'portal.tooManyMessages': 'Zu viele Nachrichten, warte ein paar Sekunden',
   'portal.notSent': 'Nachricht nicht zugestellt, versuche es erneut oder schreibe dem Bot per DM',

@@ -317,6 +317,8 @@ const D = {
     'portal.mailFailed': 'L\'e-mail n\'a pas pu être envoyé, réessaie plus tard',
     'portal.linkInvalid': 'Ce lien de connexion a expiré ou a déjà servi : demandes-en un nouveau',
     'portal.messageLength': 'Message vide ou trop long (2000 caractères max)',
+    'portal.newFollowLink': 'Voici ton nouveau lien de suivi : le précédent ne marche plus.',
+    'portal.followInvalid': 'Ce lien de suivi n\'est plus valable.',
     'portal.closed': 'Ce ticket est fermé',
     'portal.tooManyMessages': 'Trop de messages, patiente quelques secondes',
     'portal.notSent': 'Message non transmis, réessaie ou écris au bot en MP',
@@ -610,6 +612,8 @@ const D = {
     'portal.mailFailed': 'The e-mail could not be sent, try again later',
     'portal.linkInvalid': 'This sign-in link has expired or was already used: ask for a new one',
     'portal.messageLength': 'Empty or too long message (2000 characters max)',
+    'portal.newFollowLink': 'Here is your new follow-up link: the previous one no longer works.',
+    'portal.followInvalid': 'This follow-up link is no longer valid.',
     'portal.closed': 'This ticket is closed',
     'portal.tooManyMessages': 'Too many messages, wait a few seconds',
     'portal.notSent': 'Message not delivered, try again or message the bot privately',
@@ -685,7 +689,7 @@ async function sendToMember(client, userOrId, guildId, build, opts = {}) {
   // Someone from the web portal: an instance e-mail with a link to the conversation (utils/webRequesters.js)
   const web = require('./webRequesters');
   if (web.isWebOwner(targetId)) return inMemberLang(targetId, guildId, client, () => web.sendToWebOwner(guildId, targetId, build, opts.ticketId, opts));
-  // By WhatsApp, Telegram or SMS (v12.4, utils/messaging.js): the same way back
+  // By WhatsApp, Messenger, Instagram, Telegram or SMS (v12.4, utils/messaging.js): the same way back
   const messaging = require('./messaging');
   if (messaging.isMessagingOwner(targetId)) return inMemberLang(targetId, guildId, client, () => messaging.sendToOwner(guildId, targetId, build, opts.ticketId, opts));
   // By phone (v13, utils/telephony.js): nothing written reaches them, the ticket page says so

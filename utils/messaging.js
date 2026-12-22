@@ -1,11 +1,12 @@
 // Tickets by WhatsApp, Telegram and SMS (v12.4). A message sent to the space's number or bot opens a
 // ticket, or goes on the person's open one; what the bot would send them by DM goes back through the
-// same channel. Each space connects its own accounts (Réglages → WhatsApp, Telegram, SMS):
+// same channel. Each space connects its own accounts (Réglages → Messageries):
 //   WhatsApp  the Cloud API of Meta        Telegram  a bot of @BotFather
 //   SMS       Twilio, or any gateway able to POST { from, text, id }
+//   Messenger, Instagram   a page of Facebook (v14.9, utils/metaMessaging.js)
 // Messages arrive on POST /api/messaging/<channel>/<space>.<secret> (web/routes/messaging.js). On top
 // of the secret of the address, the signature of the provider is required where there is one.
-// The person is « wa: », « tg: » or « sms: » + a hash (utils/requesterKinds.js); how to reach them is
+// The person is « wa: », « tg: », « sms: », « fb: » or « ig: » + a hash (utils/requesterKinds.js); how to reach them is
 // kept in messaging_contacts. The secrets are sealed and never sent back.
 const crypto = require('crypto');
 const { getTenantDb } = require('./tenantDb');
@@ -13,19 +14,23 @@ const { seal, open } = require('./secretBox');
 const { config } = require('./config');
 const { parseJsonField } = require('./jsonField');
 
-const CHANNELS = ['whatsapp', 'telegram', 'sms'];
-const LABELS = { whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'SMS' };
-const PREFIX = { whatsapp: 'wa', telegram: 'tg', sms: 'sms' };
-const OWNER_RE = /^(wa|tg|sms):[0-9a-f]{24}$/;
+const CHANNELS = ['whatsapp', 'messenger', 'instagram', 'telegram', 'sms'];
+const PAGES = ['messenger', 'instagram'];
+const LABELS = { whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', telegram: 'Telegram', sms: 'SMS' };
+const PREFIX = { whatsapp: 'wa', messenger: 'fb', instagram: 'ig', telegram: 'tg', sms: 'sms' };
+const OWNER_RE = /^(wa|fb|ig|tg|sms):[0-9a-f]{24}$/;
 const TOKEN_RE = /^(\d{17,20})\.([A-Za-z0-9_-]{40,60})$/;
 const PHONE_RE = /^\+[1-9]\d{6,14}$/;
-const SECRETS = { whatsapp: ['accessToken', 'appSecret'], telegram: ['botToken'], sms: ['authToken', 'token'] };
-const MAX_TEXT = { whatsapp: 4096, telegram: 4096, sms: 1600 };
+const SECRETS = { whatsapp: ['accessToken', 'appSecret'], messenger: ['pageToken', 'appSecret'], instagram: ['pageToken', 'appSecret'], telegram: ['botToken'], sms: ['authToken', 'token'] };
+const MAX_TEXT = { whatsapp: 4096, messenger: 1900, instagram: 1000, telegram: 4096, sms: 1600 };
+const MAX_BYTES = { instagram: 1000 }; // Instagram counts bytes: an accent is two of them
 const MAX_FILE = 20 * 1024 * 1024;
-const WINDOW_MS = 24 * 3600 * 1000; // WhatsApp: free answers up to 24 h after the person's last message
+const WINDOWED = ['whatsapp', ...PAGES];
+const WINDOW_MS = 24 * 3600 * 1000; // those of Meta: free answers up to 24 h after the person's last message
 const NEW_PER_HOUR = 60;            // new tickets per channel, per space and per hour
 const SMS_PER_DAY = 1000;           // each SMS is paid for
 
+const meta = () => require('./metaMessaging');
 const waBase = () => (process.env.WHATSAPP_API_URL || 'https://graph.facebook.com/v26.0').replace(/\/$/, '');
 const tgBase = () => (process.env.TELEGRAM_API_URL || 'https://api.telegram.org').replace(/\/$/, '');
 const twBase = () => (process.env.TWILIO_API_URL || 'https://api.twilio.com').replace(/\/$/, '');
@@ -51,7 +56,7 @@ async function load(db, channel) {
 }
 const view = s => ({
   enabled: s.enabled, ...s.config, url: s.token ? urlOf(s.channel, s.token) : null, lastInboundAt: s.lastInboundAt, lastError: s.lastError,
-  ...(s.channel === 'whatsapp' && s.token ? { verifyToken: checkWord('whatsapp', s.token) } : {}),
+  ...(WINDOWED.includes(s.channel) && s.token ? { verifyToken: checkWord(s.channel, s.token) } : {}),
   ...Object.fromEntries(SECRETS[s.channel].map(k => [`${k}Set`, !!s.secrets[k]])),
 });
 const views = async db => Object.fromEntries(await Promise.all(CHANNELS.map(async c => [c, view(await load(db, c))])));
@@ -70,7 +75,13 @@ async function save(db, guildId, channel, input = {}) {
   if (channel === 'whatsapp') {
     cfg.phoneNumberId = str('phoneNumberId', 32);
     if (cfg.phoneNumberId && !/^\d{5,32}$/.test(cfg.phoneNumberId)) return { error: 'WhatsApp : l\'identifiant du numéro ne contient que des chiffres (ce n\'est pas le numéro de téléphone)' };
+    cfg.businessId = str('businessId', 32);
+    if (cfg.businessId && !/^\d{5,32}$/.test(cfg.businessId)) return { error: 'WhatsApp : l\'identifiant du compte WhatsApp Business ne contient que des chiffres' };
     if (enabled && (!cfg.phoneNumberId || !secrets.accessToken || !secrets.appSecret)) return { error: 'WhatsApp : identifiant du numéro, jeton d\'accès et clé secrète de l\'application requis' };
+  } else if (PAGES.includes(channel)) {
+    const r = meta().clean(channel, enabled, secrets, str);
+    if (r.error) return r;
+    Object.assign(cfg, r.cfg);
   } else if (channel === 'telegram') {
     cfg.username = cur.config.username || null;
     if (secrets.botToken && !/^\d{5,20}:[A-Za-z0-9_-]{30,100}$/.test(secrets.botToken)) return { error: 'Telegram : jeton invalide (celui donné par @BotFather, 123456:ABC…)' };
@@ -92,6 +103,10 @@ async function save(db, guildId, channel, input = {}) {
   const token = cur.token || newToken(guildId);
   if (channel === 'telegram') {
     const r = await registerTelegram({ enabled, secrets, token }, cur, cfg);
+    if (r.error) return r;
+  }
+  if (PAGES.includes(channel) && enabled) {
+    const r = await meta().subscribe(channel, secrets, cfg);
     if (r.error) return r;
   }
   await db(`INSERT INTO messaging_channels (channel, enabled, config, secrets, token) VALUES (?, ?, ?, ?, ?)
@@ -237,7 +252,7 @@ function readSms(s, raw, headers) {
   if (typeof b.text !== 'string' || !b.text.trim()) throw fail('text : requis');
   return { failures: [], messages: [{ id: b.id ? String(b.id).slice(0, 200) : null, remoteId: from, phone: from, name: null, text: b.text, files: [] }] };
 }
-const READ = { whatsapp: readWhatsapp, telegram: readTelegram, sms: readSms };
+const READ = { whatsapp: readWhatsapp, messenger: (...a) => meta().read(...a), instagram: (...a) => meta().read(...a), telegram: readTelegram, sms: readSms };
 
 // The space an address belongs to, or null (unknown, wrong secret, channel off)
 async function resolve(channel, token) {
@@ -309,6 +324,10 @@ async function handleInLang(client, { guildId, db, s }, m, ownerId) {
   if (m.start) { await sendText(s, m, t('messaging.start')); return { skipped: 'start' }; }
 
   const [contact] = await db('SELECT channel, phone, name FROM messaging_contacts WHERE owner_id = ?', [ownerId]);
+  if (!contact.name && m.lookup) {
+    contact.name = String(await m.lookup() || '').replace(/[\r\n\t<>"]+/g, ' ').trim().slice(0, 100) || null;
+    if (contact.name) await db('UPDATE messaging_contacts SET name = ? WHERE owner_id = ?', [contact.name, ownerId]);
+  }
   const user = userFor(ownerId, contact, guildId);
   let text = String(m.text || '').trim().slice(0, 4000);
   const files = [];
@@ -375,9 +394,20 @@ function split(text, max) {
   }
   return left ? [...out, left] : out;
 }
+// Where the provider counts bytes, each piece is cut again until it fits
+const pieces = (text, channel) => split(text, MAX_TEXT[channel]).flatMap(function fit(p) {
+  return !MAX_BYTES[channel] || Buffer.byteLength(p) <= MAX_BYTES[channel] ? [p] : split(p, Math.ceil(p.length / 2)).flatMap(fit);
+});
 const waTo = c => (c.phone ? { to: c.phone.slice(1) } : { recipient: c.remoteId });
 const waReason = r => r.json?.error?.error_data?.details || r.json?.error?.message || `réponse ${r.status}`;
 
+async function sendWhatsapp(s, c, message) {
+  try {
+    const j = jsonBody({ messaging_product: 'whatsapp', recipient_type: 'individual', ...waTo(c), ...message });
+    const r = await call(`${waBase()}/${s.config.phoneNumberId}/messages`, { ...j, headers: { ...j.headers, Authorization: `Bearer ${s.secrets.accessToken}` } });
+    return r.ok ? { ok: true, id: r.json?.messages?.[0]?.id || null } : { error: waReason(r), status: r.status };
+  } catch { return { error: 'injoignable', status: 0 }; }
+}
 // One text → { ok, id } or { error, status }
 async function sendText(s, c, text) {
   try {
@@ -386,10 +416,9 @@ async function sendText(s, c, text) {
       return r.error ? r : { ok: true, id: String(r.result?.message_id || '') };
     }
     if (s.channel === 'whatsapp') {
-      const j = jsonBody({ messaging_product: 'whatsapp', recipient_type: 'individual', ...waTo(c), type: 'text', text: { body: text, preview_url: false } });
-      const r = await call(`${waBase()}/${s.config.phoneNumberId}/messages`, { ...j, headers: { ...j.headers, Authorization: `Bearer ${s.secrets.accessToken}` } });
-      return r.ok ? { ok: true, id: r.json?.messages?.[0]?.id || null } : { error: waReason(r), status: r.status };
+      return await sendWhatsapp(s, c, { type: 'text', text: { body: text, preview_url: false } });
     }
+    if (PAGES.includes(s.channel)) return await meta().sendText(s, c, text);
     if (s.config.provider === 'twilio') {
       const r = await call(`${twBase()}/2010-04-01/Accounts/${encodeURIComponent(s.config.accountSid)}/Messages.json`, {
         headers: { Authorization: `Basic ${Buffer.from(`${s.config.accountSid}:${s.secrets.authToken}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -403,6 +432,7 @@ async function sendText(s, c, text) {
 async function sendFile(s, c, f) {
   try {
     const type = Object.entries(EXT).find(([, e]) => f.name.toLowerCase().endsWith(`.${e}`))?.[0] || 'application/octet-stream';
+    if (PAGES.includes(s.channel)) return await meta().sendFile(s, c, f, type);
     const blob = new Blob([f.content], { type });
     if (s.channel === 'telegram') {
       const r = await telegram(s.secrets.botToken, 'sendDocument', null, formBody([['chat_id', c.remoteId], ['document', blob, f.name]]));
@@ -411,9 +441,7 @@ async function sendFile(s, c, f) {
     const auth = { Authorization: `Bearer ${s.secrets.accessToken}` };
     const up = await call(`${waBase()}/${s.config.phoneNumberId}/media`, { headers: auth, body: formBody([['messaging_product', 'whatsapp'], ['type', type], ['file', blob, f.name]]) });
     if (!up.ok || !up.json?.id) return { error: waReason(up), status: up.status };
-    const j = jsonBody({ messaging_product: 'whatsapp', recipient_type: 'individual', ...waTo(c), type: 'document', document: { id: up.json.id, filename: f.name } });
-    const r = await call(`${waBase()}/${s.config.phoneNumberId}/messages`, { ...j, headers: { ...j.headers, ...auth } });
-    return r.ok ? { ok: true, id: r.json?.messages?.[0]?.id || null } : { error: waReason(r), status: r.status };
+    return await sendWhatsapp(s, c, { type: 'document', document: { id: up.json.id, filename: f.name } });
   } catch { return { error: 'injoignable', status: 0 }; }
 }
 // Refused for a moment (cut, too many, server down): one more try. A cut while SMS leave is not
@@ -442,8 +470,8 @@ async function sendToOwner(guildId, ownerId, build, ticketId = null, opts = {}) 
   const { text, files } = plain(await build(userFor(ownerId, c, guildId)), !!opts.sender);
   if (!text && !files.length) return null;
   const ticket = await require('./emailTickets').requesterTicket(db, ownerId, ticketId);
-  const parts = split([text, ...(channel === 'sms' ? files.map(f => `📎 ${f.name}`) : [])].filter(Boolean).join('\n'), MAX_TEXT[channel]);
-  let r = !s.enabled ? { error: 'canal désactivé' } : channel === 'whatsapp' && !windowOpen(c.last_inbound_at) ? { error: 'plus de 24 h depuis le dernier message de la personne, WhatsApp refuse les réponses libres' } : { ok: true };
+  const parts = pieces([text, ...(channel === 'sms' ? files.map(f => `📎 ${f.name}`) : [])].filter(Boolean).join('\n'), channel);
+  let r = !s.enabled ? { error: 'canal désactivé' } : WINDOWED.includes(channel) && !windowOpen(c.last_inbound_at) ? { error: `plus de 24 h depuis le dernier message de la personne, ${LABELS[channel]} refuse les réponses libres` } : { ok: true };
   const ids = [];
   const steps = [...parts.map(p => () => sendText(s, c, p)), ...(channel === 'sms' ? [] : files.map(f => () => sendFile(s, c, f)))];
   for (const step of steps) {
@@ -459,9 +487,10 @@ async function sendToOwner(guildId, ownerId, build, ticketId = null, opts = {}) 
     return null;
   }
   // WhatsApp says later that a message did not arrive (onFailure)
-  if (channel === 'whatsapp' && ticket && opts.sender) for (const id of ids) await require('./redis').getRedis().set(`msgout:${guildId}:${id}`, String(ticket.id), 'EX', 7 * 86400).catch(() => null);
+  if (channel === 'whatsapp' && ticket && opts.sender) for (const id of ids) await watch(guildId, id, ticket.id);
   return { id: ids[0] || `${channel}-${Date.now()}`, channelId: null, [channel]: true, attachments: { first: () => null } };
 }
+const watch = (guildId, id, ticketId) => (id ? require('./redis').getRedis().set(`msgout:${guildId}:${id}`, String(ticketId), 'EX', 7 * 86400).catch(() => null) : null);
 const windowOpen = at => !!at && Date.now() - new Date(at).getTime() < WINDOW_MS;
 
 async function onFailure({ guildId, db }, { id, reason }) {
@@ -479,11 +508,14 @@ async function undelivered(db, guildId, ticketId, channel, reason) {
   for (const a of await db('SELECT user_id FROM ticket_assignees WHERE ticket_id = ?', [ticket.id])) sendToUser(guildId, a.user_id, 'reminder', { ticketId: ticket.id, subject: ticket.subject, note: content.split('\n')[0] });
 }
 
-// For the ticket page: can the person still be answered freely? null for the other channels
+// For the ticket page: can the person still be answered freely? null for the other channels.
+// templates: a message approved by Meta may still leave (utils/waTemplates.js)
 async function stateOf(db, ownerId) {
-  if (channelOf(ownerId) !== 'whatsapp') return null;
+  const channel = channelOf(ownerId);
+  if (!WINDOWED.includes(channel)) return null;
   const [c] = await db('SELECT last_inbound_at FROM messaging_contacts WHERE owner_id = ?', [ownerId]).catch(() => []);
-  return { channel: 'whatsapp', open: windowOpen(c?.last_inbound_at), until: c?.last_inbound_at ? new Date(new Date(c.last_inbound_at).getTime() + WINDOW_MS) : null };
+  const s = channel === 'whatsapp' ? await load(db, channel) : null;
+  return { channel, label: LABELS[channel], open: windowOpen(c?.last_inbound_at), until: c?.last_inbound_at ? new Date(new Date(c.last_inbound_at).getTime() + WINDOW_MS) : null, templates: !!(s?.enabled && s.config.businessId) };
 }
 
-module.exports = { inTurn, download, CHANNELS, LABELS, PHONE_RE, isMessagingOwner, channelOf, ownerIdFor, checkWord, load, view, views, save, regenerate, resolve, receive, sendToOwner, setError, stateOf, split, plain };
+module.exports = { inTurn, download, call, same, fail, named, waBase, waReason, sendWhatsapp, watch, pieces, CHANNELS, WINDOWED, LABELS, PHONE_RE, isMessagingOwner, channelOf, ownerIdFor, checkWord, load, view, views, save, regenerate, resolve, receive, sendToOwner, setError, stateOf, split, plain };

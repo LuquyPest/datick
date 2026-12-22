@@ -18,6 +18,18 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.9.0',
+    date: 'à venir',
+    title: 'Messenger, Instagram, et suivre sa demande sans compte',
+    titleEn: 'Messenger, Instagram, and following a request without an account',
+    changes: [
+      { type: 'new', text: 'Messenger et Instagram : un message envoyé à ta page ouvre un ticket, et la réponse repart par le même canal.', en: 'Messenger and Instagram: a message sent to your page opens a ticket, and the answer goes back through the same channel.' },
+      { type: 'new', text: 'WhatsApp : passé 24 heures, le ticket propose d\'envoyer un modèle de message approuvé par Meta.', en: 'WhatsApp: after 24 hours, the ticket offers to send a message template approved by Meta.' },
+      { type: 'new', text: 'Formulaire ouvert à tous : le demandeur peut suivre sa demande par un lien personnel reçu par e-mail, sans se connecter. À cocher dans le formulaire.', en: 'Form open to everyone: the requester can follow their request with a personal link received by e-mail, without signing in. To tick in the form.' },
+      { type: 'impr', text: 'Formulaire ouvert à tous : champs « matériel » et « collègue » en saisie libre, réponses remplies d\'avance par l\'adresse, et rien n\'est perdu si la page est rechargée.', en: 'Form open to everyone: "equipment" and "colleague" fields typed by hand, answers filled in from the address, and nothing is lost when the page is reloaded.' },
+    ],
+  },
+  {
     version: 'v14.8.0',
     date: '22 décembre 2026',
     title: 'Un parc qui se remplit tout seul, et des incidents dont on apprend',

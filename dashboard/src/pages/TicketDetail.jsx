@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { X, Reply, Lock, MailWarning, Phone } from 'lucide-react';
 import api from '../api';
 import { useStages } from '../hooks/useStages';
+import WhatsAppTemplate from '../components/WhatsAppTemplate';
 import { useAi, useTranslations } from '../components/AiAssist';
 import { SecretChoice } from '../components/TicketSecrets';
 import ShortcutsHelp from '../components/ShortcutsHelp';
@@ -63,6 +64,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const [loading, setLoading] = useState(true);
   // Below lg the information column is a drawer
   const [infoOpen, setInfoOpen] = useState(false);
+  const [waTemplate, setWaTemplate] = useState(false); // v14.9
+  const replaceFollowLink = () => api.post(`/tickets/${id}/follow-link/replace`).then(() => toast.success('Nouveau lien envoyé par e-mail')).catch(err => toast.error(err.response?.data?.error || 'Erreur'));
   // v12 (ROADMAP 3.6): width of the right column on a wide screen, resizable, kept on the account
   const displayPrefs = useDisplayPrefs();
   const dense = displayPrefs.density === 'compact'; // v12.2: less room around messages and panels
@@ -401,7 +404,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const headerBtn = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all';
   const isIncident = ticket.types?.enabled && ticket.ticket_type === 'incident';
   const ownerKind = String(ticket.owner_id || '');
-  const channel = ownerKind.startsWith('mail:') ? 'E-mail' : ownerKind.startsWith('web:') ? 'Web' : { wa: 'WhatsApp', tg: 'Telegram', sms: 'SMS', tel: 'Téléphone' }[ownerKind.split(':')[0]] || 'Discord';
+  const channel = ownerKind.startsWith('mail:') ? 'E-mail' : ownerKind.startsWith('web:') ? 'Web' : { wa: 'WhatsApp', fb: 'Messenger', ig: 'Instagram', tg: 'Telegram', sms: 'SMS', tel: 'Téléphone' }[ownerKind.split(':')[0]] || 'Discord';
   // The reply box is in the conversation tab: the header buttons (and the panels that write in it) bring it back
   const openComposer = mode => { chooseTab('conversation'); setComposeMode(mode); setComposerOpen(true); setTimeout(() => replyRef.current?.focus(), 50); };
 
@@ -470,13 +473,15 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
           </div>
         )}
 
-        {/* v12.4: WhatsApp refuses a free answer 24 h after the person's last message */}
+        {/* v12.4: Meta refuses a free answer 24 h after the person's last message; v14.9: a template may leave on WhatsApp */}
         {tab === 'conversation' && ticket.status === 'open' && ticket.messaging && !ticket.messaging.open && (
-          <div className="shrink-0 px-4 sm:px-5 py-2 border-t border-overlay/6">
-            <p role="status" className="flex items-start gap-2 px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-ink-1">
+          <div className="shrink-0 px-4 sm:px-5 py-2 border-t border-overlay/6 space-y-2">
+            <p role="status" className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-ink-1">
               <MailWarning size={14} className="text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
-              <span>Cette personne n'a pas écrit depuis plus de 24 heures : WhatsApp refusera ta réponse jusqu'à son prochain message.</span>
+              <span className="flex-1 min-w-[min(12rem,100%)]">{`Cette personne n'a pas écrit depuis plus de 24 heures : ${ticket.messaging.label || 'WhatsApp'} refusera ta réponse jusqu'à son prochain message.`}</span>
+              {ticket.messaging.templates && can('reply_ticket') && !waTemplate && <button type="button" onClick={() => setWaTemplate(true)} className="text-primary-light font-semibold hover:underline">Envoyer un modèle WhatsApp</button>}
             </p>
+            {waTemplate && <WhatsAppTemplate ticketId={ticket.id} onClose={() => setWaTemplate(false)} onSent={() => { setWaTemplate(false); loadNotes(); }} />}
           </div>
         )}
 
@@ -549,6 +554,10 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
               <dd className="text-ink-1 truncate">{assignees.length ? <span translate="no">{assignees.map(a => a.username).join(', ')}</span> : <span className="text-ink-4">Personne</span>}</dd>
               <dt className="text-ink-3">Créé le</dt>
               <dd className="text-ink-1">{fmtDate(ticket.created_at, { dateStyle: 'medium', timeStyle: 'short' })}</dd>
+              {ticket.followLink && <>
+                <dt className="text-ink-3">Lien de suivi</dt>
+                <dd className="text-ink-1"><span>Actif</span>{can('reply_ticket') && <> · <button type="button" onClick={replaceFollowLink} title="Le lien envoyé avant cesse de marcher ; un nouveau part par e-mail au demandeur" className="text-primary-light hover:underline">Remplacer</button></>}</dd>
+              </>}
             </dl>
           </section>
 

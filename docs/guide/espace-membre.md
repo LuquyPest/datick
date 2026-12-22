@@ -133,7 +133,18 @@ Ce n'est pas possible avec l'accord du responsable de l'organisation, qui ne por
 | **Le client se connecte d'abord** | Le lien passe par la connexion à l'espace membre, puis ouvre le formulaire. Un formulaire réservé à des organisations le reste |
 | **Ouvert à tous, sans connexion** | Toute personne qui a le lien remplit le formulaire en donnant son adresse e-mail. La confirmation et les réponses lui arrivent à cette adresse |
 
-Sans connexion, Datick ne sait pas qui écrit. Les champs **matériel** et **collègue**, les formulaires réservés à des organisations et l'accord du responsable ne sont donc pas possibles. Les protections sont celles du formulaire web : au plus 5 envois par heure pour une adresse IP, 3 pour une adresse e-mail, 60 pour l'espace, et la limite de tickets par jour. L'[envoi d'e-mails de l'instance](./instance) doit être configuré, sinon la page reste fermée. Elle l'est aussi dans un espace d'essai et dans la démo.
+Sans connexion, Datick ne sait pas qui écrit. Les formulaires réservés à des organisations et l'accord du responsable ne sont donc pas possibles. Les champs **matériel** et **collègue** sont écrits à la main (v14.9) : rien du parc ni des contacts n'est montré. Les protections sont celles du formulaire web : au plus 5 envois par heure pour une adresse IP, 3 pour une adresse e-mail, 60 pour l'espace, et la limite de tickets par jour. L'[envoi d'e-mails de l'instance](./instance) doit être configuré, sinon la page reste fermée. Elle l'est aussi dans un espace d'essai et dans la démo.
+
+**Suivre la demande sans se connecter** (v14.9, à cocher sous « Ouvert à tous ») : les e-mails du ticket portent alors un lien personnel. Il ouvre ce ticket seulement, pour lire, répondre et joindre un fichier, même si l'espace membre est coupé. Le lien part uniquement par e-mail, à l'adresse donnée. Il s'arrête :
+
+- 30 jours après la fermeture du ticket ;
+- dès que l'équipe clique sur **Lien de suivi → Remplacer** dans le ticket : l'ancien est coupé, un nouveau part par e-mail ;
+- dès que la case est décochée ;
+- si l'organisation de cette adresse impose sa propre connexion.
+
+Quiconque a ce lien peut lire le ticket : préviens tes clients de ne pas le transmettre.
+
+**Remplir une réponse d'avance** : ajoute `?champ=valeur` à l'adresse (`…/arrivee-salarie?service=Compta`). L'éditeur du formulaire montre un exemple avec le nom du premier champ. Ce qui est déjà écrit reste dans l'onglet si la page est rechargée, sauf les fichiers.
 
 ### Pour qui, et avec quel accord
 

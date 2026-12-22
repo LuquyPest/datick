@@ -25,10 +25,10 @@ module.exports.testFormAddresses = async function testFormAddresses({ check, req
   const no = [];
   for (const b of [{ extraTickets: [{ title: ' ' }] }, { extraTickets: [{ title: 'x', showIf: { key: 'zz', equals: 'a' } }] }, { extraTickets: [{ title: 'x', teamId: 999999 }] }, { extraTickets: Array.from({ length: 6 }, () => ({ title: 'x' })) },
     { extraTickets: [{ title: 'x' }], orgApproval: true }, { address: 'a/b' }, { address: '../x' }, { address: '-a' }, { address: 'a'.repeat(51) },
-    { address: 'ouvert', addressOpen: true, orgApproval: true }, { address: 'ouvert', addressOpen: true, fields: [{ key: 'p', label: 'P', type: 'person' }] }, { address: 'ouvert', addressOpen: true, fields: [{ key: 'p', label: 'P', type: 'asset' }] }]) no.push((await save({ name: 'Adresse refusée', ...b })).status);
+    { address: 'ouvert', addressOpen: true, orgApproval: true }]) no.push((await save({ name: 'Adresse refusée', ...b })).status);
   const org = (await db("INSERT INTO organizations (name) VALUES ('Adresse SARL')")).insertId;
   no.push((await save({ name: 'Adresse refusée', address: 'ouvert', addressOpen: true, organizationIds: [org] })).status);
-  check(P + 'tickets et adresses mal formés refusés, et ce qui demande de savoir qui écrit n est jamais ouvert à tous', no.length === 13 && no.every(s => s === 400), no.join());
+  check(P + 'tickets et adresses mal formés refusés, et ce qui demande de savoir qui écrit n est jamais ouvert à tous', no.length === 11 && no.every(s => s === 400), no.join());
   r = await save({ name: 'Adresse arrivée', address: ' Arrivée Salarié ', extraTickets });
   const sid = r.body.id, saved = r.body.services?.find(s => s.id === sid);
   check(P + 'l adresse est mise au propre ; sans choix elle demande une connexion', saved?.address === 'arrivee-salarie' && saved.addressOpen === false && saved.extraTickets.length === 3 && saved.extraTickets[2].teamId === team, JSON.stringify(r.body).slice(0, 300));

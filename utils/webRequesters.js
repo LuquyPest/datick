@@ -35,13 +35,18 @@ async function sendToWebOwner(guildId, ownerId, build, ticketId = null, opts = {
     || await require('./liveChat').visitorOnline(db, ticket?.id).catch(() => false);
   if (chatting) return { id: `chat-${Date.now()}`, channelId: null, email: false, attachments: { first: () => null } };
   const { ticketWebUrl, portalUrl } = require('./memberPortal');
-  const link = (ticket && await ticketWebUrl(guildId, ticket.id).catch(() => null)) || portalUrl() || '';
+  // v14.9: a ticket of a form open to all is followed by its own link (utils/followLinks.js)
+  const Follow = require('./followLinks');
+  if (ticket) await Follow.startIfMarked(db, ownerId, ticket.id).catch(() => null);
+  const follow = ticket && await Follow.urlFor(db, guildId, ticket.id, ownerId, contact.address).catch(() => null);
+  const web = ticket && await ticketWebUrl(guildId, ticket.id).catch(() => null);
+  const link = follow || web || portalUrl() || '';
   const { globalQuery } = require('./globalDb');
   const [space] = await globalQuery('SELECT guild_name FROM guilds WHERE guild_id = ?', [guildId]).catch(() => []);
   try {
     await require('./instanceMail').sendInstanceMail({
       to: contact.address, template: 'portalMessage', lang: require('./i18n').lang(),
-      vars: { space: space?.guild_name || 'Support', id: ticket?.id || '—', body: text, link },
+      vars: { space: space?.guild_name || 'Support', id: ticket?.id || '—', body: follow && web ? text.replaceAll(web, follow) : text, link },
     });
     return { id: `web-${Date.now()}`, channelId: null, email: true, attachments: { first: () => null } };
   } catch { return null; }

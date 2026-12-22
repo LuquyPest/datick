@@ -3,7 +3,7 @@ import { Copy, Loader2, RefreshCw } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 
-// Réglages → WhatsApp, Telegram, SMS (v12.4, utils/messaging.js): one card per channel
+// Réglages → Messageries (v12.4, utils/messaging.js; v14.9: Messenger, Instagram): one card per channel
 export const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 export const KEPT = '•••••• (laisser vide pour garder)';
 const date = d => new Date(d).toLocaleString();
@@ -25,9 +25,13 @@ export function Copyable({ label, value }) {
 
 const CARDS = {
   whatsapp: { name: 'WhatsApp', help: 'Il faut un numéro WhatsApp Business relié à une application Meta (API Cloud).' },
+  messenger: { name: 'Messenger', help: 'Il faut une page Facebook reliée à une application Meta. L\'abonnement de la page aux messages est fait à l\'enregistrement.' },
+  instagram: { name: 'Instagram', help: 'Il faut un compte Instagram professionnel relié à ta page Facebook, et la même application Meta.' },
   telegram: { name: 'Telegram', help: 'Crée un bot avec @BotFather et colle son jeton ici : l\'adresse de réception est donnée à Telegram toute seule.' },
   sms: { name: 'SMS', help: 'Un numéro Twilio, ou toute passerelle capable d\'appeler une adresse. Chaque SMS envoyé est facturé par ton fournisseur.' },
 };
+
+const META = ['messenger', 'instagram'];
 
 function Card({ channel, state, onSaved }) {
   const { name, help } = CARDS[channel];
@@ -52,7 +56,14 @@ function Card({ channel, state, onSaved }) {
       <div className="grid gap-2.5 sm:grid-cols-2">
         {channel === 'whatsapp' && <>
           {text('phoneNumberId', 'Identifiant du numéro (Phone number ID)', '106540352242922')}
+          {text('businessId', 'Identifiant du compte WhatsApp Business (pour les modèles)', '102290129340398')}
           {secret('accessToken', 'Jeton d\'accès permanent')}
+          {secret('appSecret', 'Clé secrète de l\'application (App secret)')}
+        </>}
+        {META.includes(channel) && <>
+          {text('pageId', 'Identifiant de la page Facebook', '104253000000000')}
+          {channel === 'instagram' && text('accountId', 'Identifiant du compte Instagram', '17841400000000000')}
+          {secret('pageToken', 'Jeton de la page')}
           {secret('appSecret', 'Clé secrète de l\'application (App secret)')}
         </>}
         {channel === 'telegram' && secret('botToken', 'Jeton du bot')}
@@ -72,9 +83,10 @@ function Card({ channel, state, onSaved }) {
         <Text label="Rouvrir un ticket fermé depuis moins de (heures)" type="number" min={0} max={720} value={f.reopenHours ?? 24} onChange={e => set('reopenHours', e.target.value === '' ? '' : Number(e.target.value))} />
       </div>
       <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={f.ack !== false} onChange={e => set('ack', e.target.checked)} className="accent-primary" />Envoyer l'accusé de réception à l'ouverture d'un ticket</label>
-      {state.url && channel !== 'telegram' && <Copyable label={channel === 'whatsapp' ? 'Adresse de rappel (Callback URL), champ « messages »' : 'Adresse à appeler à chaque SMS reçu (POST)'} value={state.url} />}
+      {state.url && channel !== 'telegram' && <Copyable label={channel !== 'sms' ? 'Adresse de rappel (Callback URL), champ « messages »' : 'Adresse à appeler à chaque SMS reçu (POST)'} value={state.url} />}
       {state.verifyToken && <Copyable label="Jeton de vérification (Verify token)" value={state.verifyToken} />}
       {channel === 'telegram' && state.enabled && state.username && <p className="text-xs text-ink-2"><span>Le bot reçoit les messages :</span> <a href={`https://t.me/${state.username}`} target="_blank" rel="noreferrer" className="text-primary-light hover:underline" translate="no">{`@${state.username}`}</a></p>}
+      {META.includes(channel) && <p className="text-[11px] text-ink-3">Meta n'accepte une réponse que dans les 24 heures après le dernier message de la personne.</p>}
       {state.lastInboundAt && <p className="text-[11px] text-ink-4">{`Dernier message reçu : ${date(state.lastInboundAt)}`}</p>}
       {state.lastError && <p role="alert" className="text-xs text-red-400 wrap-break-word">{state.lastError}</p>}
       <div className="flex flex-wrap gap-2">

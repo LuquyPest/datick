@@ -14272,6 +14272,8 @@ async function main() {
   await require('./itsmAssets').testItsmAssets({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./ruleFlows').testRuleFlows({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./formAddresses').testFormAddresses({ check, req, app, db, G, sessions, redis, mkSession: mk, config });
+  await require('./followLinks').testFollowLinks({ check, req, app, db, G, sessions, redis, mkSession: mk, config });
+  await require('./metaChannels').testMetaChannels({ check, req, app, db, G, sessions, base: `http://127.0.0.1:${config.webServerPort}` });
   await require('./test-space').testTestSpace({ check, req, app, db, G, sessions, globalQuery, mkSession: mk, fakeClient, channels, mkChannel });
   await require('./ai').testAi({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });
 

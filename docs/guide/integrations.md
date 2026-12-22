@@ -265,16 +265,16 @@ L'espace utilisé s'affiche, avec **Appliquer la conservation maintenant** et **
 Par sécurité, les serveurs IMAP et SMTP doivent avoir une adresse publique (le bot ne se connecte jamais à une adresse interne choisie depuis le dashboard). Pour un serveur mail chez toi, `EMAIL_ALLOW_PRIVATE_HOSTS=true` dans `.env`.
 :::
 
-## WhatsApp, Telegram et SMS
+## WhatsApp, Messenger, Instagram, Telegram et SMS
 
-Depuis la v12.4, un message envoyé à ton numéro ou à ton bot ouvre un ticket. La suite de la conversation va dans le même ticket, et les réponses de l'équipe repartent par le même canal. **Réglages → WhatsApp, Telegram, SMS**, fondateurs : chaque espace relie ses propres comptes.
+Depuis la v12.4, un message envoyé à ton numéro, à ton bot ou (v14.9) à ta page ouvre un ticket. La suite de la conversation va dans le même ticket, et les réponses de l'équipe repartent par le même canal. **Réglages → Messageries et SMS**, fondateurs : chaque espace relie ses propres comptes.
 
-| | WhatsApp | Telegram | SMS |
-|---|---|---|---|
-| **Ce qu'il faut** | Un numéro WhatsApp Business et une application Meta (API Cloud) | Un bot créé avec [@BotFather](https://t.me/BotFather) | Un numéro Twilio, ou une passerelle HTTP |
-| **Fichiers reçus** | Oui, 20 Mo au plus | Oui, 20 Mo au plus | MMS, avec Twilio |
-| **Fichiers envoyés** | Oui | Oui | Le nom du fichier seulement |
-| **Coût** | Selon Meta | Gratuit | Chaque SMS, selon le fournisseur |
+| | WhatsApp | Messenger et Instagram | Telegram | SMS |
+|---|---|---|---|---|
+| **Ce qu'il faut** | Un numéro WhatsApp Business et une application Meta (API Cloud) | Une page Facebook et une application Meta ; pour Instagram, un compte professionnel relié à la page | Un bot créé avec [@BotFather](https://t.me/BotFather) | Un numéro Twilio, ou une passerelle HTTP |
+| **Fichiers reçus** | Oui, 20 Mo au plus | Oui, 20 Mo au plus | Oui, 20 Mo au plus | MMS, avec Twilio |
+| **Fichiers envoyés** | Oui | Oui, 8 Mo au plus | Oui | Le nom du fichier seulement |
+| **Coût** | Selon Meta | Gratuit | Gratuit | Chaque SMS, selon le fournisseur |
 
 Les pièces jointes suivent les limites réglées pour les [e-mails](#tickets-par-e-mail).
 
@@ -290,10 +290,24 @@ Les pièces jointes suivent les limites réglées pour les [e-mails](#tickets-pa
 3. Dans l'application Meta, **WhatsApp → Configuration** : colle l'**adresse de rappel** et le **jeton de vérification** affichés par Datick, puis abonne le champ **messages**.
 
 ::: warning La règle des 24 heures
-WhatsApp n'accepte une réponse libre que dans les 24 heures qui suivent le dernier message de la personne. Passé ce délai, la fiche du ticket te prévient et rien n'est envoyé. Les modèles de messages payants de Meta ne sont pas gérés.
+WhatsApp n'accepte une réponse libre que dans les 24 heures qui suivent le dernier message de la personne. Passé ce délai, la fiche du ticket te prévient et rien n'est envoyé. 
+
+Depuis la v14.9, tu peux alors envoyer un **modèle de message** approuvé par Meta : bouton **Envoyer un modèle WhatsApp** dans la fiche du ticket. Choisis le modèle, remplis les mots à compléter et relis le message. Il devient une réponse du ticket. Meta facture ces envois.
 :::
 
+Pour les modèles, renseigne aussi l'**identifiant du compte WhatsApp Business** dans les réglages, et donne au jeton la permission `whatsapp_business_management`. Datick propose les modèles approuvés qui ne contiennent que du texte ; il compte les autres (image, bouton à compléter) sans les proposer. Les modèles se créent chez Meta.
+
 Une personne qui cache son numéro derrière un nom d'utilisateur WhatsApp peut écrire et recevoir les réponses : Datick l'identifie avec l'identifiant que Meta donne à ton entreprise.
+
+### Messenger et Instagram
+
+1. Dans ton application sur [developers.facebook.com](https://developers.facebook.com), ajoute le produit **Messenger**, et **Instagram** si tu l'utilises. Relie ta page Facebook et crée son **jeton de page**. Permissions : `pages_messaging` et `pages_manage_metadata` ; pour Instagram, `instagram_basic` et `instagram_manage_messages`.
+2. Dans Datick, colle l'**identifiant de la page**, le **jeton de la page** et la **clé secrète** de l'application. Pour Instagram, ajoute l'**identifiant du compte Instagram**. Coche **Actif**, puis **Enregistre** : Datick abonne la page aux messages.
+3. Dans l'application Meta, règle les **webhooks** (objet « Page » pour Messenger, « Instagram » pour Instagram) : colle l'**adresse de rappel** et le **jeton de vérification** affichés par Datick, puis coche **messages**.
+
+Tant que Meta n'a pas validé ton application, seules les personnes qui ont un rôle dans l'application peuvent écrire.
+
+La règle des 24 heures vaut aussi ici, et il n'existe pas de modèle : passé ce délai, il faut attendre un nouveau message de la personne. Un fichier envoyé par l'équipe reste 15 minutes à une adresse secrète, le temps que Meta le lise.
 
 ### Telegram
 

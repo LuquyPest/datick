@@ -79,7 +79,7 @@ export default function IntegrationsTab(props) {
     <EmailSettings />
   </Section>}
 
-  {show('messaging') && <Section title="WhatsApp, Telegram et SMS" description="Un message envoyé à ton numéro ou à ton bot ouvre un ticket ; les réponses de l'équipe repartent par le même canal. Enregistré à part (jetons chiffrés).">
+  {show('messaging') && <Section title="WhatsApp, Messenger, Instagram, Telegram et SMS" description="Un message envoyé à ton numéro, à ta page ou à ton bot ouvre un ticket ; les réponses de l'équipe repartent par le même canal. Enregistré à part (jetons chiffrés).">
     <MessagingSettings />
   </Section>}
 

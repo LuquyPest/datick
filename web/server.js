@@ -107,7 +107,8 @@ app.use(session({
 // E-mails pushed by a provider (v5.0): own parsers and size, own authentication (secret URL,
 // provider signature), before the CSRF guard — no browser and no cookie there
 app.use('/api/inbound', require('./routes/inboundEmail'));
-app.use('/api/messaging', require('./routes/messaging').hooks); // WhatsApp, Telegram, SMS (v12.4): signed, raw body
+app.use('/api/messaging', require('./routes/messaging').hooks); // WhatsApp, Messenger, Instagram, Telegram, SMS: signed, raw body
+app.use('/api/messaging-files', require('./routes/messaging').files); // v14.9: a file read by Meta, secret address
 app.use('/api/telephony', require('./routes/telephony').hooks); // phone calls (v13): own secret or signature, raw body
 app.use('/api/chat', require('./routes/chatActions')); // Slack buttons, signed (v5.2)
 app.use('/api/ical', require('./routes/ical')); // iCal feed of the planning, by its secret (v5.4)
@@ -379,7 +380,7 @@ app.use('/api/skills',      withGuild(['support', 'fondateur']), require('./rout
 app.use('/api/ai',          withGuild(['support', 'fondateur']), require('./routes/ai'));     // AI writing help (v12)
 app.use('/api/telephony-settings', withGuild(['fondateur']),     require('./routes/telephony').settings); // v13
 app.use('/api/calls',         withGuild(['support', 'fondateur']), require('./routes/telephony').calls); // v13
-app.use('/api/messaging-settings', withGuild(['fondateur']),     require('./routes/messaging').settings); // WhatsApp, Telegram, SMS (v12.4)
+app.use('/api/messaging-settings', withGuild(['fondateur']),     require('./routes/messaging').settings); // WhatsApp, Messenger, Instagram, Telegram, SMS
 app.use('/api/crm',         withGuild(['support', 'fondateur']), require('./routes/crm'));    // HubSpot or Salesforce, read only (v7)
 app.use('/api/dev-integrations', withGuild(['support', 'fondateur']), require('./routes/devIntegrations').staff); // Jira, GitHub, GitLab (v7)
 app.use('/api/asset-sources', withGuild(['support', 'fondateur']), require('./routes/assetSources').staff); // Intune, GLPI agent (v14.8)

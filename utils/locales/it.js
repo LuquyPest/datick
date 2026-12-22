@@ -283,6 +283,8 @@ module.exports = {
   'portal.mailFailed': 'Impossibile inviare l\'e-mail, riprova più tardi',
   'portal.linkInvalid': 'Questo link di accesso è scaduto o è già stato usato: richiedine uno nuovo',
   'portal.messageLength': 'Messaggio vuoto o troppo lungo (max 2000 caratteri)',
+  'portal.newFollowLink': 'Ecco il tuo nuovo link per seguire la richiesta: quello precedente non funziona più.',
+  'portal.followInvalid': 'Questo link per seguire la richiesta non è più valido.',
   'portal.closed': 'Questo ticket è chiuso',
   'portal.tooManyMessages': 'Troppi messaggi, attendi qualche secondo',
   'portal.notSent': 'Messaggio non inviato, riprova o scrivi al bot in DM',

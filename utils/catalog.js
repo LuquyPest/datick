@@ -24,6 +24,7 @@ const shape = r => ({
   askMessage: r.ask_message === undefined || r.ask_message === null || !!Number(r.ask_message), // v14: « describe your request » after the form
   extraTickets: parseJsonField(r.extra_tickets, []) || [], // v14: tickets opened besides this one, children of it
   address: r.address || '', addressOpen: !!Number(r.address_open), // v14: /formulaire/<space>/<address>, with or without signing in
+  followLink: !!Number(r.follow_link), // v14.9: the e-mails carry a link to the ticket alone (utils/followLinks.js)
   orgApproval: !!Number(r.org_approval), // v11: the organisation's manager agrees before the support
 });
 async function listServices(db, { activeOnly = false } = {}) {
@@ -101,8 +102,7 @@ const cleanAddress = v => (typeof v === 'string' ? v : '').normalize('NFD').repl
 function openProblem(v) {
   if (v.organizationIds.length) return 'Un formulaire réservé à des organisations demande une connexion';
   if (v.orgApproval) return 'L\'accord du responsable de l\'organisation demande une connexion';
-  const f = v.fields.find(x => ['asset', 'person'].includes(x.type));
-  return f ? `« ${f.label} » : choisir un matériel ou un collègue demande une connexion` : null;
+  return null;
 }
 
 async function clean(db, input = {}) {
@@ -134,7 +134,7 @@ async function clean(db, input = {}) {
     name, description: typeof input.description === 'string' ? input.description.trim().slice(0, 300) : '',
     icon: typeof input.icon === 'string' ? [...input.icon.trim()].slice(0, 4).join('') : '', category: typeof input.category === 'string' ? input.category.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
     active: input.active !== false, fields: fields.value, organizationIds, orgApproval: !!input.orgApproval, askMessage: input.askMessage !== false,
-    extraTickets: extras.value, address, addressOpen,
+    extraTickets: extras.value, address, addressOpen, followLink: addressOpen && !!input.followLink,
     subject, type: ['incident', 'request'].includes(t.type) ? t.type : null, teamId, priority: ['low', 'normal', 'urgent'].includes(t.priority) ? t.priority : null,
   } };
 }
@@ -144,15 +144,15 @@ async function saveService(db, id, input) {
   const v = r.value;
   if (!v.askMessage && !v.fields.some(f => f.required)) return { error: 'Sans message libre, le formulaire doit avoir au moins un champ obligatoire' };
   if (v.address && (await db('SELECT 1 FROM catalog_services WHERE address = ? AND id <> ?', [v.address, id || 0])).length) return { error: `L'adresse « ${v.address} » est déjà celle d'un autre formulaire`, taken: true };
-  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null, v.orgApproval ? 1 : 0, v.askMessage ? 1 : 0, v.extraTickets.length ? JSON.stringify(v.extraTickets) : null, v.address || null, v.addressOpen ? 1 : 0];
+  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null, v.orgApproval ? 1 : 0, v.askMessage ? 1 : 0, v.extraTickets.length ? JSON.stringify(v.extraTickets) : null, v.address || null, v.addressOpen ? 1 : 0, v.followLink ? 1 : 0];
   if (id) {
-    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ?, org_approval = ?, ask_message = ?, extra_tickets = ?, address = ?, address_open = ? WHERE id = ?', [...vals, id]);
+    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ?, org_approval = ?, ask_message = ?, extra_tickets = ?, address = ?, address_open = ?, follow_link = ? WHERE id = ?', [...vals, id]);
     if (!res.affectedRows) return { error: 'Service introuvable', status: 404 };
     return { ok: true, id };
   }
   const [n] = await db('SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS pos FROM catalog_services');
   if (Number(n.n) >= MAX_SERVICES) return { error: `${MAX_SERVICES} services au plus` };
-  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, org_approval, ask_message, extra_tickets, address, address_open, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1]);
+  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, org_approval, ask_message, extra_tickets, address, address_open, follow_link, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1]);
   return { ok: true, id: ins.insertId };
 }
 async function deleteService(db, id) {
@@ -192,7 +192,8 @@ function shown(field, answers, fields) {
   return field.showIf.match === 'any' ? rules.some(ok) : rules.every(ok);
 }
 // The answers checked against the form: { value: [{ key, label, text }] } or { error: { label, reason } }.
-// own: { assets: [{ id, name }], people: [{ id, name }], files: false when the space takes no file }
+// own: { assets: [{ id, name }], people: [{ id, name }], files: false when the space takes no file, typed:
+// true without signing in: the equipment and the colleague are written, never picked nor looked up }
 const REASONS = { required: 'portal.fieldRequired', number: 'portal.fieldNumber', date: 'portal.fieldDate', choice: 'portal.fieldChoice', email: 'portal.fieldEmail', phone: 'portal.fieldPhone' }; // the text of each refusal
 function checkAnswers(service, raw = {}, own = {}) {
   const answers = raw && typeof raw === 'object' ? raw : {};
@@ -224,7 +225,7 @@ function checkAnswers(service, raw = {}, own = {}) {
     if (['select', 'radio'].includes(f.type) && !f.choices.includes(v)) return refuse('choice');
     if (f.type === 'email' && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(v)) return refuse('email');
     if (f.type === 'phone' && !/^\+?[\d\s().-]{4,30}$/.test(v)) return refuse('phone');
-    if (f.type === 'asset' || f.type === 'person') {
+    if (!own.typed && (f.type === 'asset' || f.type === 'person')) {
       const found = (own[f.type === 'asset' ? 'assets' : 'people'] || []).find(x => String(x.id) === v);
       if (!found) return refuse('choice');
       out.push({ key: f.key, label: f.label, text: found.name, ...(f.type === 'asset' ? { assetId: found.id } : {}) });

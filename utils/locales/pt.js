@@ -283,6 +283,8 @@ module.exports = {
   'portal.mailFailed': 'Não foi possível enviar o e-mail, tente mais tarde',
   'portal.linkInvalid': 'Este link de login expirou ou já foi usado: peça um novo',
   'portal.messageLength': 'Mensagem vazia ou longa demais (máx. 2000 caracteres)',
+  'portal.newFollowLink': 'Aqui está o teu novo link de acompanhamento: o anterior já não funciona.',
+  'portal.followInvalid': 'Este link de acompanhamento já não é válido.',
   'portal.closed': 'Este ticket está fechado',
   'portal.tooManyMessages': 'Mensagens demais, aguarde alguns segundos',
   'portal.notSent': 'Mensagem não enviada, tente de novo ou escreva ao bot por DM',

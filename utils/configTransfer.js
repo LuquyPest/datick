@@ -145,7 +145,7 @@ async function exportServiceDesk(db) {
     slaPolicies: sla.map(p => ({ name: p.name, ttoMinutes: p.ttoMinutes, ttrMinutes: p.ttrMinutes, nrtMinutes: p.nrtMinutes, businessHours: p.businessHours, active: p.active,
       conditions: { priorities: p.conditions.priorities, types: p.conditions.types, subjects: p.conditions.subjects, channels: p.conditions.channels } })),
     services: services.map(s => ({ name: s.name, description: s.description, icon: s.icon, category: s.category, active: s.active, askMessage: s.askMessage, fields: s.fields,
-      address: s.address, addressOpen: s.addressOpen, extraTickets: s.extraTickets.map(({ teamId, ...x }) => ({ ...x, team: teamName.get(teamId) || null })),
+      address: s.address, addressOpen: s.addressOpen, followLink: s.followLink, extraTickets: s.extraTickets.map(({ teamId, ...x }) => ({ ...x, team: teamName.get(teamId) || null })),
       template: { subject: s.template.subject, type: s.template.type, priority: s.template.priority, team: teamName.get(s.template.teamId) || null } })),
     taskTemplates: tpls.map(t => ({ name: t.name, tasks: t.tasks.map(({ teamId, ...x }) => ({ ...x, team: teamName.get(teamId) || null })) })),
   };
@@ -167,7 +167,7 @@ async function importServiceDesk(db, data, count) {
     const t = s.template || {};
     // Who sees the service and its approval name organisations of this space: kept as they are
     const cur = id ? await require('./catalog').serviceOf(db, id) : null;
-    const own = cur ? { organizationIds: cur.organizationIds, orgApproval: cur.orgApproval, ...(s.address === undefined ? { address: cur.address, addressOpen: cur.addressOpen } : {}) } : {};
+    const own = cur ? { organizationIds: cur.organizationIds, orgApproval: cur.orgApproval, ...(s.address === undefined ? { address: cur.address, addressOpen: cur.addressOpen } : {}), ...(s.followLink === undefined ? { followLink: cur.followLink } : {}) } : {};
     const input = { ...s, ...own, extraTickets: s.extraTickets === undefined ? cur?.extraTickets : (Array.isArray(s.extraTickets) ? s.extraTickets : []).map(x => ({ ...x, teamId: teamId.get(x?.team) || null })),
       template: { subject: t.subject || null, type: t.type || null, priority: t.priority || null, teamId: teamId.get(t.team) || null } };
     // What this space cannot take is left out: a subject it does not have, an address another form

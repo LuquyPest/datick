@@ -131,7 +131,18 @@ This is not possible with the organisation manager's approval, which covers one 
 | **The client signs in first** | The link goes through the member space sign-in, then opens the form. A form reserved to organisations stays so |
 | **Open to everyone, without signing in** | Anyone who has the link fills in the form by giving their e-mail address. The confirmation and the answers are sent to that address |
 
-Without signing in, Datick does not know who is writing. **Device** and **colleague** fields, forms reserved to organisations and the manager's approval are therefore not possible. The protections are those of the web form: at most 5 requests per hour for an IP address, 3 for an e-mail address, 60 for the space, and the daily ticket limit. The [instance's e-mail](./instance) must be set up, otherwise the page stays closed. It is also closed in a test space and in the demo.
+Without signing in, Datick does not know who is writing. Forms reserved to organisations and the manager's approval are therefore not possible. **Device** and **colleague** fields are typed by hand (v14.9): nothing from the inventory or the contacts is shown. The protections are those of the web form: at most 5 requests per hour for an IP address, 3 for an e-mail address, 60 for the space, and the daily ticket limit. The [instance's e-mail](./instance) must be set up, otherwise the page stays closed. It is also closed in a test space and in the demo.
+
+**Follow the request without signing in** (v14.9, to tick under "Open to everyone"): the ticket's e-mails then carry a personal link. It opens this ticket only, to read, answer and attach a file, even when the member space is off. The link is sent by e-mail only, to the address given. It stops:
+
+- 30 days after the ticket is closed;
+- as soon as the team clicks **Follow-up link → Replace** in the ticket: the old one is cut, a new one is sent by e-mail;
+- as soon as the box is unticked;
+- when the organisation of this address requires its own sign-in.
+
+Anyone who has this link can read the ticket: tell your clients not to pass it on.
+
+**Fill in an answer beforehand**: add `?field=value` to the address (`…/new-employee?department=Accounts`). The form editor shows an example with the name of the first field. What is already written stays in the tab when the page is reloaded, except the files.
 
 ### For whom, and with whose approval
 
