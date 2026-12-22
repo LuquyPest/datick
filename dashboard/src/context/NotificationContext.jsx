@@ -76,6 +76,7 @@ export function NotificationProvider({ children }) {
   const [items, setItems] = useState([]);
   const [serverUnread, setServerUnread] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [spoken, setSpoken] = useState('');
   const staffRef = useRef(staff);
   staffRef.current = staff;
 
@@ -98,6 +99,8 @@ export function NotificationProvider({ children }) {
       const { body } = describe(event, data);
       toast(event === 'reminder' ? `Rappel : ${body}` : body.slice(0, 140), { icon: TOAST_ICON[event], duration: event === 'reminder' ? 10000 : 6000 });
     }
+    // A new ticket only moves the bell: a screen reader is told (v13, WCAG 4.1.3)
+    if (!data?.quiet && event === 'new_ticket') setSpoken(describe(event, data).body);
   }, []);
 
   // What another tab (or this one) changed on the server
@@ -133,6 +136,7 @@ export function NotificationProvider({ children }) {
   return (
     <NotifCtx.Provider value={{ notifications: items, unreadCount, loaded, markRead, markTicketRead, markAllRead, remove, reload }}>
       <NotifListener addLive={addLive} applySync={applySync} reload={reload} />
+      <p role="status" className="sr-only">{spoken && <><span>Nouveau ticket</span> : <span translate="no">{spoken}</span></>}</p>
       {children}
     </NotifCtx.Provider>
   );

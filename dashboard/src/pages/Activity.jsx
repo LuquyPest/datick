@@ -5,6 +5,7 @@ import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, R
 import api from '../api';
 import { fmtMinutes } from '../components/SlaBadge';
 import { fmtDate, fmtDay } from '../utils/format';
+import ChartData from '../components/ChartData';
 
 const PERIODS = [7, 30, 90];
 const BAR = '#6c5ce7';
@@ -90,9 +91,11 @@ export default function Activity() {
                   <Bar dataKey="replies" fill={BAR} radius={[4, 4, 0, 0]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
+<ChartData label="Réponses envoyées par semaine (12 semaines)" data={data.weekly} x={['Semaine', w => weekLabel(w.week)]} series={[['Réponses', 'replies']]} />
             </Card>
             <Card title="Note moyenne reçue par semaine">
               {data.weekly.some(w => w.rating != null) ? (
+                <>
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={data.weekly} margin={{ top: 4, right: 8, bottom: 0, left: -24 }}>
                     <CartesianGrid stroke="var(--color-overlay)" strokeOpacity={0.06} vertical={false} />
@@ -102,6 +105,8 @@ export default function Activity() {
                     <Line dataKey="rating" stroke={LINE} strokeWidth={2} connectNulls dot={{ r: 4, fill: LINE, stroke: 'var(--color-surface-card)', strokeWidth: 2 }} />
                   </LineChart>
                 </ResponsiveContainer>
+                <ChartData label="Note moyenne reçue par semaine" data={data.weekly} x={['Semaine', w => weekLabel(w.week)]} series={[['Note moyenne', 'rating']]} />
+                </>
               ) : <p className="text-xs text-ink-4 h-[180px] flex items-center justify-center">Pas encore de note sur cette période</p>}
             </Card>
           </div>

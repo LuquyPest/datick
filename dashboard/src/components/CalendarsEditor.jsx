@@ -41,7 +41,7 @@ function CalendarForm({ initial, onSave, onDelete, busy }) {
                 <div className="flex flex-wrap items-center gap-1.5">
                   {!c.hours[d]?.length && <span className="text-ink-4">Fermé</span>}
                   {(c.hours[d] || []).map((r, i) => (
-                    <span key={i} className="inline-flex items-center gap-1">
+                    <span key={i} className="inline-flex flex-wrap items-center gap-1">
                       <input type="time" value={r[0]} onChange={e => setRange(d, i, 0, e.target.value)} aria-label={`${label}, début de la plage ${i + 1}`} className={INPUT} />
                       –
                       <input type="time" value={r[1] === '24:00' ? '23:59' : r[1]} onChange={e => setRange(d, i, 1, e.target.value === '23:59' ? '24:00' : e.target.value)} aria-label={`${label}, fin de la plage ${i + 1}`} className={INPUT} />

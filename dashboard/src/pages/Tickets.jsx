@@ -554,12 +554,12 @@ export default function Tickets() {
       {quickView && <QuickView ticket={quickView.ticket} x={quickView.x} y={quickView.y} messages={quickView.messages} />}
 
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="page-header">
           <h1>Tickets</h1>
           <p>{messageSearch ? "Recherche dans les messages" : `${data.total} ticket(s) trouvé(s)`}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
         {(user?.role === 'fondateur' || user?.permissions?.includes('create_ticket')) && !user?.demo && <ContactMember />}
         {(user?.role === 'fondateur' || user?.permissions?.includes('close_ticket')) && <TicketTrash isFounder={user?.role === 'fondateur'} onChange={load} />}
         {user?.role === 'fondateur' && (
@@ -865,8 +865,8 @@ export default function Tickets() {
       {showDateFilter && (
         <div className="flex items-center gap-3 animate-fade-in">
           <div className="flex items-center gap-2">
-            <label className="text-xs text-ink-3 shrink-0">Du</label>
-            <input
+            <label htmlFor="tickets-1" className="text-xs text-ink-3 shrink-0">Du</label>
+            <input id="tickets-1"
               type="date"
               value={filters.dateFrom}
               onChange={e => setFilter('dateFrom', e.target.value)}
@@ -876,8 +876,8 @@ export default function Tickets() {
             />
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-xs text-ink-3 shrink-0">Au</label>
-            <input
+            <label htmlFor="tickets-2" className="text-xs text-ink-3 shrink-0">Au</label>
+            <input id="tickets-2"
               type="date"
               value={filters.dateTo}
               onChange={e => setFilter('dateTo', e.target.value)}
@@ -1350,7 +1350,7 @@ export default function Tickets() {
           </>)}
 
           {/* Clear */}
-          <button
+          <button aria-label="Tout désélectionner"
             onClick={() => { setSelected(new Set()); setShowBulkPriority(false); }}
             className="text-ink-4 hover:text-ink-2 transition-colors p-1"
           >

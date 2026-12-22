@@ -8,14 +8,20 @@ Cette page dit ce qui est vérifié, comment, et ce qui reste à vérifier.
 
 | Vérification | Comment | Quand |
 |---|---|---|
-| Règles automatiques WCAG 2.0, 2.1 et 2.2 (A et AA) | [axe-core](https://github.com/dequelabs/axe-core) sur les 174 pages et états du test de fumée, en thème sombre et clair, dans les interfaces Pro et Classique, en anglais et sur un écran de téléphone (390 px). Un défaut grave ou critique fait échouer le test | Thème sombre et anglais à chaque modification (intégration continue) ; les six variantes avant chaque version |
+| Règles automatiques WCAG 2.0, 2.1 et 2.2 (A et AA) | [axe-core](https://github.com/dequelabs/axe-core) sur les 224 pages du test de fumée et sur 27 fenêtres, menus et formulaires ouverts, en thème sombre et clair, dans les interfaces Pro et Classique ; les pages seules sur un écran de téléphone (390 px). Un défaut grave ou critique fait échouer le test. Les pages publiques écrites par le serveur (page d'état, widget, étiquettes, conversation téléchargée) sont comprises, avec des données d'exemple | Thème sombre à chaque modification (intégration continue) ; les autres variantes avant chaque version |
+| Nom visible dans le nom accessible (2.5.3) | Règle `label-content-name-mismatch` d'axe-core, sur les mêmes pages et états | Comme ci-dessus |
+| Zoom à 400 % (1.4.10) | À 320 px de large : aucune page ne défile sur le côté, sauf les tableaux, le code et les rangées prévues pour cela (onglets, Kanban) ; aucun texte n'est coupé | 10 pages principales à chaque modification ; toutes les pages avant chaque version |
+| Texte agrandi à 200 % (1.4.4) et espacement du texte (1.4.12) | Le texte seul est doublé (fenêtre de 1280 px), puis espacé (interligne 1,5, paragraphes 2, lettres 0,12, mots 0,16, à 320 et 1280 px) : aucun texte n'est coupé ni ne sort de son bouton. Les textes raccourcis exprès par « … » ne comptent pas | Comme ci-dessus |
+| Couleurs forcées | Dans l'émulation de Chromium : les champs, les boutons et les interrupteurs ont un contour, les jauges montrent leur valeur | Comme ci-dessus |
+| Messages d'état (4.1.3) | Test scripté : réponse envoyée, enregistrement, erreur, nouveau ticket et appel entrant arrivent dans une zone annoncée ; l'erreur est prioritaire | À chaque modification |
+| Graphiques | Chaque graphique a ses chiffres à côté (« Voir les chiffres »). Pour les graphiques en barres d'une seule série, le test compare les barres dessinées et le tableau | À chaque modification |
 | Clavier | Test scripté : lien « Aller au contenu » en premier arrêt ; sur les 30 premiers arrêts de 7 pages (plus de 200 éléments), un contour de focus visible sur un élément qu'aucun autre ne cache ; une fenêtre modale garde le focus, se ferme avec Échap et rend le focus au bouton qui l'a ouverte | À chaque modification |
 | Sans glisser | Test scripté : une tâche du Planning change de jour par un bouton ; la largeur des panneaux se choisit dans le profil | À chaque modification |
 | Raccourcis à une touche | Test scripté : une fois coupés dans le profil, « ? » n'ouvre plus l'aide | À chaque modification |
 | Écran de téléphone (390 px) | Le test de fumée échoue si une page déborde en largeur | Avant chaque version |
-| Lecteurs d'écran, zoom, commande vocale | Vérification par une personne, voir la liste plus bas | **Pas encore faite** |
+| Lecteurs d'écran, commande vocale, thèmes de contraste sur un vrai Windows | Vérification par une personne, voir la liste plus bas | **Pas encore faite** |
 
-Les tests automatiques ne trouvent qu'une partie des défauts. Ils ne disent pas si un nom accessible est clair, si l'ordre de lecture a du sens ou si une annonce arrive au bon moment.
+Les tests automatiques ne trouvent qu'une partie des défauts. Ils ne disent pas si un nom accessible est clair, si l'ordre de lecture a du sens ou si une annonce arrive au bon moment. Ils ne voient pas non plus deux textes qui se superposent sans être coupés, et n'essaient qu'un seul navigateur, Chromium. Une fenêtre ou un onglet que le test n'ouvre pas n'est pas vérifié ; ceux qu'il ouvre ne sont pas essayés à 320 px, en texte agrandi ni en couleurs forcées, sauf la fiche d'appel.
 
 ## Les critères ajoutés par les WCAG 2.2
 
@@ -37,19 +43,20 @@ Les critères 2.4.12, 2.4.13 et 3.3.9 sont du niveau AAA : ils ne sont pas visé
 - **Fenêtres modales** : le focus y entre à l'ouverture, Tab et Maj+Tab restent dedans, Échap ferme, et le focus revient au bouton d'origine.
 - **Raccourcis à une touche** (j, k, r, n, a, ?, « g » puis une lettre) : ils se coupent dans **Profil → Affichage**, par exemple si vous utilisez la commande vocale. Ctrl+K, les flèches, Entrée et Échap restent.
 - **Panneaux** : la barre entre deux panneaux se déplace à la souris, au doigt ou avec les flèches. La largeur se choisit aussi dans **Profil → Affichage**.
+- **Graphiques** : « Voir les chiffres », sous chaque graphique, ouvre un tableau avec les mêmes valeurs.
+- **Couleurs forcées** : avec un thème de contraste de Windows, les boutons, les champs, les interrupteurs et l'élément choisi gardent un contour ou les couleurs du thème.
 - **Mouvement réduit** : les animations s'arrêtent quand le système demande moins de mouvement.
 
 ## La vérification par une personne
 
 Ces points demandent une personne et ne sont pas encore faits. Si vous les faites, ouvrez un ticket sur GitHub avec ce que vous avez trouvé : navigateur, lecteur d'écran, page et étapes.
 
-1. **NVDA avec Firefox** et **VoiceOver avec Safari** : se connecter, trouver un ticket, y répondre, changer son statut, l'attribuer. Les changements (message envoyé, erreur, nouveau ticket) doivent être annoncés.
-2. **Zoom à 400 %** (soit 320 px de large) : pas de défilement horizontal en dehors des tableaux. **Texte seul agrandi à 200 %** : rien ne se coupe ni ne se superpose.
-3. **Espacement du texte** (interligne 1,5, espacement des paragraphes 2, des lettres 0,12, des mots 0,16) : rien ne se coupe.
-4. **Couleurs forcées** (contraste élevé de Windows) : les boutons, les champs et le focus restent visibles.
-5. **Commande vocale** (Voice Access, Contrôle vocal) : chaque bouton s'active par son nom visible.
-6. **TalkBack** et **VoiceOver sur iOS** dans l'espace membre : ouvrir un ticket et répondre.
-7. **Graphiques des Analytiques** : vérifier qu'un tableau ou un texte donne les mêmes chiffres.
+1. **NVDA avec Firefox** et **VoiceOver avec Safari** : se connecter, trouver un ticket, y répondre, changer son statut, l'attribuer. Le test sait que les annonces sont en place ; il reste à entendre si elles sont dites, au bon moment et sans répétition.
+2. **Commande vocale** (Voice Access, Contrôle vocal) : activer les boutons par leur nom visible. Le test compare les noms ; il reste à le faire à la voix.
+3. **TalkBack** et **VoiceOver sur iOS** dans l'espace membre : ouvrir un ticket et répondre.
+4. **Thème de contraste sur un vrai Windows**, avec Edge et Firefox : le test ne voit que l'émulation de Chromium.
+5. **Zoom et texte agrandi dans Firefox et Safari**, et un coup d'œil aux textes qui se superposeraient.
+6. **Tableau d'un graphique au lecteur d'écran** : le titre des colonnes et la valeur sont lus ensemble.
 
 ## Signaler un problème
 

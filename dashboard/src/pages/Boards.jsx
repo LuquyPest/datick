@@ -5,6 +5,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } fro
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
+import ChartData from '../components/ChartData';
 
 // Tableaux de bord (v5.6, utils/dashboards.js): boards of widgets, personal or shared
 const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -17,10 +18,13 @@ function WidgetView({ w, d }) {
   if (d.error) return <p className="text-xs text-red-300">{d.error}</p>;
   if (d.kind === 'count') return <p className="text-3xl font-bold text-ink-1 tabular-nums">{d.count}</p>;
   if (d.kind === 'chart') return (
+    <>
     <div className="h-40"><ResponsiveContainer width="100%" height="100%">
       <BarChart data={d.days.map(x => ({ ...x, day: x.day.slice(5) }))}><XAxis dataKey="day" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={24} /><Tooltip /><Legend wrapperStyle={{ fontSize: 11 }} />
         <Bar dataKey="created" name="Créés" fill="#8b5cf6" /><Bar dataKey="closed" name="Fermés" fill="#10b981" /></BarChart>
     </ResponsiveContainer></div>
+    <ChartData label={titleOf(w)} data={d.days} x={['Jour', x => x.day.slice(5)]} series={[['Créés', 'created'], ['Fermés', 'closed']]} />
+    </>
   );
   if (d.kind === 'list') return d.tickets.length ? (
     <ul className="text-xs space-y-1">{d.tickets.map(t => <li key={t.id}><Link to={`/tickets/${t.id}`} className="text-ink-1 hover:underline">{`#${t.id} ${t.subject || ''}`}</Link>{t.priority === 'urgent' && <span className="text-red-300"> · urgent</span>}</li>)}</ul>
@@ -31,7 +35,7 @@ function WidgetView({ w, d }) {
     <div className="text-xs text-ink-2 space-y-1">
       <p className="text-2xl font-bold text-ink-1 tabular-nums">{d.average ?? '—'}<span className="text-sm text-ink-4"> / 5</span></p>
       <p>{`${d.count} note(s) · ${d.goodPct ?? '—'} % de 4 ou 5`}</p>
-      <div className="flex items-end gap-1 h-10" aria-label="Répartition des notes" role="img">{d.distribution.map((n, i) => <div key={i} title={`${i + 1} : ${n}`} className="flex-1 bg-amber-400/70 rounded-sm" style={{ height: `${Math.max(4, (n / Math.max(...d.distribution, 1)) * 100)}%` }} />)}</div>
+      <div className="flex items-end gap-1 h-10" aria-label={`Répartition des notes, de 1 à 5 : ${d.distribution.join(', ')}`} role="img">{d.distribution.map((n, i) => <div key={i} title={`${i + 1} : ${n}`} className="flex-1 bg-amber-400/70 rounded-sm" style={{ height: `${Math.max(4, (n / Math.max(...d.distribution, 1)) * 100)}%` }} />)}</div>
     </div>
   );
 }

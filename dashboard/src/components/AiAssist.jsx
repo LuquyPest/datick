@@ -91,7 +91,7 @@ export function AiCompose({ ai, ticketId, mode, text, setText }) {
           {busy ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} aria-hidden="true" />}<span>{busy ? 'L\'IA écrit…' : 'IA'}</span>
         </button>
         {open && (
-          <div role="menu" className="absolute bottom-full mb-2 left-0 z-20 w-56 bg-surface-elevated border border-overlay/10 rounded-xl shadow-lg overflow-hidden py-1">
+          <div role="menu" className="absolute bottom-full mb-1 left-0 z-20 w-56 bg-surface-elevated border border-overlay/10 rounded-xl shadow-lg overflow-hidden py-0.5">
             {choices.map(([task, label, off]) => (
               <button key={task} type="button" role="menuitem" disabled={off} onClick={() => run(task)}
                 className="block w-full text-left px-3 py-2 text-xs text-ink-2 hover:bg-overlay/4 hover:text-ink-1 disabled:opacity-40">{label}</button>

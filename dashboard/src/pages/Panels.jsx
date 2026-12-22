@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Plus, Trash2, Save, X, Send, Unlink, Loader2, Eye, ChevronDown, ChevronUp } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -59,17 +59,18 @@ function EmbedPreview({ panel }) {
 // ─── Button Editor Row ────────────────────────────────────────────────────────
 
 function ButtonRow({ btn, index, total, forms, onChange, onRemove, onMove }) {
+  const uid = useId();
   return (
     <div className="bg-surface border border-overlay/6 rounded-xl p-3 space-y-2">
       <div className="flex items-center gap-2">
         <span className="text-xs font-semibold text-ink-3 flex-1">Bouton {index + 1}</span>
-        <button onClick={() => onMove(index, -1)} disabled={index === 0} className="p-1 text-ink-4 hover:text-ink-2 disabled:opacity-30">
+        <button aria-label={`Monter le bouton ${index + 1}`} onClick={() => onMove(index, -1)} disabled={index === 0} className="p-1 text-ink-4 hover:text-ink-2 disabled:opacity-30">
           <ChevronUp size={13} />
         </button>
-        <button onClick={() => onMove(index, 1)} disabled={index === total - 1} className="p-1 text-ink-4 hover:text-ink-2 disabled:opacity-30">
+        <button aria-label={`Descendre le bouton ${index + 1}`} onClick={() => onMove(index, 1)} disabled={index === total - 1} className="p-1 text-ink-4 hover:text-ink-2 disabled:opacity-30">
           <ChevronDown size={13} />
         </button>
-        <button onClick={() => onRemove(index)} className="p-1 text-red-400 hover:text-red-400">
+        <button aria-label={`Retirer le bouton ${index + 1}`} onClick={() => onRemove(index)} className="p-1 text-red-400 hover:text-red-400">
           <X size={13} />
         </button>
       </div>
@@ -86,14 +87,14 @@ function ButtonRow({ btn, index, total, forms, onChange, onRemove, onMove }) {
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-[10px] text-ink-4 mb-1 block">Sujet de ticket (optionnel)</label>
-          <input type="text" value={btn.subject} maxLength={100}
+          <label htmlFor={`${uid}-1`} className="text-[10px] text-ink-4 mb-1 block">Sujet de ticket (optionnel)</label>
+          <input id={`${uid}-1`} type="text" value={btn.subject} maxLength={100}
             onChange={e => onChange(index, 'subject', e.target.value)}
             placeholder="Sujet" className={BASE} />
         </div>
         <div>
-          <label className="text-[10px] text-ink-4 mb-1 block">Formulaire (optionnel)</label>
-          <select value={btn.form_id ?? ''} onChange={e => onChange(index, 'form_id', e.target.value ? parseInt(e.target.value) : null)}
+          <label htmlFor={`${uid}-2`} className="text-[10px] text-ink-4 mb-1 block">Formulaire (optionnel)</label>
+          <select id={`${uid}-2`} value={btn.form_id ?? ''} onChange={e => onChange(index, 'form_id', e.target.value ? parseInt(e.target.value) : null)}
             className={BASE + " cursor-pointer"}>
             <option value="">— Aucun —</option>
             {forms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -166,37 +167,37 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
       <div className="space-y-4 min-w-0">
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="text-xs text-ink-3 block mb-1">Nom interne <span className="text-red-400">*</span></label>
-            <input type="text" value={name} onChange={e => setName(e.target.value)} maxLength={100}
+            <label htmlFor="panels-3" className="text-xs text-ink-3 block mb-1">Nom interne <span className="text-red-400">*</span></label>
+            <input id="panels-3" type="text" value={name} onChange={e => setName(e.target.value)} maxLength={100}
               placeholder="Nom" className={BASE} />
           </div>
           <div>
-            <label className="text-xs text-ink-3 block mb-1">Titre de l'embed <span className="text-red-400">*</span></label>
-            <input type="text" value={title} onChange={e => setTitle(e.target.value)} maxLength={256}
+            <label htmlFor="panels-4" className="text-xs text-ink-3 block mb-1">Titre de l'embed <span className="text-red-400">*</span></label>
+            <input id="panels-4" type="text" value={title} onChange={e => setTitle(e.target.value)} maxLength={256}
               placeholder="Support" className={BASE} />
           </div>
         </div>
 
         <div>
-          <label className="text-xs text-ink-3 block mb-1">Description</label>
-          <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} maxLength={2000}
+          <label htmlFor="panels-5" className="text-xs text-ink-3 block mb-1">Description</label>
+          <textarea id="panels-5" value={description} onChange={e => setDescription(e.target.value)} rows={3} maxLength={2000}
             placeholder="Description" className={BASE + " resize-none"} />
         </div>
 
         <div className="grid grid-cols-[auto_1fr_1fr] gap-3 items-end">
           <div>
-            <label className="text-xs text-ink-3 block mb-1">Couleur</label>
-            <input type="color" value={color} onChange={e => setColor(e.target.value)}
+            <label htmlFor="panels-6" className="text-xs text-ink-3 block mb-1">Couleur</label>
+            <input id="panels-6" type="color" value={color} onChange={e => setColor(e.target.value)}
               className="w-10 h-9 rounded-lg border border-overlay/8 bg-transparent cursor-pointer p-0.5" />
           </div>
           <div>
-            <label className="text-xs text-ink-3 block mb-1">URL image</label>
-            <input type="text" value={imageUrl} onChange={e => setImageUrl(e.target.value)}
+            <label htmlFor="panels-7" className="text-xs text-ink-3 block mb-1">URL image</label>
+            <input id="panels-7" type="text" value={imageUrl} onChange={e => setImageUrl(e.target.value)}
               placeholder="https://…" className={BASE} />
           </div>
           <div>
-            <label className="text-xs text-ink-3 block mb-1">Footer</label>
-            <input type="text" value={footerText} onChange={e => setFooterText(e.target.value)} maxLength={256}
+            <label htmlFor="panels-8" className="text-xs text-ink-3 block mb-1">Footer</label>
+            <input id="panels-8" type="text" value={footerText} onChange={e => setFooterText(e.target.value)} maxLength={256}
               placeholder="Texte de pied" className={BASE} />
           </div>
         </div>
@@ -206,7 +207,7 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-ink-3">Boutons ({buttons.length}/25)</span>
             <button onClick={addButton}
-              className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+              className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary-light hover:bg-primary/20 transition-colors">
               <Plus size={12} /> Ajouter un bouton
             </button>
           </div>
@@ -289,7 +290,7 @@ function PublishModal({ panel, channels, onPublish, onUnpublish, onClose }) {
            onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-ink-1">Publier le panel</h3>
-          <button onClick={onClose} className="text-ink-4 hover:text-ink-2"><X size={16} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="text-ink-4 hover:text-ink-2"><X size={16} /></button>
         </div>
 
         <div>
@@ -318,7 +319,7 @@ function PublishModal({ panel, channels, onPublish, onUnpublish, onClose }) {
             Publier
           </button>
           {panel.message_id && (
-            <button onClick={unpublish} disabled={loading}
+            <button aria-label="Retirer le message Discord" onClick={unpublish} disabled={loading}
               className="px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm transition-colors disabled:opacity-50">
               <Unlink size={14} />
             </button>
@@ -468,7 +469,7 @@ export default function Panels() {
                     className="px-3 py-1.5 text-xs rounded-lg bg-overlay/4 hover:bg-overlay/8 text-ink-2 transition-colors">
                     Modifier
                   </button>
-                  <button onClick={() => deletePanel(p)}
+                  <button aria-label={`Supprimer « ${p.name} »`} onClick={() => deletePanel(p)}
                     className="p-1.5 rounded-lg text-red-400 hover:text-red-400 hover:bg-red-400/10 transition-colors">
                     <Trash2 size={14} />
                   </button>

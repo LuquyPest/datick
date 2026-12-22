@@ -4,6 +4,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { RefreshCw, Loader2, WrenchIcon } from 'lucide-react';
 import api from '../../api';
 import toast from 'react-hot-toast';
+import ChartData from '../../components/ChartData';
 
 const STATUS_LABEL = { active: 'Actif', suspended: 'Suspendu' };
 const card = 'glass-dark rounded-2xl border border-overlay/8';
@@ -79,6 +80,7 @@ export default function Overview() {
             <Line type="monotone" dataKey="closed" name="Fermés" stroke="var(--viz-2)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-surface-card)' }} />
           </LineChart>
         </ResponsiveContainer>
+<ChartData label="Tickets ouverts et fermés par jour (30 jours)" data={daily} x={['Jour', 'label']} series={[['Ouverts', 'opened'], ['Fermés', 'closed']]} />
       </div>
 
       <div className={`${card} overflow-hidden`}>

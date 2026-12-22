@@ -16,7 +16,10 @@ async function spaceOf(guildId) {
   const [g] = await require('../../utils/globalDb').globalQuery("SELECT guild_id, guild_name FROM guilds WHERE guild_id = ? AND status = 'active'", [guildId]).catch(() => []);
   return g ? { id: g.guild_id, name: g.guild_name, db: require('../../utils/tenantDb').getTenantDb(g.guild_id) } : null;
 }
-const COLORS = { operational: '#16a34a', degraded: '#ca8a04', partial_outage: '#ea580c', major_outage: '#dc2626', maintenance: '#2563eb' };
+// Readable on the page and under white text (4.5:1, WCAG 1.4.3); the dark theme has its own, for the text alone
+const COLORS = { operational: '#15803d', degraded: '#a16207', partial_outage: '#c2410c', major_outage: '#dc2626', maintenance: '#2563eb' };
+const DARK = { operational: '#4ade80', degraded: '#facc15', partial_outage: '#fb923c', major_outage: '#f87171', maintenance: '#60a5fa' };
+const stateVars = c => Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(';');
 const e = escapeHtml;
 
 // v12.3: the page speaks the visitor's language — ?lang=, else the browser's, else English
@@ -46,7 +49,7 @@ function page(space, view, lang, notice = '') {
   const title = view.title || space.name;
   const comps = view.components.map(c => `
     <section class="comp">
-      <div class="row"><h3>${e(c.name)}</h3><span class="state" style="color:${COLORS[c.status]}">${e(T(`s_${c.status}`))}</span></div>
+      <div class="row"><h3>${e(c.name)}</h3><span class="state" style="color:var(--${c.status})">${e(T(`s_${c.status}`))}</span></div>
       ${c.description ? `<p class="muted">${e(c.description)}</p>` : ''}
       <div class="bars" role="img" aria-label="${e(T('bars', c.availability.pct))}">${c.availability.days.map(d => `<span title="${e(d.day)} : ${d.pct} %" class="${d.down ? (d.pct < 95 ? 'bad' : 'warn') : 'ok'}"></span>`).join('')}</div>
       <div class="row muted small"><span>${e(T('ago'))}</span><span>${e(T('uptime', c.availability.pct))}</span><span>${e(T('today'))}</span></div>
@@ -63,17 +66,18 @@ function page(space, view, lang, notice = '') {
 <html lang="${lang}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(title)} — ${e(T('pageTitle'))}</title><meta name="description" content="${e(T(`o_${view.status}`))}">
 <style>
-:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0}
-@media (prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#121a2e;--ink:#e2e8f0;--muted:#94a3b8;--line:#1e293b}}
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;${stateVars(COLORS)}}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#121a2e;--ink:#e2e8f0;--muted:#94a3b8;--line:#1e293b;${stateVars(DARK)}}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:760px;margin:0 auto;padding:32px 16px}h1{font-size:24px;margin:0 0 16px}h2{font-size:17px;margin:28px 0 10px}h3{font-size:15px;margin:0}
 .banner{padding:16px;border-radius:12px;color:#fff;font-weight:600;background:${COLORS[view.status]}}
 .comp,.inc,.sub{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.muted{color:var(--muted)}.small{font-size:12px;font-weight:400}.open{color:#dc2626}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.muted{color:var(--muted)}.small{font-size:12px;font-weight:400}.open{color:var(--major_outage)}
 .ups{margin:0;padding-left:18px}.ups li{margin:6px 0}
 .bars{display:flex;gap:2px;margin:10px 0 4px}.bars span{flex:1;height:28px;border-radius:2px;background:#16a34a}.bars .warn{background:#ca8a04}.bars .bad{background:#dc2626}
 form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1;min-width:200px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 button{padding:9px 14px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font-weight:600;cursor:pointer}.langs{display:flex;gap:6px 12px;flex-wrap:wrap}.langs a{color:inherit}.notice{padding:10px 12px;border-radius:8px;background:#4f46e51a;margin:12px 0}
+@media (forced-colors:active){button{border:1px solid ButtonBorder}.bars span{forced-color-adjust:none}.banner{border:1px solid}}
 </style></head>
 <body><main>
 <h1>${e(title)}</h1>

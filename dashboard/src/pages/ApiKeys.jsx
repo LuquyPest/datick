@@ -171,7 +171,7 @@ export default function ApiKeys() {
     <div className="p-6 space-y-5 max-w-3xl">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <h1 className="text-xl font-bold text-ink-1">Clés API</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link to="/docs-api" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-overlay/8 text-xs text-ink-2 hover:text-ink-1"><BookOpen size={13} /> Documentation</Link>
           <button onClick={load} aria-label="Actualiser" title="Actualiser" className="tap p-2 text-ink-3 hover:text-ink-1 hover:bg-surface rounded-lg transition-colors">
             <RefreshCw size={15} />

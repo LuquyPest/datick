@@ -32,7 +32,7 @@ export default function SurveySettings() {
         <div className="space-y-1.5">
           <p className="text-[11px] text-ink-4">La note sur 5 et un commentaire, plus jusqu'à 5 questions :</p>
           {s.questions.map((q, i) => (
-            <div key={i} className="flex gap-1.5">
+            <div key={i} className="flex flex-wrap gap-1.5">
               <input value={q.label} onChange={e => set('questions', s.questions.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} maxLength={150} placeholder="Le délai vous a-t-il convenu ?" aria-label={`Question ${i + 1}`} className={`${INPUT} flex-1`} />
               <select value={q.type} onChange={e => set('questions', s.questions.map((x, j) => (j === i ? { ...x, type: e.target.value, label: x.label.trim() ? x.label : STANDARD[e.target.value] || '' } : x)))} aria-label={`Type de la question ${i + 1}`} className={INPUT}>
                 <option value="rating">Note sur 5</option><option value="yesno">Oui / non</option><option value="text">Texte</option><option value="nps">NPS (0 à 10 : recommanderiez-vous ?)</option><option value="ces">CES (1 à 7 : facilité)</option></select>

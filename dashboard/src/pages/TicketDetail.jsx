@@ -1313,15 +1313,15 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                           shadow-[0_24px_80px_rgba(0,0,0,0.8)] animate-scale-in">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-sm font-semibold text-ink-1">Réouvrir le ticket</h2>
-              <button onClick={() => setShowReopenModal(false)}
+              <button aria-label="Fermer" onClick={() => setShowReopenModal(false)}
                 className="text-ink-4 hover:text-ink-2 transition-colors">
                 <X size={16} />
               </button>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-ink-3 mb-1.5 block">Raison (optionnel)</label>
-                <textarea rows={3} value={reopenReason} onChange={e => setReopenReason(e.target.value)}
+                <label htmlFor="ticketdetail-1" className="text-xs text-ink-3 mb-1.5 block">Raison (optionnel)</label>
+                <textarea id="ticketdetail-1" rows={3} value={reopenReason} onChange={e => setReopenReason(e.target.value)}
                   placeholder="Raison de la réouverture..."
                   className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4
                              rounded-xl px-3.5 py-2.5 text-sm focus:outline-hidden focus:border-primary/50
@@ -1366,7 +1366,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                           shadow-[0_24px_80px_rgba(0,0,0,0.8)] animate-scale-in">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-sm font-semibold text-ink-1">Historique de {ticket.owner_tag}</h2>
-              <button onClick={() => setShowHistory(false)}
+              <button aria-label="Fermer" onClick={() => setShowHistory(false)}
                 className="text-ink-4 hover:text-ink-2 transition-colors">
                 <X size={16} />
               </button>
@@ -1401,7 +1401,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
       )}
 
       {/* ══════════════ Left column: chat ═════════════════════ */}
-      <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
+      {/* With large text or on a very small screen, the whole column scrolls rather than cutting the reply box */}
+      <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-x-hidden overflow-y-auto">
 
         {/* Header: where the ticket is, its state, and what can be done with it (v12.1) */}
         <div className={`sticky top-0 z-10 glass-dark border-b border-overlay/6 ${embedded ? 'pl-3' : 'pl-3 sm:pl-6'} pr-3 sm:pr-6 py-2.5
@@ -1574,7 +1575,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
 
         {/* Content of the open tab */}
         {/* focusable: it scrolls on its own, the keyboard must reach it even without a link inside (WCAG 2.1.1) */}
-        <div tabIndex={0} className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 space-y-5 in-data-[density=compact]:py-2 in-data-[density=compact]:space-y-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+        <div tabIndex={0} className="flex-1 min-h-20 overflow-y-auto px-3 sm:px-6 py-4 space-y-5 in-data-[density=compact]:py-2 in-data-[density=compact]:space-y-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
           {tab === 'travail' && (
             <div role="tabpanel" id="panel-travail" aria-labelledby="tab-travail" className="grid gap-4 xl:grid-cols-2 items-start">
               {/* TEMPS PASSÉ */}
@@ -1933,8 +1934,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
         {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && (composerOpen || !!composeText) && (
           <div className="border-t border-overlay/6 glass-dark px-3 py-3 sm:px-5 sm:py-4 shrink-0">
             {/* Mode toggle, and (v12.2) « Réduire » to give the room back to the conversation while nothing is written */}
-            <div className="flex items-start gap-2 mb-3">
-            <div className="flex gap-0.5 bg-surface rounded-xl p-1 w-fit border border-overlay/6">
+            <div className="flex flex-wrap items-start gap-2 mb-3">
+            <div className="flex flex-wrap gap-0.5 bg-surface rounded-xl p-1 w-fit border border-overlay/6">
               <button onClick={() => setComposeMode('reply')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold
                             transition-all ${composeMode === 'reply'
@@ -2115,7 +2116,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                                   onClick={() => applyTemplate(tpl)}>
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-1.5">
-                                      <p className="text-xs font-semibold text-ink-1 truncate">{tpl.name}</p>
+                                      <button type="button" className="text-xs font-semibold text-ink-1 truncate text-left">{tpl.name}</button>
                                       {tpl.scope === 'personal' && tpl.suggested && (
                                         <span className="text-[9px] font-bold px-1 py-0.5 rounded-sm bg-overlay/6 text-ink-3 border border-overlay/8 shrink-0">perso</span>
                                       )}
@@ -2579,7 +2580,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
               </div>
             ) : (
             <PropRow label="Priorité">
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {['low', 'normal', 'urgent'].map(p => (
                   <button key={p} onClick={() => changePriority(p)}
                     disabled={saving || ticket.priority === p || ticket.status !== 'open' || !can('reply_ticket')}
@@ -2672,7 +2673,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                     style={{ backgroundColor: `${tag.color}18`, color: tag.color, borderColor: `${tag.color}35` }}>
                     {tag.name}
                     {can('reply_ticket') && (
-                      <button onClick={() => removeTagFromTicket(tag.id)}
+                      <button aria-label={`Retirer le tag « ${tag.name} »`} onClick={() => removeTagFromTicket(tag.id)}
                         className="ml-0.5 hover:opacity-70 transition-opacity">
                         <X size={9} />
                       </button>

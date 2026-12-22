@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useId, useEffect, useState, useCallback } from 'react';
 import Passkeys from '../components/Passkeys';
 import LanguageToggle from '../components/LanguageToggle';
 import InterfacePrefs from '../components/InterfacePrefs';
@@ -16,6 +16,7 @@ import RecoveryCodes from '../components/RecoveryCodes';
 import LoginMethods from '../components/LoginMethods';
 import EmailSignature from '../components/EmailSignature';
 import { fmtDate, fmtDay } from '../utils/format';
+import Switch from '../components/Switch';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -84,7 +85,7 @@ function StatCard({ icon: Icon, value, label, sub, subColor }) {
         <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
           <Icon size={15} className="text-primary-light" />
         </div>
-        <p className="text-xs text-ink-4 font-medium">{label}</p>
+        <p className="min-w-0 wrap-anywhere text-xs text-ink-4 font-medium">{label}</p>
       </div>
       <p className="text-2xl font-bold text-ink-1 tabular-nums leading-none">{value}</p>
       {sub && <p className={`text-xs ${subColor || 'text-ink-4'}`}>{sub}</p>}
@@ -102,10 +103,11 @@ function Section({ title, children }) {
 }
 
 function TotpInput({ value, onChange, autoFocus, label = 'Code 2FA' }) {
+  const uid = useId();
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-medium text-ink-3">{label}</label>
-      <input type="text" inputMode="numeric" value={value}
+      <label htmlFor={`${uid}-1`} className="text-xs font-medium text-ink-3">{label}</label>
+      <input id={`${uid}-1`} type="text" inputMode="numeric" value={value}
         onChange={e => onChange(e.target.value)} placeholder="000 000" maxLength={7}
         autoFocus={autoFocus}
         className="w-full px-3 py-3 rounded-xl bg-overlay/4 border border-overlay/8
@@ -493,8 +495,8 @@ export default function Profile() {
 
             {/* Bio */}
             <div>
-              <label className="text-sm text-ink-2 font-medium block mb-1">Bio</label>
-              <textarea value={bio} onChange={e => setBio(e.target.value.slice(0, 160))} rows={2}
+              <label htmlFor="profile-2" className="text-sm text-ink-2 font-medium block mb-1">Bio</label>
+              <textarea id="profile-2" value={bio} onChange={e => setBio(e.target.value.slice(0, 160))} rows={2}
                 placeholder="Bio"
                 className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4
                            rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary
@@ -504,9 +506,9 @@ export default function Profile() {
 
             {/* Banner color */}
             <div>
-              <label className="text-sm text-ink-2 font-medium block mb-1">Couleur de bannière</label>
+              <label htmlFor="profile-3" className="text-sm text-ink-2 font-medium block mb-1">Couleur de bannière</label>
               <div className="flex items-center gap-2">
-                <input type="color" value={bannerColor} onChange={e => setBannerColor(e.target.value)} aria-label="Couleur de bannière"
+                <input id="profile-3" type="color" value={bannerColor} onChange={e => setBannerColor(e.target.value)} aria-label="Couleur de bannière"
                   className="w-10 h-9 rounded-lg border border-overlay/8 bg-transparent cursor-pointer p-0.5 shrink-0" />
                 <input type="text" value={bannerColor} onChange={e => setBannerColor(e.target.value)}
                   pattern="^#[0-9a-fA-F]{6}$" placeholder="#6366f1"
@@ -518,12 +520,7 @@ export default function Profile() {
 
             {/* Vacation mode */}
             <label className="flex items-center gap-3 cursor-pointer">
-              <div onClick={() => setVacation(v => !v)}
-                className={`w-10 h-5 rounded-full transition-colors shrink-0
-                           ${vacation ? 'bg-amber-500' : 'bg-overlay/10'}`}>
-                <div className={`w-4 h-4 rounded-full bg-white mt-0.5 transition-transform
-                                ${vacation ? 'translate-x-5' : 'translate-x-0.5'}`} />
-              </div>
+              <Switch checked={vacation} onChange={setVacation} aria-label="Mode vacances" />
               <div>
                 <p className="text-sm text-ink-2 font-medium flex items-center gap-1.5">
                   <Palmtree size={13} className={vacation ? 'text-amber-400' : 'text-ink-4'} />
@@ -534,12 +531,7 @@ export default function Profile() {
 
             {/* Assignment DM */}
             <label className="flex items-center gap-3 cursor-pointer">
-              <div onClick={() => setNotifyAssignDm(v => !v)} role="switch" aria-checked={notifyAssignDm} aria-label="MP Discord quand on m'attribue un ticket"
-                className={`w-10 h-5 rounded-full transition-colors shrink-0
-                           ${notifyAssignDm ? 'bg-primary' : 'bg-overlay/10'}`}>
-                <div className={`w-4 h-4 rounded-full bg-white mt-0.5 transition-transform
-                                ${notifyAssignDm ? 'translate-x-5' : 'translate-x-0.5'}`} />
-              </div>
+              <Switch checked={notifyAssignDm} onChange={setNotifyAssignDm} aria-label="MP Discord quand on m'attribue un ticket" />
               <div>
                 <p className="text-sm text-ink-2 font-medium flex items-center gap-1.5">
                   <BellRing size={13} className={notifyAssignDm ? 'text-primary-light' : 'text-ink-4'} />
@@ -550,10 +542,7 @@ export default function Profile() {
 
             {/* Mention DM */}
             <label className="flex items-center gap-3 cursor-pointer">
-              <div onClick={() => setNotifyMentionDm(v => !v)} role="switch" aria-checked={notifyMentionDm} aria-label="MP Discord quand on me mentionne dans une note"
-                className={`w-10 h-5 rounded-full transition-colors shrink-0 ${notifyMentionDm ? 'bg-primary' : 'bg-overlay/10'}`}>
-                <div className={`w-4 h-4 rounded-full bg-white mt-0.5 transition-transform ${notifyMentionDm ? 'translate-x-5' : 'translate-x-0.5'}`} />
-              </div>
+              <Switch checked={notifyMentionDm} onChange={setNotifyMentionDm} aria-label="MP Discord quand on me mentionne dans une note" />
               <div>
                 <p className="text-sm text-ink-2 font-medium flex items-center gap-1.5">
                   <BellRing size={13} className={notifyMentionDm ? 'text-primary-light' : 'text-ink-4'} />
@@ -811,7 +800,7 @@ export default function Profile() {
                 <p className="text-[10px] text-ink-4 mt-0.5">{s.ip} · {fmtDate(s.lastSeenAt)}</p>
               </div>
               {!s.isCurrent && (
-                <button onClick={() => revokeSession(s.sessionId)}
+                <button aria-label="Fermer cette session" onClick={() => revokeSession(s.sessionId)}
                   className="text-ink-4 hover:text-red-400 transition-colors shrink-0">
                   <Trash2 size={13} />
                 </button>

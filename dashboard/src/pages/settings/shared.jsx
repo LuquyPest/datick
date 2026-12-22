@@ -1,6 +1,7 @@
 // Shared pieces of the settings pages (v11: split out of pages/Settings.jsx)
 import React, { cloneElement, isValidElement, useId, useRef, useState } from 'react';
 import { Check, Loader2, HelpCircle, Settings2, ShieldCheck, Ticket, Hash, Sparkles, Plug, Archive, CalendarClock, Workflow, BellRing, LayoutGrid } from 'lucide-react';
+import Switch from '../../components/Switch';
 // What each ticket format does (Paramètres → Tickets)
 export const TICKET_MODE_HINT = {
   auto: 'Un salon par ticket, avec des catégories « 2 », « 3 »… quand une catégorie est pleine. Quand le serveur atteint 500 salons, les nouveaux tickets deviennent des fils privés du salon choisi ci-contre.',
@@ -117,10 +118,7 @@ export function FeatureToggle({ label, hint, checked, onChange, children }) {
           {hint && <HelpToggle open={help} onToggle={() => setHelp(h => !h)} controls={`${id}-h`} />}
         </div>
         <span className={`text-xs ${on ? 'text-emerald-400' : 'text-ink-4'}`} aria-hidden="true">{on ? 'Activé' : 'Désactivé'}</span>
-        <button type="button" role="switch" aria-checked={on} aria-labelledby={`${id}-l`} onClick={() => onChange(!on)}
-          className={`relative shrink-0 w-10 h-6 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? 'bg-primary' : 'bg-overlay/15'}`}>
-          <span className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-4' : ''}`} aria-hidden="true" />
-        </button>
+        <Switch checked={on} onChange={onChange} aria-labelledby={`${id}-l`} />
       </div>
       {hint && help && <p id={`${id}-h`} className="text-xs text-ink-3 mt-1.5 max-w-prose">{hint}</p>}
       {on && children && <div className="mt-2">{children}</div>}

@@ -79,8 +79,8 @@ function GradeModal({ grade, grades, onClose, onSave }) {
 
         <div className="p-5 space-y-5">
           <div>
-            <label className="block text-xs font-medium text-ink-2 mb-1.5">Nom du grade</label>
-            <input
+            <label htmlFor="grades-1" className="block text-xs font-medium text-ink-2 mb-1.5">Nom du grade</label>
+            <input id="grades-1"
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="Nom"
@@ -93,7 +93,7 @@ function GradeModal({ grade, grades, onClose, onSave }) {
             <div className="flex items-center gap-2 flex-wrap">
               {PRESET_COLORS.map(c => (
                 <button
-                  key={c}
+                  key={c} type="button" aria-label={`Couleur ${c}`} aria-pressed={color === c}
                   onClick={() => setColor(c)}
                   className={`w-7 h-7 rounded-full border-2 transition-all ${color === c ? 'border-white scale-110' : 'border-transparent'}`}
                   style={{ backgroundColor: c }}
@@ -111,8 +111,8 @@ function GradeModal({ grade, grades, onClose, onSave }) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-ink-2 mb-1.5">Grade parent (optionnel)</label>
-            <select
+            <label htmlFor="grades-2" className="block text-xs font-medium text-ink-2 mb-1.5">Grade parent (optionnel)</label>
+            <select id="grades-2"
               value={parentId}
               onChange={e => setParentId(e.target.value)}
               className="w-full bg-surface border border-overlay/8 rounded-lg px-3 py-2 text-sm text-ink-2 focus:outline-hidden focus:border-primary"

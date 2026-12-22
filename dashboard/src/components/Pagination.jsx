@@ -6,7 +6,7 @@ export default function Pagination({ page, pages, onChange }) {
 
   return (
     <div className="flex items-center justify-center gap-2 mt-4">
-      <button
+      <button aria-label="Page précédente"
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
         className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6
@@ -21,7 +21,7 @@ export default function Pagination({ page, pages, onChange }) {
         <span className="tabular-nums">{pages}</span>
       </span>
 
-      <button
+      <button aria-label="Page suivante"
         onClick={() => onChange(page + 1)}
         disabled={page >= pages}
         className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6

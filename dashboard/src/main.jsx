@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
+import { Toaster, ToastBar } from 'react-hot-toast';
 import App from './App';
 import './index.css';
 import { purgeOldDrafts } from './hooks/useDraft';
@@ -32,6 +32,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
         error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } }
       }}
-    />
+    >
+      {/* An error interrupts a screen reader; the rest waits for its turn (role=status, from the library) */}
+      {t => <ToastBar toast={t.type === 'error' ? { ...t, ariaProps: { role: 'alert', 'aria-live': 'assertive' } } : t} position={t.position || 'bottom-right'} />}
+    </Toaster>
   </BrowserRouter>
 );

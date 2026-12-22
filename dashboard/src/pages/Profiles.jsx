@@ -344,7 +344,7 @@ function ProfileView({ memberId }) {
 
       {p.identities && <ContactCard p={p} memberId={memberId} canWrite={canWrite} onChanged={() => setVersion(v => v + 1)} />}
 
-      <div className="grid lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <section className="lg:col-span-2 space-y-3" aria-labelledby="thread-title">
           <h2 id="thread-title" className="text-sm font-semibold text-ink-2 flex items-center gap-1.5"><MessageSquare size={14} /> Discussion de l'équipe</h2>
           {canWrite && (

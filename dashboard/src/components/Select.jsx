@@ -26,7 +26,7 @@ export default function Select({ value, onChange, options, placeholder = 'Sélec
                    hover:border-overlay/12 focus:outline-hidden focus:border-primary/50
                    transition-all duration-150"
       >
-        <span className={selected ? 'text-ink-1' : 'text-ink-3'}>
+        <span className={`min-w-0 wrap-anywhere text-left ${selected ? 'text-ink-1' : 'text-ink-3'}`}>
           {selected?.label || placeholder}
         </span>
         <ChevronDown

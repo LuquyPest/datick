@@ -285,7 +285,7 @@ export default function Sidebar() {
                 <button type="button" onClick={() => toggleGroup(g.id)} aria-expanded={open}
                   className="w-full flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-4 hover:text-ink-2 transition-colors">
                   <ChevronRight size={11} aria-hidden="true" className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-90' : ''}`} />
-                  <span className="flex-1 text-left">{g.label}</span>
+                  <span className="flex-1 min-w-0 wrap-anywhere text-left">{g.label}</span>
                   {ticketsBadge && <span className="min-w-[16px] h-4 px-1 rounded-full bg-amber-500/20 text-amber-300 text-[9px] font-bold flex items-center justify-center tabular-nums">{unclaimedCount > 99 ? '99+' : unclaimedCount}</span>}
                   {newsBadge && <span className="w-1.5 h-1.5 rounded-full bg-primary-light" aria-label="Nouveautés non vues" />}
                 </button>
@@ -338,7 +338,7 @@ export default function Sidebar() {
               {user?.role !== 'nouveau' && (
                 <select value={availability} onChange={e => changeAvailability(e.target.value)} data-tour="availability"
                   aria-label="Ma disponibilité" title="Ma disponibilité (visible quand on attribue un ticket)"
-                  className="block mt-0.5 min-h-6 bg-transparent text-[10px] text-ink-3 hover:text-ink-1 cursor-pointer">
+                  className="block mt-0.5 min-h-6 bg-transparent border border-transparent text-[10px] text-ink-3 hover:text-ink-1 cursor-pointer">
                   {Object.entries(AVAILABILITY).map(([v, av]) => <option key={v} value={v}>{av.label}</option>)}
                 </select>
               )}

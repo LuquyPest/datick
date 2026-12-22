@@ -417,6 +417,8 @@ export const MOCK = {
   // v12 (ROADMAP 4.5): a journal changed outside Datick
   '/api/audit/chain': { started: true, reason: 'init', startedAt: iso(50000), sealed: 1840, pending: 0, running: false, head: { seq: 1840, hash: 'ab'.repeat(32) },
     lastCheck: { at: iso(60), ok: false, checked: 1840, redacted: 12, problems: { modified: 2, rollback: 1 }, samples: [{ type: 'modified', seq: 12, auditId: 12, action: 'ticket_close', at: '2026-12-01 10:00:00' }, { type: 'modified', seq: 40, auditId: 40, action: 'grade_assign', at: '2026-12-02 09:30:00' }] } },
+  '/api/audit/stats': { days: 30, total: 132, actions: [{ action: 'ticket_close', n: 132 }], actors: [{ actor_id: '1', actor_tag: 'Daryu', source: 'dashboard', n: 132 }], sources: [{ source: 'dashboard', n: 132 }],
+    timeline: [{ day: '2026-12-19', tickets: 60 }, { day: '2026-12-20', tickets: 72 }], hours: Array.from({ length: 24 }, (_, h) => ({ hour: h, n: h > 7 && h < 20 ? 14 - Math.abs(13 - h) : 0 })) },
   '/api/audit/meta': { actions: { ticket_close: { label: 'Ticket fermé', category: 'tickets' } }, categories: { tickets: 'Tickets' }, sources: { dashboard: 'Dashboard' } },
   '/api/instance/stats': { guilds: { total: 3, active: 2, suspended: 1 }, errors24h: 4,
     totals: { tickets: 340, openTickets: 12, opened30d: 80, closed30d: 75, staff: 9 },
@@ -500,6 +502,17 @@ export const MOCK = {
 };
 // Ticket 8 (opened by e-mail, with copies): the same panels as ticket 1
 for (const k of ['time', 'procedures', 'approvals']) MOCK[`/api/tickets/8/${k}`] = MOCK[`/api/tickets/1/${k}`];
+
+// v13: the pages the accessibility checks did not reach yet
+Object.assign(MOCK, {
+  '/api/survey/link': { space: 'Sunset FA', ticketId: 8, subject: 'Commande 1287', questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno' }, { id: 'q2', label: 'Nous recommanderiez-vous ?', type: 'nps' }, { id: 'q3', label: 'Que pouvons-nous améliorer ?', type: 'text' }] },
+  '/api/staff': [{ admin_id: '1', admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgRating: '4.6', avgResponseSeconds: 1260, updated_at: iso(60) }, { admin_id: '2', admin_tag: 'Collègue', tickets_closed: 17, tickets_claimed: 20, avgRating: null, avgResponseSeconds: null, updated_at: iso(900) }],
+  '/api/staff/1': { admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgResponseSeconds: 1260, avgRating: '4.6', activity: [3, 0, 5, 2].map((count, i) => ({ day: `2026-12-0${i + 1}`, count })), recentTickets: [{ id: 8, subject: 'Commande 1287', owner_tag: 'client@ext.test' }] },
+  '/api/transcripts': { total: 1, pages: 1, snapshots: [{ id: 1, ticket_id: 8, owner_tag: 'client@ext.test', subject: 'Commande 1287', message_count: 12, created_by_tag: 'Daryu', created_at: iso(300) }] },
+  '/api/login-logs': { logs: [{ id: 1, user_id: '1', username: 'Daryu', status: 'success', ip_address: '192.0.2.10', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0', created_at: iso(20) }, { id: 2, user_id: '3', username: 'inconnu', status: 'blocked', ip_address: '192.0.2.77', user_agent: null, created_at: iso(90) }] },
+  '/api/messages': [{ id: 1, ticket_id: 8, content: 'Votre colis est parti ce matin.', send_at: iso(-600), sender_tag: 'Daryu', sent: 0 }],
+  '/api/blacklist': [{ user_id: '3', user_tag: 'spammeur', reason: 'Publicité', added_by_tag: 'Daryu', added_at: iso(4000), expires_at: null }],
+});
 
 // 1×1 image served for attachment previews
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');

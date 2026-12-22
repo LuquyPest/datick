@@ -30,8 +30,8 @@ export default function MonitoringSettings() {
               <button type="button" onClick={() => act(api.put(`/monitoring-sources/${s.id}`, { ...s, active: !s.active }))} className="ml-auto text-ink-3 hover:text-ink-1 underline">{s.active ? 'Couper' : 'Activer'}</button>
               <button type="button" onClick={() => window.confirm(`Supprimer la source « ${s.name} » ?`) && act(api.delete(`/monitoring-sources/${s.id}`))} aria-label={`Supprimer la source « ${s.name} »`} className="text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
             </div>
-            <p className="flex flex-wrap items-center gap-2 text-ink-3 break-all"><code className="px-1 rounded bg-overlay/6" translate="no">{s.url}</code><button type="button" onClick={() => copy(s.url)} className="underline hover:text-ink-1">Copier</button>
-              <button type="button" onClick={() => act(api.put(`/monitoring-sources/${s.id}`, { ...s, newSecret: true }), 'Nouvelle adresse')} className="underline hover:text-ink-1">Nouvelle adresse</button></p>
+            <p className="flex flex-wrap items-center gap-2 text-ink-3 break-all"><code className="px-1 rounded bg-overlay/6" translate="no">{s.url}</code><button type="button" onClick={() => copy(s.url)} className="min-h-6 underline hover:text-ink-1">Copier</button>
+              <button type="button" onClick={() => act(api.put(`/monitoring-sources/${s.id}`, { ...s, newSecret: true }), 'Nouvelle adresse')} className="min-h-6 underline hover:text-ink-1">Nouvelle adresse</button></p>
             <TestButton url={`/monitoring-sources/${s.id}/test`} label="Envoyer une alerte de test" describe={d => `Ticket #${d.ticketId} ouvert${d.closed ? ' puis fermé à la fin de l\'alerte' : ', une note marque la fin de l\'alerte'}.`} />
           </li>
         ))}

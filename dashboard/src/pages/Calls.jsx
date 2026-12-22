@@ -47,7 +47,7 @@ export default function Calls() {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <Icon call={c} />
                 <div className="min-w-0 flex-1 basis-48">
-                  <p className="text-sm text-ink-1 truncate">{c.name ? (c.member ? <Link to={`/profils/${encodeURIComponent(c.member)}`} translate="no" className="hover:underline">{c.name}</Link> : <span translate="no">{c.name}</span>) : !c.phone && 'Numéro masqué'} {c.phone && <a href={`tel:${c.phone}`} translate="no" className={c.name ? 'text-xs text-ink-3 hover:underline' : 'hover:underline'}>{c.phone}</a>}</p>
+                  <p className="text-sm text-ink-1 wrap-break-word">{c.name ? (c.member ? <Link to={`/profils/${encodeURIComponent(c.member)}`} translate="no" className="hover:underline">{c.name}</Link> : <span translate="no">{c.name}</span>) : !c.phone && 'Numéro masqué'} {c.phone && <a href={`tel:${c.phone}`} translate="no" className={c.name ? 'text-xs text-ink-3 hover:underline' : 'hover:underline'}>{c.phone}</a>}</p>
                   <p className="text-[11px] text-ink-4"><span>{STATUS[c.status]}</span>{' · '}<span translate="no">{[fmtDate(c.startedAt), c.seconds !== null && length(c.seconds), c.agent].filter(Boolean).join(' · ')}</span></p>
                 </div>
                 {c.ticketId ? <Link to={`/tickets/${c.ticketId}`} translate="no" className="text-xs text-primary-light hover:underline">{`#${c.ticketId}`}</Link>

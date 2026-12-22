@@ -36,10 +36,11 @@ function PageLoader() {
 function InstanceLayout({ children }) {
   const { user } = useAuth();
   const info = useInstanceInfo();
+  // Below md (a phone, or a page zoomed to 400 %) the menu sits above the page and everything scrolls together
   return (
-    <div className="flex h-screen bg-base text-ink-1 overflow-hidden">
+    <div className="flex flex-col min-h-screen md:flex-row md:h-screen md:overflow-hidden bg-base text-ink-1">
       <SkipLink />
-      <aside className="w-52 shrink-0 flex flex-col glass-dark border-r border-overlay/6">
+      <aside className="md:w-52 shrink-0 flex flex-col md:overflow-y-auto glass-dark border-b md:border-b-0 md:border-r border-overlay/6">
         <div className="flex items-center gap-3 px-4 py-4 border-b border-overlay/6">
           {info?.avatar
             ? <img src={info.avatar} alt="" className="w-8 h-8 rounded-xl" />
@@ -50,7 +51,7 @@ function InstanceLayout({ children }) {
           </div>
         </div>
 
-        <nav className="flex-1 px-2 py-3 space-y-0.5" aria-label="Instance">
+        <nav className="flex-1 px-2 py-3 flex flex-wrap gap-0.5 md:block md:space-y-0.5" aria-label="Instance">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to}>
               {({ isActive }) => (
@@ -82,7 +83,7 @@ function InstanceLayout({ children }) {
         </div>
       </aside>
 
-      <main id="contenu" tabIndex={-1} className="flex-1 overflow-y-auto min-w-0 focus:outline-hidden">
+      <main id="contenu" tabIndex={-1} className="flex-1 md:overflow-y-auto min-w-0 focus:outline-hidden">
         <Suspense fallback={<PageLoader />}>{children}</Suspense>
       </main>
     </div>

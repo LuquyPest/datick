@@ -46,7 +46,7 @@ function ConfirmModal({ message, onConfirm, onCancel, danger }) {
                       shadow-2xl">
         <div className="flex items-start gap-3">
           <AlertTriangle size={20} className={danger ? 'text-red-400 shrink-0 mt-0.5' : 'text-amber-400 shrink-0 mt-0.5'} />
-          <p className="text-sm text-ink-2">{message}</p>
+          <h2 className="text-sm font-normal text-ink-2">{message}</h2>
         </div>
         <div className="flex gap-2 justify-end">
           <button onClick={onCancel}
@@ -113,7 +113,7 @@ function FoundersModal({ guild, onClose }) {
           <h2 className="text-sm font-semibold text-ink-1 flex items-center gap-2">
             <Crown size={15} className="text-amber-400" /> Fondateurs — {guild.guild_name}
           </h2>
-          <button onClick={onClose} className="text-ink-3 hover:text-ink-1"><X size={16} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="text-ink-3 hover:text-ink-1"><X size={16} /></button>
         </div>
 
         {founders === null ? (
@@ -144,9 +144,9 @@ function FoundersModal({ guild, onClose }) {
         )}
 
         <form onSubmit={add} className="space-y-2 pt-2 border-t border-overlay/6">
-          <label className="text-xs font-medium text-ink-3">Ajouter un fondateur (ID Discord)</label>
+          <label htmlFor="guilds-1" className="text-xs font-medium text-ink-3">Ajouter un fondateur (ID Discord)</label>
           <div className="flex gap-2">
-            <input value={discordId} onChange={e => setDiscordId(e.target.value)}
+            <input id="guilds-1" value={discordId} onChange={e => setDiscordId(e.target.value)}
               placeholder="123456789012345678" inputMode="numeric" maxLength={20}
               className="flex-1 px-3 py-2 rounded-xl bg-overlay/4 border border-overlay/8 text-sm text-ink-1
                          placeholder-ink-4 outline-hidden focus:border-primary/50 font-mono" />
@@ -342,12 +342,12 @@ export default function Guilds() {
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-bold text-ink-1">Espaces</h1>
           <p className="text-sm text-ink-3">{guilds.length} espace(s) enregistré(s)</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!(mode?.mode === 'single' && mode.guildId) && <NewSpace onCreated={load} spaces={guilds} />}
           <button onClick={load} disabled={loading}
             className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm text-ink-3

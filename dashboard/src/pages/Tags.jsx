@@ -32,12 +32,12 @@ function TagModal({ tag, onClose, onSave }) {
       <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-sm font-semibold text-ink-1">{tag ? 'Modifier le tag' : 'Nouveau tag'}</h2>
-          <button onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={16} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={16} /></button>
         </div>
         <div className="space-y-4">
           <div>
-            <label className="text-xs text-ink-3 mb-1.5 block">Nom</label>
-            <input
+            <label htmlFor="tags-1" className="text-xs text-ink-3 mb-1.5 block">Nom</label>
+            <input id="tags-1"
               value={name} onChange={e => setName(e.target.value)}
               className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary"
             />
@@ -46,11 +46,11 @@ function TagModal({ tag, onClose, onSave }) {
             <label className="text-xs text-ink-3 mb-1.5 block">Couleur</label>
             <div className="flex items-center gap-2 flex-wrap">
               {PRESET_COLORS.map(c => (
-                <button key={c} onClick={() => setColor(c)}
+                <button key={c} type="button" onClick={() => setColor(c)} aria-label={`Couleur ${c}`} aria-pressed={color === c}
                   className={`w-7 h-7 rounded-full border-2 transition-all ${color === c ? 'border-white scale-110' : 'border-transparent'}`}
                   style={{ backgroundColor: c }} />
               ))}
-              <input type="color" value={color} onChange={e => setColor(e.target.value)}
+              <input type="color" value={color} onChange={e => setColor(e.target.value)} aria-label="Couleur personnalisée"
                 className="w-7 h-7 rounded-full cursor-pointer bg-transparent border-0 p-0" />
             </div>
             <div className="mt-2">
@@ -151,12 +151,12 @@ export default function Tags() {
                 <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
                 {tag.name}
               </span>
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => setModal({ mode: 'edit', tag })}
+              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                <button aria-label={`Modifier « ${tag.name} »`} onClick={() => setModal({ mode: 'edit', tag })}
                   className="p-1 rounded-sm text-ink-4 hover:text-ink-2 hover:bg-surface transition-colors">
                   <Pencil size={12} />
                 </button>
-                <button onClick={() => remove(tag)}
+                <button aria-label={`Supprimer « ${tag.name} »`} onClick={() => remove(tag)}
                   className="p-1 rounded-sm text-ink-4 hover:text-red-400 hover:bg-red-400/10 transition-colors">
                   <Trash2 size={12} />
                 </button>

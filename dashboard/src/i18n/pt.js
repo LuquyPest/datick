@@ -4400,6 +4400,23 @@ export const ENTRIES = [
   ["Twilio : ce numéro n'est pas sur ce compte", "Twilio: este número não está nesta conta"],
   ["Twilio : injoignable", "Twilio: inacessível"],
   ["téléphone", "telefone"],
+  // v12 : accessibilité
+  ["Voir les chiffres", "Ver os números"],
+  ["Créés", "Criados"],
+  ["Moy. réponse (min)", "Resposta média (min)"],
+  ["Réponses", "Respostas"],
+  ["Page précédente", "Página anterior"],
+  ["Page suivante", "Próxima página"],
+  ["Attribuer le grade", "Atribuir a patente"],
+  ["Annuler ce message", "Cancelar esta mensagem"],
+  ["Retirer le message Discord", "Remover a mensagem do Discord"],
+  ["Fermer cette session", "Encerrar esta sessão"],
+  ["Tout désélectionner", "Desmarcar tudo"],
+  ["Trier par", "Ordenar por"],
+  ["Entrées affichées", "Entradas exibidas"],
+  ["Membres de l'équipe", "Membros da equipe"],
+  ["Statistiques de l'équipe", "Estatísticas da equipe"],
+  ["Journal d'audit", "Registro de auditoria"],
 ];
 
 export const TEMPLATES = [
@@ -5930,4 +5947,17 @@ export const TEMPLATES = [
   // v12 : téléphonie
   ["Relier l'appel au ticket #{}", "Associar a chamada ao ticket #{1}"],
   ["Dernier appel : {}", "Última chamada: {1}"],
+  // v12 : accessibilité
+  ["Retirer {} de la blacklist", "Remover {1} da blacklist"],
+  ["Retirer le grade « {} »", "Remover a patente « {1} »"],
+  ["Retirer le tag « {} »", "Remover a tag « {1} »"],
+  ["Monter le champ {}", "Subir o campo {1}"],
+  ["Descendre le champ {}", "Descer o campo {1}"],
+  ["Retirer le champ {}", "Remover o campo {1}"],
+  ["Monter le bouton {}", "Subir o botão {1}"],
+  ["Descendre le bouton {}", "Descer o botão {1}"],
+  ["Retirer le bouton {}", "Remover o botão {1}"],
+  ["Modifier « {} »", "Editar « {1} »"],
+  ["Couleur {}", "Cor {1}"],
+  ["Répartition des notes, de 1 à 5 : {}", "Distribuição das notas, de 1 a 5: {1}"],
 ];

@@ -2724,6 +2724,23 @@ export const ENTRIES = [
   ["Twilio : ce numéro n'est pas sur ce compte", "Twilio: this number is not on this account"],
   ["Twilio : injoignable", "Twilio: cannot be reached"],
   ["téléphone", "phone"],
+  // v12 : accessibilité
+  ["Voir les chiffres", "Show the figures"],
+  ["Créés", "Created"],
+  ["Moy. réponse (min)", "Avg. response (min)"],
+  ["Réponses", "Replies"],
+  ["Page précédente", "Previous page"],
+  ["Page suivante", "Next page"],
+  ["Attribuer le grade", "Assign the grade"],
+  ["Annuler ce message", "Cancel this message"],
+  ["Retirer le message Discord", "Remove the Discord message"],
+  ["Fermer cette session", "Close this session"],
+  ["Tout désélectionner", "Clear the selection"],
+  ["Trier par", "Sort by"],
+  ["Entrées affichées", "Entries shown"],
+  ["Membres de l'équipe", "Team members"],
+  ["Statistiques de l'équipe", "Team statistics"],
+  ["Journal d'audit", "Audit log"],
 ];
 
 export const TEMPLATES = [
@@ -3403,4 +3420,17 @@ export const TEMPLATES = [
   // v12 : téléphonie
   ["Relier l'appel au ticket #{}", "Link the call to ticket #{1}"],
   ["Dernier appel : {}", "Last call: {1}"],
+  // v12 : accessibilité
+  ["Retirer {} de la blacklist", "Remove {1} from the blacklist"],
+  ["Retirer le grade « {} »", "Remove the grade « {1} »"],
+  ["Retirer le tag « {} »", "Remove the tag « {1} »"],
+  ["Monter le champ {}", "Move field {1} up"],
+  ["Descendre le champ {}", "Move field {1} down"],
+  ["Retirer le champ {}", "Remove field {1}"],
+  ["Monter le bouton {}", "Move button {1} up"],
+  ["Descendre le bouton {}", "Move button {1} down"],
+  ["Retirer le bouton {}", "Remove button {1}"],
+  ["Modifier « {} »", "Edit « {1} »"],
+  ["Couleur {}", "Colour {1}"],
+  ["Répartition des notes, de 1 à 5 : {}", "Ratings, from 1 to 5: {1}"],
 ];

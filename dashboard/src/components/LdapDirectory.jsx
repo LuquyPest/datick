@@ -68,7 +68,7 @@ export default function LdapDirectory() {
         {s.enabled && s.configured ? <span className="text-emerald-400 text-xs font-normal">· activé</span> : <span className="text-ink-4 text-xs font-normal">· désactivé</span>}
       </label>
       <p className="text-xs text-ink-3">Le staff se connecte avec son identifiant et son mot de passe de l'annuaire. Le compte de l'annuaire se relie au compte qui a la même adresse e-mail confirmée ; les comptes viennent toujours des invitations. Les fondateurs peuvent aussi importer les contacts et organisations de l'annuaire (Paramètres → Sauvegarde).</p>
-      <div className="flex gap-2 text-xs">
+      <div className="flex flex-wrap gap-2 text-xs">
         <span className="text-ink-3 self-center">Valeurs habituelles :</span>
         <button type="button" onClick={() => setS(x => ({ ...x, ...PRESETS.openldap }))} className="px-2 py-1 rounded-lg border border-overlay/8 text-ink-2 hover:text-ink-1">OpenLDAP</button>
         <button type="button" onClick={() => setS(x => ({ ...x, ...PRESETS.ad }))} className="px-2 py-1 rounded-lg border border-overlay/8 text-ink-2 hover:text-ink-1">Active Directory</button>

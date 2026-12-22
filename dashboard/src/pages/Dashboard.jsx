@@ -16,6 +16,7 @@ import { fmtDay, fmtDuration } from '../utils/format';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useSSE } from '../hooks/useSSE';
 import { useAuth } from '../App';
+import ChartData from '../components/ChartData';
 
 function fmtChartDate(d) {
   return fmtDay(d, { day: '2-digit', month: 'short' });
@@ -213,14 +214,14 @@ export default function Dashboard() {
 
         {/* Activity chart */}
         <div className={`xl:col-span-2 ${card} p-5`}>
-          <div className="flex items-center justify-between mb-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
               <h2 className="text-sm font-semibold text-ink-1">Activité des tickets</h2>
               <p className="text-[10px] text-ink-4 uppercase tracking-wider font-medium mt-0.5">
                 Ouvertures · Fermetures · Non claim
               </p>
             </div>
-            <div className="flex gap-0.5 bg-surface rounded-xl p-0.5 border border-overlay/6">
+            <div className="flex flex-wrap gap-0.5 bg-surface rounded-xl p-0.5 border border-overlay/6">
               {[7, 14, 30].map(d => (
                 <button key={d} onClick={() => setDays(d)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150
@@ -258,6 +259,7 @@ export default function Dashboard() {
               <Area type="monotone" dataKey="unclaimed" name="Non claim" stroke="#f59e0b" fill="url(#gUnclaimed)" strokeWidth={1.5} dot={false} strokeDasharray="4 2" />
             </AreaChart>
           </ResponsiveContainer>
+<ChartData label="Activité des tickets" data={activity} x={['Jour', 'date']} series={[['Ouverts', 'opened'], ['Fermés', 'closed'], ['Non claim', 'unclaimed']]} />
         </div>
 
         {/* Priority donut */}
@@ -282,7 +284,7 @@ export default function Dashboard() {
                   />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="mt-3 space-y-2">
+              <div data-chart-data className="mt-3 space-y-2">
                 {donutData.map(d => (
                   <div key={d.key} className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-2">
@@ -345,9 +347,9 @@ export default function Dashboard() {
 
         {/* Recent tickets */}
         <div className={`xl:col-span-2 ${card} p-5`}>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 className="text-sm font-semibold text-ink-1">Tickets récents</h2>
-            <div className="flex gap-0.5 bg-surface rounded-xl p-0.5 border border-overlay/6">
+            <div className="flex flex-wrap gap-0.5 bg-surface rounded-xl p-0.5 border border-overlay/6">
               {[['', 'Tous'], ['open', 'Ouverts'], ['closed', 'Fermés']].map(([v, l]) => (
                 <button key={v} onClick={() => setStatusFilter(v)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150
@@ -398,6 +400,7 @@ export default function Dashboard() {
           <span className="text-xs text-ink-4 ml-1">tickets ouverts par heure — 30 derniers jours</span>
         </div>
         {heatmap.length > 0 ? (
+          <>
           <ResponsiveContainer width="100%" height={110}>
             <BarChart data={heatmap} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
               <XAxis dataKey="hour" tick={{ fill: '#54546a', fontSize: 10 }}
@@ -419,19 +422,21 @@ export default function Dashboard() {
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+          <ChartData label="Heatmap horaire" data={heatmap} x={['Heure', h => `${String(h.hour).padStart(2, '0')} h`]} series={[['Tickets', 'count']]} />
+          </>
         ) : (
           <div className="flex items-center justify-center h-20 text-ink-4 text-sm">Aucune donnée</div>
         )}
       </div>
 
       {/* Today summary — bento 2-col */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className={`${card} p-5 flex items-center gap-4`}>
           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary-light
                           flex items-center justify-center shrink-0">
             <TrendingUp size={18} />
           </div>
-          <div>
+          <div className="min-w-0 wrap-break-word">
             <p className="text-[10px] text-ink-4 uppercase tracking-wider font-semibold">Ouverts aujourd'hui</p>
             <p className="text-3xl font-bold text-ink-1 leading-none mt-1 tabular-nums">
               {stats?.openedToday ?? '—'}
@@ -443,7 +448,7 @@ export default function Dashboard() {
                           flex items-center justify-center shrink-0">
             <TrendingDown size={18} />
           </div>
-          <div>
+          <div className="min-w-0 wrap-break-word">
             <p className="text-[10px] text-ink-4 uppercase tracking-wider font-semibold">Fermés aujourd'hui</p>
             <p className="text-3xl font-bold text-ink-1 leading-none mt-1 tabular-nums">
               {stats?.closedToday ?? '—'}

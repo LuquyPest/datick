@@ -11,6 +11,7 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../utils/format';
 import { useStages } from '../hooks/useStages';
+import ChartData from '../components/ChartData';
 
 // Categorical slots in fixed order (CSS tokens, validated for both themes)
 const CATEGORY_ORDER = ['tickets', 'moderation', 'equipe', 'config', 'integrations'];
@@ -204,6 +205,7 @@ function Analytics({ filters, meta }) {
             ))}
           </BarChart>
         </ResponsiveContainer>
+<ChartData label="Actions par jour et par catégorie" data={timeline} x={['Jour', 'label']} series={usedCategories.map(c => [meta.categories?.[c] || c, d => d[c] || 0])} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -231,6 +233,7 @@ function Analytics({ filters, meta }) {
               <Bar dataKey="n" fill="var(--viz-1)" radius={[4, 4, 0, 0]} maxBarSize={14} />
             </BarChart>
           </ResponsiveContainer>
+<ChartData label="Activité par heure" data={stats.hours} x={['Heure', h => `${h.hour} h`]} series={[['Actions', 'n']]} />
         </div>
       </div>
     </div>
@@ -303,7 +306,7 @@ export default function Audit() {
       {tab === 'confidential' ? <ConfidentialAccess /> : tab === 'integrity' ? <AuditIntegrity founder={user?.role === 'fondateur'} /> : tab === 'analytics' ? <Analytics filters={params} meta={meta} /> : (
         <>
           <p className="text-xs text-ink-4">{data.total} action(s)</p>
-          <div className="bg-overlay/2 rounded-2xl border border-overlay/6 overflow-hidden">
+          <div className="bg-overlay/2 rounded-2xl border border-overlay/6 overflow-x-auto" tabIndex={0} role="region" aria-label="Journal d'audit">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-overlay/6 text-[10px] uppercase tracking-wider text-ink-4">
@@ -350,9 +353,9 @@ export default function Audit() {
           </div>
           {data.pages > 1 && (
             <div className="flex items-center justify-center gap-3 text-xs text-ink-3">
-              <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="p-1.5 rounded-lg hover:bg-overlay/5 disabled:opacity-40"><ChevronLeft size={14} /></button>
+              <button aria-label="Page précédente" disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="p-1.5 rounded-lg hover:bg-overlay/5 disabled:opacity-40"><ChevronLeft size={14} /></button>
               Page {data.page} / {data.pages}
-              <button disabled={page >= data.pages} onClick={() => setPage(p => p + 1)} className="p-1.5 rounded-lg hover:bg-overlay/5 disabled:opacity-40"><ChevronRight size={14} /></button>
+              <button aria-label="Page suivante" disabled={page >= data.pages} onClick={() => setPage(p => p + 1)} className="p-1.5 rounded-lg hover:bg-overlay/5 disabled:opacity-40"><ChevronRight size={14} /></button>
             </div>
           )}
         </>

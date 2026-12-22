@@ -4400,6 +4400,23 @@ export const ENTRIES = [
   ["Twilio : ce numéro n'est pas sur ce compte", "Twilio: Diese Nummer gehört nicht zu diesem Konto"],
   ["Twilio : injoignable", "Twilio: nicht erreichbar"],
   ["téléphone", "Telefon"],
+  // v12 : accessibilité
+  ["Voir les chiffres", "Zahlen anzeigen"],
+  ["Créés", "Erstellt"],
+  ["Moy. réponse (min)", "Ø Antwort (Min.)"],
+  ["Réponses", "Antworten"],
+  ["Page précédente", "Vorherige Seite"],
+  ["Page suivante", "Nächste Seite"],
+  ["Attribuer le grade", "Rang zuweisen"],
+  ["Annuler ce message", "Diese Nachricht abbrechen"],
+  ["Retirer le message Discord", "Discord-Nachricht entfernen"],
+  ["Fermer cette session", "Diese Sitzung beenden"],
+  ["Tout désélectionner", "Auswahl aufheben"],
+  ["Trier par", "Sortieren nach"],
+  ["Entrées affichées", "Angezeigte Einträge"],
+  ["Membres de l'équipe", "Teammitglieder"],
+  ["Statistiques de l'équipe", "Teamstatistiken"],
+  ["Journal d'audit", "Audit-Protokoll"],
 ];
 
 export const TEMPLATES = [
@@ -5930,4 +5947,17 @@ export const TEMPLATES = [
   // v12 : téléphonie
   ["Relier l'appel au ticket #{}", "Anruf mit Ticket #{1} verknüpfen"],
   ["Dernier appel : {}", "Letzter Anruf: {1}"],
+  // v12 : accessibilité
+  ["Retirer {} de la blacklist", "{1} von der Blacklist entfernen"],
+  ["Retirer le grade « {} »", "Rang « {1} » entfernen"],
+  ["Retirer le tag « {} »", "Tag « {1} » entfernen"],
+  ["Monter le champ {}", "Feld {1} nach oben"],
+  ["Descendre le champ {}", "Feld {1} nach unten"],
+  ["Retirer le champ {}", "Feld {1} entfernen"],
+  ["Monter le bouton {}", "Schaltfläche {1} nach oben"],
+  ["Descendre le bouton {}", "Schaltfläche {1} nach unten"],
+  ["Retirer le bouton {}", "Schaltfläche {1} entfernen"],
+  ["Modifier « {} »", "« {1} » bearbeiten"],
+  ["Couleur {}", "Farbe {1}"],
+  ["Répartition des notes, de 1 à 5 : {}", "Verteilung der Bewertungen, von 1 bis 5: {1}"],
 ];

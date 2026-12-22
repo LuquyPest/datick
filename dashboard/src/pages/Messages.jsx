@@ -40,12 +40,12 @@ function AddModal({ onClose, onAdded }) {
       <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-md shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-semibold text-ink-1">Programmer un message</h2>
-          <button onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={18} /></button>
         </div>
         <form onSubmit={submit} className="space-y-3">
           <div>
-            <label className="text-xs text-ink-3 mb-1 block">ID du ticket *</label>
-            <input
+            <label htmlFor="messages-1" className="text-xs text-ink-3 mb-1 block">ID du ticket *</label>
+            <input id="messages-1"
               type="number" min="1"
               value={form.ticket_id}
               onChange={e => setForm(f => ({ ...f, ticket_id: e.target.value }))}
@@ -54,8 +54,8 @@ function AddModal({ onClose, onAdded }) {
             />
           </div>
           <div>
-            <label className="text-xs text-ink-3 mb-1 block">Message *</label>
-            <textarea
+            <label htmlFor="messages-2" className="text-xs text-ink-3 mb-1 block">Message *</label>
+            <textarea id="messages-2"
               rows={4}
               value={form.content}
               onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
@@ -64,8 +64,8 @@ function AddModal({ onClose, onAdded }) {
             />
           </div>
           <div>
-            <label className="text-xs text-ink-3 mb-1 block">Envoyer à *</label>
-            <input
+            <label htmlFor="messages-3" className="text-xs text-ink-3 mb-1 block">Envoyer à *</label>
+            <input id="messages-3"
               type="datetime-local"
               min={minDt}
               value={form.send_at}
@@ -115,7 +115,7 @@ export default function Messages() {
     <div className="p-6 space-y-5">
       {showModal && <AddModal onClose={() => setShowModal(false)} onAdded={load} />}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <CalendarClock size={20} className="text-primary-light" />
           <div>
@@ -124,7 +124,7 @@ export default function Messages() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={load} className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors">
+          <button aria-label="Actualiser" onClick={load} className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors">
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
           <button onClick={() => setShowModal(true)}
@@ -160,7 +160,7 @@ export default function Messages() {
                     <p className="text-xs text-primary-light font-medium">{fmtDate(m.send_at, { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' })}</p>
                     <p className="text-[10px] text-ink-4">envoi prévu</p>
                   </div>
-                  <button onClick={() => cancel(m.id)}
+                  <button aria-label="Annuler ce message" onClick={() => cancel(m.id)}
                     className="p-1.5 rounded-lg text-ink-4 hover:text-red-400 hover:bg-red-600/10 transition-colors">
                     <Trash2 size={14} />
                   </button>

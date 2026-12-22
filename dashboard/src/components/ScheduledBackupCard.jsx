@@ -125,7 +125,7 @@ export default function ScheduledBackupCard({ base = '/space-backup/schedule', i
         </button>
       </div>
       {s.runs?.length > 0 && (
-        <table className="w-full max-w-3xl text-xs">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Sauvegarde planifiée"><table className="w-full max-w-3xl text-xs">
           <caption className="text-left text-ink-4 mb-1">Derniers envois</caption>
           <thead><tr className="text-ink-4 text-left"><th scope="col" className="font-medium py-1">Date</th><th scope="col" className="font-medium">Type</th><th scope="col" className="font-medium">Résultat</th></tr></thead>
           <tbody>
@@ -139,7 +139,7 @@ export default function ScheduledBackupCard({ base = '/space-backup/schedule', i
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   );

@@ -97,7 +97,7 @@ export default function Kanban() {
         </button>
       </div>
 
-      <div className={`flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 min-h-0 ${COLUMNS.length > 4 ? 'xl:grid-cols-none xl:grid-flow-col xl:auto-cols-[minmax(16rem,1fr)] overflow-x-auto' : 'xl:grid-cols-4'}`}>
+      <div data-scroll-x className={`flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 min-h-0 ${COLUMNS.length > 4 ? 'xl:grid-cols-none xl:grid-flow-col xl:auto-cols-[minmax(16rem,1fr)] overflow-x-auto' : 'xl:grid-cols-4'}`}>
         {COLUMNS.map(col => {
           const items = tickets.filter(col.filter);
           const s = STAGE_CLS[col.color] || STAGE_CLS.slate;

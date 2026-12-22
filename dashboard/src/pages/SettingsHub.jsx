@@ -182,7 +182,7 @@ export default function SettingsHub() {
                     onClick={() => setOpen(o => { const n = new Set(o); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}
                     className={`w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-left hover:bg-overlay/4 ${c.id === current.category ? 'text-ink-1 font-semibold' : 'text-ink-2'}`}>
                     <Tile icon={c.icon} tone={c.tone} />
-                    <span className="flex-1">{c.label}</span>
+                    <span className="flex-1 min-w-0 wrap-anywhere">{c.label}</span>
                     {isOpen ? <ChevronDown size={15} className="text-ink-4" aria-hidden="true" /> : <ChevronRight size={15} className="text-ink-4" aria-hidden="true" />}
                   </button>
                   <ul id={`menu-${c.id}`} hidden={!isOpen} className="mt-0.5 mb-2 ml-[1.35rem] pl-3 border-l border-overlay/8 space-y-0.5">
