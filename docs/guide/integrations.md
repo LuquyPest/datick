@@ -295,6 +295,8 @@ WhatsApp n'accepte une réponse libre que dans les 24 heures qui suivent le dern
 Depuis la v14.9, tu peux alors envoyer un **modèle de message** approuvé par Meta : bouton **Envoyer un modèle WhatsApp** dans la fiche du ticket. Choisis le modèle, remplis les mots à compléter et relis le message. Il devient une réponse du ticket. Meta facture ces envois.
 :::
 
+![Un modèle WhatsApp choisi et rempli dans la fiche du ticket](/images/modele-whatsapp.png)
+
 Pour les modèles, renseigne aussi l'**identifiant du compte WhatsApp Business** dans les réglages, et donne au jeton la permission `whatsapp_business_management`. Datick propose les modèles approuvés qui ne contiennent que du texte ; il compte les autres (image, bouton à compléter) sans les proposer. Les modèles se créent chez Meta.
 
 Une personne qui cache son numéro derrière un nom d'utilisateur WhatsApp peut écrire et recevoir les réponses : Datick l'identifie avec l'identifiant que Meta donne à ton entreprise.

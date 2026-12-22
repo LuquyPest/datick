@@ -46,6 +46,8 @@ Les actions sont des **blocs** : glisse un bloc par sa poignée, ou utilise ses 
 - **Attendre** : un délai (en heures ouvrées ou pleines), la **réponse du demandeur**, la **fin des tâches**, la **validation** ou la **réponse du tiers**. Sauf pour un délai, une durée « au plus » dit quand ne plus attendre, puis si la règle **continue** ou **s'arrête**.
 - **En parallèle** : de 2 à 5 branches qui avancent chacune de leur côté. **La suite commence quand toutes sont finies.** Un bloc en parallèle n'en contient pas d'autre.
 
+![Une règle par blocs : deux branches en parallèle, une attente, puis une réponse](/images/regles-blocs.png)
+
 La règle attend ce qu'elle a elle-même demandé : les tâches de son modèle, sa validation, la réponse à son e-mail. Si elle n'a rien demandé, elle attend celles du ticket. Une validation refusée ou annulée **arrête** la règle ; une validation jamais demandée n'est jamais tenue pour accordée.
 
 Exemple, à l'arrivée d'un salarié : en parallèle, *Matériel* (demander une validation, attendre la validation) et *Accès* (modèle de tâches, attendre la fin des tâches) ; puis réponse automatique « Tout est prêt ».
@@ -181,6 +183,8 @@ Un incident a un **état** tant qu'il est ouvert : **recherche en cours**, **cau
 ### Revenir sur un incident résolu
 
 **Incidents → Résolus → Revue et chronologie → Écrire la revue** (permission **Paramètres**) : ce qui s'est passé, qui a été touché, la cause, ce qui a bien marché et ce qui a manqué. La durée, le délai avant la première mise à jour et avant la cause, les tickets et les demandeurs touchés sont calculés d'après la chronologie. La revue se relie à un [problème](./tickets#les-problemes).
+
+![La revue d'un incident : chiffres, cause et actions à suivre](/images/revue-incident.png)
 
 - En **brouillon**, elle n'est visible que des personnes qui peuvent l'écrire. **Publiée**, toute l'équipe la lit ; il faut au moins le résumé et la cause.
 - **Pour que ça n'arrive plus** : des actions, chacune avec une personne et une échéance. Cette personne est prévenue la veille, puis chaque semaine tant que l'action est en retard.

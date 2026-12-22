@@ -435,6 +435,8 @@ The list is searched by name, serial number or location, and filtered by type, s
 
 **Inventory → Sources** (founders and the **Settings** permission): the inventory fills itself and stays up to date. Datick **only reads**: it controls nothing on the computers and installs nothing on them.
 
+![The sources of the inventory: Intune and the GLPI agent, with what was read on a computer](/images/parc-sources.png)
+
 - A device is recognised by its **serial number**; unknown, it is created with the type chosen for the source. A number the maker never filled (“To be filled by O.E.M.”) is ignored. If two elements carry the same number, the device is left aside and the source says so.
 - **What the team wrote stays**: only an empty serial number and an empty contact are filled (the contact by the user's e-mail address). What the source says is shown apart, in **Automatic reading**: model, system, memory, disk, last user, compliance.
 - **Not seen by the sources for 30 days** filters the list on the devices that disappeared.
@@ -459,6 +461,8 @@ The agent sends its inventory at its next contact, then every day. Datick only a
 ### Consumables
 
 **Inventory → Consumables** follows what is counted rather than named: toner, cables, mice. **Take out** and **Add to the stock** keep the quantity, the reason, the person and the ticket (**Reply** permission). The stock never goes below zero, even if two people take the last one at the same time.
+
+![The consumables: quantity, threshold and moves](/images/consommables.png)
 
 With **Alert from**, the founders are told when the threshold is reached (dashboard, and e-mail if the [e-mail of the instance](./instance) is set), once until the next refill.
 

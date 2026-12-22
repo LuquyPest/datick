@@ -140,6 +140,8 @@ Without signing in, Datick does not know who is writing. Forms reserved to organ
 - as soon as the box is unticked;
 - when the organisation of this address requires its own sign-in.
 
+![The request opened by its personal link, without an account](/images/suivi-lien.png)
+
 Anyone who has this link can read the ticket: tell your clients not to pass it on.
 
 **Fill in an answer beforehand**: add `?field=value` to the address (`…/new-employee?department=Accounts`). The form editor shows an example with the name of the first field. What is already written stays in the tab when the page is reloaded, except the files.
