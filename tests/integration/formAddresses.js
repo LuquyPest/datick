@@ -129,11 +129,11 @@ module.exports.testFormAddresses = async function testFormAddresses({ check, req
   await db('DELETE FROM catalog_services WHERE id = ?', [sid]); await bring();
   const b1 = await back();
   check(P + 'exporté et importé avec ses tickets, leur équipe et son adresse', b1?.address === 'arrivee-salarie' && b1.addressOpen && b1.extraTickets.length === 3 && b1.extraTickets[2].teamId === team && only.services[0].extraTickets[2].team === 'Adresse Comptes', JSON.stringify(b1).slice(0, 500));
-  await db('UPDATE catalog_services SET org_approval = 1, address_open = 0, extra_tickets = NULL WHERE id = ?', [b1.id]); await bring();
+  await db('UPDATE catalog_services SET description = 'à remplacer', org_approval = 1, address_open = 0, extra_tickets = NULL WHERE id = ?', [b1.id]); await bring();
   const b2 = await back();
   await db('DELETE FROM catalog_services WHERE id = ?', [b1.id]); await save({ name: 'Adresse prise', address: 'arrivee-salarie' }); await bring();
   const b3 = await back();
-  check(P + 'un import n ouvre pas à tous un formulaire soumis à accord, et ne prend pas l adresse d un autre', b2.orgApproval && !b2.addressOpen && !b2.extraTickets.length && !!b3 && b3.address === '' && !b3.addressOpen, JSON.stringify([b2, b3]).slice(0, 500));
+  check(P + 'un import n ouvre pas à tous un formulaire soumis à accord, et ne prend pas l adresse d un autre', b2.description === '' && b2.orgApproval && !b2.addressOpen && !b2.extraTickets.length && !!b3 && b3.address === '' && !b3.addressOpen, JSON.stringify([b2, b3]).slice(0, 500));
 
   await IM.saveMailSettings({ enabled: false }); nodemailer.createTransport = realCreate;
   await free();
