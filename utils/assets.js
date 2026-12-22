@@ -69,6 +69,7 @@ const shape = a => ({
   // v8: warranty, vendor support, licence (seats, expiry, cost; the seats used come with the element)
   warrantyEndsOn: ymdOf(a.warranty_ends_on), supportEndsOn: ymdOf(a.support_ends_on), licenceExpiresOn: ymdOf(a.licence_expires_on),
   seats: a.seats == null ? null : Number(a.seats), cost: a.cost == null ? null : Number(a.cost), seatsUsed: a.seats_used == null ? null : Number(a.seats_used),
+  loanable: !!Number(a.loanable), // v14.2
 });
 function ymdOf(d) { return d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : d ? String(d).slice(0, 10) : null; }
 const SELECT = `SELECT a.*, t.name AS type_name, t.icon AS type_icon, c.display_name AS owner_contact_name, o.name AS owner_org_name,
@@ -123,6 +124,7 @@ async function clean(db, input, cur = null) {
     v.owner_org_id = input.ownerOrgId ? Number(input.ownerOrgId) : null;
     if (v.owner_org_id && !(await db('SELECT 1 FROM organizations WHERE id = ?', [v.owner_org_id])).length) return { error: 'Organisation introuvable' };
   }
+  if (input.loanable !== undefined) v.loanable = input.loanable ? 1 : 0; // v14.2: utils/assetLoans.js
   // v8: warranty, support, licence
   const lc = require('./assetLifecycle').clean(input);
   if (lc.error) return lc;
@@ -145,7 +147,7 @@ async function clean(db, input, cur = null) {
   return { value: v };
 }
 const LABELS = { type_id: 'type', name: 'nom', status: 'statut', serial: 'n° de série', location: 'lieu', notes: 'notes', owner_contact_id: 'contact', owner_org_id: 'organisation', fields: 'champs',
-  warranty_ends_on: 'fin de garantie', support_ends_on: 'fin du support', seats: 'sièges', licence_expires_on: 'échéance de licence', cost: 'coût' };
+  warranty_ends_on: 'fin de garantie', support_ends_on: 'fin du support', seats: 'sièges', licence_expires_on: 'échéance de licence', cost: 'coût', loanable: 'prêt possible' };
 async function history(db, assetId, actor, changes) {
   await db('INSERT INTO asset_history (asset_id, actor_tag, changes) VALUES (?, ?, ?)', [assetId, String(actor?.username || actor?.tag || 'Système').slice(0, 100), JSON.stringify(changes)]);
 }

@@ -5,6 +5,7 @@ import { CAB_DECISION } from './Cab';
 import AssetLinksPanel, { ChangeImpact } from '../components/AssetLinksPanel';
 import api from '../api';
 import SignaturesPanel from '../components/SignaturesPanel';
+import ChangeBlackouts from '../components/ChangeBlackouts';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
 import { fmtDate } from '../utils/format';
@@ -26,6 +27,16 @@ function Detail({ id, staff, onChanged }) {
   if (c === null) return <Loader2 size={16} className="animate-spin text-ink-4" />;
   if (!c) return <p className="text-sm text-ink-4">Changement introuvable.</p>;
   const act = async (p, ok) => { try { const r = await p; setC(r.data); if (ok) toast.success(ok); onChanged?.(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
+  // v14.2: refused by a blocked period → the exception is explained, then sent again with it
+  const actInPeriod = async (send, ok) => act((async () => {
+    try { return await send({}); }
+    catch (err) {
+      const b = err.response?.data?.blackout;
+      const blackoutReason = b && window.prompt(`Période bloquée : ${b.title}. Pourquoi faire une exception ?`)?.trim();
+      if (!blackoutReason) throw err;
+      return send({ blackoutReason });
+    }
+  })(), ok);
   const frozen = ['approved', 'in_progress', 'done'].includes(c.status);
   const text = (k, label) => (
     <label className="block text-[11px] font-semibold text-ink-3">{label}
@@ -38,7 +49,7 @@ function Detail({ id, staff, onChanged }) {
       <input defaultValue={c.title} maxLength={200} aria-label="Titre du changement" onBlur={e => e.target.value.trim() && e.target.value !== c.title && act(api.patch(`/changes/${id}`, { title: e.target.value }), 'Enregistré')} className={`${INPUT} text-sm font-semibold`} />
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-ink-1">{CHANGE_STATUS[c.status]}</span>
-        {NEXT[c.status].map(s => <button key={s} type="button" onClick={() => act(api.post(`/changes/${id}/status`, { status: s }), CHANGE_STATUS[s])} className="px-2.5 py-1 rounded-lg text-[11px] border border-overlay/8 text-ink-2 hover:text-ink-1">{NEXT_LABEL[s]}</button>)}
+        {NEXT[c.status].map(s => <button key={s} type="button" onClick={() => actInPeriod(x => api.post(`/changes/${id}/status`, { status: s, ...x }), CHANGE_STATUS[s])} className="px-2.5 py-1 rounded-lg text-[11px] border border-overlay/8 text-ink-2 hover:text-ink-1">{NEXT_LABEL[s]}</button>)}
       </div>
       {mine && (
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 flex flex-wrap items-center gap-2" role="group" aria-label="Ma validation">
@@ -52,9 +63,15 @@ function Detail({ id, staff, onChanged }) {
           <option value="low">Risque faible</option><option value="medium">Risque moyen</option><option value="high">Risque élevé</option></select>
         <select value={c.assigneeId || ''} onChange={e => act(api.patch(`/changes/${id}`, { assigneeId: e.target.value || null }))} aria-label="Qui le mène" className={INPUT}>
           <option value="">Mené par : personne</option>{staff.map(s => <option key={s.user_id} value={s.user_id}>{`Mené par : ${s.username}`}</option>)}</select>
-        <input type="datetime-local" defaultValue={local(c.startsAt)} onBlur={e => act(api.patch(`/changes/${id}`, { startsAt: e.target.value ? new Date(e.target.value).toISOString() : null }))} aria-label="Début du créneau" className={INPUT} />
-        <input type="datetime-local" defaultValue={local(c.endsAt)} onBlur={e => act(api.patch(`/changes/${id}`, { endsAt: e.target.value ? new Date(e.target.value).toISOString() : null }))} aria-label="Fin du créneau" className={INPUT} />
+        <input type="datetime-local" defaultValue={local(c.startsAt)} onBlur={e => { const at = e.target.value ? new Date(e.target.value).toISOString() : null; if (local(c.startsAt) !== local(at)) actInPeriod(x => api.patch(`/changes/${id}`, { startsAt: at, ...x })); }} aria-label="Début du créneau" className={INPUT} />
+        <input type="datetime-local" defaultValue={local(c.endsAt)} onBlur={e => { const at = e.target.value ? new Date(e.target.value).toISOString() : null; if (local(c.endsAt) !== local(at)) actInPeriod(x => api.patch(`/changes/${id}`, { endsAt: at, ...x })); }} aria-label="Fin du créneau" className={INPUT} />
       </div>
+      {(c.blackouts || []).length > 0 && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-ink-1 space-y-0.5">
+          {c.blackouts.map(b => <p key={b.id}>{`Créneau dans une période bloquée : ${b.title}`}</p>)}
+          {c.blackoutReason ? <p><span className="font-semibold">Exception :</span> <span translate="no">{c.blackoutReason}</span></p> : <p>Aucune exception expliquée : ce changement ne pourra pas être validé ni démarré.</p>}
+        </div>
+      )}
       {text('description', 'Description')}
       {text('deployPlan', 'Plan de déploiement')}
       {text('rollbackPlan', 'Plan de retour arrière')}
@@ -140,6 +157,7 @@ export default function Changes() {
             ))}
           </ul>
         )}
+        <ChangeBlackouts canEdit={user?.role === 'fondateur' || !!user?.permissions?.includes('manage_settings')} />
         {user?.role === 'fondateur' && <button type="button" onClick={() => toggle(false)} className="text-[11px] text-ink-4 hover:text-ink-2 underline">Couper les changements</button>}
       </div>
       <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4">{id ? <Detail key={id} id={id} staff={staff} onChanged={load} /> : <p className="text-sm text-ink-4">Choisis un changement.</p>}</div>

@@ -360,6 +360,14 @@ Menu **Changements** (coupé par défaut ; un fondateur l'active) : une modifica
 
 Il suit un circuit : **brouillon** → **en attente de validation** → **validé** (toutes les validations) ou **refusé** (au premier refus, avec son motif) → **en cours** → **terminé** ou **en échec** ; **annulé** à tout moment. Les **validations** sont données par les membres du staff choisis, chacun pour soi, dans le dashboard ; il ne démarre qu'une fois validé, et ses plans et risques sont figés dès qu'il l'est (repasser en brouillon remet les validations à zéro). Tout est au journal.
 
+### Les périodes bloquées
+
+Sous la liste des changements, **Périodes bloquées** (fondateurs et permission **Paramètres**) réserve des dates pendant lesquelles rien ne part en production : soldes, clôture comptable, congés. Elles s'affichent aussi dans le [planning](#le-planning).
+
+- Un changement **prévu dans une période bloquée** est refusé, sauf si son **exception** est expliquée. La raison s'affiche sur sa fiche, pour ceux qui le valident, et reste au journal. Déplacer le créneau hors de la période l'efface.
+- Une période ajoutée après coup compte aussi : la demande de validation est refusée tant que l'exception n'est pas expliquée.
+- **Pendant** la période, démarrer un changement ou déployer une mise en production demande que l'exception de chaque changement soit expliquée.
+
 ### Le comité des changements
 
 ![Une réunion du comité : ordre du jour, avis et décision](/images/comite.png)
@@ -404,6 +412,17 @@ La liste se cherche par nom, numéro de série ou lieu, et se filtre par type, s
 - **Impact d'un changement** : sur sa fiche, les éléments touchés, ceux qui en dépendent (en suivant *dépend de*, *installé sur*, *fait partie de* à rebours, six niveaux au plus) et leurs tickets ouverts.
 - **Import et export CSV** : colonnes `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (adresse e-mail), les champs du type par leur nom, `notes`. Un élément de même numéro de série, sinon de même type et nom, est mis à jour ; chaque ligne fautive est signalée.
 - **Inventaire automatique** : pas d'agent installé sur les postes ; un outil d'inventaire alimente le parc par l'[API v3](./integrations#api-publique) (`PUT /assets`, par numéro de série).
+
+### Prêts de matériel
+
+![Un élément prêté : personne, dates et retour](/images/prets.png)
+
+Coche **Se prête** sur la fiche d'un élément (un portable, un vidéoprojecteur) : **Prêter ou réserver** l'attribue à une personne, contact ou membre de l'équipe, d'une date à une autre (permission **Répondre**).
+
+- **Réserver**, **remettre**, puis **rendu** : l'élément passe *en service* quand il part et *en stock* quand il revient, ou *en maintenance* s'il est à réparer. L'état au retour se note.
+- Deux prêts du même élément ne couvrent **jamais le même jour**, et un élément non rendu reste pris. La date de retour se change tant que personne d'autre ne l'a réservé.
+- **Prêts**, en haut du parc, montre les prêts **en cours**, **en retard** et **passés**, et ce qui est **libre sur une période**.
+- **Rappels** : la personne reçoit un e-mail la veille du retour, puis en cas de retard tout de suite et chaque semaine (si l'[e-mail de l'instance](./instance) est réglé). Un retard prévient aussi qui a prêté, dans le dashboard.
 
 ### Étiquettes à QR code
 

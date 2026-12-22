@@ -84,6 +84,8 @@ const PAGES = [
   ['equipes', '/equipe?tab=equipes', 'Reçoit les tickets des sujets'],
   ['competences', '/equipe?tab=competences', "Compétences de l'espace"],
   ['parc', '/parc/1', 'Historique'],
+  ['parc-pret', '/parc/1', 'Chargeur et sacoche'], // v14.2
+  ['changement-periode', '/changements/1', 'Créneau dans une période bloquée : Clôture comptable'],
   ['parc-licence', '/parc/1', '2 utilisé(s) sur 5'],
   ['parc-echeances', '/parc', '3/2 sièges'],
   ['mises-en-production', '/mises-en-production/1', 'Points à vérifier, par étape'],
@@ -284,6 +286,9 @@ const STATES = [
   ['message-programme', '/messages', button('Programmer', true), dialog],
   ['tableau', '/tableaux', button('Nouveau tableau'), p => p.getByRole('group', { name: /^Widget/ }).first()],
   ['organisation', '/organisations', button('Nouvelle organisation'), p => p.locator('main input').nth(3)],
+  ['parc-prets', '/parc', button('Prêts', true), p => p.getByText('Libre sur une période', { exact: true })], // v14.2
+  ['preter', '/parc/1', button('Prêter ou réserver'), p => p.getByLabel('Personne qui emprunte')],
+  ['periode-bloquee', '/changements', button('Bloquer une période'), p => p.getByLabel('Nom de la période')],
   ['element', '/parc', button('Nouvel élément'), p => p.locator('main input').nth(1)],
   ['objet', '/objets', button('Nouvel objet'), p => p.getByRole('button', { name: 'Créer', exact: true })],
   ['type-element', '/parc', async p => { await button('Types', true)(p); await button('Nouveau type')(p); }, p => p.getByLabel('Nom du type')],

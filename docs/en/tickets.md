@@ -360,6 +360,14 @@ Tickets are linked to it from the problem or from their view (**Reply** permissi
 
 It follows a flow: **draft** → **waiting for approval** → **approved** (all approvals) or **refused** (at the first refusal, with its reason) → **in progress** → **done** or **failed**; **cancelled** at any time. **Approvals** are given by the chosen staff members, each for themself, in the dashboard; it only starts once approved, and its plans and risks are frozen once it is (going back to draft resets the approvals). Everything is in the journal.
 
+### Blocked periods
+
+Under the list of changes, **Blocked periods** (founders and the **Settings** permission) sets dates when nothing goes to production: sales, year-end closing, holidays. They also show in the [planning](#planning).
+
+- A change **planned in a blocked period** is refused, unless its **exception** is explained. The reason shows on its view, for those who approve it, and stays in the log. Moving the window out of the period clears it.
+- A period added afterwards counts too: asking for approval is refused until the exception is explained.
+- **During** the period, starting a change or deploying a release needs the exception of each change to be explained.
+
 ### Change advisory board
 
 ![A board meeting: agenda, votes and decision](/images/comite.png)
@@ -404,6 +412,17 @@ The list is searched by name, serial number or location, and filtered by type, s
 - **Impact of a change**: on its view, the elements touched, those that depend on them (following *depends on*, *installed on*, *part of* backwards, six levels at most) and their open tickets.
 - **CSV import and export**: columns `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (e-mail address), the type's fields by their name, `notes`. An element with the same serial number, else the same type and name, is updated; each faulty line is reported.
 - **Automatic inventory**: no agent installed on the computers; an inventory tool feeds the inventory through the [API v3](./integrations#public-api) (`PUT /assets`, by serial number).
+
+### Equipment loans
+
+![An element on loan: person, dates and return](/images/prets.png)
+
+Tick **Can be lent** on an element's view (a laptop, a projector): **Lend or book** gives it to a person, a contact or a team member, from one date to another (**Reply** permission).
+
+- **Book**, **hand over**, then **returned**: the element goes *in use* when it leaves and *in stock* when it comes back, or *in maintenance* if it needs repair. The condition on return can be noted.
+- Two loans of the same element **never cover the same day**, and an element that has not come back stays taken. The return date can change as long as nobody else has booked it.
+- **Loans**, at the top of the inventory, shows the loans **in progress**, **late** and **past**, and what is **free over a period**.
+- **Reminders**: the person gets an e-mail the day before the return, then at once and every week when it is late (if the [instance e-mail](./instance) is set). A late loan also warns whoever lent it, in the dashboard.
 
 ### QR code labels
 

@@ -108,6 +108,7 @@ async function merge(db, card, other) {
     [other.contact.email, other.contact.notes, other.contact.notes, other.contact.notes, card.contact.id]);
   // Their elements of the inventory and their objects follow, instead of losing their owner
   await db('UPDATE assets SET owner_contact_id = ? WHERE owner_contact_id = ?', [card.contact.id, other.contact.id]);
+  await db('UPDATE asset_loans SET contact_id = ? WHERE contact_id = ?', [card.contact.id, other.contact.id]);
   await db('UPDATE custom_objects SET contact_id = ? WHERE contact_id = ?', [card.contact.id, other.contact.id]);
   await db('DELETE FROM contacts WHERE id = ?', [other.contact.id]);
   return { ok: true, moved };

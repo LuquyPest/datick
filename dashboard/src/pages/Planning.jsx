@@ -109,12 +109,14 @@ export default function Planning() {
             const tasks = data.tasks.filter(k => sameDay(new Date(k.dueAt), day));
             const deadlines = data.deadlines.filter(d => sameDay(new Date(d.dueAt), day));
             const changes = (data.changes || []).filter(c => new Date(c.startsAt) < new Date(day.getTime() + 864e5) && new Date(c.endsAt || c.startsAt) >= day);
+            const blocked = (data.blackouts || []).filter(b => new Date(b.startsAt) < new Date(day.getTime() + 864e5) && new Date(b.endsAt) > day); // v14.2
             const absent = data.absences.filter(a => new Date(a.startsAt) < new Date(day.getTime() + 864e5) && new Date(a.endsAt) > day);
             const daySlots = (data.slots || []).filter(x => new Date(x.startsAt) < new Date(day.getTime() + 864e5) && new Date(x.endsAt) > day);
             return (
               <div key={day.toISOString()} onDragOver={e => e.preventDefault()} onDrop={e => drop(e, day)}
                 className={`min-h-32 rounded-xl border p-2 space-y-1.5 ${today ? 'border-primary/40 bg-primary/5' : 'border-overlay/6 bg-surface-card'}`}>
                 <p className={`text-[11px] font-semibold ${today ? 'text-primary-light' : 'text-ink-3'}`}>{day.toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}</p>
+                {blocked.map(b => <p key={`b${b.id}`} className="text-[11px] rounded-md bg-red-500/10 text-red-300 px-1.5 py-0.5">{`Changements bloqués : ${b.title}`}</p>)}
                 {absent.map(a => <p key={a.id} className="text-[11px] rounded-md bg-amber-500/10 text-amber-300 px-1.5 py-0.5">{`Absence${a.username ? ` · ${a.username}` : ''}`}</p>)}
                 {daySlots.map(x => (
                   <button key={`${x.key}-${day.getDate()}`} type="button" disabled={!sharedId}

@@ -131,6 +131,40 @@ router.get('/labels', async (req, res, next) => {
     res.type('html').send(html);
   } catch (err) { next(err); }
 });
+// ── Loans (utils/assetLoans.js, v14.2): read by the staff, written with the reply_ticket permission ──
+const Loans = require('../../utils/assetLoans');
+const writer = async (req, res, next) => ((await canWrite(req)) ? next() : res.status(403).json({ error: 'Permission « Répondre » requise' }));
+// The ticket of a loan is shown only to those who may open it
+const seen = async (req, loans) => {
+  const ids = [...new Set(loans.map(l => l.ticketId).filter(Boolean))];
+  if (!ids.length) return loans;
+  const vis = await visibilityFilter(req, 't.visibility_grade_id');
+  const ok = new Set((await req.guildDb(`SELECT t.id FROM tickets t WHERE t.id IN (?) AND ${vis.sql}`, [ids, ...vis.params])).map(t => t.id));
+  return loans.map(l => (l.ticketId && !ok.has(l.ticketId) ? { ...l, ticketId: null } : l));
+};
+router.get('/loans', async (req, res, next) => { try { res.json({ loans: await seen(req, await Loans.list(req.guildDb, { view: String(req.query.view || 'active') })) }); } catch (err) { next(err); } });
+router.get('/loans/available', async (req, res, next) => { try { res.json({ assets: await Loans.available(req.guildDb, { from: req.query.from, to: req.query.to }) }); } catch (err) { next(err); } });
+router.get('/loans/people', writer, async (req, res, next) => { try { res.json({ people: await Loans.people(req.guildDb, req.query.q) }); } catch (err) { next(err); } });
+const loanAct = run => async (req, res, next) => {
+  try {
+    const l = await Loans.get(req.guildDb, parseInt(req.params.loanId) || 0);
+    if (!l) return res.status(404).json({ error: 'Prêt introuvable' });
+    const r = await run(req, l.id);
+    send(res, r, async () => res.json({ loans: await seen(req, await Loans.ofAsset(req.guildDb, l.asset_id)) }));
+  } catch (err) { next(err); }
+};
+router.post('/loans/:loanId/out', writer, loanAct((req, l) => Loans.handOver(req.guildDb, l, dashboardActor(req))));
+router.post('/loans/:loanId/return', writer, loanAct((req, l) => Loans.giveBack(req.guildDb, l, req.body || {}, dashboardActor(req))));
+router.post('/loans/:loanId/extend', writer, loanAct((req, l) => Loans.extend(req.guildDb, l, req.body?.dueOn, dashboardActor(req))));
+router.post('/loans/:loanId/cancel', writer, loanAct((req, l) => Loans.cancel(req.guildDb, l, dashboardActor(req))));
+router.get('/:id/loans', async (req, res, next) => { try { res.json({ loans: await seen(req, await Loans.ofAsset(req.guildDb, id(req))) }); } catch (err) { next(err); } });
+router.post('/:id/loans', writer, async (req, res, next) => {
+  try {
+    if (req.body?.ticketId && !(await targetOk(req, 'ticket', Number(req.body.ticketId) || 0))) return res.status(404).json({ error: 'Ticket introuvable' });
+    const r = await Loans.create(req.guildDb, id(req), req.body || {}, dashboardActor(req));
+    send(res, r, async () => res.json({ id: r.id, loans: await seen(req, await Loans.ofAsset(req.guildDb, id(req))) }));
+  } catch (err) { next(err); }
+});
 router.get('/:id', async (req, res, next) => {
   try {
     const a = await A.getAsset(req.guildDb, id(req));

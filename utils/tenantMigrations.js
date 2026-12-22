@@ -2746,6 +2746,46 @@ const MIGRATIONS = [
         ADD UNIQUE KEY IF NOT EXISTS uniq_service_address (address)`,
     ],
   },
+  {
+    version: 149,
+    name: 'Parc : prêts de matériel ; changements : périodes bloquées (v14.2)', // utils/assetLoans.js, utils/changeBlackouts.js
+    statements: [
+      'ALTER TABLE assets ADD COLUMN IF NOT EXISTS loanable TINYINT(1) NOT NULL DEFAULT 0',
+      `CREATE TABLE IF NOT EXISTS asset_loans (
+        id             INT AUTO_INCREMENT PRIMARY KEY,
+        asset_id       INT NOT NULL,
+        contact_id     INT DEFAULT NULL,
+        staff_id       VARCHAR(32) DEFAULT NULL,
+        ticket_id      INT DEFAULT NULL,
+        starts_on      DATE NOT NULL,
+        due_on         DATE NOT NULL,
+        out_at         DATETIME DEFAULT NULL,
+        returned_at    DATETIME DEFAULT NULL,
+        cancelled_at   DATETIME DEFAULT NULL,
+        note           VARCHAR(500) DEFAULT NULL,
+        return_note    VARCHAR(500) DEFAULT NULL,
+        reminded_on    DATE DEFAULT NULL,
+        created_by     VARCHAR(32) DEFAULT NULL,
+        created_by_tag VARCHAR(100) DEFAULT NULL,
+        created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_loan_asset (asset_id, due_on), INDEX idx_loan_open (returned_at, cancelled_at, due_on), INDEX idx_loan_contact (contact_id),
+        CONSTRAINT fk_loan_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
+        CONSTRAINT fk_loan_contact FOREIGN KEY (contact_id) REFERENCES contacts(id) ON DELETE SET NULL,
+        CONSTRAINT fk_loan_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE SET NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS change_blackouts (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        title      VARCHAR(150) NOT NULL,
+        reason     VARCHAR(500) DEFAULT NULL,
+        starts_at  DATETIME NOT NULL,
+        ends_at    DATETIME NOT NULL,
+        created_by VARCHAR(32) DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_blackout_period (ends_at, starts_at)
+      )`,
+      'ALTER TABLE changes ADD COLUMN IF NOT EXISTS blackout_reason VARCHAR(500) DEFAULT NULL',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -118,6 +118,7 @@ const SHOTS = [
   ['organisations', '/organisations', PRO],
   ['competences', '/equipe?tab=competences', PRO],
   ['parc', '/parc/1', PRO],
+  ['prets', '/parc/1', { ...PRO, viewport: { width: 1280, height: 1000 }, after: async page => { await page.getByRole('button', { name: 'Prêts', exact: true }).click(); await page.getByRole('button', { name: 'Prêter ou réserver' }).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); } }], // v14.2
   ['changements', '/changements/1', PRO],
   ['mises-en-production', '/mises-en-production/1', PRO],
   ['comite', '/comite/1', PRO],
