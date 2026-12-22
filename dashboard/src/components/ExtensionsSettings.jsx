@@ -14,9 +14,9 @@ export default function ExtensionsSettings() {
   const [secrets, setSecrets] = useState(null);
   useEffect(() => { api.get('/extensions').then(r => setD(r.data?.permissions ? r.data : false)).catch(() => setD(false)); }, []);
   if (!d) return null;
-  const install = async () => {
+  const install = async (chosen = null) => {
     try {
-      const body = /^https:\/\//.test(src.trim()) ? { manifestUrl: src.trim() } : { manifest: src };
+      const body = chosen || (/^https:\/\//.test(src.trim()) ? { manifestUrl: src.trim() } : { manifest: src });
       const r = await api.post('/extensions', body);
       setSecrets({ name: r.data.extension.name, apiKey: r.data.apiKey, webhookSecret: r.data.webhookSecret }); setSrc('');
       setD((await api.get('/extensions')).data); toast.success('Extension installée');
@@ -45,8 +45,28 @@ export default function ExtensionsSettings() {
           <button type="button" onClick={() => setSecrets(null)} className="underline text-ink-3">J'ai noté</button>
         </div>
       )}
+      {d.catalog?.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-ink-2">Catalogue de l'instance</p>
+          <ul className="space-y-1.5">
+            {d.catalog.map(c => {
+              const has = d.extensions.some(e => e.name === c.name);
+              return (
+                <li key={c.id} className="rounded-xl border border-overlay/8 p-2.5 text-xs flex items-start gap-3">
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <p className="font-medium text-ink-1 break-words" translate="no">{`${c.name}${c.version ? ` ${c.version}` : ''}`}</p>
+                    {c.description && <p className="text-ink-3 break-words" translate="no">{c.description}</p>}
+                    <p className="text-ink-4 break-words">{[c.panel && 'panneau', c.events.length && `webhook (${c.events.join(', ')})`, c.permissions.length && `API : ${c.permissions.join(', ')}`].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  <button type="button" disabled={has} onClick={() => install({ catalogId: c.id })} aria-label={has ? undefined : `Installer « ${c.name} »`} className="shrink-0 px-3 py-1.5 rounded-lg font-semibold border border-overlay/8 text-ink-1 hover:bg-overlay/6 disabled:opacity-60">{has ? 'Installée' : 'Installer'}</button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       <textarea value={src} onChange={e => setSrc(e.target.value)} rows={6} placeholder={EXAMPLE} aria-label="Manifeste de l'extension (JSON) ou son adresse https" className={`${INPUT} font-mono`} />
-      <button type="button" disabled={!src.trim()} onClick={install} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Installer</button>
+      <button type="button" disabled={!src.trim()} onClick={() => install()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Installer</button>
     </div>
   );
 }

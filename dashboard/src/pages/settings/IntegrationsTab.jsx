@@ -8,6 +8,9 @@ import CrmSettings from '../../components/CrmSettings';
 import DevIntegrationsSettings from '../../components/DevIntegrationsSettings';
 import MonitoringSettings from '../../components/MonitoringSettings';
 import ExtensionsSettings from '../../components/ExtensionsSettings';
+import { WEBHOOK_EVENTS } from '../../utils/webhookEvents';
+
+const FIRST_EVENTS = ['ticket_open', 'ticket_close', 'ticket_claim'];
 import WebhookDeliveries from '../../components/WebhookDeliveries';
 import { Section, Field, BASE, FeatureToggle } from './shared';
 
@@ -41,18 +44,20 @@ export default function IntegrationsTab(props) {
     >
       <div className="space-y-1">
         <p className="text-xs text-ink-4 mb-1">Événements à notifier :</p>
-        <p className="text-[11px] text-ink-4 mb-1">Aucune case cochée : tous sont envoyés. L'action « Webhook » d'une règle est toujours envoyée.</p>
-        {['ticket_open','ticket_close','ticket_claim','ticket_note','ticket_priority'].map(evt => (
-          <label key={evt} className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox"
-              checked={(cfg.webhookEvents || ['ticket_open','ticket_close','ticket_claim']).includes(evt)}
-              onChange={e => {
-                const cur = cfg.webhookEvents || ['ticket_open','ticket_close','ticket_claim'];
-                set('webhookEvents', e.target.checked ? [...cur, evt] : cur.filter(x => x !== evt));
-              }}
-              className="accent-primary" />
-            <span className="text-xs text-ink-3 font-mono">{evt}</span>
-          </label>
+        <p className="text-[11px] text-ink-4 mb-1">Aucune case cochée : ouverture, fermeture, prise en charge, note et priorité sont envoyées. L'action « Webhook » d'une règle est toujours envoyée.</p>
+        {WEBHOOK_EVENTS.map(([group, events]) => (
+          <fieldset key={group} className="pt-1">
+            <legend className="text-[11px] font-semibold text-ink-3 mb-1">{group}</legend>
+            <div className="grid sm:grid-cols-2 gap-x-4">
+              {events.map(([evt, label]) => (
+                <label key={evt} className="flex items-center gap-2 cursor-pointer min-w-0 min-h-7">
+                  <input type="checkbox" checked={(cfg.webhookEvents || FIRST_EVENTS).includes(evt)} className="accent-primary shrink-0"
+                    onChange={e => { const cur = cfg.webhookEvents || FIRST_EVENTS; set('webhookEvents', e.target.checked ? [...cur, evt] : cur.filter(x => x !== evt)); }} />
+                  <span className="text-xs text-ink-2 min-w-0"><span>{label}</span> <span className="text-ink-4 font-mono text-[11px] break-all" translate="no">{evt}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         ))}
       </div>
     </FeatureToggle>

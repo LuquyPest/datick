@@ -298,6 +298,7 @@ const ACTIONS = {
   // Intégrations
   api_key_create:           ['Clé API créée', 'integrations'],
   api_key_revoke:           ['Clé API révoquée', 'integrations'],
+  api_key_ips:              ['Adresses autorisées d\'une clé API', 'integrations'],
   api_key_rotate:           ['Clé API renouvelée', 'integrations'],
   api_key_rotate_end:       ['Ancienne clé API arrêtée', 'integrations'],
   api_key_settings:         ['Durée maximale des clés API modifiée', 'integrations'],
@@ -358,6 +359,8 @@ async function recordEvent(db, { actor, action, ticketId = null, targetType = nu
   } catch (e) {
     console.error('recordEvent error:', e.message);
   }
+  // Told to the outside services that asked for it (v14.6, utils/webhookEvents.js)
+  if (db?.guildId) setImmediate(() => { try { require('./webhookEvents').fromAudit(db, { actor: a, action, ticketId, targetId, details }); } catch (e) { console.error('webhookEvents:', e.message); } });
   // A closed ticket may close its children (v7, utils/ticketLinks.js), whatever closed it
   if (action === 'ticket_close' && ticketId && db?.guildId) {
     setImmediate(() => require('./ticketLinks').afterClose(db, ticketId).catch(err => console.error('afterClose:', err.message)));

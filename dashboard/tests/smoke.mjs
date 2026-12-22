@@ -76,6 +76,7 @@ const PAGES = [
   ['reglages-page-outils', '/reglages/general', 'Historique de cette page'],
   ['cles-api-rotation', '/reglages/api', 'Ancienne clé acceptée jusqu'],
   ['cles-api-flux', '/reglages/api', 'Flux OData'], // v14.5
+  ['cles-api-adresses', '/reglages/api', 'Seulement depuis : 203.0.113.0/24'], // v14.6
   ['cles-api-comptes-service', '/reglages/api', 'La personne responsable ne fait plus partie du staff'],
   ['settings-salons', '/settings?tab=salons', 'Statistiques publiques'],
   ['settings-tickets', '/reglages/salons', 'Tickets sur Discord'],
@@ -148,6 +149,7 @@ const PAGES = [
   ['instance', '/instance/overview', "Vue d'ensemble"],
   ['instance-serveurs', '/instance/guilds', 'Daryu'],
   ['instance-blocages', '/instance/blocked', 'Aucune adresse bloquée'],
+  ['instance-extensions', '/instance/extensions', 'Le matériel du demandeur'], // v14.6
   ['instance-sante', '/instance/health', 'Mettre à jour'],
   ['instance-discord', '/instance/health', 'Serveurs Discord'],
   ['tous-mes-espaces', '/tous-mes-espaces', 'Panne VPN siège'],
@@ -235,6 +237,7 @@ const PAGES = [
   ['reglages-outils', '/reglages/outils', 'Jira, GitHub et GitLab'],
   ['reglages-supervision', '/reglages/supervision', 'Alertes de supervision'],
   ['reglages-extensions', '/reglages/extensions', 'Webhooks et API'],
+  ['reglages-extensions-catalogue', '/reglages/extensions', 'Catalogue de l\'instance'], // v14.6
   ['reglages-import', '/reglages/import', 'Importer'],
   ['reglages-historique', '/reglages/historique', 'Historique des modifications'],
   ['instance-journal', '/instance/journal', 'Journal de l\'instance'],
@@ -270,6 +273,8 @@ const PAGES = [
 const button = (name, exact = false) => p => p.getByRole('button', { name, exact }).locator('visible=true').first().click({ timeout: 4000 });
 const dialog = p => p.locator('[role="dialog"]').locator('visible=true').last();
 const STATES = [
+  ['evenements-webhook', '/reglages/extensions', p => p.getByRole('switch', { name: /^Webhooks sortants/ }).click({ timeout: 4000 }), p => p.getByText('Changement qui avance')], // v14.6
+  ['cle-adresses', '/reglages/api', button('Adresses autorisées de la clé Intégration CRM', true), p => p.locator('#ips-1')], // v14.6
   ['palette', '/', p => p.keyboard.press('Control+k'), p => p.getByRole('listbox', { name: 'Résultats' })],
   ['notifications', '/', button(/^Notifications/), dialog],
   ['raccourcis', '/tickets/1', p => p.keyboard.press('?'), dialog],

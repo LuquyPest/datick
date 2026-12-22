@@ -10,7 +10,7 @@ router.get('/', async (req, res, next) => {
   try {
     const all = await X.list(req.guildDb);
     // The staff only needs the active panels; the rest is for the founders
-    res.json(req.userIsFondateur ? { extensions: all, permissions: X.PERMISSIONS, events: X.EVENTS } : { extensions: all.filter(e => e.active && e.panel).map(({ id, name, panel }) => ({ id, name, panel, active: true })) });
+    res.json(req.userIsFondateur ? { extensions: all, permissions: X.PERMISSIONS, events: X.EVENTS, catalog: await require('../../utils/extensionCatalog').list() } : { extensions: all.filter(e => e.active && e.panel).map(({ id, name, panel }) => ({ id, name, panel, active: true })) });
   } catch (err) { next(err); }
 });
 router.post('/', founders, async (req, res, next) => {

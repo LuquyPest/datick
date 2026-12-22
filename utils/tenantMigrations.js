@@ -2839,6 +2839,11 @@ const MIGRATIONS = [
       'ALTER TABLE side_messages ADD COLUMN IF NOT EXISTS address VARCHAR(254) DEFAULT NULL',
     ],
   },
+  {
+    version: 152,
+    name: 'Adresses autorisées d\'une clé d\'API (v14.6)', // utils/apiKeys.js
+    statements: ['ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS allowed_ips JSON DEFAULT NULL'],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

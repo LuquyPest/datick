@@ -53,6 +53,11 @@ async function listContracts(db, orgId) {
   const rows = await db('SELECT * FROM contracts WHERE organization_id = ? ORDER BY starts_on DESC, id DESC', [orgId]).catch(() => []);
   return Promise.all(rows.map(async c => shape(c, await usage(db, c))));
 }
+// Those of every organisation, a page at a time (API v3)
+async function listEvery(db, { limit, offset }) {
+  const rows = await db('SELECT * FROM contracts ORDER BY starts_on DESC, id DESC LIMIT ? OFFSET ?', [limit, offset]);
+  return Promise.all(rows.map(async c => shape(c, await usage(db, c))));
+}
 // The contract in force for an organisation (or its parent): the latest started, or null
 async function activeFor(db, orgId) {
   if (!orgId) return null;
@@ -207,4 +212,4 @@ async function runContractCheck() {
   }
 }
 
-module.exports = { KINDS, listContracts, activeFor, saveContract, deleteContract, policyForTicket, contractForTicket, listAll, ymd, checkContracts, runContractCheck, usage };
+module.exports = { KINDS, listContracts, listEvery, activeFor, saveContract, deleteContract, policyForTicket, contractForTicket, listAll, ymd, checkContracts, runContractCheck, usage };

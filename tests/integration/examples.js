@@ -393,10 +393,13 @@ async function testExamples({ check, req, app, db, sid, base, guildId }) {
       check('exemples v12: « Documentation API », chaque description de route est traduite', !missing.size, [...missing].join(' | '));
     }
     // …and the lists of the examples are accepted by the real server
-    const kAll = await newKey('lectures', ['read_tickets', 'read_contacts', 'read_stats', 'read_articles', 'read_objects', 'manage_hooks']);
+    const kAll = await newKey('lectures', ['read_tickets', 'read_contacts', 'read_stats', 'read_articles', 'read_objects', 'read_itsm', 'manage_hooks']);
     const lists = ops.filter(o => o.method === 'GET' && !/\/(42|assets)\b/.test(o.url)).map(o => o.url.replace(echo.url, ''));
     const got = [];
+    const [mods] = await db('SELECT problems_enabled, changes_enabled, assets_enabled FROM guild_config WHERE id = 1');
+    await db('UPDATE guild_config SET problems_enabled = 1, changes_enabled = 1, assets_enabled = 1 WHERE id = 1');
     for (const u of lists) got.push([u, (await req('GET', u, { headers: { Authorization: `Bearer ${kAll}` } })).status]);
+    await db('UPDATE guild_config SET problems_enabled = ?, changes_enabled = ?, assets_enabled = ? WHERE id = 1', [mods.problems_enabled, mods.changes_enabled, mods.assets_enabled]);
     check('exemples v12: les listes des exemples répondent 200 sur le vrai serveur (filtres valables)', got.length >= 8 && got.every(([, s]) => s === 200), JSON.stringify(got.filter(([, s]) => s !== 200)));
 
     await db("UPDATE tickets SET status = 'closed', closed_at = NOW() WHERE channel_id LIKE 'ex12-%' OR owner_tag IN ('exemples@example.com', 'double@example.com', 'libre@example.com', 'pa@example.com', 'n8n@example.com')");

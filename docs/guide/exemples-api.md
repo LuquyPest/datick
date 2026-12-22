@@ -57,6 +57,34 @@ python3 datick.py list
 <<< @/public/examples/datick.ps1{powershell} [PowerShell]
 :::
 
+### Les clients complets
+
+Pour écrire ta propre intégration, deux fichiers à copier dans ton projet, sans rien à installer. Ils ont **une méthode par route** de l'API v3, relisent les listes page après page, attendent quand l'API le demande, ne rejouent jamais une écriture qui pourrait être faite deux fois, et vérifient la signature des webhooks :
+
+- <a href="/kits/datick-client.mjs" download>datick-client.mjs</a> pour JavaScript (Node.js 18+)
+- <a href="/kits/datick_client.py" download>datick_client.py</a> pour Python 3.8+
+
+::: code-group
+```js [JavaScript]
+import { Datick } from './datick-client.mjs';
+
+const datick = new Datick('https://tickets.example.com', process.env.DATICK_KEY);
+for await (const ticket of datick.all('listTickets', { status: 'open' })) console.log(ticket.id, ticket.subject);
+await datick.createProblem({ title: 'Coupures du VPN' });
+```
+```python [Python]
+import os
+from datick_client import Datick
+
+datick = Datick("https://tickets.example.com", os.environ["DATICK_KEY"])
+for ticket in datick.all("list_tickets", status="open"):
+    print(ticket["id"], ticket["subject"])
+datick.create_problem(title="Coupures du VPN")
+```
+:::
+
+Ils sont écrits à partir de la liste des routes et exécutés contre un vrai Datick à chaque modification. Ils ne sont pas publiés sur npm ni sur PyPI.
+
 ### Réessayer sans doublon
 
 Quand le réseau coupe, personne ne sait si la demande est passée. Les scripts suivent trois règles, à garder si tu écris le tien :
@@ -148,7 +176,7 @@ Place cette action dans une condition « `ticketId` n'est pas vide » : l'essai 
 | Réponse | Cause |
 |---|---|
 | **401** | Clé absente, mal copiée, révoquée ou expirée |
-| **403** | Permission manquante (le message la nomme), ou API désactivée sur l'espace |
+| **403** | Permission manquante (le message la nomme), API désactivée sur l'espace, ou clé limitée à d'autres adresses IP |
 | **404** | Ticket inconnu, confidentiel ou dans la corbeille |
 | **409** | Une demande avec la même `Idempotency-Key` est encore en cours, ou le workflow de l'espace interdit ce changement de statut |
 | **429** | Trop de requêtes : attends `Retry-After` secondes |

@@ -33,6 +33,8 @@ const ACTIONS = {
   'PUT /ai': 'ai_update',
   'POST /ai/test': 'ai_test',
   'PUT /ai/search': 'ai_search_update',
+  'POST /extensions': 'extension_catalog_add',
+  'DELETE /extensions/:id': 'extension_catalog_remove',
   'PUT /siem': 'siem_update',
   'POST /siem/test': 'siem_test',
   'POST /backup/test': 'instance_backup_test',

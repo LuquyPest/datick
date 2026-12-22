@@ -377,6 +377,7 @@ function createManager(db, client, guildId) {
     // v12: the requester waits for an answer — the next response time runs (utils/slaPolicies.js)
     await require('./slaPolicies').onRequesterMessage(db, ticket.id, { restart: wasResolved }).catch(err => console.error('sla: prochaine réponse', ticket.id, err.message));
     require('./followers').notifyFollowers(db, gid, ticket, { kind: 'member', by: user.tag || user.username, byId: user.id, excerpt: noteContent }).catch(() => null);
+    fireTicketWebhook(db, 'ticket_message', { ticketId: ticket.id, by: user.tag }).catch(() => null); // v14.6: its text stays inside
     require('./ruleEngine').emit({ db, client, guildId: gid, ticketId: ticket.id, trigger: 'member_reply', actor: { ...user, source: 'member' }, message: content });
     return { channel, ticket, created: false };
   }

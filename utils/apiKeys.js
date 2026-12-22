@@ -12,7 +12,7 @@
 const crypto = require('crypto');
 const { parseJsonField } = require('./jsonField');
 
-const VALID_PERMS = ['read_tickets', 'close_tickets', 'read_stats', 'read_reports', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_objects', 'write_objects', 'write_contacts', 'read_articles', 'write_articles', 'manage_hooks', 'read_restricted'];
+const VALID_PERMS = ['read_tickets', 'close_tickets', 'read_stats', 'read_reports', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_objects', 'write_objects', 'write_contacts', 'read_articles', 'write_articles', 'read_itsm', 'write_itsm', 'manage_hooks', 'read_restricted'];
 const MAX_GRACE_HOURS = 168;
 const WARN_DAYS = [14, 1];
 const MAX_ACCOUNTS = 50;
@@ -53,12 +53,40 @@ async function cleanExpiry(db, { expiresAt, expiresInDays } = {}, now = new Date
   return { value: at };
 }
 
+// ── Addresses a key may be used from (v14.6): « 203.0.113.7 », « 203.0.113.0/24 », IPv6 alike; empty: anywhere ──
+const MAX_IPS = 20;
+function cleanIps(input) {
+  const list = [...new Set((Array.isArray(input) ? input : String(input ?? '').split(/[\s,;]+/)).map(x => String(x).trim()).filter(Boolean))];
+  if (list.length > MAX_IPS) return { error: `${MAX_IPS} adresses au plus` };
+  const net = require('net');
+  for (const entry of list) {
+    const [addr, bits, more] = entry.split('/'), v = net.isIP(addr);
+    if (!v || more !== undefined || (bits !== undefined && (!/^\d{1,3}$/.test(bits) || Number(bits) > (v === 4 ? 32 : 128)))) return { error: `Adresse IP invalide : ${entry.slice(0, 50)}` };
+  }
+  return { value: list };
+}
+// The same reading of the lists as the space's own (web/middleware/guild.js)
+function ipAllowed(row, ip) {
+  const list = parseJsonField(row.allowed_ips, []) || [];
+  if (!list.length) return true;
+  const { buildAllowlist, isAllowed } = require('../web/middleware/guild');
+  return isAllowed(buildAllowlist(list), String(ip || ''));
+}
+async function setIps(db, id, input) {
+  const r = cleanIps(input);
+  if (r.error) throw err(r.error);
+  const u = await db('SELECT name FROM api_keys WHERE id = ? AND active = 1', [Number(id)]);
+  if (!u.length) throw err('Clé introuvable, révoquée ou expirée', 404);
+  await db('UPDATE api_keys SET allowed_ips = ? WHERE id = ?', [r.value.length ? JSON.stringify(r.value) : null, Number(id)]);
+  return { name: u[0].name, allowedIps: r.value };
+}
+
 // ── Authentication (routes/apiV1.js, shared by v2 and v3) ──
 // → { row, permissions:Set, label, viaPrevious } or null
 async function authenticate(db, raw) {
   const h = hashKey(raw);
   const [row] = await db(
-    `SELECT k.id, k.name, k.permissions, k.created_by, k.service_account_id, k.key_hash = ? AS current,
+    `SELECT k.id, k.name, k.permissions, k.created_by, k.service_account_id, k.allowed_ips, k.key_hash = ? AS current,
             sa.name AS sa_name, sa.permissions AS sa_permissions, sa.active AS sa_active
      FROM api_keys k LEFT JOIN service_accounts sa ON sa.id = k.service_account_id
      WHERE (k.key_hash = ? OR (k.previous_hash = ? AND k.previous_until > NOW()))
@@ -78,17 +106,17 @@ async function authenticate(db, raw) {
 // ── Keys ──
 // Every key, the extensions' ones included (marked: they live and rotate with their extension)
 async function list(db) {
-  const keys = await db(`SELECT k.id, k.name, k.key_prefix, k.permissions, k.created_by, k.last_used_at, k.last_used_ip, k.expires_at, k.active, k.created_at,
+  const keys = await db(`SELECT k.id, k.name, k.key_prefix, k.permissions, k.allowed_ips, k.created_by, k.last_used_at, k.last_used_ip, k.expires_at, k.active, k.created_at,
       k.rotated_at, IF(k.previous_until > NOW(), k.previous_until, NULL) AS previous_until, k.service_account_id, sa.name AS service_account_name,
       sa.permissions AS service_account_permissions, k.revoked_at, k.revoked_by, e.name AS extension_name
     FROM api_keys k LEFT JOIN service_accounts sa ON sa.id = k.service_account_id LEFT JOIN extensions e ON e.api_key_id = k.id
     ORDER BY k.active DESC, k.created_at DESC`);
-  return keys.map(({ service_account_permissions, ...k }) => ({
-    ...k, permissions: k.service_account_id ? parseJsonField(service_account_permissions, []) : parseJsonField(k.permissions, []),
+  return keys.map(({ service_account_permissions, allowed_ips, ...k }) => ({
+    ...k, allowed_ips: parseJsonField(allowed_ips, []) || [], permissions: k.service_account_id ? parseJsonField(service_account_permissions, []) : parseJsonField(k.permissions, []),
   }));
 }
 
-async function create(db, guildId, { name, permissions, expiresAt, expiresInDays, serviceAccountId }, actorId) {
+async function create(db, guildId, { name, permissions, expiresAt, expiresInDays, serviceAccountId, allowedIps }, actorId) {
   if (!name || typeof name !== 'string' || !name.trim() || name.length > 100) throw err('Nom requis (100 caractères au plus)');
   let account = null;
   if (serviceAccountId !== undefined && serviceAccountId !== null && serviceAccountId !== '') {
@@ -98,10 +126,12 @@ async function create(db, guildId, { name, permissions, expiresAt, expiresInDays
   }
   const exp = await cleanExpiry(db, { expiresAt, expiresInDays });
   if (exp.error) throw err(exp.error);
+  const ips = cleanIps(allowedIps);
+  if (ips.error) throw err(ips.error);
   const perms = account ? [] : cleanPerms(permissions); // an account's key takes the account's permissions
   const k = newSecret(guildId);
-  const r = await db('INSERT INTO api_keys (name, key_hash, key_prefix, permissions, created_by, expires_at, service_account_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [name.trim(), k.hash, k.prefix, JSON.stringify(perms), String(actorId), exp.value, account ? account.id : null]);
+  const r = await db('INSERT INTO api_keys (name, key_hash, key_prefix, permissions, created_by, expires_at, service_account_id, allowed_ips) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [name.trim(), k.hash, k.prefix, JSON.stringify(perms), String(actorId), exp.value, account ? account.id : null, ips.value.length ? JSON.stringify(ips.value) : null]);
   return { id: Number(r.insertId), key: k.raw, prefix: k.prefix, name: name.trim(), permissions: perms, expiresAt: exp.value, serviceAccount: account ? { id: account.id, name: account.name } : null };
 }
 
@@ -239,6 +269,6 @@ async function runExpiryWarnings() {
 
 module.exports = {
   VALID_PERMS, MAX_GRACE_HOURS, WARN_DAYS, MAX_ACCOUNTS, hashKey, newSecret, cleanPerms, cleanExpiry, maxDays,
-  authenticate, list, create, rotate, endGrace, revoke,
+  cleanIps, ipAllowed, setIps, authenticate, list, create, rotate, endGrace, revoke,
   listAccounts, createAccount, updateAccount, deleteAccount, warnExpiring, runExpiryWarnings,
 };
