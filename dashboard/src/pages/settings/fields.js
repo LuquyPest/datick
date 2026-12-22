@@ -5,6 +5,7 @@ export const PAGE_FIELDS = {
     "chiefRoleIds",
     "idleTimeoutFounderMinutes",
     "idleTimeoutMinutes",
+    "offlineReadingEnabled",
     "require2fa",
     "supportRoleIds"
   ],
@@ -101,7 +102,7 @@ export const PART_FIELDS = {
   },
   acces: {
     roles: ['chiefRoleIds', 'supportRoleIds'],
-    securite: ['idleTimeoutFounderMinutes', 'idleTimeoutMinutes', 'require2fa'],
+    securite: ['idleTimeoutFounderMinutes', 'idleTimeoutMinutes', 'offlineReadingEnabled', 'require2fa'],
   },
   salons: {
     automatisation: ['escalationAlertChannelId', 'monthlyReportChannelId', 'spamAlertChannelId', 'weeklyReportChannelId'],

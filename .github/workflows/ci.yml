@@ -117,7 +117,7 @@ jobs:
 
   dashboard:
     # Pull requests: one machine, dark (pages, accessibility, keyboard) and en (translations) side by side.
-    # By hand before a release: the seven passes, one machine each, in parallel (zoom: 320 px, larger and spaced text, forced colours on every page)
+    # By hand before a release: the nine passes, one machine each, in parallel (zoom: 320 px, larger and spaced text, forced colours on every page; firefox, webkit: the two other engines)
     name: Test de fumée du dashboard (${{ matrix.run }})
     needs: changes
     if: needs.changes.outputs.dashboard == 'true'
@@ -125,7 +125,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        run: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["dark","light","mobile","en","pro","pro-light","zoom"]') || fromJSON('["dark,en"]') }}
+        run: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["dark","light","mobile","en","pro","pro-light","zoom","firefox","webkit"]') || fromJSON('["dark,en"]') }}
     defaults:
       run:
         working-directory: dashboard
@@ -143,9 +143,9 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('dashboard/package-lock.json') }}
+          key: playwright-${{ (matrix.run == 'firefox' || matrix.run == 'webkit') && format('{0}-', matrix.run) || '' }}${{ hashFiles('dashboard/package-lock.json') }}
       - name: Navigateur headless pour le test de fumée
-        run: npx playwright-core install --with-deps --only-shell chromium
+        run: npx playwright-core install --with-deps ${{ (matrix.run == 'firefox' || matrix.run == 'webkit') && matrix.run || '--only-shell chromium' }}
       - name: Test de fumée (${{ matrix.run }})
         run: npm run test:smoke
         env:

@@ -138,6 +138,7 @@ export default function Settings({ only: onlyTab = null, blocks: pageBlocks = nu
         staffLanguage:            cfg.staffLanguage || 'fr',
         require2fa:               cfg.require2fa || 'none',
         idleTimeoutMinutes:       cfg.idleTimeoutMinutes ?? 0,
+        offlineReadingEnabled:    !!cfg.offlineReadingEnabled,
         idleTimeoutFounderMinutes: cfg.idleTimeoutFounderMinutes ?? 0,
         memberReopenDays:         cfg.memberReopenDays ?? 7,
         notifyMemberStage:        cfg.notifyMemberStage ? 1 : 0,

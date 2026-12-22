@@ -7,6 +7,9 @@ import {
   Save, RefreshCw, ShieldCheck, ShieldOff, Loader2, Eye, EyeOff,
   Check, Star, Clock, Trophy, Ticket, Palmtree, Link, X,
   Bell, BellOff, Monitor, Trash2, BellRing } from 'lucide-react';
+import { useAuth } from '../App';
+import OfflinePrefs from '../components/OfflinePrefs';
+import { offlineAllowed } from '../utils/offlineTickets';
 import api from '../api';
 import toast from 'react-hot-toast';
 import usePushNotifications from '../hooks/usePushNotifications';
@@ -120,6 +123,7 @@ function TotpInput({ value, onChange, autoFocus, label = 'Code 2FA' }) {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function Profile() {
+  const { user } = useAuth();
   const [data, setData]         = useState(null);
   const [loading, setLoading]   = useState(true);
   const [saving, setSaving]     = useState(false);
@@ -730,6 +734,8 @@ export default function Profile() {
         <InterfacePrefs />
         <button onClick={() => window.dispatchEvent(new Event('tour:start'))} className="mt-3 text-xs font-medium text-primary-light hover:underline">Revoir la visite guidée</button>
       </Section>
+
+      {offlineAllowed(user) && <Section title="Lecture hors ligne"><OfflinePrefs user={user} /></Section>}
 
       <Section title="Mes absences">
         <Absences />

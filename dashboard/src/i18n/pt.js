@@ -4979,6 +4979,13 @@ export const ENTRIES = [
   ["Coordonnées WhatsApp introuvables", "Contactos do WhatsApp não encontrados"],
   ["Ce ticket n'a pas de lien de suivi", "Este ticket não tem link de acompanhamento"],
   ["L'ancien lien est coupé, mais l'e-mail avec le nouveau n'est pas parti", "O link antigo foi cortado, mas o e-mail com o novo não foi enviado"],
+  // v12 : v15.0
+  ["Lecture hors ligne", "Leitura offline"],
+  ["Garder sur cet appareil les tickets que j'ouvre", "Guardar neste dispositivo os tickets que abro"],
+  ["Les tickets confidentiels ou réservés à un grade ne sont jamais gardés. Tout est effacé quand tu te déconnectes ou que tu décoches cette case. N'active pas cette option sur un ordinateur partagé.", "Os tickets confidenciais ou reservados a um grau nunca são guardados. Tudo é apagado quando terminas a sessão ou desmarcas esta caixa. Não atives esta opção num computador partilhado."],
+  ["Chacun choisit ensuite, dans son profil et pour chaque appareil, de garder le texte des 30 derniers tickets ouverts, 7 jours au plus. Jamais les fichiers, ni les tickets confidentiels ou réservés à un grade. Tout est effacé à la déconnexion.", "Cada pessoa escolhe depois, no seu perfil e para cada dispositivo, guardar o texto dos últimos 30 tickets abertos, 7 dias no máximo. Nunca os ficheiros, nem os tickets confidenciais ou reservados a um grau. Tudo é apagado ao terminar a sessão."],
+  ["Interdite", "Não permitida"],
+  ["Permise à qui l'active sur son appareil", "Permitida a quem a ativar no seu dispositivo"],
 ];
 
 export const TEMPLATES = [
@@ -6629,4 +6636,6 @@ export const TEMPLATES = [
   ["{} modèle(s) avec une image ou un bouton à compléter ne sont pas proposés ici.", "{1} modelo(s) com uma imagem ou um botão a completar não são propostos aqui."],
   ["À compléter ({} caractères au plus) : {}", "A preencher ({1} caracteres no máximo): {2}"],
   ["{} : les identifiants ne contiennent que des chiffres", "{1}: os identificadores só contêm algarismos"],
+  // v12 : v15.0
+  ["Sans réseau, tu relis les {} derniers tickets ouverts depuis moins de {} jours : le texte des messages, sans les fichiers.", "Sem rede, podes reler os últimos {1} tickets abertos há menos de {2} dias: o texto das mensagens, sem os ficheiros."],
 ];

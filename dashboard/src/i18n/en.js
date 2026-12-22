@@ -3303,6 +3303,13 @@ export const ENTRIES = [
   ["Coordonnées WhatsApp introuvables", "WhatsApp contact details not found"],
   ["Ce ticket n'a pas de lien de suivi", "This ticket has no follow-up link"],
   ["L'ancien lien est coupé, mais l'e-mail avec le nouveau n'est pas parti", "The old link is cut, but the e-mail with the new one was not sent"],
+  // v12 : v15.0
+  ["Lecture hors ligne", "Offline reading"],
+  ["Garder sur cet appareil les tickets que j'ouvre", "Keep the tickets I open on this device"],
+  ["Les tickets confidentiels ou réservés à un grade ne sont jamais gardés. Tout est effacé quand tu te déconnectes ou que tu décoches cette case. N'active pas cette option sur un ordinateur partagé.", "Confidential tickets, or those reserved for a grade, are never kept. Everything is erased when you sign out or untick this box. Do not turn this on on a shared computer."],
+  ["Chacun choisit ensuite, dans son profil et pour chaque appareil, de garder le texte des 30 derniers tickets ouverts, 7 jours au plus. Jamais les fichiers, ni les tickets confidentiels ou réservés à un grade. Tout est effacé à la déconnexion.", "Each person then chooses, in their profile and for each device, to keep the text of the last 30 tickets opened, for 7 days at most. Never the files, nor the tickets that are confidential or reserved for a grade. Everything is erased at sign-out."],
+  ["Interdite", "Not allowed"],
+  ["Permise à qui l'active sur son appareil", "Allowed for whoever turns it on on their device"],
 ];
 
 export const TEMPLATES = [
@@ -4102,4 +4109,6 @@ export const TEMPLATES = [
   ["{} modèle(s) avec une image ou un bouton à compléter ne sont pas proposés ici.", "{1} template(s) with a picture or a button to complete are not offered here."],
   ["À compléter ({} caractères au plus) : {}", "To fill in ({1} characters at most): {2}"],
   ["{} : les identifiants ne contiennent que des chiffres", "{1}: the IDs contain digits only"],
+  // v12 : v15.0
+  ["Sans réseau, tu relis les {} derniers tickets ouverts depuis moins de {} jours : le texte des messages, sans les fichiers.", "Without a network, you can read again the last {1} tickets opened less than {2} days ago: the text of the messages, without the files."],
 ];

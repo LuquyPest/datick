@@ -11280,8 +11280,8 @@ async function main() {
     check('PWA: icônes PNG aux bonnes dimensions', JSON.stringify(dimOf('icons/icon-192.png')) === '[192,192]' && JSON.stringify(dimOf('icons/icon-512.png')) === '[512,512]' && JSON.stringify(dimOf('icons/maskable-512.png')) === '[512,512]', '');
     const sw = fsx.readFileSync(path.join(__dirname, '../../dashboard/public/sw.js'), 'utf8');
     const off = fsx.readFileSync(path.join(__dirname, '../../dashboard/public/offline.html'), 'utf8');
-    check('PWA: page hors ligne mise en cache et servie quand le réseau manque, sans script en ligne (CSP)', /addAll\(\['\/offline\.html'/.test(sw) && /mode !== 'navigate'/.test(sw) && /caches\.match\('\/offline\.html'\)/.test(sw)
-      && !/<script|onclick=|onload=/i.test(off), '');
+    check('PWA: page hors ligne mise en cache et servie quand le réseau manque, aucun script dans la page elle-même (CSP)', /addAll\(\['\/offline\.html'/.test(sw) && /mode !== 'navigate'/.test(sw) && /caches\.match\('\/offline\.html'\)/.test(sw)
+      && !/<script(?![^>]*\ssrc="\/)|onclick=|onload=/i.test(off) && /'\/offline\.js'/.test(sw), '');
   }
 
   // ── All my spaces (web/routes/mySpaces.js, v6): each space read with the rights one has there ──
@@ -14272,6 +14272,7 @@ async function main() {
   await require('./itsmAssets').testItsmAssets({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./ruleFlows').testRuleFlows({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./formAddresses').testFormAddresses({ check, req, app, db, G, sessions, redis, mkSession: mk, config });
+  await require('./offlineReading').testOfflineReading({ check, req, db, G, sessions, mkSession: mk });
   await require('./followLinks').testFollowLinks({ check, req, app, db, G, sessions, redis, mkSession: mk, config });
   await require('./metaChannels').testMetaChannels({ check, req, app, db, G, sessions, base: `http://127.0.0.1:${config.webServerPort}` });
   await require('./test-space').testTestSpace({ check, req, app, db, G, sessions, globalQuery, mkSession: mk, fakeClient, channels, mkChannel });

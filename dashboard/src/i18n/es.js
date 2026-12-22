@@ -4979,6 +4979,13 @@ export const ENTRIES = [
   ["Coordonnées WhatsApp introuvables", "No se encontraron los datos de contacto de WhatsApp"],
   ["Ce ticket n'a pas de lien de suivi", "Este ticket no tiene enlace de seguimiento"],
   ["L'ancien lien est coupé, mais l'e-mail avec le nouveau n'est pas parti", "El enlace anterior está cortado, pero no se envió el correo con el nuevo"],
+  // v12 : v15.0
+  ["Lecture hors ligne", "Lectura sin conexión"],
+  ["Garder sur cet appareil les tickets que j'ouvre", "Guardar en este dispositivo los tickets que abro"],
+  ["Les tickets confidentiels ou réservés à un grade ne sont jamais gardés. Tout est effacé quand tu te déconnectes ou que tu décoches cette case. N'active pas cette option sur un ordinateur partagé.", "Los tickets confidenciales o reservados a un grado nunca se guardan. Todo se borra cuando cierras sesión o desmarcas esta casilla. No actives esta opción en un ordenador compartido."],
+  ["Chacun choisit ensuite, dans son profil et pour chaque appareil, de garder le texte des 30 derniers tickets ouverts, 7 jours au plus. Jamais les fichiers, ni les tickets confidentiels ou réservés à un grade. Tout est effacé à la déconnexion.", "Cada persona elige después, en su perfil y para cada dispositivo, guardar el texto de los últimos 30 tickets abiertos, 7 días como máximo. Nunca los archivos, ni los tickets confidenciales o reservados a un grado. Todo se borra al cerrar sesión."],
+  ["Interdite", "No permitida"],
+  ["Permise à qui l'active sur son appareil", "Permitida a quien la active en su dispositivo"],
 ];
 
 export const TEMPLATES = [
@@ -6629,4 +6636,6 @@ export const TEMPLATES = [
   ["{} modèle(s) avec une image ou un bouton à compléter ne sont pas proposés ici.", "{1} plantilla(s) con una imagen o un botón por completar no se ofrecen aquí."],
   ["À compléter ({} caractères au plus) : {}", "Por completar ({1} caracteres como máximo): {2}"],
   ["{} : les identifiants ne contiennent que des chiffres", "{1}: los identificadores solo contienen cifras"],
+  // v12 : v15.0
+  ["Sans réseau, tu relis les {} derniers tickets ouverts depuis moins de {} jours : le texte des messages, sans les fichiers.", "Sin red, puedes releer los últimos {1} tickets abiertos hace menos de {2} días: el texto de los mensajes, sin los archivos."],
 ];

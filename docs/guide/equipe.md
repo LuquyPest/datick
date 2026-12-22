@@ -80,6 +80,7 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 - Chacun peut activer la **2FA** (application TOTP) dans son **Profil**, avec 10 codes de secours, et y ajouter des **passkeys** (v11) : empreinte, visage, code de l'appareil ou clé de sécurité, pour se connecter sans mot de passe ou à la place du code.
 - Un fondateur peut l'**imposer** aux fondateurs ou à tout le staff (**Réglages → Connexion et sécurité**).
 - **Déconnexion après inactivité** réglable (15 minutes à 8 heures).
+- **Lecture hors ligne** (v15.0), interdite par défaut : une fois permise ici, chacun l'active dans son Profil, appareil par appareil. Sans réseau, le dashboard montre alors le texte de ses 30 derniers tickets ouverts ([ce qui est gardé](./securite#lecture-hors-ligne)).
 - Une connexion depuis un **nouvel appareil** envoie un MP au titulaire du compte.
 
 ## Organisation au quotidien

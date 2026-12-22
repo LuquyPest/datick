@@ -2952,6 +2952,11 @@ const MIGRATIONS = [
       'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS follow_version INT UNSIGNED DEFAULT NULL', // none: no link; raised: the links sent before stop
     ],
   },
+  {
+    version: 156,
+    name: 'Lecture hors ligne permise par l\'espace (v15.0)', // utils/idleTimeout.js, dashboard/src/utils/offlineTickets.js
+    statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS offline_reading_enabled TINYINT(1) NOT NULL DEFAULT 0'],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

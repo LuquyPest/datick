@@ -9,6 +9,7 @@ import GuidedTour from './components/GuidedTour';
 import IdleWatcher from './components/IdleWatcher';
 import ErrorBoundary from './components/ErrorBoundary';
 import { clearAllDrafts } from './hooks/useDraft';
+import { checkOffline, eraseOffline } from './utils/offlineTickets';
 import TicketTabs from './components/TicketTabs';
 import { SSEProvider } from './context/SSEContext';
 import { NotificationProvider } from './context/NotificationContext';
@@ -168,11 +169,12 @@ export default function App() {
     api.get('/auth/me')
       .then(r => {
         setUser(r.data);
+        checkOffline(r.data); // v15.0
         // Language chosen on another browser of the account
         api.get('/profile/language').then(l => adoptAccountLang(l.data.lang)).catch(() => {});
         api.get('/profile/prefs').then(p => { adoptAccountSkin(p.data.uiSkin); adoptAccountDisplay(p.data.display); }).catch(() => {});
       })
-      .catch(() => {})
+      .catch(err => { if (err.response?.status === 401) eraseOffline(); }) // no network: the kept tickets stay
       .finally(() => setLoading(false));
   }, []);
 
@@ -181,6 +183,7 @@ export default function App() {
 
   const logout = async () => {
     clearAllDrafts();
+    await eraseOffline();
     const { data } = await api.post('/auth/logout').catch(() => ({ data: {} }));
     // SAML single logout (v8): out of the identity provider too
     if (data?.redirect) { window.location.href = data.redirect; return; }
