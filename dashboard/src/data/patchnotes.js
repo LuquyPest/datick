@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v14.5.0',
-    date: 'à venir',
+    date: '22 décembre 2026',
     title: 'Power BI, Metabase, et les tickets derrière chaque chiffre',
     titleEn: 'Power BI, Metabase, and the tickets behind each figure',
     changes: [
