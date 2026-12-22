@@ -26,6 +26,7 @@ async function facts(db, guildId) {
   const [g] = await globalQuery('SELECT guild_name, discord FROM guilds WHERE guild_id = ?', [guildId]).catch(() => []);
   const [cfg] = await db('SELECT * FROM guild_config WHERE id = 1').catch(() => [{}]);
   const email = await count(db, 'SELECT COUNT(*) AS n FROM email_settings WHERE enabled = 1');
+  const messaging = (await db('SELECT channel, config FROM messaging_channels WHERE enabled = 1').catch(() => [])).map(r => ({ whatsapp: 'WhatsApp (Meta)', telegram: 'Telegram' }[r.channel] || (/twilio/.test(r.config || '') ? 'SMS (Twilio)' : 'SMS (passerelle HTTP)')));
   const chatIntegrations = await count(db, 'SELECT COUNT(*) AS n FROM chat_integrations');
   const extensions = await count(db, 'SELECT COUNT(*) AS n FROM extensions WHERE active = 1');
   const monitoring = await count(db, 'SELECT COUNT(*) AS n FROM monitoring_sources WHERE active = 1');
@@ -48,6 +49,7 @@ async function facts(db, guildId) {
     crm: cfg?.crm_provider || null,
     dev: Object.entries(dev).filter(([, s]) => s?.enabled).map(([k]) => ({ github: 'GitHub', gitlab: 'GitLab', jira: 'Jira' }[k] || k)),
     slackTeams: chatIntegrations > 0,
+    messaging, // v12.4
     webhooks: !!cfg?.webhook_url,
     extensions,
     monitoring,
@@ -67,10 +69,11 @@ async function build(db, guildId) {
   const months = m => `${m} mois`;
   const days = d => (Number(d) ? `${d} jours` : 'sans limite (réglable)');
   const ticketKeep = f.retention.mode === 'off' ? 'tant que l\'espace existe (aucune règle de rétention réglée)' : `${months(f.retention.months)} après la fermeture, puis ${f.retention.mode === 'delete' ? 'suppression' : 'anonymisation'}`;
-  const channels = ['dashboard', f.discord && 'Discord', f.email && 'e-mail', f.portal && 'espace membre web', f.widget && 'widget web', f.chat && 'chat en direct', f.sms && 'SMS (notifications du staff)'].filter(Boolean);
+  const channels = ['dashboard', f.discord && 'Discord', f.email && 'e-mail', f.portal && 'espace membre web', f.widget && 'widget web', f.chat && 'chat en direct', f.sms && 'SMS (notifications du staff)', ...f.messaging].filter(Boolean);
   const recipients = [
     f.discord && 'Discord Inc. (messagerie du serveur et messages privés, États-Unis : clauses contractuelles types)',
     f.email && 'le fournisseur de la boîte e-mail du support (IMAP, SMTP ou API)',
+    f.messaging.length && `les messageries reliées à l'espace : ${f.messaging.join(', ')} (messages, fichiers, numéro de téléphone ou compte des demandeurs)`,
     f.sms && 'la passerelle SMS réglée sur l\'instance (Twilio, OVHcloud ou passerelle HTTP)',
     f.crm && `le CRM ${f.crm === 'hubspot' ? 'HubSpot' : 'Salesforce'} (lecture des fiches par adresse e-mail)`,
     f.dev.length && `${f.dev.join(', ')} (issues créées depuis des tickets)`,
@@ -84,7 +87,7 @@ async function build(db, guildId) {
     { name: 'Traitement des demandes d\'assistance (tickets)', purpose: 'Recevoir, suivre et résoudre les demandes des personnes qui contactent le support ; mesurer la qualité du service.',
       basis: 'Exécution d\'un contrat ou mesures précontractuelles (art. 6.1.b), ou intérêt légitime à assister ses utilisateurs (art. 6.1.f).',
       people: 'Personnes qui ouvrent un ticket (clients, utilisateurs, membres du serveur), personnes en copie.',
-      data: ['identifiant et pseudonyme Discord', f.email && 'adresse e-mail et nom affiché', 'contenu des messages et pièces jointes', 'enregistrements d\'écran ou vocaux joints', 'champs de formulaire remplis', 'notes de satisfaction et commentaires', f.organizations && 'organisation de rattachement', f.signatures && 'signatures électroniques (nom tapé, adresse IP, navigateur, heure)'].filter(Boolean),
+      data: ['identifiant et pseudonyme Discord', f.email && 'adresse e-mail et nom affiché', f.messaging.length && 'numéro de téléphone ou compte de messagerie, et nom affiché', 'contenu des messages et pièces jointes', 'enregistrements d\'écran ou vocaux joints', 'champs de formulaire remplis', 'notes de satisfaction et commentaires', f.organizations && 'organisation de rattachement', f.signatures && 'signatures électroniques (nom tapé, adresse IP, navigateur, heure)'].filter(Boolean),
       channels, keep: ticketKeep },
     { name: 'Contacts et organisations', purpose: 'Rattacher les demandes à une personne et à son organisation, appliquer les contrats et les objectifs de délai.',
       basis: 'Intérêt légitime (art. 6.1.f) ou exécution du contrat avec l\'organisation (art. 6.1.b).',

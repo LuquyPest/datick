@@ -224,6 +224,55 @@ The space used is shown, with **Apply the retention now** and **Delete those of 
 For safety, the IMAP and SMTP servers must have a public address (the bot never connects to an internal address chosen from the dashboard). For a mail server at home, `EMAIL_ALLOW_PRIVATE_HOSTS=true` in `.env`.
 :::
 
+## WhatsApp, Telegram and SMS
+
+Since v12.4, a message sent to your number or your bot opens a ticket. The rest of the conversation goes into the same ticket, and the team's answers go back through the same channel. **Settings → WhatsApp, Telegram, SMS**, founders: each space connects its own accounts.
+
+| | WhatsApp | Telegram | SMS |
+|---|---|---|---|
+| **What you need** | A WhatsApp Business number and a Meta app (Cloud API) | A bot created with [@BotFather](https://t.me/BotFather) | A Twilio number, or an HTTP gateway |
+| **Files received** | Yes, 20 MB at most | Yes, 20 MB at most | MMS, with Twilio |
+| **Files sent** | Yes | Yes | Only the name of the file |
+| **Cost** | Set by Meta | Free | Each SMS, set by the provider |
+
+The attachments follow the limits set for [e-mails](#tickets-by-e-mail).
+
+- **Which ticket?** The person's open ticket. When it was closed less than 24 hours ago (you can change it, 0 for never), it is reopened. Otherwise, a new ticket is opened.
+- **Rules, SLA and reports**: these channels can be chosen like Discord, e-mail and the web.
+- **Answer not delivered**: an internal note says so in the ticket, with the reason, and the people assigned are told.
+- Telegram groups and reactions are ignored. The buttons of the Discord messages (close, rate…) do not exist on these channels.
+
+### WhatsApp
+
+1. On [developers.facebook.com](https://developers.facebook.com), create an app with the **WhatsApp** product and add your number.
+2. Copy into Datick the **Phone number ID** (not the number itself), a **permanent access token** (system user, `whatsapp_business_messaging` permission) and the **App secret**. Tick **Active**, then **Save**.
+3. In the Meta app, **WhatsApp → Configuration**: paste the **Callback URL** and the **Verify token** shown by Datick, then subscribe to the **messages** field.
+
+::: warning The 24-hour rule
+WhatsApp only accepts a free answer within 24 hours of the person's last message. After that, the ticket warns you and nothing is sent. Meta's paid message templates are not supported.
+:::
+
+Someone who hides their number behind a WhatsApp username can write and get the answers: Datick identifies them with the ID that Meta gives to your business.
+
+### Telegram
+
+Write `/newbot` to [@BotFather](https://t.me/BotFather), paste the token into Datick, tick **Active** and save. Datick gives its own address to Telegram, which must be able to reach it over https.
+
+### SMS
+
+- **Twilio**: number, Account SID and token. In the Twilio console, on the number, **A message comes in → Webhook**, `HTTP POST`, with the address shown by Datick.
+- **Generic HTTP**: the gateway calls the address shown with `{ "from": "+33…", "text": "…", "id": "…" }` (`id` avoids duplicates), and gets the answers on its sending address: `{ "to": "+33…", "text": "…" }`. Its calls are not signed: keep the address secret.
+
+At most 1,000 SMS leave per day and per space. This gateway is separate from the one of the staff notifications, set on the instance.
+
+### Security and data
+
+The tokens are encrypted in the database and never shown again. Meta's signature, Telegram's secret word and Twilio's signature are checked on every call. If an address leaked, **Change the address** cuts the old one at once. The person's number or account is kept to answer them: **Member data** finds it by the number and erases it.
+
+::: info What is tested
+These channels were tested with servers that imitate Meta, Telegram and Twilio, from their documentation, **not yet with real accounts**.
+:::
+
 ## Web widget
 
 A ticket form to paste on **your site**, for people without a Discord account. **Settings → Web widget**:

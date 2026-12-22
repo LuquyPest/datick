@@ -2568,6 +2568,30 @@ const MIGRATIONS = [
     ],
   },
   {
+    version: 140,
+    name: 'Tickets par WhatsApp, Telegram et SMS (v12.4)', // utils/messaging.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS messaging_channels (
+        channel         VARCHAR(16) PRIMARY KEY,
+        enabled         TINYINT(1) NOT NULL DEFAULT 0,
+        config          TEXT DEFAULT NULL,
+        secrets         TEXT DEFAULT NULL,
+        token           VARCHAR(400) DEFAULT NULL,
+        last_inbound_at DATETIME DEFAULT NULL,
+        last_error      VARCHAR(300) DEFAULT NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+      `CREATE TABLE IF NOT EXISTS messaging_contacts (
+        owner_id        VARCHAR(32) PRIMARY KEY,
+        channel         VARCHAR(16) NOT NULL,
+        remote_id       VARCHAR(191) NOT NULL,
+        phone           VARCHAR(20) DEFAULT NULL,
+        name            VARCHAR(100) DEFAULT NULL,
+        last_inbound_at DATETIME DEFAULT NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+      "ALTER TABLE contact_identities MODIFY COLUMN kind VARCHAR(16) NOT NULL", // whatsapp, telegram, sms join discord, email, web
+    ],
+  },
+  {
     version: 141,
     name: 'QR codes du parc (v12.4)',
     statements: [

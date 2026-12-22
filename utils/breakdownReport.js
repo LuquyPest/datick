@@ -8,9 +8,9 @@ const DIMENSIONS = ['team', 'category', 'subject', 'channel', 'type', 'organizat
 const MAX_TICKETS = 50000;
 const SEP = ' › ';
 
-// The channel a ticket came through, from who owns it (utils/emailTickets.js isExternalOwner)
-const CHANNEL_SQL = "CASE WHEN t.owner_id LIKE 'mail:%' THEN 'email' WHEN t.owner_id LIKE 'web:%' THEN 'web' ELSE 'discord' END";
-const CHANNEL_LABEL = { discord: 'Discord', email: 'E-mail', web: 'Web (espace membre, widget)' };
+// The channel a ticket came through, from who owns it (utils/requesterKinds.js)
+const { LABELS: CHANNEL_LABEL, kindSql } = require('./requesterKinds');
+const CHANNEL_SQL = kindSql('t.owner_id');
 
 function keyOf(by, t) {
   if (by === 'team') return t.team_id ? String(t.team_id) : '';

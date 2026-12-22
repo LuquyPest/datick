@@ -107,6 +107,7 @@ app.use(session({
 // E-mails pushed by a provider (v5.0): own parsers and size, own authentication (secret URL,
 // provider signature), before the CSRF guard — no browser and no cookie there
 app.use('/api/inbound', require('./routes/inboundEmail'));
+app.use('/api/messaging', require('./routes/messaging').hooks); // WhatsApp, Telegram, SMS (v12.4): signed, raw body
 app.use('/api/chat', require('./routes/chatActions')); // Slack buttons, signed (v5.2)
 app.use('/api/ical', require('./routes/ical')); // iCal feed of the planning, by its secret (v5.4)
 // Public status page (v7): its subscription form is a plain HTML form (no JavaScript, no session),
@@ -362,6 +363,7 @@ app.use('/api/stages',      withGuild(['support', 'fondateur']), require('./rout
 app.use('/api/teams',       withGuild(['support', 'fondateur']), require('./routes/teams'));  // teams and queues (v4.2)
 app.use('/api/skills',      withGuild(['support', 'fondateur']), require('./routes/skills')); // skills and languages of the staff (v7)
 app.use('/api/ai',          withGuild(['support', 'fondateur']), require('./routes/ai'));     // AI writing help (v12)
+app.use('/api/messaging-settings', withGuild(['fondateur']),     require('./routes/messaging').settings); // WhatsApp, Telegram, SMS (v12.4)
 app.use('/api/crm',         withGuild(['support', 'fondateur']), require('./routes/crm'));    // HubSpot or Salesforce, read only (v7)
 app.use('/api/dev-integrations', withGuild(['support', 'fondateur']), require('./routes/devIntegrations').staff); // Jira, GitHub, GitLab (v7)
 app.use('/api/monitoring-sources', withGuild(['support', 'fondateur']), require('./routes/monitoring').staff); // monitoring alerts (v7)

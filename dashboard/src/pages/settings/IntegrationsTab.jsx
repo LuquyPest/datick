@@ -1,5 +1,6 @@
 import React from 'react';
 import EmailSettings from '../../components/EmailSettings';
+import MessagingSettings from '../../components/MessagingSettings';
 import WidgetSettings from '../../components/WidgetSettings';
 import ChatIntegrations from '../../components/ChatIntegrations';
 import CrmSettings from '../../components/CrmSettings';
@@ -70,6 +71,10 @@ export default function IntegrationsTab(props) {
 
   {show('email') && <Section title="Tickets par e-mail" description="Chaque e-mail reçu sur l'adresse du support ouvre un ticket ; les réponses du staff partent par e-mail. Enregistré à part (mots de passe chiffrés).">
     <EmailSettings />
+  </Section>}
+
+  {show('messaging') && <Section title="WhatsApp, Telegram et SMS" description="Un message envoyé à ton numéro ou à ton bot ouvre un ticket ; les réponses de l'équipe repartent par le même canal. Enregistré à part (jetons chiffrés).">
+    <MessagingSettings />
   </Section>}
 
   {show('widget') && <Section title="Widget web" description="Un formulaire de ticket à intégrer sur ton site, sans compte Discord. Enregistré à part.">

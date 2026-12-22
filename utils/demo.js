@@ -16,7 +16,7 @@ const BLOCKED = [
   ['*', '/api/auth/select-guild'], ['*', '/api/tickets/open'], ['*', '/api/config/public-stats/publish'], ['*', '/api/bot-import'], ['*', '/api/email'],
   // v4: an e-mail to any address (invitations), a public page on this domain (knowledge base), a public form (widget)
   ['*', '/api/eco-watch'], // posts and mentions on Discord
-  ['*', '/api/invitations'], ['*', '/api/faq/public'], ['*', '/api/widget-settings'],
+  ['*', '/api/invitations'], ['*', '/api/faq/public'], ['*', '/api/widget-settings'], ['*', '/api/messaging-settings'],
   // v5.2 and v7: Slack/Teams, CRM, trackers, extensions (manifest and webhooks), monitoring addresses, backups (v8)
   ['*', '/api/chat'], ['*', '/api/crm'], ['*', '/api/dev-integrations'], ['*', '/api/extensions'], ['*', '/api/monitoring-sources'], ['*', '/api/space-backup'], ['*', '/api/signatures'],
 ];

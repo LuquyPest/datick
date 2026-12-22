@@ -247,6 +247,7 @@ const D = {
     'portal.fieldChoice': 'Champ « {label} » : choisis une des valeurs proposées',
     'portal.serviceGone': 'Ce service n\'est plus proposé.',
     'portal.answerAll': 'Réponds à toutes les questions du formulaire',
+    'messaging.start': 'Bonjour ! Écris ta demande ici, avec une photo ou un fichier si besoin : l\'équipe te répondra dans cette conversation.',
     'portal.dailyLimit': 'Limite de {max} ticket(s) par jour atteinte',
     'portal.tooManyTickets': 'Trop de tickets ouverts d\'un coup, patiente une minute',
     'widget.title': 'Nous contacter',
@@ -525,6 +526,7 @@ const D = {
     'portal.fieldChoice': 'Field « {label} »: pick one of the values offered',
     'portal.serviceGone': 'This service is no longer offered.',
     'portal.answerAll': 'Answer every question of the form',
+    'messaging.start': 'Hello! Write your request here, with a photo or a file if needed: the team will answer you in this conversation.',
     'portal.dailyLimit': 'Limit of {max} ticket(s) per day reached',
     'portal.tooManyTickets': 'Too many tickets opened at once, wait a minute',
     'widget.title': 'Contact us',
@@ -655,6 +657,9 @@ async function sendToMember(client, userOrId, guildId, build, opts = {}) {
   // Someone from the web portal: an instance e-mail with a link to the conversation (utils/webRequesters.js)
   const web = require('./webRequesters');
   if (web.isWebOwner(targetId)) return inMemberLang(targetId, guildId, client, () => web.sendToWebOwner(guildId, targetId, build, opts.ticketId, opts));
+  // By WhatsApp, Telegram or SMS (v12.4, utils/messaging.js): the same way back
+  const messaging = require('./messaging');
+  if (messaging.isMessagingOwner(targetId)) return inMemberLang(targetId, guildId, client, () => messaging.sendToOwner(guildId, targetId, build, opts.ticketId, opts));
   // v11: a staff reply also shows on the browsers where the requester allowed notifications
   if (opts.ticketId && opts.sender && targetId) {
     inMemberLang(targetId, guildId, client, () => require('./memberPush').notifyReply(guildId, targetId, opts.ticketId,

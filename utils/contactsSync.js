@@ -1,8 +1,8 @@
 // Contacts created on the fly from the tickets (utils/contacts.js): every ticket owner without an
 // identity gets a contact of its own (seed = that owner) and the matching identity. Run by the
 // migration (existing tickets) then regularly before the contacts are read. Pure SQL, no other
-// module: tenantMigrations.js loads it.
-const KIND_SQL = "CASE WHEN c.seed LIKE 'mail:%' THEN 'email' WHEN c.seed LIKE 'web:%' THEN 'web' ELSE 'discord' END";
+// module than requesterKinds.js: tenantMigrations.js loads it.
+const KIND_SQL = require('./requesterKinds').kindSql('c.seed');
 
 const SYNC_STATEMENTS = [
   `INSERT IGNORE INTO contacts (display_name, email, seed)

@@ -26,6 +26,7 @@ export const VERSIONS = [
       { type: 'new', text: 'API v3 : lire, créer et modifier les organisations, les contacts et les articles de la base de connaissances, avec trois nouvelles permissions de clé', en: 'API v3: read, create and change organisations, contacts and knowledge base articles, with three new key permissions' },
       { type: 'new', text: 'Zapier et Make : une application Zapier à installer sur ton compte et deux scénarios Make, prêts à copier ; par l\'API, une clé peut s\'abonner elle-même aux événements des tickets', en: 'Zapier and Make: a Zapier app to install on your account and two Make scenarios, ready to copy; through the API, a key can subscribe by itself to the events of the tickets' },
       { type: 'new', text: 'Parc : étiquettes à QR code à imprimer ; scannées, elles ouvrent la fiche pour l\'équipe, et un ticket déjà relié à l\'équipement pour les autres', en: 'Inventory: QR code labels to print; scanned, they open the record for the staff, and a ticket already linked to the device for everyone else' },
+      { type: 'new', text: 'Tickets par WhatsApp, Telegram et SMS : un message envoyé à ton numéro ou à ton bot ouvre un ticket, avec ses photos et ses fichiers, et les réponses de l\'équipe repartent par le même canal (Réglages → WhatsApp, Telegram, SMS)', en: 'Tickets by WhatsApp, Telegram and SMS: a message sent to your number or your bot opens a ticket, with its photos and files, and the team\'s answers go back through the same channel (Settings → WhatsApp, Telegram, SMS)' },
     ],
   },
   {

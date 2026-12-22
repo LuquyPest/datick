@@ -224,6 +224,55 @@ L'espace utilisé s'affiche, avec **Appliquer la conservation maintenant** et **
 Par sécurité, les serveurs IMAP et SMTP doivent avoir une adresse publique (le bot ne se connecte jamais à une adresse interne choisie depuis le dashboard). Pour un serveur mail chez toi, `EMAIL_ALLOW_PRIVATE_HOSTS=true` dans `.env`.
 :::
 
+## WhatsApp, Telegram et SMS
+
+Depuis la v12.4, un message envoyé à ton numéro ou à ton bot ouvre un ticket. La suite de la conversation va dans le même ticket, et les réponses de l'équipe repartent par le même canal. **Réglages → WhatsApp, Telegram, SMS**, fondateurs : chaque espace relie ses propres comptes.
+
+| | WhatsApp | Telegram | SMS |
+|---|---|---|---|
+| **Ce qu'il faut** | Un numéro WhatsApp Business et une application Meta (API Cloud) | Un bot créé avec [@BotFather](https://t.me/BotFather) | Un numéro Twilio, ou une passerelle HTTP |
+| **Fichiers reçus** | Oui, 20 Mo au plus | Oui, 20 Mo au plus | MMS, avec Twilio |
+| **Fichiers envoyés** | Oui | Oui | Le nom du fichier seulement |
+| **Coût** | Selon Meta | Gratuit | Chaque SMS, selon le fournisseur |
+
+Les pièces jointes suivent les limites réglées pour les [e-mails](#tickets-par-e-mail).
+
+- **Quel ticket ?** Le ticket ouvert de la personne. S'il est fermé depuis moins de 24 heures (réglable, 0 pour jamais), il est rouvert. Sinon, un nouveau ticket est ouvert.
+- **Règles, SLA et rapports** : ces canaux se choisissent comme Discord, l'e-mail et le web.
+- **Réponse non remise** : une note interne le dit dans le ticket, avec la raison, et les personnes assignées sont prévenues.
+- Les groupes Telegram et les réactions sont ignorés. Les boutons des messages Discord (fermer, noter…) n'existent pas sur ces canaux.
+
+### WhatsApp
+
+1. Sur [developers.facebook.com](https://developers.facebook.com), crée une application avec le produit **WhatsApp** et ajoute ton numéro.
+2. Copie dans Datick l'**identifiant du numéro** (Phone number ID, pas le numéro lui-même), un **jeton d'accès permanent** (utilisateur système, permission `whatsapp_business_messaging`) et la **clé secrète** de l'application. Coche **Actif**, puis **Enregistre**.
+3. Dans l'application Meta, **WhatsApp → Configuration** : colle l'**adresse de rappel** et le **jeton de vérification** affichés par Datick, puis abonne le champ **messages**.
+
+::: warning La règle des 24 heures
+WhatsApp n'accepte une réponse libre que dans les 24 heures qui suivent le dernier message de la personne. Passé ce délai, la fiche du ticket te prévient et rien n'est envoyé. Les modèles de messages payants de Meta ne sont pas gérés.
+:::
+
+Une personne qui cache son numéro derrière un nom d'utilisateur WhatsApp peut écrire et recevoir les réponses : Datick l'identifie avec l'identifiant que Meta donne à ton entreprise.
+
+### Telegram
+
+Écris `/newbot` à [@BotFather](https://t.me/BotFather), colle le jeton dans Datick, coche **Actif** et enregistre. Datick donne lui-même son adresse à Telegram, qui doit pouvoir la joindre en https.
+
+### SMS
+
+- **Twilio** : numéro, Account SID et jeton. Dans la console Twilio, sur le numéro, **A message comes in → Webhook**, `HTTP POST`, avec l'adresse affichée par Datick.
+- **HTTP générique** : la passerelle appelle l'adresse affichée avec `{ "from": "+33…", "text": "…", "id": "…" }` (`id` évite les doublons), et reçoit les réponses sur son adresse d'envoi : `{ "to": "+33…", "text": "…" }`. Ses appels ne sont pas signés : garde l'adresse secrète.
+
+1 000 SMS au plus partent par jour et par espace. Cette passerelle est distincte de celle des [notifications du staff](./automatismes), réglée sur l'instance.
+
+### Sécurité et données
+
+Les jetons sont chiffrés en base et jamais réaffichés. La signature de Meta, le mot secret de Telegram et la signature de Twilio sont vérifiés à chaque appel. Si une adresse a fuité, **Changer l'adresse** coupe l'ancienne tout de suite. Le numéro ou le compte de la personne est gardé pour lui répondre : **Données des membres** le retrouve par son numéro et l'efface.
+
+::: info Ce qui est testé
+Ces canaux ont été testés avec des serveurs qui imitent Meta, Telegram et Twilio, d'après leur documentation, **pas encore avec de vrais comptes**.
+:::
+
 ## Widget web
 
 Un formulaire de ticket à coller sur **ton site**, pour les personnes sans compte Discord. **Réglages → Widget web** :

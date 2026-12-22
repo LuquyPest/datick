@@ -22,8 +22,8 @@ const { seal, open } = require('./secretBox');
 
 const OWNER_RE = /^mail:[0-9a-f]{24}$/;
 const isEmailOwner = id => OWNER_RE.test(String(id || ''));
-// A requester Discord does not know: by e-mail (mail:…) or from the web portal (web:…)
-const isExternalOwner = id => /^(mail|web):[0-9a-f]{24}$/.test(String(id || ''));
+// A requester Discord does not know: by e-mail (mail:…), from the web portal (web:…), by a messaging app
+const { isExternal: isExternalOwner } = require('./requesterKinds');
 const ownerIdFor = address => `mail:${crypto.createHash('sha256').update(String(address).trim().toLowerCase()).digest('hex').slice(0, 24)}`;
 const EMAIL_RE = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,253}\.[a-z]{2,}$/i;
 const IMAP_PORTS = [993, 143];

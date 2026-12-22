@@ -9,7 +9,7 @@ import EscalationLevels from './EscalationLevels';
 const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const PRIO = [['low', 'Basse'], ['normal', 'Normale'], ['urgent', 'Urgente']];
 const TYPES = [['incident', 'Incident'], ['request', 'Demande']];
-const CHANNELS = [['discord', 'Discord'], ['email', 'E-mail'], ['web', 'Web']];
+const CHANNELS = [['discord', 'Discord'], ['email', 'E-mail'], ['web', 'Web'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram'], ['sms', 'SMS']];
 
 function Duration({ value, onChange, label }) {
   const h = value ? Math.floor(value / 60) : '', m = value ? value % 60 : '';

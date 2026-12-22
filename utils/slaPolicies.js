@@ -27,8 +27,7 @@ const MAX_POLICIES = 30;
 const MAX_MINUTES = 365 * 24 * 60;
 const PRIORITIES = ['low', 'normal', 'urgent'];
 const TYPES = ['incident', 'request'];
-const CHANNELS = ['discord', 'email', 'web'];
-const channelOf = ownerId => (/^mail:/.test(ownerId) ? 'email' : /^web:/.test(ownerId) ? 'web' : 'discord');
+const { KINDS: CHANNELS, kindOf: channelOf } = require('./requesterKinds');
 const SEP = ' › ';
 
 const shape = r => ({

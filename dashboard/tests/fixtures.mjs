@@ -106,6 +106,11 @@ export const MOCK = {
   ],
   '/api/email/addresses': { addresses: [{ id: 1, address: 'facturation@example.com', display_name: 'Facturation', subject: 'Paiement', tag_id: 1, reply_from: true }],
     subjects: ['Paiement', 'Bug en jeu'], tags: [{ id: 1, name: 'Litige' }] },
+  '/api/messaging-settings': {
+    whatsapp: { enabled: true, ack: true, reopenHours: 24, phoneNumberId: '106540352242922', url: 'https://ticket.example.com/api/messaging/whatsapp/123456789012345678.exemple', verifyToken: 'mot-de-verification', accessTokenSet: true, appSecretSet: true, lastInboundAt: '2026-12-20T09:00:00.000Z', lastError: null },
+    telegram: { enabled: true, ack: true, reopenHours: 24, username: 'exemple_bot', url: 'https://ticket.example.com/api/messaging/telegram/123456789012345678.exemple', botTokenSet: true, lastInboundAt: null, lastError: 'Envoi : Too Many Requests' },
+    sms: { enabled: false, ack: true, reopenHours: 24, url: null, authTokenSet: false, tokenSet: false, lastInboundAt: null, lastError: null },
+  },
   '/api/widget-settings': { enabled: true, token: '123456789012345678.exempleexempleexemple12', origins: ['https://example.com'], mailReady: true,
     snippet: '<script src="https://ticket.example.com/widget.js" data-datick-widget="123456789012345678.exempleexempleexemple12" async></script>',
     url: 'https://ticket.example.com/widget/123456789012345678.exempleexempleexemple12' },
