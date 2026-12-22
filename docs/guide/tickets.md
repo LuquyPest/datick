@@ -366,9 +366,13 @@ La fiche ticket montre son coût ; le rapport regroupe par **organisation**, **t
 
 ## Les problèmes
 
-Menu **Problèmes** (coupé par défaut ; un fondateur l'active) : un **problème** est la cause commune de plusieurs tickets, à la façon d'ITIL en plus léger. Il a un titre, une description, des **symptômes**, une **cause**, un **contournement**, un statut (**ouvert**, **erreur connue**, **résolu**, **fermé**), une personne qui s'en occupe et des tâches.
+![La fiche d'un problème](/images/probleme.png)
 
-Les tickets s'y relient depuis le problème ou depuis leur fiche (permission **Répondre**), seulement ceux qu'on voit. Sur la fiche d'un ticket relié, le contournement est **proposé** : **Insérer dans la réponse** le met dans la zone de réponse. **Résoudre le problème** enregistre sa solution et peut la **proposer sur tous ses tickets ouverts** d'un coup (comme la [résolution](#la-resolution-et-la-cloture) d'un ticket, le demandeur confirme). Chaque création, lien et résolution est au journal.
+Menu **Problèmes** (coupé par défaut ; un fondateur l'active dans **Réglages → Fonctions facultatives → Modules**, où se coupent aussi les changements et le parc) : un **problème** est la cause commune de plusieurs tickets, à la façon d'ITIL en plus léger. Il a un titre, une description, des **symptômes**, une **cause**, un **contournement**, un statut (**ouvert**, **erreur connue**, **résolu**, **fermé**), une personne qui s'en occupe et des tâches.
+
+La page est une liste (recherche, filtres, tri, colonnes, export CSV, statut ou responsable de plusieurs problèmes à la fois). La fiche range tout en onglets : **Analyse**, **Tickets**, **Tâches**, **Activité**.
+
+Les tickets s'y relient depuis le problème, **en cherchant** par numéro, sujet ou personne, ou depuis leur fiche (permission **Répondre**), seulement ceux qu'on voit ; la croix d'un ticket le détache. Sur la fiche d'un ticket relié, le contournement est **proposé** : **Insérer dans la réponse** le met dans la zone de réponse. **Résoudre** enregistre sa solution et peut la **proposer sur tous ses tickets ouverts** d'un coup (comme la [résolution](#la-resolution-et-la-cloture) d'un ticket, le demandeur confirme). Chaque création, lien et résolution est au journal.
 
 ## Les changements
 
@@ -520,9 +524,11 @@ Le lien sert une fois et expire après 30 jours ; la page ne montre que le sujet
 
 ## Les organisations
 
-![Les organisations : domaines, équipe, responsable](/images/organisations.png)
+![La fiche d'une organisation : onglets et propriétés](/images/organisations.png)
 
-Menu **Organisations** : les sociétés clientes, services ou sites de tes contacts (écriture : fondateurs et permission **Paramètres** ; le staff voit les noms).
+Menu **Organisations** : les sociétés clientes, services ou sites de tes contacts (écriture : fondateurs et permission **Paramètres** ; le staff voit les noms et les tickets).
+
+La page est une **liste** : recherche, filtres, colonnes au choix, tri, export CSV, et modification de plusieurs lignes à la fois (équipe, responsable). Chaque organisation a sa **fiche** : un clic sur une valeur la modifie, et ses onglets montrent ses tickets ouverts, ses contacts, ses contrats, son portail et son activité (qui a changé quoi, et quand).
 
 | | |
 |---|---|
@@ -537,7 +543,7 @@ Menu **Organisations** : les sociétés clientes, services ou sites de tes conta
 
 ### Les contrats
 
-Sous chaque organisation, **Contrats** : un **forfait d'heures**, un **nombre de tickets** ou un support **illimité**, avec une date de début et, au besoin, de fin.
+Dans la fiche d'une organisation, l'onglet **Contrats** : un **forfait d'heures**, un **nombre de tickets** ou un support **illimité**, avec une date de début et, au besoin, de fin.
 
 | | |
 |---|---|
@@ -549,11 +555,13 @@ Sous chaque organisation, **Contrats** : un **forfait d'heures**, un **nombre de
 
 Le contrat en cours est celui commencé le plus récemment (celui de l'organisation, sinon de sa parente). La fiche ticket montre son solde sous l'organisation ; l'[espace membre](./espace-membre#les-tickets-de-son-organisation) le montre aux personnes qui voient les tickets de l'organisation (nom, forfait, solde, date de fin ; jamais les notes).
 
-Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît sur la fiche, filtre la liste (**Toutes organisations**), sert de condition aux [règles automatiques](./automatismes#les-regles-automatiques). Déplacer un contact déplace ses tickets ouverts.
+Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît sur la fiche, filtre la liste (**Filtrer → Organisation**), sert de condition aux [règles automatiques](./automatismes#les-regles-automatiques). Déplacer un contact déplace ses tickets ouverts.
 
 ## La liste des tickets
 
 - **Vues** : Ouverts, Mes tickets, Non attribués, Suivis, En attente, En cours, Urgents, Hors délai, Fermés, Tous — et tes propres vues enregistrées.
+- **Filtres** : ceux qui servent s'affichent en pastilles à côté de la recherche (« Statut Ouvert », « Priorité Urgent »), y compris ceux d'une vue ; un clic change la valeur, la croix retire le filtre. Les autres sont derrière **Filtrer**.
+- **Sans ouvrir le ticket** : l'étape et la priorité se changent depuis la ligne (permission **Répondre**). Avec la matrice de priorité, la priorité est calculée : elle ne se change pas ici.
 - **Recherche** dans les sujets avec opérateurs combinables : `tag:VIP`, `de:pseudo`, `avant:2026-10-01`, `après:01/10/2026`, `étape:attente`, `priorité:urgente`, `statut:fermé`, `assigné:moi`, `sujet:"mot de passe"`, `org:Acme` (avec ses sous-organisations ; `org:aucune`), `équipe:N2` (`équipe:aucune`), `sla:dépassé`, `type:incident` ou `type:demande`, `champ:"Pays=France"` (champ personnalisé, valeur contenue). **OU** : plusieurs valeurs séparées par des virgules (`tag:VIP,Gold`, `priorité:urgente,normale`). **SAUF** : un `-` devant un opérateur ou un mot (`-tag:VIP`, `-équipe:N2`, `remboursement -carte`). Bascule sur **Messages** pour chercher dans tout le texte des échanges.
 - **Fautes de frappe** : quand rien ne correspond, la recherche reprend avec les mots connus les plus proches et le dit (« Rien pour « imprimnate ». Résultats pour « imprimante ». »). Seuls les mots des tickets que tu peux voir servent.
 - **Trier** : un clic sur un titre de colonne trie, un deuxième inverse, un troisième retire le tri ; **Maj + clic** ajoute une colonne, trois au plus. **Largeur** : tire le bord droit d'un titre (ou les flèches du clavier une fois dessus) ; un double clic rend les largeurs d'origine. Les deux suivent ton compte.

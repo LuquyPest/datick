@@ -24,6 +24,7 @@ function merge(patch) {
   const next = { ...state, ...patch };
   if (patch.panels) next.panels = { ...(state.panels || {}), ...patch.panels };
   if (patch.sidebarGroups) next.sidebarGroups = { ...(state.sidebarGroups || {}), ...patch.sidebarGroups };
+  if (patch.lists) next.lists = { ...(state.lists || {}), ...patch.lists };
   state = next;
   setDatePrefs(state);
   persist();
@@ -42,7 +43,8 @@ let timer = null;
 export function updateDisplayPrefs(patch, { delay = 600 } = {}) {
   merge(patch);
   pending = { ...pending, ...patch, ...(patch.panels ? { panels: { ...(pending.panels || {}), ...patch.panels } } : {}),
-    ...(patch.sidebarGroups ? { sidebarGroups: { ...(pending.sidebarGroups || {}), ...patch.sidebarGroups } } : {}) };
+    ...(patch.sidebarGroups ? { sidebarGroups: { ...(pending.sidebarGroups || {}), ...patch.sidebarGroups } } : {}),
+    ...(patch.lists ? { lists: { ...(pending.lists || {}), ...patch.lists } } : {}) };
   clearTimeout(timer);
   return new Promise((resolve, reject) => {
     timer = setTimeout(() => {

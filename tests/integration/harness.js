@@ -4352,7 +4352,11 @@ async function main() {
       && r.body.display.sidebarGroups.admin === false && r.body.display.sidebarGroups.suivi === true && r.body.display.theme === 'light', JSON.stringify(r.body));
     r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { timeZone: null } } });
     check(P + 'fuseau de l appareil (null)', r.status === 200 && r.body.display.timeZone === null && r.body.display.clock === '24h', JSON.stringify(r.body));
-    const bads = [[{ theme: 'rose' }, 'thème'], [{ timeZone: 'Mars/Olympus' }, 'fuseau'], [{ dateFormat: 'yyyy' }, 'format'], [{ clock: '36h' }, 'heure'],
+    // v15.1: columns and order of the shared lists
+    await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { lists: { problems: { cols: ['status'], sort: 'title:asc' } } } } });
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { lists: { organizations: { sort: 'name:desc' } } } } });
+    check(P + 'une liste changée ne touche pas les autres (v15.1)', r.status === 200 && r.body.display.lists?.problems?.sort === 'title:asc' && r.body.display.lists.problems.cols[0] === 'status' && r.body.display.lists.organizations.sort === 'name:desc', JSON.stringify(r.body));
+    const bads = [[{ lists: { problems: { sort: 'title;drop' } } }, 'ordre de liste'], [{ lists: { problems: { cols: ['a b'] } } }, 'colonne de liste'], [{ lists: { problems: { autre: 1 } } }, 'réglage de liste inconnu'], [{ theme: 'rose' }, 'thème'], [{ timeZone: 'Mars/Olympus' }, 'fuseau'], [{ dateFormat: 'yyyy' }, 'format'], [{ clock: '36h' }, 'heure'],
       [{ panels: { ticketSide: 5000 } }, 'panneau trop large'], [{ panels: { inconnu: 300 } }, 'panneau inconnu'], [{ sidebarGroups: { 'A B': true } }, 'section'], [{ couleur: 'x' }, 'clé inconnue'], [{}, 'vide']];
     for (const [display, why] of bads) {
       r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display } });
@@ -14262,6 +14266,7 @@ async function main() {
   // ── v12 (ROADMAP 5.1): AI writing help, with a local provider ──
   await require('./ha').testHa({ check, app, db, G, sessions, config, globalQuery, redis });
   await require('./signing').testSigning({ check, req, app, db, sessions });
+  await require('./records').testRecords({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./serviceForms').testServiceForms({ check, req, app, db, G, sessions, redis, mkSession: mk });

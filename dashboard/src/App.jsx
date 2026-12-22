@@ -312,6 +312,7 @@ export default function App() {
                         <Route path="profils" element={<ErrorBoundary><Profiles /></ErrorBoundary>} />
                         <Route path="profils/:memberId" element={<ErrorBoundary><Profiles /></ErrorBoundary>} />
                         <Route path="organisations" element={<ErrorBoundary><Organizations /></ErrorBoundary>} />
+                        <Route path="organisations/:id" element={<ErrorBoundary><Organizations /></ErrorBoundary>} />
                         <Route path="planning" element={<ErrorBoundary><Planning /></ErrorBoundary>} />
                         <Route path="boite" element={<ErrorBoundary><Inbox /></ErrorBoundary>} />
                         <Route path="tous-mes-espaces" element={<ErrorBoundary><AllSpaces /></ErrorBoundary>} />

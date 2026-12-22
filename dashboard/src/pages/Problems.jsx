@@ -1,119 +1,189 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { Bug, Loader2, Plus, Check, Circle } from 'lucide-react';
-import AssetLinksPanel from '../components/AssetLinksPanel';
+import { Bug, Check, Circle, Loader2, Plus, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
+import AssetLinksPanel from '../components/AssetLinksPanel';
+import DataList, { eachRow } from '../components/DataList';
+import ObjectPicker, { INPUT } from '../components/ObjectPicker';
+import RecordPage, { ActivityTab, PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import { staffOptions, useStaff } from '../hooks/useStaff';
+import { fmtDate } from '../utils/format';
 
-// Problèmes (v5.5, utils/problems.js): the common cause of several tickets
-const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
+// Problèmes (v5.5, utils/problems.js): the common cause of several tickets.
+// v15.1: a list and a page, like the tickets (components/DataList.jsx, components/RecordPage.jsx)
 export const PROBLEM_STATUS = { open: 'Ouvert', known_error: 'Erreur connue', resolved: 'Résolu', closed: 'Fermé' };
+const TONE = { open: 'text-sky-300 border-sky-500/25 bg-sky-500/8', known_error: 'text-amber-300 border-amber-500/25 bg-amber-500/8', resolved: 'text-emerald-300 border-emerald-500/25 bg-emerald-500/8', closed: 'text-ink-3 border-overlay/10 bg-overlay/4' };
+const Status = ({ of }) => <span className={`inline-flex px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${TONE[of] || TONE.closed}`}>{PROBLEM_STATUS[of] || of}</span>;
+const STATUS_OPTIONS = Object.entries(PROBLEM_STATUS).map(([value, label]) => ({ value, label }));
+const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
+const failed = err => { toast.error(err.response?.data?.error || 'Erreur'); return false; };
+const searchTickets = q => api.get('/search', { params: { q } }).then(r => (r.data?.tickets || []).map(t => ({ id: t.id, name: `#${t.id} ${t.subject || ''}`, detail: t.owner_tag })));
 
-function Detail({ id, staff, onChanged }) {
+function Detail({ id, canEdit }) {
+  const staff = useStaff();
   const [p, setP] = useState(null);
   const [task, setTask] = useState('');
+  const [solving, setSolving] = useState(false);
   const [solution, setSolution] = useState('');
   const [all, setAll] = useState(true);
-  const [ticketId, setTicketId] = useState('');
-  useEffect(() => { api.get(`/problems/${id}`).then(r => setP(r.data)).catch(() => setP(false)); }, [id]);
-  if (p === null) return <Loader2 size={16} className="animate-spin text-ink-4" />;
-  if (!p) return <p className="text-sm text-ink-4">Problème introuvable.</p>;
-  const act = async (prom, ok) => { try { const r = await prom; setP(r.data); if (ok) toast.success(ok); onChanged?.(); return r.data; } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  const field = (k, label, rows = 2) => (
-    <label className="block text-[11px] font-semibold text-ink-3">{label}
-      <textarea defaultValue={p[k]} rows={rows} maxLength={5000} onBlur={e => e.target.value !== p[k] && act(api.patch(`/problems/${id}`, { [k]: e.target.value }), 'Enregistré')} className={`${INPUT} mt-1 font-normal`} />
-    </label>
-  );
-  return (
-    <div className="space-y-3">
-      <input defaultValue={p.title} maxLength={200} aria-label="Titre du problème" onBlur={e => e.target.value.trim() && e.target.value !== p.title && act(api.patch(`/problems/${id}`, { title: e.target.value }), 'Enregistré')} className={`${INPUT} text-sm font-semibold`} />
-      <div className="grid gap-2 sm:grid-cols-2">
-        <select value={p.status} onChange={e => act(api.patch(`/problems/${id}`, { status: e.target.value }), 'Statut changé')} aria-label="Statut du problème" className={INPUT}>
-          {Object.entries(PROBLEM_STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-        <select value={p.assigneeId || ''} onChange={e => act(api.patch(`/problems/${id}`, { assigneeId: e.target.value || null }), 'Enregistré')} aria-label="Personne qui s'en occupe" className={INPUT}>
-          <option value="">Personne : aucune</option>{staff.map(s => <option key={s.user_id} value={s.user_id}>{`Personne : ${s.username}`}</option>)}
-        </select>
-      </div>
-      {field('description', 'Description')}
-      {field('symptoms', 'Symptômes')}
-      {field('cause', 'Cause')}
-      {field('workaround', 'Contournement (proposé sur les tickets reliés)')}
-      <section className="space-y-1">
-        <p className="text-[11px] font-semibold text-ink-3">Tâches</p>
-        {p.tasks.map(k => (
-          <button key={k.id} type="button" onClick={() => act(api.patch(`/problems/${id}/tasks/${k.id}`, { done: !k.done }))} className="flex items-center gap-1.5 text-xs text-ink-2">
-            {k.done ? <Check size={12} className="text-emerald-300" /> : <Circle size={12} />}<span className={k.done ? 'line-through text-ink-4' : ''}>{k.title}</span></button>
-        ))}
-        <div className="flex gap-1.5"><input value={task} onChange={e => setTask(e.target.value)} maxLength={200} placeholder="Nouvelle tâche" aria-label="Nouvelle tâche du problème" className={INPUT} />
-          <button type="button" disabled={!task.trim()} onClick={() => act(api.post(`/problems/${id}/tasks`, { title: task })).then(() => setTask(''))} aria-label="Ajouter la tâche" className="px-2 rounded-lg bg-primary text-white disabled:opacity-50"><Plus size={12} /></button></div>
-      </section>
-      <section className="space-y-1">
-        <p className="text-[11px] font-semibold text-ink-3">{`Tickets reliés (${p.linked.length})`}</p>
-        {p.linked.map(t => <p key={t.id} className="text-xs"><Link to={`/tickets/${t.id}`} className="text-ink-1 hover:underline">{`#${t.id} ${t.subject || ''}`}</Link> <span className="text-ink-4">{t.status === 'open' ? (t.resolved_at ? '· résolu' : '· ouvert') : '· fermé'}</span></p>)}
-        <div className="flex gap-1.5"><input value={ticketId} onChange={e => setTicketId(e.target.value)} inputMode="numeric" placeholder="N° de ticket" aria-label="Relier un ticket" className={`${INPUT} w-28!`} />
-          <button type="button" disabled={!ticketId} onClick={() => act(api.post(`/problems/${id}/tickets`, { ticketId: Number(ticketId) }), 'Ticket relié').then(() => setTicketId(''))} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:text-ink-1">Relier</button></div>
-      </section>
-      <AssetLinksPanel type="problem" targetId={p.id} panelCard="space-y-1" />
-      {p.status !== 'resolved' && p.status !== 'closed' && (
-        <section className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 space-y-2">
-          <p className="text-xs font-semibold text-emerald-300">Résoudre le problème</p>
-          <textarea value={solution} onChange={e => setSolution(e.target.value)} rows={2} maxLength={2000} placeholder="La solution, envoyée aussi aux demandeurs" aria-label="Solution du problème" className={INPUT} />
+  useEffect(() => { setP(null); api.get(`/problems/${id}`).then(r => setP(r.data)).catch(() => setP(false)); }, [id]);
+  if (p === null) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
+  if (!p) return <div className="p-6 space-y-2"><p className="text-sm text-ink-3">Problème introuvable.</p><Link to="/problemes" className="text-xs text-primary-light underline">Retour à la liste</Link></div>;
+  const act = async (prom, ok) => { try { const r = await prom; setP(r.data); if (ok) toast.success(ok); return r.data; } catch (err) { return failed(err); } };
+  const set = canEdit ? k => v => act(api.patch(`/problems/${id}`, { [k]: v }), 'Enregistré') : () => undefined;
+  const done = p.status === 'resolved' || p.status === 'closed';
+
+  const analysis = (
+    <>
+      {solving && (
+        <section className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-2">
+          <h2 className="text-sm font-semibold text-emerald-300">Résoudre le problème</h2>
+          <textarea autoFocus value={solution} onChange={e => setSolution(e.target.value)} rows={3} maxLength={2000} placeholder="La solution, envoyée aussi aux demandeurs" aria-label="Solution du problème" className={INPUT} />
           <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} className="accent-primary" />Proposer cette solution sur ses tickets ouverts</label>
-          <button type="button" disabled={!solution.trim()} onClick={async () => { const d = await act(api.post(`/problems/${id}/resolve`, { solution, resolveTickets: all })); if (d) toast.success(`Problème résolu · ${d.result.resolved} ticket(s) résolu(s)${d.result.skipped ? `, ${d.result.skipped} non` : ''}`); }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white disabled:opacity-50">Résoudre</button>
+          <div className="flex gap-1.5">
+            <button type="button" disabled={!solution.trim()} className={PRIMARY} onClick={async () => {
+              const d = await act(api.post(`/problems/${id}/resolve`, { solution, resolveTickets: all }));
+              if (d) { setSolving(false); toast.success(`Problème résolu · ${d.result?.resolved || 0} ticket(s)`); }
+            }}>Résoudre</button>
+            <button type="button" onClick={() => setSolving(false)} className={SECONDARY}>Annuler</button>
+          </div>
         </section>
       )}
-      {p.solution && <p className="text-xs text-ink-2"><span className="font-semibold">Solution : </span>{p.solution}</p>}
+      {p.solution && <TextBlock title="Solution" value={p.solution} />}
+      <TextBlock title="Description" value={p.description} onSave={set('description')} placeholder="Ce qui se passe, et pour qui." />
+      <TextBlock title="Symptômes" value={p.symptoms} onSave={set('symptoms')} placeholder="À quoi on le reconnaît." />
+      <TextBlock title="Cause" value={p.cause} onSave={set('cause')} placeholder="Pas encore trouvée." />
+      <TextBlock title="Contournement" hint="Proposé sur les tickets reliés, en attendant la solution." value={p.workaround} onSave={set('workaround')} placeholder="Aucun pour le moment." />
+    </>
+  );
+  const tickets = (
+    <section className={`${CARD} space-y-3`}>
+      {canEdit && <div className="max-w-md"><ObjectPicker search={searchTickets} label="Relier un ticket" placeholder="Relier un ticket : numéro, sujet ou personne" onPick={t => t && act(api.post(`/problems/${id}/tickets`, { ticketId: t.id }), 'Ticket relié')} /></div>}
+      {p.linked.length === 0 && <p className="text-sm text-ink-3">Aucun ticket relié.</p>}
+      <ul className="divide-y divide-overlay/5">
+        {p.linked.map(t => (
+          <li key={t.id} className="flex items-center gap-3 py-2 text-sm">
+            <Link to={`/tickets/${t.id}`} className="min-w-0 flex-1 truncate text-ink-1 hover:text-primary-light">{`#${t.id} ${t.subject || ''}`}</Link>
+            <span className="text-xs text-ink-3 truncate max-w-32" translate="no">{t.owner_tag}</span>
+            <span className={`text-xs ${t.status === 'open' ? 'text-emerald-300' : 'text-ink-3'}`}>{t.status === 'open' ? (t.resolved_at ? 'Résolu' : 'Ouvert') : 'Fermé'}</span>
+            {canEdit && <button type="button" onClick={() => act(api.delete(`/problems/${id}/tickets/${t.id}`), 'Ticket détaché')} aria-label={`Détacher le ticket #${t.id}`} title="Détacher" className="tap text-ink-4 hover:text-red-400"><X size={13} /></button>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const tasks = (
+    <section className={`${CARD} space-y-2`}>
+      {p.tasks.length === 0 && <p className="text-sm text-ink-3">Aucune tâche.</p>}
+      {p.tasks.map(k => (
+        <button key={k.id} type="button" disabled={!canEdit} aria-pressed={k.done} onClick={() => act(api.patch(`/problems/${id}/tasks/${k.id}`, { done: !k.done }))} className="flex items-center gap-2 text-sm text-ink-2 text-left py-1">
+          {k.done ? <Check size={14} className="text-emerald-300 shrink-0" /> : <Circle size={14} className="shrink-0" />}<span className={k.done ? 'line-through text-ink-3' : ''}>{k.title}</span></button>
+      ))}
+      {canEdit && (
+        <form className="flex gap-1.5 max-w-md" onSubmit={e => { e.preventDefault(); if (task.trim()) act(api.post(`/problems/${id}/tasks`, { title: task })).then(ok => ok && setTask('')); }}>
+          <input value={task} onChange={e => setTask(e.target.value)} maxLength={200} placeholder="Nouvelle tâche" aria-label="Nouvelle tâche du problème" className={INPUT} />
+          <button type="submit" disabled={!task.trim()} aria-label="Ajouter la tâche" className={PRIMARY}><Plus size={13} /></button>
+        </form>
+      )}
+    </section>
+  );
+  return (
+    <RecordPage list="/problemes" listLabel="Problèmes" icon={Bug} title={p.title} onTitle={canEdit ? set('title') : undefined} badge={<Status of={p.status} />}
+      subtitle={`Problème #${p.id} · créé le ${fmtDate(p.createdAt)}`}
+      actions={canEdit && !done && <button type="button" onClick={() => { setSolving(true); navigateToFirst(); }} className={PRIMARY}><Check size={13} aria-hidden="true" />Résoudre</button>}
+      tabs={[
+        { id: 'analyse', label: 'Analyse', content: analysis },
+        { id: 'tickets', label: 'Tickets', count: p.linked.length, content: tickets },
+        { id: 'taches', label: 'Tâches', count: p.tasks.filter(k => !k.done).length, content: tasks },
+        { id: 'activite', label: 'Activité', content: <ActivityTab url={`/problems/${id}/activity`} /> },
+      ]}
+      side={<>
+        <Property label="Statut" value={p.status} options={STATUS_OPTIONS} onChange={canEdit ? set('status') : undefined} />
+        <Property label="Responsable" value={p.assigneeId} options={staffOptions(staff, 'Personne')} onChange={canEdit ? v => set('assigneeId')(v || null) : undefined} />
+        <Property label="Tickets ouverts">{`${p.openTickets} sur ${p.tickets}`}</Property>
+        {p.resolvedAt && <Property label="Résolu le">{fmtDate(p.resolvedAt)}</Property>}
+        <AssetLinksPanel type="problem" targetId={p.id} panelCard="pt-3 border-t border-overlay/6" canEdit={canEdit} />
+      </>} />
+  );
+}
+// « Résoudre » writes in the first tab, whichever is open
+const navigateToFirst = () => document.getElementById('onglet-analyse')?.click();
+
+function NewProblem({ onCreated, onCancel }) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [busy, setBusy] = useState(false);
+  const create = async e => {
+    e.preventDefault(); setBusy(true);
+    try { onCreated((await api.post('/problems', { title, description })).data.id); } catch (err) { failed(err); setBusy(false); }
+  };
+  return (
+    <form onSubmit={create} className={`${CARD} space-y-2 max-w-2xl`}>
+      <h2 className="text-sm font-semibold text-ink-1">Nouveau problème</h2>
+      <input autoFocus value={title} onChange={e => setTitle(e.target.value)} maxLength={200} placeholder="La panne en quelques mots" aria-label="Titre du nouveau problème" className={INPUT} />
+      <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} maxLength={5000} placeholder="Description (facultatif)" aria-label="Description du nouveau problème" className={INPUT} />
+      <div className="flex gap-1.5"><button type="submit" disabled={busy || !title.trim()} className={PRIMARY}>Créer le problème</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
+    </form>
+  );
+}
+
+function List({ canEdit }) {
+  const navigate = useNavigate();
+  const staff = useStaff();
+  const [rows, setRows] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const load = () => api.get('/problems').then(r => setRows(r.data.problems || [])).catch(() => setRows([]));
+  useEffect(() => { load(); }, []);
+  const columns = useMemo(() => [
+    { id: 'title', label: 'Problème', text: p => p.title },
+    { id: 'status', label: 'Statut', text: p => PROBLEM_STATUS[p.status], sort: p => Object.keys(PROBLEM_STATUS).indexOf(p.status), render: p => <Status of={p.status} /> },
+    { id: 'tickets', label: 'Tickets ouverts', text: p => `${p.openTickets} / ${p.tickets}`, sort: p => p.openTickets },
+    { id: 'assignee', label: 'Responsable', text: p => p.assigneeName || '' },
+    { id: 'created', label: 'Créé le', text: p => fmtDate(p.createdAt), sort: p => new Date(p.createdAt).getTime() },
+    { id: 'resolved', label: 'Résolu le', text: p => (p.resolvedAt ? fmtDate(p.resolvedAt) : ''), sort: p => (p.resolvedAt ? new Date(p.resolvedAt).getTime() : null), off: true },
+    { id: 'number', label: 'Numéro', text: p => `#${p.id}`, sort: p => p.id, off: true },
+  ], []);
+  const filters = useMemo(() => [
+    { id: 'statut', label: 'Statut', options: [{ value: 'actifs', label: 'À traiter' }, ...STATUS_OPTIONS], match: (p, v) => (v === 'actifs' ? ['open', 'known_error'].includes(p.status) : p.status === v) },
+    { id: 'responsable', label: 'Responsable', options: [{ value: 'aucun', label: 'Personne' }, ...staff.map(s => ({ value: s.user_id, label: s.username }))], match: (p, v) => (v === 'aucun' ? !p.assigneeId : p.assigneeId === v) },
+  ], [staff]);
+  const each = field => async (list, v) => {
+    await eachRow(list, p => api.patch(`/problems/${p.id}`, { [field]: v === 'aucun' ? null : v }));
+    await load();
+  };
+  const actions = canEdit ? [
+    { id: 'status', label: 'Changer le statut', options: STATUS_OPTIONS.filter(o => o.value !== 'resolved'), run: each('status') },
+    { id: 'assignee', label: 'Confier à', options: filters[1].options, run: each('assigneeId') },
+  ] : [];
+  return (
+    <div className="p-4 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-bold text-ink-1">Problèmes</h1>
+        {canEdit && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouveau problème</button>}
+      </div>
+      {adding && <NewProblem onCreated={id => navigate(`/problemes/${id}`)} onCancel={() => setAdding(false)} />}
+      <DataList id="problems" label="Problèmes" rows={rows} columns={columns} filters={filters} actions={actions} href={p => `/problemes/${p.id}`} searchLabel="Chercher un problème" defaultSort="status:asc"
+        empty="Aucun problème. Quand plusieurs tickets ont la même cause, crée un problème et relie-les : tu les résoudras ensemble." />
     </div>
   );
 }
 
 export default function Problems() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const [enabled, setEnabled] = useState(null);
-  const [list, setList] = useState(null);
-  const [staff, setStaff] = useState([]);
-  const [title, setTitle] = useState('');
-  const load = () => api.get('/problems').then(r => setList(r.data.problems)).catch(() => setList([]));
-  useEffect(() => {
-    api.get('/problems/settings').then(r => { setEnabled(r.data.enabled); if (r.data.enabled) load(); }).catch(() => setEnabled(false));
-    api.get('/tickets/staff').then(r => setStaff(r.data || [])).catch(() => {});
-  }, []);
+  useEffect(() => { api.get('/problems/settings').then(r => setEnabled(r.data.enabled)).catch(() => setEnabled(false)); }, []);
   if (enabled === null) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
-  const toggle = async on => { await api.put('/problems/settings', { enabled: on }); setEnabled(on); if (on) load(); };
   if (!enabled) return (
     <div className="p-6 space-y-3 max-w-2xl">
-      <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><Bug size={20} className="text-primary-light" /> Problèmes</h1>
-      <p className="text-sm text-ink-3">Un problème est la cause commune de plusieurs tickets : symptômes, cause, contournement proposé aux demandeurs, tâches, et résolution de tous ses tickets d'un coup. Coupé tant que l'espace ne l'active pas.</p>
-      {user?.role === 'fondateur' ? <button type="button" onClick={() => toggle(true)} className="px-3 py-2 rounded-lg text-xs font-semibold bg-primary text-white">Activer les problèmes</button>
-        : <p className="text-xs text-ink-4">Un fondateur peut les activer.</p>}
+      <h1 className="text-xl font-bold text-ink-1">Problèmes</h1>
+      <p className="text-sm text-ink-3">Un problème est la cause commune de plusieurs tickets : symptômes, cause, contournement proposé aux demandeurs, tâches, et résolution de tous ses tickets d'un coup.</p>
+      {user?.role === 'fondateur' ? <button type="button" onClick={() => api.put('/problems/settings', { enabled: true }).then(() => setEnabled(true)).catch(failed)} className={PRIMARY}>Activer les problèmes</button>
+        : <p className="text-xs text-ink-3">Un fondateur peut les activer.</p>}
     </div>
   );
-  const create = async () => { try { const r = await api.post('/problems', { title }); setTitle(''); load(); navigate(`/problemes/${r.data.id}`); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  return (
-    <div className="p-4 sm:p-6 grid gap-4 lg:grid-cols-[22rem_1fr]">
-      <div className="space-y-3">
-        <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><Bug size={20} className="text-primary-light" /> Problèmes</h1>
-        <div className="flex gap-1.5"><input value={title} onChange={e => setTitle(e.target.value)} maxLength={200} placeholder="Nouveau problème" aria-label="Titre du nouveau problème" className={INPUT} />
-          <button type="button" disabled={!title.trim()} onClick={create} aria-label="Créer le problème" className="px-2 rounded-lg bg-primary text-white disabled:opacity-50"><Plus size={13} /></button></div>
-        {!list ? <Loader2 size={16} className="animate-spin text-ink-4" /> : (
-          <ul className="space-y-1.5">
-            {list.length === 0 && <li className="text-xs text-ink-4">Aucun problème.</li>}
-            {list.map(p => (
-              <li key={p.id}><Link to={`/problemes/${p.id}`} className={`block rounded-xl border px-3 py-2 ${String(p.id) === id ? 'border-primary/40 bg-primary/5' : 'border-overlay/6 bg-surface-card hover:border-overlay/12'}`}>
-                <p className="text-sm text-ink-1 truncate">{p.title}</p>
-                <p className="text-[11px] text-ink-4">{`${PROBLEM_STATUS[p.status]} · ${p.openTickets}/${p.tickets} ticket(s) ouvert(s)`}</p>
-              </Link></li>
-            ))}
-          </ul>
-        )}
-        {user?.role === 'fondateur' && <button type="button" onClick={() => toggle(false)} className="text-[11px] text-ink-4 hover:text-ink-2 underline">Couper les problèmes</button>}
-      </div>
-      <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4">{id ? <Detail key={id} id={id} staff={staff} onChanged={load} /> : <p className="text-sm text-ink-4">Choisis un problème.</p>}</div>
-    </div>
-  );
+  const canEdit = user?.role === 'fondateur' || !!user?.permissions?.includes('reply_ticket');
+  return id ? <Detail key={id} id={id} canEdit={canEdit} /> : <List canEdit={canEdit} />;
 }

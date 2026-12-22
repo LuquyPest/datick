@@ -121,7 +121,8 @@ const SHOTS = [
   ['ticket-mobile', `/tickets/${T.id}`, { ...PRO, viewport: { width: 390, height: 844 }, mobile: true }],
   // Guides of the v7 functions (v8): data of the smoke test's fixtures
   ['planning', '/planning', PRO],
-  ['organisations', '/organisations', PRO],
+  ['organisations', '/organisations/1', PRO],
+  ['probleme', '/problemes/1', PRO],
   ['competences', '/equipe?tab=competences', PRO],
   ['parc', '/parc/1', PRO],
   ['prets', '/parc/1', { ...PRO, viewport: { width: 1280, height: 1000 }, after: async page => { await page.getByRole('button', { name: 'Prêts', exact: true }).click(); await page.getByRole('button', { name: 'Prêter ou réserver' }).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); } }], // v14.2

@@ -1,0 +1,185 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowDown, ArrowUp, Columns3, Download, Loader2, Search, X } from 'lucide-react';
+import FilterChips, { Popover } from './FilterChips';
+import Pagination from './Pagination';
+import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '../utils/displayPrefs';
+import { isTyping } from '../utils/typing';
+
+// v15.1 (conception/v16.md §3): the list of every kind of record. Search, filters, columns, order,
+// selection and actions on several rows, CSV. The search and the filters live in the address (they
+// come back with « previous page », and can be shared); columns and order follow the account.
+//   id        name of the list in the preferences (letters only)
+//   rows      null while loading
+//   columns   [{ id, label, text: row => string, sort?: row => value, render?: row => node, off?: hidden at first }]
+//             the first one names the record: always shown, it is the link
+//   filters   [{ id, label, options, match: (row, value) => bool }]
+//   actions   [{ id, label, options?, run: (rows, value) => Promise }] on the rows ticked
+const PER_PAGE = 50;
+const plain = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const CELL = 'px-3 py-2.5 text-xs text-ink-2 align-middle';
+const TOOL = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-overlay/8 text-xs text-ink-3 hover:text-ink-1';
+
+// A cell starting like a formula is written as text (spreadsheets would run it)
+const csvCell = v => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
+function downloadCsv(name, cols, rows) {
+  const text = [cols.map(c => csvCell(c.label)), ...rows.map(r => cols.map(c => csvCell(c.text(r))))].map(l => l.join(';')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([`\ufeff${text}`], { type: 'text/csv;charset=utf-8' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${name}.csv` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// A bulk action, one row after the other: → how many changed; the first refusal is shown
+export async function eachRow(rows, change) {
+  let done = 0, refused = null;
+  for (const r of rows) { try { await change(r); done++; } catch (err) { refused = refused || err; } }
+  if (refused) toast.error(refused.response?.data?.error || 'Erreur');
+  if (done) toast.success(`${done} modifié(s)`);
+}
+
+export default function DataList({ id, label, rows, columns, filters = [], actions = [], href, defaultSort = '', empty, searchLabel = 'Rechercher' }) {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const saved = useDisplayPrefs().lists?.[id] || {};
+  const save = patch => updateDisplayPrefs({ lists: { [id]: { ...saved, ...patch } } }).catch(() => {});
+  const [picked, setPicked] = useState(() => new Set());
+  const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
+  const [at, setAt] = useState(-1);
+  const box = useRef(null), body = useRef(null);
+  const q = params.get('q') || '';
+  const setParam = (k, v) => { setParams(p => { const n = new URLSearchParams(p); if (v === '' || v === null) n.delete(k); else n.set(k, v); return n; }, { replace: true }); setPage(1); setAt(-1); };
+
+  const shown = columns.filter((c, i) => i === 0 || (saved.cols ? saved.cols.includes(c.id) : !c.off));
+  const sortText = saved.sort || defaultSort;
+  const [sortCol, sortDir] = sortText.split(':');
+  const query = params.toString();
+  const found = useMemo(() => {
+    if (!rows) return [];
+    const words = plain(q).split(/\s+/).filter(Boolean);
+    const active = filters.map(f => [f, params.get(f.id) || '']).filter(([, v]) => v);
+    const out = rows.filter(r => active.every(([f, v]) => f.match(r, v)) && (!words.length || (t => words.every(w => t.includes(w)))(plain(columns.map(c => c.text(r)).join(' ')))));
+    const by = columns.find(c => c.id === sortCol);
+    if (!by) return out;
+    const key = by.sort || by.text, dir = sortDir === 'desc' ? -1 : 1;
+    // Rows without a value stay last, whatever the order
+    return [...out].sort((a, b) => {
+      const x = key(a), y = key(b), nx = x === null || x === undefined || x === '', ny = y === null || y === undefined || y === '';
+      if (nx || ny) return nx - ny;
+      return dir * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }));
+    });
+  }, [rows, query, sortCol, sortDir, columns, filters]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pages = Math.max(1, Math.ceil(found.length / PER_PAGE)), current = Math.min(page, pages);
+  const visible = found.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  // Only what is still in the list counts: a row filtered out is never changed unseen
+  const chosen = found.filter(r => picked.has(r.id));
+  const all = visible.length > 0 && visible.every(r => picked.has(r.id));
+
+  useEffect(() => {
+    const keys = e => {
+      if (isTyping() || e.defaultPrevented || document.querySelector('[role="dialog"]') || (isSingleKey(e) && !singleKeysOn())) return;
+      if (e.key === '/') { e.preventDefault(); box.current?.focus(); }
+      const step = { j: 1, k: -1 }[e.key];
+      if (step && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setAt(i => Math.max(0, Math.min(visible.length - 1, i + step))); }
+    };
+    window.addEventListener('keydown', keys);
+    return () => window.removeEventListener('keydown', keys);
+  }, [visible.length]);
+  useEffect(() => { if (at >= 0) body.current?.children[at]?.querySelector('a')?.focus(); }, [at]);
+
+  const order = c => save({ sort: sortCol !== c.id ? `${c.id}:asc` : sortDir === 'desc' ? defaultSort : `${c.id}:desc` });
+  const toggle = rid => setPicked(p => { const n = new Set(p); if (!n.delete(rid)) n.add(rid); return n; });
+  const run = async (a, value) => { setBusy(true); try { await a.run(chosen, value); setPicked(new Set()); } finally { setBusy(false); } };
+  const chips = filters.map(f => ({ ...f, value: params.get(f.id) || '', onChange: v => setParam(f.id, v), clear: () => setParam(f.id, '') }));
+  const clearAll = () => { setParams(p => { const n = new URLSearchParams(p); n.delete('q'); for (const f of filters) n.delete(f.id); return n; }, { replace: true }); setPage(1); };
+
+  if (!rows) return <div className="py-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
+  if (!rows.length) return <div className="rounded-2xl border border-dashed border-overlay/12 px-6 py-12 text-center text-sm text-ink-3">{empty}</div>;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-72">
+          <Search size={13} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-4 pointer-events-none" />
+          <input ref={box} value={q} onChange={e => setParam('q', e.target.value)} placeholder={searchLabel} aria-label={searchLabel}
+            className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg pl-8 pr-8 py-1.5 text-xs focus:outline-hidden focus:border-primary" />
+          {q && <button type="button" onClick={() => { setParam('q', ''); box.current?.focus(); }} aria-label="Effacer la recherche" className="tap absolute right-2 top-1/2 -translate-y-1/2 text-ink-4 hover:text-ink-1"><X size={12} /></button>}
+        </div>
+        {chips.length > 0 && <FilterChips filters={chips} onClear={clearAll} />}
+        <div className="ml-auto flex items-center gap-1.5">
+          <span role="status" className="text-xs text-ink-3 tabular-nums mr-1">{`${found.length} sur ${rows.length}`}</span>
+          <Popover label="Colonnes de la liste" className={TOOL} button={<><Columns3 size={12} aria-hidden="true" />Colonnes</>}>
+            {() => (
+              <div className="p-1 space-y-0.5">
+                {columns.slice(1).map(c => (
+                  <label key={c.id} className="flex items-center gap-2 px-2 py-1.5 text-xs text-ink-2">
+                    <input type="checkbox" checked={shown.includes(c)} className="accent-primary"
+                      onChange={() => save({ cols: columns.slice(1).filter(x => (x === c ? !shown.includes(c) : shown.includes(x))).map(x => x.id) })} />{c.label}
+                  </label>
+                ))}
+              </div>
+            )}
+          </Popover>
+          <button type="button" onClick={() => downloadCsv(id, shown, found)} className={TOOL}><Download size={12} aria-hidden="true" />CSV</button>
+        </div>
+      </div>
+
+      {chosen.length > 0 && (
+        <div role="region" aria-label="Actions sur la sélection" className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-primary/8 px-3 py-2 text-xs">
+          <span className="font-semibold text-ink-1">{`${chosen.length} sélectionné(s)`}</span>
+          {actions.map(a => (a.options ? (
+            <select key={a.id} value="" disabled={busy} aria-label={a.label} onChange={e => e.target.value && run(a, e.target.value)}
+              className="bg-surface border border-overlay/10 text-ink-2 rounded-lg px-2 py-1.5 text-xs">
+              <option value="">{a.label}</option>{a.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          ) : <button key={a.id} type="button" disabled={busy} onClick={() => run(a)} className={TOOL}>{a.label}</button>))}
+          {busy && <Loader2 size={13} className="animate-spin text-ink-3" />}
+          <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-ink-3 hover:text-ink-1 underline">Annuler la sélection</button>
+        </div>
+      )}
+
+      {found.length === 0 ? (
+        <div className="rounded-2xl border border-overlay/6 bg-surface-card px-6 py-10 text-center text-sm text-ink-3">
+          <p>Rien ne correspond.</p><button type="button" onClick={clearAll} className="mt-2 text-xs text-primary-light underline">Effacer la recherche et les filtres</button>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-overlay/6 bg-surface-card sm:overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
+          <table className="block sm:table w-full">
+            <thead className="hidden sm:table-header-group">
+              <tr className="border-b border-overlay/6">
+                {actions.length > 0 && <th className="w-9 p-0 pl-3 text-left"><input type="checkbox" checked={all} onChange={() => setPicked(p => { const n = new Set(p); for (const r of visible) if (all) n.delete(r.id); else n.add(r.id); return n; })} aria-label="Tout sélectionner" className="accent-primary" /></th>}
+                {shown.map(c => (
+                  <th key={c.id} aria-sort={sortCol === c.id ? (sortDir === 'desc' ? 'descending' : 'ascending') : undefined} className="px-3 py-1 text-left">
+                    <button type="button" onClick={() => order(c)} className={`inline-flex items-center gap-1 py-1.5 text-[11px] font-semibold whitespace-nowrap hover:text-ink-1 ${sortCol === c.id ? 'text-ink-1' : 'text-ink-3'}`}>
+                      {c.label}{sortCol === c.id && (sortDir === 'desc' ? <ArrowDown size={11} aria-hidden="true" /> : <ArrowUp size={11} aria-hidden="true" />)}
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody ref={body} className="block sm:table-row-group divide-y divide-overlay/5">
+              {visible.map(r => (
+                // A click anywhere on the row opens the record; the name is the real link (keyboard, new tab)
+                <tr key={r.id} onClick={e => { if (!e.target.closest('a, button, input, select, label')) navigate(href(r)); }}
+                  className={`block sm:table-row py-2 sm:py-0 cursor-pointer hover:bg-overlay/3 focus-within:bg-overlay/4 ${picked.has(r.id) ? 'bg-primary/5' : ''}`}>
+                  {actions.length > 0 && <td className="hidden sm:table-cell w-9 p-0 pl-3 align-middle"><input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Sélectionner « ${columns[0].text(r)} »`} className="accent-primary" /></td>}
+                  {shown.map((c, i) => (i === 0 ? (
+                    <td key={c.id} className="block sm:table-cell px-3 py-1.5 sm:py-2.5 align-middle">
+                      <Link to={href(r)} className="text-sm font-medium text-ink-1 hover:text-primary-light wrap-anywhere">{c.render ? c.render(r) : c.text(r)}</Link>
+                    </td>
+                  ) : (
+                    <td key={c.id} className={`${CELL} flex items-center justify-between gap-3 py-1! sm:py-2.5! sm:table-cell`}>
+                      <span className="sm:hidden text-ink-4">{c.label}</span><span className="text-right sm:text-left">{(c.render ? c.render(r) : c.text(r)) || <span className="text-ink-4">—</span>}</span>
+                    </td>
+                  )))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {pages > 1 && <Pagination page={current} pages={pages} onChange={setPage} />}
+    </div>
+  );
+}

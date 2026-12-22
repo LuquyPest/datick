@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { BookmarkPlus, Columns3, Keyboard, Pin, Star, Users, X } from 'lucide-react';
+import { BookmarkPlus, Pin, Star, Users, X } from 'lucide-react';
 import { BUILTIN_VIEWS } from './shared';
 
-// The views of the ticket list: built-in, saved ones (share, pin, default), and the columns shown (pages/Tickets.jsx)
-export default function Views({ activeView, applyView, countChip, deleteView, on, saveCurrentView, savedViews, setShowKeys, shareOpts, shareValue, shareView, sharedLabel, toggleCol, toggleDefaultView, toggleViewPin }) {
+// The views of the ticket list: built-in, saved ones (share, pin, default) (pages/Tickets.jsx)
+export default function Views({ activeView, applyView, countChip, deleteView, saveCurrentView, savedViews, shareOpts, shareValue, shareView, sharedLabel, toggleDefaultView, toggleViewPin }) {
   const [shareFor, setShareFor] = useState(null);
   return (
     <>
@@ -64,15 +64,6 @@ export default function Views({ activeView, applyView, countChip, deleteView, on
                      text-ink-3 hover:text-ink-1 hover:border-overlay/20 transition-all">
           <BookmarkPlus size={12} /> Enregistrer la vue
         </button>
-        <details className="relative">
-          <summary className="list-none cursor-pointer flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border border-overlay/[0.07] text-ink-3 hover:text-ink-1"><Columns3 size={12} aria-hidden="true" /> Colonnes</summary>
-          <div className="absolute z-30 mt-1 w-48 bg-surface-elevated border border-overlay/10 rounded-xl p-2 space-y-1 shadow-card" role="group" aria-label="Colonnes de la liste">
-            {[['user', 'Utilisateur'], ['type', 'Type'], ['status', 'Statut'], ['priority', 'Priorité'], ['assignee', 'Attribué à'], ['team', 'Équipe'], ['organization', 'Organisation'], ['created', 'Créé le'], ['last', 'Dernier message'], ['closedBy', 'Fermé par']].map(([k, l]) => (
-              <label key={k} className="flex items-center gap-2 text-xs text-ink-2"><input type="checkbox" checked={on(k)} onChange={() => toggleCol(k)} className="accent-primary" />{l}</label>
-            ))}
-          </div>
-        </details>
-        <button type="button" onClick={() => setShowKeys(true)} aria-label="Raccourcis clavier" title="Raccourcis clavier (?)" className="px-2 py-1.5 rounded-xl text-xs border border-overlay/[0.07] text-ink-3 hover:text-ink-1"><Keyboard size={12} /></button>
       </div>
 
     </>
