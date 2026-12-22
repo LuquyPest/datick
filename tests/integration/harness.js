@@ -1791,7 +1791,7 @@ async function main() {
       && ['get /tickets', 'get /contacts', 'post /tickets', 'post /tickets/{id}/reply', 'post /tickets/{id}/notes', 'patch /tickets/{id}', 'post /tickets/{id}/close'].every(x => doc3.includes(x))
       && !!r.body.paths['/tickets'].post.requestBody && r.body.paths['/tickets'].post['x-permission'] === 'create_tickets', doc3.join(', '));
     const routes3 = app('./web/routes/apiV3').ENDPOINTS.map(e => `${e.method} ${e.path}`);
-    check('API v3: chaque écriture documentée', routes3.length === 23 && routes3.every(x => doc3.includes(x)), routes3.join());
+    check('API v3: chaque écriture documentée', routes3.length === 28 && routes3.every(x => doc3.includes(x)), routes3.join());
     // v12.4: organisations, contacts, articles (routes/apiV3Records.js)
     {
       const mkKey = async permissions => ({ Authorization: `Bearer ${(await req('POST', '/api/api-keys', { sid: sessions.FK3, body: { name: `fiches ${permissions.length}`, permissions } })).body.key}` });
@@ -14249,6 +14249,7 @@ async function main() {
 
   // ── v12 (ROADMAP 5.1): AI writing help, with a local provider ──
   await require('./signing').testSigning({ check, req, app, db, sessions });
+  await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./test-space').testTestSpace({ check, req, app, db, G, sessions, globalQuery, mkSession: mk, fakeClient, channels, mkChannel });
   await require('./ai').testAi({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });
 

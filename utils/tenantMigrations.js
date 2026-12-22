@@ -2626,6 +2626,61 @@ const MIGRATIONS = [
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
     ],
   },
+  {
+    version: 144,
+    name: 'Objets personnalisés (v13)', // utils/objects.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS object_types (
+        id        INT AUTO_INCREMENT PRIMARY KEY,
+        name      VARCHAR(60) NOT NULL,
+        plural    VARCHAR(60) NOT NULL,
+        icon      VARCHAR(16) DEFAULT NULL,
+        fields    JSON DEFAULT NULL,
+        grade_ids JSON DEFAULT NULL,
+        position  INT NOT NULL DEFAULT 0,
+        UNIQUE KEY uq_object_type (name)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+      `CREATE TABLE IF NOT EXISTS custom_objects (
+        id              INT AUTO_INCREMENT PRIMARY KEY,
+        type_id         INT NOT NULL,
+        name            VARCHAR(200) NOT NULL,
+        contact_id      INT DEFAULT NULL,
+        organization_id INT DEFAULT NULL,
+        fields          JSON DEFAULT NULL,
+        search          TEXT DEFAULT NULL,
+        created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_object_type (type_id, name), INDEX idx_object_contact (contact_id), INDEX idx_object_org (organization_id),
+        CONSTRAINT fk_object_type FOREIGN KEY (type_id) REFERENCES object_types(id),
+        CONSTRAINT fk_object_contact FOREIGN KEY (contact_id) REFERENCES contacts(id) ON DELETE SET NULL,
+        CONSTRAINT fk_object_org FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE SET NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+      `CREATE TABLE IF NOT EXISTS object_refs (
+        from_id   INT NOT NULL,
+        field_key VARCHAR(40) NOT NULL,
+        to_id     INT NOT NULL,
+        PRIMARY KEY (from_id, field_key), INDEX idx_object_ref_to (to_id),
+        CONSTRAINT fk_object_ref_from FOREIGN KEY (from_id) REFERENCES custom_objects(id) ON DELETE CASCADE,
+        CONSTRAINT fk_object_ref_to FOREIGN KEY (to_id) REFERENCES custom_objects(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+      `CREATE TABLE IF NOT EXISTS object_tickets (
+        object_id INT NOT NULL,
+        ticket_id INT NOT NULL,
+        PRIMARY KEY (object_id, ticket_id), INDEX idx_object_ticket (ticket_id),
+        CONSTRAINT fk_object_ticket_o FOREIGN KEY (object_id) REFERENCES custom_objects(id) ON DELETE CASCADE,
+        CONSTRAINT fk_object_ticket_t FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+      `CREATE TABLE IF NOT EXISTS object_history (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        object_id  INT NOT NULL,
+        actor_tag  VARCHAR(100) NOT NULL,
+        changes    JSON DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_object_hist (object_id),
+        CONSTRAINT fk_object_hist FOREIGN KEY (object_id) REFERENCES custom_objects(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

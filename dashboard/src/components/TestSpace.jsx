@@ -12,7 +12,7 @@ import { FIELD_LABELS, useFormatter } from './ConfigHistory';
 const SECTION = {
   config: 'Réglages', grades: 'Grades', tags: 'Tags', forms: 'Formulaires', panels: 'Panels', fields: 'Champs personnalisés', faq: 'Base de connaissances',
   templates: 'Modèles de réponse', procedures: 'Procédures', subjectRules: 'Règles par sujet', stages: 'Statuts', rules: 'Règles', skills: 'Compétences',
-  subjectSkills: 'Compétences par sujet', slaPolicies: 'Objectifs SLA', services: 'Catalogue de services', taskTemplates: 'Modèles de tâches', teams: 'Équipes',
+  subjectSkills: 'Compétences par sujet', slaPolicies: 'Objectifs SLA', services: 'Catalogue de services', taskTemplates: 'Modèles de tâches', teams: 'Équipes', objectTypes: 'Types d\'objets',
 };
 const KIND = { added: ['Nouveau', 'bg-emerald-500/10 text-emerald-400'], changed: ['Modifié', 'bg-sky-500/10 text-sky-400'], removed: ['Supprimé', 'bg-red-500/10 text-red-400'] };
 const BLOCKED = {

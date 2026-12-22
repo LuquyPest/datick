@@ -10,6 +10,11 @@ const canManage = req => req.userIsFondateur || req.userPermissions?.has('manage
 // a grades' article within those grades (v12)
 const faqFilter = req => require('../../utils/kbAccess').staffFilter(req);
 
+// Custom objects (v13): the types this member may see
+const objectTypes = async req => require('../../utils/objects').typesFor(req.guildDb, {
+  founder: req.userIsFondateur, gradeIds: await require('../../utils/gradePermissions').getUserGradeIds(req.session.user.id, req.guildDb),
+});
+
 router.get('/', async (req, res, next) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q : '';
@@ -18,6 +23,7 @@ router.get('/', async (req, res, next) => {
       vis: canView(req) ? await visibilityFilter(req) : { sql: '0=1', params: [] },
       canManage: manage,
       faqFilter: manage ? await faqFilter(req) : null,
+      objectTypes: await objectTypes(req),
     });
     res.json(r);
   } catch (err) { next(err); }

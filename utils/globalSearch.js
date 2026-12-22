@@ -3,14 +3,15 @@
 //   - tickets: visibilityFilter (grades, tags, trash); « #42 » or « 42 » finds the ticket by number
 //   - articles: only for those who manage them (the editing page is theirs), team visibility kept
 //   - organisations: names, for everyone on the staff (same as GET /api/organizations)
+//   - custom objects (v13): of the types the reader may see
 //   - assets: when the inventory is on (name, serial number, location)
 const LIMIT = 5;
 const like = v => `%${String(v).replace(/[%_\\]/g, '\\$&')}%`;
 
 // q: the typed text; ctx: { vis, canManage, faqFilter: { sql, params } }
-async function search(db, q, { vis, canManage, faqFilter }) {
+async function search(db, q, { vis, canManage, faqFilter, objectTypes = [] }) {
   const text = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 100);
-  const out = { tickets: [], articles: [], organizations: [], assets: [] };
+  const out = { tickets: [], articles: [], organizations: [], assets: [], objects: [] };
   if (text.length < 2 && !/^#?\d+$/.test(text)) return out;
   const num = /^#?(\d{1,10})$/.exec(text);
   const l = like(text);
@@ -30,6 +31,9 @@ async function search(db, q, { vis, canManage, faqFilter }) {
 
   if (await require('./assets').enabled(db)) {
     out.assets = await db(`SELECT id, name, serial FROM assets WHERE name LIKE ? OR serial LIKE ? OR location LIKE ? ORDER BY name LIMIT ${LIMIT}`, [l, l, l]).catch(() => []);
+  }
+  if (objectTypes.length) {
+    out.objects = (await require('./objects').list(db, objectTypes, { q: text, limit: LIMIT })).objects.map(o => ({ id: o.id, name: o.name, type: o.typeName }));
   }
   return out;
 }

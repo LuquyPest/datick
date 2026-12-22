@@ -17,6 +17,8 @@ const PERM_LABELS = {
   update_tickets: 'Modifier les tickets (API v3)',
   read_assets: 'Lire le parc (API v3)',
   write_assets: 'Inventorier le parc (API v3)',
+  read_objects: 'Lire les objets personnalisés (API v3)',
+  write_objects: 'Créer et modifier les objets personnalisés (API v3)',
   write_contacts: 'Créer et modifier contacts et organisations (API v3)',
   read_articles: 'Lire la base de connaissances (API v3)',
   write_articles: 'Écrire dans la base de connaissances (API v3)',

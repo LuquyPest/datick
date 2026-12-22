@@ -420,6 +420,21 @@ Each element can have an **end of warranty**, an **end of vendor support** and a
 
 The **Expiring soon** filter shows what ends within 30 days (or has already ended) and the exceeded licences. Every morning, a job warns the founders (dashboard notification, and e-mail when the instance e-mail is set) **30 days then 7 days** before a warranty, a support or a licence ends, once per date.
 
+## Custom objects
+
+**Objects** follows what is neither a ticket nor a device: orders, contracts, vehicles, housing… For computers and software, use [the inventory](#inventory).
+
+**1. Define a type** — **Settings → Custom objects** (**Settings** permission): a name, an icon, and its fields. A field is a text, a long text, a number, a date, a checkbox, a choice, a link or **another object** (an order names its vehicle, for example). A type can be kept to some grades: for the others its objects do not exist, neither in the list, nor in the search, nor on a ticket. A type that still has objects cannot be deleted.
+
+**2. Create the objects** — the **Objects** page appears in the menu as soon as a type exists. Each object has a name, the fields of its type and, if you like, a contact and an organisation. Its page shows its tickets, the objects that name it and its history (who changed what, before and after). Writing needs the **Reply** permission.
+
+**3. Link them to tickets** — on a ticket, **Links** tab, **Objects** first offers those of the requester or of their organisation.
+
+- **CSV**: *Export* and *Import a CSV file*, one type at a time, 5,000 lines at most. Columns `nom` (name), `contact` (e-mail address), `organisation`, then the fields by their name. An object with the same name (or the same `id`) is updated; an empty cell changes nothing. Refused lines are listed with their reason.
+- **API v3**: [`/api/v3/objects`](./integrations#public-api) to feed them from a shop or a management tool.
+- Types follow the export of the configuration and the [test space](./integrations#test-space); objects do not.
+- Limits: 30 types, 40 fields per type, 50 objects per ticket. Objects are not shown to requesters in their space, and automation rules do not read them.
+
 ## Satisfaction survey
 
 When a ticket is closed, the requester gets the **satisfaction survey** (**Settings → Closing and satisfaction → Satisfaction survey**):

@@ -15,7 +15,7 @@ export const MOCK = {
       variants: [{ memoryLabel: '64 Go DDR4', storageLabel: '2×480 Go SSD', price: 4.99, datacenters: [{ datacenter: 'gra', availability: '1H-low', available: true }] }], datacenters: [{ datacenter: 'gra', available: true }] }],
     alerts: [{ id: 1, userId: '1', username: 'Daryu', label: '', planCodes: ['24ska01'], datacenters: ['gra'], maxPrice: 10, channelId: '900000000000000001', enabled: true, notifications: 0 }],
   },
-  '/api/auth/me': { id: '1', username: 'Daryu', avatar: null, role: 'fondateur', guildId: '1', guildName: 'Sunset FA', permissions: [], isOwner: true, discord: true, ecoWatch: true },
+  '/api/auth/me': { id: '1', username: 'Daryu', avatar: null, role: 'fondateur', guildId: '1', guildName: 'Sunset FA', permissions: [], isOwner: true, discord: true, ecoWatch: true, objects: true },
   '/api/instance/info': { name: 'Datick', avatar: null, demo: true, privacyUrl: null, contactEmail: 'contact@example.com', discordLogin: true, providers: [{ id: 'google', label: 'Google' }] },
   '/api/catalog': { services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', position: 1, active: true,
     fields: [{ key: 'kind', label: 'Matériel', type: 'select', choices: ['Portable', 'Écran'], required: true, default: '', showIf: null },
@@ -382,6 +382,14 @@ export const MOCK = {
       { id: 2, kind: 'staff', author: 'Support', content: 'Colis renvoyé, voici le suivi : https://example.com/suivi', created_at: iso(60) },
       { id: 3, kind: 'event', author: null, content: 'Ticket mis en attente', created_at: iso(50) },
     ] },
+  // v13: custom objects
+  '/api/objects/types': { canManage: true, canWrite: true, types: [
+    { id: 1, name: 'Commande', plural: 'Commandes', icon: '📦', count: 2, readable: true, gradeIds: [1], fields: [{ key: 'montant', label: 'Montant', type: 'number', required: true }, { key: 'etat', label: 'État de la commande', type: 'choice', options: ['Payée', 'Expédiée'] }, { key: 'livree_le', label: 'Livrée le', type: 'date' }, { key: 'urgent', label: 'Urgent', type: 'checkbox' }, { key: 'suivi', label: 'Suivi', type: 'link' }, { key: 'vehicule', label: 'Véhicule', type: 'object', target: 2 }] },
+    { id: 2, name: 'Véhicule', plural: 'Véhicules', icon: '🚚', count: 0, readable: true, gradeIds: [], fields: [] }] },
+  '/api/objects': { total: 2, names: {}, objects: [{ id: 1, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1042', contactId: 1, contactName: 'membre1', organizationId: 1, organizationName: 'Acme', fields: { montant: 59.9, etat: 'Expédiée', livree_le: '2026-12-20' } }, { id: 2, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1043', contactId: null, contactName: null, organizationId: null, organizationName: null, fields: { montant: 12 } }] },
+  '/api/objects/1': { id: 1, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1042', contactId: 1, contactName: 'membre1', organizationId: 1, organizationName: 'Acme', createdAt: iso(5000), updatedAt: iso(50), fields: { montant: 59.9, etat: 'Expédiée', livree_le: '2026-12-20', urgent: true, vehicule: 9 },
+    names: { 9: { id: 9, name: 'Camion 9' } }, usedBy: [{ id: 2, name: 'CMD-1043', typeName: 'Commande' }], tickets: [{ id: 1, subject: 'Colis perdu', status: 'open' }], history: [{ by: 'Daryu', at: iso(50), changes: { 'État de la commande': { before: 'Payée', after: 'Expédiée' }, contact_id: { before: null, after: 1 }, Urgent: { before: null, after: true } } }, { by: 'Daryu', at: iso(5000), changes: { created: true } }] },
+  '/api/objects/ticket/1': { types: [{ id: 1, name: 'Commande', icon: '📦' }], objects: [{ id: 1, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1042', fields: {} }], suggested: [{ id: 2, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1043', fields: {} }] },
   '/api/test-space': { space: { id: '9123456789012345678', name: 'Sunset FA (essai)', createdAt: iso(3000) } }, // v13
   '/api/test-space/changes': { items: [
     { id: 'config:maxTicketsPerDay', section: 'config', name: 'maxTicketsPerDay', kind: 'changed', before: 3, after: 5, conflict: false, blocked: null },
