@@ -429,7 +429,38 @@ La liste se cherche par nom, numéro de série ou lieu, et se filtre par type, s
 - **Le demandeur choisit** l'un de ses éléments (ceux de sa fiche contact) en ouvrant un ticket dans l'[espace membre](./espace-membre) (« Concerne »).
 - **Impact d'un changement** : sur sa fiche, les éléments touchés, ceux qui en dépendent (en suivant *dépend de*, *installé sur*, *fait partie de* à rebours, six niveaux au plus) et leurs tickets ouverts.
 - **Import et export CSV** : colonnes `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (adresse e-mail), les champs du type par leur nom, `notes`. Un élément de même numéro de série, sinon de même type et nom, est mis à jour ; chaque ligne fautive est signalée.
-- **Inventaire automatique** : pas d'agent installé sur les postes ; un outil d'inventaire alimente le parc par l'[API v3](./integrations#api-publique) (`PUT /assets`, par numéro de série).
+- **Inventaire automatique** : par [Microsoft Intune ou l'agent GLPI](#sources-du-parc), ou par tout autre outil avec l'[API v3](./integrations#api-publique) (`PUT /assets`, par numéro de série).
+
+### Sources du parc
+
+**Parc → Sources** (fondateurs et permission **Paramètres**) : le parc se remplit et se tient à jour tout seul. Datick **lit seulement** : il ne commande rien sur les ordinateurs et n'y installe rien.
+
+- Un appareil est reconnu par son **numéro de série** ; inconnu, il est créé avec le type choisi pour la source. Un numéro que le fabricant n'a pas rempli (« To be filled by O.E.M. ») est ignoré. Si deux éléments portent le même numéro, l'appareil est laissé de côté et la source le dit.
+- **Ce que l'équipe a écrit reste** : seuls un numéro de série vide et un contact vide sont remplis (le contact par l'adresse e-mail de l'utilisateur). Ce que dit la source s'affiche à part, dans **Relevé automatique** : modèle, système, mémoire, disque, dernier utilisateur, conformité.
+- **Plus vu depuis 30 jours par les sources** filtre la liste sur les appareils disparus.
+- Pour sortir un appareil du parc, passe-le en **Retiré** : supprimé, il reviendrait à la lecture suivante.
+
+**Microsoft Intune**, lu toutes les six heures ou avec **Lire maintenant** :
+
+1. Dans Entra ID, **Inscriptions d'applications → Nouvelle inscription**. Note l'**ID d'application** et l'**ID de l'annuaire**.
+2. **Autorisations d'API → Microsoft Graph → Autorisations d'application** : ajoute `DeviceManagementManagedDevices.Read.All`, puis **Accorder le consentement d'administrateur**.
+3. **Certificats et secrets → Nouveau secret client** : copie sa valeur.
+4. Dans Datick, **Ajouter une source → Microsoft Intune**. Le secret est chiffré et ne s'affiche plus.
+
+**Agent GLPI** (Windows, macOS, Linux) : ajoute une source **Agent GLPI**, copie son adresse et mets-la dans la configuration de l'agent :
+
+```ini
+server = https://ticket.exemple.fr/api/inventory/…
+tasks = inventory
+```
+
+L'agent envoie son inventaire au contact suivant, puis chaque jour. Datick n'accepte que l'inventaire des ordinateurs et demande à l'agent de couper ses autres tâches (déploiement, découverte du réseau…). L'adresse contient un secret : **Nouvelle adresse** la remplace si elle a fuité. Il faut un agent GLPI, qui parle en JSON ; FusionInventory, en XML, est refusé.
+
+### Consommables
+
+**Parc → Consommables** suit ce qui se compte plutôt que ce qui se nomme : toner, câbles, souris. **Sortir** et **Ajouter au stock** gardent la quantité, la raison, la personne et le ticket (permission **Répondre**). Le stock ne passe jamais sous zéro, même si deux personnes prennent le dernier en même temps.
+
+Avec **Alerter à partir de**, les fondateurs sont prévenus quand le seuil est atteint (dashboard, et e-mail si l'[e-mail de l'instance](./instance) est réglé), une seule fois jusqu'au prochain réapprovisionnement.
 
 ### Prêts de matériel
 

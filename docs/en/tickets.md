@@ -429,7 +429,38 @@ The list is searched by name, serial number or location, and filtered by type, s
 - **The requester picks** one of their elements (those of their contact card) when opening a ticket on the [member space](./member-space) (« About »).
 - **Impact of a change**: on its view, the elements touched, those that depend on them (following *depends on*, *installed on*, *part of* backwards, six levels at most) and their open tickets.
 - **CSV import and export**: columns `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (e-mail address), the type's fields by their name, `notes`. An element with the same serial number, else the same type and name, is updated; each faulty line is reported.
-- **Automatic inventory**: no agent installed on the computers; an inventory tool feeds the inventory through the [API v3](./integrations#public-api) (`PUT /assets`, by serial number).
+- **Automatic inventory**: by [Microsoft Intune or the GLPI agent](#inventory-sources), or by any other tool with the [API v3](./integrations#public-api) (`PUT /assets`, by serial number).
+
+### Inventory sources
+
+**Inventory → Sources** (founders and the **Settings** permission): the inventory fills itself and stays up to date. Datick **only reads**: it controls nothing on the computers and installs nothing on them.
+
+- A device is recognised by its **serial number**; unknown, it is created with the type chosen for the source. A number the maker never filled (“To be filled by O.E.M.”) is ignored. If two elements carry the same number, the device is left aside and the source says so.
+- **What the team wrote stays**: only an empty serial number and an empty contact are filled (the contact by the user's e-mail address). What the source says is shown apart, in **Automatic reading**: model, system, memory, disk, last user, compliance.
+- **Not seen by the sources for 30 days** filters the list on the devices that disappeared.
+- To take a device out of the inventory, set it to **Retired**: deleted, it would come back at the next reading.
+
+**Microsoft Intune**, read every six hours or with **Read now**:
+
+1. In Entra ID, **App registrations → New registration**. Note the **application ID** and the **directory ID**.
+2. **API permissions → Microsoft Graph → Application permissions**: add `DeviceManagementManagedDevices.Read.All`, then **Grant admin consent**.
+3. **Certificates & secrets → New client secret**: copy its value.
+4. In Datick, **Add a source → Microsoft Intune**. The secret is encrypted and is not shown again.
+
+**GLPI agent** (Windows, macOS, Linux): add a **GLPI agent** source, copy its address and put it in the configuration of the agent:
+
+```ini
+server = https://ticket.example.com/api/inventory/…
+tasks = inventory
+```
+
+The agent sends its inventory at its next contact, then every day. Datick only accepts the inventory of computers and asks the agent to turn off its other tasks (deployment, network discovery…). The address holds a secret: **New address** replaces it if it leaked. It takes a GLPI agent, which speaks JSON; FusionInventory, in XML, is refused.
+
+### Consumables
+
+**Inventory → Consumables** follows what is counted rather than named: toner, cables, mice. **Take out** and **Add to the stock** keep the quantity, the reason, the person and the ticket (**Reply** permission). The stock never goes below zero, even if two people take the last one at the same time.
+
+With **Alert from**, the founders are told when the threshold is reached (dashboard, and e-mail if the [e-mail of the instance](./instance) is set), once until the next refill.
 
 ### Equipment loans
 

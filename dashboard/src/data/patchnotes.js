@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.8.0',
+    date: 'à venir',
+    title: 'Un parc qui se remplit tout seul, et des incidents dont on apprend',
+    titleEn: 'An inventory that fills itself, and incidents to learn from',
+    changes: [
+      { type: 'new', text: 'Parc → Sources : Microsoft Intune et l\'agent GLPI remplissent le parc. Ce que l\'équipe a écrit n\'est jamais remplacé, et rien n\'est commandé sur les ordinateurs.',
+        en: 'Inventory → Sources: Microsoft Intune and the GLPI agent fill the inventory. What the team wrote is never replaced, and nothing is controlled on the computers.' },
+      { type: 'new', text: 'Parc : un filtre montre les éléments que les sources ne voient plus depuis 30 jours.', en: 'Inventory: a filter shows the elements the sources have not seen for 30 days.' },
+      { type: 'new', text: 'Parc → Consommables : stock, entrées et sorties liées aux tickets, et une alerte aux fondateurs quand le seuil est atteint.', en: 'Inventory → Consumables: stock, moves linked to the tickets, and an alert to the founders when the threshold is reached.' },
+      { type: 'new', text: 'Incidents résolus : une revue avec la cause, ce qui a marché ou manqué, les chiffres de l\'incident et des actions à suivre, rappelées à leur responsable.',
+        en: 'Resolved incidents: a review with the cause, what worked or was missing, the figures of the incident and actions to follow, with reminders to the person in charge.' },
+    ],
+  },
+  {
     version: 'v14.7.0',
     date: '22 décembre 2026',
     title: 'Des règles par blocs, qui savent attendre',

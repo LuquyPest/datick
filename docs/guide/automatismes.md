@@ -177,3 +177,10 @@ Un incident a un **état** tant qu'il est ouvert : **recherche en cours**, **cau
 - **Chronologie** : ouverture, changements d'état, modifications, tickets liés et retirés, chaque mise à jour avec le nombre de tickets, de demandeurs et d'abonnés prévenus, et la résolution, avec qui l'a fait.
 
 À la résolution, chaque ticket ouvert lié le note dans son historique. La fiche ticket montre, dans **Incidents**, l'incident, son état et sa dernière mise à jour ; le lien ouvre son suivi. Diffuser, lier et retirer demandent la permission **Paramètres** et sont au journal.
+
+### Revenir sur un incident résolu
+
+**Incidents → Résolus → Revue et chronologie → Écrire la revue** (permission **Paramètres**) : ce qui s'est passé, qui a été touché, la cause, ce qui a bien marché et ce qui a manqué. La durée, le délai avant la première mise à jour et avant la cause, les tickets et les demandeurs touchés sont calculés d'après la chronologie. La revue se relie à un [problème](./tickets#les-problemes).
+
+- En **brouillon**, elle n'est visible que des personnes qui peuvent l'écrire. **Publiée**, toute l'équipe la lit ; il faut au moins le résumé et la cause.
+- **Pour que ça n'arrive plus** : des actions, chacune avec une personne et une échéance. Cette personne est prévenue la veille, puis chaque semaine tant que l'action est en retard.

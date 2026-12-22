@@ -127,4 +127,4 @@ async function runExpiryCheck() {
   }
 }
 
-module.exports = { KINDS, THRESHOLDS, clean, lifecycleOf, assignmentsOf, assign, unassign, expiringSoon, checkExpiries, runExpiryCheck };
+module.exports = { KINDS, THRESHOLDS, clean, lifecycleOf, assignmentsOf, assign, unassign, expiringSoon, mailFounders, checkExpiries, runExpiryCheck };
