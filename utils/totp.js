@@ -43,4 +43,9 @@ function consumeRecoveryCode(code, storedHashes) {
   return hashes;
 }
 
-module.exports = { verifyTotp, newTotpSecret, totpUri, generateRecoveryCodes, consumeRecoveryCode };
+// 10 tries per account and quarter of an hour, wherever they come from (utils/rateLimit.js, Redis)
+const MAX_TRIES = 10;
+const takeTotpAttempt = userId => require('./rateLimit').allowBurst(`totp:${userId}`, MAX_TRIES, 15 * 60 * 1000);
+const clearTotpAttempts = userId => require('./rateLimit').clearBurst(`totp:${userId}`);
+
+module.exports = { verifyTotp, newTotpSecret, totpUri, generateRecoveryCodes, consumeRecoveryCode, takeTotpAttempt, clearTotpAttempts };

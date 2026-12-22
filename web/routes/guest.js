@@ -61,7 +61,8 @@ router.get('/tickets/:id', requireGuest, async (req, res, next) => {
     const [vis] = await req.guestDb('SELECT visibility_grade_id FROM tickets WHERE id = ?', [id]);
     await require('../../utils/confidentialAccess').logConfidentialAccess(req.guestDb, req.session.guest.guildId,
       { id, visibility_grade_id: vis?.visibility_grade_id }, { id: `guest:${req.invite.id}`, tag: `Invité · ${req.invite.label}` }, 'guest', req.ip);
-    res.json({ ticket, messages });
+    // A withdrawn message says so, without its text (as in the member space)
+    res.json({ ticket, messages: messages.map(m => (m.deleted_at ? { ...m, content: '' } : m)) });
   } catch (err) { next(err); }
 });
 

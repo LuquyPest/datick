@@ -232,6 +232,31 @@ async function main() {
   check('manage_users: grade avec perms supérieures refusé', r.status === 403, r.status);
   r = await req('POST', `/api/users/${U.S2}/grades`, { sid: sessions.S3, body: { grade_id: g1 } });
   check('manage_users: grade autorisé accepté', r.status === 200, r.status + JSON.stringify(r.body));
+  {
+    // The grade checked is the grade removed: « 1e… » reads as another number in the database
+    const kept = await db('SELECT * FROM user_grades WHERE user_id = ?', [U.S2]);
+    const gBig = 10 ** String(g2).length * 1;
+    await db('INSERT INTO grades (id, name, color) VALUES (?, ?, ?)', [gBig, 'Grade lointain', '#123456']);
+    await db('INSERT INTO grade_permissions VALUES (?, ?)', [gBig, 'manage_grades']);
+    await db('INSERT INTO user_grades (user_id, grade_id, assigned_by_id, assigned_by_tag) VALUES (?, ?, "x", "x")', [U.S2, gBig]);
+    await req('DELETE', `/api/users/${U.S2}/grades/1e${String(gBig).length - 1}`, { sid: sessions.S3 });
+    const [still] = await db('SELECT 1 AS x FROM user_grades WHERE user_id = ? AND grade_id = ?', [U.S2, gBig]);
+    check('manage_users: retrait limité au grade contrôlé', !!still, '');
+    // The default grade goes to every new member: same limit as giving it
+    const gAdm = (await db("INSERT INTO grades (name, color) VALUES ('Gestion des grades', '#123456')")).insertId;
+    await db('INSERT INTO grade_permissions VALUES (?, ?)', [gAdm, 'manage_grades']);
+    await db('INSERT INTO user_grades (user_id, grade_id, assigned_by_id, assigned_by_tag) VALUES (?, ?, "x", "x")', [U.S3, gAdm]);
+    const gTop = (await db("INSERT INTO grades (name, color) VALUES ('Au-dessus', '#123456')")).insertId;
+    await db('INSERT INTO grade_permissions VALUES (?, ?)', [gTop, 'manage_settings']);
+    r = await req('PATCH', `/api/grades/${gTop}`, { sid: sessions.S3, body: { is_default: true } });
+    const [top] = await db('SELECT is_default FROM grades WHERE id = ?', [gTop]);
+    check('manage_grades: grade par défaut limité à ses propres permissions', r.status === 403 && !Number(top.is_default), JSON.stringify([r.status, top]));
+    await db('DELETE FROM user_grades WHERE grade_id IN (?)', [[gBig, gAdm, gTop]]);
+    for (const k of kept) await db('INSERT IGNORE INTO user_grades (user_id, grade_id, assigned_by_id, assigned_by_tag) VALUES (?, ?, "x", "x")', [k.user_id, k.grade_id]);
+    await db('DELETE FROM grade_permissions WHERE grade_id IN (?)', [[gBig, gAdm, gTop]]);
+    await db('DELETE FROM grades WHERE id IN (?)', [[gBig, gAdm, gTop]]);
+    await db('ALTER TABLE grades AUTO_INCREMENT = 1');
+  }
 
   // IP allowlist (Traefik appends the real IP last; trust proxy = 1 hop)
   await db('UPDATE guild_config SET ip_allowlist = ? WHERE id = 1', [JSON.stringify(['10.0.0.0/8'])]);
@@ -439,8 +464,25 @@ async function main() {
   check('M4 code de secours accepté', r.status === 200, r.status + JSON.stringify(r.body));
   r = await req('POST', '/api/auth/totp-verify-login', { sid: await pend(), body: { code: codes[0] } });
   check('M4 code de secours à usage unique', r.status === 400, r.status);
+  {
+    // The tries are counted per account: a new sign-in gives no more of them
+    await app('./utils/redis').getRedis().del(`rl:bot:burst:totp:${U.S2}`);
+    const ip2fa = i => ({ 'X-Forwarded-For': `10.78.0.${i + 1}` }); // the limit per address does not count here
+    const st = [];
+    for (let i = 0; i < 12; i++) st.push((await req('POST', '/api/auth/totp-verify-login', { sid: await pend(), headers: ip2fa(i), body: { code: '000000' } })).status);
+    r = await req('POST', '/api/auth/totp-verify-login', { sid: await pend(), headers: ip2fa(50), body: { code: codes[1] } });
+    check('M4 essais comptés par compte, pas par session', st.slice(0, 10).every(x => x === 400) && st.slice(10).every(x => x === 429) && r.status === 429, JSON.stringify([st, r.status]));
+    await app('./utils/redis').getRedis().del(`rl:bot:burst:totp:${U.S2}`);
+    r = await req('POST', '/api/auth/totp-verify-login', { sid: await pend(), headers: ip2fa(50), body: { code: codes[1] } });
+    check('M4 code de secours accepté une fois le délai passé', r.status === 200, r.status);
+  }
   const [tr] = await globalQuery('SELECT totp_secret FROM user_totp WHERE user_id = ?', [U.S2]);
   check('M4 secret stocké chiffré', /^enc:v[12]:/.test(tr.totp_secret) && !tr.totp_secret.includes(secret), tr.totp_secret.slice(0, 20));
+
+  {
+    const { safeEqual } = app('./utils/safeEqual');
+    check('comparaison de secrets: textes accentués ou de longueurs différentes, sans erreur', safeEqual('é1', 'é1') && !safeEqual('é1', 'ab') && !safeEqual('a', 'ab') && !safeEqual(undefined, undefined), '');
+  }
 
   // Owner of the instance: the owner of the Discord application, plus OWNER_IDS
   {
@@ -1981,6 +2023,8 @@ async function main() {
     ok('clé publique push (501 si non configuré)', await req('GET', '/api/push/vapid-public-key', { sid: F }), [200, 501]);
     check('tour: abonnement push hors liste refusé', (await req('POST', '/api/push/subscribe', { sid: F, body: { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } } })).status === 400);
     ok('abonnement push', await req('POST', '/api/push/subscribe', { sid: F, body: { endpoint: 'https://fcm.googleapis.com/fcm/send/tour', keys: { p256dh: 'BPtour', auth: 'tour' } } }), [200, 201]);
+    const edge = app('./web/routes/push').isValidPushEndpoint;
+    check('push: Edge accepté (hôte régional), imitations refusées', edge('https://wns2-par02p.notify.windows.com/w/?token=x') && !edge('https://notify.windows.com.evil.example/x') && !edge('https://evilnotify.windows.com/x') && !edge('https://a.notify.windows.com:8443/x'), '');
     ok('désabonnement push', await req('POST', '/api/push/unsubscribe', { sid: F, body: { endpoint: 'https://fcm.googleapis.com/fcm/send/tour' } }));
     const sse = await new Promise(resolve => {
       const rq = http.get({ host: '127.0.0.1', port: config.webServerPort, path: '/api/events', headers: { Cookie: 'connect.sid=' + encodeURIComponent('s:' + sign(F, config.dashboard.sessionSecret)) } }, res => { resolve({ status: res.statusCode, type: res.headers['content-type'] }); rq.destroy(); });
@@ -2501,6 +2545,13 @@ async function main() {
     check('invités: seuls les tickets partagés', r.status === 200 && r.body.length === 1 && r.body[0].id === tg, JSON.stringify(r.body));
     r = await req('GET', `/api/guest/tickets/${tg}`, { headers: gCookie });
     check('invités: conversation sans notes internes (option non cochée)', r.status === 200 && r.body.messages.some(m => /litige/.test(m.content)) && !JSON.stringify(r.body).includes('NOTE-INTERNE-LITIGE'), JSON.stringify(r.body).slice(0, 200));
+    {
+      const del = (await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source, deleted_at) VALUES (?, '47', 'u47', 'MESSAGE-RETIRE', 'user', NOW())", [tg])).insertId;
+      r = await req('GET', `/api/guest/tickets/${tg}`, { headers: gCookie });
+      const m = r.body.messages.find(x => x.id === del);
+      check('invités: message supprimé signalé sans son texte', !!m?.deleted_at && m.content === '' && !JSON.stringify(r.body).includes('MESSAGE-RETIRE'), JSON.stringify(m));
+      await db('DELETE FROM ticket_notes WHERE id = ?', [del]);
+    }
     check('invités: autre ticket introuvable', (await req('GET', `/api/guest/tickets/${tOther}`, { headers: gCookie })).status === 404);
     check('invités: aucun accès au dashboard', (await req('GET', '/api/tickets', { headers: gCookie })).status === 401);
     // Image previews: the attachments of the shared tickets, nothing else
@@ -5898,6 +5949,27 @@ async function main() {
       const raw = `From: Rita <rita@ext.test>\r\nTo: support@example.com\r\nSubject: Message brut\r\nMessage-ID: <raw1@ext.test>\r\n\r\nCorps du message brut.\r\n`;
       r = await req('POST', pathPm, { headers: NOXRW, body: { RawEmail: raw } });
       check('réception webhook: Postmark avec le message brut', !!r.body.ticket, JSON.stringify(r.body));
+      {
+        // Only texts are read in the fields: an object is dropped, whatever it holds
+        const mark = `REPERE-${crypto.randomBytes(8).toString('hex')}`;
+        const file = path.join(require('os').tmpdir(), `${mark}.txt`);
+        fs.writeFileSync(file, mark);
+        let hits = 0;
+        const srv = http.createServer((q, a) => { hits++; a.end(mark); });
+        await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+        const href = `http://127.0.0.1:${srv.address().port}/`;
+        const got = [];
+        for (const [i, o] of [{ path: file }, { href }].entries()) {
+          for (const extra of [{ TextBody: o }, { HtmlBody: o }, { TextBody: 'x', Attachments: [{ Name: o, ContentType: o, Content: o }] }, { TextBody: 'x', Subject: o, FromFull: { Email: `champ${i}@ext.test`, Name: o } }]) {
+            const a = await req('POST', pathPm, { headers: NOXRW, body: pm(`champ${i}@ext.test`, 'Champs inattendus', 'x', extra) });
+            got.push(a.status);
+          }
+        }
+        const kept = await db('SELECT 1 FROM ticket_notes WHERE content LIKE ?', [`%${mark}%`]);
+        await new Promise(ok => srv.close(ok));
+        fs.unlinkSync(file);
+        check('réception webhook: champ qui n est pas un texte ignoré', kept.length === 0 && hits === 0 && got.every(x => x < 500), JSON.stringify([kept.length, hits, got]));
+      }
 
       // Mailgun: signed with the webhook signing key, each signed request once
       r = await req('PUT', '/api/email/inbound', { sid: sessions.F, body: { mode: 'webhook', provider: 'mailgun', signingKey: 'cle-de-signature-mailgun' } });
@@ -8880,6 +8952,12 @@ async function main() {
     r = await req('GET', `/aide/${G}/${pub}`);
     check('ssr: un article lisible sans JavaScript (titre, description, contenu échappé)', r.status === 200 && r.body.includes('<title>Suivre mon colis &lt;vite&gt;') && r.body.includes('<strong>lien de suivi</strong>') && r.body.includes('<li>Ouvre-le</li>')
       && r.body.includes(`<link rel="canonical"`) && !r.body.includes('<vite>'), String(r.body).slice(0, 300));
+    {
+      const odd = (await db("INSERT INTO faq_entries (question, answer, keywords, visibility, status) VALUES (?, ?, 'prix', 'public', 'published')", ["Prix $& remise $'", "Payer 5 $` puis $'"])).insertId;
+      const p = await req('GET', `/aide/${G}/${odd}`);
+      check('ssr: « $& » dans un article reste écrit tel quel', p.body.includes('<title>Prix $&amp; remise $') && p.body.split('<title>').length === 2 && p.body.split('</html>').length === 2, String(p.body).slice(0, 400));
+      await db('DELETE FROM faq_entries WHERE id = ?', [odd]);
+    }
     check('ssr: ses traductions annoncées (hreflang)', r.body.includes(`hreflang="en" href="`) && r.body.includes(`/aide/${G}/${tr}`), '');
     r = await req('GET', `/aide/${G}/${drft}`);
     check('ssr: un brouillon donne « introuvable » (404)', r.status === 404 && !r.body.includes('pas encore'), r.status);
@@ -11865,6 +11943,9 @@ async function main() {
     await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, 'F', 'NOTE-INTERNE-CHAT', 'web')", [tk.id, U.F]);
     const rn = await req('GET', `/api/widget/${TOK}/chat/${sid}`, { query: { after: 0 } });
     check('chat: jamais de note interne dans le widget', !JSON.stringify(rn.body).includes('NOTE-INTERNE-CHAT') && notes.length === 0, '');
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source, deleted_at) VALUES (?, ?, 'F', 'REPONSE-RETIREE', 'reply', NOW())", [tk.id, U.F]);
+    const rd = await req('GET', `/api/widget/${TOK}/chat/${sid}`, { query: { after: 0 } });
+    check('chat: une réponse retirée ne s affiche plus', rd.status === 200 && !JSON.stringify(rd.body).includes('REPONSE-RETIREE'), JSON.stringify(rd.body).slice(0, 200));
     r = await req('GET', `/api/widget/${TOK}/chat/${'x'.repeat(40)}`);
     check('chat: session inconnue → 404', r.status === 404, r.status);
     // Gone: the answers go by e-mail again

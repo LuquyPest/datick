@@ -137,6 +137,7 @@ async function pinnedHost(host) {
 async function smtpTransport(s) {
   const nodemailer = require('nodemailer');
   return nodemailer.createTransport({
+    disableFileAccess: true, disableUrlAccess: true, // a message only holds what the code gives it
     host: await pinnedHost(s.smtp_host), port: s.smtp_port, secure: s.smtp_port === 465,
     requireTLS: s.smtp_port === 587, tls: { servername: s.smtp_host },
     // OAuth2 (Gmail, Microsoft 365): XOAUTH2 with a fresh access token. No account: a relay that

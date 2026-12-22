@@ -7,7 +7,6 @@
 // Mounted before the CSRF guard (the SAML provider posts a plain form). Staff: the 2FA of the
 // account applies, then the dashboard; requesters: the member space, as with the e-mail link.
 const express = require('express');
-const crypto = require('crypto');
 const router = express.Router();
 const O = require('../../utils/orgSso');
 const { allowBurst } = require('../../utils/rateLimit');
@@ -15,7 +14,7 @@ const { globalQuery } = require('../../utils/globalDb');
 
 const helpers = () => require('./auth').helpers;
 const portal = () => require('../../utils/memberPortal').portalUrl() || '/espace';
-const sameText = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const { safeEqual: sameText } = require('../../utils/safeEqual');
 const backTo = (audience, reason) => (audience === 'members' ? `${portal()}?error=${reason}` : `/login?error=${reason}`);
 
 router.post('/sso/discover', express.json({ limit: '4kb' }), async (req, res) => {

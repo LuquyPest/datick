@@ -6,13 +6,12 @@
 // verified; nobody gets an account by signing in this way (invitations create them).
 const express = require('express');
 const router = express.Router();
-const crypto = require('crypto');
 const accounts = require('../../utils/accounts');
 const providers = require('../../utils/loginProviders');
 const { globalQuery } = require('../../utils/globalDb');
 const { logLogin, trackSession, checkNewDeviceAlert } = require('./auth').helpers;
 
-const sameText = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const { safeEqual: sameText } = require('../../utils/safeEqual');
 
 router.get('/oidc/:provider', async (req, res) => {
   const key = req.params.provider;

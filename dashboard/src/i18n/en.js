@@ -2351,6 +2351,9 @@ export const ENTRIES = [
   ["Nouveau message", "New message"],
   // v12 : fiche ticket sur téléphone
   ["Replier la zone de réponse", "Fold the reply box"],
+  // v12 : sécurité
+  ["Ce grade donne des permissions que tu n'as pas", "This grade gives permissions you do not have"],
+  ["Trop de tentatives, patiente un quart d'heure", "Too many attempts, wait a quarter of an hour"],
 ];
 
 export const TEMPLATES = [

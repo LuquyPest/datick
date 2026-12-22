@@ -616,9 +616,7 @@ async function simulateRule(db, guildId, input, ticketIds) {
 async function receiveHook({ db, client, guildId, ruleId, secret, payload }) {
   const [row] = await db('SELECT * FROM ticket_rules WHERE id = ?', [ruleId]).catch(() => []);
   const rule = row ? shape(row) : null;
-  const crypto = require('crypto');
-  const ok = rule?.hookSecret && typeof secret === 'string' && secret.length === rule.hookSecret.length
-    && crypto.timingSafeEqual(Buffer.from(secret), Buffer.from(rule.hookSecret));
+  const ok = !!rule?.hookSecret && require('./safeEqual').safeEqual(secret, rule.hookSecret);
   if (!ok || !rule.triggers.includes('webhook')) return { error: 'Introuvable', status: 404 };
   if (!rule.active) return { error: 'Règle désactivée', status: 409 };
   const ticketId = parseInt(payload?.ticket ?? payload?.ticketId) || 0;
