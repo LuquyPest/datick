@@ -405,6 +405,15 @@ La liste se cherche par nom, numéro de série ou lieu, et se filtre par type, s
 - **Import et export CSV** : colonnes `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (adresse e-mail), les champs du type par leur nom, `notes`. Un élément de même numéro de série, sinon de même type et nom, est mis à jour ; chaque ligne fautive est signalée.
 - **Inventaire automatique** : pas d'agent installé sur les postes ; un outil d'inventaire alimente le parc par l'[API v3](./integrations#api-publique) (`PUT /assets`, par numéro de série).
 
+### Étiquettes à QR code
+
+**Imprimer l'étiquette** sur la fiche d'un élément, ou **Imprimer les étiquettes** au-dessus de la liste (200 au plus, selon la recherche et les filtres). Chaque étiquette porte un QR code, le nom, le type et le numéro de série de l'élément. Une fois scannée :
+
+- **l'équipe**, connectée à cet espace, arrive sur la fiche de l'élément ;
+- **les autres** voient **Signaler un problème** : ils se connectent à l'[espace membre](./espace-membre), et le ticket qu'ils ouvrent est relié à l'élément, même s'il n'est pas à eux. Avant la connexion, la page ne dit rien de l'élément. Sans espace membre, elle invite à contacter le support.
+
+Le code d'un élément ne change pas : une étiquette déjà collée reste valable. L'adresse imprimée est celle du tableau de bord : si elle change, il faut réimprimer.
+
 ### Licences et garanties
 
 Chaque élément peut avoir une **fin de garantie**, une **fin du support éditeur** et un **coût**. Un élément qui a un **nombre de sièges** est une **licence** : il a aussi une **échéance**, et on lui **attribue des sièges** (un contact par son numéro de fiche, un membre du staff par son identifiant, ou un autre élément, un poste par exemple). La fiche montre les sièges utilisés et libres, en rouge quand il y en a plus que la licence n'en compte ; chaque attribution est à l'historique.

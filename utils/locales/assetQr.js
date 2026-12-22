@@ -1,0 +1,10 @@
+// Texts of the page opened by the QR code of an element, and of the printed labels
+// (web/routes/assetQr.js, utils/assetQr.js, v12.4), in the languages of Datick
+module.exports = {
+  fr: { title: 'Équipement', intro: 'Un problème avec cet équipement ?', report: 'Signaler un problème', staff: 'Équipe : connectez-vous, puis scannez de nouveau', off: 'Contactez le support de votre organisation.', notFound: 'Étiquette inconnue', labels: 'Étiquettes du parc', scan: 'Un problème ? Scannez ce code.' },
+  en: { title: 'Equipment', intro: 'A problem with this equipment?', report: 'Report a problem', staff: 'Staff: sign in, then scan again', off: 'Contact the support of your organisation.', notFound: 'Unknown label', labels: 'Inventory labels', scan: 'A problem? Scan this code.' },
+  es: { title: 'Equipo', intro: '¿Un problema con este equipo?', report: 'Informar de un problema', staff: 'Personal: inicie sesión y vuelva a escanear', off: 'Contacte con el soporte de su organización.', notFound: 'Etiqueta desconocida', labels: 'Etiquetas del inventario', scan: '¿Un problema? Escanee este código.' },
+  de: { title: 'Gerät', intro: 'Ein Problem mit diesem Gerät?', report: 'Problem melden', staff: 'Team: anmelden, dann erneut scannen', off: 'Wenden Sie sich an den Support Ihrer Organisation.', notFound: 'Unbekanntes Etikett', labels: 'Inventaretiketten', scan: 'Ein Problem? Code scannen.' },
+  it: { title: 'Dispositivo', intro: 'Un problema con questo dispositivo?', report: 'Segnala un problema', staff: 'Staff: acceda, poi scansioni di nuovo', off: 'Contatti il supporto della sua organizzazione.', notFound: 'Etichetta sconosciuta', labels: 'Etichette dell\'inventario', scan: 'Un problema? Scansioni questo codice.' },
+  pt: { title: 'Equipamento', intro: 'Um problema com este equipamento?', report: 'Relatar um problema', staff: 'Equipe: entre e escaneie novamente', off: 'Entre em contato com o suporte da sua organização.', notFound: 'Etiqueta desconhecida', labels: 'Etiquetas do inventário', scan: 'Um problema? Escaneie este código.' },
+};

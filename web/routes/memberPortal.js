@@ -254,6 +254,19 @@ router.get('/guilds/:guildId/assets', requireMember, async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });
 
+// GET /api/member/guilds/:guildId/element/:code — the element whose label was scanned (v12.4)
+router.get('/guilds/:guildId/element/:code', requireMember, async (req, res) => {
+  try {
+    const guild = await guildOf(req, res);
+    if (!guild) return;
+    if (!(await allowBurst(`assetqr:${req.member.id}`, 30, 60 * 1000))) return res.status(429).json({ error: tr(req, 'portal.tooManyMessages') });
+    const db = getTenantDb(guild.id);
+    const a = await require('../../utils/assets').enabled(db) ? await require('../../utils/assetQr').byCode(db, req.params.code) : null;
+    // Its name and type only: neither its owner nor its number
+    res.json({ element: a ? { name: a.name, typeName: a.typeName, typeIcon: a.typeIcon } : null });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
 // GET /api/member/guilds/:guildId/contract — the contract in force of the organisation whose tickets
 // this member may read (v7): its name, kind and balance, nothing internal
 router.get('/guilds/:guildId/contract', requireMember, async (req, res) => {
@@ -454,6 +467,11 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     if (assetId) {
       const L = require('../../utils/assetLinks');
       if ((await L.ofRequester(db, memberIds(req.member))).some(a => a.id === assetId)) await L.link(db, assetId, 'ticket', ticket.id).catch(() => null);
+    }
+    // Or the one whose label they scanned (v12.4): holding the code is enough
+    if (req.body?.element) {
+      const scanned = await require('../../utils/assets').enabled(db) ? await require('../../utils/assetQr').byCode(db, req.body.element) : null;
+      if (scanned) await require('../../utils/assetLinks').link(db, scanned.id, 'ticket', ticket.id).catch(() => null);
     }
     res.json({ ok: true, guildId, ticketId: ticket.id });
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }

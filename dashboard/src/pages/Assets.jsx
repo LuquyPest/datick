@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { Server, Loader2, Plus, Trash2, Settings2, X } from 'lucide-react';
+import { Server, Loader2, Plus, QrCode, Trash2, Settings2, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
 import { fmtDate } from '../utils/format';
+import { getLang } from '../i18n';
 
 // Parc (v7, utils/assets.js): the elements of the space (computers, servers, software, licences,
 // services…), their types and fields, their relations and history
@@ -22,6 +23,15 @@ export function lifecycleBadges(a) {
 }
 export const ASSET_RELATIONS = { depends_on: ['Dépend de', 'Nécessaire à'], installed_on: ['Installé sur', 'Héberge'], part_of: ['Fait partie de', 'Comprend'] };
 const FIELD_TYPES = { text: 'Texte', number: 'Nombre', date: 'Date', choice: 'Choix' };
+
+// v12.4: labels with a QR code, on a page of their own that this one sends to the printer
+function printLabels(params) {
+  const q = new URLSearchParams(Object.entries({ ...params, lang: getLang() }).filter(([, v]) => v));
+  const w = window.open(`/api/assets/labels?${q}`, '_blank');
+  if (!w) { toast.error('Le navigateur a bloqué la nouvelle fenêtre'); return; }
+  w.addEventListener('load', () => w.print());
+}
+const LABEL_BTN = 'px-3 py-2 rounded-lg text-xs font-semibold border border-overlay/8 text-ink-2 hover:text-ink-1 inline-flex items-center gap-1.5';
 
 function TypesEditor({ types, onChange }) {
   const [editing, setEditing] = useState(null);
@@ -147,6 +157,7 @@ function Detail({ id, types, ctx, onChanged }) {
   return (
     <div className="space-y-4">
       <AssetForm key={a.updatedAt} asset={a} types={types} ctx={ctx} onSaved={d => { setA(d); onChanged(); }} onDeleted={del} />
+      <button type="button" onClick={() => printLabels({ ids: id })} className={LABEL_BTN}><QrCode size={13} /> Imprimer l'étiquette (QR code)</button>
       {a.seats != null && (
         <section className="space-y-1.5" aria-label="Sièges de la licence">
           <p className={`text-[11px] font-semibold ${a.assignments.length > a.seats ? 'text-red-400' : 'text-ink-3'}`}>{`Sièges : ${a.assignments.length} utilisé(s) sur ${a.seats}${a.assignments.length > a.seats ? ' — dépassé' : ` · ${a.seats - a.assignments.length} libre(s)`}`}</p>
@@ -262,7 +273,11 @@ export default function Assets() {
         {!types.length && <p className="text-xs text-ink-4">Crée d'abord un type d'élément (Types).</p>}
         {!list ? <Loader2 size={16} className="animate-spin text-ink-4" /> : (
           <>
-            <p className="text-[11px] text-ink-4">{`${list.total} élément(s)`}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-[11px] text-ink-4">{`${list.total} élément(s)`}</p>
+              {list.total > 0 && <button type="button" onClick={() => printLabels({ q: filters.q, type: filters.type, status: filters.status, expiring: filters.expiring ? '1' : '' })} className="tap ml-auto text-[11px] text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><QrCode size={12} /> Imprimer les étiquettes</button>}
+            </div>
+            {list.total > 200 && <p className="text-[11px] text-ink-4">Étiquettes : les 200 premiers éléments de la liste.</p>}
             <ul className="space-y-1.5">
               {list.assets.map(a => (
                 <li key={a.id}><Link to={`/parc/${a.id}`} onClick={() => setAdding(false)} className={`block rounded-xl border px-3 py-2 ${String(a.id) === id ? 'border-primary/40 bg-primary/5' : 'border-overlay/6 bg-surface-card hover:border-overlay/12'}`}>

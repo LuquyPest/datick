@@ -638,6 +638,13 @@ function ServicePicker({ services, onPick }) {
   );
 }
 
+// The element whose QR code was scanned (v12.4, /espace/nouveau?guild=…&element=…): kept for an hour,
+// the time to sign in — the link received by e-mail opens another tab
+const SCAN_KEY = 'member-scanned';
+const readScan = () => { try { const s = JSON.parse(localStorage.getItem(SCAN_KEY)); return s && Date.now() - s.at < 3600e3 ? s : null; } catch { return null; } };
+const keepScan = s => { try { localStorage.setItem(SCAN_KEY, JSON.stringify(s)); } catch { /* storage off */ } };
+const dropScan = () => { try { localStorage.removeItem(SCAN_KEY); } catch { /* storage off */ } };
+
 // The subject a service of the catalogue gives its tickets (what the duplicate check compares)
 const usingServiceName = service => (service && service !== 'other' ? service.name : '');
 
@@ -656,6 +663,12 @@ function NewTicket({ me }) {
   const [confidential, setConfidential] = useState(false);
   const [myAssets, setMyAssets] = useState([]);
   const [assetId, setAssetId] = useState('');
+  const [scanned, setScanned] = useState(null); // { code, name, typeName, typeIcon }
+  useEffect(() => {
+    const s = readScan();
+    if (!guildId || s?.guild !== guildId) { setScanned(null); return; }
+    api.get(`/member/guilds/${guildId}/element/${s.code}`).then(r => { if (r.data?.element) setScanned({ code: s.code, ...r.data.element }); else { setScanned(null); dropScan(); } }).catch(() => setScanned(null));
+  }, [guildId]);
   const [newFiles, setNewFiles] = useState([]);
   const [uploadRules, setUploadRules] = useState(null);
   const [faq, setFaq] = useState([]);
@@ -697,9 +710,10 @@ function NewTicket({ me }) {
     setBusy(true); setError('');
     try {
       const body = service && service !== 'other'
-        ? { serviceId: service.id, catalog: Object.fromEntries(Object.entries(catalogAnswers).filter(([k]) => { const f = service.fields.find(x => x.key === k); return f && shownField(f, catalogAnswers, service.fields); })), content: content.trim(), confidential, assetId: assetId || undefined }
-        : { subject, fields, answers, content: content.trim(), confidential, assetId: assetId || undefined };
+        ? { serviceId: service.id, catalog: Object.fromEntries(Object.entries(catalogAnswers).filter(([k]) => { const f = service.fields.find(x => x.key === k); return f && shownField(f, catalogAnswers, service.fields); })), content: content.trim(), confidential, assetId: assetId || undefined, element: scanned?.code }
+        : { subject, fields, answers, content: content.trim(), confidential, assetId: assetId || undefined, element: scanned?.code };
       const { data } = await api.post(`/member/guilds/${guildId}/tickets`, body);
+      dropScan();
       // The files follow the opening, as a second message
       if (newFiles.length) await sendFiles(data.guildId, data.ticketId, '', newFiles).catch(() => null);
       navigate(`/espace/${data.guildId}/${data.ticketId}`);
@@ -719,6 +733,12 @@ function NewTicket({ me }) {
       <h1 className="text-xl font-bold text-ink-1">{STR.tabs.new}</h1>
       <GuildPicker guilds={guilds} guildId={guildId} setGuildId={setGuildId} />
       <GuildBanner guild={guilds.find(g => g.id === guildId)} />
+      {scanned && (
+        <div className="flex items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 p-3 text-sm">
+          <span className="min-w-0"><span className="block text-xs text-ink-3">{STR.scannedLabel}</span><span className="block font-semibold text-ink-1 wrap-break-word">{`${scanned.typeIcon ? `${scanned.typeIcon} ` : ''}${scanned.name} · ${scanned.typeName}`}</span></span>
+          <button type="button" onClick={() => { setScanned(null); dropScan(); }} className="tap ml-auto text-xs text-primary-light underline">{STR.scannedRemove}</button>
+        </div>
+      )}
       {picking && <ServicePicker services={services} onPick={s => { setService(s); setCatalogAnswers({}); }} />}
       {!picking && <>
       {service && (
@@ -944,6 +964,19 @@ export default function MemberPortal({ page }) {
   const { guildId, ticketId } = useParams();
   const [params] = useSearchParams();
   const [me, setMe] = useState(undefined);
+  const navigate = useNavigate();
+  // Coming from a scanned label: remember it; once signed in (which lands on /espace), back to the
+  // opening of the ticket, once
+  useState(() => {
+    const code = params.get('element'), guild = params.get('guild');
+    if (code && guild) keepScan({ code, guild, at: Date.now(), pending: true });
+  });
+  useEffect(() => {
+    const s = me && readScan();
+    if (!s?.pending) return;
+    keepScan({ ...s, pending: false });
+    if (!page && !ticketId) navigate(`/espace/nouveau?guild=${s.guild}`, { replace: true });
+  }, [me]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     document.title = STR.title;
     api.get('/member/me').then(r => setMe(r.data)).catch(() => setMe(null));

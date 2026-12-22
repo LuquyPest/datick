@@ -4102,6 +4102,12 @@ export const ENTRIES = [
   ["Arrête les appels de cet abonnement.", "Detiene las llamadas de esta suscripción."],
   ["Identifiant de l'abonnement", "Identificador de la suscripción"],
   ["Scripts complets, Zapier, Make, n8n, Power Automate et réception des webhooks", "Scripts completos, Zapier, Make, n8n, Power Automate y recepción de webhooks"],
+  // v12 : étiquettes QR
+  ["Imprimer l'étiquette (QR code)", "Imprimir la etiqueta (código QR)"],
+  ["Imprimer les étiquettes", "Imprimir las etiquetas"],
+  ["Le navigateur a bloqué la nouvelle fenêtre", "El navegador bloqueó la ventana nueva"],
+  ["Étiquettes : les 200 premiers éléments de la liste.", "Etiquetas: los 200 primeros elementos de la lista."],
+  ["L'adresse publique du tableau de bord n'est pas réglée", "La dirección pública del panel no está configurada"],
 ];
 
 export const TEMPLATES = [

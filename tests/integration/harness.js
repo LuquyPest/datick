@@ -11857,6 +11857,61 @@ async function main() {
     await db("UPDATE tickets SET status = 'closed' WHERE channel_id LIKE 'al7-%'");
   }
 
+  // ── QR codes of the inventory: labels, public page, ticket linked to the scanned element (utils/assetQr.js, v12.4) ──
+  {
+    const qType = (await req('POST', '/api/assets/types', { sid: sessions.F, body: { name: 'Imprimante qr', fields: [] } })).body.id;
+    const qa = (await req('POST', '/api/assets', { sid: sessions.S1, body: { typeId: qType, name: 'IMP <2e> & hall', serial: 'SN-QR-1' } })).body.id;
+    const qb = (await req('POST', '/api/assets', { sid: sessions.S1, body: { typeId: qType, name: 'IMP-SOUS-SOL' } })).body.id;
+    const sheet = async query => { const x = await req('GET', '/api/assets/labels', { sid: sessions.S1, query }); return { status: x.status, html: typeof x.body === 'string' ? x.body : JSON.stringify(x.body) }; };
+    const l1 = await sheet({ ids: String(qa) });
+    const [{ qr_code: code }] = await db('SELECT qr_code FROM assets WHERE id = ?', [qa]);
+    const l2 = await sheet({ ids: `${qa},${qb}`, lang: 'de' });
+    const [{ qr_code: again }] = await db('SELECT qr_code FROM assets WHERE id = ?', [qa]);
+    const svg = await require(require('path').join(ROOT, 'node_modules/qrcode')).toString(`http://localhost:39123/q/${G}/${code}`, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+    check('étiquettes: QR code de l adresse publique de l élément, nom échappé', l1.status === 200 && l1.html.includes(svg) && l1.html.includes('IMP &lt;2e&gt; &amp; hall') && l1.html.includes('SN-QR-1') && !l1.html.includes('<2e>'), l1.html.slice(0, 200));
+    check('étiquettes: le code tiré la première fois reste le même', /^[A-Za-z0-9]{16}$/.test(code) && again === code, `${code} ${again}`);
+    check('étiquettes: plusieurs éléments, dans la langue demandée', l2.html.split('<li>').length === 3 && /lang="de"/.test(l2.html) && l2.html.includes('Code scannen'), l2.html.slice(0, 120));
+    const l3 = await sheet({ q: 'IMP-SOUS' });
+    check('étiquettes: celles de la liste filtrée', l3.status === 200 && l3.html.split('<li>').length === 2 && l3.html.includes('IMP-SOUS-SOL'), l3.html.slice(0, 120));
+    const noSession = await req('GET', '/api/assets/labels', { query: { ids: String(qa) } });
+    check('étiquettes: réservées à l équipe', noSession.status === 401, noSession.status);
+
+    const scan = (opts = {}, c = code, g = G) => req('GET', `/q/${g}/${c}`, opts);
+    r = await scan({ headers: { 'Accept-Language': 'it' } });
+    const pub = String(r.body);
+    check('étiquette scannée: page publique dans la langue du visiteur, sans rien dire de l élément', r.status === 200 && pub.includes(`/espace/nouveau?guild=${G}&amp;element=${code}`) && pub.includes('Segnala un problema') && !/IMP|SN-QR|Imprimante/.test(pub), pub.slice(0, 200));
+    r = await scan({ sid: sessions.S1 });
+    check('étiquette scannée: l équipe arrive sur la fiche', r.status === 302 && r.headers.location === `/parc/${qa}`, `${r.status} ${r.headers?.location}`);
+    r = await scan({ sid: sessions.S1 }, code, G2);
+    const wrong = await scan({}, 'A'.repeat(16)), bad = await scan({}, 'x');
+    check('étiquette scannée: code inconnu, mal formé ou d un autre espace → 404', r.status === 404 && wrong.status === 404 && bad.status === 404, `${r.status} ${wrong.status} ${bad.status}`);
+    const [pcfg] = await db('SELECT member_portal_enabled, max_tickets_per_day FROM guild_config WHERE id = 1');
+    await db('UPDATE guild_config SET member_portal_enabled = 0 WHERE id = 1');
+    r = await scan();
+    check('étiquette scannée: sans espace membre, pas de lien vers lui', r.status === 200 && !String(r.body).includes('/espace/'), String(r.body).slice(-200));
+    await db('UPDATE guild_config SET member_portal_enabled = 1, max_tickets_per_day = 500 WHERE id = 1');
+
+    const MQ = '200000000000000081';
+    await redis.del(`memberguilds:${MQ}`);
+    await mk('MQR', { member: { id: MQ, username: 'member81', avatar: null } });
+    r = await req('GET', `/api/member/guilds/${G}/element/${code}`, { sid: sessions.MQR });
+    const none = await req('GET', `/api/member/guilds/${G}/element/${'A'.repeat(16)}`, { sid: sessions.MQR });
+    const anon = await req('GET', `/api/member/guilds/${G}/element/${code}`);
+    check('étiquette scannée: le demandeur connecté voit le nom et le type, rien d autre', r.status === 200 && JSON.stringify(Object.keys(r.body.element).sort()) === '["name","typeIcon","typeName"]' && none.body.element === null && anon.status === 401, JSON.stringify([r.body, none.body, anon.status]));
+    const svc = (await req('POST', '/api/catalog', { sid: sessions.F, body: { name: 'Panne qr', fields: [], template: { subject: 'Panne qr' } } })).body.id;
+    r = await req('POST', `/api/member/guilds/${G}/tickets`, { sid: sessions.MQR, body: { serviceId: svc, content: 'Bourrage papier au sous-sol', element: code } });
+    const linked = r.body.ticketId ? await db("SELECT asset_id FROM asset_links WHERE target_type = 'ticket' AND target_id = ?", [r.body.ticketId]) : [];
+    check('étiquette scannée: le ticket ouvert est relié à l élément, même s il n est pas au demandeur', r.status === 200 && linked.length === 1 && linked[0].asset_id === qa, JSON.stringify([r.body, linked]));
+    if (r.body.ticketId) await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [r.body.ticketId]);
+    await req('PUT', '/api/assets/settings', { sid: sessions.F, body: { enabled: false } });
+    r = await scan();
+    const offEl = await req('GET', `/api/member/guilds/${G}/element/${code}`, { sid: sessions.MQR });
+    check('étiquette scannée: parc coupé → plus rien', r.status === 404 && offEl.body.element === null, `${r.status} ${JSON.stringify(offEl.body)}`);
+    await req('PUT', '/api/assets/settings', { sid: sessions.F, body: { enabled: true } });
+    await req('DELETE', `/api/catalog/${svc}`, { sid: sessions.F });
+    await db('UPDATE guild_config SET member_portal_enabled = ?, max_tickets_per_day = ? WHERE id = 1', [pcfg.member_portal_enabled, pcfg.max_tickets_per_day]);
+  }
+
   // ── Releases: changes taken to production stage by stage (utils/releases.js, v7) ──
   {
     await db('UPDATE guild_config SET changes_enabled = 1 WHERE id = 1');
