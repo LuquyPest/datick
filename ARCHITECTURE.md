@@ -36,7 +36,7 @@ Vue d'ensemble pour qui reprend le code. Les choix de chaque version sont détai
 
 | Domaine | Fichiers |
 |---|---|
-| Cycle d'un ticket | `utils/ticketManager.js`, `web/routes/tickets.js` |
+| Cycle d'un ticket | `utils/ticketManager.js`, `web/routes/tickets.js` (l'ordre des parties) et `web/routes/tickets/` (un fichier par sujet) |
 | E-mail | `utils/emailTickets.js` (réception, fils, envoi), `utils/emailOutbox.js` (file d'envoi, v12), `utils/mailFilter.js` (spam, quarantaine), `utils/inboundEmail.js` (webhooks de réception), `utils/mailOAuth.js` |
 | Temps réel | `utils/sse.js`, `utils/ticketPresence.js` |
 | SLA | `utils/slaPolicies.js`, `utils/calendars.js`, `utils/slaEscalation.js` |

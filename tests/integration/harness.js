@@ -14357,7 +14357,7 @@ async function main() {
     const seen = new Set();
     const addRouter = (mount, router) => {
       for (const layer of router?.stack || []) {
-        if (!layer.route) continue;
+        if (!layer.route) { if (layer.handle?.stack) addRouter(mount, layer.handle); continue; } // a router split into files
         for (const m of Object.keys(layer.route.methods)) {
           const p = (mount + (layer.route.path === '/' ? '' : layer.route.path)) || '/';
           if (typeof layer.route.path !== 'string' || seen.has(m + p)) continue;

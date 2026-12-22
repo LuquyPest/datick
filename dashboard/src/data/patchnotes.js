@@ -18,6 +18,16 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.1.0',
+    date: 'à venir',
+    title: 'Le code des tickets rangé par sujet',
+    titleEn: 'The ticket code sorted by subject',
+    changes: [
+      { type: 'tech', text: 'La fiche d\'un ticket et ses adresses côté serveur, les deux plus gros fichiers du projet, sont découpées en parties par sujet, sans changer leur fonctionnement : les prochaines évolutions seront plus sûres', en: 'The ticket page and its server routes, the two largest files of the project, are split into parts by subject, with no change in how they work: future changes will be safer' },
+      { type: 'tech', text: 'Analyse de sécurité relancée sur la version en service ; trois points du code récrits pour que l\'outil d\'analyse les reconnaisse comme sûrs', en: 'Security analysis run again on the version in service; three places in the code rewritten so that the analysis tool recognises them as safe' },
+    ],
+  },
+  {
     version: 'v14.0.2',
     date: '22 décembre 2026',
     title: 'Une page de confidentialité à jour, dans ta langue',

@@ -117,7 +117,7 @@ router.get('/', async (req, res, next) => {
 router.get('/labels', async (req, res, next) => {
   try {
     const Q = require('../../utils/assetQr'), TEXTS = require('../../utils/locales/assetQr'), q = req.query;
-    const lang = Object.hasOwn(TEXTS, String(q.lang)) ? String(q.lang) : 'fr';
+    const lang = Object.keys(TEXTS).find(k => k === q.lang) || 'fr';
     let assets;
     if (typeof q.ids === 'string') {
       const ids = [...new Set(q.ids.split(',').map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, Q.MAX_LABELS);
