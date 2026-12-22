@@ -600,6 +600,19 @@ async function pass(spec) {
     }));
   }
   await Promise.all(others.map(w => w.page.close()));
+  // v15.0: the permission to notify is asked at the first click, never when the page opens
+  if ((theme === 'dark' || engine) && (!SOME.length || SOME.some(x => 'dashboard'.startsWith(x)))) {
+    const p = await (await browserOf(engine)).newPage({ viewport, locale: 'fr-FR', ...(engine === 'webkit' ? { serviceWorkers: 'block' } : {}) });
+    await p.addInitScript(() => { window.asked = 0; Object.defineProperty(Notification, 'permission', { get: () => 'default' }); Notification.requestPermission = async () => { window.asked++; return 'default'; }; });
+    await p.route('**/api/**', r => { const u = new URL(r.request().url()).pathname; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK[u] ?? []) }); });
+    await p.goto(base + '/', { waitUntil: 'networkidle' });
+    const opened = await p.evaluate(() => window.asked);
+    await p.getByRole('heading', { name: 'Dashboard' }).first().click({ timeout: 4000 }).catch(() => {});
+    const clicked = await p.evaluate(() => window.asked);
+    if (opened !== 0 || clicked !== 1) failures.push(`[${theme}] autorisation de notifier : demandée ${opened} fois à l'ouverture, ${clicked} après un clic`);
+    console.log(`${opened === 0 && clicked === 1 ? 'PASS' : 'FAIL'}  ${theme} autorisation de notifier au premier clic`);
+    await p.close();
+  }
   if ((theme === 'dark' || engine) && (!SOME.length || SOME.some(x => 'hors-ligne'.startsWith(x)))) await offline(spec);
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }
 

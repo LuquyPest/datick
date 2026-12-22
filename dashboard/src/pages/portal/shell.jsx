@@ -59,6 +59,7 @@ export function PushToggle() {
   const toggle = async () => {
     setBusy(true);
     try {
+      if (!on && await Notification.requestPermission() !== 'granted') return; // asked first: Safari wants it right after the click
       const reg = await navigator.serviceWorker.register('/sw.js');
       await navigator.serviceWorker.ready;
       const existing = await reg.pushManager.getSubscription();
@@ -67,7 +68,6 @@ export function PushToggle() {
         await existing.unsubscribe();
         setOn(false);
       } else {
-        if (await Notification.requestPermission() !== 'granted') return;
         const { data } = await api.get('/member/push/key');
         const sub = existing || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlKey(data.publicKey) });
         await api.post('/member/push/subscribe', sub.toJSON());
