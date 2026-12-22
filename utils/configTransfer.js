@@ -144,7 +144,7 @@ async function exportServiceDesk(db) {
   return {
     slaPolicies: sla.map(p => ({ name: p.name, ttoMinutes: p.ttoMinutes, ttrMinutes: p.ttrMinutes, nrtMinutes: p.nrtMinutes, businessHours: p.businessHours, active: p.active,
       conditions: { priorities: p.conditions.priorities, types: p.conditions.types, subjects: p.conditions.subjects, channels: p.conditions.channels } })),
-    services: services.map(s => ({ name: s.name, description: s.description, icon: s.icon, category: s.category, active: s.active, fields: s.fields,
+    services: services.map(s => ({ name: s.name, description: s.description, icon: s.icon, category: s.category, active: s.active, askMessage: s.askMessage, fields: s.fields,
       template: { subject: s.template.subject, type: s.template.type, priority: s.template.priority, team: teamName.get(s.template.teamId) || null } })),
     taskTemplates: tpls.map(t => ({ name: t.name, tasks: t.tasks.map(({ teamId, ...x }) => ({ ...x, team: teamName.get(teamId) || null })) })),
   };

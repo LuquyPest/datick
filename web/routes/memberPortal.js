@@ -231,7 +231,9 @@ router.get('/guilds/:guildId/catalog', requireMember, async (req, res) => {
     const orgs = await catalog.memberOrgs(db, memberIds(req.member));
     const services = (await catalog.listServices(db, { activeOnly: true })).filter(s => catalog.visibleTo(s, orgs));
     // What the ticket becomes (team, priority…) stays on the staff side
-    res.json({ services: services.map(({ id, name, description, icon, category, fields }) => ({ id, name, description, icon, category, fields })) });
+    const asks = type => services.some(s => s.fields.some(f => f.type === type));
+    res.json({ services: services.map(({ id, name, description, icon, category, fields, askMessage }) => ({ id, name, description, icon, category, fields, askMessage })),
+      ...(asks('person') ? { people: await catalog.colleagues(db, memberIds(req.member)) } : {}) }); // v14: only when a form asks for a colleague
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });
 
@@ -422,7 +424,7 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     const client = req.app.locals.client;
     const db = getTenantDb(guildId);
     const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
-    if (!content || content.length > 2000) return res.status(400).json({ error: tr(req, 'portal.describe') });
+    if (content.length > 2000 || (!content && !req.body?.serviceId)) return res.status(400).json({ error: tr(req, 'portal.describe') });
     const blocked = await memberBlocked(db, req.member);
     if (blocked) return res.status(403).json({ error: tr(req, blocked) });
     // A service of the catalogue (v5.3): its form replaces the subject, the fields and the questions
@@ -432,8 +434,14 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     if (req.body?.serviceId && !service) return res.status(404).json({ error: tr(req, 'portal.serviceGone') });
     let serviceRows = [];
     if (service) {
-      const checked = catalog.checkAnswers(service, req.body?.catalog);
-      if (checked.error) return res.status(400).json({ error: tr(req, { required: 'portal.fieldRequired', number: 'portal.fieldNumber', date: 'portal.fieldDate', choice: 'portal.fieldChoice' }[checked.error.reason], { label: checked.error.label }) });
+      if (!content && service.askMessage) return res.status(400).json({ error: tr(req, 'portal.describe') });
+      const has = type => service.fields.some(f => f.type === type);
+      const checked = catalog.checkAnswers(service, req.body?.catalog, { // v14: only their own elements and colleagues
+        assets: has('asset') ? await require('../../utils/assetLinks').ofRequester(db, memberIds(req.member)) : [],
+        people: has('person') ? await catalog.colleagues(db, memberIds(req.member)) : [],
+        files: !has('file') || (await require('../../utils/requesterFiles').uploadRules(db)).enabled,
+      });
+      if (checked.error) return res.status(400).json({ error: tr(req, { required: 'portal.fieldRequired', number: 'portal.fieldNumber', date: 'portal.fieldDate', choice: 'portal.fieldChoice', email: 'portal.fieldEmail', phone: 'portal.fieldPhone' }[checked.error.reason], { label: checked.error.label }) });
       serviceRows = checked.value;
     }
     const form = await openingForm(guildId);
@@ -463,7 +471,7 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     if (!user) return res.status(409).json({ error: tr(req, 'portal.noAccount') });
     const summary = questions.map((label, i) => `**${label}** : ${answers[i]}`).join('\n');
     let enriched = questions.length ? `${content}\n\n📋 **Formulaire d'intake :**\n${summary}` : content;
-    if (service) enriched = `${content}\n\n${catalog.summaryOf(service, serviceRows)}`;
+    if (service) enriched = [content, catalog.summaryOf(service, serviceRows)].filter(Boolean).join('\n\n');
     const startedAt = new Date(Date.now() - 1000);
     await require('../../events/messageCreate').openTicketInGuild(user, enriched, [], guildId, client, subject,
       { skipFaq: true, fieldsDone: true, intakeDone: true, fieldValues: Object.keys(fieldValues).length ? fieldValues : null, confidential: !!req.body?.confidential });
@@ -471,9 +479,10 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     if (!ticket) return res.status(409).json({ error: tr(req, 'portal.openFailed') });
     if (service) await catalog.applyTemplate({ db, client, guildId, ticketId: ticket.id, service }).catch(err => console.error('catalogue: gabarit', guildId, ticket.id, err.message));
     // The element of the inventory it is about (v7): only one of their own
+    const L = require('../../utils/assetLinks');
+    for (const row of serviceRows.filter(x => x.assetId)) await L.link(db, row.assetId, 'ticket', ticket.id).catch(() => null); // v14: picked in the form
     const assetId = parseInt(req.body?.assetId) || 0;
     if (assetId) {
-      const L = require('../../utils/assetLinks');
       if ((await L.ofRequester(db, memberIds(req.member))).some(a => a.id === assetId)) await L.link(db, assetId, 'ticket', ticket.id).catch(() => null);
     }
     // Or the one whose label they scanned (v12.4): holding the code is enough

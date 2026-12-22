@@ -210,6 +210,8 @@ module.exports = {
   'portal.fieldRequired': 'Feld „{label}“ ist erforderlich',
   'portal.fieldDate': 'Feld „{label}“ ist ungültig (Datum erwartet)',
   'portal.fieldChoice': 'Feld „{label}“: wähle einen der angebotenen Werte',
+  'portal.fieldEmail': 'Feld „{label}“ ungültig (E-Mail-Adresse erwartet)',
+  'portal.fieldPhone': 'Feld „{label}“ ungültig (Telefonnummer erwartet)',
   'portal.serviceGone': 'Dieser Dienst wird nicht mehr angeboten.',
   'portal.fieldNumber': 'Feld „{label}“ ist ungültig (Zahl erwartet)',
   'portal.answerAll': 'Beantworte alle Fragen des Formulars',

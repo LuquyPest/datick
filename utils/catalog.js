@@ -6,8 +6,14 @@
 // The opening forms of before (intake_forms) were copied as services by migration 65.
 const { parseJsonField } = require('./jsonField');
 
-const TYPES = ['text', 'textarea', 'number', 'select', 'checkbox', 'date'];
-const MAX_SERVICES = 100, MAX_FIELDS = 20;
+// v14: « step » starts a new screen and « info » shows a text (neither is answered); radio and multi
+// offer choices; asset and person are picked among the requester's own elements and colleagues
+const TYPES = ['text', 'textarea', 'number', 'select', 'checkbox', 'date', 'radio', 'multi', 'email', 'phone', 'file', 'asset', 'person', 'step', 'info'];
+const CHOICES = ['select', 'radio', 'multi'], SILENT = ['step', 'info'];
+const MAX_SERVICES = 100, MAX_FIELDS = 60, MAX_RULES = 5, MAX_FILE_FIELDS = 3, MAX_FILES = 5;
+const NUMBER_RE = /^-?\d+([.,]\d+)?$/;
+const opsOf = type => (type === 'checkbox' ? ['is'] : ['select', 'radio'].includes(type) ? ['is', 'not', 'filled', 'empty'] : type === 'multi' ? ['is', 'not', 'filled', 'empty']
+  : type === 'number' ? ['is', 'not', 'gt', 'lt', 'filled', 'empty'] : ['file', 'asset', 'person', 'date'].includes(type) ? ['filled', 'empty'] : ['is', 'not', 'contains', 'filled', 'empty']);
 const KEY_RE = /^[a-z][a-z0-9_]{0,29}$/;
 
 const shape = r => ({
@@ -15,12 +21,34 @@ const shape = r => ({
   fields: parseJsonField(r.fields, []) || [],
   template: { subject: r.subject || null, type: r.ticket_type || null, teamId: r.team_id || null, priority: r.priority || null },
   organizationIds: (parseJsonField(r.organization_ids, []) || []).map(Number).filter(Boolean), // v8: [] = everyone
+  askMessage: r.ask_message === undefined || r.ask_message === null || !!Number(r.ask_message), // v14: « describe your request » after the form
   orgApproval: !!Number(r.org_approval), // v11: the organisation's manager agrees before the support
 });
 async function listServices(db, { activeOnly = false } = {}) {
   return (await db(`SELECT * FROM catalog_services ${activeOnly ? 'WHERE active = 1' : ''} ORDER BY category, position, name`).catch(() => [])).map(shape);
 }
 const serviceOf = async (db, id, opts) => (await listServices(db, opts)).find(s => s.id === Number(id)) || null;
+
+// A display condition: one rule « the answer is … » keeps the shape of v5.3 ({ key, equals }); v14 adds
+// several rules, all or any of them: { match: 'all' | 'any', rules: [{ key, op, value }] }
+const rulesOf = c => (!c ? [] : Array.isArray(c.rules) ? c.rules : c.key ? [{ key: c.key, op: 'is', value: c.equals ?? '' }] : []);
+function cleanCondition(c, before, label) {
+  const rules = [];
+  const given = rulesOf(c);
+  if (given.length > MAX_RULES) return { error: `« ${label} » : ${MAX_RULES} conditions au plus` };
+  for (const r of given) {
+    const target = before.find(x => x.key === r?.key);
+    if (!target || SILENT.includes(target.type)) return { error: `« ${label} » : la condition doit porter sur un champ placé avant` };
+    const op = r.op || 'is';
+    if (!opsOf(target.type).includes(op)) return { error: `« ${label} » : cette condition ne va pas avec « ${target.label} »` };
+    const value = ['filled', 'empty'].includes(op) ? '' : String(r.value ?? '').trim().slice(0, 100);
+    if (CHOICES.includes(target.type) && ['is', 'not'].includes(op) && !target.choices.includes(value)) return { error: `« ${label} » : « ${value} » n'est pas un choix de « ${target.label} »` };
+    if (['gt', 'lt'].includes(op) && !NUMBER_RE.test(value)) return { error: `« ${label} » : un nombre est attendu dans la condition` };
+    rules.push({ key: target.key, op, value });
+  }
+  if (!rules.length) return { value: null };
+  return { value: rules.length === 1 && rules[0].op === 'is' ? { key: rules[0].key, equals: rules[0].value } : { match: c.match === 'any' ? 'any' : 'all', rules } };
+}
 
 function cleanFields(input) {
   if (!Array.isArray(input) || input.length > MAX_FIELDS) return { error: `${MAX_FIELDS} champs au plus` };
@@ -31,17 +59,15 @@ function cleanFields(input) {
     const type = TYPES.includes(f.type) ? f.type : 'text';
     const key = KEY_RE.test(f.key || '') ? f.key : `f${i + 1}`;
     if (out.some(x => x.key === key)) return { error: `Deux champs ont la clé « ${key} »` };
-    const choices = type === 'select' ? [...new Set((Array.isArray(f.choices) ? f.choices : String(f.choices || '').split('\n')).map(c => String(c).trim().slice(0, 100)).filter(Boolean))].slice(0, 25) : [];
-    if (type === 'select' && choices.length < 2) return { error: `« ${label} » : au moins deux choix` };
-    let showIf = null;
-    if (f.showIf && f.showIf.key) {
-      const target = out.find(x => x.key === f.showIf.key);
-      if (!target) return { error: `« ${label} » : la condition doit porter sur un champ placé avant` };
-      showIf = { key: target.key, equals: String(f.showIf.equals ?? '').slice(0, 100) };
-      if (target.type === 'select' && !target.choices.includes(showIf.equals)) return { error: `« ${label} » : « ${showIf.equals} » n'est pas un choix de « ${target.label} »` };
-    }
-    const def = f.default === undefined || f.default === null ? '' : String(f.default).slice(0, 200);
-    out.push({ key, label, type, choices, required: !!f.required, default: def, showIf });
+    const choices = CHOICES.includes(type) ? [...new Set((Array.isArray(f.choices) ? f.choices : String(f.choices || '').split('\n')).map(c => String(c).trim().slice(0, 100)).filter(Boolean))].slice(0, 25) : [];
+    if (CHOICES.includes(type) && choices.length < 2) return { error: `« ${label} » : au moins deux choix` };
+    if (type === 'file' && out.filter(x => x.type === 'file').length >= MAX_FILE_FIELDS) return { error: `${MAX_FILE_FIELDS} champs « fichier » au plus` };
+    const condition = cleanCondition(f.showIf, out, label);
+    if (condition.error) return condition;
+    let def = f.default === undefined || f.default === null || SILENT.includes(type) || ['file', 'asset', 'person', 'multi'].includes(type) ? '' : String(f.default).slice(0, 200);
+    if (['select', 'radio'].includes(type) && !choices.includes(def)) def = '';
+    const help = typeof f.help === 'string' ? f.help.replace(/\r\n?/g, '\n').trim().slice(0, type === 'info' || type === 'step' ? 1000 : 300) : '';
+    out.push({ key, label, type, choices, required: !SILENT.includes(type) && !!f.required, default: def, showIf: condition.value, ...(help ? { help } : {}) });
   }
   return { value: out };
 }
@@ -66,7 +92,7 @@ async function clean(db, input = {}) {
   return { value: {
     name, description: typeof input.description === 'string' ? input.description.trim().slice(0, 300) : '',
     icon: typeof input.icon === 'string' ? [...input.icon.trim()].slice(0, 4).join('') : '', category: typeof input.category === 'string' ? input.category.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
-    active: input.active !== false, fields: fields.value, organizationIds, orgApproval: !!input.orgApproval,
+    active: input.active !== false, fields: fields.value, organizationIds, orgApproval: !!input.orgApproval, askMessage: input.askMessage !== false,
     subject, type: ['incident', 'request'].includes(t.type) ? t.type : null, teamId, priority: ['low', 'normal', 'urgent'].includes(t.priority) ? t.priority : null,
   } };
 }
@@ -74,15 +100,16 @@ async function saveService(db, id, input) {
   const r = await clean(db, input);
   if (r.error) return r;
   const v = r.value;
-  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null, v.orgApproval ? 1 : 0];
+  if (!v.askMessage && !v.fields.some(f => f.required)) return { error: 'Sans message libre, le formulaire doit avoir au moins un champ obligatoire' };
+  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null, v.orgApproval ? 1 : 0, v.askMessage ? 1 : 0];
   if (id) {
-    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ?, org_approval = ? WHERE id = ?', [...vals, id]);
+    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ?, org_approval = ?, ask_message = ? WHERE id = ?', [...vals, id]);
     if (!res.affectedRows) return { error: 'Service introuvable', status: 404 };
     return { ok: true, id };
   }
   const [n] = await db('SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS pos FROM catalog_services');
   if (Number(n.n) >= MAX_SERVICES) return { error: `${MAX_SERVICES} services au plus` };
-  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, org_approval, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1]);
+  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, org_approval, ask_message, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1]);
   return { ok: true, id: ins.insertId };
 }
 async function deleteService(db, id) {
@@ -90,37 +117,87 @@ async function deleteService(db, id) {
   return r.affectedRows ? { ok: true } : { error: 'Service introuvable', status: 404 };
 }
 
-// Is a field shown, given the answers? A field hidden by its condition is never required nor kept
-function shown(field, answers, fields) {
-  if (!field.showIf) return true;
-  const target = fields.find(f => f.key === field.showIf.key);
-  if (target && !shown(target, answers, fields)) return false;
-  const v = answers[field.showIf.key];
-  return String(target?.type === 'checkbox' ? (v === true || v === 'true' ? 'oui' : 'non') : v ?? '') === field.showIf.equals;
+// Is a field shown, given the answers? A field hidden by its condition is never required nor kept,
+// and neither is what depends on it, nor what follows a hidden step. The page of the form follows
+// the same rules (dashboard/src/utils/serviceForm.js): keep both alike.
+const low = v => String(v ?? '').trim().toLowerCase();
+const num = v => Number(String(v).replace(',', '.'));
+function holds(rule, target, value) {
+  if (target.type === 'checkbox') return (value === true || value === 'true' ? 'oui' : 'non') === rule.value;
+  const list = (Array.isArray(value) ? value : [value]).map(x => String(x ?? '').trim()).filter(Boolean);
+  switch (rule.op) {
+    case 'filled': return list.length > 0;
+    case 'empty': return !list.length;
+    case 'not': return !list.some(x => low(x) === low(rule.value));
+    case 'contains': return list.some(x => low(x).includes(low(rule.value)));
+    case 'gt': return list.length > 0 && num(list[0]) > num(rule.value);
+    case 'lt': return list.length > 0 && num(list[0]) < num(rule.value);
+    default: return list.some(x => low(x) === low(rule.value));
+  }
 }
-// The answers checked against the form: { value: [{ label, text }] } or { error: { key, label, reason } }
-function checkAnswers(service, raw = {}) {
+function shown(field, answers, fields) {
+  if (field.type !== 'step') {
+    const step = fields.slice(0, Math.max(0, fields.indexOf(field))).findLast(f => f.type === 'step');
+    if (step && !shown(step, answers, fields)) return false;
+  }
+  const rules = rulesOf(field.showIf);
+  if (!rules.length) return true;
+  const ok = r => {
+    const target = fields.find(f => f.key === r.key);
+    return !!target && target !== field && shown(target, answers, fields) && holds(r, target, answers[r.key]);
+  };
+  return field.showIf.match === 'any' ? rules.some(ok) : rules.every(ok);
+}
+// The answers checked against the form: { value: [{ key, label, text }] } or { error: { label, reason } }.
+// own: { assets: [{ id, name }], people: [{ id, name }], files: false when the space takes no file }
+function checkAnswers(service, raw = {}, own = {}) {
   const answers = raw && typeof raw === 'object' ? raw : {};
   const out = [];
   for (const f of service.fields) {
     if (!shown(f, answers, service.fields)) continue;
+    if (f.type === 'info') continue;
+    if (f.type === 'step') { out.push({ key: f.key, label: f.label, step: true }); continue; }
+    if (f.type === 'file' && own.files === false) continue;
     let v = answers[f.key];
+    const refuse = reason => ({ error: { label: f.label, reason } });
     if (f.type === 'checkbox') {
       const on = v === true || v === 'true';
-      if (f.required && !on) return { error: { label: f.label, reason: 'required' } };
+      if (f.required && !on) return refuse('required');
       out.push({ key: f.key, label: f.label, text: on ? 'oui' : 'non' });
       continue;
     }
-    v = String(v ?? '').trim().slice(0, f.type === 'textarea' ? 2000 : 300);
-    if (!v) { if (f.required) return { error: { label: f.label, reason: 'required' } }; continue; }
-    if (f.type === 'number' && !/^-?\d+([.,]\d+)?$/.test(v)) return { error: { label: f.label, reason: 'number' } };
-    if (f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return { error: { label: f.label, reason: 'date' } };
-    if (f.type === 'select' && !f.choices.includes(v)) return { error: { label: f.label, reason: 'choice' } };
+    if (f.type === 'multi' || f.type === 'file') {
+      const list = [...new Set((Array.isArray(v) ? v : v ? [v] : []).filter(x => typeof x === 'string').map(x => x.replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean))];
+      if (!list.length) { if (f.required) return refuse('required'); continue; }
+      if (f.type === 'multi' && list.some(x => !f.choices.includes(x))) return refuse('choice');
+      out.push({ key: f.key, label: f.label, text: (f.type === 'file' ? list.slice(0, MAX_FILES) : f.choices.filter(c => list.includes(c))).join(', ') });
+      continue;
+    }
+    v = (typeof v === 'object' ? '' : String(v ?? '')).trim().slice(0, f.type === 'textarea' ? 2000 : 300);
+    if (!v) { if (f.required) return refuse('required'); continue; }
+    if (f.type === 'number' && !NUMBER_RE.test(v)) return refuse('number');
+    if (f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return refuse('date');
+    if (['select', 'radio'].includes(f.type) && !f.choices.includes(v)) return refuse('choice');
+    if (f.type === 'email' && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(v)) return refuse('email');
+    if (f.type === 'phone' && !/^\+?[\d\s().-]{4,30}$/.test(v)) return refuse('phone');
+    if (f.type === 'asset' || f.type === 'person') {
+      const found = (own[f.type === 'asset' ? 'assets' : 'people'] || []).find(x => String(x.id) === v);
+      if (!found) return refuse('choice');
+      out.push({ key: f.key, label: f.label, text: found.name, ...(f.type === 'asset' ? { assetId: found.id } : {}) });
+      continue;
+    }
     out.push({ key: f.key, label: f.label, text: v });
   }
-  return { value: out };
+  return { value: out.filter((r, i) => !r.step || (out[i + 1] && !out[i + 1].step)) }; // a step without any answer says nothing
 }
-const summaryOf = (service, rows) => [`🧾 **${service.name}**`, ...rows.map(r => `**${r.label}** : ${r.text}`)].join('\n');
+const summaryOf = (service, rows) => [`🧾 **${service.name}**`, ...rows.map(r => (r.step ? `\n__${r.label}__` : `**${r.label}** : ${r.text}`))].join('\n');
+
+// The colleagues a requester may name in a form: the contacts of their own organisation, by name only
+async function colleagues(db, ids) {
+  if (!ids.length) return [];
+  return (await db(`SELECT DISTINCT c.id, c.display_name AS name FROM contact_identities ci JOIN contacts me ON me.id = ci.contact_id JOIN contacts c ON c.organization_id = me.organization_id
+    WHERE ci.value IN (?) AND me.organization_id IS NOT NULL AND c.display_name <> '' ORDER BY c.display_name LIMIT 500`, [ids]).catch(() => [])).map(r => ({ id: r.id, name: r.name }));
+}
 
 // After the opening: the template of the service (type, team, priority) — the subject was given at the opening
 async function applyTemplate({ db, client, guildId, ticketId, service }) {
@@ -148,4 +225,4 @@ async function memberOrgs(db, ids) {
 }
 const visibleTo = (service, orgs) => !service.organizationIds.length || service.organizationIds.some(id => orgs.includes(id));
 
-module.exports = { memberOrgs, visibleTo, TYPES, listServices, serviceOf, cleanFields, saveService, deleteService, shown, checkAnswers, summaryOf, applyTemplate };
+module.exports = { memberOrgs, visibleTo, TYPES, listServices, serviceOf, cleanFields, saveService, deleteService, opsOf, shown, checkAnswers, colleagues, summaryOf, applyTemplate };

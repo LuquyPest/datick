@@ -2730,6 +2730,11 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 147,
+    name: 'Catalogue : message libre facultatif (v14)', // utils/catalog.js
+    statements: ['ALTER TABLE catalog_services ADD COLUMN IF NOT EXISTS ask_message TINYINT(1) NOT NULL DEFAULT 1'],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
