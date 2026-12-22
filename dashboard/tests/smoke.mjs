@@ -181,6 +181,8 @@ const PAGES = [
   ['signature', '/signature#abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Serveur installé, sauvegardes vérifiées', true],
   ['espace-nouveau', '/espace/nouveau', 'Signaler une panne'],
   ['espace-nouveau-etiquette', '/espace/nouveau?guild=123456789012345678&element=AbCdEfGh23456789', 'IMP-2E · Imprimante'], // v12.4
+  ['formulaire-public', '/formulaire/123456789012345678/arrivee', 'Dis-nous qui arrive', true], // v14
+  ['formulaire-inconnu', '/formulaire/123456789012345678/rien', 'Ce formulaire n\'est pas disponible', true],
   ['aide-publique', '/aide/123456789012345678', 'Comment suivre ma livraison', true],
   ['aide-article', '/aide/123456789012345678/3', 'dès l\'envoi du colis', true],
   ['registre-rgpd', '/members', 'Registre des traitements (RGPD)'],
@@ -597,6 +599,39 @@ async function pass(spec) {
     const body = (await sent).postDataJSON();
     if (body.serviceId !== 1 || body.catalog.kind !== 'Portable' || body.catalog.model !== 'ThinkPad' || body.catalog.who !== '4') ko(`réponses envoyées : ${JSON.stringify(body)}`);
     console.log(`${failures.some(f => f.includes('formulaire du catalogue')) ? 'FAIL' : 'PASS'}  ${theme} formulaire du catalogue`);
+  }
+
+  // v14: the address of a form — open to all: filled without signing in; else straight to the member space
+  if (theme === 'dark') {
+    const ko = m => failures.push(`[${theme}] adresse de formulaire : ${m}`);
+    state.anonymous = true;
+    await page.goto(base + '/formulaire/123456789012345678/arrivee', { waitUntil: 'networkidle' });
+    await page.getByLabel('Écran').check();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    const send = page.getByRole('button', { name: 'Envoyer la demande' });
+    await page.getByLabel('Ta demande').fill('Elle arrive lundi.');
+    if (await send.isEnabled()) ko('on peut envoyer sans adresse e-mail');
+    await page.getByLabel('Adresse e-mail').fill('rh@example.com');
+    await page.setInputFiles('input[type=file]', { name: 'devis.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
+    await page.addScriptTag({ content: AXE });
+    const bad = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
+    if (bad.length) ko(`accessibilité : ${bad.join(', ')}`);
+    const posted = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/form/123456789012345678/arrivee/tickets'));
+    await send.click();
+    const raw = (await posted).postDataBuffer()?.toString('utf8') || '';
+    if (!raw.includes('{"kind":"Écran","quote":["devis.pdf"]}') || !raw.includes('["quote"]') || !raw.includes('filename="devis.pdf"') || !raw.includes('rh@example.com')) ko(`envoi : ${raw.slice(0, 600)}`);
+    await page.getByText('Demande envoyée').waitFor({ timeout: 5000 }).catch(() => ko('aucune confirmation'));
+    state.anonymous = false;
+    await page.goto(base + '/formulaire/123456789012345678/interne', { waitUntil: 'networkidle' });
+    await page.waitForURL(/espace\/nouveau\?guild=123456789012345678&service=1$/, { timeout: 5000 }).catch(() => ko('pas de renvoi vers l\'espace membre'));
+    await page.getByRole('button', { name: 'changer', exact: true }).waitFor({ timeout: 5000 }).catch(() => ko('formulaire non ouvert après connexion'));
+    // Signed in elsewhere (the link of the e-mail lands on /espace): back to the form, once
+    await page.evaluate(() => localStorage.setItem('member-form', JSON.stringify({ guild: '123456789012345678', service: 1, at: Date.now() })));
+    await page.goto(base + '/espace', { waitUntil: 'networkidle' });
+    await page.waitForURL(/service=1$/, { timeout: 5000 }).catch(() => ko('formulaire oublié pendant la connexion'));
+    await page.getByRole('button', { name: 'changer', exact: true }).waitFor({ timeout: 5000 }).catch(() => ko('formulaire non rouvert'));
+    if (await page.evaluate(() => localStorage.getItem('member-form'))) ko('le retour au formulaire se répéterait');
+    console.log(`${failures.some(f => f.includes('adresse de formulaire')) ? 'FAIL' : 'PASS'}  ${theme} adresse de formulaire`);
   }
 
   // Searching inside messages shows the matching excerpt

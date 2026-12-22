@@ -46,9 +46,9 @@ function GuildIcon({ guild, size = 'w-7 h-7' }) {
 }
 
 // Server colours: accent of the buttons and of the banner on that server's pages
-const accent = guild => (guild?.color ? { background: guild.color, color: readableText(guild.color) } : undefined);
+export const accent = guild => (guild?.color ? { background: guild.color, color: readableText(guild.color) } : undefined);
 
-function GuildBanner({ guild }) {
+export function GuildBanner({ guild }) {
   if (!guild) return null;
   return (
     <div className="rounded-2xl border border-overlay/6 bg-surface-card overflow-hidden">
@@ -108,7 +108,7 @@ function PushToggle() {
   );
 }
 
-function Shell({ me, onLogout, children, hasOrg = false, hasHome = false, wide = false, brand = null }) {
+export function Shell({ me, onLogout, children, hasOrg = false, hasHome = false, wide = false, brand = null }) {
   const info = useInstanceInfo();
   const width = wide ? 'max-w-6xl' : 'max-w-3xl';
   const list = hasHome ? '/espace/tickets' : '/espace'; // v14: with a home page, the tickets have their own address
@@ -325,7 +325,7 @@ function TicketList({ me }) {
 }
 
 // Files picked before sending (v5.0): a button, the chosen names, each removable
-function FilePicker({ files, setFiles, rules }) {
+export function FilePicker({ files, setFiles, rules }) {
   if (!rules?.enabled) return null;
   const max = rules.maxFiles || 5;
   return (
@@ -390,7 +390,8 @@ function ResolutionBanner({ guildId, ticketId, solution, onDone }) {
 
 function TicketView({ guildId, ticketId, me }) {
   const navigate = useNavigate();
-  const filesFailed = useLocation().state?.filesFailed === true; // v14: said once, on arriving from the form
+  const arrived = useLocation().state; // v14: said once, on arriving from the form
+  const filesFailed = arrived?.filesFailed === true, extra = Array.isArray(arrived?.extra) ? arrived.extra : [];
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const load = () => api.get(`/member/tickets/${guildId}/${ticketId}`).then(r => setData(r.data)).catch(() => setError(true));
@@ -424,6 +425,12 @@ function TicketView({ guildId, ticketId, me }) {
       <button onClick={() => navigate('/espace/tickets')} className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1">
         <ArrowLeft size={13} /> {STR.back}
       </button>
+      {extra.length > 0 && (
+        <div role="status" className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-1.5">
+          <p className="text-sm text-ink-1">{STR.publicForm.alsoOpened}</p>
+          <ul className="space-y-1">{extra.map(x => <li key={x.id}><Link to={`/espace/${guildId}/${x.id}`} className="text-sm text-primary-light underline">{`#${x.id} — ${x.subject}`}</Link></li>)}</ul>
+        </div>
+      )}
       {filesFailed && <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-sm text-ink-1">{STR.filesFailed}</p>}
       <GuildBanner guild={guild} />
       <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-3">
@@ -579,7 +586,7 @@ function GuildPicker({ guilds, guildId, setGuildId }) {
   );
 }
 
-const INPUT = 'w-full bg-surface border border-overlay/8 rounded-xl px-3 py-2 text-sm text-ink-1 placeholder-ink-4 focus:outline-hidden focus:border-primary/50';
+export const INPUT = 'w-full bg-surface border border-overlay/8 rounded-xl px-3 py-2 text-sm text-ink-1 placeholder-ink-4 focus:outline-hidden focus:border-primary/50';
 
 function HelpPage({ me }) {
   const { guilds, guildId, setGuildId } = useGuilds();
@@ -642,6 +649,10 @@ function ServicePicker({ services, onPick }) {
 const SCAN_KEY = 'member-scanned';
 const readScan = () => { try { const s = JSON.parse(localStorage.getItem(SCAN_KEY)); return s && Date.now() - s.at < 3600e3 ? s : null; } catch { return null; } };
 const keepScan = s => { try { localStorage.setItem(SCAN_KEY, JSON.stringify(s)); } catch { /* storage off */ } };
+// The form whose address was opened (v14, /formulaire/…): kept the same way, the time to sign in
+const FORM_KEY = 'member-form';
+const readForm = () => { try { const f = JSON.parse(localStorage.getItem(FORM_KEY)); return f && Date.now() - f.at < 3600e3 ? f : null; } catch { return null; } };
+const setFormToOpen = f => { try { if (f) localStorage.setItem(FORM_KEY, JSON.stringify(f)); else localStorage.removeItem(FORM_KEY); } catch { /* storage off */ } };
 const dropScan = () => { try { localStorage.removeItem(SCAN_KEY); } catch { /* storage off */ } };
 
 // The subject a service of the catalogue gives its tickets (what the duplicate check compares)
@@ -668,6 +679,7 @@ function NewTicket({ me }) {
   const [confidential, setConfidential] = useState(false);
   const [myAssets, setMyAssets] = useState([]);
   const [assetId, setAssetId] = useState('');
+  const [formGone, setFormGone] = useState(false); // v14: the form asked for is not offered to them
   const [scanned, setScanned] = useState(null); // { code, name, typeName, typeIcon }
   useEffect(() => {
     const s = readScan();
@@ -687,7 +699,7 @@ function NewTicket({ me }) {
     api.get(`/member/guilds/${guildId}/form`).then(r => { setSubjects(r.data.subjects); setUploadRules(r.data.upload || null); }).catch(() => setSubjects([]));
     api.get(`/member/guilds/${guildId}/faq`).then(r => setFaq(r.data)).catch(() => setFaq([]));
     pick(null);
-    api.get(`/member/guilds/${guildId}/catalog`).then(r => { const list = r.data.services || []; setServices(list); setPeople(r.data.people || []); pick(list.find(s => s.id === wanted) || null); }).catch(() => setServices([]));
+    api.get(`/member/guilds/${guildId}/catalog`).then(r => { const list = r.data.services || []; setServices(list); setPeople(r.data.people || []); pick(list.find(s => s.id === wanted) || null); setFormGone(!!wanted && !list.some(s => s.id === wanted)); }).catch(() => { setServices([]); setFormGone(!!wanted); });
     setAssetId(''); api.get(`/member/guilds/${guildId}/assets`).then(r => setMyAssets(Array.isArray(r.data?.assets) ? r.data.assets : [])).catch(() => setMyAssets([]));
   }, [guildId]);
   useEffect(() => {
@@ -730,7 +742,7 @@ function NewTicket({ me }) {
       const send = (label, list) => sendFiles(data.guildId, data.ticketId, label, list).catch(() => { filesFailed = true; });
       if (usingService) for (const f of service.fields.filter(x => x.type === 'file' && formFiles[x.key]?.length && shownField(x, catalogAnswers, service.fields))) await send(f.label, formFiles[f.key]);
       if (newFiles.length) await send('', newFiles);
-      navigate(`/espace/${data.guildId}/${data.ticketId}`, { state: { filesFailed } });
+      navigate(`/espace/${data.guildId}/${data.ticketId}`, { state: { filesFailed, extra: data.extra } });
     } catch (err) { setError(err.response?.data?.error || STR.error2); }
     setBusy(false);
   };
@@ -754,6 +766,7 @@ function NewTicket({ me }) {
           <button type="button" onClick={() => { setScanned(null); dropScan(); }} className="tap ml-auto shrink-0 text-xs text-primary-light underline">{STR.scannedRemove}</button>
         </div>
       )}
+      {formGone && !service && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-sm text-ink-1">{STR.publicForm.notForYou}</p>}
       {picking && <ServicePicker services={services} onPick={s => pick(s)} />}
       {!picking && <>
       {service && (
@@ -991,8 +1004,14 @@ export default function MemberPortal({ page }) {
   useState(() => {
     const code = params.get('element'), guild = params.get('guild');
     if (code && guild) keepScan({ code, guild, at: Date.now(), pending: true });
+    if (page === 'nouveau' && guild && Number(params.get('service'))) setFormToOpen({ guild, service: Number(params.get('service')), at: Date.now() });
   });
   useEffect(() => {
+    const wanted = me && readForm();
+    if (wanted) {
+      setFormToOpen(null);
+      if (!page && !ticketId) { navigate(`/espace/nouveau?guild=${wanted.guild}&service=${wanted.service}`, { replace: true }); return; }
+    }
     const s = me && readScan();
     if (!s?.pending) return;
     keepScan({ ...s, pending: false });

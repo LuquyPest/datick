@@ -104,6 +104,31 @@ The pages of the public base (`/aide/<space>` and each article) are sent **ready
 
 A very long form exceeds what Discord shows in one message: the rest is read in the dashboard.
 
+### Several tickets for one request
+
+**Other tickets opened by the same request**: up to 5, besides the main ticket. For example, “New employee”: a ticket for the hardware, one for the accounts, one for the badge.
+
+- Each has its **subject**, type, priority, team and, if needed, an **instruction for the team**: an internal note the client does not see.
+- **Open on a condition**: the ticket opens only if the answers call for it, with the same conditions as the fields.
+- All of them receive the whole request and are [child tickets](./tickets) of the first. Attached files stay on the first one.
+- The client gets a single confirmation, sees all their tickets in their space, and the whole counts as one request in the daily limit.
+- A ticket that could not be opened is reported by an internal note on the first one.
+
+This is not possible with the organisation manager's approval, which covers one ticket only.
+
+### An address for each form
+
+**Address of the form**: a link to put in an e-mail, an intranet or a QR code, which opens this form directly (`/formulaire/<space>/new-employee`).
+
+| | |
+|---|---|
+| **The client signs in first** | The link goes through the member space sign-in, then opens the form. A form reserved to organisations stays so |
+| **Open to everyone, without signing in** | Anyone who has the link fills in the form by giving their e-mail address. The confirmation and the answers are sent to that address |
+
+Without signing in, Datick does not know who is writing. **Device** and **colleague** fields, forms reserved to organisations and the manager's approval are therefore not possible. The protections are those of the web form: at most 5 requests per hour for an IP address, 3 for an e-mail address, 60 for the space, and the daily ticket limit. The [instance's e-mail](./instance) must be set up, otherwise the page stays closed. It is also closed in a test space and in the demo.
+
+### For whom, and with whose approval
+
 A service can be **reserved to organisations** (« Reserved to these organisations » boxes): only their contacts see it in the catalogue and can open it; a parent organisation's services count for its sub-organisations. No box ticked: everyone sees it.
 
 **Organisation manager's approval first**: the request opened from this service goes to **Waiting**, and the manager on the client side (contact ticked « manager » on their card, with an e-mail address; the parent organisation's otherwise) gets an [approval](./tickets#approvals) by e-mail. Approved, the request goes back to **Open** for the support; refused, it is closed with their comment. With no manager to reach, the request goes on with a note in the ticket.

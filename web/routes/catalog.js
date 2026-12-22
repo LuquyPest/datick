@@ -6,7 +6,11 @@ const catalog = require('../../utils/catalog');
 const { recordEvent, dashboardActor } = require('../../utils/audit');
 
 const manage = (req, res, next) => (req.userIsFondateur || req.userPermissions?.has('manage_settings') ? next() : res.status(403).json({ error: 'Réservé aux fondateurs et à la permission « Paramètres »' }));
-const list = async req => ({ services: await catalog.listServices(req.guildDb) });
+// forms: where the addresses of the forms start, and whether one can be open to all (its answers leave by e-mail)
+const list = async req => ({
+  services: await catalog.listServices(req.guildDb),
+  forms: { base: `${(require('../../utils/config').config.webServerBaseUrl || '').replace(/\/$/, '')}/formulaire/${req.guildId}/`, mail: !!(await require('../../utils/instanceMail').mailSettings().catch(() => ({}))).enabled },
+});
 
 router.get('/', async (req, res, next) => { try { res.json(await list(req)); } catch (err) { next(err); } });
 router.post('/', manage, async (req, res, next) => {

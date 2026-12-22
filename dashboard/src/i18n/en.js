@@ -2851,6 +2851,30 @@ export const ENTRIES = [
   ["Demander aussi un message libre", "Also ask for a free message"],
   ["Non proposé", "Not offered"],
   ["Sans message libre, le formulaire doit avoir au moins un champ obligatoire", "Without a free message, the form must have at least one required field"],
+  // v12 : tickets et adresses des formulaires
+  ["Autres tickets ouverts par la même demande", "Other tickets opened by the same request"],
+  ["Créer les comptes", "Create the accounts"],
+  ["Sujet du ticket", "Ticket subject"],
+  ["Retirer le ticket", "Remove the ticket"],
+  ["Consigne pour l'équipe (note interne, facultative)", "Instruction for the team (internal note, optional)"],
+  ["Consigne pour l'équipe", "Instruction for the team"],
+  ["Ouvrir seulement si", "Open only if"],
+  ["Ouvrir sous condition", "Open on a condition"],
+  ["Avec l'accord du responsable de l'organisation, une demande n'ouvre qu'un seul ticket : retire ces tickets ou décoche l'accord.", "With the approval of the organisation's manager, a request opens one ticket only: remove these tickets or untick the approval."],
+  ["Chacun reçoit la demande entière et devient un ticket enfant du premier. Le client les suit dans son espace.", "Each one receives the whole request and becomes a child ticket of the first. The client follows them in their space."],
+  ["Ajouter un ticket", "Add a ticket"],
+  ["Adresse copiée", "Address copied"],
+  ["Adresse du formulaire", "Address of the form"],
+  ["Fin de l'adresse", "End of the address"],
+  ["Copier l'adresse", "Copy the address"],
+  ["Le client se connecte d'abord", "The client signs in first"],
+  ["Ouvert à tous, sans connexion", "Open to everyone, without signing in"],
+  ["Toute personne qui a l'adresse peut envoyer une demande en donnant son e-mail. Le nombre d'envois est limité, et les champs « matériel » et « collègue » ne sont pas possibles.", "Anyone who has the address can send a request by giving their e-mail. The number of requests is limited, and the “device” and “colleague” fields are not possible."],
+  ["L'envoi d'e-mails de l'instance n'est pas configuré : la page restera fermée, faute de pouvoir répondre.", "The instance does not send e-mails yet: the page will stay closed, as no answer could be sent."],
+  ["Un formulaire réservé à des organisations demande une connexion", "A form kept for organisations requires signing in"],
+  ["L'accord du responsable de l'organisation demande une connexion", "The approval of the organisation's manager requires signing in"],
+  ["Avec l'accord du responsable de l'organisation, une demande n'ouvre qu'un seul ticket", "With the approval of the organisation's manager, a request opens one ticket only"],
+  ["Adresse du formulaire : des lettres sans accent, des chiffres et des tirets (50 caractères au plus)", "Address of the form: letters without accents, digits and hyphens (50 characters at most)"],
 ];
 
 export const TEMPLATES = [
@@ -3554,4 +3578,10 @@ export const TEMPLATES = [
   ["« {} » : cette condition ne va pas avec « {} »", "« {1} »: this condition does not suit « {2} »"],
   ["« {} » : un nombre est attendu dans la condition", "« {1} »: a number is expected in the condition"],
   ["{} champs « fichier » au plus", "{1} « file » fields at most"],
+  // v12 : tickets et adresses des formulaires
+  ["Ticket supplémentaire {}", "Additional ticket {1}"],
+  ["Ticket supplémentaire {} : sujet requis", "Additional ticket {1}: subject required"],
+  ["{} tickets supplémentaires au plus", "{1} additional tickets at most"],
+  ["« {} » : choisir un matériel ou un collègue demande une connexion", "« {1} »: choosing a device or a colleague requires signing in"],
+  ["L'adresse « {} » est déjà celle d'un autre formulaire", "The address « {1} » already belongs to another form"],
 ];

@@ -4527,6 +4527,30 @@ export const ENTRIES = [
   ["Demander aussi un message libre", "Pedir también un mensaje libre"],
   ["Non proposé", "No ofrecido"],
   ["Sans message libre, le formulaire doit avoir au moins un champ obligatoire", "Sin mensaje libre, el formulario debe tener al menos un campo obligatorio"],
+  // v12 : tickets et adresses des formulaires
+  ["Autres tickets ouverts par la même demande", "Otros tickets abiertos por la misma solicitud"],
+  ["Créer les comptes", "Crear las cuentas"],
+  ["Sujet du ticket", "Asunto del ticket"],
+  ["Retirer le ticket", "Quitar el ticket"],
+  ["Consigne pour l'équipe (note interne, facultative)", "Indicación para el equipo (nota interna, opcional)"],
+  ["Consigne pour l'équipe", "Indicación para el equipo"],
+  ["Ouvrir seulement si", "Abrir solo si"],
+  ["Ouvrir sous condition", "Abrir con una condición"],
+  ["Avec l'accord du responsable de l'organisation, une demande n'ouvre qu'un seul ticket : retire ces tickets ou décoche l'accord.", "Con la aprobación del responsable de la organización, una solicitud abre un solo ticket: quita estos tickets o desmarca la aprobación."],
+  ["Chacun reçoit la demande entière et devient un ticket enfant du premier. Le client les suit dans son espace.", "Cada uno recibe la solicitud completa y pasa a ser un ticket hijo del primero. El cliente los sigue en su espacio."],
+  ["Ajouter un ticket", "Añadir un ticket"],
+  ["Adresse copiée", "Dirección copiada"],
+  ["Adresse du formulaire", "Dirección del formulario"],
+  ["Fin de l'adresse", "Final de la dirección"],
+  ["Copier l'adresse", "Copiar la dirección"],
+  ["Le client se connecte d'abord", "El cliente inicia sesión primero"],
+  ["Ouvert à tous, sans connexion", "Abierto a todos, sin iniciar sesión"],
+  ["Toute personne qui a l'adresse peut envoyer une demande en donnant son e-mail. Le nombre d'envois est limité, et les champs « matériel » et « collègue » ne sont pas possibles.", "Cualquiera que tenga la dirección puede enviar una solicitud indicando su correo. El número de envíos es limitado, y los campos « equipo » y « compañero » no son posibles."],
+  ["L'envoi d'e-mails de l'instance n'est pas configuré : la page restera fermée, faute de pouvoir répondre.", "El envío de correos de la instancia no está configurado: la página seguirá cerrada, ya que no se podría responder."],
+  ["Un formulaire réservé à des organisations demande une connexion", "Un formulario reservado a organizaciones requiere iniciar sesión"],
+  ["L'accord du responsable de l'organisation demande une connexion", "La aprobación del responsable de la organización requiere iniciar sesión"],
+  ["Avec l'accord du responsable de l'organisation, une demande n'ouvre qu'un seul ticket", "Con la aprobación del responsable de la organización, una solicitud abre un solo ticket"],
+  ["Adresse du formulaire : des lettres sans accent, des chiffres et des tirets (50 caractères au plus)", "Dirección del formulario: letras sin acento, cifras y guiones (50 caracteres como máximo)"],
 ];
 
 export const TEMPLATES = [
@@ -6081,4 +6105,10 @@ export const TEMPLATES = [
   ["« {} » : cette condition ne va pas avec « {} »", "« {1} »: esta condición no es adecuada para « {2} »"],
   ["« {} » : un nombre est attendu dans la condition", "« {1} »: se espera un número en la condición"],
   ["{} champs « fichier » au plus", "{1} campos « archivo » como máximo"],
+  // v12 : tickets et adresses des formulaires
+  ["Ticket supplémentaire {}", "Ticket adicional {1}"],
+  ["Ticket supplémentaire {} : sujet requis", "Ticket adicional {1}: asunto obligatorio"],
+  ["{} tickets supplémentaires au plus", "{1} tickets adicionales como máximo"],
+  ["« {} » : choisir un matériel ou un collègue demande une connexion", "« {1} »: elegir un equipo o un compañero requiere iniciar sesión"],
+  ["L'adresse « {} » est déjà celle d'un autre formulaire", "La dirección « {1} » ya es de otro formulario"],
 ];

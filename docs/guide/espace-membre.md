@@ -106,6 +106,31 @@ Les pages de la base publique (`/aide/<espace>` et chaque article) sont envoyée
 
 Un formulaire très long dépasse ce que Discord affiche en un message : la suite se lit dans le dashboard.
 
+### Plusieurs tickets pour une demande
+
+**Autres tickets ouverts par la même demande** : jusqu'à 5, en plus du ticket principal. Exemple, « Arrivée d'un salarié » : un ticket pour le matériel, un pour les comptes, un pour le badge.
+
+- Chacun a son **sujet**, son type, sa priorité, son équipe et, au besoin, une **consigne pour l'équipe** : une note interne, que le client ne voit pas.
+- **Ouvrir sous condition** : le ticket ne s'ouvre que si les réponses le demandent, avec les mêmes conditions que les champs.
+- Tous reçoivent la demande entière et sont les [tickets enfants](./tickets) du premier. Les fichiers joints restent sur le premier.
+- Le client reçoit une seule confirmation, voit tous ses tickets dans son espace, et l'ensemble compte pour une demande dans la limite par jour.
+- Un ticket qui n'a pas pu s'ouvrir est signalé par une note interne sur le premier.
+
+Ce n'est pas possible avec l'accord du responsable de l'organisation, qui ne porte que sur un ticket.
+
+### Une adresse par formulaire
+
+**Adresse du formulaire** : un lien à mettre dans un e-mail, un intranet ou un QR code, qui ouvre directement ce formulaire (`/formulaire/<espace>/arrivee-salarie`).
+
+| | |
+|---|---|
+| **Le client se connecte d'abord** | Le lien passe par la connexion à l'espace membre, puis ouvre le formulaire. Un formulaire réservé à des organisations le reste |
+| **Ouvert à tous, sans connexion** | Toute personne qui a le lien remplit le formulaire en donnant son adresse e-mail. La confirmation et les réponses lui arrivent à cette adresse |
+
+Sans connexion, Datick ne sait pas qui écrit. Les champs **matériel** et **collègue**, les formulaires réservés à des organisations et l'accord du responsable ne sont donc pas possibles. Les protections sont celles du formulaire web : au plus 5 envois par heure pour une adresse IP, 3 pour une adresse e-mail, 60 pour l'espace, et la limite de tickets par jour. L'[envoi d'e-mails de l'instance](./instance) doit être configuré, sinon la page reste fermée. Elle l'est aussi dans un espace d'essai et dans la démo.
+
+### Pour qui, et avec quel accord
+
 Un service peut être **réservé à des organisations** (cases « Réservé à ces organisations ») : seuls leurs contacts le voient dans le catalogue et peuvent l'ouvrir ; les services d'une organisation parente valent pour ses sous-organisations. Aucune case cochée : tout le monde le voit.
 
 **Accord du responsable de l'organisation d'abord** : la demande ouverte depuis ce service passe **En attente**, et le responsable côté client (contact coché « responsable » sur sa fiche, avec une adresse e-mail ; celui de l'organisation parente à défaut) reçoit une [validation](./tickets#les-validations) par e-mail. Accordée, la demande revient **Ouverte** pour le support ; refusée, elle se ferme avec son commentaire. Sans responsable joignable, la demande suit son cours avec une note dans le ticket.
