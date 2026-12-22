@@ -18,6 +18,15 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.0.1',
+    date: '22 décembre 2026',
+    title: 'Composants à jour',
+    titleEn: 'Up-to-date components',
+    changes: [
+      { type: 'impr', text: 'Image Docker sur Alpine 3.25 ; envoi des sauvegardes par SFTP avec ssh2 2.0, sans rien changer aux réglages ni aux empreintes enregistrées', en: 'Docker image on Alpine 3.25; backups sent over SFTP with ssh2 2.0, with no change to the settings or the saved fingerprints' },
+    ],
+  },
+  {
     version: 'v14.0.0',
     date: '22 décembre 2026',
     title: 'Une page d\'accueil pour tes clients',
