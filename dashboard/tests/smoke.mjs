@@ -194,6 +194,8 @@ const PAGES = [
   ['espace-nouveau', '/espace/nouveau', 'Signaler une panne'],
   ['espace-nouveau-etiquette', '/espace/nouveau?guild=123456789012345678&element=AbCdEfGh23456789', 'IMP-2E · Imprimante'], // v12.4
   ['formulaire-public', '/formulaire/123456789012345678/arrivee', 'Dis-nous qui arrive', true], // v14
+  ['suivi-lien', '/suivi/123456789012345678/1', 'Tu suis cette demande par ton lien personnel', true], // v14.9
+  ['ticket-whatsapp', '/tickets/9', 'Envoyer un modèle WhatsApp'],
   ['formulaire-inconnu', '/formulaire/123456789012345678/rien', 'Ce formulaire n\'est pas disponible', true],
   ['aide-publique', '/aide/123456789012345678', 'Comment suivre ma livraison', true],
   ['aide-article', '/aide/123456789012345678/3', 'dès l\'envoi du colis', true],
@@ -306,6 +308,7 @@ const STATES = [
   ['parc-sources', '/parc', button('Sources', true), p => p.getByText('Lire maintenant')], // v14.8
   ['parc-source-nouvelle', '/parc', async p => { await button('Sources', true)(p); await button('Ajouter une source')(p); }, p => p.getByLabel('Secret de l\'application')],
   ['parc-consommables', '/parc', async p => { await button('Consommables', true)(p); await button(/^Toner noir/)(p); }, p => p.getByText('Imprimante de l’accueil', { exact: true })],
+  ['modele-whatsapp', '/tickets/9', async p => { await button('Envoyer un modèle WhatsApp')(p); await p.getByLabel('Modèle approuvé').selectOption({ index: 1 }); }, p => p.getByText('Meta facture les modèles envoyés.')], // v14.9
   ['revue-incident', '/incidents?incident=2', button('Modifier la revue'), p => p.getByLabel('Ce qui a manqué')],
   ['preter', '/parc/1', button('Prêter ou réserver'), p => p.getByLabel('Personne qui emprunte')],
   ['periode-bloquee', '/changements', button('Bloquer une période'), p => p.getByLabel('Nom de la période')],

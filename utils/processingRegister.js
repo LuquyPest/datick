@@ -26,7 +26,7 @@ async function facts(db, guildId) {
   const [g] = await globalQuery('SELECT guild_name, discord FROM guilds WHERE guild_id = ?', [guildId]).catch(() => []);
   const [cfg] = await db('SELECT * FROM guild_config WHERE id = 1').catch(() => [{}]);
   const email = await count(db, 'SELECT COUNT(*) AS n FROM email_settings WHERE enabled = 1');
-  const messaging = (await db('SELECT channel, config FROM messaging_channels WHERE enabled = 1').catch(() => [])).map(r => ({ whatsapp: 'WhatsApp (Meta)', telegram: 'Telegram' }[r.channel] || (/twilio/.test(r.config || '') ? 'SMS (Twilio)' : 'SMS (passerelle HTTP)')));
+  const messaging = (await db('SELECT channel, config FROM messaging_channels WHERE enabled = 1').catch(() => [])).map(r => ({ whatsapp: 'WhatsApp (Meta)', messenger: 'Messenger (Meta)', instagram: 'Instagram (Meta)', telegram: 'Telegram' }[r.channel] || (/twilio/.test(r.config || '') ? 'SMS (Twilio)' : 'SMS (passerelle HTTP)')));
   const chatIntegrations = await count(db, 'SELECT COUNT(*) AS n FROM chat_integrations');
   const extensions = await count(db, 'SELECT COUNT(*) AS n FROM extensions WHERE active = 1');
   const monitoring = await count(db, 'SELECT COUNT(*) AS n FROM monitoring_sources WHERE active = 1');

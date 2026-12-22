@@ -77,6 +77,7 @@ router.get('/:id', async (req, res) => {
       // v14.3: conversations with third parties (utils/sideConversations.js), for the mark on their tab
       side: await require('../../../utils/sideConversations').counts(req.guildDb, ticket.id),
       // v12.4: WhatsApp refuses a free answer 24 h after the person's last message (utils/messaging.js)
+      followLink: !!Number(ticket.follow_version) && !!(await require('../../../utils/followLinks').active(req.guildId, ticket.id).catch(() => null)), // v14.9
       messaging: await require('../../../utils/messaging').stateOf(req.guildDb, ticket.owner_id),
       // v13: opened by phone, an answer written here reaches nobody (utils/telephony.js)
       phoneCall: await require('../../../utils/telephony').stateOf(req.guildDb, ticket.owner_id),

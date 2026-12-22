@@ -28,7 +28,7 @@ export default function Members() {
         userId = data.ids[0].id;
       } catch (err) { return toast.error(err.response?.data?.error || 'Erreur'); }
     } else setChoices([]);
-    if (!/^(\d{17,20}|(mail|web|wa|tg|sms):[0-9a-f]{24})$/.test(userId)) return toast.error('ID Discord (17 à 20 chiffres), adresse e-mail ou numéro de téléphone (+33…) attendu');
+    if (!/^(\d{17,20}|(mail|web|wa|fb|ig|tg|sms):[0-9a-f]{24})$/.test(userId)) return toast.error('ID Discord (17 à 20 chiffres), adresse e-mail ou numéro de téléphone (+33…) attendu');
     setLoading(true); setSummary(null); setConfirm('');
     try { setSummary((await api.get(`/members/${userId}`)).data); setParams({ id: userId }); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
@@ -66,7 +66,7 @@ export default function Members() {
           {choices.map(c => (
             <button key={c.id} type="button" onClick={() => lookup(c.id)}
               className={`px-2.5 py-1 rounded-lg border ${summary?.userId === c.id ? 'border-primary text-ink-1' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>
-              {`${{ email: 'E-mail', web: 'Web', discord: 'Discord', whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'SMS', phone: 'Téléphone' }[c.kind]} · ${c.tickets} ticket(s)`}
+              {`${{ email: 'E-mail', web: 'Web', discord: 'Discord', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', telegram: 'Telegram', sms: 'SMS', phone: 'Téléphone' }[c.kind]} · ${c.tickets} ticket(s)`}
             </button>
           ))}
         </div>

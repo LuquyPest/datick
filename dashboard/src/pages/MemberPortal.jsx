@@ -388,7 +388,8 @@ function ResolutionBanner({ guildId, ticketId, solution, onDone }) {
   );
 }
 
-function TicketView({ guildId, ticketId, me }) {
+// followed: opened by the link of a form, without signing in (v14.9, pages/FollowTicket.jsx)
+export function TicketView({ guildId, ticketId, me, followed = false }) {
   const navigate = useNavigate();
   const arrived = useLocation().state; // v14: said once, on arriving from the form
   const filesFailed = arrived?.filesFailed === true, extra = Array.isArray(arrived?.extra) ? arrived.extra : [];
@@ -416,15 +417,15 @@ function TicketView({ guildId, ticketId, me }) {
     } catch (err) { setReplyError(err.response?.data?.error || STR.error2); }
     setSending(false);
   };
-  if (error) return <p className="text-sm text-ink-3 py-10 text-center">{STR.notFound} <Link to="/espace/tickets" className="underline">{STR.back}</Link></p>;
+  if (error) return <p className="text-sm text-ink-3 py-10 text-center">{followed ? STR.follow.invalid : STR.notFound} <Link to="/espace/tickets" className="underline">{STR.back}</Link></p>;
   if (!data) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
   const { guild, ticket: t, messages } = data;
   const readOnly = data.access === 'org'; // a ticket of their organisation (v5.3): read only
   return (
     <div className="space-y-5">
-      <button onClick={() => navigate('/espace/tickets')} className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1">
+      {followed ? <p className="text-xs text-ink-3">{STR.follow.hint}</p> : <button onClick={() => navigate('/espace/tickets')} className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1">
         <ArrowLeft size={13} /> {STR.back}
-      </button>
+      </button>}
       {extra.length > 0 && (
         <div role="status" className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-1.5">
           <p className="text-sm text-ink-1">{STR.publicForm.alsoOpened}</p>

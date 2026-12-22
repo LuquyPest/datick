@@ -265,16 +265,16 @@ The space used is shown, with **Apply the retention now** and **Delete those of 
 For safety, the IMAP and SMTP servers must have a public address (the bot never connects to an internal address chosen from the dashboard). For a mail server at home, `EMAIL_ALLOW_PRIVATE_HOSTS=true` in `.env`.
 :::
 
-## WhatsApp, Telegram and SMS
+## WhatsApp, Messenger, Instagram, Telegram and SMS
 
-Since v12.4, a message sent to your number or your bot opens a ticket. The rest of the conversation goes into the same ticket, and the team's answers go back through the same channel. **Settings → WhatsApp, Telegram, SMS**, founders: each space connects its own accounts.
+Since v12.4, a message sent to your number, your bot or (v14.9) your page opens a ticket. The rest of the conversation goes into the same ticket, and the team's answers go back through the same channel. **Settings → Messaging and SMS**, founders: each space connects its own accounts.
 
-| | WhatsApp | Telegram | SMS |
-|---|---|---|---|
-| **What you need** | A WhatsApp Business number and a Meta app (Cloud API) | A bot created with [@BotFather](https://t.me/BotFather) | A Twilio number, or an HTTP gateway |
-| **Files received** | Yes, 20 MB at most | Yes, 20 MB at most | MMS, with Twilio |
-| **Files sent** | Yes | Yes | Only the name of the file |
-| **Cost** | Set by Meta | Free | Each SMS, set by the provider |
+| | WhatsApp | Messenger and Instagram | Telegram | SMS |
+|---|---|---|---|---|
+| **What you need** | A WhatsApp Business number and a Meta app (Cloud API) | A Facebook page and a Meta app; for Instagram, a professional account linked to the page | A bot created with [@BotFather](https://t.me/BotFather) | A Twilio number, or an HTTP gateway |
+| **Files received** | Yes, 20 MB at most | Yes, 20 MB at most | Yes, 20 MB at most | MMS, with Twilio |
+| **Files sent** | Yes | Yes, 8 MB at most | Yes | Only the name of the file |
+| **Cost** | Set by Meta | Free | Free | Each SMS, set by the provider |
 
 The attachments follow the limits set for [e-mails](#tickets-by-e-mail).
 
@@ -290,10 +290,24 @@ The attachments follow the limits set for [e-mails](#tickets-by-e-mail).
 3. In the Meta app, **WhatsApp → Configuration**: paste the **Callback URL** and the **Verify token** shown by Datick, then subscribe to the **messages** field.
 
 ::: warning The 24-hour rule
-WhatsApp only accepts a free answer within 24 hours of the person's last message. After that, the ticket warns you and nothing is sent. Meta's paid message templates are not supported.
+WhatsApp only accepts a free answer within 24 hours of the person's last message. After that, the ticket warns you and nothing is sent. 
+
+Since v14.9, you can then send a **message template** approved by Meta: **Send a WhatsApp template** button in the ticket. Choose the template, fill in the missing words and read the message again. It becomes an answer of the ticket. Meta charges for these messages.
 :::
 
+For templates, also fill in the **WhatsApp Business account ID** in the settings, and give the token the `whatsapp_business_management` permission. Datick offers the approved templates that hold text only; it counts the others (picture, button to complete) without offering them. Templates are created on Meta's side.
+
 Someone who hides their number behind a WhatsApp username can write and get the answers: Datick identifies them with the ID that Meta gives to your business.
+
+### Messenger and Instagram
+
+1. In your app on [developers.facebook.com](https://developers.facebook.com), add the **Messenger** product, and **Instagram** if you use it. Link your Facebook page and create its **page token**. Permissions: `pages_messaging` and `pages_manage_metadata`; for Instagram, `instagram_basic` and `instagram_manage_messages`.
+2. In Datick, paste the **page ID**, the **page token** and the **App secret**. For Instagram, add the **Instagram account ID**. Tick **Active**, then **Save**: Datick subscribes the page to messages.
+3. In the Meta app, set up the **webhooks** ("Page" object for Messenger, "Instagram" for Instagram): paste the **Callback URL** and the **Verify token** shown by Datick, then tick **messages**.
+
+Until Meta has approved your app, only the people who have a role in the app can write.
+
+The 24-hour rule applies here too, and there are no templates: after that, you have to wait for a new message from the person. A file sent by the team stays 15 minutes at a secret address, long enough for Meta to read it.
 
 ### Telegram
 

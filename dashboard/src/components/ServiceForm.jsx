@@ -50,14 +50,15 @@ function Field({ f, id, value, set, ctx }) {
       </div>
     );
   }
-  const options = f.type === 'select' ? f.choices.map(c => [c, c]) : f.type === 'asset' ? ctx.assets.map(a => [String(a.id), `${a.typeIcon ? `${a.typeIcon} ` : ''}${a.name} · ${a.typeName}`]) : f.type === 'person' ? ctx.people.map(p => [String(p.id), p.name]) : null;
+  const options = f.type === 'select' ? f.choices.map(c => [c, c]) : ctx.typed ? null : f.type === 'asset' ? ctx.assets.map(a => [String(a.id), `${a.typeIcon ? `${a.typeIcon} ` : ''}${a.name} · ${a.typeName}`]) : f.type === 'person' ? ctx.people.map(p => [String(p.id), p.name]) : null;
+  const hint = ctx.typed && { asset: STR.follow.assetPh, person: STR.follow.personPh }[f.type];
   const common = { id, value: value || '', onChange: e => set(e.target.value), className: INPUT, 'aria-describedby': help, 'aria-required': f.required || undefined };
   return (
     <div>
       <label htmlFor={id} className="text-sm text-ink-2 font-medium block mb-1"><Name f={f} /></label><Help id={help} f={f} />
       {options ? <select {...common}><option value="">—</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         : f.type === 'textarea' ? <textarea {...common} rows={3} maxLength={2000} />
-          : <input {...common} type={HTML[f.type] || 'text'} inputMode={f.type === 'number' ? 'decimal' : undefined} maxLength={300} />}
+          : <input {...common} type={HTML[f.type] || 'text'} inputMode={f.type === 'number' ? 'decimal' : undefined} maxLength={300} placeholder={hint || undefined} />}
     </div>
   );
 }

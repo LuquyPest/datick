@@ -12,6 +12,23 @@ import { FilePicker, GuildBanner, INPUT, Shell, accent } from './MemberPortal';
 // signing in, with an e-mail address (web/routes/publicForm.js) — or, when the space asks to sign in,
 // a way into the member space, straight to this form.
 const P = STR.publicForm;
+const TYPED = ['step', 'info', 'file'];
+// v14.9: answers given in the address (?key=value), as someone who shares the form wrote it
+function fromAddress(fields) {
+  const q = new URLSearchParams(window.location.search), out = {};
+  for (const f of fields) {
+    const all = q.getAll(f.key).map(x => x.trim().slice(0, f.type === 'textarea' ? 2000 : 300)).filter(Boolean);
+    if (!all.length || TYPED.includes(f.type)) continue;
+    if (f.type === 'checkbox') out[f.key] = ['oui', 'true', '1'].includes(all[0].toLowerCase());
+    else if (f.type === 'multi') out[f.key] = all.filter(x => f.choices.includes(x));
+    else if (!f.choices?.length || f.choices.includes(all[0])) out[f.key] = all[0];
+  }
+  return out;
+}
+// What is being written stays in this tab until it is sent: a reload loses nothing but the files
+const draftKey = base => `formdraft:${base}`;
+const readDraft = base => { try { return JSON.parse(sessionStorage.getItem(draftKey(base))) || null; } catch { return null; } };
+const writeDraft = (base, v) => { try { if (v) sessionStorage.setItem(draftKey(base), JSON.stringify(v)); else sessionStorage.removeItem(draftKey(base)); } catch { /* storage unavailable */ } };
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
 
 export default function PublicForm() {
@@ -36,10 +53,19 @@ export default function PublicForm() {
       if (gone) return;
       if (data?.signIn) { navigate(`/espace/nouveau?guild=${guildId}&service=${data.serviceId}`, { replace: true }); return; }
       if (!Array.isArray(data?.service?.fields)) { setForm(false); return; }
-      setForm(data); setAnswers(defaultsOf(data.service.fields));
+      const draft = readDraft(base), inputs = data.service.fields.filter(f => !TYPED.includes(f.type)).map(f => f.key);
+      setAnswers({ ...defaultsOf(data.service.fields), ...fromAddress(data.service.fields), ...Object.fromEntries(Object.entries(draft?.answers || {}).filter(([k]) => inputs.includes(k))) });
+      if (draft) { setContent(String(draft.content || '')); setWho(w => ({ ...w, name: String(draft.name || ''), email: String(draft.email || '') })); }
+      setForm(data);
     }).catch(() => { if (!gone) setForm(false); });
     return () => { gone = true; };
   }, [base, guildId, navigate]);
+
+  useEffect(() => {
+    if (!form || sent) return;
+    const kept = Object.fromEntries(form.service.fields.filter(f => f.type !== 'file' && answers[f.key] !== undefined).map(f => [f.key, answers[f.key]]));
+    writeDraft(base, { answers: kept, content, name: who.name, email: who.email });
+  }, [form, sent, base, answers, content, who.name, who.email]);
 
   const service = form ? { ...form.service, fields: form.service.fields.filter(f => f.type !== 'file' || form.upload?.enabled) } : null;
   const { screens, at, last, screenReady, allReady } = useScreens(service, answers, screen);
@@ -67,7 +93,7 @@ export default function PublicForm() {
     for (const [, x] of picked) fd.append('files', x);
     try {
       const { data } = await api.post(`${base}/tickets`, fd);
-      setSent({ filesFailed: !!data?.filesFailed }); focusTop();
+      setSent({ filesFailed: !!data?.filesFailed }); writeDraft(base, null); focusTop();
     } catch (err) {
       const d = err.response?.data;
       if (d?.t) setForm(x => ({ ...x, t: d.t }));
@@ -94,11 +120,12 @@ export default function PublicForm() {
           <div role="status" className="rounded-2xl border border-emerald-500/25 bg-emerald-500/8 p-5 space-y-2">
             <p className="text-[1rem] font-semibold text-ink-1 flex items-center gap-2"><CircleCheck size={18} className="text-emerald-400" aria-hidden="true" />{P.sent}</p>
             <p className="text-sm text-ink-2">{P.sentHint.replace('{email}', who.email.trim())}</p>
+            {service.followLink && <p className="text-sm text-ink-2">{STR.follow.sent}</p>}
             {sent.filesFailed && <p className="text-sm text-ink-1">{P.filesFailed}</p>}
           </div>
         ) : (
           <form onSubmit={submit} noValidate className="space-y-4">
-            <ServiceForm screens={screens} at={at} answers={answers} setAnswers={setAnswers} ctx={{ assets: [], people: [], files, setFiles, rules: form.upload?.enabled ? form.upload : null }} />
+            <ServiceForm screens={screens} at={at} answers={answers} setAnswers={setAnswers} ctx={{ typed: true, assets: [], people: [], files, setFiles, rules: form.upload?.enabled ? form.upload : null }} />
             {last && <>
               {service.askMessage !== false && <label className="block">
                 <span className="text-sm text-ink-2 font-medium block mb-1">{STR.message}</span>

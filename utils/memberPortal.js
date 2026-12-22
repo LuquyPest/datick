@@ -110,7 +110,7 @@ async function memberTicket(member, guildId, ticketId, client, { allowOrg = fals
   const guild = guilds.find(g => g.guild_id === guildId);
   if (!guild) return null;
   const db = getTenantDb(guildId);
-  if (!(await portalEnabled(db))) return null;
+  if (!member.follow && !(await portalEnabled(db))) return null; // v14.9: the link of a form works without the member space
   let [ticket] = await db(
     `SELECT t.id, t.subject, t.status, ${STAGE_KIND} AS stage, t.created_at, t.closed_at, t.last_message_at, t.merged_into, t.owner_id,
             t.visibility_grade_id = -1 AS confidential, t.resolved_at, t.resolution,

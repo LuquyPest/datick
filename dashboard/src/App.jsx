@@ -70,6 +70,7 @@ const Releases    = lazy(() => import('./pages/Releases'));
 const Cab         = lazy(() => import('./pages/Cab'));
 const Changes     = lazy(() => import('./pages/Changes'));
 const Boards      = lazy(() => import('./pages/Boards'));
+const FollowTicket = lazy(() => import('./pages/FollowTicket'));
 const PublicForm  = lazy(() => import('./pages/PublicForm'));
 const GuestView   = lazy(() => import('./pages/GuestView'));
 const Privacy     = lazy(() => import('./pages/Privacy'));
@@ -228,6 +229,7 @@ export default function App() {
             <Route path="/solution" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><Solution /></ErrorBoundary></Suspense>} />
             <Route path="/secret" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><SecretLink /></ErrorBoundary></Suspense>} />
             <Route path="/enquete" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><Survey /></ErrorBoundary></Suspense>} />
+            <Route path="/suivi/:guildId/:ticketId" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><FollowTicket /></ErrorBoundary></Suspense>} />
             <Route path="/formulaire/:guildId/:address" element={<Suspense fallback={<PageLoader />}><ErrorBoundary><PublicForm /></ErrorBoundary></Suspense>} />
             {['/aide/:guildId', '/aide/:guildId/:articleId'].map(p => (
               <Route key={p} path={p} element={<Suspense fallback={<PageLoader />}><ErrorBoundary><KnowledgeBase /></ErrorBoundary></Suspense>} />

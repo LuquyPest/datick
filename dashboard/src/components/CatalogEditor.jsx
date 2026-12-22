@@ -136,6 +136,7 @@ function ExtraTickets({ list, fields, teams, blocked, onChange }) {
 // v14: the form's own address, with or without signing in
 function FormAddress({ s, saved, forms, set }) {
   const open = !!s.addressOpen;
+  const prefill = (s.fields || []).find(f => f.key && !['step', 'info', 'file'].includes(f.type));
   const copy = () => navigator.clipboard.writeText(`${forms.base}${saved.address}`).then(() => toast.success('Adresse copiée')).catch(() => toast.error('Copie impossible'));
   return (
     <fieldset className="space-y-1.5">
@@ -149,7 +150,12 @@ function FormAddress({ s, saved, forms, set }) {
         <label className="inline-flex items-center gap-1.5"><input type="radio" name={`open-${s.id || 'new'}`} checked={!open} onChange={() => set('addressOpen', false)} className="accent-primary" />Le client se connecte d'abord</label>
         <label className="inline-flex items-center gap-1.5"><input type="radio" name={`open-${s.id || 'new'}`} checked={open} onChange={() => set('addressOpen', true)} className="accent-primary" />Ouvert à tous, sans connexion</label>
       </div>}
-      {s.address && open && <p className="text-[11px] text-ink-3">Toute personne qui a l'adresse peut envoyer une demande en donnant son e-mail. Le nombre d'envois est limité, et les champs « matériel » et « collègue » ne sont pas possibles.</p>}
+      {s.address && open && <p className="text-[11px] text-ink-3">Toute personne qui a l'adresse peut envoyer une demande en donnant son e-mail. Le nombre d'envois est limité. Les champs « matériel » et « collègue » sont écrits à la main : rien de ton parc ni de tes contacts n'est montré.</p>}
+      {s.address && open && <div>
+        <label className="inline-flex items-start gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={!!s.followLink} onChange={e => set('followLink', e.target.checked)} className="accent-primary mt-0.5" />Suivre la demande sans se connecter, par un lien envoyé par e-mail</label>
+        <p className="text-[11px] text-ink-3">Le lien ouvre ce ticket seulement : lire, répondre, joindre un fichier. Il s'arrête 30 jours après la fermeture, ou tout de suite si tu décoches cette case.</p>
+      </div>}
+      {s.address && open && prefill && <p className="text-[11px] text-ink-3"><span>Une réponse peut être remplie d'avance dans l'adresse :</span> <code className="break-all" translate="no">{`${forms.base}${s.address}?${prefill.key}=…`}</code> <span translate="no">{`(${prefill.label})`}</span></p>}
       {s.address && open && !forms.mail && <p role="alert" className="text-[11px] text-amber-400">L'envoi d'e-mails de l'instance n'est pas configuré : la page restera fermée, faute de pouvoir répondre.</p>}
     </fieldset>
   );
@@ -215,7 +221,7 @@ function ServiceForm({ initial, ctx, busy, onSave, onDelete }) {
   );
 }
 
-const NEW = { name: '', icon: '', category: '', description: '', active: true, fields: [], organizationIds: [], orgApproval: false, askMessage: true, extraTickets: [], address: '', addressOpen: false, template: { subject: null, type: null, priority: null, teamId: null } };
+const NEW = { name: '', icon: '', category: '', description: '', active: true, fields: [], organizationIds: [], orgApproval: false, askMessage: true, extraTickets: [], address: '', addressOpen: false, followLink: false, template: { subject: null, type: null, priority: null, teamId: null } };
 
 export default function CatalogEditor() {
   const [list, setList] = useState(null);

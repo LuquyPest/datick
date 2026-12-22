@@ -1,6 +1,8 @@
-// WhatsApp, Telegram and SMS (utils/messaging.js, v12.4)
+// WhatsApp, Messenger, Instagram, Telegram and SMS (utils/messaging.js, v12.4 and v14.9)
 //   hooks     POST /api/messaging/:channel/:token, public: called by the provider, before the CSRF guard
 //             (GET too: Meta checks the address once)
+//   files     GET /api/messaging-files/:secret, public: a file on its way to Messenger or Instagram, read
+//             by Meta (utils/metaMessaging.js)
 //   settings  /api/messaging-settings, founders
 const express = require('express');
 const crypto = require('crypto');
@@ -16,9 +18,10 @@ hooks.use('/:channel/:token', async (req, res, next) => {
   next();
 });
 hooks.get('/:channel/:token', async (req, res) => {
-  const space = req.params.channel === 'whatsapp' ? await M.resolve('whatsapp', req.params.token).catch(() => null) : null;
+  const { channel, token } = req.params;
+  const space = M.WINDOWED.includes(channel) ? await M.resolve(channel, token).catch(() => null) : null; // those of Meta
   const word = req.query['hub.verify_token'], challenge = req.query['hub.challenge'];
-  if (!space || req.query['hub.mode'] !== 'subscribe' || typeof word !== 'string' || word !== M.checkWord('whatsapp', req.params.token)) return res.status(404).end();
+  if (!space || req.query['hub.mode'] !== 'subscribe' || typeof word !== 'string' || word !== M.checkWord(channel, token)) return res.status(404).end();
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.send(/^[\w-]{1,200}$/.test(String(challenge)) ? String(challenge) : '');
 });
@@ -42,6 +45,16 @@ hooks.post('/:channel/:token', express.raw({ type: () => true, limit: '1mb' }), 
   }
 });
 
+const files = express.Router();
+files.get('/:secret', async (req, res) => {
+  const ip = crypto.createHash('sha256').update(String(req.ip)).digest('hex').slice(0, 24);
+  if (!(await allowBurst(`msgfileip:${ip}`, 300, 60 * 1000))) return res.status(429).end();
+  const f = await require('../../utils/metaMessaging').fileAt(req.params.secret).catch(() => null);
+  if (!f) return res.status(404).end();
+  res.set({ 'Content-Type': f.type, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' });
+  res.send(f.content);
+});
+
 const settings = express.Router();
 const known = (req, res, next) => (M.CHANNELS.includes(req.params.channel) ? next() : res.status(404).json({ error: 'Canal inconnu' }));
 settings.get('/', async (req, res, next) => { try { res.json(await M.views(req.guildDb)); } catch (err) { next(err); } });
@@ -63,4 +76,4 @@ settings.post('/:channel/new-address', known, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-module.exports = { hooks, settings };
+module.exports = { hooks, files, settings };

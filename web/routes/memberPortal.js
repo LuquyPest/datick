@@ -138,6 +138,33 @@ router.post('/logout', (req, res) => {
   res.json({ ok: true });
 });
 
+// v14.9: a ticket followed by its link, without signing in (utils/followLinks.js). The session only
+// opens that ticket, and only on the routes of a ticket below; checked again at every request.
+router.post('/follow', async (req, res) => {
+  try {
+    const ip = crypto.createHash('sha256').update(String(req.ip)).digest('hex').slice(0, 24);
+    if (!(await allowBurst(`followip:${ip}`, 30, 10 * 60 * 1000))) return res.status(429).json({ error: tr(req, 'portal.tooManyMessages') });
+    const { guildId, ticketId, secret } = req.body || {};
+    const found = await require('../../utils/followLinks').open(String(guildId), Number(ticketId), secret);
+    if (!found) return res.status(404).json({ error: tr(req, 'portal.followInvalid') });
+    const keep = Object.fromEntries(Object.entries(req.session).filter(([k]) => k !== 'cookie'));
+    req.session.regenerate(err => {
+      if (err) return res.status(500).json({ error: tr(req, 'portal.serverError') });
+      const before = Object.entries(keep.follow || {}).filter(([k]) => k !== found.key).slice(-9);
+      Object.assign(req.session, keep, { follow: Object.fromEntries([...before, [found.key, found.version]]) });
+      res.json({ ok: true });
+    });
+  } catch (err) { console.error('follow:', err.message); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+async function requireTicket(req, res, next) {
+  try {
+    const m = await require('../../utils/followLinks').memberOf(req.session, req.params.guildId, req.params.ticketId);
+    if (!m) return requireMember(req, res, next);
+    req.member = m;
+    next();
+  } catch (err) { next(err); }
+}
+
 router.get('/tickets', requireMember, async (req, res) => {
   try {
     res.json(await listMemberTickets(req.member, req.app.locals.client));
@@ -153,7 +180,7 @@ async function loadOwn(req, res, { allowOrg = false } = {}) {
   return data;
 }
 
-router.get('/tickets/:guildId/:ticketId', requireMember, async (req, res) => {
+router.get('/tickets/:guildId/:ticketId', requireTicket, async (req, res) => {
   try {
     // A ticket of their organisation (v5.3): read only, without its files
     const data = await loadOwn(req, res, { allowOrg: true });
@@ -175,7 +202,7 @@ router.get('/tickets/:guildId/:ticketId', requireMember, async (req, res) => {
 });
 
 // GET /api/member/tickets/:guildId/:ticketId/transcript — the conversation as an HTML file
-router.get('/tickets/:guildId/:ticketId/transcript', requireMember, async (req, res) => {
+router.get('/tickets/:guildId/:ticketId/transcript', requireTicket, async (req, res) => {
   try {
     const data = await loadOwn(req, res);
     if (!data) return;
@@ -499,7 +526,7 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
 // POST /api/member/tickets/:guildId/:ticketId/messages { content } — reaches the staff like a DM
 // POST /api/member/tickets/:guildId/:ticketId/resolution { accept, comment } — the proposed solution:
 // « it is solved » closes the ticket, « not yet » makes it go on (with what is still wrong)
-router.post('/tickets/:guildId/:ticketId/resolution', requireMember, async (req, res) => {
+router.post('/tickets/:guildId/:ticketId/resolution', requireTicket, async (req, res) => {
   try {
     const data = await loadOwn(req, res);
     if (!data) return;
@@ -523,7 +550,7 @@ router.post('/tickets/:guildId/:ticketId/resolution', requireMember, async (req,
 });
 
 // GET /api/member/tickets/:guildId/:ticketId/files/:fileId — a file of my ticket, always downloaded
-router.get('/tickets/:guildId/:ticketId/files/:fileId', requireMember, async (req, res) => {
+router.get('/tickets/:guildId/:ticketId/files/:fileId', requireTicket, async (req, res) => {
   try {
     const data = await loadOwn(req, res);
     if (!data) return;
@@ -538,7 +565,7 @@ router.get('/tickets/:guildId/:ticketId/files/:fileId', requireMember, async (re
 const memberUpload = (req, res, next) => (req.is('multipart/form-data')
   ? require('../../utils/requesterFiles').upload()(req, res, err => (err ? res.status(413).json({ error: tr(req, 'portal.fileTooBig') }) : next()))
   : next());
-router.post('/tickets/:guildId/:ticketId/messages', requireMember, memberUpload, async (req, res) => {
+router.post('/tickets/:guildId/:ticketId/messages', requireTicket, memberUpload, async (req, res) => {
   try {
     const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
     const files = Array.isArray(req.files) ? req.files : [];

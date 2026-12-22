@@ -5,7 +5,8 @@
 //                                               email, content, catalog (JSON), files + fileKeys (JSON:
 //                                               the field each file answers), t, website
 // Without signing in: the protections of the web widget (utils/webOpening.js), and never what relies on
-// knowing who asks (their equipment, their colleagues, a form kept for an organisation).
+// knowing who asks: the equipment and the colleague are written instead of picked, and a form kept for an
+// organisation is never open. v14.9: the e-mails may carry a link to follow the request (utils/followLinks.js).
 const express = require('express');
 const router = express.Router();
 const catalog = require('../../utils/catalog');
@@ -50,7 +51,7 @@ router.get('/:guildId/:address', load, async (req, res) => {
     const { id, name: title, description, icon, fields, askMessage } = service;
     res.json({
       space: await require('../../utils/memberPortal').guildView(db, { id: guildId, name }, []), // the space's look, never an organisation's
-      service: { id, name: title, description, icon, fields, askMessage },
+      service: { id, name: title, description, icon, fields, askMessage, followLink: service.followLink },
       upload: { ...(await require('../../utils/requesterFiles').uploadRules(db)), maxFiles: MAX_FILES },
       t: stamp(guildId),
     });
@@ -80,15 +81,19 @@ router.post('/:guildId/:address/tickets', load, files, async (req, res) => {
     const of = f => sent.filter((_, i) => Array.isArray(keys) && keys[i] === f.key);
     const fileFields = service.fields.filter(f => f.type === 'file');
     for (const f of fileFields) answers[f.key] = of(f).map(x => x.originalname); // the files really received
-    const checked = catalog.checkAnswers(service, answers, { files: rules.enabled });
+    const checked = catalog.checkAnswers(service, answers, { files: rules.enabled, typed: true });
     if (checked.error) return res.status(400).json({ error: tr(req, catalog.REASONS[checked.error.reason], { label: checked.error.label }) });
 
     const message = [content, catalog.summaryOf(service, checked.value)].filter(Boolean).join('\n\n');
     const client = req.app.locals.client;
+    const follow = require('../../utils/followLinks'), owner = require('../../utils/webRequesters').webOwnerIdFor(visitor.email);
+    if (service.followLink) await follow.mark(owner);
     const r = await opening.openForAddress({ guildId, db, client, ip: req.ip, lang, email: visitor.email, name: visitor.name, message, subject: (service.template.subject || service.name).slice(0, 100) });
+    if (service.followLink) await follow.unmark(owner);
     if (r.error) return res.status(r.status).json({ error: r.error });
     await catalog.applyTemplate({ db, client, guildId, ticketId: r.ticketId, service }).catch(err => console.error('catalogue: gabarit', guildId, r.ticketId, err.message));
-    await withLang(lang, () => catalog.openExtras({ db, client, guildId, user: r.user, service, answers, message, ticketId: r.ticketId }));
+    const extra = await withLang(lang, () => catalog.openExtras({ db, client, guildId, user: r.user, service, answers, message, ticketId: r.ticketId }));
+    if (service.followLink) await follow.start(db, [r.ticketId, ...extra.map(x => x.id)]);
     let filesFailed = false;
     const [ticket] = sent.length ? await db('SELECT * FROM tickets WHERE id = ?', [r.ticketId]) : [];
     const attach = (list, text) => withLang(lang, () => require('../../utils/requesterFiles').addFiles({ db, guildId, tm: r.tm, ticket, user: r.user, files: list, text }))

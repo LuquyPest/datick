@@ -283,6 +283,8 @@ module.exports = {
   'portal.mailFailed': 'No se pudo enviar el correo, inténtalo más tarde',
   'portal.linkInvalid': 'Este enlace de inicio de sesión ha caducado o ya se ha usado: pide uno nuevo',
   'portal.messageLength': 'Mensaje vacío o demasiado largo (2000 caracteres como máximo)',
+  'portal.newFollowLink': 'Aquí tienes tu nuevo enlace de seguimiento: el anterior ya no funciona.',
+  'portal.followInvalid': 'Este enlace de seguimiento ya no es válido.',
   'portal.closed': 'Este ticket está cerrado',
   'portal.tooManyMessages': 'Demasiados mensajes, espera unos segundos',
   'portal.notSent': 'Mensaje no enviado, inténtalo de nuevo o escribe al bot por MD',

@@ -2944,6 +2944,14 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 155,
+    name: 'Suivi d\'une demande par lien (v14.9)',
+    statements: [
+      'ALTER TABLE catalog_services ADD COLUMN IF NOT EXISTS follow_link TINYINT(1) NOT NULL DEFAULT 0',
+      'ALTER TABLE tickets ADD COLUMN IF NOT EXISTS follow_version INT UNSIGNED DEFAULT NULL', // none: no link; raised: the links sent before stop
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

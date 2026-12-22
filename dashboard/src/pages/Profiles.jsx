@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Search, Users, ArrowLeft, Pin, PinOff, MessageSquare, Trash2, Pencil, Reply, Tag, Ban, Timer, Star, Ticket, Loader2, Mail, Globe, MessageCircle, Phone, Send, MessageSquareText, Merge, Unlink, Save } from 'lucide-react';
+import { Search, Users, ArrowLeft, Pin, PinOff, MessageSquare, Trash2, Pencil, Reply, Tag, Ban, Timer, Star, Ticket, Loader2, Mail, Globe, MessageCircle, Phone, Send, Camera, MessageSquareText, Merge, Unlink, Save } from 'lucide-react';
 import { ContactObjects } from '../components/ObjectsPanel';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -21,6 +21,8 @@ const KIND = {
   email:   { label: 'E-mail',  icon: Mail },
   web:     { label: 'Web',     icon: Globe },
   whatsapp: { label: 'WhatsApp', icon: Phone },
+  messenger: { label: 'Messenger', icon: MessageCircle },
+  instagram: { label: 'Instagram', icon: Camera },
   telegram: { label: 'Telegram', icon: Send },
   sms:     { label: 'SMS',     icon: MessageSquareText },
   phone:   { label: 'Téléphone', icon: Phone },
