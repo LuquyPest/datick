@@ -2844,6 +2844,29 @@ const MIGRATIONS = [
     name: 'Adresses autorisées d\'une clé d\'API (v14.6)', // utils/apiKeys.js
     statements: ['ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS allowed_ips JSON DEFAULT NULL'],
   },
+  {
+    version: 153,
+    name: 'Règles qui attendent et étapes en parallèle (v14.7)', // utils/ruleFlows.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS rule_flows (
+        id           INT AUTO_INCREMENT PRIMARY KEY,
+        rule_id      INT NOT NULL,
+        ticket_id    INT NOT NULL,
+        rule_name    VARCHAR(80) NOT NULL,
+        trigger_name VARCHAR(20) NOT NULL,
+        branch       VARCHAR(4) NOT NULL DEFAULT 'then',
+        state        MEDIUMTEXT NOT NULL,
+        status       VARCHAR(10) NOT NULL DEFAULT 'running',
+        reason       VARCHAR(100) DEFAULT NULL,
+        busy_until   DATETIME DEFAULT NULL,
+        checked_at   DATETIME DEFAULT NULL,
+        created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        ended_at     DATETIME DEFAULT NULL,
+        INDEX idx_flow_status (status, checked_at), INDEX idx_flow_ticket (ticket_id), INDEX idx_flow_rule (rule_id, ticket_id, status),
+        CONSTRAINT fk_flow_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

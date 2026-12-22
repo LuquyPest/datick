@@ -160,13 +160,14 @@ async function applyTemplate(db, ticketId, templateId, actor, opts = {}) {
   if (!row) return { error: 'Modèle introuvable', status: 404 };
   const tpl = shapeTpl(row);
   let added = 0;
+  const ids = [];
   for (const t of tpl.tasks) {
     const r = await addTask(db, ticketId, { ...t, dueAt: t.dueInDays !== null && t.dueInDays !== undefined ? new Date(Date.now() + t.dueInDays * 864e5) : null }, actor, opts);
-    if (r.error) return added ? { added, error: r.error } : r;
-    added++;
+    if (r.error) return added ? { added, ids, error: r.error } : r;
+    added++; ids.push(Number(r.id));
   }
   await recordEvent(db, { actor, action: 'task_template_apply', ticketId, details: { template: tpl.name, tasks: added } });
-  return { added };
+  return { added, ids };
 }
 
 // Tasks the requester may see (member space)

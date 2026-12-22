@@ -14269,6 +14269,7 @@ async function main() {
   await require('./sideTalks').testSideTalks({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./reportData').testReportData({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./apiItsm').testApiItsm({ check, req, app, db, G, sessions, mkSession: mk });
+  await require('./ruleFlows').testRuleFlows({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./formAddresses').testFormAddresses({ check, req, app, db, G, sessions, redis, mkSession: mk, config });
   await require('./test-space').testTestSpace({ check, req, app, db, G, sessions, globalQuery, mkSession: mk, fakeClient, channels, mkChannel });
   await require('./ai').testAi({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });

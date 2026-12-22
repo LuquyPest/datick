@@ -188,7 +188,12 @@ async function importServiceDesk(db, data, count) {
   }
 }
 
-const PERSONAL = ['assign', 'follower', 'notify'];
+const PERSONAL = ['assign', 'follower', 'notify', 'approval'];
+// v14.7: the branches of « En parallèle », through the same change (an emptied branch goes, and a single one left is no longer parallel)
+const inBranches = (a, change) => {
+  const branches = (Array.isArray(a.value?.branches) ? a.value.branches : []).map(b => ({ name: b?.name || '', actions: change(b?.actions) })).filter(b => b.actions.length);
+  return branches.length > 1 ? [{ type: 'parallel', value: { branches } }] : branches[0]?.actions || [];
+};
 async function exportRules(db, { tagName, gradeName, stageLabel }) {
   const teamName = new Map((await db('SELECT id, name FROM teams').catch(() => [])).map(t => [t.id, t.name]));
   // v6: organisations, custom fields and SLA objectives by name (ids differ from one space to another)
@@ -205,7 +210,7 @@ async function exportRules(db, { tagName, gradeName, stageLabel }) {
           : c.field === 'customField' ? { field: c.field, not: c.not, fieldLabel: fieldLabel.get(Number(c.fieldId)) || null, values: c.values } : c))
     // A person (assignee) is personal to the space: not exported
     .filter(c => (isGroup(c) ? c.conditions.length : c.field !== 'assignee' && (c.field !== 'customField' || c.fieldLabel)));
-  const expActions = list => list.filter(a => !PERSONAL.includes(a.type)).map(a => (['tagAdd', 'tagRemove'].includes(a.type) ? { type: a.type, value: tagName.get(a.value) || null }
+  const expActions = list => list.filter(a => !PERSONAL.includes(a.type)).flatMap(a => (a.type === 'parallel' ? inBranches(a, expActions) : ['tagAdd', 'tagRemove'].includes(a.type) ? { type: a.type, value: tagName.get(a.value) || null }
     : a.type === 'sla' ? { type: a.type, value: slaName.get(a.value) || null }
     : a.type === 'skill' ? { type: a.type, value: skillName.get(a.value) || null }
     : a.type === 'team' ? { type: a.type, value: teamName.get(a.value) || null } : a.type === 'grade' ? { type: a.type, value: gradeName.get(a.value) || null }
@@ -424,7 +429,7 @@ async function importConfig(db, data, { includeDiscordIds = false, actor = null,
           : c?.field === 'customField' ? (fieldIdOf.has(c.fieldLabel) ? { field: c.field, not: !!c.not, fieldId: fieldIdOf.get(c.fieldLabel), values: c.values || [] } : null)
             : c?.field === 'assignee' ? null : c))
     .filter(c => c && (engine.isGroup(c) ? c.conditions.length : !Array.isArray(c.values) || c.values.length));
-  const impActions = list => (Array.isArray(list) ? list : []).filter(a => a && !PERSONAL.includes(a.type)).map(a => (['tagAdd', 'tagRemove'].includes(a.type) ? { type: a.type, value: tagId.get(a.value) }
+  const impActions = list => (Array.isArray(list) ? list : []).filter(a => a && !PERSONAL.includes(a.type)).flatMap(a => (a.type === 'parallel' ? inBranches(a, impActions) : ['tagAdd', 'tagRemove'].includes(a.type) ? { type: a.type, value: tagId.get(a.value) }
     : a.type === 'team' ? { type: a.type, value: teamIdOf.get(a.value) } : a.type === 'grade' ? { type: a.type, value: gradeId.get(a.value) }
       : a.type === 'sla' ? { type: a.type, value: slaIdOf.get(a.value) }
       : a.type === 'skill' ? { type: a.type, value: skillIdOf.get(a.value) }
