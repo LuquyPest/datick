@@ -4979,6 +4979,13 @@ export const ENTRIES = [
   ["Coordonnées WhatsApp introuvables", "Recapiti WhatsApp non trovati"],
   ["Ce ticket n'a pas de lien de suivi", "Questo ticket non ha un link di monitoraggio"],
   ["L'ancien lien est coupé, mais l'e-mail avec le nouveau n'est pas parti", "Il vecchio link è disattivato, ma l'e-mail con il nuovo non è partita"],
+  // v12 : v15.0
+  ["Lecture hors ligne", "Lettura offline"],
+  ["Garder sur cet appareil les tickets que j'ouvre", "Conserva su questo dispositivo i ticket che apro"],
+  ["Les tickets confidentiels ou réservés à un grade ne sont jamais gardés. Tout est effacé quand tu te déconnectes ou que tu décoches cette case. N'active pas cette option sur un ordinateur partagé.", "I ticket riservati o destinati a un grado non vengono mai conservati. Tutto viene cancellato quando esci o togli la spunta. Non attivare questa opzione su un computer condiviso."],
+  ["Chacun choisit ensuite, dans son profil et pour chaque appareil, de garder le texte des 30 derniers tickets ouverts, 7 jours au plus. Jamais les fichiers, ni les tickets confidentiels ou réservés à un grade. Tout est effacé à la déconnexion.", "Ognuno sceglie poi, nel proprio profilo e per ogni dispositivo, di conservare il testo degli ultimi 30 ticket aperti, al massimo per 7 giorni. Mai i file, né i ticket riservati o destinati a un grado. Tutto viene cancellato all'uscita."],
+  ["Interdite", "Non consentita"],
+  ["Permise à qui l'active sur son appareil", "Consentita a chi la attiva sul proprio dispositivo"],
 ];
 
 export const TEMPLATES = [
@@ -6629,4 +6636,6 @@ export const TEMPLATES = [
   ["{} modèle(s) avec une image ou un bouton à compléter ne sont pas proposés ici.", "{1} modello/i con un'immagine o un pulsante da completare non sono proposti qui."],
   ["À compléter ({} caractères au plus) : {}", "Da compilare (al massimo {1} caratteri): {2}"],
   ["{} : les identifiants ne contiennent que des chiffres", "{1}: gli ID contengono solo cifre"],
+  // v12 : v15.0
+  ["Sans réseau, tu relis les {} derniers tickets ouverts depuis moins de {} jours : le texte des messages, sans les fichiers.", "Senza rete puoi rileggere gli ultimi {1} ticket aperti da meno di {2} giorni: il testo dei messaggi, senza i file."],
 ];

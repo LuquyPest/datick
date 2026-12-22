@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import api from '../api';
 import { STR } from '../i18n/member';
-import { Shell, TicketView } from './MemberPortal';
+import { Shell } from './portal/shell';
+import { TicketView } from './portal/ticket';
 
 // One request followed by its link (v14.9, /suivi/<space>/<ticket>#<secret>, utils/followLinks.js):
 // no sign-in, and nothing but this ticket. The secret is taken off the address bar at once.

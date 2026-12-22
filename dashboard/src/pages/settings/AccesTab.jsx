@@ -55,6 +55,12 @@ export default function AccesTab(props) {
         {[5, 15, 30, 60, 120, 240].map(m => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} heure${m > 60 ? 's' : ''}`}</option>)}
       </select>
     </Field>
+    <Field label="Lecture hors ligne" hint="Chacun choisit ensuite, dans son profil et pour chaque appareil, de garder le texte des 30 derniers tickets ouverts, 7 jours au plus. Jamais les fichiers, ni les tickets confidentiels ou réservés à un grade. Tout est effacé à la déconnexion.">
+      <select value={cfg.offlineReadingEnabled ? 1 : 0} onChange={e => set('offlineReadingEnabled', e.target.value === '1')} className={BASE}>
+        <option value={0}>Interdite</option>
+        <option value={1}>Permise à qui l'active sur son appareil</option>
+      </select>
+    </Field>
     {user?.isOwner && (
       <Field label="Clé des sauvegardes" hint="Déchiffre les sauvegardes nocturnes de l'instance (tous les espaces). Réservée au propriétaire de l'instance ; chaque affichage est inscrit au journal de l'instance. Garde-la hors du serveur : sans elle, une sauvegarde est perdue.">
         <BackupKey />

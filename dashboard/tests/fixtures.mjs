@@ -34,7 +34,7 @@ export const MOCK = {
       variants: [{ memoryLabel: '64 Go DDR4', storageLabel: '2×480 Go SSD', price: 4.99, datacenters: [{ datacenter: 'gra', availability: '1H-low', available: true }] }], datacenters: [{ datacenter: 'gra', available: true }] }],
     alerts: [{ id: 1, userId: '1', username: 'Daryu', label: '', planCodes: ['24ska01'], datacenters: ['gra'], maxPrice: 10, channelId: '900000000000000001', enabled: true, notifications: 0 }],
   },
-  '/api/auth/me': { id: '1', username: 'Daryu', avatar: null, role: 'fondateur', guildId: '1', guildName: 'Sunset FA', permissions: [], isOwner: true, discord: true, ecoWatch: true, objects: true, telephony: true },
+  '/api/auth/me': { id: '1', username: 'Daryu', avatar: null, role: 'fondateur', guildId: '1', guildName: 'Sunset FA', permissions: [], isOwner: true, discord: true, ecoWatch: true, objects: true, telephony: true, offlineReading: true },
   '/api/instance/info': { name: 'Datick', avatar: null, demo: true, privacyUrl: null, contactEmail: 'contact@example.com', discordLogin: true, providers: [{ id: 'google', label: 'Google' }] },
   '/api/catalog': { forms: { base: 'https://tickets.example.com/formulaire/123456789012345678/', mail: false }, services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', position: 1, active: true,
     fields: FORM, askMessage: false,

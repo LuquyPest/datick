@@ -6,7 +6,8 @@ import { STR } from '../i18n/member';
 import ServiceForm, { useScreens } from '../components/ServiceForm';
 import { defaultsOf, shownField } from '../utils/serviceForm';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
-import { FilePicker, GuildBanner, INPUT, Shell, accent } from './MemberPortal';
+import { GuildBanner, INPUT, Shell, accent } from './portal/shell';
+import { FilePicker } from './portal/ticket';
 
 // A form of the catalogue with its own address (v14, /formulaire/<space>/<address>): filled without
 // signing in, with an e-mail address (web/routes/publicForm.js) — or, when the space asks to sign in,

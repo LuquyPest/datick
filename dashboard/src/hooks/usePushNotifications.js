@@ -16,23 +16,23 @@ export default function usePushNotifications() {
 
   useEffect(() => {
     setSupported('serviceWorker' in navigator && 'PushManager' in window);
-    setPermission(Notification.permission);
+    if ('Notification' in window) setPermission(Notification.permission); // absent from a tab of Safari on iPhone
   }, []);
 
   const subscribe = useCallback(async () => {
     if (!supported || loading) return;
     setLoading(true);
     try {
+      // Asked first: after a wait, Safari no longer sees the click behind the question
+      const perm = await Notification.requestPermission();
+      setPermission(perm);
+      if (perm !== 'granted') return;
       const { data: { publicKey } } = await api.get('/push/vapid-public-key');
       const reg = await navigator.serviceWorker.register('/sw.js');
       await navigator.serviceWorker.ready;
 
       const existing = await reg.pushManager.getSubscription();
       if (existing) { setSubscribed(true); setLoading(false); return; }
-
-      const perm = await Notification.requestPermission();
-      setPermission(perm);
-      if (perm !== 'granted') { setLoading(false); return; }
 
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,

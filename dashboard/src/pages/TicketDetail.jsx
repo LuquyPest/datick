@@ -18,6 +18,7 @@ import Splitter from '../components/Splitter';
 import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '../utils/displayPrefs';
 import { resolveMessageColors } from '../utils/messageColors';
 import useDialog from '../hooks/useDialog';
+import { forgetTicket, keepTicket } from '../utils/offlineTickets';
 import { SIDE_MIN, SIDE_MAX, SIDE_DEFAULT, stageOptions, getBubbleAlign, DETAIL_TABS } from './ticket/parts';
 import useTicketPresence from './ticket/useTicketPresence';
 import useTicketProperties from './ticket/useTicketProperties';
@@ -125,13 +126,16 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const loadTicket = useCallback(() => {
     api.get(`/tickets/${id}`)
       .then(r => setTicket(r.data))
-      .catch(() => toast.error('Ticket introuvable'))
+      .catch(err => { toast.error('Ticket introuvable'); if ([403, 404].includes(err.response?.status)) forgetTicket(user, id); })
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadNotes = useCallback(() => {
-    api.get(`/tickets/${id}/notes`).then(r => setNotes(r.data)).catch(() => {});
+    api.get(`/tickets/${id}/notes`).then(r => { notesOf.current = String(id); setNotes(r.data); }).catch(() => {});
   }, [id]);
+  // v15.0: kept on this device when the person asked for it, once both belong to the same ticket
+  const notesOf = useRef(null);
+  useEffect(() => { if (ticket && String(ticket.id) === String(id) && notesOf.current === String(id)) keepTicket(user, ticket, notes); }, [ticket, notes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // v12.4: messages of the requester translated by the AI, when the space turned it on
   const translated = useTranslations(ai, id, notes, !!ticket && String(ticket.id) === String(id) && (user?.role === 'fondateur' || !!user?.permissions?.includes('reply_ticket')) && ticket.visibility_grade_id !== -1 && !ticket.anonymized_at);

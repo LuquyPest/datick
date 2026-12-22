@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v15.0.0',
+    date: 'à venir',
+    title: 'Relire ses tickets sans réseau',
+    titleEn: 'Read your tickets again without a network',
+    changes: [
+      { type: 'new', text: 'Lecture hors ligne : relis le texte de tes 30 derniers tickets ouverts quand le réseau manque. À permettre dans Réglages → Connexion et sécurité, puis à activer dans son profil, appareil par appareil.', en: 'Offline reading: read the text of the last 30 tickets you opened when the network is gone. Allow it in Settings → Sign-in and security, then turn it on in your profile, device by device.' },
+      { type: 'new', text: 'Rien n\'est gardé d\'un ticket confidentiel ou réservé à un grade, et tout est effacé à la déconnexion ou après 7 jours.', en: 'Nothing is kept of a ticket that is confidential or reserved for a grade, and everything is erased at sign-out or after 7 days.' },
+      { type: 'impr', text: 'La page « Pas de connexion » parle les six langues du dashboard.', en: 'The “No connection” page speaks the six languages of the dashboard.' },
+      { type: 'fix', text: 'Notifications sous Firefox et Safari : l\'autorisation est demandée après un clic, ce que ces navigateurs exigent.', en: 'Notifications under Firefox and Safari: the permission is asked after a click, as these browsers require.' },
+      { type: 'tech', text: 'Le dashboard est contrôlé aussi sous Firefox et sous WebKit, le moteur de Safari.', en: 'The dashboard is also checked under Firefox and under WebKit, Safari\'s engine.' },
+      { type: 'tech', text: 'La liste des tickets et l\'espace membre sont découpés en fichiers par sujet.', en: 'The ticket list and the member space are split into files by subject.' },
+    ],
+  },
+  {
     version: 'v14.9.0',
     date: '22 décembre 2026',
     title: 'Messenger, Instagram, et suivre sa demande sans compte',

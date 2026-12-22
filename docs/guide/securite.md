@@ -29,6 +29,16 @@ Un compte peut aussi se connecter avec une **adresse e-mail et un mot de passe**
 
 Ces e-mails partent par l'[e-mail de l'instance](./instance#e-mail-de-l-instance), à configurer d'abord. On ne peut retirer le mot de passe, ni délier un fournisseur, que s'il reste un autre moyen de connexion activé sur l'instance. Google, Microsoft et OpenID Connect se relient depuis la même page (**Relier**), si le propriétaire les a activés.
 
+## Lecture hors ligne
+
+Depuis la v15.0, un espace peut permettre à son équipe de relire ses derniers tickets sans réseau (**Réglages → Connexion et sécurité**, interdite par défaut). Chacun l'active ensuite dans son **Profil**, pour l'appareil qu'il utilise.
+
+- **Ce qui est gardé**, dans le navigateur de l'appareil : l'objet, le demandeur et le texte des messages des 30 derniers tickets ouverts, notes internes comprises, 7 jours au plus.
+- **Ce qui ne l'est jamais** : les fichiers, les tickets confidentiels ou réservés à un grade, les tickets anonymisés.
+- **Quand c'est effacé** : à la déconnexion, quand un autre compte se connecte, quand la case est décochée. Si la session est fermée à distance ou si l'espace retire la permission, c'est au retour du réseau, à la prochaine ouverture du dashboard.
+
+Ces textes ne sont pas chiffrés par Datick : ils sont protégés comme le reste de l'appareil. Ne permets cette option que si les appareils de l'équipe ont un verrouillage et un disque chiffré.
+
 ## Accès aux données
 
 | | |

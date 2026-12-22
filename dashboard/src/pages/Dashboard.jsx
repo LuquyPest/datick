@@ -102,9 +102,11 @@ export default function Dashboard() {
   useEffect(() => { loadRecent(); }, [statusFilter, loadRecent]);
 
   useEffect(() => {
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
+    if (!('Notification' in window) || Notification.permission !== 'default') return undefined;
+    // v15.0: at the first click — Firefox and Safari refuse a question nobody's action asked for
+    const ask = () => { Notification.requestPermission(); };
+    window.addEventListener('click', ask, { once: true });
+    return () => window.removeEventListener('click', ask);
   }, []);
 
   useSSE({

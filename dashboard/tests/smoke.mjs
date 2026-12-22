@@ -2,7 +2,7 @@
 // headless Chromium (dark and light themes) and fails on a console error or a missing title.
 // Screenshots go to tests/screenshots/ (uploaded by the CI as an artifact).
 //   npm run build && npm run test:smoke
-import { chromium } from 'playwright-core';
+import { chromium, firefox, webkit } from 'playwright-core';
 import { preview } from 'vite';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -335,7 +335,9 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 4175, strictP
   plugins: [{ name: 'pages-du-serveur', configurePreviewServer: s => { s.middlewares.use('/__serveur', (req, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(readFileSync(path.join(OUT, 'serveur', `${path.basename(new URL(req.url, 'http://x').pathname)}.html`))); }); } }] });
 // proxy: {} — no backend here; the « leave the ticket » beacon (keepalive) escapes page.route
 const base = 'http://127.0.0.1:4175';
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+// v15.0: Firefox and Safari's engine have a pass of their own; a browser starts when a pass asks for it
+const ENGINES = { chromium, firefox, webkit }, started = {};
+const browserOf = (name = 'chromium') => (started[name] ||= ENGINES[name].launch(name === 'chromium' && process.env.CHROME ? { executablePath: process.env.CHROME } : {}));
 const failures = [];
 
 // Desktop in both themes, then a phone: on the phone no page may scroll sideways
@@ -348,6 +350,9 @@ const RUNS = [
   { run: 'pro-light', theme: 'light', viewport: { width: 1440, height: 900 }, skin: 'pro' },
   // v13: every page as at 400 % (320 px wide), its text spaced, enlarged, then in forced colours
   { run: 'zoom', theme: 'light', viewport: { width: 320, height: 640 }, zoom: true },
+  // v15.0: the same pages under the two other engines: shown, without an error, without scrolling sideways
+  { run: 'firefox', theme: 'light', viewport: { width: 1440, height: 900 }, engine: 'firefox' },
+  { run: 'webkit', theme: 'dark', viewport: { width: 1440, height: 900 }, engine: 'webkit' },
 ];
 // SMOKE_RUNS=dark,light… runs only these passes (the CI runs each one on its own machine, in parallel)
 const ONLY = (process.env.SMOKE_RUNS || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -358,10 +363,10 @@ if (unknown.length) { console.error(`SMOKE_RUNS inconnus : ${unknown.join(', ')}
 const SOME = (process.env.SMOKE_PAGES || '').split(',').map(x => x.trim()).filter(Boolean);
 
 // One browser page of a pass, with the API mocked. state: what a test asks for on purpose.
-async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang, skin }) {
+async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang, skin, engine }) {
   const state = { anonymous: false, expect409: false, expect403: false };
   // reducedMotion: the CSS entry animations end at once (index.css), so a page is read in its final state
-  const page = await browser.newPage({ viewport, isMobile: !!mobile, hasTouch: !!mobile, locale: 'fr-FR', reducedMotion: 'reduce' });
+  const page = await (await browserOf(engine)).newPage({ viewport, ...(mobile ? { isMobile: true } : {}), hasTouch: !!mobile, locale: 'fr-FR', reducedMotion: 'reduce', ...(engine === 'webkit' ? { serviceWorkers: 'block' } : {}) }); // WebKit: past a service worker, the API is no longer mocked
   await page.addInitScript(([t, l, sk]) => { localStorage.setItem('theme', t); if (l && !sessionStorage.getItem('smokeLang')) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
   page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(state.expect403 && /status of 403/.test(m.text())) && !(state.expect409 && /status of 409/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
   page.on('pageerror', e => failures.push(`[${theme}] page: ${e.message}`));
@@ -417,6 +422,67 @@ async function adapted(page, label) {
   await page.emulateMedia({ forcedColors: 'none' });
 }
 
+// v15.0: the tickets kept on the device — turned on in the profile, read when the network is gone, erased
+// at sign-out. With a server of its own, which also plays the API and is really stopped: a cut simulated
+// by the browser does not reach a service worker the same way in the three engines.
+async function offline(spec) {
+  const { run } = spec, port = 4176, url = `http://127.0.0.1:${port}`;
+  let signedOut = false;
+  const serve = () => preview({ preview: { host: '127.0.0.1', port, strictPort: true, proxy: {} }, logLevel: 'error', plugins: [{ name: 'api', configurePreviewServer: s => { s.middlewares.use('/api', (req, res) => {
+    const p = `/api${new URL(req.url, 'http://x').pathname}`;
+    if (p === '/api/events') { res.statusCode = 204; return res.end(); }
+    if (p === '/api/attachment') { res.setHeader('Content-Type', 'image/png'); return res.end(PNG); }
+    res.statusCode = signedOut && p === '/api/auth/me' ? 401 : 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(res.statusCode === 401 ? {} : p.endsWith('/presence') ? { viewers: [] } : MOCK[p] ?? (req.method === 'GET' ? [] : { ok: true })));
+  }); } }] });
+  let own = await serve();
+  const stop = () => new Promise(ok => { own.httpServer.close(ok); own.httpServer.closeAllConnections(); });
+  const page = await (await browserOf(spec.engine)).newPage({ viewport: spec.viewport, locale: 'fr-FR', reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('uiLang', 'fr'));
+  page.on('pageerror', e => failures.push(`[${run}] lecture hors ligne, page: ${e.message}`));
+  const step = async (what, ok) => { if (!await Promise.resolve(ok).catch(() => false)) failures.push(`[${run}] lecture hors ligne : ${what}`); };
+  const shown = text => page.getByText(text, { exact: false }).locator('visible=true').first().waitFor({ timeout: 4000 }).then(() => true, () => false);
+  const kept = () => page.evaluate(() => new Promise(ok => {
+    const r = indexedDB.open('datick-offline', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('tickets', { keyPath: 'key' });
+    r.onsuccess = () => { const all = r.result.transaction('tickets').objectStore('tickets').getAll(); all.onsuccess = () => { r.result.close(); ok(all.result); }; };
+    r.onerror = () => ok(null);
+  }));
+  const open = async p => { await page.goto(url + p, { waitUntil: 'load' }); await page.waitForTimeout(700); };
+  const before = failures.length;
+  await open('/tickets/1');
+  await step('un ticket est gardé sans l\'avoir demandé', (await kept())?.length === 0);
+  await open('/profile');
+  await step('case introuvable dans le profil', page.getByLabel('Garder sur cet appareil les tickets que j\'ouvre').check({ timeout: 4000 }).then(() => true));
+  await open('/tickets/1');
+  let t;
+  for (let i = 0; i < 25 && !t; i++) { [t] = await kept() || []; if (!t) await page.waitForTimeout(200); } // written once the ticket and its messages are there
+  await step('le ticket ouvert n\'est pas gardé', t?.id === 1 && t.messages.length > 0);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await stop();
+  await page.goto(url + '/tickets/1').catch(() => {});
+  await step('page « Pas de connexion » absente', shown('Pas de connexion'));
+  await step('le message du ticket ne se relit pas', shown('Voici la capture'));
+  await page.screenshot({ path: path.join(OUT, `${run}-hors-ligne-ticket.png`) });
+  if (!spec.engine) await axe(page, `[${run}] ticket relu hors ligne`);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await step('déborde à 320 px', page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.getByRole('button', { name: /Tous les tickets gardés/ }).click({ timeout: 4000 }).catch(() => {});
+  await step('liste des tickets gardés', shown('Tickets gardés sur cet appareil'));
+  await page.screenshot({ path: path.join(OUT, `${run}-hors-ligne-liste.png`) });
+  // The server is back and says nobody is signed in any more: nothing stays
+  signedOut = true;
+  own = await serve();
+  await open('/login');
+  let left;
+  for (let i = 0; i < 25 && left !== 0; i++) { left = (await kept())?.length; if (left) await page.waitForTimeout(200); }
+  await step('les tickets restent après la déconnexion', left === 0);
+  console.log(`${failures.length > before ? 'FAIL' : 'PASS'}  ${run} lecture hors ligne`);
+  await page.close();
+  await stop();
+}
+
 const KEY_PAGES = new Set(['dashboard', 'tickets', 'ticket', 'analytics', 'faq', 'profile', 'settings', 'objets', 'instance', 'espace-ticket', 'espace-accueil', 'formulaire-public']);
 
 const lost = [...KEY_PAGES].filter(n => !PAGES.some(([x]) => x === n));
@@ -426,7 +492,7 @@ if (lost.length) { console.error(`KEY_PAGES inconnues : ${lost.join(', ')}`); pr
 const WORKERS = Number(process.env.SMOKE_WORKERS) || 3;
 
 async function pass(spec) {
-  const { run: theme, viewport, mobile, lang, zoom } = spec;
+  const { run: theme, viewport, mobile, lang, zoom, engine } = spec;
   const { page, state } = await openPage(spec);
   // Dashboard in English: interface translated, what people wrote and the public pages untouched
   if (lang === 'en') {
@@ -486,15 +552,17 @@ async function pass(spec) {
     // final once the network is idle (a fixed wait on every page made this pass 9 minutes long)
     await page.waitForTimeout(150);
     if (await page.locator('.recharts-wrapper').count()) await page.waitForTimeout(1500);
-    const visible = await page.getByText(text, { exact: false }).locator('visible=true').first().isVisible().catch(() => false);
+    // On a busy machine the text comes later: waited for, at most 5 s
+    const visible = await page.getByText(text, { exact: false }).locator('visible=true').first().waitFor({ timeout: 5000 }).then(() => true, () => false);
     if (!visible) failures.push(`[${theme}] ${name}: « ${text} » introuvable`);
-    if (mobile) {
+    if (mobile || engine) {
       // against the phone's width: when the page is wider, a phone zooms out and window.innerWidth grows with it
       const overflow = await page.evaluate(w => Math.max(document.documentElement.scrollWidth, window.innerWidth) - w, viewport.width);
       if (overflow > 1) failures.push(`[${theme}] ${name}: la page déborde de ${overflow} px en largeur`);
     }
     await page.screenshot({ path: path.join(OUT, `${theme}-${name}.png`) });
     if (zoom) { await adapted(page, `[${theme}] ${name}`); console.log(`${visible ? 'PASS' : 'FAIL'}  ${theme} ${name}`); return; }
+    if (engine) { console.log(`${visible ? 'PASS' : 'FAIL'}  ${theme} ${name}`); return; } // axe reads the page, not the engine: the other passes do it
     await axe(page, `[${theme}] ${name}`);
     // The pages of the server follow the theme of the browser, not ours: read in the other one too
     if (p.startsWith('/__serveur/')) {
@@ -526,14 +594,28 @@ async function pass(spec) {
         if (!ok) failures.push(`[${theme}] état ouvert ${name} : non atteint`);
         await w.page.waitForTimeout(100);
         await w.page.screenshot({ path: path.join(OUT, `${theme}-etat-${name}.png`) });
-        await axe(w.page, `[${theme}] état ouvert ${name}`);
+        if (!engine) await axe(w.page, `[${theme}] état ouvert ${name}`);
         await charts(w.page, `[${theme}] état ouvert ${name}`);
         console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} état ouvert ${name}`);
       }
     }));
   }
   await Promise.all(others.map(w => w.page.close()));
-  if (SOME.length && theme !== 'dark') { await page.close(); return; }
+  // v15.0: the permission to notify is asked at the first click, never when the page opens
+  if ((theme === 'dark' || engine) && (!SOME.length || SOME.some(x => 'dashboard'.startsWith(x)))) {
+    const p = await (await browserOf(engine)).newPage({ viewport, locale: 'fr-FR', ...(engine === 'webkit' ? { serviceWorkers: 'block' } : {}) });
+    await p.addInitScript(() => { window.asked = 0; Object.defineProperty(Notification, 'permission', { get: () => 'default' }); Notification.requestPermission = async () => { window.asked++; return 'default'; }; });
+    await p.route('**/api/**', r => { const u = new URL(r.request().url()).pathname; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK[u] ?? []) }); });
+    await p.goto(base + '/', { waitUntil: 'networkidle' });
+    const opened = await p.evaluate(() => window.asked);
+    await p.getByRole('heading', { name: 'Dashboard' }).first().click({ timeout: 4000 }).catch(() => {});
+    const clicked = await p.evaluate(() => window.asked);
+    if (opened !== 0 || clicked !== 1) failures.push(`[${theme}] autorisation de notifier : demandée ${opened} fois à l'ouverture, ${clicked} après un clic`);
+    console.log(`${opened === 0 && clicked === 1 ? 'PASS' : 'FAIL'}  ${theme} autorisation de notifier au premier clic`);
+    await p.close();
+  }
+  if ((theme === 'dark' || engine) && (!SOME.length || SOME.some(x => 'hors-ligne'.startsWith(x)))) await offline(spec);
+  if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }
 
   // v13 (WCAG 4.1.3): what happens is said to a screen reader — the message sits in a live region,
   // an error in one that interrupts
@@ -1233,7 +1315,7 @@ await Promise.all([
   (async () => { for (const r of runs.filter(x => x.lang)) await pass(r); })(),
 ]);
 
-await browser.close();
+for (const b of Object.values(started)) await (await b).close();
 await new Promise(r => server.httpServer.close(r));
 if (failures.length) {
   console.error(failures.join('\n'));

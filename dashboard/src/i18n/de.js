@@ -4979,6 +4979,13 @@ export const ENTRIES = [
   ["Coordonnées WhatsApp introuvables", "WhatsApp-Kontaktdaten nicht gefunden"],
   ["Ce ticket n'a pas de lien de suivi", "Dieses Ticket hat keinen Verfolgungslink"],
   ["L'ancien lien est coupé, mais l'e-mail avec le nouveau n'est pas parti", "Der alte Link ist gesperrt, aber die E-Mail mit dem neuen wurde nicht gesendet"],
+  // v12 : v15.0
+  ["Lecture hors ligne", "Offline lesen"],
+  ["Garder sur cet appareil les tickets que j'ouvre", "Tickets, die ich öffne, auf diesem Gerät behalten"],
+  ["Les tickets confidentiels ou réservés à un grade ne sont jamais gardés. Tout est effacé quand tu te déconnectes ou que tu décoches cette case. N'active pas cette option sur un ordinateur partagé.", "Vertrauliche oder einem Rang vorbehaltene Tickets werden nie gespeichert. Alles wird gelöscht, wenn du dich abmeldest oder dieses Kästchen abwählst. Aktiviere diese Option nicht auf einem gemeinsam genutzten Computer."],
+  ["Chacun choisit ensuite, dans son profil et pour chaque appareil, de garder le texte des 30 derniers tickets ouverts, 7 jours au plus. Jamais les fichiers, ni les tickets confidentiels ou réservés à un grade. Tout est effacé à la déconnexion.", "Jede Person wählt danach im Profil und für jedes Gerät, ob der Text der letzten 30 geöffneten Tickets höchstens 7 Tage gespeichert wird. Nie die Dateien, nie vertrauliche oder einem Rang vorbehaltene Tickets. Beim Abmelden wird alles gelöscht."],
+  ["Interdite", "Nicht erlaubt"],
+  ["Permise à qui l'active sur son appareil", "Erlaubt für alle, die sie auf ihrem Gerät aktivieren"],
 ];
 
 export const TEMPLATES = [
@@ -6629,4 +6636,6 @@ export const TEMPLATES = [
   ["{} modèle(s) avec une image ou un bouton à compléter ne sont pas proposés ici.", "{1} Vorlage(n) mit Bild oder auszufüllender Schaltfläche werden hier nicht angeboten."],
   ["À compléter ({} caractères au plus) : {}", "Auszufüllen (höchstens {1} Zeichen): {2}"],
   ["{} : les identifiants ne contiennent que des chiffres", "{1}: Die IDs bestehen nur aus Ziffern"],
+  // v12 : v15.0
+  ["Sans réseau, tu relis les {} derniers tickets ouverts depuis moins de {} jours : le texte des messages, sans les fichiers.", "Ohne Netzwerk kannst du die letzten {1} Tickets nachlesen, die du vor weniger als {2} Tagen geöffnet hast: den Text der Nachrichten, ohne die Dateien."],
 ];
