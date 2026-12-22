@@ -36,7 +36,6 @@ export function useStages() {
 
 // Label of a stage key (a deleted custom status shows its key)
 export const stageLabel = (stages, key) => stages.find(s => s.key === (key || 'open'))?.label || key;
-export const stageColor = (stages, key) => stages.find(s => s.key === (key || 'open'))?.color || 'slate';
 
 // Static class names (Tailwind only keeps classes written in full)
 export const STAGE_CLS = {

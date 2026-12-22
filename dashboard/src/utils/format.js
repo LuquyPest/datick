@@ -16,7 +16,6 @@ export function setDatePrefs(p = {}) {
     clock: CLOCKS.includes(p.clock) ? p.clock : 'auto',
   };
 }
-export const datePrefs = () => prefs;
 export const browserTimeZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
 
 const clockOpts = () => (prefs.clock === '24h' ? { hourCycle: 'h23' } : prefs.clock === '12h' ? { hourCycle: 'h12' } : {});

@@ -128,13 +128,4 @@ export function searchPages(pages, query) {
 export function tabPage(tab) {
   return PAGES.find(p => p.id === tab && p.blocks)?.id || PAGES.find(p => p.blocks?.some(([t]) => t === tab))?.id || 'general';
 }
-
-// Old addresses → new page
-export const LEGACY = {
-  '/settings': tab => `/reglages/${tabPage(tab)}`,
-  '/profile': () => '/reglages/profil', '/equipe': () => '/reglages/equipe', '/grades': () => '/reglages/grades', '/roles': () => '/reglages/roles',
-  '/tags': () => '/reglages/tags', '/panels': () => '/reglages/panels', '/forms': () => '/reglages/formulaires', '/fields': () => '/reglages/champs',
-  '/api-keys': () => '/reglages/api', '/acces-invites': () => '/reglages/invites', '/members': () => '/reglages/membres', '/blacklist': () => '/reglages/blacklist',
-  '/sante': () => '/reglages/sante',
-};
 export { Settings };

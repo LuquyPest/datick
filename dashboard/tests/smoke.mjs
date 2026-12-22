@@ -242,24 +242,32 @@ const ONLY = (process.env.SMOKE_RUNS || '').split(',').map(x => x.trim()).filter
 const unknown = ONLY.filter(r => !RUNS.some(x => x.run === r));
 if (unknown.length) { console.error(`SMOKE_RUNS inconnus : ${unknown.join(', ')}`); process.exit(1); }
 
-for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RUNS.filter(r => !ONLY.length || ONLY.includes(r.run))) {
+// One browser page of a pass, with the API mocked. state: what a test asks for on purpose.
+async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang, skin }) {
+  const state = { anonymous: false, expect409: false, expect403: false };
   // reducedMotion: the CSS entry animations end at once (index.css), so a page is read in its final state
   const page = await browser.newPage({ viewport, isMobile: !!mobile, hasTouch: !!mobile, locale: 'fr-FR', reducedMotion: 'reduce' });
   await page.addInitScript(([t, l, sk]) => { localStorage.setItem('theme', t); if (l && !sessionStorage.getItem('smokeLang')) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
-  let expect409 = false; // the refused reply of the secrets test
-  let expect403 = false; // a test that asks for a refusal on purpose
-  page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(expect403 && /status of 403/.test(m.text())) && !(expect409 && /status of 409/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
+  page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(state.expect403 && /status of 403/.test(m.text())) && !(state.expect409 && /status of 409/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
   page.on('pageerror', e => failures.push(`[${theme}] page: ${e.message}`));
-  let anonymous = false;
   await page.route('**/api/**', route => {
     const u = new URL(route.request().url());
-    if (anonymous && (u.pathname.endsWith('/auth/me') || u.pathname === '/api/member/me')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
+    if (state.anonymous && (u.pathname.endsWith('/auth/me') || u.pathname === '/api/member/me')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
     if (u.pathname === '/api/attachment') return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
     const body = u.pathname.endsWith('/presence') && route.request().method() === 'POST'
       ? { viewers: [{ userId: '2', username: 'Collègue', avatar: null, since: now }] }
       : MOCK[u.pathname] ?? (route.request().method() === 'GET' ? [] : { ok: true });
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
+  return { page, state };
+}
+
+// The pages of a pass are shared between a few browser pages working at the same time
+const WORKERS = Number(process.env.SMOKE_WORKERS) || 3;
+
+async function pass(spec) {
+  const { run: theme, viewport, mobile, lang } = spec;
+  const { page, state } = await openPage(spec);
   // Dashboard in English: interface translated, what people wrote and the public pages untouched
   if (lang === 'en') {
     const EN = [
@@ -299,18 +307,18 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
       console.log(`${missing.length || left ? 'FAIL' : 'PASS'}  ${l} settings`);
     }
     await page.evaluate(() => { sessionStorage.removeItem('smokeLang'); localStorage.setItem('uiLang', 'en'); });
-    anonymous = true;
+    state.anonymous = true;
     await page.goto(base + '/espace', { waitUntil: 'networkidle' });
     const portalFr = await page.getByText('Se connecter avec Discord').first().isVisible().catch(() => false);
     if (!portalFr) failures.push('[en] espace membre traduit alors qu\'il suit la langue du membre');
     console.log(`${portalFr ? 'PASS' : 'FAIL'}  en espace membre inchangé`);
     await page.close();
-    continue;
+    return;
   }
 
-  for (const [name, p, text, anon = false, desktopOnly = false] of PAGES) {
-    if (desktopOnly && mobile) continue;
-    anonymous = anon;
+  const todo = PAGES.filter(([, , , , desktopOnly]) => !(desktopOnly && mobile));
+  const visit = async ({ page, state }, [name, p, text, anon = false]) => {
+    state.anonymous = anon;
     await page.goto(base + p, { waitUntil: 'networkidle' });
     // Only pages with a chart wait for its entry animation (1.5 s, drawn by Recharts): the others are
     // final once the network is idle (a fixed wait on every page made this pass 9 minutes long)
@@ -329,11 +337,14 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
       .map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => `${n.target.join(' ')} ${(n.any[0]?.message || '').replace(/\s+/g, ' ').slice(0, 140)}`) })));
     for (const v of violations.filter(x => A11Y_IMPACTS.has(x.impact))) failures.push(`[${theme}] ${name} a11y ${v.impact} ${v.id} — ${v.help} : ${v.nodes.join(' | ')}`);
     console.log(`${visible ? 'PASS' : 'FAIL'}  ${theme} ${name}`);
-  }
+  };
+  const others = await Promise.all(Array.from({ length: WORKERS - 1 }, () => openPage(spec)));
+  await Promise.all([{ page, state }, ...others].map(async w => { while (todo.length) await visit(w, todo.shift()); }));
+  await Promise.all(others.map(w => w.page.close()));
 
   // Searching inside messages shows the matching excerpt
   if (theme === 'dark') {
-    anonymous = false;
+    state.anonymous = false;
     await page.goto(base + '/tickets', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Messages', exact: true }).click();
     await page.getByLabel('Rechercher dans les messages').fill('rembours');
@@ -347,7 +358,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
 
   // With and without a linked Discord server: the Discord features only show when there is one
   if (theme === 'dark') {
-    anonymous = false;
+    state.anonymous = false;
     for (const discord of [true, false]) {
       const me = { ...MOCK['/api/auth/me'], discord };
       await page.route('**/api/auth/me', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(me) }));
@@ -376,7 +387,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
   // Sign-in: the owner of the instance gets the server list, anyone else with a single server goes
   // straight to its dashboard
   if (theme === 'dark') {
-    anonymous = false;
+    state.anonymous = false;
     const one = [{ id: '1', name: 'Sunset FA', icon: null, iconUrl: null, status: 'active' }];
     for (const owner of [false, true]) {
       let selected = false;
@@ -396,7 +407,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
 
   // /demo opens the demonstration straight away (link from the docs site)
   if (theme === 'dark') {
-    anonymous = false;
+    state.anonymous = false;
     let started = false;
     await page.route('**/api/demo/start', r => { started = true; r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
     await page.goto(base + '/demo', { waitUntil: 'networkidle' });
@@ -405,19 +416,19 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     if (!ok) failures.push(`[${theme}] /demo : démonstration non ouverte (${page.url()})`);
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} /demo ouvre la démonstration`);
     await page.unroute('**/api/demo/start');
-    expect403 = true;
+    state.expect403 = true;
     await page.route('**/api/demo/start', r => r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"La démonstration est désactivée"}' }));
     await page.goto(base + '/demo', { waitUntil: 'networkidle' });
     const off = await page.getByText('La démonstration est désactivée').isVisible().catch(() => false);
     if (!off) failures.push(`[${theme}] /demo désactivée : message absent`);
     console.log(`${off ? 'PASS' : 'FAIL'}  ${theme} /demo désactivée`);
     await page.unroute('**/api/demo/start');
-    expect403 = false;
+    state.expect403 = false;
   }
 
   // A reply typed on a ticket is still there after leaving the page
   if (theme === 'dark') {
-    anonymous = false;
+    state.anonymous = false;
     const DRAFT = 'Brouillon de test 42';
     await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
     await page.locator('textarea').first().fill(DRAFT);
@@ -530,7 +541,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
 
   // On a phone the right column of a ticket is a drawer behind « Infos »: the AI summary and the secrets are there
   if (mobile) {
-    anonymous = false;
+    state.anonymous = false;
     await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Infos du ticket' }).click({ timeout: 4000 }).catch(() => {});
     const inDrawer = [];
@@ -581,7 +592,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
   // stops of several pages, a visible focus ring (2.4.7) on an element not hidden by another (2.4.11);
   // a modal window keeps the focus, closes with Escape and gives the focus back (2.1.2, 2.4.3)
   if (theme === 'dark') {
-    anonymous = false;
+    state.anonymous = false;
     const problems = [];
     await page.goto(base + '/tickets', { waitUntil: 'networkidle' });
     await page.evaluate(() => document.activeElement?.blur());
@@ -715,7 +726,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     await page.getByRole('button', { name: 'Voir : Mot de passe', exact: true }).first().click();
     const read = await page.getByText('Azerty12!').waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
     const bodies = [];
-    expect409 = true;
+    state.expect409 = true;
     await page.route('**/api/tickets/1/reply', r => {
       const b = r.request().postDataJSON(); bodies.push(b.secrets || null);
       r.fulfill(b.secrets ? { status: 200, contentType: 'application/json', body: '{"id":99}' } : { status: 409, contentType: 'application/json', body: '{"error":"x","secret":{"types":["password"]}}' });
@@ -733,7 +744,7 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
     await page.waitForFunction(() => document.querySelector('textarea')?.value === '', null, { timeout: 4000 }).catch(() => {});
     const sentOk = bodies.at(-1) === 'link' && await box.inputValue() === '';
     await page.unroute('**/api/tickets/1/reply');
-    expect409 = false;
+    state.expect409 = false;
     const secrets = read && asked && kept && sentOk;
     if (!secrets) { failures.push(`[${theme}] secrets du ticket : ${JSON.stringify({ read, asked, kept, sentOk, bodies })}`); await page.screenshot({ path: path.join(OUT, 'echec-secrets.png') }); }
     console.log(`${secrets ? 'PASS' : 'FAIL'}  ${theme} secrets du ticket : lire, choisir avant d'envoyer`);
@@ -786,6 +797,13 @@ for (const { run: theme, theme: colorTheme, viewport, mobile, lang, skin } of RU
   }
   await page.close();
 }
+
+// The English pass is light: it runs beside the first of the others
+const runs = RUNS.filter(r => !ONLY.length || ONLY.includes(r.run));
+await Promise.all([
+  (async () => { for (const r of runs.filter(x => !x.lang)) await pass(r); })(),
+  (async () => { for (const r of runs.filter(x => x.lang)) await pass(r); })(),
+]);
 
 await browser.close();
 await new Promise(r => server.httpServer.close(r));

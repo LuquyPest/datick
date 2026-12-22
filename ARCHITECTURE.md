@@ -1,6 +1,6 @@
 # Architecture
 
-Vue d'ensemble pour qui reprend le code. Les choix de chaque version sont détaillés dans `conception/` ; l'état fonctionnel dans [AUDIT.md](AUDIT.md) et [ROADMAP.md](ROADMAP.md).
+Vue d'ensemble pour qui reprend le code. Les choix de chaque version sont détaillés dans `conception/` ; l'état fonctionnel dans [ROADMAP.md](ROADMAP.md).
 
 ## Processus et services
 

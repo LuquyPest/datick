@@ -56,13 +56,21 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
 
+      # No CI runs on the version commit: the image itself is started here
+      - name: L'image démarre Node et charge ses dépendances
+        run: docker run --rm --entrypoint node "$IMAGE" -e "require('discord.js'); require('ioredis'); require('./utils/sessionStore'); require('./utils/metrics'); require('./utils/config'); console.log('ok')"
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+
       # Before any tag: an image without its inventory, or with a known vulnerability that has a
       # fix, is never published (accepted exceptions: .grype.yaml)
       - name: Inventaire des composants (SBOM)
         run: scripts/image-sbom.sh "$IMAGE" "datick-$GITHUB_REF_NAME-${{ matrix.arch }}.spdx.json"
         env:
           IMAGE: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+      # Once, on amd64: both images hold the same packages, and the scan takes two minutes on arm64
       - name: Vulnérabilités de l'image (élevées ou critiques, avec un correctif)
+        if: matrix.arch == 'amd64'
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}

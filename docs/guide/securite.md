@@ -79,7 +79,7 @@ Ses limites :
 | **Chiffrement** | Secrets 2FA, mots de passe des boîtes e-mail, secrets des services reliés et des tickets, transcripts en AES-256-GCM, sauvegardes chiffrées (AES-256 + HMAC) |
 | **Secrets** | Dans le `.env` (privé), jamais en ligne de commande ni dans le dépôt |
 | **Docker** | Image minimale (Alpine et Node.js seuls, sans npm ni gestionnaire de paquets JavaScript), bot en utilisateur non root, `no-new-privileges`, aucune capacité Linux ; MariaDB et Redis sur le réseau interne seulement, Redis protégé par mot de passe ; compte `botuser` limité aux bases du bot. Le service facultatif de mise à jour est le seul à accéder à Docker, et n'exécute rien de ce que le bot lui envoie ; le bot ne lit jamais les archives de sauvegarde : une restauration est faite par le service de sauvegarde, sur une demande au format vérifié |
-| **Dépendances** | `npm audit` à chaque push, mises à jour Dependabot testées par la CI (tests, build du dashboard, du site et de l'image ; les mineures sont fusionnées seules quand tout est vert), actions GitHub épinglées par empreinte |
+| **Dépendances** | `npm audit` à chaque pull request, mises à jour Dependabot testées par la CI (tests, build du dashboard, du site et de l'image ; les mineures sont fusionnées seules quand tout est vert), actions GitHub épinglées par empreinte |
 
 ### Analyse automatique et inventaire des composants
 
