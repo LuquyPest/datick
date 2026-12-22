@@ -1,6 +1,7 @@
 import React from 'react';
 import ApprovalPanel from '../../components/ApprovalPanel';
 import TasksPanel from '../../components/TasksPanel';
+import FlowsPanel from '../../components/FlowsPanel';
 import CostPanel from '../../components/CostPanel';
 import { fmtDate } from '../../utils/format';
 import TimeTracker from '../../components/TimeTracker';
@@ -41,6 +42,8 @@ export default function WorkTab({ help, stageList, user, can, ticket, staff, tic
           </ul>
         </div>
       ))}
+      {/* RÈGLES QUI ATTENDENT (v14.7) */}
+      <FlowsPanel ticketId={ticket.id} canStop={can('reply_ticket')} panelCard={tabCard} SectionTitle={SectionTitle} />
       {/* TÂCHES (v5.4) */}
       <TasksPanel ticketId={ticket.id} staff={staff} canEdit={can('reply_ticket') && ticket.status === 'open'} panelCard={tabCard} />
       {/* COÛT (v5.4) */}

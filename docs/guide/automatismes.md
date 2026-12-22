@@ -32,12 +32,29 @@ Toutes les tâches planifiées passent par **BullMQ** (Redis) : chacune ne s'ex�
 |---|---|
 | **Quand** | Un ticket est ouvert · le demandeur écrit · le staff répond · le statut change · la priorité change · **un tag est ajouté** ou **retiré** · **quelqu'un est attribué** ou **n'est plus attribué** · **une échéance SLA approche** (un ou plusieurs) · **le temps passe** ou **appel du webhook entrant** (seuls, voir ci-dessous) |
 | **Si** (toutes, ou au moins une) | Canal (Discord, e-mail, web) · adresse de réception · type · sujet (une catégorie couvre ses sous-catégories) · mots dans le message · demandeur (adresse, domaine `@client.fr`, nom) · priorité · statut · tag · horaires (support ouvert ou fermé) · langue du demandeur · organisation du demandeur (une organisation couvre ses sous-organisations) · **champ personnalisé** (sa valeur parmi celles données, majuscules ignorées) · **personne attribuée** · **tag ajouté ou retiré** (celui de l'événement) · **objectif SLA qui approche** (prise en charge, résolution, prochaine réponse) ; chaque condition peut être inversée (« n'est pas ») ; les conditions se rangent en **groupes** (« toutes » ou « au moins une »), jusqu'à deux niveaux de groupes |
-| **Alors** | Priorité · urgence et impact · type · sujet · équipe · attribuer à une personne · ajouter ou retirer un tag · statut · restreindre à un grade · observateurs · prévenir des membres du staff · réponse automatique au demandeur · note interne · modèle de tâches · **objectif SLA** (gardé par le ticket au lieu du choix automatique) · **e-mail à un [tiers](./tickets#ecrire-a-un-tiers)** (`{id}` et `{subject}` sont remplacés ; le demandeur ne le voit pas ; jamais sur un ticket confidentiel) · webhook · fermer |
+| **Alors** | Priorité · urgence et impact · type · sujet · équipe · attribuer à une personne · ajouter ou retirer un tag · statut · restreindre à un grade · observateurs · prévenir des membres du staff · réponse automatique au demandeur · note interne · modèle de tâches · **objectif SLA** (gardé par le ticket au lieu du choix automatique) · **e-mail à un [tiers](./tickets#ecrire-a-un-tiers)** (`{id}` et `{subject}` sont remplacés ; le demandeur ne le voit pas ; jamais sur un ticket confidentiel) · **demander une validation** à quelqu'un du staff · webhook · fermer · **attendre** et **en parallèle** (ci-dessous) |
 | **Sinon** | Les mêmes actions, quand les conditions ne sont **pas** remplies (une règle avec « Sinon » a au moins une condition) |
 
 Les règles passent **dans l'ordre** de la liste (flèches) ; **« arrêter après cette règle »** empêche les suivantes. Chaque règle appliquée est notée au **journal du ticket** (« règle *Clients VIP* appliquée : priorité urgente, tag VIP »). **Tester** montre, sur un ticket existant, quelles conditions (et quels groupes) sont remplies et ce que la règle ferait (« Alors » ou « Sinon »), sans rien changer. **Simuler sur les 50 derniers tickets** compte, sans rien modifier, combien prendraient « Alors », « Sinon » ou rien (sans message ni événement : les conditions sur les mots du message, le tag de l'événement ou l'objectif SLA ne sont pas remplies dans la simulation).
 
 Exemple de groupes : « Si **priorité urgente** et (**tag VIP** ou **organisation Acme**) : attribuer à Léa ; **sinon** : équipe N1 ».
+
+### Attendre, et avancer en parallèle
+
+Les actions sont des **blocs** : glisse un bloc par sa poignée, ou utilise ses flèches, pour changer l'ordre ou le passer d'« Alors » à « Sinon » ou dans une branche.
+
+- **Attendre** : un délai (en heures ouvrées ou pleines), la **réponse du demandeur**, la **fin des tâches**, la **validation** ou la **réponse du tiers**. Sauf pour un délai, une durée « au plus » dit quand ne plus attendre, puis si la règle **continue** ou **s'arrête**.
+- **En parallèle** : de 2 à 5 branches qui avancent chacune de leur côté. **La suite commence quand toutes sont finies.** Un bloc en parallèle n'en contient pas d'autre.
+
+La règle attend ce qu'elle a elle-même demandé : les tâches de son modèle, sa validation, la réponse à son e-mail. Si elle n'a rien demandé, elle attend celles du ticket. Une validation refusée ou annulée **arrête** la règle ; une validation jamais demandée n'est jamais tenue pour accordée.
+
+Exemple, à l'arrivée d'un salarié : en parallèle, *Matériel* (demander une validation, attendre la validation) et *Accès* (modèle de tâches, attendre la fin des tâches) ; puis réponse automatique « Tout est prêt ».
+
+L'onglet **Tâches et temps** du ticket montre où en est chaque règle, et **Arrêter** y met fin (permission de répondre). Une attente est vérifiée chaque minute. À savoir :
+
+- une seule fois à la fois par règle et par ticket ;
+- modifier la règle ne change pas ce qui est déjà en cours ; la désactiver, la supprimer ou fermer le ticket l'arrête ;
+- 20 actions au plus par liste, branches comprises.
 
 ### Versions et limites
 

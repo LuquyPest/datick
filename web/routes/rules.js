@@ -12,16 +12,16 @@ router.use((req, res, next) => (canManage(req) ? next() : res.status(403).json({
 // v12: each rule with its runs (all tickets) and, for an incoming webhook, its address
 const list = async req => {
   const all = await engine.listRules(req.guildDb);
-  const stats = await engine.runStats(req.guildDb);
+  const stats = await engine.runStats(req.guildDb), running = await require('../../utils/ruleFlows').runningByRule(req.guildDb);
   // Absolute with webServerBaseUrl, otherwise from the root (the dashboard adds its own address)
   const base = `${String(require('../../utils/config').config.webServerBaseUrl || '').replace(/\/$/, '')}/api/rule-hooks/${req.guildId}`;
   return {
-    rules: all.filter(r => r.origin !== 'subject').map(({ hookSecret, ...r }) => ({ ...r, stats: stats.get(r.id) || { runs: 0, tickets: 0, lastRunAt: null }, hookUrl: hookSecret && r.triggers.includes('webhook') ? `${base}/${r.id}/${hookSecret}` : null })),
+    rules: all.filter(r => r.origin !== 'subject').map(({ hookSecret, ...r }) => ({ ...r, stats: stats.get(r.id) || { runs: 0, tickets: 0, lastRunAt: null }, running: running.get(r.id) || 0, hookUrl: hookSecret && r.triggers.includes('webhook') ? `${base}/${r.id}/${hookSecret}` : null })),
     simple: all.filter(r => r.origin === 'subject').length,
   };
 };
 // A rule that already restricts to a grade can only be changed by someone who could have written it
-const touchesGrade = r => (r?.actions || []).some(a => a.type === 'grade');
+const touchesGrade = r => require('../../utils/ruleFlows').flat([...(r?.actions || []), ...(r?.elseActions || [])]).some(a => a.type === 'grade');
 
 router.get('/', async (req, res, next) => {
   try { res.json(await list(req)); } catch (err) { next(err); }

@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.7.0',
+    date: 'à venir',
+    title: 'Des règles par blocs, qui savent attendre',
+    titleEn: 'Rules made of blocks, that can wait',
+    changes: [
+      { type: 'new', text: 'Règles : les actions sont des blocs à glisser d\'une place à l\'autre, d\'« Alors » à « Sinon » ou dans une branche.', en: 'Rules: the actions are blocks to drag from one place to another, from “Then” to “Otherwise” or into a branch.' },
+      { type: 'new', text: '« Attendre » : un délai, la réponse du demandeur, la fin des tâches, une validation ou la réponse d\'un tiers.', en: '“Wait”: a delay, the requester\'s reply, the end of the tasks, an approval or a third party\'s reply.' },
+      { type: 'new', text: '« En parallèle » : jusqu\'à cinq branches avancent ensemble, et la suite commence quand toutes sont finies.', en: '“In parallel”: up to five branches go on together, and what follows starts when all of them are done.' },
+      { type: 'new', text: 'Règles : l\'action « Demander une validation ».', en: 'Rules: the action “Ask for an approval”.' },
+      { type: 'new', text: 'Fiche ticket → Tâches et temps : où en est chaque règle qui attend, avec un bouton pour l\'arrêter.', en: 'Ticket page → Tasks and time: where each waiting rule stands, with a button to stop it.' },
+    ],
+  },
+  {
     version: 'v14.6.0',
     date: '22 décembre 2026',
     title: 'Une API complète, et un catalogue d\'extensions',

@@ -198,6 +198,7 @@ const ACTIONS = {
   portal_home:              ['Page d\'accueil des clients modifiée', 'config'],
   organization_portal:      ['Portail d\'une organisation modifié', 'config'],
   ticket_rule:              ['Règle automatique appliquée', 'tickets'],
+  ticket_rule_flow:         ['Règle automatique : enchaînement terminé', 'tickets'],
   rule_save:                ['Règle automatique enregistrée', 'config'],
   rule_delete:              ['Règle automatique supprimée', 'config'],
   ticket_sla_escalation:    ['Escalade SLA', 'tickets'],

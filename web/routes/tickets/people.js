@@ -165,6 +165,25 @@ router.delete('/:id/cc/:ccId', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
+// ── Rules that wait (utils/ruleFlows.js, v14.7) ──
+// GET /api/tickets/:id/flows: those of the ticket, step by step; POST /:id/flows/:flowId/stop ends one
+router.get('/:id/flows', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (ticket) res.json({ flows: await require('../../../utils/ruleFlows').listForTicket(req.guildDb, ticket.id) });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.post('/:id/flows/:flowId/stop', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    const F = require('../../../utils/ruleFlows');
+    const r = await F.stop({ db: req.guildDb, guildId: req.guildId, ticketId: ticket.id, id: parseInt(req.params.flowId) || 0, actor: dashboardActor(req) });
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    res.json({ flows: await F.listForTicket(req.guildDb, ticket.id) });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 // ── Approvals (utils/approvals.js, v4.2) ──
 // GET /api/tickets/:id/approvals ; POST { approverId | approverEmail, approverName, reason, nextStage }
 // POST /:aid/decide { decision, comment } (the approver) ; /:aid/remind ; /:aid/cancel (who asked, founders)

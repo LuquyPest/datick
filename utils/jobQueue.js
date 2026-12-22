@@ -21,6 +21,7 @@ const JOBS = {
   'draft-purge':         { every: 24 * 3600 * 1000, run: () => require('./ticketDrafts').runPurge() },
   'escalation-check':    { every: 30 * 60 * 1000, run: client => require('./escalationChecker').runEscalationCheck(client) },
   'sla-escalation':      { every: 5 * 60 * 1000,  run: client => require('./slaEscalation').runSlaEscalation(client) },
+  'rule-flows':          { every: 60 * 1000,      run: client => require('./ruleFlows').runRuleFlows(client) }, // v14.7
   'rule-timers':         { every: 5 * 60 * 1000,  run: client => require('./ruleTimers').runRuleTimers(client) },
   'recurring-tickets':   { every: 60 * 1000,      run: client => require('./recurring').runRecurring(client) },
   'scheduled-reports':   { every: 10 * 60 * 1000, run: () => require('./scheduledReports').runScheduledReports() },

@@ -4,11 +4,11 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { useStages } from '../hooks/useStages';
 import { fmtDate } from '../utils/format';
-import AddressList from './AddressList';
+import { CHOICES, Chips, INPUT } from './rules/shared';
+import StepList, { flat, moveStep, numeric } from './rules/RuleSteps';
 
 // Paramètres → Règles (v5.2): WHEN · IF · THEN, in order (utils/ruleEngine.js)
 // v12 (ROADMAP 2.5): nested groups of conditions, SINON, new triggers, runs per ticket, versions, simulation
-const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const TRIGGERS = [['created', 'Un ticket est ouvert'], ['member_reply', 'Le demandeur écrit'], ['staff_reply', 'Le staff répond'], ['stage', 'Le statut change'], ['priority', 'La priorité change'],
   ['tag_added', 'Un tag est ajouté'], ['tag_removed', 'Un tag est retiré'], ['assigned', 'Quelqu\'un est attribué'], ['unassigned', 'Quelqu\'un n\'est plus attribué'], ['sla_warning', 'Une échéance SLA approche'],
   ['time', 'Le temps passe'], ['webhook', 'Appel du webhook entrant']];
@@ -19,29 +19,7 @@ const BASES = [['created', 'l\'ouverture'], ['stage', 'le dernier changement de 
 const FIELDS = [['channel', 'Canal'], ['address', 'Adresse de réception'], ['type', 'Type'], ['subject', 'Sujet'], ['text', 'Mots dans le message'], ['requester', 'Demandeur'],
   ['priority', 'Priorité'], ['stage', 'Statut'], ['tag', 'Tag'], ['hours', 'Horaires'], ['language', 'Langue du demandeur'], ['organization', 'Organisation'], ['customField', 'Champ personnalisé'], ['assigned', 'Attribué'], ['resolved', 'Résolu'],
   ['assignee', 'Personne attribuée'], ['eventTag', 'Tag ajouté ou retiré'], ['slaObjective', 'Objectif SLA qui approche']];
-const ACTIONS = [['priority', 'Priorité'], ['urgency', 'Urgence'], ['impact', 'Impact'], ['type', 'Type'], ['subject', 'Sujet'], ['team', 'Équipe'], ['assign', 'Attribuer à'],
-  ['tagAdd', 'Ajouter le tag'], ['tagRemove', 'Retirer le tag'], ['stage', 'Statut'], ['grade', 'Restreindre au grade'], ['follower', 'Observateur'], ['notify', 'Prévenir'],
-  ['reply', 'Réponse automatique'], ['note', 'Note interne'], ['tasks', 'Modèle de tâches'], ['sla', 'Objectif SLA'], ['skill', 'Compétence demandée'], ['escalate', 'Escalader au niveau supérieur'], ['channelPost', 'Message dans un salon Discord'], ['sideMail', 'E-mail à un tiers'], ['webhook', 'Webhook'], ['close', 'Fermer le ticket']];
-const CHOICES = {
-  channel: [['discord', 'Discord'], ['email', 'E-mail'], ['web', 'Web'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram'], ['sms', 'SMS'], ['phone', 'Téléphone']], type: [['incident', 'Incident'], ['request', 'Demande']],
-  priority: [['low', 'Basse'], ['normal', 'Normale'], ['urgent', 'Urgente']], hours: [['open', 'Support ouvert'], ['closed', 'Support fermé']],
-  assigned: [['yes', 'Oui'], ['no', 'Non']], resolved: [['yes', 'Oui'], ['no', 'Non']],
-  slaObjective: [['tto', 'Prise en charge'], ['ttr', 'Résolution'], ['nrt', 'Prochaine réponse']],
-  language: [['fr', 'Français'], ['en', 'English'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['pt', 'Português']],
-};
 const FREE = { customField: 'valeur, autre valeur', text: 'remboursement, carte refusée', requester: '@client.fr, Paul', address: 'support@exemple.fr' };
-
-function Chips({ options, value, onChange, single = false, label }) {
-  return (
-    <span className="inline-flex flex-wrap gap-1" role="group" aria-label={label}>
-      {options.map(([v, l]) => {
-        const on = value.map(String).includes(String(v));
-        return <button key={v} type="button" aria-pressed={on} onClick={() => onChange(single ? [v] : on ? value.filter(x => String(x) !== String(v)) : [...value, v])}
-          className={`px-2 py-0.5 rounded-md text-[11px] border ${on ? 'bg-primary/15 text-primary-light border-primary/40' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>{l}</button>;
-      })}
-    </span>
-  );
-}
 
 function ConditionRow({ c, ctx, onChange, onRemove }) {
   const opts = CHOICES[c.field] || (c.field === 'stage' ? ctx.stages.map(s => [s.key, s.label]) : ['tag', 'eventTag'].includes(c.field) ? ctx.tags.map(t => [t.id, t.name]) : c.field === 'assignee' ? ctx.staff.map(s => [s.user_id, s.username]) : c.field === 'organization' ? (ctx.orgs || []).map(o => [o.id, o.name]) : c.field === 'subject' ? ctx.subjects.map(s => [s, s]) : null);
@@ -62,60 +40,6 @@ function ConditionRow({ c, ctx, onChange, onRemove }) {
         : <input value={c.field === 'text' ? (c.values[0] || '') : c.values.join(', ')} placeholder={FREE[c.field]} aria-label="Valeurs (séparées par des virgules)"
           onChange={e => onChange({ ...c, values: c.field === 'text' ? [e.target.value] : e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} className={`${INPUT} flex-1 min-w-48`} />}
       <button type="button" onClick={onRemove} aria-label="Retirer la condition" className="ml-auto p-1 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>
-    </div>
-  );
-}
-
-function ActionRow({ a, ctx, onChange, onRemove }) {
-  const set = value => onChange({ ...a, value });
-  const sel = (options, label) => (
-    <select value={a.value ?? ''} onChange={e => set(e.target.value)} aria-label={label} className={INPUT}>
-      <option value="">—</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
-  );
-  let input = null;
-  switch (a.type) {
-    case 'priority': case 'type': input = sel(CHOICES[a.type], 'Valeur'); break;
-    case 'urgency': case 'impact': input = sel([1, 2, 3, 4, 5].map(n => [n, String(n)]), 'Niveau'); break;
-    case 'subject': input = sel(ctx.subjects.map(s => [s, s]), 'Sujet'); break;
-    case 'team': input = sel(ctx.teams.map(t => [t.id, t.name]), 'Équipe'); break;
-    case 'assign': input = sel(ctx.staff.map(s => [s.user_id, s.username]), 'Personne'); break;
-    case 'tagAdd': case 'tagRemove': input = sel(ctx.tags.map(t => [t.id, t.name]), 'Tag'); break;
-    case 'stage': input = sel(ctx.stages.map(s => [s.key, s.label]), 'Statut'); break;
-    case 'grade': input = sel(ctx.grades.map(g => [g.id, g.name]), 'Grade'); break;
-    case 'tasks': input = sel((ctx.taskTemplates || []).map(t => [t.id, t.name]), 'Modèle de tâches'); break;
-    case 'sla': input = sel((ctx.slaPolicies || []).map(p => [p.id, p.name]), 'Objectif SLA'); break;
-    case 'skill': input = sel((ctx.skills || []).map(x => [x.id, x.name]), 'Compétence demandée'); break;
-    case 'channelPost': {
-      const v = a.value && typeof a.value === 'object' ? a.value : { channelId: '', text: '' };
-      input = (<>
-        <input value={v.channelId || ''} onChange={e => set({ ...v, channelId: e.target.value.replace(/\D/g, '') })} placeholder="Salon (vide : alertes d'escalade)" aria-label="Identifiant du salon Discord" className={`${INPUT} w-56 font-mono`} />
-        <textarea value={v.text || ''} onChange={e => set({ ...v, text: e.target.value })} maxLength={1500} rows={2} aria-label="Texte du message" placeholder="Ticket #{id} ({subject}) pour {requester}, attribué à {assignee}" className={`${INPUT} flex-1 min-w-60`} />
-      </>);
-      break;
-    }
-    case 'sideMail': {
-      const v = a.value && typeof a.value === 'object' ? a.value : { address: '', copies: [], subject: '', text: '' };
-      input = (<div className="flex-1 min-w-60 grid gap-1.5 sm:grid-cols-2">
-        <input type="email" value={v.address || ''} onChange={e => set({ ...v, address: e.target.value })} maxLength={254} placeholder="sav@fournisseur.fr" aria-label="Adresse du tiers" className={INPUT} />
-        <AddressList value={v.copies} onChange={copies => set({ ...v, copies })} label="Autres destinataires" placeholder="Autres destinataires, séparés par des virgules" className={INPUT} />
-        <input value={v.subject || ''} onChange={e => set({ ...v, subject: e.target.value })} maxLength={150} aria-label="Objet de l'e-mail" placeholder="Ticket #{id} : {subject}" className={`${INPUT} sm:col-span-2`} />
-        <textarea value={v.text || ''} onChange={e => set({ ...v, text: e.target.value })} maxLength={2000} rows={3} aria-label="Texte du message" placeholder="Bonjour, pouvez-vous regarder la demande #{id} ?" className={`${INPUT} sm:col-span-2`} />
-        <span className="sm:col-span-2 text-[11px] text-ink-3">Le demandeur ne voit pas cet e-mail ; les réponses arrivent dans l'onglet Tiers du ticket.</span>
-      </div>);
-      break;
-    }
-    case 'follower': case 'notify': input = <Chips options={ctx.staff.map(s => [s.user_id, s.username])} value={Array.isArray(a.value) ? a.value : []} onChange={set} label="Personnes" />; break;
-    case 'reply': case 'note': input = <textarea value={a.value || ''} onChange={e => set(e.target.value)} maxLength={2000} rows={2} aria-label="Texte" placeholder={a.type === 'reply' ? 'Bonjour, nous avons bien reçu ta demande…' : 'À traiter avant midi'} className={`${INPUT} flex-1 min-w-60`} />; break;
-    default: input = null;
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2 bg-overlay/2.5 rounded-lg px-2 py-1.5">
-      <select value={a.type} onChange={e => onChange({ type: e.target.value, value: ['webhook', 'close'].includes(e.target.value) ? true : e.target.value === 'escalate' ? 1 : ['follower', 'notify'].includes(e.target.value) ? [] : e.target.value === 'channelPost' ? { channelId: '', text: '' } : e.target.value === 'sideMail' ? { address: '', copies: [], subject: '', text: '' } : '' })} aria-label="Action" className={INPUT}>
-        {ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
-      {input}
-      <button type="button" onClick={onRemove} aria-label="Retirer l'action" className="ml-auto p-1 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>
     </div>
   );
 }
@@ -142,9 +66,6 @@ function TimerFields({ timer, onChange }) {
   );
 }
 
-// Numbers stay numbers for the server (ids, levels)
-const NUMERIC = ['urgency', 'impact', 'team', 'tagAdd', 'tagRemove', 'grade', 'tasks', 'sla', 'skill'];
-const numeric = list => list.map(a => (NUMERIC.includes(a.type) && a.value !== '' ? { ...a, value: Number(a.value) } : a));
 const isGroup = c => !c.field && Array.isArray(c.conditions);
 const leaves = list => list.reduce((n, c) => n + (isGroup(c) ? leaves(c.conditions) : 1), 0);
 const groups = list => list.reduce((n, c) => n + (isGroup(c) ? 1 + groups(c.conditions) : 0), 0);
@@ -176,16 +97,6 @@ function ConditionList({ list, ctx, depth, full, onChange }) {
         {depth < 3 && !full.groups && !full.leaves && <button type="button" onClick={() => onChange([...list, { match: 'any', conditions: [NEW_CONDITION] }])} className="text-[11px] text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><Plus size={11} /> Ajouter un groupe</button>}
       </span>
     </div>
-  );
-}
-
-function ActionList({ list, ctx, onChange, empty }) {
-  return (
-    <>
-      {list.map((a, i) => <ActionRow key={i} a={a} ctx={ctx} onChange={v => onChange(list.map((x, j) => (j === i ? v : x)))} onRemove={() => onChange(list.filter((_, j) => j !== i))} />)}
-      {!list.length && empty && <p className="text-[11px] text-ink-4">{empty}</p>}
-      {list.length < 20 && <button type="button" onClick={() => onChange([...list, { type: 'priority', value: '' }])} className="text-[11px] text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><Plus size={11} /> Ajouter une action</button>}
-    </>
   );
 }
 
@@ -223,6 +134,17 @@ function Versions({ rule, busy, onRestore }) {
   );
 }
 
+// WHEN, IF, THEN and ELSE, linked as they follow one another (v14.7)
+const LINK = <span className="block h-4 ml-6 w-px bg-overlay/20" aria-hidden="true" />;
+function Block({ title, hint, color, children }) {
+  return (
+    <section className={`rounded-xl border border-overlay/10 border-l-2 ${color} p-3 space-y-2 min-w-0`}>
+      <p className="text-xs font-semibold text-ink-2 flex flex-wrap items-center gap-2"><span>{title}</span>{hint}</p>
+      {children}
+    </section>
+  );
+}
+
 function RuleForm({ initial, ctx, busy, onSave, onDelete, onMove, onRestore, onSecret }) {
   const [r, setR] = useState({ elseActions: [], maxRuns: null, ...initial });
   const [ticketId, setTicketId] = useState('');
@@ -240,6 +162,11 @@ function RuleForm({ initial, ctx, busy, onSave, onDelete, onMove, onRestore, onS
     setSimBusy(false);
   };
   const full = { leaves: leaves(r.conditions) >= 20, groups: groups(r.conditions) >= 10 };
+  // Blocks moved by hand or with their arrows, from a list to another (rules/RuleSteps.jsx)
+  const [drag, setDrag] = useState(null);
+  const move = (from, i, to, j) => setR(x => { const m = moveStep(x, from, i, to, j); return m ? { ...x, ...m } : x; });
+  const dnd = { drag, start: setDrag, end: () => setDrag(null), move, drop: (to, j) => { if (drag) move(drag.path, drag.i, to, j); setDrag(null); } };
+  const room = 20 - flat(r.actions).length, roomElse = 20 - flat(r.elseActions || []).length;
   const hasActions = r.actions.length || (r.conditions.length && (r.elseActions || []).length);
   return (
     <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-3">
@@ -249,7 +176,9 @@ function RuleForm({ initial, ctx, busy, onSave, onDelete, onMove, onRestore, onS
         {onMove && <><button type="button" onClick={() => onMove(-1)} aria-label="Monter" className="p-1 text-ink-3 hover:text-ink-1"><ArrowUp size={12} /></button><button type="button" onClick={() => onMove(1)} aria-label="Descendre" className="p-1 text-ink-3 hover:text-ink-1"><ArrowDown size={12} /></button></>}
       </div>
       {initial.stats && <p className="text-[11px] text-ink-3">{initial.stats.runs ? `Appliquée ${initial.stats.runs} fois sur ${initial.stats.tickets} ticket(s), la dernière le ${fmt(initial.stats.lastRunAt)}` : 'Pas encore appliquée'}</p>}
-      <div className="space-y-1"><p className="text-[11px] font-semibold text-ink-3">Quand</p>
+      {initial.running > 0 && <p className="text-[11px] text-ink-3">{`En cours sur ${initial.running} ticket(s)`}</p>}
+      <div>
+      <Block title="Quand" color="border-l-primary">
         {/* « Le temps passe » and the incoming webhook are triggers of their own */}
         <Chips options={TRIGGERS} value={r.triggers} label="Déclencheurs"
           onChange={v => { const added = v.find(x => !r.triggers.includes(x)); set('triggers', ALONE.includes(added) ? [added] : v.filter(x => !ALONE.includes(x))); }} />
@@ -267,26 +196,28 @@ function RuleForm({ initial, ctx, busy, onSave, onDelete, onMove, onRestore, onS
             </>) : <p>L'adresse du webhook apparaît une fois la règle enregistrée.</p>}
           </div>
         )}
-      </div>
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-semibold text-ink-3 flex items-center gap-2">Si
-          <select value={r.match} onChange={e => set('match', e.target.value)} aria-label="Toutes ou au moins une condition" className={`${INPUT} font-normal`}>
-            <option value="all">toutes les conditions</option><option value="any">au moins une condition</option>
-          </select>
-          {!r.conditions.length && <span className="font-normal text-ink-4">(sans condition : tous les tickets)</span>}
-        </p>
+      </Block>
+      {LINK}
+      <Block title="Si" color="border-l-sky-500" hint={<>
+        <select value={r.match} onChange={e => set('match', e.target.value)} aria-label="Toutes ou au moins une condition" className={`${INPUT} font-normal`}>
+          <option value="all">toutes les conditions</option><option value="any">au moins une condition</option>
+        </select>
+        {!r.conditions.length && <span className="font-normal text-ink-4">(sans condition : tous les tickets)</span>}
+      </>}>
         <ConditionList list={r.conditions} ctx={ctx} depth={1} full={full} onChange={v => set('conditions', v)} />
+      </Block>
+      {LINK}
+      <div className={r.conditions.length ? 'grid gap-3 xl:grid-cols-2 items-start' : ''}>
+        <Block title="Alors" color="border-l-emerald-500">
+          <StepList list={r.actions} path="actions" ctx={ctx} dnd={dnd} room={room} onChange={v => set('actions', v)} empty={r.conditions.length ? 'Rien (seulement « Sinon »)' : null} />
+        </Block>
+        {r.conditions.length > 0 && (
+          <Block title="Sinon" color="border-l-amber-500" hint={<span className="font-normal text-ink-4">(quand les conditions ne sont pas remplies)</span>}>
+            <StepList list={r.elseActions || []} path="elseActions" ctx={ctx} dnd={dnd} room={roomElse} onChange={v => set('elseActions', v)} empty="Rien" />
+          </Block>
+        )}
       </div>
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-semibold text-ink-3">Alors</p>
-        <ActionList list={r.actions} ctx={ctx} onChange={v => set('actions', v)} empty={r.conditions.length ? 'Rien (seulement « Sinon »)' : null} />
       </div>
-      {r.conditions.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold text-ink-3">Sinon <span className="font-normal text-ink-4">(quand les conditions ne sont pas remplies)</span></p>
-          <ActionList list={r.elseActions || []} ctx={ctx} onChange={v => set('elseActions', v)} empty="Rien" />
-        </div>
-      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={r.stop} onChange={e => set('stop', e.target.checked)} className="accent-primary" />Arrêter après cette règle (les suivantes ne s'appliquent pas)</label>
         <label className="flex items-center gap-1.5 text-xs text-ink-2">Au plus
@@ -350,7 +281,7 @@ export default function RulesEditor() {
   const rules = list.rules || [];
   const move = (i, d) => { const ids = rules.map(r => r.id); const j = i + d; if (j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; run(() => api.put('/rules/order', { ids }), 'Ordre enregistré'); };
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4 max-w-6xl">
       <p className="text-sm text-ink-3 inline-flex items-start gap-2"><Workflow size={16} className="shrink-0 mt-0.5 text-primary-light" aria-hidden="true" />
         Quand quelque chose arrive à un ticket, si ses conditions sont remplies, la règle agit. Les règles passent dans l'ordre de la liste ; chacune est notée au journal du ticket. Une modification faite par une règle ne relance pas les règles ; 50 actions au plus par événement. Les conditions se regroupent (« toutes » ou « au moins une »), et « Sinon » agit quand elles ne sont pas remplies.
       </p>

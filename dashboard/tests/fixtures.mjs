@@ -71,6 +71,12 @@ export const MOCK = {
     elseActions: [{ type: 'note', value: 'Pas VIP : file habituelle' }], maxRuns: 3, stats: { runs: 12, tickets: 5, lastRunAt: '2026-12-01T10:00:00Z' }, hookUrl: null },
     { id: 3, name: 'Alerte supervision', position: 3, active: true, origin: null, triggers: ['webhook'], match: 'all', stop: false, conditions: [], actions: [{ type: 'priority', value: 'urgent' }, { type: 'sideMail', value: { address: 'astreinte@hebergeur.example', copies: ['noc@hebergeur.example'], subject: 'Alerte #{id}', text: 'Bonjour, une alerte vient d\'arriver.' } }], elseActions: [], maxRuns: null,
       stats: { runs: 0, tickets: 0, lastRunAt: null }, hookUrl: '/api/rule-hooks/123456789012345678/3/0123456789abcdef0123456789abcdef0123456789abcdef' },
+    // v14.7: steps that wait, and in parallel
+    { id: 4, name: 'Arrivée d\'un salarié', position: 4, active: true, origin: null, triggers: ['created'], match: 'all', stop: false, conditions: [], elseActions: [], running: 2, stats: { runs: 4, tickets: 4, lastRunAt: '2026-12-20T10:00:00Z' }, hookUrl: null,
+      actions: [{ type: 'parallel', value: { branches: [
+        { name: 'Matériel', actions: [{ type: 'approval', value: { approverId: '1', reason: 'Achat d\'un poste' } }, { type: 'wait', value: { for: 'approval', minutes: 2880, businessHours: true, then: 'stop' } }] },
+        { name: 'Accès', actions: [{ type: 'tasks', value: 1 }, { type: 'wait', value: { for: 'tasks', minutes: null, businessHours: false, then: 'continue' } }] }] } },
+      { type: 'wait', value: { for: 'delay', minutes: 1440, businessHours: false, then: 'continue' } }, { type: 'reply', value: 'Tout est prêt pour son arrivée.' }] },
     { id: 2, name: 'Relance du demandeur', position: 2, active: true, origin: null, triggers: ['time'], timer: { basis: 'last_staff', minutes: 2880, direction: 'after', businessHours: true }, match: 'all', stop: false,
       conditions: [{ field: 'stage', not: false, values: ['waiting'] }], actions: [{ type: 'reply', value: 'Bonjour, as-tu pu essayer notre solution ?' }] }] },
   '/api/sla-policies': { policies: [{ id: 1, name: 'Incidents urgents', position: 0, ttoMinutes: 60, ttrMinutes: 480, businessHours: true, active: true, conditions: { priorities: ['urgent'], types: ['incident'], subjects: [], channels: [] },
@@ -103,6 +109,13 @@ export const MOCK = {
   '/api/fields': [
     { id: 1, label: 'N° de commande', type: 'text', required: true, subject: null, position: 0, active: true, var_name: null, variable: 'commande', view_access: 'all', view_grade_ids: [], edit_access: 'all', edit_grade_ids: [], editable: true },
     { id: 2, label: 'Score fraude', type: 'number', required: false, subject: null, position: 1, active: true, var_name: null, variable: 'score_fraude', view_access: 'grades', view_grade_ids: [1], edit_access: 'founders', edit_grade_ids: [], editable: true }],
+  '/api/tickets/1/flows': { flows: [
+    { id: 7, rule: 'Arrivée d\'un salarié', status: 'running', reason: null, startedAt: new Date(Date.now() - 36e5).toISOString(), endedAt: null, steps: [
+      { type: 'parallel', state: 'current', branches: [
+        { name: 'Matériel', steps: [{ type: 'approval', state: 'done' }, { type: 'wait', state: 'current', for: 'approval', minutes: 2880, then: 'stop', until: new Date(Date.now() + 1728e5).toISOString() }] },
+        { name: '', steps: [{ type: 'tasks', state: 'done' }, { type: 'wait', state: 'current', for: 'tasks', minutes: null, then: 'continue', until: null }] }] },
+      { type: 'wait', state: 'todo', for: 'delay', minutes: 1440, then: 'continue', until: null }, { type: 'reply', state: 'todo' }] },
+    { id: 5, rule: 'Relance du demandeur', status: 'stopped', reason: 'validation refusée ou annulée', startedAt: new Date(Date.now() - 2592e5).toISOString(), endedAt: new Date(Date.now() - 864e5).toISOString(), steps: [] }] },
   '/api/tickets/1/approvals': [{ id: 1, ticketId: 1, status: 'pending', reason: 'Rembourser 120 € hors délai', nextStage: 'in_progress', approver: { id: '2', email: null, name: 'Lina' }, requestedBy: 'Daryu', requestedById: '1', remindCount: 0, createdAt: new Date().toISOString() }],
   '/api/tickets/queue': { tickets: [] },
   '/api/tickets/staff': [{ user_id: '1', username: 'Daryu', avatar: null, role: 'fondateur', availability: 'available', vacation_mode: 0 }, { user_id: '2', username: 'Lina', avatar: null, role: 'support', availability: 'available', vacation_mode: 0 }],

@@ -11,11 +11,14 @@
 // (a tag added or removed, someone assigned or unassigned, an SLA deadline close, an incoming
 // webhook), a limit of runs per ticket (maxRuns) with an always-on guard against loops (20 runs of
 // a rule on a ticket per hour), the versions of each rule and a simulation on recent tickets.
+// v14.7: « Attendre » and « En parallèle » among the actions — the rule becomes a flow of the ticket
+// (utils/ruleFlows.js).
 const { parseJsonField } = require('./jsonField');
 const { recordEvent } = require('./audit');
 const { matchesSubject, norm } = require('./subjectMatch');
 const { CONFIDENTIAL } = require('./gradePermissions');
 const logger = require('./logger');
+const flows = require('./ruleFlows');
 
 const TRIGGERS = ['created', 'member_reply', 'staff_reply', 'stage', 'priority', 'time', 'tag_added', 'tag_removed', 'assigned', 'unassigned', 'sla_warning', 'webhook'];
 // Triggers that cannot be combined with another one (their own moment: a timer, a call)
@@ -27,7 +30,7 @@ const DUE_BASES = ['tto_due', 'ttr_due'];
 const FIELDS = ['channel', 'address', 'type', 'subject', 'text', 'requester', 'priority', 'stage', 'tag', 'hours', 'language', 'organization', 'customField', 'assigned', 'resolved', 'eventTag', 'assignee', 'slaObjective'];
 // v12: conditions on the event itself (the tag added or removed, the SLA objective close to its deadline)
 const OBJECTIVES = ['tto', 'ttr', 'nrt'];
-const ACTIONS = ['subject', 'type', 'urgency', 'impact', 'priority', 'team', 'assign', 'tagAdd', 'tagRemove', 'stage', 'grade', 'follower', 'reply', 'note', 'notify', 'webhook', 'close', 'tasks', 'sla', 'channelPost', 'skill', 'escalate', 'sideMail'];
+const ACTIONS = ['subject', 'type', 'urgency', 'impact', 'priority', 'team', 'assign', 'tagAdd', 'tagRemove', 'stage', 'grade', 'follower', 'reply', 'note', 'notify', 'webhook', 'close', 'tasks', 'sla', 'channelPost', 'skill', 'escalate', 'sideMail', 'approval', 'wait', 'parallel'];
 const PRIORITIES = ['low', 'normal', 'urgent'];
 const { KINDS: CHANNELS, kindOf: channelOf } = require('./requesterKinds');
 const LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt'];
@@ -151,6 +154,13 @@ async function cleanAction(db, a, { canGrade }) {
       const r = require('./sideConversations').cleanRuleMail(v);
       return r.error ? r : { value: { type: a.type, value: r.value } };
     }
+    // v14.7: an approval asked to someone of the staff (utils/approvals.js)
+    case 'approval': {
+      const approverId = v && typeof v === 'object' ? String(v.approverId || '') : '', reason = v && typeof v === 'object' && typeof v.reason === 'string' ? v.reason.trim().slice(0, 1000) : '';
+      if (!approverId || !(await staffIds(db, [approverId])).length) return { error: 'Seul le staff de l\'espace peut être choisi' };
+      return reason ? { value: { type: a.type, value: { approverId, reason } } } : { error: 'Explique ce qui doit être validé' };
+    }
+    case 'wait': { const r = flows.cleanWait(v); return r.error ? r : { value: { type: a.type, value: r.value } }; }
     default: return { error: 'Action inconnue' };
   }
 }
@@ -175,11 +185,26 @@ async function cleanConditions(db, list, depth, count) {
   }
   return { value: out };
 }
-async function cleanActions(db, list, { canGrade }) {
+// v14.7: « En parallèle » holds lists of actions of its own (one level), counted with the others
+async function cleanParallel(db, v, opts) {
+  const list = Array.isArray(v?.branches) ? v.branches : [];
+  if (list.length < 2 || list.length > flows.MAX_BRANCHES) return { error: `En parallèle : de 2 à ${flows.MAX_BRANCHES} branches` };
+  const branches = [];
+  for (const b of list) {
+    const r = await cleanActions(db, b?.actions, { ...opts, inside: true });
+    if (r.error) return r;
+    if (!r.value.length) return { error: 'Une branche sans action' };
+    branches.push({ name: str(b.name, 60), actions: r.value });
+  }
+  return { value: { type: 'parallel', value: { branches } } };
+}
+async function cleanActions(db, list, opts) {
+  const { canGrade, inside = false, count = { n: 0 } } = opts;
   const out = [];
   for (const a of (Array.isArray(list) ? list : []).slice(0, MAX_RULE_ACTIONS + 1)) {
-    if (out.length >= MAX_RULE_ACTIONS) return { error: `${MAX_RULE_ACTIONS} actions au plus` };
-    const r = await cleanAction(db, a, { canGrade });
+    if (++count.n > MAX_RULE_ACTIONS) return { error: `${MAX_RULE_ACTIONS} actions au plus` };
+    if (inside && a?.type === 'parallel') return { error: 'Pas de blocs en parallèle l\'un dans l\'autre' };
+    const r = a?.type === 'parallel' ? await cleanParallel(db, a.value, { canGrade, count }) : await cleanAction(db, a, { canGrade });
     if (r.error) return r;
     out.push(r.value);
   }
@@ -290,6 +315,7 @@ async function deleteRule(db, id) {
   const r = await db('DELETE FROM ticket_rules WHERE id = ?', [id]);
   await db('DELETE FROM ticket_rule_versions WHERE rule_id = ?', [id]).catch(() => null);
   await db('DELETE FROM ticket_rule_runs WHERE rule_id = ?', [id]).catch(() => null);
+  await db("UPDATE rule_flows SET status = 'stopped', reason = 'règle supprimée', ended_at = NOW() WHERE rule_id = ? AND status = 'running'", [id]).catch(() => null);
   return r.affectedRows ? { ok: true } : { error: 'Règle introuvable', status: 404 };
 }
 async function reorderRules(db, ids) {
@@ -485,7 +511,15 @@ async function apply(env, a, rule) {
     case 'sideMail': {
       const r = await require('./sideConversations').start({ db, client, guildId, ticket: t, actor: RULE_ACTOR, input: require('./sideConversations').ruleMail(a.value, t) });
       if (r.error) logger.warn('Règle : e-mail à un tiers', { guildId, ticketId: t.id, rule: rule.name, err: r.error });
+      if (!r.error) env.refs?.sides.push(r.id);
       return r.error ? null : `e-mail à ${a.value.address}`;
+    }
+    case 'approval': {
+      const fill = s => s.replace(/\{(id|subject)\}/g, (m, k) => String(k === 'id' ? t.id : t.subject || '—'));
+      const r = await require('./approvals').requestApproval({ db, client, guildId, ticket: t, actor: RULE_ACTOR, input: { approverId: a.value.approverId, reason: fill(a.value.reason) } }).catch(err => ({ error: err.message }));
+      if (r.error) { logger.warn('Règle : validation', { guildId, ticketId: t.id, rule: rule.name, err: r.error }); return null; }
+      env.refs?.approvals.push(r.id);
+      return 'validation demandée';
     }
     case 'skill': {
       // Asked for before the team assigns (at the opening, the team routes after the rules)
@@ -495,6 +529,7 @@ async function apply(env, a, rule) {
     }
     case 'tasks': {
       const r = await require('./tasks').applyTemplate(db, t.id, a.value, RULE_ACTOR, { guildId });
+      env.refs?.tasks.push(...(r.ids || []));
       return r.added ? `${r.added} tâche(s)` : null;
     }
     case 'channelPost': {
@@ -555,8 +590,13 @@ async function runRules({ db, client, guildId, ticketId, trigger, actor = null, 
       if (may.why === 'guard') logger.warn('Règle : limite anti-boucle atteinte', { guildId, ticketId, rule: rule.id });
       continue;
     }
+    // v14.7: a branch that waits goes on by itself, one flow at a time per rule and ticket
+    const stepped = !!rule.id && flows.hasSteps(branch);
+    const flow = stepped ? await flows.start({ db, client, guildId, ticketId, rule, actions: branch, trigger, branch: matched ? 'then' : 'else', tm }).catch(err => { logger.error('Règle : enchaînement', { guildId, ticketId, rule: rule.id, err: err.message }); return null; }) : null;
+    if (stepped && !flow) continue;
+    if (flow) await countRun(db, rule.id, ticketId).catch(() => null);
     const done = [];
-    for (const a of branch) {
+    for (const a of flow ? [] : branch) {
       if (budget-- <= 0) break;
       try {
         const r = await apply(env, a, rule);
@@ -569,7 +609,7 @@ async function runRules({ db, client, guildId, ticketId, trigger, actor = null, 
       await recordEvent(db, { actor: RULE_ACTOR, action: 'ticket_rule', ticketId, details: { rule: rule.name, trigger, actions: done, ...(matched ? {} : { branch: 'else' }) } });
       if (rule.id) await countRun(db, rule.id, ticketId).catch(() => null);
     }
-    applied.push({ rule: rule.name, actions: done, branch: matched ? 'then' : 'else' });
+    applied.push({ rule: rule.name, actions: flow ? flow.done : done, ...(flow ? { flow: flow.status } : {}), branch: matched ? 'then' : 'else' });
     if (rule.stop || budget <= 0) break;
   }
   return applied;
@@ -577,7 +617,7 @@ async function runRules({ db, client, guildId, ticketId, trigger, actor = null, 
 // For the event hooks (reply, status, priority): never blocks nor fails the change itself
 function emit(args) {
   if (args.actor?.source === 'rule') return;
-  runRules(args).catch(err => logger.error('Règles', { guildId: args.guildId, ticketId: args.ticketId, err: err.message }));
+  runRules(args).then(() => flows.wake(args)).catch(err => logger.error('Règles', { guildId: args.guildId, ticketId: args.ticketId, err: err.message }));
 }
 
 // v12: a tag added to or removed from a ticket (by a person, the API, a macro), for the triggers
@@ -586,12 +626,16 @@ function tagChanged({ db, client, guildId, ticketId, tagId, added, actor }) {
 }
 
 // What a rule would do on an existing ticket, without doing it
+const WAITING = { delay: v => `Attendre ${v.minutes} min`, reply: () => 'Attendre la réponse du demandeur', tasks: () => 'Attendre la fin des tâches', approval: () => 'Attendre la validation', side: () => 'Attendre la réponse du tiers' };
 const DESCRIBE = {
   subject: v => `Sujet → ${v}`, type: v => `Type → ${v === 'incident' ? 'incident' : 'demande'}`, urgency: v => `Urgence → ${v}`, impact: v => `Impact → ${v}`,
   priority: v => `Priorité → ${PRIORITY_LABEL[v]}`, team: v => `Équipe #${v}`, assign: v => `Attribuer à ${v}`, tagAdd: v => `Ajouter le tag #${v}`, tagRemove: v => `Retirer le tag #${v}`,
   stage: v => `Statut → ${v}`, grade: v => `Restreindre au grade #${v}`, follower: v => `Observateurs : ${v.join(', ')}`, reply: v => `Répondre : « ${v.slice(0, 80)} »`,
   note: v => `Note interne : « ${v.slice(0, 80)} »`, tasks: v => `Modèle de tâches #${v}`, notify: v => `Prévenir : ${v.join(', ')}`, webhook: () => 'Webhook', close: () => 'Fermer le ticket',
   // v12: these actions had no description (the test failed on them)
+  // v14.7
+  approval: v => `Demander une validation à ${v.approverId}`, wait: v => WAITING[v.for](v),
+  parallel: v => `En parallèle : ${v.branches.map((b, i) => `${b.name || `branche ${i + 1}`} (${b.actions.map(describe).join(', ')})`).join(' · ')}`,
   sla: v => `Objectif SLA #${v}`, skill: v => `Compétence #${v}`, escalate: () => 'Escalader au niveau supérieur', sideMail: v => `E-mail à un tiers : ${[v.address, ...v.copies].join(', ')}`, channelPost: v => `Message dans un salon : « ${String(v?.text || '').slice(0, 80)} »`,
 };
 const describe = a => (DESCRIBE[a.type] ? DESCRIBE[a.type](a.value) : a.type);
@@ -637,5 +681,5 @@ async function receiveHook({ db, client, guildId, ruleId, secret, payload }) {
   return { ok: true, applied: applied.map(a => ({ branch: a.branch, actions: a.actions })) };
 }
 
-module.exports = { TIMER_BASES, DUE_BASES, TRIGGERS, FIELDS, ACTIONS, RULE_ACTOR, MAX_RULES, MAX_EVENT_ACTIONS, GUARD_RUNS, matchesKeywords, listRules, cleanRule, saveRule, deleteRule, reorderRules, runRules, emit, testRule, evaluate, contextOf,
+module.exports = { apply, TIMER_BASES, DUE_BASES, TRIGGERS, FIELDS, ACTIONS, RULE_ACTOR, MAX_RULES, MAX_EVENT_ACTIONS, GUARD_RUNS, matchesKeywords, listRules, cleanRule, saveRule, deleteRule, reorderRules, runRules, emit, testRule, evaluate, contextOf,
   simulateRule, receiveHook, tagChanged, regenerateSecret, listVersions, getVersion, runStats, isGroup };

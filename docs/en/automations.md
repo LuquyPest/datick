@@ -32,12 +32,29 @@ Every scheduled job goes through **BullMQ** (Redis): each one runs only once, an
 |---|---|
 | **When** | A ticket is opened · the requester writes · the staff replies · the status changes · the priority changes · **a tag is added** or **removed** · **someone is assigned** or **no longer assigned** · **an SLA deadline is close** (one or more) · **time passes** or **call of the incoming webhook** (alone, see below) |
 | **If** (all, or at least one) | Channel (Discord, e-mail, web) · receiving address · type · subject (a category covers its sub-categories) · words in the message · requester (address, domain `@client.com`, name) · priority · status · tag · hours (support open or closed) · requester's language · requester's organisation (an organisation covers its sub-organisations) · **custom field** (its value among the given ones, letter case ignored) · **assigned person** · **tag added or removed** (the one of the event) · **SLA objective getting close** (first response, resolution, next response); each condition can be reversed (« is not »); conditions can be put in **groups** (« all » or « at least one »), up to two levels of groups |
-| **Then** | Priority · urgency and impact · type · subject · team · assign to someone · add or remove a tag · status · restrict to a grade · watchers · notify staff members · automatic reply to the requester · internal note · task template · **SLA objective** (kept by the ticket instead of the automatic choice) · **e-mail to a [third party](./tickets#writing-to-a-third-party)** (`{id}` and `{subject}` are replaced; the requester does not see it; never on a confidential ticket) · webhook · close |
+| **Then** | Priority · urgency and impact · type · subject · team · assign to someone · add or remove a tag · status · restrict to a grade · watchers · notify staff members · automatic reply to the requester · internal note · task template · **SLA objective** (kept by the ticket instead of the automatic choice) · **e-mail to a [third party](./tickets#writing-to-a-third-party)** (`{id}` and `{subject}` are replaced; the requester does not see it; never on a confidential ticket) · **ask for an approval** from someone of the staff · webhook · close · **wait** and **in parallel** (below) |
 | **Otherwise** | The same actions, when the conditions are **not** met (a rule with « Otherwise » has at least one condition) |
 
 Rules run **in the order** of the list (arrows); **« stop after this rule »** prevents the next ones. Each rule applied is noted in the **ticket's journal** (« rule *VIP customers* applied: priority urgent, tag VIP »). **Test** shows, on an existing ticket, which conditions (and which groups) are met and what the rule would do (« Then » or « Otherwise »), without changing anything. **Simulate on the last 50 tickets** counts, without changing anything, how many would take « Then », « Otherwise » or nothing (without a message or an event: the conditions on the words of the message, the event's tag or the SLA objective are not met in the simulation).
 
 Example of groups: « If **urgent priority** and (**VIP tag** or **Acme organisation**): assign to Lea; **otherwise**: team L1 ».
+
+### Waiting, and going on in parallel
+
+Actions are **blocks**: drag a block by its handle, or use its arrows, to change the order or to move it from « Then » to « Otherwise » or into a branch.
+
+- **Wait**: a delay (in business or full hours), the **requester's reply**, the **end of the tasks**, the **approval** or the **third party's reply**. Except for a delay, an « at most » duration says when to stop waiting, then whether the rule **goes on** or **stops**.
+- **In parallel**: 2 to 5 branches that each go on by themselves. **What follows starts when all of them are done.** A parallel block does not contain another one.
+
+The rule waits for what it asked for itself: the tasks of its template, its approval, the answer to its e-mail. When it asked for nothing, it waits for those of the ticket. An approval refused or cancelled **stops** the rule; an approval never asked for is never taken as granted.
+
+Example, when an employee arrives: in parallel, *Equipment* (ask for an approval, wait for the approval) and *Access* (task template, wait for the end of the tasks); then the automatic reply « Everything is ready ».
+
+The **Tasks and time** tab of the ticket shows where each rule stands, and **Stop** ends it (permission to reply). A wait is checked every minute. Good to know:
+
+- only one at a time per rule and ticket;
+- changing the rule does not change what is already going on; turning it off, deleting it or closing the ticket stops it;
+- 20 actions at most per list, branches included.
 
 ### Versions and limits
 

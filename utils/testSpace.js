@@ -53,7 +53,7 @@ function flat(data) {
 async function personalRules(db) {
   const E = require('./ruleEngine');
   const named = list => (list || []).some(c => (E.isGroup(c) ? named(c.conditions) : c.field === 'assignee'));
-  const told = list => (list || []).some(a => ['assign', 'follower', 'notify'].includes(a.type));
+  const told = list => require('./ruleFlows').flat(list).some(a => ['assign', 'follower', 'notify', 'approval'].includes(a.type));
   return new Set((await E.listRules(db)).filter(r => named(r.conditions) || told(r.actions) || told(r.elseActions)).map(r => r.name));
 }
 

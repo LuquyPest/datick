@@ -29,6 +29,7 @@ const PAGES = [
   ['ticket', '/tickets/1', 'Voici la capture'],
   ['ticket-taches', '/tickets/1?onglet=travail', 'Rembourser la commande en double', false, true],
   // side panel of the ticket view: on a phone it is a drawer behind the « Infos du ticket » button
+  ['ticket-enchainements', '/tickets/1?onglet=travail', 'Attendre la fin des tâches', false, true], // v14.7
   ['ticket-validation', '/tickets/1?onglet=travail', 'Rembourser 120 € hors délai', false, true],
   ['ticket-copies', '/tickets/8', 'adjoint@ext.test', false, true],
   ['ticket-copie-cachee', '/tickets/8', 'Copie cachée (Cci)', false, true], // v12.3
@@ -43,6 +44,7 @@ const PAGES = [
   ['settings-regles-groupes', '/reglages/regles', 'Ajouter un groupe'],
   ['settings-regles-sinon', '/reglages/regles', 'Pas VIP : file habituelle'],
   ['settings-regles-webhook', '/reglages/regles', 'Nouvelle adresse'],
+  ['settings-regles-parallele', '/reglages/regles', 'La suite commence quand toutes les branches sont finies.'], // v14.7
   ['settings-regles-tiers', '/reglages/regles', 'Le demandeur ne voit pas cet e-mail'], // v14.4
   ['settings-notifications', '/settings?tab=notifications', 'Messages envoyés au demandeur'],
   ['settings-slack-teams', '/reglages/messageries', 'Interactivity → Request URL'],
