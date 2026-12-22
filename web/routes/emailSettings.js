@@ -2,7 +2,6 @@
 // attachments (POST /attachments/purge). Passwords are
 // never sent back (only whether they are set); changes go to the server's journal.
 const express = require('express');
-const crypto = require('crypto');
 const router = express.Router();
 const email = require('../../utils/emailTickets');
 const { recordEvent, dashboardActor } = require('../../utils/audit');
@@ -60,7 +59,7 @@ router.get('/oauth/:provider/callback', async (req, res) => {
   const pending = req.session.mailOAuth;
   delete req.session.mailOAuth;
   const back = reason => res.redirect(`/settings?tab=integrations&email=${reason}`);
-  const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  const { safeEqual: same } = require('../../utils/safeEqual');
   // Started from this space, by this person, in this browser
   if (!pending || pending.guildId !== req.guildId || pending.userId !== req.session.user.id || !same(String(req.query.state || ''), pending.state || '')) return back('invalid_state');
   if (req.query.error || !req.query.code) return back('oauth_failed');

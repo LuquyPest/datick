@@ -472,8 +472,10 @@ async function logo(p) {
   const hit = await redis.getBuffer(key).catch(() => null);
   if (hit && hit.length > 20) return { type: hit.subarray(0, 40).toString('latin1').split('\n')[0], body: hit.subarray(hit.indexOf(10) + 1) };
   const u = new URL(p.logoUrl);
-  if (!(await require('./webhookEmitter').resolveAndPin(u.hostname))) return null;
-  const r = await require('axios').get(p.logoUrl, { responseType: 'arraybuffer', timeout: 8000, maxContentLength: 512 * 1024, maxRedirects: 0 });
+  const ip = await require('./webhookEmitter').resolveAndPin(u.hostname);
+  if (!ip) return null;
+  const r = await require('axios').get(p.logoUrl, { responseType: 'arraybuffer', timeout: 8000, maxContentLength: 512 * 1024, maxRedirects: 0,
+    lookup: (h, o, cb) => (o?.all ? cb(null, [{ address: ip, family: 4 }]) : cb(null, ip, 4)) }); // the address just checked, not a second resolution
   const type = String(r.headers['content-type'] || '').split(';')[0].trim();
   if (!/^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(type)) return null;
   const body = Buffer.from(r.data);

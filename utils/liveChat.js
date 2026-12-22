@@ -40,7 +40,7 @@ async function endSession(db, id) { await db('UPDATE chat_sessions SET ended_at 
 
 // The conversation after a note id: the visitor's messages and the staff's answers (never notes)
 async function messages(db, ticketId, after = 0) {
-  const rows = await db(`SELECT id, source, author_tag, content, created_at FROM ticket_notes WHERE ticket_id = ? AND id > ? AND source IN ('user', 'reply', 'scheduled')
+  const rows = await db(`SELECT id, source, author_tag, content, created_at FROM ticket_notes WHERE ticket_id = ? AND id > ? AND deleted_at IS NULL AND source IN ('user', 'reply', 'scheduled')
     ORDER BY id LIMIT 100`, [ticketId, Math.max(0, Number(after) || 0)]);
   return rows.map(r => ({ id: r.id, from: r.source === 'user' ? 'visitor' : 'staff', author: r.source === 'user' ? null : String(r.author_tag || '').replace(/ \(anonyme\)$/, '').replace(/^.* \(anonyme\)$/, 'Support'), text: r.content, at: r.created_at }));
 }

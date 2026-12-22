@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v12.2.2',
+    date: '22 décembre 2026',
+    title: 'Sécurité',
+    titleEn: 'Security',
+    changes: [
+      { type: 'fix', text: 'Sécurité : contrôles renforcés sur les messages reçus de l\'extérieur. Mise à jour conseillée à toutes les instances', en: 'Security: stricter checks on messages received from outside. Every instance should update' },
+      { type: 'fix', text: 'Double authentification : les essais de code sont comptés par compte (10 par quart d\'heure), même en recommençant la connexion', en: 'Two-factor authentication: code attempts are counted per account (10 every fifteen minutes), even after signing in again' },
+      { type: 'fix', text: 'Accès invités et chat du widget : le texte d\'un message retiré n\'est plus envoyé', en: 'Guest access and widget chat: the text of a withdrawn message is no longer sent' },
+      { type: 'fix', text: 'Grades : le grade par défaut ne peut plus donner des permissions que tu n\'as pas, et le retrait d\'un grade vise exactement celui qui a été contrôlé', en: 'Grades: the default grade can no longer give permissions you do not hold, and removing a grade targets exactly the one that was checked' },
+      { type: 'fix', text: 'Notifications push : Microsoft Edge sous Windows est accepté', en: 'Push notifications: Microsoft Edge on Windows is accepted' },
+      { type: 'fix', text: 'Base de connaissances publique : un article qui contient « $& » s\'affiche tel qu\'il est écrit', en: 'Public knowledge base: an article containing « $& » shows as written' },
+    ],
+  },
+  {
     version: 'v12.2.1',
     date: '21 décembre 2026',
     title: 'La fiche ticket sur téléphone',

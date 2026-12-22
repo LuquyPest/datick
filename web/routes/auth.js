@@ -2,7 +2,7 @@ const express = require('express');
 const router  = express.Router();
 const axios   = require('axios');
 const crypto  = require('crypto');
-const { verifyTotp, consumeRecoveryCode } = require('../../utils/totp');
+const { verifyTotp, consumeRecoveryCode, takeTotpAttempt, clearTotpAttempts } = require('../../utils/totp');
 const { seal, open, isSealed } = require('../../utils/secretBox');
 
 const RECOVERY_RE = /^[0-9a-f]{5}-?[0-9a-f]{5}$/i;
@@ -407,6 +407,11 @@ router.post('/totp-verify-login', async (req, res) => {
   if (!code) return res.status(400).json({ error: 'Code requis' });
 
   try {
+    // Per account too, counted before the check: a new sign-in or parallel requests give no more tries
+    if (!(await takeTotpAttempt(pending.userId))) {
+      logLogin(req, pending.userId, pending.username, 'blocked');
+      return res.status(429).json({ error: 'Trop de tentatives : réessaie dans un quart d\'heure' });
+    }
     const [row] = await globalQuery(
       'SELECT totp_secret, totp_last_step, recovery_codes FROM user_totp WHERE user_id = ? AND totp_enabled = 1',
       [pending.userId]
@@ -425,11 +430,11 @@ router.post('/totp-verify-login', async (req, res) => {
       const step = verifyTotp(code, row.totp_secret, row.totp_last_step);
       if (step) {
         // Also migrates legacy plaintext secrets to encrypted storage
-        await globalQuery(
-          'UPDATE user_totp SET totp_last_step = ?, totp_secret = ? WHERE user_id = ?',
-          [step, isSealed(row.totp_secret) ? row.totp_secret : seal(open(row.totp_secret)), pending.userId]
+        const used = await globalQuery(
+          'UPDATE user_totp SET totp_last_step = ?, totp_secret = ? WHERE user_id = ? AND COALESCE(totp_last_step, 0) < ?',
+          [step, isSealed(row.totp_secret) ? row.totp_secret : seal(open(row.totp_secret)), pending.userId, step]
         );
-        ok = true;
+        ok = used.affectedRows > 0; // the same code sent twice at once: one only
       }
     }
 
@@ -441,6 +446,7 @@ router.post('/totp-verify-login', async (req, res) => {
       });
     }
 
+    await clearTotpAttempts(pending.userId);
     checkNewDeviceAlert(req, pending.userId).catch(() => null)
       .finally(() => logLogin(req, pending.userId, pending.username, 'success'));
     // New session ID once fully authenticated

@@ -84,15 +84,23 @@ async function parseRaw(raw) {
   return mail;
 }
 
+// The fields come from outside, as JSON: only texts are kept, whatever else was sent is dropped
+const textOf = v => (typeof v === 'string' && v ? v : undefined);
+const addressOf = v => (Array.isArray(v) ? v.map(addressOf).filter(Boolean)
+  : v && typeof v === 'object' ? (textOf(v.address) ? { name: textOf(v.name) || '', address: v.address } : undefined) : textOf(v));
+
 // Fields → a MIME message (nodemailer's composer), then mailparser: the same object as over IMAP
-async function compose({ from, to, cc, subject, text, html, messageId, inReplyTo, references, headers = {}, attachments = [] }) {
+async function compose(fields) {
   const MailComposer = require('nodemailer/lib/mail-composer');
-  const total = attachments.reduce((n, a) => n + (a.content?.length || 0), 0) + String(text || '').length + String(html || '').length;
+  const [subject, text, html, messageId, inReplyTo, references] = ['subject', 'text', 'html', 'messageId', 'inReplyTo', 'references'].map(k => textOf(fields[k]));
+  const { headers = {}, attachments = [] } = fields;
+  const total = attachments.reduce((n, a) => n + (a.content?.length || 0), 0) + (text || '').length + (html || '').length;
   if (total > MAX_BYTES) throw err('Message trop volumineux', 413);
   const mail = new MailComposer({
-    from, to, cc, subject: subject || '', text: text || undefined, html: html || undefined,
-    messageId: messageId || undefined, inReplyTo: inReplyTo || undefined, references: references || undefined,
-    headers, attachments: attachments.map(a => ({ filename: a.filename || 'fichier', content: a.content, contentType: a.contentType || 'application/octet-stream' })),
+    disableFileAccess: true, disableUrlAccess: true,
+    from: addressOf(fields.from), to: addressOf(fields.to), cc: addressOf(fields.cc), subject: subject || '', text, html,
+    messageId, inReplyTo, references,
+    headers, attachments: attachments.map(a => ({ filename: textOf(a.filename) || 'fichier', content: a.content, contentType: textOf(a.contentType) || 'application/octet-stream' })),
   });
   const raw = await new Promise((resolveP, reject) => mail.compile().build((e, out) => (e ? reject(e) : resolveP(out))));
   return parseRaw(raw);
@@ -122,6 +130,8 @@ async function mailgun(body, files, secret) {
   if (body['body-mime']) return parseRaw(body['body-mime']);
   let headers = [];
   try { headers = JSON.parse(body['message-headers'] || '[]'); } catch { /* none */ }
+  if (!Array.isArray(headers)) headers = [];
+  headers = headers.filter(Array.isArray);
   const h = name => (headers.find(([k]) => String(k).toLowerCase() === name) || [])[1];
   return compose({
     from: body.from || body.sender, to: body.To || body.recipient, cc: body.Cc, subject: body.subject,
@@ -134,14 +144,15 @@ async function mailgun(body, files, secret) {
 // Postmark inbound: JSON; the raw message when « Include raw email content » is on
 async function postmark(body) {
   if (body.RawEmail) return parseRaw(body.RawEmail);
-  const headers = (Array.isArray(body.Headers) ? body.Headers : []).map(x => [x?.Name, x?.Value]);
+  const listOf = v => (Array.isArray(v) ? v : []);
+  const headers = listOf(body.Headers).map(x => [x?.Name, x?.Value]);
   const h = name => (headers.find(([k]) => String(k).toLowerCase() === name) || [])[1];
   const addr = x => (x?.Email ? (x.Name ? { name: x.Name, address: x.Email } : x.Email) : undefined);
   return compose({
-    from: addr(body.FromFull) || body.From, to: (body.ToFull || []).map(addr).filter(Boolean), cc: (body.CcFull || []).map(addr).filter(Boolean),
+    from: addr(body.FromFull) || body.From, to: listOf(body.ToFull).map(addr).filter(Boolean), cc: listOf(body.CcFull).map(addr).filter(Boolean),
     subject: body.Subject, text: body.TextBody, html: body.HtmlBody,
     messageId: h('message-id'), inReplyTo: h('in-reply-to'), references: h('references'), headers: pickHeaders(headers),
-    attachments: (Array.isArray(body.Attachments) ? body.Attachments : []).slice(0, 20).map(a => ({ filename: a.Name, content: Buffer.from(String(a.Content || ''), 'base64'), contentType: a.ContentType })),
+    attachments: listOf(body.Attachments).slice(0, 20).map(a => ({ filename: a?.Name, content: Buffer.from(textOf(a?.Content) || '', 'base64'), contentType: a?.ContentType })),
   });
 }
 

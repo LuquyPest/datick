@@ -4027,6 +4027,9 @@ export const ENTRIES = [
   ["Nouveau message", "Nuovo messaggio"],
   // v12 : fiche ticket sur téléphone
   ["Replier la zone de réponse", "Comprimi l'area di risposta"],
+  // v12 : sécurité
+  ["Ce grade donne des permissions que tu n'as pas", "Questo grado concede permessi che non hai"],
+  ["Trop de tentatives, patiente un quart d'heure", "Troppi tentativi, attendi un quarto d'ora"],
 ];
 
 export const TEMPLATES = [

@@ -137,19 +137,20 @@ router.delete('/:id/grades/:gradeId', async (req, res) => {
     return res.status(403).json({ error: 'Impossible de modifier ses propres grades' });
   }
   try {
-    if (await gradeExceedsOwnPerms(req, parseInt(req.params.gradeId))) {
+    const gradeId = parseInt(req.params.gradeId) || 0;
+    if (await gradeExceedsOwnPerms(req, gradeId)) {
       return res.status(403).json({ error: 'Ce grade donne des permissions que tu n\'as pas' });
     }
-    const [grade] = await req.guildDb('SELECT name FROM grades WHERE id = ?', [parseInt(req.params.gradeId)]);
+    const [grade] = await req.guildDb('SELECT name FROM grades WHERE id = ?', [gradeId]);
     await req.guildDb(
       'DELETE FROM user_grades WHERE user_id = ? AND grade_id = ?',
-      [req.params.id, req.params.gradeId]
+      [req.params.id, gradeId]
     );
 
     await logAudit(
       req.session.user.id, req.session.user.username,
       'grade_remove', 'user', req.params.id,
-      { grade_id: parseInt(req.params.gradeId), grade_name: grade?.name }, req.guildDb
+      { grade_id: gradeId, grade_name: grade?.name }, req.guildDb
     );
 
     scheduleResync(req.guildDb, req.app.locals.client, req.guildId);

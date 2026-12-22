@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { verifyTotp, newTotpSecret, totpUri, generateRecoveryCodes } = require('../../utils/totp');
+const { verifyTotp, newTotpSecret, totpUri, generateRecoveryCodes, takeTotpAttempt, clearTotpAttempts } = require('../../utils/totp');
 const { seal } = require('../../utils/secretBox');
 const QRCode = require('qrcode');
 const { globalQuery } = require('../../utils/globalDb');
@@ -405,6 +405,7 @@ router.delete('/password', requireAuth, async (req, res) => {
     const lp = require('../../utils/loginProviders');
     const left = (await lp.methodsLeft(req.session.user.id, lp.usableWith(await lp.load()))).filter(x => x !== 'password');
     if (!left.length) return res.status(400).json({ error: 'C\'est ton seul moyen de connexion : il ne peut pas être retiré' });
+    if (!(await require('../../utils/rateLimit').allowBurst(`pwchange:${req.session.user.id}`, 5, 15 * 60 * 1000))) return res.status(429).json({ error: 'Trop de tentatives : réessaie dans un quart d\'heure' });
     if (!(await require('../../utils/passwords').verifyPassword(String(req.body?.current || ''), await accounts.passwordHashOf(req.session.user.id)))) return res.status(400).json({ error: 'Mot de passe actuel incorrect' });
     await accounts.setPasswordHash(req.session.user.id, null);
     res.json({ ok: true });
@@ -485,6 +486,7 @@ async function checkUserTotp(req, res) {
     return false;
   }
 
+  if (!(await takeTotpAttempt(req.session.user.id))) { res.status(429).json({ error: 'Trop de tentatives : réessaie dans un quart d\'heure' }); return false; }
   const [row] = await globalQuery(
     'SELECT totp_secret, totp_last_step FROM user_totp WHERE user_id = ? AND totp_enabled = 1',
     [req.session.user.id]
@@ -501,6 +503,7 @@ async function checkUserTotp(req, res) {
     return false;
   }
   delete req.session.totpDisableAttempts;
+  await clearTotpAttempts(req.session.user.id);
   await globalQuery('UPDATE user_totp SET totp_last_step = ? WHERE user_id = ?', [step, req.session.user.id]);
   return true;
 }

@@ -32,6 +32,9 @@ async function allowBurst(key, max, windowMs) {
   } catch (err) { return failOpen(err, true); }
 }
 
+// The action went through: its count starts again from zero.
+const clearBurst = key => getRedis().del(`${PREFIX}burst:${key}`).catch(() => null);
+
 // True only the first time a key is over its limit in the current window (to warn once).
 async function firstOverflow(key) {
   try {
@@ -41,4 +44,4 @@ async function firstOverflow(key) {
   } catch (err) { return failOpen(err, false); }
 }
 
-module.exports = { checkRateLimit, allowBurst, firstOverflow };
+module.exports = { checkRateLimit, allowBurst, clearBurst, firstOverflow };

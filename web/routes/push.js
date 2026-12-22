@@ -14,7 +14,6 @@ const ALLOWED_PUSH_ORIGINS = [
   'https://fcm.googleapis.com/',
   'https://updates.push.services.mozilla.com/',
   'https://push.services.mozilla.org/',
-  'https://notify.windows.com/',
   'https://web.push.apple.com/',
   'https://push.googleapis.com/',
 ];
@@ -24,7 +23,8 @@ function isValidPushEndpoint(endpoint) {
   try {
     const url = new URL(endpoint);
     if (url.protocol !== 'https:') return false;
-    return ALLOWED_PUSH_ORIGINS.some(origin => endpoint.startsWith(origin));
+    // Windows (Edge) gives each region its own host: wns2-par02p.notify.windows.com
+    return ALLOWED_PUSH_ORIGINS.some(origin => endpoint.startsWith(origin)) || (!url.port && !url.username && url.hostname.endsWith('.notify.windows.com'));
   } catch { return false; }
 }
 

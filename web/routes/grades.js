@@ -124,6 +124,9 @@ router.patch('/:id', async (req, res) => {
       updates.push('position = ?'); params.push(parseInt(position) || 0);
     }
     if (is_default !== undefined) {
+      // Every new member of the staff receives it: same limit as giving it to someone
+      const given = await req.guildDb('SELECT permission FROM grade_permissions WHERE grade_id = ?', [gradeId]);
+      if (is_default && exceedsOwnPerms(req, given.map(r => r.permission))) return res.status(403).json({ error: 'Ce grade donne des permissions que tu n\'as pas' });
       if (is_default) await req.guildDb('UPDATE grades SET is_default = 0 WHERE is_default = 1');
       updates.push('is_default = ?'); params.push(is_default ? 1 : 0);
     }

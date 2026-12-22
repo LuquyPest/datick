@@ -43,8 +43,9 @@ function page({ title, description, canonical, lang = 'fr', body, alternates = [
     // The space's tab icon (v12, utils/portalBranding.js: a checked image data URL)
     favicon ? `<link rel="icon" href="${attr(favicon)}">` : '',
   ].filter(Boolean).join('\n    ');
-  return { status, html: (favicon ? html.replace(/<link rel="icon"[^>]*>/g, '') : html).replace(/<html lang="[^"]*">/, `<html lang="${LANGS.includes(lang) ? lang : 'fr'}">`).replace(/<title>[^<]*<\/title>/, head)
-    .replace('<div id="root"></div>', `<div id="root"><main style="max-width:760px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;line-height:1.55">${body}</main></div>`) };
+  // Replaced through functions: « $& » in an article stays as written
+  return { status, html: (favicon ? html.replace(/<link rel="icon"[^>]*>/g, '') : html).replace(/<html lang="[^"]*">/, `<html lang="${LANGS.includes(lang) ? lang : 'fr'}">`).replace(/<title>[^<]*<\/title>/, () => head)
+    .replace('<div id="root"></div>', () => `<div id="root"><main style="max-width:760px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;line-height:1.55">${body}</main></div>`) };
 }
 const send = (res, p, next) => (p ? res.status(p.status).set('Cache-Control', 'public, max-age=300').type('html').send(p.html) : next());
 
