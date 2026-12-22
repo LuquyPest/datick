@@ -486,4 +486,4 @@ async function stateOf(db, ownerId) {
   return { channel: 'whatsapp', open: windowOpen(c?.last_inbound_at), until: c?.last_inbound_at ? new Date(new Date(c.last_inbound_at).getTime() + WINDOW_MS) : null };
 }
 
-module.exports = { CHANNELS, LABELS, PHONE_RE, isMessagingOwner, channelOf, ownerIdFor, checkWord, load, view, views, save, regenerate, resolve, receive, sendToOwner, setError, stateOf, split, plain };
+module.exports = { inTurn, download, CHANNELS, LABELS, PHONE_RE, isMessagingOwner, channelOf, ownerIdFor, checkWord, load, view, views, save, regenerate, resolve, receive, sendToOwner, setError, stateOf, split, plain };

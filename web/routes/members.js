@@ -71,10 +71,11 @@ async function collect(db, userId) {
   const [profileRow] = await db('SELECT labels FROM member_profiles WHERE member_id = ?', [userId]).catch(() => []);
   // Contact card of this identity (utils/contacts.js): name, address and notes kept by the staff
   const [contact] = await db('SELECT c.display_name, c.email, c.notes, c.created_at FROM contact_identities ci JOIN contacts c ON c.id = ci.contact_id WHERE ci.value = ?', [userId]).catch(() => []);
+  const calls = await db('SELECT direction, status, phone, caller_name, seconds, ticket_id, started_at FROM calls WHERE owner_id = ? ORDER BY id', [userId]);
   const objects = await db('SELECT t.name AS type, o.name, o.fields, o.created_at FROM contact_identities ci JOIN custom_objects o ON o.contact_id = ci.contact_id JOIN object_types t ON t.id = o.type_id WHERE ci.value = ?', [userId]);
   const ecoAlerts = await db('SELECT * FROM eco_alerts WHERE user_id = ?', [userId]).catch(() => []);
   const { openTranscript } = require('../../utils/transcriptCrypto');
-  return { tickets, notes, ratings, transcripts: transcripts.map(t => ({ ...t, txt: openTranscript(t.txt) })), participations, otherMessages, blacklist, journal, objects, staffNotes, labels: profileRow?.labels || null, contact: contact || null, ecoAlerts };
+  return { tickets, notes, ratings, transcripts: transcripts.map(t => ({ ...t, txt: openTranscript(t.txt) })), participations, otherMessages, blacklist, journal, calls, objects, staffNotes, labels: profileRow?.labels || null, contact: contact || null, ecoAlerts };
 }
 
 // GET /api/members/:userId — what the server holds about this member
@@ -133,6 +134,7 @@ router.delete('/:userId', async (req, res) => {
   counts.messagesElsewhere = (await db("DELETE FROM ticket_notes WHERE author_id = ? AND source = 'user'", [userId])).affectedRows;
   counts.participations = (await db('DELETE FROM ticket_participants WHERE user_id = ?', [userId])).affectedRows;
   await db('DELETE FROM ticket_ratings WHERE owner_id = ?', [userId]);
+  counts.calls = (await db('DELETE FROM calls WHERE owner_id = ?', [userId])).affectedRows; // v13
   // A requester by e-mail or on the web: their address, wherever the space kept it (#76) — address
   // book, copies on other people's tickets, quarantined mails; their survey requests
   if (!SNOWFLAKE_RE.test(userId)) {

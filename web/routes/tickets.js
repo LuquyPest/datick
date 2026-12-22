@@ -691,6 +691,8 @@ router.get('/:id', async (req, res) => {
       emailProblem: await require('../../utils/emailBounces').forTicket(req.guildDb, ticket.id),
       // v12.4: WhatsApp refuses a free answer 24 h after the person's last message (utils/messaging.js)
       messaging: await require('../../utils/messaging').stateOf(req.guildDb, ticket.owner_id),
+      // v13: opened by phone, an answer written here reaches nobody (utils/telephony.js)
+      phoneCall: await require('../../utils/telephony').stateOf(req.guildDb, ticket.owner_id),
     });
   } catch (err) {
     console.error(err);

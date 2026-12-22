@@ -247,6 +247,16 @@ const D = {
     'portal.fieldChoice': 'Champ « {label} » : choisis une des valeurs proposées',
     'portal.serviceGone': 'Ce service n\'est plus proposé.',
     'portal.answerAll': 'Réponds à toutes les questions du formulaire',
+    'phone.missed': '📞 Appel manqué de {from}',
+    'phone.voicemail': '📞 Message vocal de {from} ({seconds} s)',
+    'phone.call': '📞 Appel de {from}',
+    'phone.subjectMissed': 'Appel manqué',
+    'phone.subjectVoicemail': 'Message vocal',
+    'phone.subjectCall': 'Appel téléphonique',
+    'phone.hidden': 'numéro masqué',
+    'phone.noAnswer': 'Personne ne peut répondre pour le moment. Laissez un message après le bip, nous vous rappellerons.',
+    'phone.closed': 'Nous sommes fermés en ce moment. Laissez un message après le bip, nous vous rappellerons.',
+    'phone.later': 'Personne ne peut répondre pour le moment. Merci de rappeler plus tard. Au revoir.',
     'messaging.start': 'Bonjour ! Écris ta demande ici, avec une photo ou un fichier si besoin : l\'équipe te répondra dans cette conversation.',
     'portal.dailyLimit': 'Limite de {max} ticket(s) par jour atteinte',
     'portal.tooManyTickets': 'Trop de tickets ouverts d\'un coup, patiente une minute',
@@ -526,6 +536,16 @@ const D = {
     'portal.fieldChoice': 'Field « {label} »: pick one of the values offered',
     'portal.serviceGone': 'This service is no longer offered.',
     'portal.answerAll': 'Answer every question of the form',
+    'phone.missed': '📞 Missed call from {from}',
+    'phone.voicemail': '📞 Voice message from {from} ({seconds} s)',
+    'phone.call': '📞 Call from {from}',
+    'phone.subjectMissed': 'Missed call',
+    'phone.subjectVoicemail': 'Voice message',
+    'phone.subjectCall': 'Phone call',
+    'phone.hidden': 'hidden number',
+    'phone.noAnswer': 'Nobody can answer right now. Leave a message after the tone and we will call you back.',
+    'phone.closed': 'We are closed at the moment. Leave a message after the tone and we will call you back.',
+    'phone.later': 'Nobody can answer right now. Please call again later. Goodbye.',
     'messaging.start': 'Hello! Write your request here, with a photo or a file if needed: the team will answer you in this conversation.',
     'portal.dailyLimit': 'Limit of {max} ticket(s) per day reached',
     'portal.tooManyTickets': 'Too many tickets opened at once, wait a minute',
@@ -660,6 +680,8 @@ async function sendToMember(client, userOrId, guildId, build, opts = {}) {
   // By WhatsApp, Telegram or SMS (v12.4, utils/messaging.js): the same way back
   const messaging = require('./messaging');
   if (messaging.isMessagingOwner(targetId)) return inMemberLang(targetId, guildId, client, () => messaging.sendToOwner(guildId, targetId, build, opts.ticketId, opts));
+  // By phone (v13, utils/telephony.js): nothing written reaches them, the ticket page says so
+  if (require('./telephony').isPhoneOwner(targetId)) return null;
   // v11: a staff reply also shows on the browsers where the requester allowed notifications
   if (opts.ticketId && opts.sender && targetId) {
     inMemberLang(targetId, guildId, client, () => require('./memberPush').notifyReply(guildId, targetId, opts.ticketId,

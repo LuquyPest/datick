@@ -4,7 +4,7 @@ import {
   Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes,
+  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone,
 } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
@@ -87,6 +87,7 @@ export const PAGES = [
 
   { id: 'integrations', category: 'integrations', label: 'E-mail', description: 'Recevoir les tickets par e-mail et répondre par e-mail.', icon: Mail, blocks: [['integrations', 'email']], ...founder, keywords: 'email e-mail smtp imap boîte adresse quarantaine oauth' },
   { id: 'canaux', category: 'integrations', label: 'WhatsApp, Telegram, SMS', description: 'Recevoir les tickets par messagerie et répondre par le même canal.', icon: MessageCircle, blocks: [['integrations', 'messaging']], ...founder, keywords: 'whatsapp telegram sms twilio messagerie téléphone numéro bot meta' },
+  { id: 'telephonie', category: 'integrations', label: 'Téléphonie', description: 'Recevoir les appels, voir qui appelle et ouvrir un ticket pour un appel manqué.', icon: Phone, blocks: [['integrations', 'telephonie']], ...founder, keywords: 'téléphone appel twilio standard 3cx asterisk voip messagerie vocale' },
   { id: 'widget', category: 'integrations', label: 'Widget web', description: 'Un formulaire de ticket à mettre sur ton site.', icon: AppWindow, blocks: [['integrations', 'widget']], ...founder, keywords: 'site web formulaire intégrer' },
   { id: 'messageries', category: 'integrations', label: 'Slack et Teams', description: 'Suivre et traiter les tickets depuis Slack ou Microsoft Teams.', icon: MessagesSquare, blocks: [['integrations', 'chat']], ...founder, keywords: 'slack teams microsoft messagerie' },
   { id: 'outils', category: 'integrations', label: 'Jira, GitHub et CRM', description: 'Relier les tickets à Jira, GitHub, GitLab, HubSpot ou Salesforce.', icon: GitBranch, blocks: [['integrations', 'dev'], ['integrations', 'crm']], ...founder, keywords: 'jira github gitlab crm hubspot salesforce' },

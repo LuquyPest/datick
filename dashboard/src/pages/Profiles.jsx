@@ -23,6 +23,7 @@ const KIND = {
   whatsapp: { label: 'WhatsApp', icon: Phone },
   telegram: { label: 'Telegram', icon: Send },
   sms:     { label: 'SMS',     icon: MessageSquareText },
+  phone:   { label: 'Téléphone', icon: Phone },
 };
 function KindIcon({ kind, size = 11 }) {
   const k = KIND[kind] || KIND.discord;

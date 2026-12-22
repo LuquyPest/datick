@@ -157,6 +157,7 @@ async function runRetries() {
       for (const k of Object.keys(total)) total[k] += r[k] || 0;
     }
     await db(`DELETE FROM webhook_deliveries WHERE status <> 'pending' AND created_at < NOW() - INTERVAL ${KEEP_DAYS} DAY`).catch(() => null);
+    await require('./telephony').purge(db); // journal of the calls (v13)
   }
   return total;
 }

@@ -4,7 +4,8 @@ import {
   Star, FileText, User, Clock, X, Send,
   MessageSquare, Reply, UserPlus, Pencil,
   Lock, CheckCircle2, Eye, EyeOff, Layers, Check, ChevronDown, History, Users, Sparkles, GitMerge, Paperclip, AlarmClock, Link2, PanelRight, Pin, PinOff, Volume2, Bell, BellRing, ImagePlus, Scissors,
-  AlertTriangle, Ticket as TicketIcon, Activity, UserRound, SlidersHorizontal, Lightbulb, Ellipsis, ListChecks, ChevronRight, ChevronsRight, Maximize2, MailWarning } from 'lucide-react';
+  AlertTriangle, Ticket as TicketIcon, Activity, UserRound, SlidersHorizontal, Lightbulb, Ellipsis, ListChecks, ChevronRight, ChevronsRight, Maximize2, MailWarning, Phone,
+} from 'lucide-react';
 import api from '../api';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
 import ApprovalPanel from '../components/ApprovalPanel';
@@ -1297,7 +1298,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const headerBtn = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-overlay/6 border border-overlay/[0.07] transition-all';
   const isIncident = ticket.types?.enabled && ticket.ticket_type === 'incident';
   const ownerKind = String(ticket.owner_id || '');
-  const channel = ownerKind.startsWith('mail:') ? 'E-mail' : ownerKind.startsWith('web:') ? 'Web' : { wa: 'WhatsApp', tg: 'Telegram', sms: 'SMS' }[ownerKind.split(':')[0]] || 'Discord';
+  const channel = ownerKind.startsWith('mail:') ? 'E-mail' : ownerKind.startsWith('web:') ? 'Web' : { wa: 'WhatsApp', tg: 'Telegram', sms: 'SMS', tel: 'Téléphone' }[ownerKind.split(':')[0]] || 'Discord';
   // The reply box is in the conversation tab: the header buttons (and the panels that write in it) bring it back
   const openComposer = mode => { chooseTab('conversation'); setComposeMode(mode); setComposerOpen(true); setTimeout(() => replyRef.current?.focus(), 50); };
 
@@ -1904,6 +1905,16 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
             <p role="status" className="flex items-start gap-2 px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-ink-1">
               <MailWarning size={14} className="text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
               <span>Cette personne n'a pas écrit depuis plus de 24 heures : WhatsApp refusera ta réponse jusqu'à son prochain message.</span>
+            </p>
+          </div>
+        )}
+
+        {/* v13: opened by phone, nothing written here reaches the person */}
+        {tab === 'conversation' && ticket.status === 'open' && ticket.phoneCall && (
+          <div className="shrink-0 px-4 sm:px-5 py-2 border-t border-overlay/6">
+            <p role="status" className="flex items-start gap-2 px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-ink-1">
+              <Phone size={14} className="text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
+              <span><span>Cette personne a appelé : une réponse écrite ici ne lui arrive pas.</span>{ticket.phoneCall.phone && <> <a href={`tel:${ticket.phoneCall.phone}`} className="text-primary-light underline"><span>Rappeler</span> <span translate="no">{ticket.phoneCall.phone}</span></a></>}</span>
             </p>
           </div>
         )}

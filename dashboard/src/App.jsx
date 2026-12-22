@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import api from './api';
 import Sidebar from './components/Sidebar';
 import SkipLink from './components/SkipLink';
+import CallPopup from './components/CallPopup';
 import { TestSpaceBanner } from './components/TestSpace';
 import GuidedTour from './components/GuidedTour';
 import IdleWatcher from './components/IdleWatcher';
@@ -63,6 +64,7 @@ const AllSpaces   = lazy(() => import('./pages/AllSpaces'));
 const Costs       = lazy(() => import('./pages/Costs'));
 const Problems    = lazy(() => import('./pages/Problems'));
 const Assets      = lazy(() => import('./pages/Assets'));
+const Calls       = lazy(() => import('./pages/Calls'));
 const Objects     = lazy(() => import('./pages/Objects'));
 const Releases    = lazy(() => import('./pages/Releases'));
 const Cab         = lazy(() => import('./pages/Cab'));
@@ -281,6 +283,7 @@ export default function App() {
                       </div>
                     )}
                     <TestSpaceBanner />
+                    <CallPopup />
                     {whatsNew.unseen.length > 0 && <WhatsNew {...whatsNew} />}
                     <Suspense fallback={<PageLoader />}>
                       <Routes>
@@ -314,6 +317,7 @@ export default function App() {
                         <Route path="mises-en-production/:id" element={<ErrorBoundary><Releases /></ErrorBoundary>} />
                         <Route path="parc" element={<ErrorBoundary><Assets /></ErrorBoundary>} />
                         <Route path="parc/:id" element={<ErrorBoundary><Assets /></ErrorBoundary>} />
+                        <Route path="appels" element={<ErrorBoundary><Calls /></ErrorBoundary>} />
                         <Route path="objets" element={<ErrorBoundary><Objects /></ErrorBoundary>} />
                         <Route path="objets/:id" element={<ErrorBoundary><Objects /></ErrorBoundary>} />
                         <Route path="changements" element={<ErrorBoundary><Changes /></ErrorBoundary>} />

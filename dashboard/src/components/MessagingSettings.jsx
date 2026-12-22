@@ -4,14 +4,14 @@ import api from '../api';
 import toast from 'react-hot-toast';
 
 // Réglages → WhatsApp, Telegram, SMS (v12.4, utils/messaging.js): one card per channel
-const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
-const KEPT = '•••••• (laisser vide pour garder)';
+export const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
+export const KEPT = '•••••• (laisser vide pour garder)';
 const date = d => new Date(d).toLocaleString();
 
-function Text({ label, ...props }) {
+export function Text({ label, ...props }) {
   return <label className="block text-[11px] font-semibold text-ink-3">{label}<input autoComplete="off" {...props} className={`${INPUT} mt-1 font-normal`} /></label>;
 }
-function Copyable({ label, value }) {
+export function Copyable({ label, value }) {
   return (
     <div className="text-[11px] text-ink-3">
       <p className="font-semibold">{label}</p>
