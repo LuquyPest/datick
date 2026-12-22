@@ -74,7 +74,7 @@ module.exports.testPortalHome = async function testPortalHome({ check, req, app,
   const [{ n: gone }] = await db('SELECT COUNT(*) AS n FROM portal_homes WHERE organization_id = ?', [group]);
   check(P + 'page retirée, ou partie avec son organisation', Number(left) === 0 && Number(gone) === 0 && titleOf(await home(1)) === 'Espace', JSON.stringify([left, gone]));
   const [log] = await db("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'portal_home'").catch(e => [{ n: e.message }]);
-  check(P + 'chaque changement est au journal', Number(log.n) >= 8, JSON.stringify(log));
+  check(P + 'chaque changement est au journal, un refus n y est pas', Number(log.n) === 7, JSON.stringify(log));
 
   // ── What the preview offers is what this organisation may see ──
   const svc = async (name, orgs) => (await db('INSERT INTO catalog_services (name, active, fields, organization_ids) VALUES (?, 1, "[]", ?)', [name, orgs ? JSON.stringify(orgs) : null])).insertId;
