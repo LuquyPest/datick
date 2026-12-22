@@ -52,13 +52,13 @@ function ActionFields({ a, ctx, onChange }) {
       const v = a.value && typeof a.value === 'object' ? a.value : { channelId: '', text: '' };
       input = (<>
         <input value={v.channelId || ''} onChange={e => set({ ...v, channelId: e.target.value.replace(/\D/g, '') })} placeholder="Salon (vide : alertes d'escalade)" aria-label="Identifiant du salon Discord" className={`${INPUT} w-56 font-mono`} />
-        <textarea value={v.text || ''} onChange={e => set({ ...v, text: e.target.value })} maxLength={1500} rows={2} aria-label="Texte du message" placeholder="Ticket #{id} ({subject}) pour {requester}, attribué à {assignee}" className={`${INPUT} flex-1 min-w-60`} />
+        <textarea value={v.text || ''} onChange={e => set({ ...v, text: e.target.value })} maxLength={1500} rows={2} aria-label="Texte du message" placeholder="Ticket #{id} ({subject}) pour {requester}, attribué à {assignee}" className={`${INPUT} flex-1 min-w-[min(15rem,100%)]`} />
       </>);
       break;
     }
     case 'sideMail': {
       const v = a.value && typeof a.value === 'object' ? a.value : { address: '', copies: [], subject: '', text: '' };
-      input = (<div className="flex-1 min-w-60 grid gap-1.5 sm:grid-cols-2">
+      input = (<div className="flex-1 min-w-[min(15rem,100%)] grid gap-1.5 sm:grid-cols-2">
         <input type="email" value={v.address || ''} onChange={e => set({ ...v, address: e.target.value })} maxLength={254} placeholder="sav@fournisseur.fr" aria-label="Adresse du tiers" className={INPUT} />
         <AddressList value={v.copies} onChange={copies => set({ ...v, copies })} label="Autres destinataires" placeholder="Autres destinataires, séparés par des virgules" className={INPUT} />
         <input value={v.subject || ''} onChange={e => set({ ...v, subject: e.target.value })} maxLength={150} aria-label="Objet de l'e-mail" placeholder="Ticket #{id} : {subject}" className={`${INPUT} sm:col-span-2`} />
@@ -73,12 +73,12 @@ function ActionFields({ a, ctx, onChange }) {
         <select value={v.approverId || ''} onChange={e => set({ ...v, approverId: e.target.value })} aria-label="Personne qui valide" className={INPUT}>
           <option value="">—</option>{ctx.staff.map(s => <option key={s.user_id} value={s.user_id}>{s.username}</option>)}
         </select>
-        <textarea value={v.reason || ''} onChange={e => set({ ...v, reason: e.target.value })} maxLength={1000} rows={2} aria-label="Ce qui doit être validé" placeholder="Achat demandé dans le ticket #{id} ({subject})" className={`${INPUT} flex-1 min-w-48`} />
+        <textarea value={v.reason || ''} onChange={e => set({ ...v, reason: e.target.value })} maxLength={1000} rows={2} aria-label="Ce qui doit être validé" placeholder="Achat demandé dans le ticket #{id} ({subject})" className={`${INPUT} flex-1 min-w-[min(12rem,100%)]`} />
       </>);
       break;
     }
     case 'follower': case 'notify': input = <Chips options={ctx.staff.map(s => [s.user_id, s.username])} value={Array.isArray(a.value) ? a.value : []} onChange={set} label="Personnes" />; break;
-    case 'reply': case 'note': input = <textarea value={a.value || ''} onChange={e => set(e.target.value)} maxLength={2000} rows={2} aria-label="Texte" placeholder={a.type === 'reply' ? 'Bonjour, nous avons bien reçu ta demande…' : 'À traiter avant midi'} className={`${INPUT} flex-1 min-w-60`} />; break;
+    case 'reply': case 'note': input = <textarea value={a.value || ''} onChange={e => set(e.target.value)} maxLength={2000} rows={2} aria-label="Texte" placeholder={a.type === 'reply' ? 'Bonjour, nous avons bien reçu ta demande…' : 'À traiter avant midi'} className={`${INPUT} flex-1 min-w-[min(15rem,100%)]`} />; break;
     default: input = null;
   }
   return input;
