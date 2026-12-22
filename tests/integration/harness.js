@@ -1801,7 +1801,7 @@ async function main() {
       && ['get /tickets', 'get /contacts', 'post /tickets', 'post /tickets/{id}/reply', 'post /tickets/{id}/notes', 'patch /tickets/{id}', 'post /tickets/{id}/close'].every(x => doc3.includes(x))
       && !!r.body.paths['/tickets'].post.requestBody && r.body.paths['/tickets'].post['x-permission'] === 'create_tickets', doc3.join(', '));
     const routes3 = app('./web/routes/apiV3').ENDPOINTS.map(e => `${e.method} ${e.path}`);
-    check('API v3: chaque écriture documentée', routes3.length === 28 && routes3.every(x => doc3.includes(x)), routes3.join());
+    check('API v3: chaque écriture documentée', routes3.length === 45 && routes3.every(x => doc3.includes(x)), routes3.join());
     // v12.4: organisations, contacts, articles (routes/apiV3Records.js)
     {
       const mkKey = async permissions => ({ Authorization: `Bearer ${(await req('POST', '/api/api-keys', { sid: sessions.FK3, body: { name: `fiches ${permissions.length}`, permissions } })).body.key}` });
@@ -14268,6 +14268,7 @@ async function main() {
   await require('./itsmLoans').testItsmLoans({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./sideTalks').testSideTalks({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./reportData').testReportData({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
+  await require('./apiItsm').testApiItsm({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./formAddresses').testFormAddresses({ check, req, app, db, G, sessions, redis, mkSession: mk, config });
   await require('./test-space').testTestSpace({ check, req, app, db, G, sessions, globalQuery, mkSession: mk, fakeClient, channels, mkChannel });
   await require('./ai').testAi({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });
@@ -14400,7 +14401,7 @@ async function main() {
     const sid = {};
     const remake = async () => { for (const [k, data] of Object.entries(who)) { await mk('MT' + k, data); sid[k] = sessions['MT' + k]; } };
     await remake();
-    r = await req('POST', '/api/api-keys', { sid: sid.FA, body: { name: 'attaque', permissions: ['read_tickets', 'close_tickets', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_contacts', 'read_organizations', 'read_reports'] } });
+    r = await req('POST', '/api/api-keys', { sid: sid.FA, body: { name: 'attaque', permissions: ['read_tickets', 'close_tickets', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_contacts', 'read_organizations', 'read_reports', 'read_itsm', 'write_itsm'] } });
     const bearer = r.body?.key ? { Authorization: `Bearer ${r.body.key}` } : null;
     check('multi-tenant v12: clé d API de l espace A créée pour l attaque', !!bearer, JSON.stringify(r.body));
 

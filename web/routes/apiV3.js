@@ -443,6 +443,7 @@ endpoint({
 });
 
 require('./apiV3Records')(endpoint, actorOf); // organisations, contacts, articles (v12.4)
+require('./apiV3Itsm')(endpoint, actorOf); // problems, changes, loans, contracts (v14.6)
 
 // ── Subscriptions to the events (v12.4): Zapier, Make… (utils/apiHooks.js) ──
 const HOOKS = require('../../utils/apiHooks');
@@ -453,10 +454,11 @@ endpoint({
 }, async (req, res) => { res.json({ hooks: await HOOKS.list(req.guildDb, req.apiKey.id) }); });
 endpoint({
   method: 'post', path: '/hooks', perm: 'manage_hooks', summary: 'S\'abonner à un événement',
-  description: 'Appelle `url` (https) à chaque `event` : ticket_open, ticket_close, ticket_claim, ticket_note, ticket_priority, rule_applied. `secret` n\'est donné qu\'ici : il signe l\'en-tête `X-Datick-Signature`. Demande aussi `read_tickets`. L\'abonnement s\'arrête avec la clé, ou si l\'adresse répond 410.',
+  description: 'Appelle `url` (https) à chaque `event` (la liste est dans la réponse 400 d\'un événement inconnu et dans la documentation). `secret` n\'est donné qu\'ici : il signe l\'en-tête `X-Datick-Signature`. Demande aussi `read_tickets`, et `read_itsm` pour un problème, un changement, un prêt ou un contrat. L\'abonnement s\'arrête avec la clé, ou si l\'adresse répond 410.',
   body: { event: 'ticket_open', url: 'https://hooks.example.com/abc' }, example: { ...HOOK_OUT, secret: '9f2c…' }, errors: [400],
 }, async (req, res) => {
-  if (!req.apiKey.permissions.has('read_tickets')) return res.status(403).json({ error: 'Permission manquante : read_tickets' });
+  const missing = HOOKS.needs(req.body?.event).find(x => !req.apiKey.permissions.has(x));
+  if (missing) return res.status(403).json({ error: `Permission manquante : ${missing}` });
   const r = await HOOKS.add(req.guildDb, req.apiKey.id, req.body || {});
   if (r.error) return res.status(400).json({ error: r.error });
   await recordEvent(req.guildDb, { actor: actorOf(req), action: 'api_hook_add', details: { event: r.hook.event, host: new URL(r.hook.url).host } });

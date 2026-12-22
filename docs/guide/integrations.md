@@ -26,6 +26,10 @@ Activable par espace (**Réglages → Extensions et webhooks → Webhooks et API
 | `GET` / `POST` / `PATCH` | `/api/v3/organizations` (filtres `q`, `domain`, `offset`) et `/api/v3/organizations/:id` — `name`, `parent_id`, `team_id`, `manager_id`, `domains`, `fields`, `notes` | `read_contacts` / `write_contacts` |
 | `POST` / `PATCH` | `/api/v3/contacts` (`email`, `name`, `organization_id` ; une adresse déjà connue renvoie sa fiche) et `/api/v3/contacts/:id` | `write_contacts` |
 | `GET` / `POST` / `PATCH` | `/api/v3/articles` (filtres `q`, `status`, `visibility`, `lang`) et `/api/v3/articles/:id` — `title`, `content` (Markdown), `category`, `visibility`, `status`… Un article créé est un **brouillon** sauf demande contraire ; si l'espace valide ses articles, ce que publie une clé attend un valideur | `read_articles` / `write_articles` |
+| `GET` / `POST` / `PATCH` | `/api/v3/problems` (filtre `status`), `/api/v3/problems/:id`, `POST …/:id/tickets` (rattacher un ticket), `POST …/:id/resolve` — les [problèmes](./problemes) | `read_itsm` / `write_itsm` |
+| `GET` / `POST` / `PATCH` | `/api/v3/changes` (filtre `status`), `/api/v3/changes/:id`, `POST …/:id/status` — les changements. Une clé demande les validations et mène le changement, elle ne **valide jamais** | `read_itsm` / `write_itsm` |
+| `GET` / `POST` | `/api/v3/loans` (`view`, `asset_id`), `POST …/:id/status` (`hand_over`, `extend`, `return`, `cancel`) — les prêts de matériel | `read_itsm` / `write_itsm` |
+| `GET` / `POST` / `PATCH` | `/api/v3/contracts` (filtre `organization_id`), `/api/v3/contracts/:id` — les contrats des organisations, avec ce qui en est consommé | `read_itsm` / `write_itsm` |
 | `GET` / `POST` / `DELETE` | `/api/v3/hooks` et `/api/v3/hooks/:id` — `event`, `url` : voir [Abonnements par l'API](#abonnements-par-l-api) | `manage_hooks` et `read_tickets` |
 
 Une clé agit **à son nom** (« API · nom de la clé ») : chaque action est au journal, source *API*, et ne compte jamais comme un membre du staff dans les statistiques. Une modification est **vérifiée en entier avant d'écrire** : une erreur ne change rien. L'en-tête `Idempotency-Key` sur `POST /tickets` renvoie le même ticket si la requête est rejouée (24 h), même pendant que la première est encore en cours : pratique pour un outil qui réessaie. Écritures : 120 par minute et par clé ; au-delà, réponse 429 avec l'en-tête `Retry-After`. Les tickets confidentiels n'existent pas pour une clé.
@@ -60,6 +64,7 @@ La clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La description 
 
 - **Durée de vie** : 30, 90 ou 180 jours, un an, une date précise, ou sans expiration. Un fondateur peut imposer une **durée maximale** à l'espace (page **Clés API**, en haut) : une nouvelle clé doit alors expirer avant cette limite. Les fondateurs, et la personne responsable s'il s'agit d'un compte de service, reçoivent une alerte dans le centre de notifications **14 jours puis 1 jour** avant l'expiration, une seule fois à chaque étape.
 - **Rotation** : le bouton **Faire tourner** donne un nouveau secret, affiché une seule fois. L'ancien reste accepté pendant un **délai de transition** au choix (aucun, 1 heure, 24 heures, 3 ou 7 jours), le temps de mettre à jour l'outil qui l'utilise ; chaque réponse faite avec l'ancien porte l'en-tête `X-Datick-Key-Rotated: true`. **Arrêter maintenant** coupe l'ancien avant la fin du délai. La clé garde son nom, ses permissions et sa date d'expiration. La clé d'une [extension](#extensions) tourne avec son extension, pas ici.
+- **Adresses IP autorisées** : une clé peut être limitée à des adresses (`203.0.113.7`) ou à des plages (`198.51.100.0/24`), 20 au plus, IPv4 ou IPv6. Ailleurs, elle répond 403. La liste se change à tout moment, sans nouvelle clé ; vide, la clé marche depuis n'importe où.
 - **Comptes de service** : une identité pour une application (CRM, supervision…), avec un nom, une **personne responsable** du staff et ses propres permissions. Ses clés prennent ses permissions (les changer change celles de toutes ses clés) et agissent sous son nom (« Service · nom du compte ») dans le journal. **Désactiver** le compte refuse toutes ses clés d'un coup, le réactiver les rétablit ; le supprimer les révoque. Si la personne responsable quitte le staff, la page le signale.
 - La page montre pour chaque clé sa dernière utilisation et l'adresse IP d'où elle venait. Une clé révoquée garde la date et l'auteur de la révocation. Création, rotation, révocation et changements des comptes de service sont au journal d'audit.
 
@@ -92,13 +97,21 @@ Le nom de la base, l'utilisateur et le mot de passe sont au début du fichier : 
 
 ## Webhooks sortants
 
-**Réglages → Autres outils** : une adresse HTTPS prévenue des événements cochés. Par défaut : ouverture, fermeture et prise en charge d'un ticket. Aucune case cochée : tous sont envoyés.
+**Réglages → Autres outils** : une adresse HTTPS prévenue des événements cochés. Par défaut : ouverture, fermeture et prise en charge d'un ticket. Aucune case cochée : `ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note` et `ticket_priority` ; les autres se choisissent.
 
 | Événement | Quand | Contenu propre à l'événement |
 |---|---|---|
 | `ticket_open`, `ticket_close`, `ticket_claim` | Ticket ouvert, fermé, pris en charge | |
 | `ticket_note` | Note interne écrite par un membre du staff (dashboard, `/note`) ou par l'API | `noteId`, `author`, `via` (`dashboard`, `discord` ou `api`) ; **jamais le texte** |
 | `ticket_priority` | Priorité changée, à la main, par une règle ou par l'API | `from`, `to`, `changedBy` ; `fromLevel` et `toLevel` si elle vient de la matrice impact × urgence |
+| `ticket_message`, `ticket_reply` | Message du demandeur, réponse du staff | `by` ; **jamais le texte** |
+| `ticket_stage`, `ticket_team`, `ticket_unassign`, `ticket_tags` | Étape ou équipe changée, personne retirée, tag ajouté ou retiré | `by`, et `from` / `to`, `team`, ou `change` (`added`, `removed`) et `tagId` |
+| `ticket_resolve`, `ticket_reopen`, `ticket_rating` | Solution proposée, ticket rouvert, note reçue | `by`, `rating` |
+| `ticket_merge` | Tickets fusionnés (un appel pour chacun des deux) | `from`, `into` |
+| `problem_open`, `problem_resolve` | Problème créé, résolu | `problemId`, `title` à la création |
+| `change_status` | Changement qui avance | `changeId`, `from`, `to` |
+| `asset_loan` | Prêt réservé, remis, prolongé, rendu, annulé, bientôt fini ou en retard | `assetId`, `loanId`, `step` |
+| `contract_alert` | Contrat bientôt consommé ou bientôt fini | `organizationId`, `contractId` |
 | `rule_applied` | Action « Webhook » d'une règle | Toujours envoyé : c'est la règle qui le demande |
 
 Une intégration qui écrit des notes par l'API recevrait aussi les siennes : ignore `ticket_note` quand `via` vaut `api`, pour ne pas te répondre sans fin.
@@ -131,7 +144,7 @@ const ok = t && Math.abs(Date.now() / 1000 - Number(t)) < 300
 
 Depuis la v12.4, une clé avec les permissions `manage_hooks` et `read_tickets` peut s'abonner elle-même, sans toucher au webhook de l'espace : c'est ce que fait l'application [Zapier](./exemples-api#zapier).
 
-- `POST /api/v3/hooks` avec `event` et `url` (https) renvoie l'`id` de l'abonnement et son `secret`, montré une seule fois : il signe `X-Datick-Signature`. 50 abonnements au plus par clé.
+- `POST /api/v3/hooks` avec `event` et `url` (https) renvoie l'`id` de l'abonnement et son `secret`, montré une seule fois : il signe `X-Datick-Signature`. 50 abonnements au plus par clé. Un problème, un changement, un prêt ou un contrat demande aussi `read_itsm`.
 - `GET /api/v3/hooks` liste les abonnements de la clé, `DELETE /api/v3/hooks/:id` en retire un.
 - Mêmes contenus et mêmes nouveaux essais que ci-dessus. Les appels s'arrêtent dès que la clé est révoquée, expirée ou perd ses permissions. Une adresse qui répond `410` est désabonnée.
 
@@ -473,8 +486,10 @@ Une alerte qui se déclenche **ouvre un ticket** (« Supervision · *source* »)
 | | |
 |---|---|
 | **Panneau** | Affiché dans la fiche ticket, dans un **cadre isolé** (`sandbox` sans `allow-same-origin` : il n'accède ni à la session ni à la page). À son chargement, il reçoit par `postMessage` `{ type: "datick:context", ticket: { id, subject, status, priority, stage, requester } }` (sans demandeur pour un ticket confidentiel). Il peut envoyer `{ type: "datick:resize", height }` et `{ type: "datick:insertReply", text }` (texte ajouté à la réponse, si la personne peut répondre) — rien d'autre |
-| **Permissions** | Celles d'une [clé API v3](#api-publique) : `read_tickets`, `reply_tickets`, `update_tickets`, `create_tickets`, `read_contacts`, `read_assets`, `write_assets`. L'extension reçoit **sa propre clé**, limitée à ces permissions, affichée une seule fois à l'installation ; couper l'extension la suspend, la supprimer l'efface |
-| **Webhook** | Les événements choisis (`ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note`, `ticket_priority`, `rule_applied`), signés avec **son propre secret** : en-tête `X-Datick-Signature-256` = `sha256=` + HMAC-SHA256 du corps ; adresse https publique seulement |
+| **Permissions** | Celles d'une [clé API v3](#api-publique) : `read_tickets`, `reply_tickets`, `update_tickets`, `create_tickets`, et lire ou écrire contacts, parc, objets, articles (`read_…`, `write_…`), problèmes, changements, prêts et contrats (`read_itsm`, `write_itsm`). L'extension reçoit **sa propre clé**, limitée à ces permissions, affichée une seule fois à l'installation ; couper l'extension la suspend, la supprimer l'efface |
+| **Webhook** | Les événements choisis parmi ceux des [webhooks](#webhooks-sortants), signés avec **son propre secret** : en-tête `X-Datick-Signature-256` = `sha256=` + HMAC-SHA256 du corps ; adresse https publique seulement |
+
+**Catalogue** : le propriétaire de l'instance choisit des extensions dans **Instance → Extensions**. Elles sont alors proposées à tous les espaces, avec ce qu'elles demandent, et s'installent en un clic. Une nouvelle version au catalogue ne change pas celle qu'un espace a déjà installée.
 
 Seules les adresses des panneaux installés peuvent être affichées en cadre par le dashboard (politique de sécurité du contenu). Chaque installation et suppression est au journal.
 

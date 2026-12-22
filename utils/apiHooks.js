@@ -5,7 +5,7 @@
 // turned off), and a receiver answering « 410 Gone » ends it.
 const crypto = require('crypto');
 
-const EVENTS = ['ticket_open', 'ticket_close', 'ticket_claim', 'ticket_note', 'ticket_priority', 'rule_applied'];
+const { EVENTS, ITSM } = require('./webhookEvents');
 const MAX_PER_KEY = 50;
 const out = h => ({ id: h.id, event: h.event, url: h.url, created_at: h.created_at });
 
@@ -31,15 +31,16 @@ const LIVE = `FROM api_hooks h JOIN api_keys k ON k.id = h.api_key_id LEFT JOIN 
   WHERE k.active = 1 AND (k.expires_at IS NULL OR k.expires_at > NOW()) AND (k.service_account_id IS NULL OR sa.active = 1)
     AND (SELECT api_keys_enabled FROM guild_config WHERE id = 1) = 1`;
 async function target(db, id) {
-  const [h] = await db(`SELECT h.url, h.secret, k.permissions, sa.permissions AS sa_permissions ${LIVE} AND h.id = ?`, [id]);
+  const [h] = await db(`SELECT h.url, h.secret, h.event, k.permissions, sa.permissions AS sa_permissions ${LIVE} AND h.id = ?`, [id]);
   return h && allowed(h) ? { url: h.url, secret: require('./secretBox').open(h.secret), legacy: () => ({}) } : null;
 }
 // The permission may have been taken back since
 const NEEDED = ['manage_hooks', 'read_tickets']; // the calls tell about the tickets
-const allowed = h => { const p = require('./jsonField').parseJsonField(h.sa_permissions || h.permissions, []) || []; return NEEDED.every(x => p.includes(x)); };
+const needs = event => (ITSM.includes(event) ? [...NEEDED, 'read_itsm'] : NEEDED);
+const allowed = h => { const p = require('./jsonField').parseJsonField(h.sa_permissions || h.permissions, []) || []; return needs(h.event).every(x => p.includes(x)); };
 async function deliver(db, event, payload) {
-  const rows = (await db(`SELECT h.id, k.permissions, sa.permissions AS sa_permissions ${LIVE} AND h.event = ?`, [event])).filter(allowed);
+  const rows = (await db(`SELECT h.id, h.event, k.permissions, sa.permissions AS sa_permissions ${LIVE} AND h.event = ?`, [event])).filter(allowed);
   await Promise.all(rows.map(h => require('./webhookDeliveries').deliver(db, `hook:${h.id}`, event, payload).catch(err => console.error('api hook', err.message))));
 }
 
-module.exports = { EVENTS, MAX_PER_KEY, list, add, remove, gone, target, deliver };
+module.exports = { needs, EVENTS, MAX_PER_KEY, list, add, remove, gone, target, deliver };

@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.6.0',
+    date: 'à venir',
+    title: 'Une API complète, et un catalogue d\'extensions',
+    titleEn: 'A complete API, and an extension catalogue',
+    changes: [
+      { type: 'new', text: 'API v3 : problèmes, changements, prêts de matériel et contrats, à lire et à écrire. Une clé ne valide jamais un changement et ne supprime rien.',
+        en: 'API v3: problems, changes, equipment loans and contracts, to read and to write. A key never approves a change and never deletes anything.' },
+      { type: 'new', text: 'Webhooks et extensions : 15 nouveaux événements, comme le message du demandeur, la réponse, l\'étape, la réouverture, la note, le problème ou le prêt. Ils se choisissent un par un.',
+        en: 'Webhooks and extensions: 15 new events, such as the requester\'s message, the reply, the stage, the reopening, the rating, the problem or the loan. They are chosen one by one.' },
+      { type: 'new', text: 'Clés API : limite une clé à certaines adresses IP, à la création ou plus tard.', en: 'API keys: limit a key to certain IP addresses, when creating it or later.' },
+      { type: 'new', text: 'Instance → Extensions : le propriétaire propose des extensions à tous les espaces, qui les installent en un clic.', en: 'Instance → Extensions: the owner offers extensions to every space, which install them in one click.' },
+      { type: 'new', text: 'Clients JavaScript et Python à télécharger dans la documentation, avec une méthode pour chaque route de l\'API.', en: 'JavaScript and Python clients to download from the documentation, with one method for each route of the API.' },
+    ],
+  },
+  {
     version: 'v14.5.0',
     date: '22 décembre 2026',
     title: 'Power BI, Metabase, et les tickets derrière chaque chiffre',

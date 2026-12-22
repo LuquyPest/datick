@@ -32,6 +32,7 @@ async function apiKeyAuth(req, res, next) {
     const auth = await require('../../utils/apiKeys').authenticate(db, key);
     if (!auth) return res.status(401).json({ error: 'Clé API invalide, révoquée ou expirée' });
     const { row } = auth;
+    if (!require('../../utils/apiKeys').ipAllowed(row, req.ip)) return res.status(403).json({ error: 'Clé API refusée depuis cette adresse IP' }); // v14.6
 
     db('UPDATE api_keys SET last_used_at = NOW(), last_used_ip = ? WHERE id = ?', [String(req.ip || '').slice(0, 45) || null, row.id]).catch(() => null);
     if (auth.viaPrevious) res.set('X-Datick-Key-Rotated', 'true'); // the client should switch to the new secret

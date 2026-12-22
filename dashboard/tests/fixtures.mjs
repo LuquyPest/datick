@@ -176,9 +176,9 @@ export const MOCK = {
   // v12 (ROADMAP 4.4): API keys with rotation, expiry and service accounts
   '/api/api-keys': {
     enabled: true, maxDays: 365, maxGraceHours: 168,
-    permissions: ['read_tickets', 'close_tickets', 'read_stats', 'read_reports', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_restricted'],
+    permissions: ['read_tickets', 'close_tickets', 'read_stats', 'read_reports', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_itsm', 'write_itsm', 'read_restricted'],
     keys: [
-      { id: 1, name: 'Intégration CRM', key_prefix: 'dtk_a1b2c3', permissions: ['read_tickets', 'create_tickets'], created_by: '1', last_used_at: new Date(Date.now() - 600000).toISOString(), last_used_ip: '203.0.113.7', expires_at: new Date(Date.now() + 10 * 86400000).toISOString(), active: true, created_at: '2026-09-01T08:00:00Z', rotated_at: new Date(Date.now() - 3600000).toISOString(), previous_until: new Date(Date.now() + 82800000).toISOString(), service_account_id: 1, service_account_name: 'Supervision', revoked_at: null, revoked_by: null, extension_name: null },
+      { id: 1, name: 'Intégration CRM', key_prefix: 'dtk_a1b2c3', permissions: ['read_tickets', 'create_tickets'], created_by: '1', last_used_at: new Date(Date.now() - 600000).toISOString(), last_used_ip: '203.0.113.7', allowed_ips: ['203.0.113.0/24'], expires_at: new Date(Date.now() + 10 * 86400000).toISOString(), active: true, created_at: '2026-09-01T08:00:00Z', rotated_at: new Date(Date.now() - 3600000).toISOString(), previous_until: new Date(Date.now() + 82800000).toISOString(), service_account_id: 1, service_account_name: 'Supervision', revoked_at: null, revoked_by: null, extension_name: null },
       { id: 2, name: 'Extension météo', key_prefix: 'dtk_d4e5f6', permissions: ['read_tickets'], created_by: '1', last_used_at: null, last_used_ip: null, expires_at: null, active: true, created_at: '2026-08-01T08:00:00Z', rotated_at: null, previous_until: null, service_account_id: null, service_account_name: null, revoked_at: null, revoked_by: null, extension_name: 'Météo' },
       { id: 3, name: 'Ancien script', key_prefix: 'dtk_0a0b0c', permissions: ['read_stats'], created_by: '1', last_used_at: null, last_used_ip: null, expires_at: null, active: false, created_at: '2026-05-01T08:00:00Z', rotated_at: null, previous_until: null, service_account_id: null, service_account_name: null, revoked_at: '2026-06-01T08:00:00Z', revoked_by: '1', extension_name: null },
       { id: 4, name: 'Power BI', key_prefix: 'dtk_b1b2b3', permissions: ['read_reports'], created_by: '1', last_used_at: new Date(Date.now() - 7200000).toISOString(), last_used_ip: '203.0.113.9', expires_at: new Date(Date.now() + 120 * 86400000).toISOString(), active: true, created_at: '2026-12-01T08:00:00Z', rotated_at: null, previous_until: null, service_account_id: null, service_account_name: null, revoked_at: null, revoked_by: null, extension_name: null },
@@ -483,6 +483,19 @@ export const MOCK = {
   '/api/instance/guilds': [{ guild_id: '9123456789012345678', guild_name: 'Support e-mail', guild_icon: null, owner_discord_id: '1', owner_discord_tag: 'Daryu', status: 'active', maintenance_mode: 0, member_count: null, discord: 0, created_at: iso(60) }, { guild_id: '1', guild_name: 'Sunset FA', discord: 1, guild_icon: null, owner_discord_id: '1', owner_discord_tag: 'Daryu', status: 'active', maintenance_mode: 0, member_count: 1200, created_at: iso(60 * 24 * 30) }],
   '/api/instance/blocked': { ips: [] },
   // v11.5: instance journal and error log (axe audit of these pages)
+  '/api/extensions': {
+    permissions: ['read_tickets', 'read_assets', 'read_itsm'], events: ['ticket_open', 'ticket_reply', 'asset_loan'],
+    extensions: [
+      { id: 1, name: 'Météo des sites', version: '1.0.0', active: true, permissions: ['read_tickets'], panel: null, webhook: { url: 'https://meteo.example.com/evenements', events: ['ticket_open', 'ticket_reply'] } },
+    ],
+    catalog: [
+      { id: 'a1b2c3d4e5f6', name: 'Inventaire', version: '1.2.0', description: 'Le matériel du demandeur, à côté du ticket', panel: true, permissions: ['read_tickets', 'read_assets'], events: ['ticket_open', 'asset_loan'] },
+      { id: 'b2c3d4e5f6a1', name: 'Météo des sites', version: '1.0.0', description: null, panel: true, permissions: ['read_tickets'], events: ['ticket_open', 'ticket_reply'] },
+    ],
+  },
+  '/api/instance/extensions': { items: [
+    { id: 'a1b2c3d4e5f6', name: 'Inventaire', version: '1.2.0', description: 'Le matériel du demandeur, à côté du ticket', panel: true, permissions: ['read_tickets', 'read_assets'], events: ['ticket_open'], hosts: ['extension.example.com'], source: 'https://extension.example.com/manifest.json', addedAt: '2026-12-10T09:00:00Z' },
+  ] },
   '/api/instance/audit': { page: 1, pages: 1, rows: [{ id: 1, created_at: iso(30), actor_name: 'Daryu', action: 'backup.run', guild_id: null, details: { kind: 'instance' }, ip: '203.0.113.4' }] },
   '/api/instance/error-logs': { total: 1, hourly: [{ ago: 2, n: 1 }], contexts: [{ context: 'jobs', n: 1 }],
     rows: [{ id: 1, created_at: iso(120), context: 'jobs', guild_id: null, guild_name: null, message: 'Délai dépassé', stack: null }] },

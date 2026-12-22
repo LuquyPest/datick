@@ -104,6 +104,23 @@ router.put('/ai/search', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ── Extension catalogue (v14.6, utils/extensionCatalog.js) ──
+router.get('/extensions', async (req, res, next) => { try { res.json({ items: await require('../../utils/extensionCatalog').list() }); } catch (err) { next(err); } });
+router.post('/extensions', async (req, res, next) => {
+  try {
+    const cat = require('../../utils/extensionCatalog'), r = await cat.add(req.body || {});
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json({ ...r, items: await cat.list() });
+  } catch (err) { next(err); }
+});
+router.delete('/extensions/:id', async (req, res, next) => {
+  try {
+    const cat = require('../../utils/extensionCatalog'), r = await cat.remove(req.params.id);
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json({ items: await cat.list() });
+  } catch (err) { next(err); }
+});
+
 // GET / PUT /api/instance/sms — the SMS gateway (v7, utils/sms.js; secrets never sent back);
 // POST /api/instance/sms/test { to } — sends a test SMS
 router.get('/sms', async (req, res, next) => { try { res.json(await require('../../utils/sms').settings()); } catch (err) { next(err); } });

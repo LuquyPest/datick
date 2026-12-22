@@ -57,6 +57,34 @@ python3 datick.py list
 <<< @/public/examples/datick.ps1{powershell} [PowerShell]
 :::
 
+### The full clients
+
+To write your own integration, two files to copy into your project, with nothing to install. They have **one method per route** of the API v3, read lists page after page, wait when the API asks for it, never replay a write that could be done twice, and check the signature of the webhooks:
+
+- <a href="/kits/datick-client.mjs" download>datick-client.mjs</a> for JavaScript (Node.js 18+)
+- <a href="/kits/datick_client.py" download>datick_client.py</a> for Python 3.8+
+
+::: code-group
+```js [JavaScript]
+import { Datick } from './datick-client.mjs';
+
+const datick = new Datick('https://tickets.example.com', process.env.DATICK_KEY);
+for await (const ticket of datick.all('listTickets', { status: 'open' })) console.log(ticket.id, ticket.subject);
+await datick.createProblem({ title: 'VPN outages' });
+```
+```python [Python]
+import os
+from datick_client import Datick
+
+datick = Datick("https://tickets.example.com", os.environ["DATICK_KEY"])
+for ticket in datick.all("list_tickets", status="open"):
+    print(ticket["id"], ticket["subject"])
+datick.create_problem(title="VPN outages")
+```
+:::
+
+They are written from the list of routes and run against a real Datick at every change. They are not published on npm or PyPI.
+
 ### Trying again without duplicates
 
 When the network cuts, nobody knows whether the request went through. The scripts follow three rules, to keep if you write your own:

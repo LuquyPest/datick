@@ -26,6 +26,10 @@ Turned on per space (**Settings → Extensions and webhooks → Webhooks and API
 | `GET` / `POST` / `PATCH` | `/api/v3/organizations` (filters `q`, `domain`, `offset`) and `/api/v3/organizations/:id` — `name`, `parent_id`, `team_id`, `manager_id`, `domains`, `fields`, `notes` | `read_contacts` / `write_contacts` |
 | `POST` / `PATCH` | `/api/v3/contacts` (`email`, `name`, `organization_id`; a known address returns its card) and `/api/v3/contacts/:id` | `write_contacts` |
 | `GET` / `POST` / `PATCH` | `/api/v3/articles` (filters `q`, `status`, `visibility`, `lang`) and `/api/v3/articles/:id` — `title`, `content` (Markdown), `category`, `visibility`, `status`… A created article is a **draft** unless asked otherwise; when the space validates its articles, what a key publishes waits for a validator | `read_articles` / `write_articles` |
+| `GET` / `POST` / `PATCH` | `/api/v3/problems` (filter `status`), `/api/v3/problems/:id`, `POST …/:id/tickets` (attach a ticket), `POST …/:id/resolve` — the problems | `read_itsm` / `write_itsm` |
+| `GET` / `POST` / `PATCH` | `/api/v3/changes` (filter `status`), `/api/v3/changes/:id`, `POST …/:id/status` — the changes. A key asks for the approvals and carries the change out, it **never approves** | `read_itsm` / `write_itsm` |
+| `GET` / `POST` | `/api/v3/loans` (`view`, `asset_id`), `POST …/:id/status` (`hand_over`, `extend`, `return`, `cancel`) — the equipment loans | `read_itsm` / `write_itsm` |
+| `GET` / `POST` / `PATCH` | `/api/v3/contracts` (filter `organization_id`), `/api/v3/contracts/:id` — the contracts of the organisations, with what is used of them | `read_itsm` / `write_itsm` |
 | `GET` / `POST` / `DELETE` | `/api/v3/hooks` and `/api/v3/hooks/:id` — `event`, `url`: see [Subscriptions through the API](#subscriptions-through-the-api) | `manage_hooks` and `read_tickets` |
 
 A key acts **under its own name** (« API · key name »): each action is in the log, source *API*, and never counts as a staff member in the statistics. A change is **fully checked before writing**: an error changes nothing. The `Idempotency-Key` header on `POST /tickets` gives back the same ticket if the request is replayed (24 h), even while the first one is still running: handy for a tool that retries. Writes: 120 per minute and per key; beyond that, a 429 answer with the `Retry-After` header. Confidential tickets do not exist for a key.
@@ -60,6 +64,7 @@ The key goes in the `Authorization: Bearer <key>` header. The **OpenAPI 3** desc
 
 - **Lifetime**: 30, 90 or 180 days, one year, a specific date, or no expiry. A founder can set a **maximum lifetime** for the space (top of the **API keys** page): a new key must then expire within that limit. The founders, and the person responsible for a service account, get an alert in the notification centre **14 days and then 1 day** before expiry, once at each step.
 - **Rotation**: the **Rotate** button gives a new secret, shown once. The old one stays accepted for a **grace period** of your choice (none, 1 hour, 24 hours, 3 or 7 days), so the tool using it can be updated; every response made with the old one carries the `X-Datick-Key-Rotated: true` header. **Stop now** cuts the old one off before the period ends. The key keeps its name, permissions and expiry date. An [extension](#extensions)'s key rotates with its extension, not here.
+- **Allowed IP addresses**: a key can be limited to addresses (`203.0.113.7`) or ranges (`198.51.100.0/24`), 20 at most, IPv4 or IPv6. Elsewhere, it answers 403. The list can be changed at any time, without a new key; empty, the key works from anywhere.
 - **Service accounts**: an identity for an application (CRM, monitoring…), with a name, a **person responsible** from the staff and its own permissions. Its keys take its permissions (changing them changes those of all its keys) and act under its name ("Service · account name") in the audit log. **Disabling** the account refuses all its keys at once, re-enabling it restores them; deleting it revokes them. If the person responsible leaves the staff, the page says so.
 - The page shows each key's last use and the IP address it came from. A revoked key keeps the date and author of the revocation. Creation, rotation, revocation and service account changes are in the audit log.
 
@@ -92,13 +97,21 @@ The name of the database, the user and the password are at the top of the file: 
 
 ## Outgoing webhooks
 
-**Settings → Other tools**: an HTTPS address notified of the ticked events. By default: a ticket opens, closes or is taken. No box ticked: all of them are sent.
+**Settings → Other tools**: an HTTPS address notified of the ticked events. By default: a ticket opens, closes or is taken. No box ticked: `ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note` and `ticket_priority`; the others are chosen.
 
 | Event | When | Content specific to the event |
 |---|---|---|
 | `ticket_open`, `ticket_close`, `ticket_claim` | Ticket opened, closed, taken | |
 | `ticket_note` | Internal note written by a staff member (dashboard, `/note`) or through the API | `noteId`, `author`, `via` (`dashboard`, `discord` or `api`); **never the text** |
 | `ticket_priority` | Priority changed, by hand, by a rule or through the API | `from`, `to`, `changedBy`; `fromLevel` and `toLevel` when it comes from the impact × urgency matrix |
+| `ticket_message`, `ticket_reply` | Message from the requester, reply from the staff | `by`; **never the text** |
+| `ticket_stage`, `ticket_team`, `ticket_unassign`, `ticket_tags` | Stage or team changed, person removed, tag added or removed | `by`, and `from` / `to`, `team`, or `change` (`added`, `removed`) and `tagId` |
+| `ticket_resolve`, `ticket_reopen`, `ticket_rating` | Solution proposed, ticket reopened, rating received | `by`, `rating` |
+| `ticket_merge` | Tickets merged (one call for each of the two) | `from`, `into` |
+| `problem_open`, `problem_resolve` | Problem created, resolved | `problemId`, `title` at creation |
+| `change_status` | Change moving forward | `changeId`, `from`, `to` |
+| `asset_loan` | Loan booked, handed over, extended, returned, cancelled, about to end or overdue | `assetId`, `loanId`, `step` |
+| `contract_alert` | Contract nearly used up or about to end | `organizationId`, `contractId` |
 | `rule_applied` | « Webhook » action of a rule | Always sent: the rule itself asks for it |
 
 An integration that writes notes through the API would also receive its own: ignore `ticket_note` when `via` is `api`, so that you do not answer yourself endlessly.
@@ -131,7 +144,7 @@ const ok = t && Math.abs(Date.now() / 1000 - Number(t)) < 300
 
 Since v12.4, a key with the permissions `manage_hooks` and `read_tickets` can subscribe by itself, without touching the webhook of the space: this is what the [Zapier](./api-examples#zapier) app does.
 
-- `POST /api/v3/hooks` with `event` and `url` (https) gives the `id` of the subscription and its `secret`, shown only once: it signs `X-Datick-Signature`. 50 subscriptions at most per key.
+- `POST /api/v3/hooks` with `event` and `url` (https) gives the `id` of the subscription and its `secret`, shown only once: it signs `X-Datick-Signature`. 50 subscriptions at most per key. A problem, a change, a loan or a contract also needs `read_itsm`.
 - `GET /api/v3/hooks` lists the subscriptions of the key, `DELETE /api/v3/hooks/:id` removes one.
 - Same contents and same new tries as above. The calls stop as soon as the key is revoked, expires or loses its permissions. An address answering `410` is unsubscribed.
 
@@ -473,8 +486,10 @@ An alert that fires **opens a ticket** (« Supervision · *source* »), which fo
 | | |
 |---|---|
 | **Panel** | Shown in the ticket view, in a **sandboxed frame** (`sandbox` without `allow-same-origin`: it reaches neither the session nor the page). When it loads, it receives by `postMessage` `{ type: "datick:context", ticket: { id, subject, status, priority, stage, requester } }` (no requester for a confidential ticket). It may send `{ type: "datick:resize", height }` and `{ type: "datick:insertReply", text }` (text added to the reply, if the person can reply) — nothing else |
-| **Permissions** | Those of an [API v3 key](#public-api): `read_tickets`, `reply_tickets`, `update_tickets`, `create_tickets`, `read_contacts`, `read_assets`, `write_assets`. The extension gets **its own key**, limited to these permissions, shown once at installation; turning the extension off suspends it, removing it erases it |
-| **Webhook** | The chosen events (`ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note`, `ticket_priority`, `rule_applied`), signed with **its own secret**: header `X-Datick-Signature-256` = `sha256=` + HMAC-SHA256 of the body; public https address only |
+| **Permissions** | Those of an [API v3 key](#public-api): `read_tickets`, `reply_tickets`, `update_tickets`, `create_tickets`, and reading or writing contacts, inventory, objects, articles (`read_…`, `write_…`), problems, changes, loans and contracts (`read_itsm`, `write_itsm`). The extension gets **its own key**, limited to these permissions, shown once at installation; turning the extension off suspends it, removing it erases it |
+| **Webhook** | The events chosen among those of the [webhooks](#outgoing-webhooks), signed with **its own secret**: header `X-Datick-Signature-256` = `sha256=` + HMAC-SHA256 of the body; public https address only |
+
+**Catalogue**: the owner of the instance chooses extensions in **Instance → Extensions**. They are then offered to every space, with what they ask for, and install in one click. A new version in the catalogue does not change the one a space already installed.
 
 Only the addresses of the installed panels can be framed by the dashboard (content security policy). Each installation and removal is in the log.
 

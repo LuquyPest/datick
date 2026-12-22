@@ -127,7 +127,7 @@ async function fireTicketWebhook(db, event, payload) {
       let events = [];
       try { events = Array.isArray(cfg.webhook_events) ? cfg.webhook_events : JSON.parse(cfg.webhook_events || '[]'); } catch {}
       // « rule_applied » is the « webhook » action of a rule: asked for by the rule itself, not by this list
-      if (!events.length || event === 'rule_applied' || events.includes(event)) jobs.push(deliveries.deliver(db, 'space', event, safe).catch(err => console.error('webhook', err.message)));
+      if ((!events.length && require('./webhookEvents').FIRST.includes(event)) || event === 'rule_applied' || events.includes(event)) jobs.push(deliveries.deliver(db, 'space', event, safe).catch(err => console.error('webhook', err.message)));
     }
     await Promise.all(jobs);
   } catch {}

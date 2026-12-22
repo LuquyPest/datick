@@ -12,8 +12,8 @@
 const crypto = require('crypto');
 const { globalQuery } = require('./globalDb');
 
-const PERMISSIONS = ['read_tickets', 'reply_tickets', 'update_tickets', 'create_tickets', 'read_contacts', 'read_assets', 'write_assets'];
-const EVENTS = ['ticket_open', 'ticket_close', 'ticket_claim', 'ticket_note', 'ticket_priority', 'rule_applied'];
+const PERMISSIONS = ['read_tickets', 'reply_tickets', 'update_tickets', 'create_tickets', 'read_contacts', 'write_contacts', 'read_assets', 'write_assets', 'read_objects', 'write_objects', 'read_articles', 'write_articles', 'read_itsm', 'write_itsm'];
+const { EVENTS, FIRST } = require('./webhookEvents');
 const MAX_EXTENSIONS = 20;
 const httpsUrl = v => { try { const u = new URL(String(v)); return u.protocol === 'https:' && !u.username && !u.password ? u : null; } catch { return null; } };
 
@@ -35,7 +35,7 @@ function cleanManifest(m) {
   if (m.webhook) {
     const u = httpsUrl(m.webhook.url);
     if (!u) return { error: 'Manifeste : « webhook.url » doit être une adresse https' };
-    const events = (Array.isArray(m.webhook.events) ? m.webhook.events : EVENTS).filter(e => EVENTS.includes(e));
+    const events = (Array.isArray(m.webhook.events) ? m.webhook.events : FIRST).filter(e => EVENTS.includes(e));
     out.webhook = { url: u.toString(), events };
   }
   if (!out.panel && !out.webhook && !out.permissions.length) return { error: 'Manifeste : un panneau, un webhook ou des permissions' };
@@ -64,12 +64,23 @@ async function refreshFrames(guildId, db) {
   cache.at = 0;
 }
 
-// → { extension, apiKey?, webhookSecret? } (both shown once) or { error }
-async function install(db, guildId, input, actor) {
+// { manifest (object or JSON text) | manifestUrl } → { value } (checked) or { error }
+async function readManifest(input = {}) {
   let manifest = input.manifest;
   if (!manifest && input.manifestUrl) { const f = await fetchManifest(input.manifestUrl); if (f.error) return f; manifest = f.manifest; }
   if (typeof manifest === 'string') { try { manifest = JSON.parse(manifest); } catch { return { error: 'Manifeste : JSON invalide' }; } }
-  const c = cleanManifest(manifest);
+  return cleanManifest(manifest);
+}
+
+// → { extension, apiKey?, webhookSecret? } (both shown once) or { error }
+async function install(db, guildId, input, actor) {
+  if (input.catalogId) { // v14.6: chosen in the catalogue of the instance
+    const manifest = await require('./extensionCatalog').manifestOf(String(input.catalogId));
+    if (!manifest) return { error: 'Extension introuvable', status: 404 };
+    if ((await list(db)).some(e => e.name === manifest.name)) return { error: 'Cette extension est déjà installée', status: 409 };
+    input = { manifest };
+  }
+  const c = await readManifest(input);
   if (c.error) return c;
   const m = c.value;
   const [{ n }] = await db('SELECT COUNT(*) AS n FROM extensions');
@@ -151,4 +162,4 @@ function frameOrigins() {
 }
 async function warmFrames() { cache.at = 0; frameOrigins(); }
 
-module.exports = { ping, PERMISSIONS, EVENTS, cleanManifest, fetchManifest, list, install, setActive, uninstall, deliver, frameOrigins, warmFrames };
+module.exports = { ping, PERMISSIONS, EVENTS, cleanManifest, readManifest, fetchManifest, list, install, setActive, uninstall, deliver, frameOrigins, warmFrames };

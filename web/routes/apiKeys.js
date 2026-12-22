@@ -47,6 +47,15 @@ router.post('/', founder, async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
+// PUT /api/api-keys/:id/ips { allowedIps } — addresses the key may be used from ([] = anywhere)
+router.put('/:id/ips', founder, async (req, res) => {
+  try {
+    const k = await K.setIps(req.guildDb, req.params.id, req.body?.allowedIps);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_ips', targetType: 'api_key', targetId: req.params.id, details: { name: k.name, ips: k.allowedIps } });
+    res.json({ ok: true, allowedIps: k.allowedIps });
+  } catch (e) { fail(res, e); }
+});
+
 // POST /api/api-keys/:id/rotate { graceHours } — new secret, shown once; the previous one works graceHours more
 router.post('/:id/rotate', founder, async (req, res) => {
   try {

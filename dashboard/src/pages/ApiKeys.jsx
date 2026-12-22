@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Key, Plus, Trash2, Copy, Check, Loader2, RefreshCw, ShieldOff, BookOpen, RotateCw, Bot, Power, Pencil } from 'lucide-react';
+import { Key, Plus, Trash2, Copy, Check, Loader2, RefreshCw, ShieldOff, BookOpen, RotateCw, Bot, Power, Pencil, Globe } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -23,6 +23,8 @@ const PERM_LABELS = {
   write_contacts: 'Créer et modifier contacts et organisations (API v3)',
   read_articles: 'Lire la base de connaissances (API v3)',
   write_articles: 'Écrire dans la base de connaissances (API v3)',
+  read_itsm: 'Lire problèmes, changements, prêts et contrats (API v3)',
+  write_itsm: 'Créer et modifier problèmes, changements, prêts et contrats (API v3)',
   manage_hooks: 'S\'abonner aux événements : Zapier, Make (API v3)',
   read_restricted: 'Champs et pièces jointes restreints (API v2, v3)',
 };
@@ -74,7 +76,7 @@ function Expiry({ k }) {
   return <span className={`text-[10px] ${days <= 14 ? 'text-amber-400' : 'text-ink-4'}`}>{days <= 14 ? `Expire dans ${days} j (${fmtDate(k.expires_at)})` : `Expire le ${fmtDate(k.expires_at)}`}</span>;
 }
 
-const emptyKey = maxDays => ({ name: '', permissions: [], lifetime: maxDays ? String(Math.min(90, maxDays)) : '90', expiresAt: '', serviceAccountId: '' });
+const emptyKey = maxDays => ({ name: '', permissions: [], lifetime: maxDays ? String(Math.min(90, maxDays)) : '90', expiresAt: '', serviceAccountId: '', allowedIps: '' });
 const emptyAccount = { id: null, name: '', description: '', ownerId: '', permissions: [] };
 
 export default function ApiKeys() {
@@ -95,6 +97,7 @@ export default function ApiKeys() {
   };
   useEffect(load, []);
 
+  const [ips, setIps] = useState(null); // { id, value }: the addresses of a key, being edited
   const run = async (id, fn, ok) => {
     setBusy(id);
     try { const r = await fn(); if (ok) toast.success(ok); return r; }
@@ -107,7 +110,7 @@ export default function ApiKeys() {
   const createKey = async () => {
     const f = keyForm;
     if (!f.name.trim()) return toast.error('Nom requis');
-    const body = { name: f.name.trim(), serviceAccountId: f.serviceAccountId || null };
+    const body = { name: f.name.trim(), serviceAccountId: f.serviceAccountId || null, allowedIps: f.allowedIps };
     if (!f.serviceAccountId) body.permissions = f.permissions;
     if (f.lifetime === 'date') body.expiresAt = f.expiresAt ? new Date(f.expiresAt).toISOString() : null;
     else if (f.lifetime !== 'never') body.expiresInDays = Number(f.lifetime);
@@ -126,6 +129,8 @@ export default function ApiKeys() {
     setRotating(null);
     load();
   };
+
+  const saveIps = () => run(`ips-${ips.id}`, () => api.put(`/api-keys/${ips.id}/ips`, { allowedIps: ips.value }), 'Adresses enregistrées').then(r => { if (r) { setIps(null); load(); } });
 
   const endGrace = id => run(`grace-${id}`, () => api.delete(`/api-keys/${id}/previous`), 'Ancienne clé arrêtée').then(r => r && load());
 
@@ -255,6 +260,11 @@ export default function ApiKeys() {
               </div>
             )}
           </div>
+          <div>
+            <label htmlFor="key-ips" className="text-xs text-ink-3 block mb-1">Adresses IP autorisées</label>
+            <input id="key-ips" type="text" value={keyForm.allowedIps} onChange={e => setKeyForm(f => ({ ...f, allowedIps: e.target.value }))} placeholder="203.0.113.7, 198.51.100.0/24" className={input} />
+            <p className="text-xs text-ink-4 mt-1">Vide : la clé marche depuis n'importe où. Sinon, elle est refusée ailleurs.</p>
+          </div>
           {data.maxDays > 0 && <p className="text-xs text-ink-4">{`Dans cet espace, une clé expire au plus tard dans ${data.maxDays} jours.`}</p>}
           <div className="flex gap-2">
             <button onClick={() => setKeyForm(null)} className={`${btn} flex-1 justify-center text-ink-3 hover:text-ink-1 hover:bg-surface`}>Annuler</button>
@@ -290,6 +300,7 @@ export default function ApiKeys() {
                         <span className="text-[10px] text-ink-4">{k.permissions.join(', ') || 'aucune permission'}</span>
                         {k.active && <Expiry k={k} />}
                       </div>
+                      {k.allowed_ips?.length > 0 && <p className="text-[10px] text-ink-4 mt-0.5 break-words">{`Seulement depuis : ${k.allowed_ips.join(', ')}`}</p>}
                       {k.last_used_at && <p className="text-[10px] text-ink-4 mt-0.5">{k.last_used_ip ? `Dernière utilisation : ${fmtDate(k.last_used_at)} depuis ${k.last_used_ip}` : `Dernière utilisation : ${fmtDate(k.last_used_at)}`}</p>}
                       {k.previous_until && (
                         <p className="text-[10px] text-amber-400 mt-0.5 flex items-center gap-2 flex-wrap">
@@ -298,6 +309,10 @@ export default function ApiKeys() {
                         </p>
                       )}
                     </div>
+                    {k.active && !expired && (
+                      <button onClick={() => setIps(ips?.id === k.id ? null : { id: k.id, value: (k.allowed_ips || []).join(', ') })} title="Adresses IP autorisées" aria-label={`Adresses autorisées de la clé ${k.name}`}
+                        className="tap p-1.5 text-ink-4 hover:text-ink-1 hover:bg-surface rounded-lg transition-all"><Globe size={13} /></button>
+                    )}
                     {canRotate && (
                       <button onClick={() => setRotating({ id: k.id, grace: 24 })} title="Faire tourner" aria-label={`Faire tourner la clé ${k.name}`}
                         className="tap p-1.5 text-ink-4 hover:text-ink-1 hover:bg-surface rounded-lg transition-all"><RotateCw size={13} /></button>
@@ -309,6 +324,17 @@ export default function ApiKeys() {
                       </button>
                     )}
                   </div>
+                  {ips?.id === k.id && (
+                    <div className="ml-8 bg-surface rounded-lg p-3 space-y-2">
+                      <label htmlFor={`ips-${k.id}`} className="text-xs text-ink-2 block">Adresses IP autorisées</label>
+                      <input id={`ips-${k.id}`} type="text" value={ips.value} onChange={e => setIps(x => ({ ...x, value: e.target.value }))} placeholder="203.0.113.7, 198.51.100.0/24" className={input} />
+                      <p className="text-xs text-ink-4">Vide : la clé marche depuis n'importe où. Sinon, elle est refusée ailleurs.</p>
+                      <div className="flex gap-2">
+                        <button onClick={saveIps} disabled={busy === `ips-${k.id}`} className={`${btn} bg-primary hover:bg-primary-light text-white`}>Enregistrer</button>
+                        <button onClick={() => setIps(null)} className={`${btn} text-ink-3 hover:text-ink-1`}>Annuler</button>
+                      </div>
+                    </div>
+                  )}
                   {rotating?.id === k.id && (
                     <div className="ml-8 bg-surface rounded-lg p-3 space-y-2">
                       <p className="text-xs text-ink-2">Une nouvelle clé remplace celle-ci. L'ancienne peut rester acceptée un moment, le temps de mettre à jour le client.</p>
