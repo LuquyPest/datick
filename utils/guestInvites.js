@@ -49,14 +49,17 @@ function guestSources(invite) {
   return invite.include_notes ? ['user', 'reply', 'scheduled', 'system', 'web', 'discord'] : ['user', 'reply', 'scheduled', 'system'];
 }
 
+// Without the internal notes, a guest reads the same events as the requester (utils/clientNotes.js)
+const guestReads = (invite, note) => !!invite.include_notes || require('./clientNotes').forClient(note);
+
 // Is this attachment link part of a message the guest may read? (image previews)
 async function guestCanSeeAttachment(guest, url) {
   const found = await sessionInvite(guest);
   if (!found || !found.invite.ticket_ids.length) return false;
   const like = `%${String(url).replace(/[%_\\]/g, '\\$&')}%`;
-  const [row] = await found.db('SELECT id FROM ticket_notes WHERE ticket_id IN (?) AND source IN (?) AND content LIKE ? LIMIT 1',
+  const rows = await found.db('SELECT author_tag, content, source FROM ticket_notes WHERE ticket_id IN (?) AND source IN (?) AND content LIKE ?',
     [found.invite.ticket_ids, guestSources(found.invite), like]);
-  return !!row;
+  return rows.some(n => guestReads(found.invite, n));
 }
 
-module.exports = { guestCanSeeAttachment, DURATIONS, newToken, resolveToken, sessionInvite, guestSources, parse, isLive };
+module.exports = { guestCanSeeAttachment, DURATIONS, newToken, resolveToken, sessionInvite, guestSources, guestReads, parse, isLive };

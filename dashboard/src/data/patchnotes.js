@@ -18,6 +18,15 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v13.0.1',
+    date: 'à venir',
+    title: 'Une conversation plus claire pour le client',
+    titleEn: 'A clearer conversation for the client',
+    changes: [
+      { type: 'fix', text: 'Dans l\'espace membre et les accès invités, le fil d\'un ticket montre la conversation et les événements qui concernent le client (fermeture, réouverture, solution, signature) ; les notes de suivi de l\'équipe restent dans le dashboard', en: 'In the member space and the guest accesses, the thread of a ticket shows the conversation and the events that concern the client (closing, reopening, solution, signature); the team\'s follow-up notes stay in the dashboard' },
+    ],
+  },
+  {
     version: 'v13.0.0',
     date: '22 décembre 2026',
     title: 'Essayer avant d\'appliquer',

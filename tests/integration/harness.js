@@ -14262,6 +14262,7 @@ async function main() {
   await require('./messaging').testMessaging({ check, req, app, db, G, sessions, fakeClient, redis, base: `http://127.0.0.1:${config.webServerPort}` });
 
   await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });
+  await require('./clientNotes').testClientNotes({ check, req, app, db, G, sessions, mkSession: mk });
 
   // ── v12 (ROADMAP 4.3): every route attacked from space A towards space B ──
   // Every route of the web server (read from web/server.js and the routers themselves, so a new route
