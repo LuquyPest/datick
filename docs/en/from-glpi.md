@@ -1,6 +1,6 @@
 # Coming from GLPI
 
-This guide brings the service desk of a GLPI (tickets, users, entities, knowledge base) into a Datick space, without touching GLPI. Count an hour for a first try. The inventory (computers, licences, contracts) is not carried over: Datick sticks to tickets.
+This guide brings the service desk of a GLPI (tickets, users, entities, knowledge base) into a Datick space, without touching GLPI. Count an hour for a first try. The inventory of GLPI is not carried over, but the computers come back on their own: give the GLPI agent [the address of Datick](./tickets#inventory-sources).
 
 ## What GLPI notions become
 

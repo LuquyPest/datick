@@ -4,6 +4,7 @@
 // a row of `guilds`, which the public page requires). Every step is through the modules themselves,
 // so the data is what a real space would hold; a step that fails on an older schema is skipped.
 const TABLES = ['portal_homes', 'cab_votes', 'cab_agenda', 'cab_meetings', 'cab_members', 'release_steps', 'release_changes', 'releases', 'change_blackouts', 'change_links', 'change_tasks', 'change_approvals', 'changes',
+  'consumable_moves', 'consumables', 'asset_sightings', 'asset_sources', 'incident_actions', 'incident_reviews',
   'asset_links', 'asset_relations', 'asset_history', 'assets', 'asset_types', 'contracts', 'organization_domains', 'organizations',
   'ticket_skills', 'subject_skills', 'staff_skills', 'skills', 'team_members', 'teams', 'status_component_events', 'status_components', 'status_subscribers', 'monitoring_alerts', 'monitoring_sources', 'extensions'];
 
@@ -68,6 +69,13 @@ async function seedExtras(db, { staff, tickets, founderId }) {
     const L = require('./assetLinks');
     for (const t of tickets.filter(x => x.subject === 'Bug en jeu').slice(0, 3)) await L.link(db, assetIds.game, 'ticket', t.id);
     for (const t of tickets.filter(x => x.subject === 'Paiement').slice(0, 2)) await L.link(db, assetIds.shop, 'ticket', t.id);
+  });
+
+  await step('consommables', async () => {
+    const C = require('./consumables'), { DEMO_GUILD_ID } = require('./demo');
+    const toner = (await C.save(db, DEMO_GUILD_ID, null, { name: 'Toner noir', reference: 'TN-2420', location: 'Réserve', stock: 6, alertAt: 2 }, actor)).id;
+    await C.move(db, DEMO_GUILD_ID, toner, { delta: -1, reason: 'Imprimante de l\'accueil' }, actor);
+    await C.save(db, DEMO_GUILD_ID, null, { name: 'Câble USB-C 2 m', location: 'Réserve', stock: 24, alertAt: 5 }, actor);
   });
 
   // Changes, a release and a meeting of the change advisory board

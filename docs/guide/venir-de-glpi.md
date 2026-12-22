@@ -1,6 +1,6 @@
 # Venir de GLPI
 
-Ce guide reprend l'assistance d'un GLPI (tickets, utilisateurs, entités, base de connaissances) dans un espace Datick, sans toucher à GLPI. Compte une heure pour un premier essai. Le parc (ordinateurs, licences, contrats) ne se reprend pas : Datick s'en tient aux tickets.
+Ce guide reprend l'assistance d'un GLPI (tickets, utilisateurs, entités, base de connaissances) dans un espace Datick, sans toucher à GLPI. Compte une heure pour un premier essai. Le parc de GLPI ne se reprend pas, mais les ordinateurs reviennent tout seuls : donne à l'agent GLPI [l'adresse de Datick](./tickets#sources-du-parc).
 
 ## Ce que deviennent les notions de GLPI
 

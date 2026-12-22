@@ -177,3 +177,10 @@ While it is open, an incident has a **state**: **investigating**, **cause identi
 - **Timeline**: opening, state changes, edits, tickets linked and removed, each update with the number of tickets, requesters and subscribers told, and the resolution, with who did it.
 
 When it is resolved, each open linked ticket notes it in its history. The ticket view shows, under **Incidents**, the incident, its state and its last update; the link opens its follow-up. Sending, linking and removing need the **Settings** permission and are in the log.
+
+### Looking back on a resolved incident
+
+**Incidents → Resolved → Review and timeline → Write the review** (**Settings** permission): what happened, who was affected, the cause, what went well and what was missing. The duration, the time before the first update and before the cause, the tickets and the requesters affected are computed from the timeline. The review can be linked to a [problem](./tickets#problems).
+
+- As a **draft**, only the people who can write it see it. **Published**, the whole team reads it; it takes at least the summary and the cause.
+- **So that it does not happen again**: actions, each with a person and a due date. That person is told the day before, then every week as long as the action is late.

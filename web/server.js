@@ -119,6 +119,7 @@ app.use(require('./routes/assetQr')); // QR code of an element of the inventory 
 app.use('/api/dev-hooks', require('./routes/devIntegrations').hooks);
 // Monitoring tools (v7): secret address per source, before the CSRF guard
 app.use('/api/monitoring', require('./routes/monitoring').hooks);
+app.use('/api/inventory', require('./routes/assetSources').hooks); // GLPI agents (v14.8): secret address, before the CSRF guard
 app.use('/api/rule-hooks', require('./routes/rules').hooks); // v12: incoming webhook of a rule, before the CSRF guard
 // SAML (v7): the identity provider posts its signed response as a plain form, before the CSRF guard
 app.use('/api/auth', require('./routes/samlAuth'));
@@ -381,6 +382,8 @@ app.use('/api/calls',         withGuild(['support', 'fondateur']), require('./ro
 app.use('/api/messaging-settings', withGuild(['fondateur']),     require('./routes/messaging').settings); // WhatsApp, Telegram, SMS (v12.4)
 app.use('/api/crm',         withGuild(['support', 'fondateur']), require('./routes/crm'));    // HubSpot or Salesforce, read only (v7)
 app.use('/api/dev-integrations', withGuild(['support', 'fondateur']), require('./routes/devIntegrations').staff); // Jira, GitHub, GitLab (v7)
+app.use('/api/asset-sources', withGuild(['support', 'fondateur']), require('./routes/assetSources').staff); // Intune, GLPI agent (v14.8)
+app.use('/api/consumables',   withGuild(['support', 'fondateur']), require('./routes/consumables')); // stock (v14.8)
 app.use('/api/monitoring-sources', withGuild(['support', 'fondateur']), require('./routes/monitoring').staff); // monitoring alerts (v7)
 app.use('/api/extensions',    withGuild(['support', 'fondateur']), require('./routes/extensions')); // extensions (v7)
 app.use('/api/calendars',   withGuild(['support', 'fondateur']), require('./routes/calendars')); // opening hours (v5.1)

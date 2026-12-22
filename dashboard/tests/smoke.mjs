@@ -91,6 +91,7 @@ const PAGES = [
   ['parc', '/parc/1', 'Historique'],
   ['ticket-tiers', '/tickets/1?onglet=tiers', 'Le demandeur ne voit rien de ces échanges.'], // v14.3
   ['analytics-prevision', '/analytics?tab=forecast', 'Jour le plus chargé'],
+  ['parc-releve', '/parc/1', 'Latitude 5450'], // v14.8
   ['parc-pret', '/parc/1', 'Chargeur et sacoche'], // v14.2
   ['changement-periode', '/changements/1', 'Créneau dans une période bloquée : Clôture comptable'],
   ['parc-licence', '/parc/1', '2 utilisé(s) sur 5'],
@@ -132,6 +133,7 @@ const PAGES = [
   ['incidents-diffuser', '/incidents?incident=1', 'Diffuser une mise à jour'],
   ['incidents-chronologie', '/incidents?incident=1', 'Le prestataire a trouvé la cause'],
   ['incidents-tickets-lies', '/incidents?incident=1', 'Lier les tickets ouverts concernés'],
+  ['incidents-revue', '/incidents?incident=2', 'Aucun matériel de secours sur place.'], // v14.8
   ['ticket-incident', '/tickets/1?onglet=liens', 'retour prévu vers 15 h', false, true],
   // v12 (ROADMAP 3.4): notification centre (history, grouped by ticket)
   ['notifications', '/notifications', 'Les notifications sont gardées 90 jours.'],
@@ -301,6 +303,10 @@ const STATES = [
   ['tiers-fil', '/tickets/1?onglet=tiers', button(/Retour de l'écran/), p => p.getByText('Voici le bon de retour')], // v14.3
   ['tiers-nouveau', '/tickets/1?onglet=tiers', button('Écrire à un tiers'), p => p.getByLabel('Objet de l\'e-mail')],
   ['parc-prets', '/parc', button('Prêts', true), p => p.getByText('Libre sur une période', { exact: true })], // v14.2
+  ['parc-sources', '/parc', button('Sources', true), p => p.getByText('Lire maintenant')], // v14.8
+  ['parc-source-nouvelle', '/parc', async p => { await button('Sources', true)(p); await button('Ajouter une source')(p); }, p => p.getByLabel('Secret de l\'application')],
+  ['parc-consommables', '/parc', async p => { await button('Consommables', true)(p); await button(/^Toner noir/)(p); }, p => p.getByText('Imprimante de l’accueil', { exact: true })],
+  ['revue-incident', '/incidents?incident=2', button('Modifier la revue'), p => p.getByLabel('Ce qui a manqué')],
   ['preter', '/parc/1', button('Prêter ou réserver'), p => p.getByLabel('Personne qui emprunte')],
   ['periode-bloquee', '/changements', button('Bloquer une période'), p => p.getByLabel('Nom de la période')],
   ['element', '/parc', button('Nouvel élément'), p => p.locator('main input').nth(1)],

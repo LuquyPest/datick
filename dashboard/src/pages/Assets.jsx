@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { HandHelping, Server, Loader2, Plus, QrCode, Trash2, Settings2, X } from 'lucide-react';
+import { HandHelping, MonitorCog, Package, Server, Loader2, Plus, QrCode, Trash2, Settings2, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
 import { fmtDate } from '../utils/format';
 import { getLang } from '../i18n';
 import { AssetLoans, LoansOverview } from '../components/AssetLoans';
+import { AssetSightings, AssetSources } from '../components/AssetSources';
+import { Consumables } from '../components/Consumables';
 
 // Parc (v7, utils/assets.js): the elements of the space (computers, servers, software, licences,
 // services…), their types and fields, their relations and history
@@ -159,6 +161,7 @@ function Detail({ id, types, ctx, onChanged }) {
   return (
     <div className="space-y-4">
       <AssetForm key={a.updatedAt} asset={a} types={types} ctx={ctx} onSaved={d => { setA(d); onChanged(); }} onDeleted={del} />
+      <AssetSightings sightings={a.sightings} />
       <button type="button" onClick={() => printLabels({ ids: id })} className={LABEL_BTN}><QrCode size={13} /> Imprimer l'étiquette (QR code)</button>
       {a.loanable && <AssetLoans assetId={id} onChanged={() => { api.get(`/assets/${id}`).then(r => setA(r.data)).catch(() => {}); onChanged(); }} />}
       {a.seats != null && (
@@ -231,11 +234,12 @@ export default function Assets() {
   const [filters, setFilters] = useState({ q: '', type: '', status: '' });
   const [ctx, setCtx] = useState({ orgs: [] });
   const [adding, setAdding] = useState(false);
-  const [showTypes, setShowTypes] = useState(false);
   const [csv, setCsv] = useState('');
-  const [showLoans, setShowLoans] = useState(false); // v14.2
+  const [panel, setPanel] = useState(null); // loans, stock, sources or types
+  const can = p => user?.role === 'fondateur' || !!user?.permissions?.includes(p);
+  const canSettings = can('manage_settings');
   const [loansTick, setLoansTick] = useState(0);
-  const load = (f = filters) => api.get('/assets', { params: { q: f.q || undefined, type: f.type || undefined, status: f.status || undefined, expiring: f.expiring ? '1' : undefined } }).then(r => setList(r.data)).catch(() => setList({ total: 0, assets: [] }));
+  const load = (f = filters) => api.get('/assets', { params: { q: f.q || undefined, type: f.type || undefined, status: f.status || undefined, expiring: f.expiring ? '1' : undefined, unseen: f.unseen ? '1' : undefined } }).then(r => setList(r.data)).catch(() => setList({ total: 0, assets: [] }));
   const loadTypes = () => api.get('/assets/types').then(r => setTypes(r.data.types || [])).catch(() => {});
   useEffect(() => {
     api.get('/assets/settings').then(r => { setEnabled(r.data.enabled); if (r.data.enabled) { load(); loadTypes(); } }).catch(() => setEnabled(false));
@@ -263,26 +267,30 @@ export default function Assets() {
   return (
     <div className="p-4 sm:p-6 grid gap-4 lg:grid-cols-[24rem_1fr]">
       <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><Server size={20} className="text-primary-light" /> Parc</h1>
-          <button type="button" onClick={() => setShowLoans(s => !s)} aria-expanded={showLoans} className="ml-auto text-xs text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><HandHelping size={12} /> Prêts</button>
-          <button type="button" onClick={() => setShowTypes(s => !s)} aria-expanded={showTypes} className="text-xs text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><Settings2 size={12} /> Types</button>
+        <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><Server size={20} className="text-primary-light" /> Parc</h1>
+        <div className="flex flex-wrap gap-1.5">
+          {[['loans', 'Prêts', HandHelping], ['stock', 'Consommables', Package], ...(canSettings ? [['sources', 'Sources', MonitorCog]] : []), ['types', 'Types', Settings2]].map(([k, l, Icon]) => (
+            <button key={k} type="button" onClick={() => setPanel(p => (p === k ? null : k))} aria-expanded={panel === k} className={`px-2.5 py-1.5 rounded-lg text-xs border inline-flex items-center gap-1.5 ${panel === k ? 'border-primary/40 bg-primary/10 text-primary-light' : 'border-overlay/8 text-ink-2 hover:text-ink-1'}`}><Icon size={12} /> {l}</button>
+          ))}
         </div>
-        {showLoans && <LoansOverview refresh={loansTick} />}
-        {showTypes && <TypesEditor types={types} onChange={setTypes} />}
+        {panel === 'loans' && <LoansOverview refresh={loansTick} />}
+        {panel === 'stock' && <Consumables canWrite={can('reply_ticket')} />}
+        {panel === 'sources' && canSettings && <AssetSources types={types} onChanged={() => { load(); loadTypes(); }} />}
+        {panel === 'types' && <TypesEditor types={types} onChange={setTypes} />}
         <input value={filters.q} onChange={e => setFilter('q', e.target.value)} placeholder="Nom, n° de série, lieu…" aria-label="Rechercher un élément" className={INPUT} />
         <div className="grid grid-cols-2 gap-1.5">
           <select value={filters.type} onChange={e => setFilter('type', e.target.value)} aria-label="Filtrer par type" className={INPUT}><option value="">Tous les types</option>{types.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <select value={filters.status} onChange={e => setFilter('status', e.target.value)} aria-label="Filtrer par statut" className={INPUT}><option value="">Tous les statuts</option>{Object.entries(ASSET_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         </div>
         <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={!!filters.expiring} onChange={e => setFilter('expiring', e.target.checked)} className="accent-primary" />Expire bientôt (30 jours) ou sièges dépassés</label>
+        <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={!!filters.unseen} onChange={e => setFilter('unseen', e.target.checked)} className="accent-primary" />Plus vu depuis 30 jours par les sources</label>
         {types.length > 0 && <button type="button" onClick={() => { setAdding(true); navigate('/parc'); }} className="px-3 py-2 rounded-lg text-xs font-semibold border border-overlay/8 text-ink-2 hover:text-ink-1 inline-flex items-center gap-1.5"><Plus size={13} /> Nouvel élément</button>}
         {!types.length && <p className="text-xs text-ink-4">Crée d'abord un type d'élément (Types).</p>}
         {!list ? <Loader2 size={16} className="animate-spin text-ink-4" /> : (
           <>
             <div className="flex items-center gap-2">
               <p className="text-[11px] text-ink-4">{`${list.total} élément(s)`}</p>
-              {list.total > 0 && <button type="button" onClick={() => printLabels({ q: filters.q, type: filters.type, status: filters.status, expiring: filters.expiring ? '1' : '' })} className="tap ml-auto text-[11px] text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><QrCode size={12} /> Imprimer les étiquettes</button>}
+              {list.total > 0 && <button type="button" onClick={() => printLabels({ q: filters.q, type: filters.type, status: filters.status, expiring: filters.expiring ? '1' : '', unseen: filters.unseen ? '1' : '' })} className="tap ml-auto text-[11px] text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><QrCode size={12} /> Imprimer les étiquettes</button>}
             </div>
             {list.total > 200 && <p className="text-[11px] text-ink-4">Étiquettes : les 200 premiers éléments de la liste.</p>}
             <ul className="space-y-1.5">

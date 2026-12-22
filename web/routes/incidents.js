@@ -219,4 +219,31 @@ router.post('/:id/resolve', async (req, res) => {
   }
 });
 
+// ── Review after the incident (utils/incidentReviews.js, v14.8) ──
+//   GET /api/incidents/:id/review — a draft: manage_settings; published: the staff
+//   PUT /api/incidents/:id/review { summary, impact, cause, good, bad, problemId, published }
+//   POST /api/incidents/:id/actions · PATCH, DELETE /api/incidents/:id/actions/:actionId
+const R = require('../../utils/incidentReviews');
+const reviewId = req => parseInt(req.params.id) || 0;
+const showReview = async (req, res) => {
+  const r = await R.get(req.guildDb, reviewId(req), { canManage: canManage(req) });
+  return r.error ? res.status(r.status || 400).json({ error: r.error }) : res.json(r);
+};
+router.get('/:id/review', async (req, res, next) => {
+  try { return canView(req) ? await showReview(req, res) : res.status(403).json({ error: 'Permission insuffisante' }); } catch (err) { next(err); }
+});
+const reviewAct = (what, run) => async (req, res, next) => {
+  try {
+    if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+    const r = await run(req);
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'incident_review', targetType: 'incident', targetId: reviewId(req), details: { what: r.justPublished ? 'published' : what } });
+    await showReview(req, res);
+  } catch (err) { next(err); }
+};
+router.put('/:id/review', reviewAct('review', req => R.save(req.guildDb, reviewId(req), req.body || {}, req.session.user)));
+router.post('/:id/actions', reviewAct('action', req => R.saveAction(req.guildDb, reviewId(req), null, req.body || {})));
+router.patch('/:id/actions/:actionId', reviewAct('action', req => R.saveAction(req.guildDb, reviewId(req), parseInt(req.params.actionId) || -1, req.body || {})));
+router.delete('/:id/actions/:actionId', reviewAct('action', req => R.deleteAction(req.guildDb, reviewId(req), parseInt(req.params.actionId) || 0)));
+
 module.exports = router;

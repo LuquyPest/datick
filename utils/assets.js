@@ -76,10 +76,12 @@ const SELECT = `SELECT a.*, t.name AS type_name, t.icon AS type_icon, c.display_
     (SELECT COUNT(*) FROM asset_assignments x WHERE x.licence_id = a.id) AS seats_used
   FROM assets a JOIN asset_types t ON t.id = a.type_id LEFT JOIN contacts c ON c.id = a.owner_contact_id LEFT JOIN organizations o ON o.id = a.owner_org_id`;
 
-async function listAssets(db, { typeId = null, status = null, orgId = null, contactId = null, q = '', limit = 200, offset = 0, expiring = false } = {}) {
+async function listAssets(db, { typeId = null, status = null, orgId = null, contactId = null, q = '', limit = 200, offset = 0, expiring = false, unseen = false } = {}) {
   const where = [], params = [];
   // v8: « expire bientôt » — warranty, support or licence ending within 30 days (or over)
   if (expiring) { const until = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); where.push("a.status <> 'retired' AND (a.warranty_ends_on <= ? OR a.support_ends_on <= ? OR a.licence_expires_on <= ? OR a.seats < (SELECT COUNT(*) FROM asset_assignments x WHERE x.licence_id = a.id))"); params.push(until, until, until); }
+  // v14.8: a source knew it, and none has seen it for 30 days (utils/assetSources.js)
+  if (unseen) where.push("a.status <> 'retired' AND (SELECT MAX(x.seen_at) FROM asset_sightings x WHERE x.asset_id = a.id) < NOW() - INTERVAL 30 DAY");
   if (typeId) { where.push('a.type_id = ?'); params.push(Number(typeId)); }
   if (STATUSES.includes(status)) { where.push('a.status = ?'); params.push(status); }
   if (orgId) { where.push('(a.owner_org_id = ? OR a.owner_org_id IN (SELECT id FROM organizations WHERE parent_id = ?))'); params.push(Number(orgId), Number(orgId)); }
@@ -101,6 +103,7 @@ async function getAsset(db, id) {
     ...shape(a),
     relations: [...out.map(r => ({ ...r, direction: 'out' })), ...inc.map(r => ({ ...r, direction: 'in' }))].map(r => ({ id: r.id, name: r.name, typeName: r.type_name, status: r.status, kind: r.kind, direction: r.direction })),
     history: history.map(h => ({ by: h.actor_tag, changes: parseJsonField(h.changes, {}), at: h.created_at })),
+    sightings: await require('./assetSources').ofAsset(db, id), // v14.8
     assignments: a.seats == null ? [] : await require('./assetLifecycle').assignmentsOf(db, id), // v8: licence seats
   };
 }

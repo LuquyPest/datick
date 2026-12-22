@@ -2867,6 +2867,83 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 154,
+    name: 'Parc rempli par Intune et l\'agent GLPI, consommables, revue après incident (v14.8)', // utils/assetSources.js, consumables.js, incidentReviews.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS asset_sources (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        name          VARCHAR(60) NOT NULL,
+        kind          VARCHAR(10) NOT NULL,
+        type_id       INT DEFAULT NULL,
+        active        TINYINT(1) NOT NULL DEFAULT 1,
+        settings      TEXT NOT NULL,
+        running_since DATETIME DEFAULT NULL,
+        last_run_at   DATETIME DEFAULT NULL,
+        last_error    VARCHAR(255) DEFAULT NULL,
+        last_result   VARCHAR(255) DEFAULT NULL,
+        created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
+      `CREATE TABLE IF NOT EXISTS asset_sightings (
+        source_id   INT NOT NULL,
+        external_id VARCHAR(150) NOT NULL,
+        asset_id    INT DEFAULT NULL,
+        data        TEXT NOT NULL,
+        seen_at     DATETIME NOT NULL,
+        claimed_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (source_id, external_id), INDEX idx_sighting_asset (asset_id, seen_at),
+        CONSTRAINT fk_sighting_source FOREIGN KEY (source_id) REFERENCES asset_sources(id) ON DELETE CASCADE,
+        CONSTRAINT fk_sighting_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE
+      )`,
+      `CREATE TABLE IF NOT EXISTS consumables (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        name       VARCHAR(120) NOT NULL,
+        reference  VARCHAR(100) DEFAULT NULL,
+        location   VARCHAR(200) DEFAULT NULL,
+        stock      INT NOT NULL DEFAULT 0,
+        alert_at   INT DEFAULT NULL,
+        alerted    TINYINT(1) NOT NULL DEFAULT 0,
+        notes      TEXT DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )`,
+      `CREATE TABLE IF NOT EXISTS consumable_moves (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        consumable_id INT NOT NULL,
+        delta         INT NOT NULL,
+        stock_after   INT NOT NULL,
+        reason        VARCHAR(200) DEFAULT NULL,
+        ticket_id     INT DEFAULT NULL,
+        actor_tag     VARCHAR(100) NOT NULL,
+        created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_cmove (consumable_id, id),
+        CONSTRAINT fk_cmove_item FOREIGN KEY (consumable_id) REFERENCES consumables(id) ON DELETE CASCADE,
+        CONSTRAINT fk_cmove_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE SET NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS incident_reviews (
+        incident_id  INT PRIMARY KEY,
+        summary TEXT DEFAULT NULL, impact TEXT DEFAULT NULL, cause TEXT DEFAULT NULL, good TEXT DEFAULT NULL, bad TEXT DEFAULT NULL,
+        problem_id   INT DEFAULT NULL,
+        published_at DATETIME DEFAULT NULL,
+        updated_by   VARCHAR(100) DEFAULT NULL,
+        updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_review_incident FOREIGN KEY (incident_id) REFERENCES incidents(id) ON DELETE CASCADE,
+        CONSTRAINT fk_review_problem FOREIGN KEY (problem_id) REFERENCES problems(id) ON DELETE SET NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS incident_actions (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        incident_id INT NOT NULL,
+        title       VARCHAR(200) NOT NULL,
+        owner_id    VARCHAR(32) DEFAULT NULL,
+        due_on      DATE DEFAULT NULL,
+        done_at     DATETIME DEFAULT NULL,
+        reminded_on DATE DEFAULT NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_iaction (incident_id), INDEX idx_iaction_due (done_at, due_on),
+        CONSTRAINT fk_iaction_incident FOREIGN KEY (incident_id) REFERENCES incidents(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

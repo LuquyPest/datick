@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Megaphone, CheckCircle2, Users, Loader2, Pencil, ChevronDown, ChevronRight, Send, Link2, X, History } from 'lucide-react';
 import { useAuth } from '../App';
 import StatusPageSettings from '../components/StatusPageSettings';
+import IncidentReview from '../components/IncidentReview';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { confirmToast } from '../utils/confirmToast';
@@ -80,6 +81,7 @@ function IncidentDetail({ inc, canManage, onChange }) {
   const open = !d.resolved_at;
   return (
     <div className="space-y-4 border-t border-overlay/6 pt-3">
+      {!open && <IncidentReview inc={inc} canManage={canManage} />}
       {open && canManage && (
         <section aria-label="Diffuser une mise à jour" className="space-y-2">
           <h4 className="text-xs font-semibold text-ink-2">Diffuser une mise à jour</h4>
@@ -292,7 +294,7 @@ export default function Incidents() {
                   <span className="text-ink-4">{fmtDate(inc.created_at)} → {fmtDate(inc.resolved_at)}{inc.resolved_by_tag ? ` · ${inc.resolved_by_tag}` : ''}</span>
                   <span className="ml-auto text-ink-3">{inc.members} membre(s) · {inc.tickets} ticket(s)</span>
                   <button onClick={() => toggle(inc.id)} aria-expanded={!!expanded[inc.id]} className="inline-flex items-center gap-1 text-ink-3 hover:text-ink-1">
-                    {expanded[inc.id] ? <ChevronDown size={12} /> : <ChevronRight size={12} />} Chronologie
+                    {expanded[inc.id] ? <ChevronDown size={12} /> : <ChevronRight size={12} />} Revue et chronologie
                   </button>
                 </div>
                 {expanded[inc.id] && <IncidentDetail inc={inc} canManage={canManage} onChange={load} />}
