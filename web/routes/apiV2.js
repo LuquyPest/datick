@@ -41,7 +41,7 @@ const PAGE_QUERY = [
   { name: 'cursor', description: 'La valeur `next_cursor` de la page précédente' },
 ];
 
-const kindOf = id => (/^mail:/.test(id) ? 'email' : /^web:/.test(id) ? 'web' : 'discord');
+const { kindOf } = require('../../utils/requesterKinds');
 const TICKET_COLS = `t.id, t.status, t.stage, t.subject, t.priority, t.owner_id, t.owner_tag, t.claimed_by, t.created_at, t.closed_at, t.closed_by_tag, t.last_message_at,
   (SELECT ci.contact_id FROM contact_identities ci WHERE ci.value = t.owner_id) AS contact_id`;
 async function shapeTickets(db, rows) {

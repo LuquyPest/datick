@@ -208,6 +208,7 @@ const PAGES = [
   ['reglages-sujets', '/reglages/sujets', 'Sujets et priorités'],
   ['reglages-cloture', '/reglages/cloture', 'Fermeture et satisfaction'],
   ['reglages-ia', '/reglages/ia', 'Aide de l\'IA'],
+  ['reglages-canaux', '/reglages/canaux', 'Jeton de vérification (Verify token)'], // v12.4
   ['reglages-widget', '/reglages/widget', 'Widget web'],
   ['reglages-messageries', '/reglages/messageries', 'Slack et Teams'],
   ['reglages-outils', '/reglages/outils', 'Jira, GitHub et GitLab'],

@@ -29,13 +29,12 @@ const FIELDS = ['channel', 'address', 'type', 'subject', 'text', 'requester', 'p
 const OBJECTIVES = ['tto', 'ttr', 'nrt'];
 const ACTIONS = ['subject', 'type', 'urgency', 'impact', 'priority', 'team', 'assign', 'tagAdd', 'tagRemove', 'stage', 'grade', 'follower', 'reply', 'note', 'notify', 'webhook', 'close', 'tasks', 'sla', 'channelPost', 'skill', 'escalate'];
 const PRIORITIES = ['low', 'normal', 'urgent'];
-const CHANNELS = ['discord', 'email', 'web'];
+const { KINDS: CHANNELS, kindOf: channelOf } = require('./requesterKinds');
 const LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt'];
 const MAX_RULES = 100, MAX_CONDITIONS = 20, MAX_RULE_ACTIONS = 20, MAX_EVENT_ACTIONS = 50;
 // v12: groups (10 at most, 3 levels counting the rule itself), runs per ticket, loop guard, versions kept
 const MAX_GROUPS = 10, MAX_DEPTH = 3, MAX_RUNS = 1000, GUARD_RUNS = 20, GUARD_WINDOW_MIN = 60, MAX_VERSIONS = 20;
 const RULE_ACTOR = { id: 'system', tag: 'Règle automatique', username: 'Règle automatique', source: 'rule' };
-const channelOf = ownerId => (/^mail:/.test(ownerId) ? 'email' : /^web:/.test(ownerId) ? 'web' : 'discord');
 
 // Keywords: comma-separated words or phrases, from the start of a word, accents and case ignored
 const keywordList = s => String(s || '').split(',').map(k => norm(k)).filter(Boolean);

@@ -19,16 +19,16 @@ export default function Members() {
 
   const lookup = async (raw = id.trim()) => {
     let userId = raw;
-    // An e-mail address: the identities of that requester (e-mail, web, and Discord through the contact card)
-    if (/@/.test(raw)) {
+    // An e-mail address or a phone number: the identities of that requester (e-mail, web, and Discord through the contact card)
+    if (/@/.test(raw) || /^(\+|00)\d[\d\s.-]{6,}$/.test(raw)) {
       try {
         const { data } = await api.get('/members/resolve', { params: { email: raw } });
         setChoices(data.ids);
-        if (!data.ids.length) return toast.error('Aucune donnée pour cette adresse');
+        if (!data.ids.length) return toast.error('Aucune donnée pour cette adresse ou ce numéro');
         userId = data.ids[0].id;
       } catch (err) { return toast.error(err.response?.data?.error || 'Erreur'); }
     } else setChoices([]);
-    if (!/^(\d{17,20}|(mail|web):[0-9a-f]{24})$/.test(userId)) return toast.error('ID Discord (17 à 20 chiffres) ou adresse e-mail attendu');
+    if (!/^(\d{17,20}|(mail|web|wa|tg|sms):[0-9a-f]{24})$/.test(userId)) return toast.error('ID Discord (17 à 20 chiffres), adresse e-mail ou numéro de téléphone (+33…) attendu');
     setLoading(true); setSummary(null); setConfirm('');
     try { setSummary((await api.get(`/members/${userId}`)).data); setParams({ id: userId }); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
@@ -54,7 +54,7 @@ export default function Members() {
 
       <div className="flex gap-2">
         <input value={id} onChange={e => setId(e.target.value)} onKeyDown={e => e.key === 'Enter' && lookup()}
-          placeholder="ID Discord ou adresse e-mail du demandeur" aria-label="ID Discord ou adresse e-mail du demandeur" className={`${input} font-mono`} />
+          placeholder="ID Discord, adresse e-mail ou numéro de téléphone du demandeur" aria-label="ID Discord, adresse e-mail ou numéro de téléphone du demandeur" className={`${input} font-mono`} />
         <button onClick={() => lookup()} disabled={loading}
           className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-primary-light disabled:opacity-60 shrink-0">
           {loading ? <Loader2 size={14} className="animate-spin" /> : <UserSearch size={14} />} Rechercher
@@ -66,7 +66,7 @@ export default function Members() {
           {choices.map(c => (
             <button key={c.id} type="button" onClick={() => lookup(c.id)}
               className={`px-2.5 py-1 rounded-lg border ${summary?.userId === c.id ? 'border-primary text-ink-1' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>
-              {`${{ email: 'E-mail', web: 'Web', discord: 'Discord' }[c.kind]} · ${c.tickets} ticket(s)`}
+              {`${{ email: 'E-mail', web: 'Web', discord: 'Discord', whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'SMS' }[c.kind]} · ${c.tickets} ticket(s)`}
             </button>
           ))}
         </div>

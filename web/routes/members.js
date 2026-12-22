@@ -12,7 +12,7 @@ const { recordEvent, dashboardActor } = require('../../utils/audit');
 const { broadcast } = require('../../utils/sse');
 
 const SNOWFLAKE_RE = /^\d{17,20}$/;
-const MEMBER_RE = /^(\d{17,20}|(mail|web):[0-9a-f]{24})$/;
+const { VALUE_RE: MEMBER_RE, kindOf } = require('../../utils/requesterKinds');
 
 router.use((req, res, next) => {
   if (!req.userIsFondateur) return res.status(403).json({ error: 'Réservé au fondateur' });
@@ -30,6 +30,15 @@ async function siblings(db, userId) {
 router.get('/resolve', async (req, res, next) => {
   try {
     const email = String(req.query.email || '').trim().toLowerCase();
+    const phone = email.replace(/[\s.-]/g, '').replace(/^00/, '+');
+    if (/^\+\d{7,15}$/.test(phone)) { // someone who writes by WhatsApp, Telegram or SMS (v12.4)
+      const ids = [];
+      for (const { owner_id: id } of await req.guildDb('SELECT owner_id FROM messaging_contacts WHERE phone = ?', [phone])) {
+        const [t] = await req.guildDb('SELECT COUNT(*) AS n FROM tickets WHERE owner_id = ?', [id]);
+        ids.push({ id, kind: kindOf(id), tickets: Number(t.n) });
+      }
+      return res.json({ ids });
+    }
     if (!require('../../utils/emailTickets').EMAIL_RE.test(email) || email.length > 254) return res.status(400).json({ error: 'Adresse e-mail invalide' });
     const db = req.guildDb;
     const cand = new Set([require('../../utils/emailTickets').ownerIdFor(email), require('../../utils/webRequesters').webOwnerIdFor(email)]);
@@ -39,7 +48,7 @@ router.get('/resolve', async (req, res, next) => {
       if (!MEMBER_RE.test(id)) continue;
       const [t] = await db('SELECT COUNT(*) AS n FROM tickets WHERE owner_id = ?', [id]);
       const [ci] = await db('SELECT 1 AS x FROM contact_identities WHERE value = ?', [id]).catch(() => []);
-      if (Number(t.n) || ci) ids.push({ id, kind: id.startsWith('mail:') ? 'email' : id.startsWith('web:') ? 'web' : 'discord', tickets: Number(t.n) });
+      if (Number(t.n) || ci) ids.push({ id, kind: kindOf(id), tickets: Number(t.n) });
     }
     res.json({ ids });
   } catch (err) { next(err); }
@@ -129,6 +138,7 @@ router.delete('/:userId', async (req, res) => {
     // Only an address that is really this identity's (its hash gives back the identifier)
     const owns = address && [require('../../utils/emailTickets').ownerIdFor(address), require('../../utils/webRequesters').webOwnerIdFor(address)].includes(userId);
     await db('DELETE FROM email_contacts WHERE owner_id = ?', [userId]).catch(() => null);
+    await db('DELETE FROM messaging_contacts WHERE owner_id = ?', [userId]).catch(() => null); // number or account of a messaging app (v12.4)
     if (owns) {
       counts.copies = (await db('DELETE FROM ticket_cc WHERE address = ?', [address]).catch(() => ({ affectedRows: 0 }))).affectedRows;
       counts.quarantined = (await db('DELETE FROM email_quarantine WHERE from_address = ?', [address]).catch(() => ({ affectedRows: 0 }))).affectedRows;

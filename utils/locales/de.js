@@ -213,6 +213,7 @@ module.exports = {
   'portal.serviceGone': 'Dieser Dienst wird nicht mehr angeboten.',
   'portal.fieldNumber': 'Feld „{label}“ ist ungültig (Zahl erwartet)',
   'portal.answerAll': 'Beantworte alle Fragen des Formulars',
+  'messaging.start': 'Hallo! Schreib dein Anliegen hier, bei Bedarf mit einem Foto oder einer Datei: Das Team antwortet dir in dieser Unterhaltung.',
   'portal.dailyLimit': 'Limit von {max} Ticket(s) pro Tag erreicht',
   'portal.tooManyTickets': 'Zu viele Tickets auf einmal geöffnet, warte eine Minute',
   'widget.title': 'Kontakt',

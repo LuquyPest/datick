@@ -1,6 +1,6 @@
 // Contacts of a space (v4 PR 9, conception/v4.md §3.4): one card per person, gathering their
 // identities — the values stored in tickets.owner_id: a Discord ID, « mail:<hash> » for e-mail
-// tickets, « web:<hash> » for the web portal. Tickets never move: a card shows the tickets of all
+// tickets, « web:<hash> » for the web portal, « wa: », « tg: », « sms: » for the messaging apps. Tickets never move: a card shows the tickets of all
 // its identities, through the visibility filter of the staff member who reads it.
 // Contacts are created on the fly from the tickets (utils/contactsSync.js). The staff discussion
 // and the labels (member_notes, member_profiles) are kept under the contact's primary identity
@@ -8,8 +8,7 @@
 const { SYNC_STATEMENTS } = require('./contactsSync');
 const { parseJsonField } = require('./jsonField');
 
-const VALUE_RE = /^(\d{17,20}|mail:[0-9a-f]{24}|web:[0-9a-f]{24})$/;
-const kindOf = v => (v.startsWith('mail:') ? 'email' : v.startsWith('web:') ? 'web' : 'discord');
+const { VALUE_RE, kindOf } = require('./requesterKinds');
 const SYNC_EVERY_MS = 30 * 1000;
 const lastSync = new Map(); // space ID → time of the last sync
 

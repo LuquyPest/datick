@@ -3,7 +3,7 @@ import {
   UserRound, Rocket, Building2, Ticket, Zap, Hash, Users, Plug, Database, Server,
   Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
-  UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
+  UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
   Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity,
 } from 'lucide-react';
 
@@ -84,6 +84,7 @@ export const PAGES = [
   { id: 'acces', category: 'equipe', label: 'Connexion et sécurité', description: 'Qui entre dans le dashboard, la double authentification exigée, l\'inactivité et les secrets écrits dans les tickets.', icon: Lock, blocks: [['acces', 'roles'], ['acces', 'securite'], ['tickets', 'secrets']], ...founder, keywords: 'sécurité 2fa ip inactivité déconnexion rôles accès secret mot de passe masquer' },
 
   { id: 'integrations', category: 'integrations', label: 'E-mail', description: 'Recevoir les tickets par e-mail et répondre par e-mail.', icon: Mail, blocks: [['integrations', 'email']], ...founder, keywords: 'email e-mail smtp imap boîte adresse quarantaine oauth' },
+  { id: 'canaux', category: 'integrations', label: 'WhatsApp, Telegram, SMS', description: 'Recevoir les tickets par messagerie et répondre par le même canal.', icon: MessageCircle, blocks: [['integrations', 'messaging']], ...founder, keywords: 'whatsapp telegram sms twilio messagerie téléphone numéro bot meta' },
   { id: 'widget', category: 'integrations', label: 'Widget web', description: 'Un formulaire de ticket à mettre sur ton site.', icon: AppWindow, blocks: [['integrations', 'widget']], ...founder, keywords: 'site web formulaire intégrer' },
   { id: 'messageries', category: 'integrations', label: 'Slack et Teams', description: 'Suivre et traiter les tickets depuis Slack ou Microsoft Teams.', icon: MessagesSquare, blocks: [['integrations', 'chat']], ...founder, keywords: 'slack teams microsoft messagerie' },
   { id: 'outils', category: 'integrations', label: 'Jira, GitHub et CRM', description: 'Relier les tickets à Jira, GitHub, GitLab, HubSpot ou Salesforce.', icon: GitBranch, blocks: [['integrations', 'dev'], ['integrations', 'crm']], ...founder, keywords: 'jira github gitlab crm hubspot salesforce' },
