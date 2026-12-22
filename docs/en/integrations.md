@@ -272,6 +272,23 @@ The tokens are encrypted in the database and never shown again. Meta's signature
 ::: info What is tested
 These channels were tested with servers that imitate Meta, Telegram and Twilio, from their documentation, **not yet with real accounts**.
 :::
+### Signing the e-mails sent
+
+**Settings → E-mail → E-mail signing** (founders). Two independent signatures, off until something is set.
+
+| | DKIM | S/MIME |
+|---|---|---|
+| **What it proves** | The e-mail does come from your domain | Who sent the message, and that it was not changed |
+| **Who checks it** | The recipient's server, to sort out junk mail | The recipient's software, which shows the signature |
+| **What it takes** | Access to the DNS of the domain | A certificate made for the address, issued by a certificate authority |
+
+**DKIM**: **Create a key**, add the TXT record shown to the DNS of the domain, then **Check and turn on**. Signing starts once the record is found. **Change the key** prepares a new one; the old one signs until the new one is checked. It is useless if your sending server already signs: Gmail, Microsoft 365 and sending services do so once your domain is set up with them.
+
+**S/MIME**: import the `.p12` or `.pfx` file of the address, with its password. The password is not kept. RSA keys (2048 bits at least) and elliptic curve keys (P-256, P-384, P-521) are accepted. Each sending address has its own certificate.
+
+Private keys are encrypted in the database and never shown again. Every morning, Datick checks that the DKIM key is still in the DNS and warns the founders 30 days, 7 days and on the very day before a certificate ends. An expired certificate does not stop the replies: they leave without a signature, and the **diagnostic** says so.
+
+Messages are only signed, not encrypted. The e-mails of the instance (invitations, sign-in links) are not concerned.
 
 ## Web widget
 

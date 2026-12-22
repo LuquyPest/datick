@@ -169,6 +169,8 @@ export const MOCK = {
   '/api/dashboard/stats': { unclaimedTickets: 3, openTickets: 8, closedToday: 4, avgRating: 4.6, totalTickets: 120, priorityBreakdown: { low: 2, normal: 5, urgent: 1 } },
   '/api/dashboard/activity': { opened: days(14), closed: days(14), unclaimed: days(14) },
   '/api/dashboard/heatmap': Array.from({ length: 24 }, (_, hour) => ({ hour, count: (hour * 3) % 7 })),
+  '/api/email/signing': { domains: [{ domain: 'example.com', used: true, keys: [{ id: 1, active: false, checkedAt: null, dnsOk: null, record: { name: 'datick2612ab12._domainkey.example.com', value: 'v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAexemple' } }] }], // v12.4
+    addresses: [{ address: 'support@example.com', used: true, certificate: { id: 2, name: 'Support Example', issuer: 'AC Exemple', expiresAt: '2027-11-02T00:00:00Z', expired: false } }, { address: 'facturation@example.com', used: true, certificate: null }] },
   '/api/email/quarantine': [{ id: 1, from_address: 'promo@pub.example', from_name: 'Promo', subject: 'Gagnez un voyage', excerpt: 'Cliquez ici pour gagner', reason: 'Signalé comme spam par le serveur de messagerie (score 9.1)', score: 9.1, received_at: new Date(Date.now() - 3600000).toISOString() }],
   '/api/tickets/pinned': [{ id: 8, subject: 'Commande 1287', status: 'open', priority: 'high', stage: 'open', owner_tag: 'client@ext.test' }],
   '/api/tickets/trash': { days: 30, items: [{ id: 5, subject: 'Doublon commande', owner_tag: 'client@ext.test', closed_at: new Date(Date.now() - 86400000 * 3).toISOString(), deleted_at: new Date(Date.now() - 86400000).toISOString(), deleted_by: 'Daryu', purge_at: new Date(Date.now() + 86400000 * 29).toISOString() }] },

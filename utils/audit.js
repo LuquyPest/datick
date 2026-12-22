@@ -203,6 +203,7 @@ const ACTIONS = {
   calendar_delete:          ['Calendrier supprimé', 'config'],
   email_quarantine_release: ['E-mail libéré de la quarantaine', 'config'],
   email_quarantine_delete:  ['E-mail de quarantaine supprimé', 'config'],
+  email_signing:            ['Signature des e-mails modifiée', 'config'], // v12.4
   email_address_add:        ['Adresse e-mail ajoutée', 'config'],
   email_address_update:     ['Adresse e-mail modifiée', 'config'],
   email_address_remove:     ['Adresse e-mail retirée', 'config'],

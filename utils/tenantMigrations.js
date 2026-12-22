@@ -2604,6 +2604,28 @@ const MIGRATIONS = [
     name: 'Traduction automatique des messages (v12.4)',
     statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS ai_translate TINYINT(1) NOT NULL DEFAULT 0'], // utils/aiTranslate.js
   },
+  {
+    version: 143,
+    name: 'Signature des e-mails, DKIM et S/MIME (v12.4)', // utils/emailSigning.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS email_signing (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        kind        VARCHAR(8) NOT NULL,
+        scope       VARCHAR(254) NOT NULL,
+        selector    VARCHAR(63) NOT NULL DEFAULT '',
+        private_key TEXT NOT NULL,
+        public_key  TEXT DEFAULT NULL,
+        certificate MEDIUMTEXT DEFAULT NULL,
+        active      TINYINT(1) NOT NULL DEFAULT 0,
+        expires_at  DATETIME DEFAULT NULL,
+        dns_ok      TINYINT(1) DEFAULT NULL,
+        checked_at  DATETIME DEFAULT NULL,
+        warned      SMALLINT DEFAULT NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_signing (kind, scope, selector)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

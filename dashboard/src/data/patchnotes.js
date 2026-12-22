@@ -28,6 +28,7 @@ export const VERSIONS = [
       { type: 'new', text: 'Parc : étiquettes à QR code à imprimer ; scannées, elles ouvrent la fiche pour l\'équipe, et un ticket déjà relié à l\'équipement pour les autres', en: 'Inventory: QR code labels to print; scanned, they open the record for the staff, and a ticket already linked to the device for everyone else' },
       { type: 'new', text: 'Tickets par WhatsApp, Telegram et SMS : un message envoyé à ton numéro ou à ton bot ouvre un ticket, avec ses photos et ses fichiers, et les réponses de l\'équipe repartent par le même canal (Réglages → WhatsApp, Telegram, SMS)', en: 'Tickets by WhatsApp, Telegram and SMS: a message sent to your number or your bot opens a ticket, with its photos and files, and the team\'s answers go back through the same channel (Settings → WhatsApp, Telegram, SMS)' },
       { type: 'new', text: 'Traduction automatique des messages reçus dans une autre langue, sous l\'original ; éteinte par défaut (Réglages → Aide de l\'IA)', en: 'Automatic translation of the messages received in another language, under the original; off by default (Settings → AI help)' },
+      { type: 'new', text: 'E-mails signés : clé DKIM par domaine, créée ici et vérifiée dans le DNS, et certificat S/MIME par adresse d\'envoi', en: 'Signed e-mails: a DKIM key per domain, made here and checked in the DNS, and an S/MIME certificate per sending address' },
     ],
   },
   {

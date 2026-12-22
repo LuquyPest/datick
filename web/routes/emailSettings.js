@@ -169,6 +169,35 @@ router.post('/attachments/purge', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ── Signature of the e-mails sent (v12.4, utils/emailSigning.js): GET /signing, POST /signing/dkim { domain },
+// POST /signing/dkim/:id/activate, POST /signing/smime { address, file (base64), password }, DELETE /signing/:id ──
+const signing = require('../../utils/emailSigning');
+const signed = action => async (req, res, next) => {
+  try {
+    const { r, details } = await action(req);
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'email_signing', details });
+    res.json(await signing.view(req.guildDb));
+  } catch (err) { next(err); }
+};
+router.get('/signing', async (req, res, next) => { try { res.json(await signing.view(req.guildDb)); } catch (err) { next(err); } });
+router.post('/signing/dkim', signed(async req => {
+  const domain = String(req.body?.domain || '').toLowerCase();
+  return { r: await signing.createKey(req.guildDb, domain), details: { change: 'dkim_key', scope: domain } };
+}));
+router.post('/signing/dkim/:id/activate', signed(async req => {
+  const r = await signing.activate(req.guildDb, parseInt(req.params.id) || 0);
+  return { r, details: { change: 'dkim_on', scope: r.domain } };
+}));
+router.post('/signing/smime', signed(async req => {
+  const r = await signing.importCertificate(req.guildDb, req.body || {});
+  return { r, details: { change: 'smime_certificate', scope: r.address, expiresAt: r.expiresAt } };
+}));
+router.delete('/signing/:id', signed(async req => {
+  const r = await signing.remove(req.guildDb, parseInt(req.params.id) || 0);
+  return { r, details: { change: `${r.kind}_removed`, scope: r.scope } };
+}));
+
 // ── Additional addresses (v4.1): GET /addresses, POST /addresses, PUT /addresses/:id, DELETE /addresses/:id ──
 const MAX_ADDRESSES = 20;
 const { parseJsonField } = require('../../utils/jsonField');

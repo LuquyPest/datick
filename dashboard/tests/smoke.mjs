@@ -93,6 +93,7 @@ const PAGES = [
   ['settings-integrations', '/settings?tab=integrations', 'Tickets par e-mail'],
   ['settings-widget', '/reglages/widget', 'Voir le formulaire'],
   ['settings-adresses', '/settings?tab=integrations', 'Autres adresses'],
+  ['settings-signature', '/settings?tab=integrations', 'datick2612ab12._domainkey.example.com'], // v12.4
   ['analytics', '/analytics', 'Analytiques'],
   ['analytics-rapports', '/analytics?tab=reports', 'Sans équipe'],
   ['analytics-sla-conformite', '/analytics?tab=sla', 'Conformité SLA'], // v12 (ROADMAP 2.3)

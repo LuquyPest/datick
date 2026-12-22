@@ -4,6 +4,7 @@ import EmailTemplateEditor from './EmailTemplateEditor';
 import api from '../api';
 import toast from 'react-hot-toast';
 import EmailAddresses from './EmailAddresses';
+import EmailSigning from './EmailSigning';
 import EmailQuarantine from './EmailQuarantine';
 import EmailDiagnostics from './EmailDiagnostics';
 import EmailOutbox from './EmailOutbox';
@@ -325,6 +326,7 @@ export default function EmailSettings() {
         </p>
       )}
       <EmailAddresses />
+      <EmailSigning />
     </div>
   );
 }
