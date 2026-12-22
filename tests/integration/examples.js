@@ -393,7 +393,7 @@ async function testExamples({ check, req, app, db, sid, base, guildId }) {
       check('exemples v12: « Documentation API », chaque description de route est traduite', !missing.size, [...missing].join(' | '));
     }
     // …and the lists of the examples are accepted by the real server
-    const kAll = await newKey('lectures', ['read_tickets', 'read_contacts', 'read_stats', 'read_articles', 'manage_hooks']);
+    const kAll = await newKey('lectures', ['read_tickets', 'read_contacts', 'read_stats', 'read_articles', 'read_objects', 'manage_hooks']);
     const lists = ops.filter(o => o.method === 'GET' && !/\/(42|assets)\b/.test(o.url)).map(o => o.url.replace(echo.url, ''));
     const got = [];
     for (const u of lists) got.push([u, (await req('GET', u, { headers: { Authorization: `Bearer ${kAll}` } })).status]);
