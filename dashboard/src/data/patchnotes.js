@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v14.8.0',
-    date: 'à venir',
+    date: '22 décembre 2026',
     title: 'Un parc qui se remplit tout seul, et des incidents dont on apprend',
     titleEn: 'An inventory that fills itself, and incidents to learn from',
     changes: [
