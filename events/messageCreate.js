@@ -372,6 +372,7 @@ async function handleDm(client, user, data) {
 module.exports = {
   name: 'raw',
 
+  haKey: packet => (packet.t === 'MESSAGE_CREATE' && !packet.d.author?.bot ? `m:${packet.d.id}` : null), // utils/haActive.js
   async execute(client, packet) {
     try {
       if (packet.t !== 'MESSAGE_CREATE') return;

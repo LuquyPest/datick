@@ -15,7 +15,7 @@ const REASON = 'single_space';
 
 let cache = null; // { at, value }
 const TTL_MS = 30 * 1000;
-const clearCache = () => { cache = null; };
+const clearCache = require('./cacheBus').shared('spaceMode', () => { cache = null; });
 
 async function realSpaces() {
   return globalQuery('SELECT guild_id, guild_name, status, suspension_reason, discord, discord_guild_id FROM guilds WHERE guild_id <> ? AND test_of IS NULL ORDER BY created_at, guild_id', [DEMO()]);
@@ -57,7 +57,7 @@ async function setMode({ mode, guildId }, actor) {
     await setSetting(KEY, { mode, guildId: null });
   }
   clearCache();
-  await require('./spaces').refresh().catch(() => null);
+  await require('./spaces').changed().catch(() => null);
   await globalQuery('INSERT INTO instance_audit_log (actor_id, actor_name, action, details) VALUES (?, ?, ?, ?)',
     [String(actor?.id || 'system'), String(actor?.username || 'Système').slice(0, 100), 'space_mode', JSON.stringify({ mode, guildId: guildId || null })]).catch(() => null);
   return { value: await status() };

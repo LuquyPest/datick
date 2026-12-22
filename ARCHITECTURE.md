@@ -18,7 +18,7 @@ Vue d'ensemble pour qui reprend le code. Les choix de chaque version sont détai
                                            limites de débit, bus SSE, élection du leader
 ```
 
-- **Un seul processus** porte le bot, l'API et les tâches. En haute disponibilité (`docker-compose.ha.yml`), deux instances tournent ; celle qui détient le verrou Redis (`utils/leader.js`) exécute le bot et les tâches, l'autre sert l'API.
+- **Un seul processus** porte le bot, l'API et les tâches. En haute disponibilité (`docker-compose.ha.yml`), deux instances tournent ; celle qui détient le verrou Redis (`utils/leader.js`) exécute le bot et les tâches, l'autre attend. Avec `HA_MODE=active` (v13, `utils/haActive.js`), toutes servent le dashboard et l'API et sont connectées à Discord ; le meneur seul migre, traite les événements et lance les tâches. Une valeur gardée en mémoire passe alors par `utils/cacheBus.js`.
 - **Démarrage** : `bootstrap.js` crée ou met à jour la base globale, puis `index.js` lance le reste ; chaque base d'espace est migrée à sa première ouverture (`utils/tenantMigrations.js`, verrou `GET_LOCK` par base).
 
 ## Données

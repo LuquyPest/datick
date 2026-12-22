@@ -166,13 +166,36 @@ async function disconnect(db) {
 // A valid access token for the space's mailbox (s: emailSettings(db, { withSecrets: true }), whose
 // non-enumerable _db is the space's database). Renewed and saved when it is about to expire.
 const refreshing = new Map();
+const openOr = v => { try { return open(v); } catch { return null; } };
+// HA_MODE=active: the lock of the space's renewal → a function to give it back; null when not needed
+// or not obtained (renewed all the same: both tokens then work)
+async function alone(db) {
+  if (process.env.HA_MODE !== 'active' || !db?.guildId) return null;
+  const redis = require('./redis').getRedis(), key = `lock:mailoauth:${db.guildId}`, token = require('crypto').randomUUID();
+  for (let i = 0; i < 100; i++) {
+    const ok = await redis.set(key, token, 'PX', 30000, 'NX').catch(() => null);
+    if (ok) return () => redis.eval("if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end", 1, key, token).catch(() => null);
+    await new Promise(r => setTimeout(r, 200));
+  }
+  return null;
+}
 async function accessToken(s) {
   if (!isOAuth(s.auth_mode)) return null;
   if (s.oauth_access && s.oauth_expires_at && new Date(s.oauth_expires_at).getTime() - Date.now() > MARGIN_MS) return s.oauth_access;
   const db = s._db;
   const key = db || 'x'; // one renewal at a time per space
   if (refreshing.has(key)) return refreshing.get(key);
+  let unlock = null;
   const run = (async () => {
+    // v13: one container at a time; the others take what it has just saved
+    unlock = await alone(db);
+    if (unlock) {
+      const [now] = await db('SELECT oauth_refresh, oauth_access, oauth_expires_at FROM email_settings WHERE id = 1').catch(() => []);
+      const access = now?.oauth_access && now.oauth_expires_at && new Date(now.oauth_expires_at).getTime() - Date.now() > MARGIN_MS ? openOr(now.oauth_access) : null;
+      if (access) { s.oauth_access = access; s.oauth_expires_at = now.oauth_expires_at; return access; }
+      const refresh = now?.oauth_refresh ? openOr(now.oauth_refresh) : null;
+      if (refresh) s.oauth_refresh = refresh;
+    }
     const p = await providerConfig(s.auth_mode);
     if (!p) throw Object.assign(new Error(`${PROVIDERS[s.auth_mode].label} : l'application n'est plus déclarée sur l'instance (Instance → Connexion)`), { expose: true });
     if (!s.oauth_refresh) throw Object.assign(new Error('Boîte non connectée : reconnecte-la'), { expose: true });
@@ -197,7 +220,7 @@ async function accessToken(s) {
     return t.access_token;
   })();
   refreshing.set(key, run);
-  try { return await run; } finally { refreshing.delete(key); }
+  try { return await run; } finally { refreshing.delete(key); await unlock?.(); }
 }
 
 module.exports = { PROVIDERS, KEYS, isOAuth, callbackUrl, publicSettings, saveSettings, available, authorizeUrl, finish, saveConnection, disconnect, accessToken, load };

@@ -18,18 +18,9 @@ module.exports = {
   once: true,
   async execute(client) {
     console.log(`Connecté en tant que ${client.user.tag}`);
-
-    const guilds = client.guilds.cache;
-    logger.info('Synchronisation des serveurs existants', { count: guilds.size });
-    await Promise.all(guilds.map(g => syncGuild(client, g)));
-    logger.info('Synchronisation terminée');
-
-    // A public bot can be invited by anyone, and every server is active on arrival
-    const app = await client.application?.fetch().catch(() => null);
-    const { allowedGuilds } = require('../utils/config').config;
-    if (app?.botPublic && !allowedGuilds?.length) {
-      logger.warn('Bot public sans ALLOWED_GUILDS : n\'importe qui peut l\'ajouter à son serveur, qui sera activé. Décoche « Public Bot » dans le portail Discord ou renseigne ALLOWED_GUILDS.');
-    }
+    // Several containers at work (v13): signed in, and the leader alone does what follows
+    if (require('../utils/haActive').on()) return;
+    await syncGuilds(client);
 
     // Tenant migrations are idempotent: apply them to every active guild, not only when a server arrives.
     // The scheduled jobs wait for them ('tenantsMigrated', index.js): a job would otherwise query
@@ -44,12 +35,30 @@ module.exports = {
     require('../utils/installation').announceIfNeeded(client).catch(() => null);
   },
   migrateTenants,
+  syncGuilds,
 };
 
+async function syncGuilds(client) {
+  const guilds = client.guilds.cache;
+  logger.info('Synchronisation des serveurs existants', { count: guilds.size });
+  await Promise.all(guilds.map(g => syncGuild(client, g)));
+  logger.info('Synchronisation terminée');
+
+  // A public bot can be invited by anyone, and every server is active on arrival
+  const app = await client.application?.fetch().catch(() => null);
+  const { allowedGuilds } = require('../utils/config').config;
+  if (app?.botPublic && !allowedGuilds?.length) {
+    logger.warn('Bot public sans ALLOWED_GUILDS : n\'importe qui peut l\'ajouter à son serveur, qui sera activé. Décoche « Public Bot » dans le portail Discord ou renseigne ALLOWED_GUILDS.');
+  }
+}
+
+// → the spaces whose migration failed
 async function migrateTenants() {
   const { ensureTenantSchema } = require('../utils/tenantSchema');
   const active = await globalQuery('SELECT guild_id FROM guilds WHERE status = "active"').catch(() => []);
+  const failed = [];
   for (const { guild_id } of active) {
-    await ensureTenantSchema(guild_id).catch(err => logger.error('Migration tenant échouée', { guildId: guild_id, err: err.message }));
+    await ensureTenantSchema(guild_id).catch(err => { logger.error('Migration tenant échouée', { guildId: guild_id, err: err.message }); failed.push(guild_id); });
   }
+  return failed;
 }

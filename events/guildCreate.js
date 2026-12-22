@@ -14,6 +14,7 @@ async function fetchInviter(guild, client) {
 
 module.exports = {
   name: Events.GuildCreate,
+  haKey: guild => `gc:${guild.id}:${guild.joinedTimestamp}`, // utils/haActive.js
   async execute(client, guild) {
     try {
       logger.info('Bot ajouté à un serveur', { guildId: guild.id, guildName: guild.name });

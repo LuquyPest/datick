@@ -22,7 +22,7 @@ async function staffSetting(guildId) {
   cache.set(guildId, { at: Date.now(), setting });
   return setting;
 }
-const clearStaffLangCache = guildId => cache.delete(guildId);
+const clearStaffLangCache = require('./cacheBus').shared('staffLang', guildId => cache.delete(guildId), () => cache.clear());
 
 function translate(lang, key, vars = {}) {
   const entry = STRINGS[key];

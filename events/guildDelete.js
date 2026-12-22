@@ -4,6 +4,7 @@ const logger = require('../utils/logger');
 
 module.exports = {
   name: Events.GuildDelete,
+  haKey: guild => `gd:${guild.id}:${guild.joinedTimestamp}`, // utils/haActive.js
   async execute(client, guild) {
     try {
       logger.info('Bot retiré d\'un serveur', { guildId: guild.id, guildName: guild.name });

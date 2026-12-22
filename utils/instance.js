@@ -69,6 +69,6 @@ function instanceAvatar(client) {
   return client?.user?.displayAvatarURL?.({ size: 128 }) || null;
 }
 
-function resetOwnerCache() { cache = { ids: null, at: 0 }; }
+const resetOwnerCache = require('./cacheBus').shared('owners', () => { cache = { ids: null, at: 0 }; });
 
 module.exports = { ownerIds, isOwner, hasAnyOwner, instanceName, instanceAvatar, resetOwnerCache };

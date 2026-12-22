@@ -14248,6 +14248,7 @@ async function main() {
   await require('./secrets').testSecrets({ check, req, reqMultipart, app, db, G, sessions, fakeClient, channels, mkChannel, sent, memberDms, globalQuery, redis, mkSession: mk, ROOT });
 
   // ── v12 (ROADMAP 5.1): AI writing help, with a local provider ──
+  await require('./ha').testHa({ check, app, db, G, sessions, config, globalQuery, redis });
   await require('./signing').testSigning({ check, req, app, db, sessions });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./test-space').testTestSpace({ check, req, app, db, G, sessions, globalQuery, mkSession: mk, fakeClient, channels, mkChannel });

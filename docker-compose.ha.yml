@@ -1,12 +1,17 @@
-# High availability, active–passive (v7, guide « Haute disponibilité »): a second bot container on
-# the same database and Redis. One holds the lock and is active (Discord, jobs, dashboard); the
-# other waits and takes over in about 20 s if the first stops. With Caddy:
+# High availability (v7, guide « Haute disponibilité »): a second bot container on the same database
+# and Redis. By default one holds the lock and is active (Discord, jobs, dashboard); the other waits
+# and takes over in about 20 s if the first stops. With HA_MODE=active in .env (v13), both serve the
+# dashboard and the API, and the one with the lock handles Discord and the jobs. With Caddy:
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.caddy.yml:docker-compose.ha.yml
 services:
+  bot:
+    stop_grace_period: 20s # what is under way finishes before the other container takes over
+
   bot-standby:
     extends:
       file: docker-compose.yml
       service: bot
+    stop_grace_period: 20s
     ports: !reset []
     environment:
       TRUSTED_PROXY_HOST: caddy

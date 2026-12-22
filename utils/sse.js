@@ -92,10 +92,15 @@ function deliverToUser(guildId, userId, event, data, id) {
 const CHANNEL = 'sse:events';
 let bus = null;          // subscriber connection
 let busReady = false;
+const ID = require('./leader').ID;
 
 function deliver(msg) {
   if (msg.userId) deliverToUser(msg.guildId, msg.userId, msg.event, msg.data, msg.id);
   else deliverBroadcast(msg.event, msg.data, msg.guildId, msg.id);
+}
+
+function resyncAll() {
+  for (const set of clients.values()) for (const entry of [...set]) send(set, entry, 'id: \nevent: resync\ndata: {}\n\n');
 }
 
 function startBus() {
@@ -105,10 +110,20 @@ function startBus() {
     bus.on('error', () => { busReady = false; });
     bus.on('message', (channel, raw) => {
       if (channel !== CHANNEL) return;
-      try { deliver(JSON.parse(raw)); } catch {}
+      try { const { done, ...msg } = JSON.parse(raw); if (done !== ID) deliver(msg); } catch {}
     });
     bus.subscribe(CHANNEL).then(() => { busReady = true; }).catch(() => { busReady = false; });
-    bus.on('ready', () => { if (!busReady) bus.subscribe(CHANNEL).then(() => { busReady = true; }).catch(() => {}); });
+    let cut = false;
+    bus.on('close', () => { busReady = false; cut = true; });
+    bus.on('ready', () => {
+      if (busReady) return;
+      bus.subscribe(CHANNEL).then(() => {
+        busReady = true;
+        // v13: with several containers at work, what the others sent during the cut was missed here
+        if (cut && process.env.HA_MODE === 'active') resyncAll();
+        cut = false;
+      }).catch(() => {});
+    });
   } catch { bus = null; }
 }
 
@@ -136,8 +151,10 @@ async function record(msg) {
 function publish(msg) {
   startBus();
   record(msg).then(full => {
-    if (!busReady) return deliver(full); // not subscribed (yet): local delivery
-    require('./redis').getRedis().publish(CHANNEL, JSON.stringify(full)).catch(() => deliver(full));
+    // Not subscribed (yet): delivered here at once, and sent to the other containers all the same
+    const here = !busReady;
+    if (here) deliver(full);
+    require('./redis').getRedis().publish(CHANNEL, JSON.stringify(here ? { ...full, done: ID } : full)).catch(() => { if (!here) deliver(full); });
   }).catch(() => deliver(msg));
 }
 

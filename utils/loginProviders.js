@@ -215,7 +215,7 @@ async function oidcFinish(p, pending, code) {
   return { subject: String(claims.sub), email, emailVerified, name, claims: info }; // claims: v11, groups of an organisation provider
 }
 
-const resetCache = () => discoveryCache.clear();
+const resetCache = require('./cacheBus').shared('discovery', () => discoveryCache.clear());
 
 module.exports = {
   oidcAuthorize, oidcFinish, discovery,

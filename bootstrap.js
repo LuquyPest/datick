@@ -79,6 +79,8 @@ async function ensureGlobalTables(config) {
   });
 
   try {
+    // Two containers starting together: one after the other (released with the connection)
+    await conn.query("SELECT GET_LOCK('migrate:ticketbot_global', 60)");
     await conn.query(`
       CREATE TABLE IF NOT EXISTS guilds (
         id                  INT AUTO_INCREMENT PRIMARY KEY,
@@ -386,6 +388,9 @@ function launchBot() {
   const child = spawn(process.execPath, ['index.js'], { cwd: ROOT, stdio: 'inherit' });
   child.on('error', e => fail(`Impossible de lancer le bot: ${e.message}`));
   child.on('exit', code => process.exit(code ?? 0));
+  // docker stop only speaks to this process: passed on, so that the bot closes what is under way and
+  // gives the lock of the active container (utils/leader.js) instead of being killed 10 s later
+  for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => child.kill(signal));
 }
 
 async function main() {

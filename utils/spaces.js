@@ -24,7 +24,16 @@ function isDiscordless(id) {
   if (Date.now() - loadedAt > TTL_MS) refresh().catch(() => null);
   return discordless.has(String(id));
 }
-const isTest = id => { isDiscordless(id); return tests.has(String(id)); };
+// After a change to the list: read again here and in the other containers (utils/cacheBus.js)
+const changed = require('./cacheBus').shared('spaces', refresh);
+// With several containers at work (v13), a space without Discord not known here yet may be a test
+// space just created elsewhere: nothing leaves it until the list is read again
+function isTest(id) {
+  if (isDiscordless(id)) return tests.has(String(id));
+  if (process.env.HA_MODE !== 'active' || !SPACE_ID_RE.test(String(id))) return tests.has(String(id));
+  refresh().catch(() => null);
+  return true;
+}
 async function hasDiscord(id) {
   await refresh();
   return !discordless.has(String(id));
@@ -65,7 +74,7 @@ async function createSpace({ name, by, testOf = null }) {
   await db("UPDATE guild_config SET ticket_mode = 'database', portal_email_open = 1 WHERE id = 1");
   await db("INSERT INTO dashboard_users (user_id, username, role) VALUES (?, ?, 'fondateur') ON DUPLICATE KEY UPDATE role = 'fondateur'",
     [String(by.id), String(by.username || by.id).slice(0, 100)]);
-  await refresh();
+  await changed();
   return { space: { id, name: clean } };
 }
 
@@ -152,7 +161,7 @@ async function rekeySpace(spaceId, guild) {
     await globalQuery(`UPDATE ${table} SET guild_id = ? WHERE guild_id = ?`, [X, S]).catch(() => null);
   }
   await closeTenant(S);
-  await refresh();
+  await changed();
   require('./i18n').clearGuildLanguageCache(S);
   require('./staffI18n').clearStaffLangCache(S);
   await require('./auditChain').moveAnchor(S, X).catch(() => null);
@@ -175,13 +184,13 @@ async function unlinkDiscord(client, spaceId) {
   const moved = await db("UPDATE tickets SET channel_id = CONCAT('db-u', id) WHERE status = 'open' AND channel_id NOT LIKE 'db-%'");
   await db("UPDATE guild_config SET ticket_mode = 'database' WHERE id = 1");
   const guild = client?.guilds?.cache?.get(id);
-  await refresh();
+  await changed();
   let left = false;
   if (guild) left = await guild.leave().then(() => true).catch(() => false);
   return { ok: true, openTickets: Number(moved.affectedRows || 0), leftDiscord: left };
 }
 
 module.exports = {
-  createSpace, isDiscordless, isTest, hasDiscord, discordlessSpacesFor, refresh, SPACE_ID_RE,
+  createSpace, isDiscordless, isTest, hasDiscord, discordlessSpacesFor, refresh, changed, SPACE_ID_RE,
   requestLink, takePendingLink, rekeySpace, unlinkDiscord, inviteUrl,
 };

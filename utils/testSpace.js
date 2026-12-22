@@ -113,7 +113,7 @@ async function drop(id) {
   await globalQuery('DELETE FROM instance_settings WHERE k = ?', [KEY(g.guild_id)]);
   await require('./auditChain').dropAnchor(g.guild_id).catch(() => null);
   try { require('./fileStore').removeSpace(g.guild_id); } catch (err) { require('./logger').error('Fichiers de l\'espace d\'essai', { err: err.message }); }
-  await require('./spaces').refresh();
+  await require('./spaces').changed();
 }
 const remove = sourceId => alone(String(sourceId), async () => {
   const g = await of(sourceId);
