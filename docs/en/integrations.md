@@ -295,6 +295,8 @@ WhatsApp only accepts a free answer within 24 hours of the person's last message
 Since v14.9, you can then send a **message template** approved by Meta: **Send a WhatsApp template** button in the ticket. Choose the template, fill in the missing words and read the message again. It becomes an answer of the ticket. Meta charges for these messages.
 :::
 
+![A WhatsApp template chosen and filled in from the ticket](/images/modele-whatsapp.png)
+
 For templates, also fill in the **WhatsApp Business account ID** in the settings, and give the token the `whatsapp_business_management` permission. Datick offers the approved templates that hold text only; it counts the others (picture, button to complete) without offering them. Templates are created on Meta's side.
 
 Someone who hides their number behind a WhatsApp username can write and get the answers: Datick identifies them with the ID that Meta gives to your business.

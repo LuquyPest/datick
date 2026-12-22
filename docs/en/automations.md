@@ -46,6 +46,8 @@ Actions are **blocks**: drag a block by its handle, or use its arrows, to change
 - **Wait**: a delay (in business or full hours), the **requester's reply**, the **end of the tasks**, the **approval** or the **third party's reply**. Except for a delay, an « at most » duration says when to stop waiting, then whether the rule **goes on** or **stops**.
 - **In parallel**: 2 to 5 branches that each go on by themselves. **What follows starts when all of them are done.** A parallel block does not contain another one.
 
+![A rule made of blocks: two branches in parallel, a wait, then a reply](/images/regles-blocs.png)
+
 The rule waits for what it asked for itself: the tasks of its template, its approval, the answer to its e-mail. When it asked for nothing, it waits for those of the ticket. An approval refused or cancelled **stops** the rule; an approval never asked for is never taken as granted.
 
 Example, when an employee arrives: in parallel, *Equipment* (ask for an approval, wait for the approval) and *Access* (task template, wait for the end of the tasks); then the automatic reply « Everything is ready ».
@@ -181,6 +183,8 @@ When it is resolved, each open linked ticket notes it in its history. The ticket
 ### Looking back on a resolved incident
 
 **Incidents → Resolved → Review and timeline → Write the review** (**Settings** permission): what happened, who was affected, the cause, what went well and what was missing. The duration, the time before the first update and before the cause, the tickets and the requesters affected are computed from the timeline. The review can be linked to a [problem](./tickets#problems).
+
+![The review of an incident: figures, cause and actions to follow](/images/revue-incident.png)
 
 - As a **draft**, only the people who can write it see it. **Published**, the whole team reads it; it takes at least the summary and the cause.
 - **So that it does not happen again**: actions, each with a person and a due date. That person is told the day before, then every week as long as the action is late.

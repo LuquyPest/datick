@@ -33,6 +33,8 @@ These e-mails go out through the [e-mail of the instance](./instance#e-mail-of-t
 
 Since v15.0, a space can allow its team to read their latest tickets again without a network (**Settings → Sign-in and security**, not allowed by default). Everyone then turns it on in their **Profile**, for the device they are using.
 
+![A ticket read again without a network, on the “No connection” page](/images/hors-ligne.png)
+
 - **What is kept**, in the browser of the device: the subject, the requester and the text of the messages of the last 30 tickets opened, internal notes included, for 7 days at most.
 - **What never is**: the files, the tickets that are confidential or reserved for a grade, the anonymised tickets.
 - **When it is erased**: at sign-out, when another account signs in, when the box is unticked. If the session is closed remotely or the space withdraws the permission, it happens when the network is back, the next time the dashboard is opened.

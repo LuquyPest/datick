@@ -91,6 +91,12 @@ const DATA = {
   '/api/analytics/compare': { period: 'month',
     current: { from: new Date(now - 28 * 864e5).toISOString(), to: new Date(now).toISOString(), opened: 312, closed: 298, replies: 1104, reopened: 9, firstResponseMedianMin: 18, resolutionMedianHours: 3.2, satisfaction: 4.7, ratings: 141 },
     previous: { from: new Date(now - 59 * 864e5).toISOString(), to: new Date(now - 31 * 864e5).toISOString(), opened: 276, closed: 251, replies: 930, reopened: 14, firstResponseMedianMin: 27, resolutionMedianHours: 4.1, satisfaction: 4.5, ratings: 118 } },
+  // v14.9: a conversation of WhatsApp, silent for more than 24 hours
+  '/api/tickets/9/notes': [
+    { id: 91, author_id: 'wa:0123456789abcdef01234567', author_tag: 'Marc · +33611222333', content: 'Bonjour, ma livraison devait arriver hier.', source: 'user', created_at: iso(2900) },
+    { id: 92, author_id: '1', author_tag: 'Alex', content: 'Bonjour Marc, je demande au transporteur et je te tiens au courant.', source: 'reply', created_at: iso(2880), editable: true },
+  ],
+  '/api/tickets/9': { ...MOCK['/api/tickets/9'], created_at: iso(2900), last_message_at: iso(2880) },
   '/api/kanban': [],
   '/api/tickets/time/running': null,
 };
@@ -125,6 +131,20 @@ const SHOTS = [
   ['mises-en-production', '/mises-en-production/1', PRO],
   ['comite', '/comite/1', PRO],
   ['rapports', '/analytics?tab=reports', PRO],
+  // v14.7 to v15.0
+  ['regles-blocs', '/reglages/regles', { ...PRO, viewport: { width: 1300, height: 1000 }, top: 'text=La suite commence quand toutes les branches sont finies.' }],
+  ['parc-sources', '/parc/1', { ...PRO, after: async page => { await page.getByRole('button', { name: 'Sources', exact: true }).click(); await page.getByText('Lire maintenant').first().waitFor(); } }],
+  ['consommables', '/parc/1', { ...PRO, after: async page => { await page.getByRole('button', { name: 'Consommables', exact: true }).click(); await page.getByRole('button', { name: /^Toner noir/ }).click(); } }],
+  ['revue-incident', '/incidents?incident=2', { ...PRO, viewport: { width: 1300, height: 1000 }, top: 'text=Aucun matériel de secours sur place.' }],
+  ['modele-whatsapp', '/tickets/9', { ...PRO, viewport: { width: 1440, height: 1200 }, after: async page => { await page.getByRole('button', { name: 'Envoyer un modèle WhatsApp' }).first().click(); await page.getByLabel('Modèle approuvé').selectOption({ index: 1 }); await page.getByLabel(/À la place de.*1/).fill('Marc'); await page.getByLabel(/À la place de.*2/).fill('ta livraison'); } }],
+  ['suivi-lien', '/suivi/123456789012345678/1', { ...PRO, anonymous: true, viewport: { width: 1100, height: 800 } }],
+  ['hors-ligne', '/offline.html', { ...PRO, viewport: { width: 1100, height: 900 }, after: async page => {
+    const ticket = { key: `1:1:${T.id}`, id: T.id, space: 'Sunset FA', keptAt: Date.now(), subject: T.subject, requester: T.owner_tag, closed: false, createdAt: T.created_at,
+      messages: DATA[`/api/tickets/${T.id}/notes`].map(n => ({ who: n.author_tag, at: n.created_at, text: n.content, internal: n.source === 'web', system: false })) };
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.evaluate(t => new Promise(ok => { const r = indexedDB.open('datick-offline', 1); r.onsuccess = () => { const tx = r.result.transaction('tickets', 'readwrite'); tx.objectStore('tickets').put(t); tx.oncomplete = () => { r.result.close(); ok(); }; }; }), ticket);
+    await page.reload(); await page.addStyleTag({ content: FONT }); await page.locator('#kept li button').click(); await page.waitForTimeout(300); await page.evaluate(() => document.activeElement.blur());
+  } }],
   // Installation guide
   ['install-login', '/login', { ...PRO, anonymous: true, viewport: { width: 1100, height: 720 }, crop: 'div.max-w-sm' }],
   ['install-servers', '/select-guild', { ...PRO, me: { guildId: null, role: null }, viewport: { width: 1100, height: 720 }, crop: 'div.max-w-lg' }],
@@ -134,9 +154,14 @@ const SHOTS = [
     supportRoleIds: ['11'], chiefRoleIds: ['12'], ticketCategoryId: '21', waitingCategoryId: '22', inProgressCategoryId: '23', ticketMode: 'auto', slaOpenHours: 4, slaWaitingHours: 48, slaInProgressHours: 24 } }],
 ];
 
+// The people of the fixtures under the names of this script, and no date before the incident it follows
+const shown = body => JSON.stringify(body).replaceAll('Daryu', 'Alex').replaceAll('"dueOn":"2026-01-15"', `"dueOn":"${new Date(now + 20 * 864e5).toISOString().slice(0, 10)}"`).replaceAll('"late":true}', '"late":false}');
+// The container has no bold for « system-ui »: a font close to what a computer shows
+const FONT = 'html, body, button, input, select, textarea { font-family: Inter, "Liberation Sans", Arial, sans-serif !important; }';
+
 const server = await preview({ preview: { host: '127.0.0.1', port: 4176, strictPort: true, proxy: {} }, logLevel: 'error' });
 const base = 'http://127.0.0.1:4176';
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const browser = await chromium.launch({ args: ['--lang=fr-FR'], env: { ...process.env, LANGUAGE: 'fr', LANG: 'fr_FR.UTF-8' }, ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
 
 const ONLY = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 for (const [name, p, o = {}] of SHOTS) {
@@ -155,13 +180,16 @@ for (const [name, p, o = {}] of SHOTS) {
       ? { viewers: [{ userId: '2', username: 'Inès', avatar: null, since: now }] }
       : closedList ? { tickets: [], total: 0, page: 1, pages: 1 }
         : u.pathname in DATA ? DATA[u.pathname] : (route.request().method() === 'GET' ? [] : { ok: true });
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    route.fulfill({ status: 200, contentType: 'application/json', body: shown(body) });
   });
   await page.goto(base + p, { waitUntil: 'networkidle' });
+  await page.addStyleTag({ content: FONT });
   await page.waitForTimeout(1200);
   if (o.after) await o.after(page);
   // Pages that follow the latest message open scrolled down: shown from the top
   await page.evaluate(() => document.querySelectorAll('main, main section, main [class*="overflow-y-auto"]').forEach(el => el.scrollTo(0, 0)));
+  // top: what the picture is about, brought to the middle of the page
+  if (o.top) await page.locator(o.top).locator('visible=true').first().evaluate(el => el.scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(300);
   if (o.element) {
     const el = await o.element(page);

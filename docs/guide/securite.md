@@ -33,6 +33,8 @@ Ces e-mails partent par l'[e-mail de l'instance](./instance#e-mail-de-l-instance
 
 Depuis la v15.0, un espace peut permettre à son équipe de relire ses derniers tickets sans réseau (**Réglages → Connexion et sécurité**, interdite par défaut). Chacun l'active ensuite dans son **Profil**, pour l'appareil qu'il utilise.
 
+![Un ticket relu sans réseau sur la page « Pas de connexion »](/images/hors-ligne.png)
+
 - **Ce qui est gardé**, dans le navigateur de l'appareil : l'objet, le demandeur et le texte des messages des 30 derniers tickets ouverts, notes internes comprises, 7 jours au plus.
 - **Ce qui ne l'est jamais** : les fichiers, les tickets confidentiels ou réservés à un grade, les tickets anonymisés.
 - **Quand c'est effacé** : à la déconnexion, quand un autre compte se connecte, quand la case est décochée. Si la session est fermée à distance ou si l'espace retire la permission, c'est au retour du réseau, à la prochaine ouverture du dashboard.

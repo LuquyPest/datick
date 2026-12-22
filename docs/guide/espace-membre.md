@@ -142,6 +142,8 @@ Sans connexion, Datick ne sait pas qui écrit. Les formulaires réservés à des
 - dès que la case est décochée ;
 - si l'organisation de cette adresse impose sa propre connexion.
 
+![La demande ouverte par son lien personnel, sans compte](/images/suivi-lien.png)
+
 Quiconque a ce lien peut lire le ticket : préviens tes clients de ne pas le transmettre.
 
 **Remplir une réponse d'avance** : ajoute `?champ=valeur` à l'adresse (`…/arrivee-salarie?service=Compta`). L'éditeur du formulaire montre un exemple avec le nom du premier champ. Ce qui est déjà écrit reste dans l'onglet si la page est rechargée, sauf les fichiers.
