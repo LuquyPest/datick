@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v15.0.0',
-    date: 'à venir',
+    date: '22 décembre 2026',
     title: 'Relire ses tickets sans réseau',
     titleEn: 'Read your tickets again without a network',
     changes: [
