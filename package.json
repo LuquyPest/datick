@@ -35,7 +35,7 @@
     "pdfkit": "^0.21.0",
     "qrcode": "^1.5.4",
     "rate-limit-redis": "^6.0.2",
-    "ssh2": "^1.17.0",
+    "ssh2": "^2.0.0",
     "web-push": "^4.0.0"
   },
   "engines": {
