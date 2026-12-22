@@ -125,18 +125,18 @@ async function runOutbox() {
       const r = await processSpace(guildId).catch(err => { console.error('email-outbox', guildId, err.message); return {}; });
       for (const k of Object.keys(total)) total[k] += r[k] || 0;
     }
-    await db(`DELETE FROM email_outbox WHERE status IN ('sent', 'failed', 'cancelled', 'sending') AND created_at < NOW() - INTERVAL ${KEEP_DAYS} DAY`).catch(() => null);
+    await db(`DELETE FROM email_outbox WHERE status IN ('sent', 'failed', 'cancelled', 'sending', 'bounced') AND created_at < NOW() - INTERVAL ${KEEP_DAYS} DAY`).catch(() => null);
   }
   return total;
 }
 
 // ── Settings → E-mail: the queue and its history ──
 async function list(db, { status = '', limit = 50 } = {}) {
-  const where = ['pending', 'sent', 'failed', 'cancelled', 'sending'].includes(status) ? 'WHERE status = ?' : '';
+  const where = ['pending', 'sent', 'failed', 'cancelled', 'sending', 'bounced'].includes(status) ? 'WHERE status = ?' : '';
   const rows = await db(`SELECT id, ticket_id, to_address, subject, status, attempts, next_attempt_at, last_error, created_at, sent_at FROM email_outbox ${where} ORDER BY id DESC LIMIT ?`,
     where ? [status, limit] : [limit]);
   const counts = Object.fromEntries((await db('SELECT status, COUNT(*) AS n FROM email_outbox GROUP BY status')).map(r => [r.status, Number(r.n)]));
-  return { items: rows, counts: { pending: 0, sending: 0, sent: 0, failed: 0, cancelled: 0, ...counts } };
+  return { items: rows, counts: { pending: 0, sending: 0, sent: 0, failed: 0, cancelled: 0, bounced: 0, ...counts } };
 }
 
 // « Send again »: a failed or waiting message, at once. Returns { status } or { error }.

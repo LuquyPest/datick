@@ -368,7 +368,7 @@
     --color-ink-1: #14142a; /* ≈ 14:1 */
     --color-ink-2: #3c3c5e; /* ≈  8:1 */
     --color-ink-3: #52527a; /* ≥ 6.1:1 */
-    --color-ink-4: #66668c; /* ≥ 4.5:1 */
+    --color-ink-4: #606086; /* ≥ 4.5:1, on the message colours too */
     --color-primary-light: #5546c8; /* violet used as text: ≥ 5.6:1 on light surfaces */
     /* Status colors (Tailwind 200–400 shades, made for dark backgrounds): darker shades on light
        surfaces so that text keeps ≥ 4.5:1 */
@@ -695,3 +695,17 @@ html[data-ui="pro"] :focus-visible { outline-color: var(--color-primary); border
   outline-offset: 2px;
 }
 :is(input, select, textarea):focus-visible:not([type="checkbox"]):not([type="radio"]) { outline-offset: 1px; }
+
+/* v12.3: visual editor of the replies (components/VisualEditor.jsx) — a line is a line, as in the message sent */
+.visual-editor strong { font-weight: 700; } /* « bolder » of the light body text is hardly bolder */
+.visual-editor p, .visual-editor li > p { margin: 0; min-height: 1.4em; }
+.visual-editor ul { list-style: disc; padding-left: 1.25rem; }
+.visual-editor ol { list-style: decimal; padding-left: 1.4rem; }
+.visual-editor blockquote { border-left: 3px solid var(--color-primary); padding-left: .75rem; opacity: .85; }
+.visual-editor :is(h1, h2, h3) { font-weight: 700; margin: 0; }
+.visual-editor h1 { font-size: 1.25rem; }
+.visual-editor h2 { font-size: 1.1rem; }
+.visual-editor a { text-decoration: underline; }
+.visual-editor code { font-family: ui-monospace, monospace; font-size: .9em; padding: 0 .25rem; border-radius: .25rem; background: rgba(127, 127, 127, .18); }
+.visual-editor pre { padding: .5rem .75rem; border-radius: .5rem; background: rgba(127, 127, 127, .14); white-space: pre-wrap; }
+.visual-editor pre code { padding: 0; background: none; }

@@ -4,6 +4,7 @@ import { MessageSquare, Inbox, Loader2 } from 'lucide-react';
 import api from '../api';
 import Badge from './Badge';
 import Pagination from './Pagination';
+import CorrectedNotice from './CorrectedNotice';
 import { fmtDate } from '../utils/format';
 
 const SOURCES = [
@@ -77,6 +78,7 @@ export default function MessageSearch({ q, status }) {
         </span>
       </div>
 
+      {data?.corrected && <CorrectedNotice typed={query} used={data.corrected} />}
       {error && <p className="text-sm text-red-400">{error}</p>}
 
       {data && !data.results.length && !loading && (

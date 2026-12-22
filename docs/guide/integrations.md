@@ -171,6 +171,12 @@ Le **diagnostic** (Réglages → E-mail, fondateurs) résume la santé des ticke
 
 La **file d'envoi** garde les e-mails que le serveur d'envoi n'a pas pris (panne, refus temporaire `4xx`, identifiants à revoir) et les renvoie seule, de plus en plus espacés (1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h, 24 h), avant de les marquer **abandonnés**. Un refus définitif (`5xx` : adresse inconnue…) les abandonne tout de suite. Le message garde son `Message-ID` d'un essai à l'autre : le fil du ticket reste juste et la personne ne reçoit pas de doublon. **Renvoyer** retente un message en attente ou abandonné, **Annuler** le retire ; les deux sont au journal. L'historique des envois (sans leur contenu une fois envoyés) est gardé 30 jours ; réservé aux fondateurs. L'effacement des données d'un demandeur vide aussi ses messages de la file.
 
+**E-mails non remis** : quand un serveur de messagerie signale qu'une réponse n'est pas arrivée (adresse supprimée, boîte pleine…), le ticket l'affiche avec la raison, une note l'indique dans la conversation et les personnes attribuées ou abonnées au ticket sont prévenues. L'envoi passe à **Non remis** dans la file. Un simple retard n'est pas signalé. Les rapports arrivent à l'adresse d'envoi : elle doit être lue par Datick.
+
+**Copie cachée (Cci)** : dans le bloc des copies d'un ticket par e-mail, coche **Copie cachée (Cci)** en ajoutant l'adresse. Elle reçoit les réponses, et ni le demandeur ni les autres copies ne la voient ; le staff et le journal, si.
+
+**Images collées dans un e-mail** : une capture placée dans le texte est gardée et affichée sous le message (avec les réglages des pièces jointes). Les images de moins de 6 Ko, celles du message cité et celles déjà reçues de la même personne (logo de signature) sont laissées de côté ; 10 au plus par message.
+
 **Réponse à un ticket fermé** : par défaut (0), une réponse dans le fil d'un ticket fermé ouvre un nouveau ticket. Avec un délai (1 à 90 jours), la réponse du demandeur dans le fil d'un ticket fermé depuis moins longtemps **le rouvre** et y ajoute son message (raison « email_reply » au journal). Seule l'adresse du demandeur rouvre le ticket ; un ticket anonymisé n'est jamais rouvert.
 
 **Ignorés** : réponses automatiques (absence, `Auto-Submitted`), retours d'erreur, listes de diffusion, l'adresse du support elle-même ; au-delà de 10 e-mails par heure d'un même expéditeur. Le texte cité de l'ancien message est retiré. La personne peut aussi suivre ses tickets dans l'[espace membre](./espace-membre), connectée par un lien reçu par e-mail.

@@ -278,11 +278,15 @@ app.post('/api/client-errors', async (req, res) => {
 // members; guests for the attachments of their shared tickets only.
 app.get('/api/attachment', async (req, res) => {
   if (!req.session?.user && !req.session?.member && !req.session?.guest) return res.status(401).json({ error: 'Non connecté' });
-  const { parseAttachment, freshAttachmentUrl } = require('../utils/discordAttachments');
+  const { parseAttachment, freshAttachmentUrl, isFresh, canReadAttachment } = require('../utils/discordAttachments');
   if (!parseAttachment(req.query.u)) return res.status(400).json({ error: 'Lien de pièce jointe invalide' });
   // A guest only gets the attachments of the tickets shared with them
   if (!req.session.user && !req.session.member
     && !(await require('../utils/guestInvites').guestCanSeeAttachment(req.session.guest, req.query.u).catch(() => false))) {
+    return res.status(404).json({ error: 'Pièce jointe introuvable ou expirée' });
+  }
+  // v12.3: a link still valid opens anyway; one that expired is only renewed for who can read the message
+  if ((req.session.user || req.session.member) && !isFresh(parseAttachment(req.query.u)) && !(await canReadAttachment(req.session, req.query.u).catch(() => false))) {
     return res.status(404).json({ error: 'Pièce jointe introuvable ou expirée' });
   }
   const url = await freshAttachmentUrl(app.locals.client, req.query.u).catch(() => null);

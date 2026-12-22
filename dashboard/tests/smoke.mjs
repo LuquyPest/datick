@@ -29,6 +29,8 @@ const PAGES = [
   // side panel of the ticket view: on a phone it is a drawer behind the « Infos du ticket » button
   ['ticket-validation', '/tickets/1?onglet=travail', 'Rembourser 120 € hors délai', false, true],
   ['ticket-copies', '/tickets/8', 'adjoint@ext.test', false, true],
+  ['ticket-copie-cachee', '/tickets/8', 'Copie cachée (Cci)', false, true], // v12.3
+  ['ticket-non-remis', '/tickets/8', 'Ta dernière réponse n\'est pas arrivée à client@ext.test'], // v12.3
   ['ticket-resoudre', '/tickets/1', 'Résoudre', false, true],
   ['ticket-matrice', '/tickets/1', 'Forcer la priorité', false, true],
   ['settings-matrice', '/reglages/sujets', 'Calculer la priorité'],
@@ -254,6 +256,8 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
     const u = new URL(route.request().url());
     if (state.anonymous && (u.pathname.endsWith('/auth/me') || u.pathname === '/api/member/me')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
     if (u.pathname === '/api/attachment') return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
+    // v12.3: the detailed checks of « dark » write in the Markdown box, without the delay to undo; the other passes keep the defaults
+    if (theme === 'dark' && u.pathname === '/api/profile/prefs' && route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ splitView: false, tourDone: 'v99', uiSkin: null, display: { editor: 'markdown', undoSend: 0 } }) });
     const body = u.pathname.endsWith('/presence') && route.request().method() === 'POST'
       ? { viewers: [{ userId: '2', username: 'Collègue', avatar: null, since: now }] }
       : MOCK[u.pathname] ?? (route.request().method() === 'GET' ? [] : { ok: true });
@@ -278,7 +282,7 @@ async function pass(spec) {
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
       ['docs-api', '/docs-api', ['Language of the examples', 'The examples read the key from the environment variable', 'Complete scripts', 'too many requests', 'Opens a ticket on behalf of a person'], ['Langage des exemples', 'Scripts complets', 'avec le code HTTP', 'identifiée par son adresse']],
       // the pinned note is staff writing: it stays as written
-      ['ticket', '/tickets/1', ['Reply', 'Note interne : vérifier Stripe'], ['Répondre']],
+      ['ticket', '/tickets/1', ['Reply', 'Switch to Markdown', 'Note interne : vérifier Stripe'], ['Répondre']],
       // sidebar labels (group titles are shown in capitals; the « What's new » card quotes the release notes as written: not checked)
       ['dashboard', '/', ['ADMINISTRATION', 'My queue', 'TRACKING'], ['Ma file', 'SUIVI']],
     ];
@@ -568,6 +572,63 @@ async function pass(spec) {
     const ok = folded && named && opened && refolded;
     if (!ok) { failures.push(`[${theme}] fiche ticket sur téléphone ${JSON.stringify({ folded, named, opened, refolded })}`); await page.screenshot({ path: path.join(OUT, 'echec-telephone.png') }); }
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} fiche ticket sur téléphone : réponse repliée, ouverte, repliée`);
+  }
+
+  // v12.3: the visual editor writes Markdown, a reply can be called back for a few seconds; the ticket list
+  // sorts by several columns, resizes with the keyboard and says when it corrected a word
+  if (theme === 'dark') {
+    const prefs = display => r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'GET' ? { splitView: false, tourDone: 'v99', uiSkin: null, display } : { ok: true }) });
+    await page.evaluate(() => { localStorage.removeItem('displayPrefs'); for (const k of Object.keys(localStorage)) if (/draft/i.test(k)) localStorage.removeItem(k); });
+    await page.route('**/api/profile/prefs', prefs({ editor: 'visual', undoSend: 30 }));
+    const replies = [];
+    await page.route('**/api/tickets/1/reply', r => { replies.push(r.request().postDataJSON().content); r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":99}' }); });
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    const ed = page.getByRole('textbox', { name: 'Répondre au demandeur' });
+    await ed.click({ timeout: 5000 }).catch(() => {});
+    await page.keyboard.press('Control+A'); await page.keyboard.press('Delete');
+    await page.keyboard.type('Bonjour ');
+    await page.keyboard.press('Control+B'); await page.keyboard.type('important'); await page.keyboard.press('Control+B');
+    const bold = await ed.locator('strong').innerText().catch(() => '') === 'important' && await ed.locator('strong').evaluate(e => Number(getComputedStyle(e).fontWeight) >= 600).catch(() => false);
+    await page.keyboard.press('Control+Enter');
+    const waiting = await page.locator('[data-undo-send]').waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+    if (waiting) await page.screenshot({ path: path.join(OUT, 'annuler-envoi.png') });
+    await page.getByRole('button', { name: 'Annuler l\'envoi' }).click({ timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(200);
+    const undone = replies.length === 0 && /Bonjour important/.test(await ed.innerText().catch(() => ''));
+    await ed.click().catch(() => {});
+    await page.keyboard.press('Control+Enter');
+    await page.getByRole('button', { name: 'Envoyer maintenant' }).click({ timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(400);
+    const sent = replies.join('|') === 'Bonjour **important**' && !/Bonjour/.test(await ed.innerText().catch(() => 'Bonjour'));
+    await page.unroute('**/api/tickets/1/reply'); await page.unroute('**/api/profile/prefs');
+    const okEd = bold && waiting && undone && sent;
+    if (!okEd) { failures.push(`[${theme}] éditeur visuel et annulation d'envoi ${JSON.stringify({ bold, waiting, undone, sent, replies })}`); await page.screenshot({ path: path.join(OUT, 'echec-editeur-visuel.png') }); }
+    console.log(`${okEd ? 'PASS' : 'FAIL'}  ${theme} éditeur visuel, annulation d'envoi`);
+
+    const sorts = [], puts = [];
+    await page.evaluate(() => localStorage.removeItem('displayPrefs'));
+    await page.route('**/api/profile/prefs', r => { if (r.request().method() === 'PUT') puts.push(r.request().postDataJSON().display); return prefs({ density: 'comfortable' })(r); });
+    const isList = u => u.pathname === '/api/tickets';
+    await page.route(isList, r => { sorts.push(new URL(r.request().url()).searchParams.get('sort')); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK['/api/tickets'], corrected: 'imprimante' }) }); });
+    await page.goto(base + '/tickets', { waitUntil: 'networkidle' });
+    const corrected = await page.getByText('Résultats pour « imprimante »').isVisible().catch(() => false);
+    const head = c => page.locator(`th[data-col="${c}"]`);
+    await head('subject').getByRole('button').click({ timeout: 4000 }).catch(() => {});
+    await head('priority').getByRole('button').click({ modifiers: ['Shift'], timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    const sorted = sorts.includes('subject:asc') && sorts.at(-1) === 'subject:asc,priority:desc' && await head('priority').getAttribute('aria-sort').catch(() => null) === 'descending';
+    const w0 = (await head('subject').boundingBox().catch(() => null))?.width || 0;
+    await page.getByRole('separator', { name: 'Largeur de la colonne Sujet' }).focus().catch(() => {});
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(900);
+    const w1 = (await head('subject').boundingBox().catch(() => null))?.width || 0;
+    const resized = w1 > w0 + 30 && puts.some(d => d?.colWidths?.subject >= Math.round(w0) + 38);
+    await page.screenshot({ path: path.join(OUT, 'liste-triee.png') });
+    await page.unroute(isList); await page.unroute('**/api/profile/prefs');
+    await page.evaluate(() => localStorage.removeItem('displayPrefs'));
+    const okList = corrected && sorted && resized;
+    if (!okList) { failures.push(`[${theme}] liste : tri, largeurs, correction ${JSON.stringify({ corrected, sorted, sorts, resized, w0, w1, puts })}`); await page.screenshot({ path: path.join(OUT, 'echec-liste-tri.png') }); }
+    console.log(`${okList ? 'PASS' : 'FAIL'}  ${theme} liste : tri sur plusieurs colonnes, largeur au clavier, recherche corrigée`);
   }
 
   // v12 (ROADMAP 3.6): the account's display preferences (date order, panel width) apply; the panel resizes with the keyboard

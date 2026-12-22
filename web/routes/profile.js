@@ -15,7 +15,23 @@ function requireAuthWithGuild(req, res, next) {
   if (!req.session.user) return res.status(401).json({ error: 'Non authentifié' });
   if (!req.session.currentGuildId) return res.status(400).json({ error: 'Aucun espace sélectionné' });
   req.guildDb = getTenantDb(req.session.currentGuildId);
-  next();
+  guardSpace(req, res).then(ok => ok && next()).catch(next);
+}
+
+// v12.3: what the profile shows or changes in a space follows that space's rules too — its list of
+// addresses, and its mandatory second factor for changes (reading stays open: the page is where it
+// is turned on)
+async function guardSpace(req, res) {
+  if (req.session.user.demo) return true;
+  if (await require('../middleware/guild').ipRefused(req, req.guildDb)) { res.status(403).json({ error: 'Accès refusé depuis cette adresse IP' }); return false; }
+  if (req.method === 'GET') return true;
+  const { requiredFor, guildPolicy, hasTotp } = require('../../utils/twoFactorPolicy');
+  const [u] = await req.guildDb('SELECT role FROM dashboard_users WHERE user_id = ?', [req.session.user.id]);
+  if (requiredFor(await guildPolicy(req.guildDb), u?.role) && !(await hasTotp(req.session.user.id))) {
+    res.status(403).json({ error: 'Cet espace demande la double authentification : active-la d\'abord', code: '2fa_required' });
+    return false;
+  }
+  return true;
 }
 
 // ── Profile data ─────────────────────────────────────────────────────────────
@@ -178,6 +194,10 @@ const DISPLAY = {
   singleKeys: v => typeof v === 'boolean', // v12 (ROADMAP 3.8, WCAG 2.1.4): single-key shortcuts on or off
   messageColors: v => require('../../utils/messageColors').valid(v), // v12.1: colours of the messages of a ticket
   density: v => ['comfortable', 'compact'].includes(v), // v12.2: room around the messages and the panels of a ticket
+  undoSend: v => [0, 5, 10, 20, 30].includes(v), // v12.3: seconds left to call a reply back
+  editor: v => ['visual', 'markdown'].includes(v), // v12.3: how replies are written
+  ticketSort: v => typeof v === 'string' && !require('../../utils/ticketSort').parse(v).error, // v12.3: order of the ticket list
+  colWidths: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, n]) => /^[a-zA-Z]{1,20}$/.test(k) && Number.isInteger(n) && n >= 60 && n <= 900),
   sidebarGroups: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, b]) => /^[a-z]{1,20}$/.test(k) && typeof b === 'boolean'),
   panels: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, n]) => PANELS[k] && Number.isFinite(n) && n >= PANELS[k][0] && n <= PANELS[k][1]),
 };

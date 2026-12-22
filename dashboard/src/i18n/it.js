@@ -4030,6 +4030,32 @@ export const ENTRIES = [
   // v12 : sécurité
   ["Ce grade donne des permissions que tu n'as pas", "Questo grado concede permessi che non hai"],
   ["Trop de tentatives, patiente un quart d'heure", "Troppi tentativi, attendi un quarto d'ora"],
+  // v12 : v12.3
+  ["Souligné (Ctrl+U)", "Sottolineato (Ctrl+U)"],
+  ["Barré", "Barrato"],
+  ["Adresse du lien :", "Indirizzo del link:"],
+  ["Passer en Markdown", "Passa a Markdown"],
+  ["Passer en éditeur visuel", "Passa all'editor visivo"],
+  ["Écrire avec les signes du Markdown (**gras**)", "Scrivere con i segni Markdown (**grassetto**)"],
+  ["Voir la mise en forme pendant l'écriture", "Vedere la formattazione mentre si scrive"],
+  ["Annuler l'envoi", "Annulla l'invio"],
+  ["Envoyer maintenant", "Invia ora"],
+  ["Écriture des réponses", "Scrittura delle risposte"],
+  ["Zone de texte", "Casella di testo"],
+  ["Éditeur visuel (la mise en forme se voit)", "Editor visivo (la formattazione si vede)"],
+  ["Markdown (**gras**, - liste)", "Markdown (**grassetto**, - elenco)"],
+  ["Délai pour annuler l'envoi", "Tempo per annullare l'invio"],
+  ["Aucun : envoyer tout de suite", "Nessuno: invia subito"],
+  ["Copie cachée (Cci)", "Copia nascosta (Ccn)"],
+  ["Cci", "Ccn"],
+  ["Copie cachée : les autres ne voient pas cette adresse", "Copia nascosta: gli altri non vedono questo indirizzo"],
+  ["Non remis", "Non recapitato"],
+  ["E-mail non remis", "E-mail non recapitata"],
+  ["Trier (Maj + clic : ajouter au tri)", "Ordina (Maiusc + clic: aggiungi all'ordinamento)"],
+  ["Glisser pour changer la largeur ; double clic : largeurs d'origine", "Trascina per cambiare la larghezza; doppio clic: larghezze originali"],
+  ["Un champ a été modifié entre-temps", "Un campo è stato modificato nel frattempo"],
+  ["Cet espace demande la double authentification : active-la d'abord", "Questo spazio richiede l'autenticazione a due fattori: attivala prima"],
+  ["Tri inconnu", "Ordinamento sconosciuto"],
 ];
 
 export const TEMPLATES = [
@@ -5495,4 +5521,12 @@ export const TEMPLATES = [
   // v12 : confort de la fiche ticket
   ["Supprimer la disposition « {} »", "Elimina la disposizione « {1} »"],
   ["{} dispositions au plus : supprime-en une pour en ajouter.", "Al massimo {1} disposizioni: eliminane una per aggiungerne un'altra."],
+  // v12 : v12.3
+  ["Envoi dans {} s", "Invio tra {1} s"],
+  ["Ta dernière réponse n'est pas arrivée à {}", "La tua ultima risposta non è arrivata a {1}"],
+  ["Rien pour « {} ». Résultats pour « {} ».", "Niente per « {1} ». Risultati per « {2} »."],
+  ["Largeur de la colonne {}", "Larghezza della colonna {1}"],
+  ["{} a modifié entre-temps {}. Remplacer par ta saisie ?", "{1} ha modificato nel frattempo {2}. Sostituire con quanto hai scritto?"],
+  ["{} secondes", "{1} secondi"],
+  ["{} en attente · {} abandonné(s) · {} non remis · {} envoyé(s) sur 30 jours", "{1} in attesa · {2} abbandonati · {3} non recapitati · {4} inviati in 30 giorni"],
 ];

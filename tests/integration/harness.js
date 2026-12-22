@@ -1245,6 +1245,12 @@ async function main() {
     check('champs: modification validée (nombre)', r.status === 400, r.status);
     r = await req('PUT', `/api/tickets/${tFD[0].id}/fields`, { sid: sessions.FV, body: { values: { [fOrder.id]: 'B-9', [fAmount.id]: '' } } });
     check('champs: modification par le staff', r.status === 200 && r.body.fields.find(f => f.id === fOrder.id)?.value === 'B-9' && !r.body.fields.find(f => f.id === fAmount.id)?.value, JSON.stringify(r.body));
+    // v12.3: a value changed by someone else since the page was shown is told, not overwritten
+    r = await req('PUT', `/api/tickets/${tFD[0].id}/fields`, { sid: sessions.FV, body: { values: { [fOrder.id]: 'C-1' }, expected: { [fOrder.id]: 'A-1234' } } });
+    const kept = (await db('SELECT value FROM ticket_field_values WHERE ticket_id = ? AND field_id = ?', [tFD[0].id, fOrder.id]))[0]?.value;
+    check('champs: modifié entre-temps → signalé, rien n est écrasé', r.status === 409 && r.body.conflict?.items?.[0]?.current === 'B-9' && r.body.conflict.items[0].id === fOrder.id && kept === 'B-9', JSON.stringify([r.body, kept]));
+    r = await req('PUT', `/api/tickets/${tFD[0].id}/fields`, { sid: sessions.FV, body: { values: { [fOrder.id]: 'C-2' }, expected: { [fOrder.id]: 'B-9' } } });
+    check('champs: valeur affichée à jour → enregistré', r.status === 200 && r.body.fields.find(f => f.id === fOrder.id)?.value === 'C-2', JSON.stringify(r.body));
     await db('UPDATE guild_config SET intake_form_enabled = 0 WHERE id = 1');
     await db("UPDATE tickets SET status = 'closed' WHERE owner_id = ?", [MFD]);
     for (const f of [fOrder, fAmount, fOther]) await req('DELETE', `/api/fields/${f.id}`, { sid: sessions.FV });
@@ -1484,6 +1490,16 @@ async function main() {
     check('pièce jointe: lien encore valide redirigé tel quel', r.status === 302 && r.headers.location === fresh, r.status + ' ' + r.headers.location);
     r = await req('GET', '/api/attachment', { sid: sessions.MEM, query: { u: 'https://cdn.discordapp.com/attachments/1/2/b.png?ex=1' } });
     check('pièce jointe: lien expiré inconnu de Discord', r.status === 404 || r.status === 401, r.status);
+    // v12.3: an expired link is only renewed for who can read the message holding it
+    const { canReadAttachment } = app('./utils/discordAttachments');
+    const link = n => `https://cdn.discordapp.com/attachments/111111111111111111/${n}/a.png?ex=1`;
+    const tA = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, visibility_grade_id) VALUES ('200000000000000123', 'x', 'db-att-123', 'open', 'PJ v12.3', -1)")).insertId;
+    await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, '200000000000000123', 'x', ?, 'user'), (?, '1', 'x', ?, 'web')", [tA, `Voir ${link('333333333333333331')}`, tA, `Interne ${link('333333333333333332')}`]);
+    const as = (id, member) => (member ? { member: { id } } : { user: { id }, currentGuildId: G });
+    const may = [];
+    for (const [who, n] of [[as(U.F), 1], [as(U.S1), 1], [as('200000000000000123', true), 1], [as('200000000000000123', true), 2], [as('200000000000000124', true), 1], [as(U.F), 9]]) may.push(await canReadAttachment(who, link(`33333333333333333${n}`)));
+    check('pièce jointe: lien expiré renouvelé seulement pour qui lit le message (fondateur, demandeur) ; ni ticket caché, ni note interne, ni inconnu', may.join() === 'true,false,true,false,false,false', may.join());
+    await db('DELETE FROM ticket_notes WHERE ticket_id = ?', [tA]); await db('DELETE FROM tickets WHERE id = ?', [tA]);
   }
 
   // ── DMs edited / deleted by the member ──
@@ -5708,6 +5724,103 @@ async function main() {
       await db("UPDATE tickets SET status = 'closed' WHERE owner_id IN (?)", [[email.ownerIdFor('intrus@ext.test')]]);
     }
 
+    // ── v12.3: blind copies, images pasted in the text, replies that did not arrive ──
+    {
+      const fsb = require('fs'), osb = require('os');
+      await db("UPDATE email_settings SET enabled = 1, inbound_mode = 'imap' WHERE id = 1");
+      const sB = await email.emailSettings(db, { withSecrets: true });
+      sent.length = 0;
+      const tB = (await email.processEmail(fakeClient, G, mail('zoe@bounce.test', 'Zoé', 'Écran noir', 'Bonjour'), sB)).ticketId;
+      // Blind copy
+      r = await req('POST', `/api/tickets/${tB}/cc`, { sid: sessions.F, body: { address: 'visible@bounce.test' } });
+      r = await req('POST', `/api/tickets/${tB}/cc`, { sid: sessions.F, body: { address: 'cachee@bounce.test', hidden: true } });
+      check('Cci: marquée cachée sur la fiche', r.status === 200 && r.body.cc.find(c => c.address === 'cachee@bounce.test')?.hidden === true && r.body.cc.find(c => c.address === 'visible@bounce.test')?.hidden === false, JSON.stringify(r.body));
+      sent.length = 0;
+      await req('POST', `/api/tickets/${tB}/reply`, { sid: sessions.F, body: { content: 'On regarde ça.' } });
+      const out = sent.find(m => m.to?.address === 'zoe@bounce.test');
+      const list = v => (v || []).map(c => (typeof c === 'string' ? c : c.address)).join();
+      check('Cci: reçoit la réponse sans apparaître dans les copies ni le texte', list(out?.cc) === 'visible@bounce.test' && list(out?.bcc) === 'cachee@bounce.test' && !JSON.stringify([out.text, out.html, out.headers]).includes('cachee@'), JSON.stringify([out?.cc, out?.bcc]));
+
+      // Images in the text
+      const attB = fsb.mkdtempSync(path.join(osb.tmpdir(), 'tb-att-'));
+      app('./utils/config').config.attachmentsDir = attB;
+      const cfgB = (await req('GET', '/api/email', { sid: sessions.F })).body;
+      await req('PUT', '/api/email', { sid: sessions.F, body: { ...cfgB, attachments: { enabled: true, maxMb: 1, quotaMb: 10, retentionDays: 30, postDiscord: false, blocked: '' } } });
+      const sB2 = await email.emailSettings(db, { withSecrets: true });
+      const png = (n, size) => Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(size, n)]);
+      const img = (cid, content) => ({ filename: `${cid}.png`, contentType: 'image/png', contentDisposition: 'inline', contentId: `<${cid}>`, cid, content, size: content.length });
+      const capture = img('capture', png(1, 9000)), logo = img('logo', png(2, 900)), old = img('ancienne', png(3, 9000));
+      const html = '<p>Voici <img src="cid:capture"> <img src="cid:logo"></p><blockquote><img src="cid:ancienne"></blockquote>';
+      await email.processEmail(fakeClient, G, { ...mail('zoe@bounce.test', 'Zoé', `RE: ${email.subjectTag(G, tB)} Écran noir`, 'Voici', { attachments: [capture, logo, old] }), html }, sB2);
+      let files = (await req('GET', `/api/tickets/${tB}/attachments`, { sid: sessions.F })).body;
+      check('image collée: gardée ; ni le logo de la signature ni l image du message cité', files.length === 1 && files[0].filename === 'capture.png' && Number(files[0].in_body) === 1, JSON.stringify(files));
+      await email.processEmail(fakeClient, G, { ...mail('zoe@bounce.test', 'Zoé', `RE: ${email.subjectTag(G, tB)} Écran noir`, 'Encore', { attachments: [capture] }), html }, sB2);
+      files = (await req('GET', `/api/tickets/${tB}/attachments`, { sid: sessions.F })).body;
+      check('image collée: une image déjà reçue de cette personne (signature) n est pas gardée deux fois', files.length === 1, JSON.stringify(files));
+      await req('PUT', '/api/email', { sid: sessions.F, body: { ...cfgB, attachments: cfgB.attachments } });
+      await db('DELETE FROM email_attachments WHERE ticket_id = ?', [tB]);
+      delete app('./utils/config').config.attachmentsDir;
+      fsb.rmSync(attB, { recursive: true, force: true });
+
+      // A delivery report
+      const report = (id, action, code) => ({
+        from: { value: [{ address: 'mailer-daemon@mx.bounce.test' }] }, subject: 'Undelivered Mail Returned to Sender', text: 'Your message could not be delivered.', messageId: `<b${Math.random()}@mx>`,
+        headers: new Map([['content-type', { value: 'multipart/report', params: { 'report-type': 'delivery-status' } }], ['auto-submitted', 'auto-replied']]),
+        attachments: [
+          { contentType: 'message/delivery-status', content: Buffer.from(`Reporting-MTA: dns; mx\n\nFinal-Recipient: rfc822; zoe@bounce.test\nAction: ${action}\nStatus: ${code}\nDiagnostic-Code: smtp; 550 5.1.1 Mailbox full of tests\n`) },
+          { contentType: 'message/rfc822', content: Buffer.from(`Message-ID: ${id}\nSubject: x\n`) },
+        ],
+      });
+      const state = async () => (await db('SELECT status, last_error FROM email_outbox WHERE message_id = ?', [out.messageId]))[0];
+      const notes = async () => Number((await db("SELECT COUNT(*) AS n FROM ticket_notes WHERE ticket_id = ? AND content LIKE '📭%'", [tB]))[0].n);
+      const before = Number((await db('SELECT COUNT(*) AS n FROM tickets'))[0].n);
+      await email.processEmail(fakeClient, G, report('<ticket-999999.abcdef01.1700000000000.deadbeef@example.com>', 'failed', '5.1.1'), sB2);
+      await email.processEmail(fakeClient, G, report(out.messageId, 'delayed', '4.4.1'), sB2);
+      check('non remis: un rapport inventé ou un simple retard ne change rien', (await state())?.status === 'sent' && await notes() === 0, JSON.stringify([await state(), await notes()]));
+      await email.processEmail(fakeClient, G, report(out.messageId, 'failed', '5.1.1'), sB2);
+      await email.processEmail(fakeClient, G, report(out.messageId, 'failed', '5.1.1'), sB2);
+      r = await req('GET', `/api/tickets/${tB}`, { sid: sessions.F });
+      const audited = await db("SELECT id FROM audit_log WHERE action = 'email_bounced' AND ticket_id = ?", [tB]);
+      check('non remis: signalé une fois sur le ticket, avec la raison, et au journal ; aucun ticket créé', (await state())?.status === 'bounced' && await notes() === 1 && r.body.emailProblem?.status === 'bounced' && r.body.emailProblem.address === 'zoe@bounce.test' && /Mailbox full/.test(r.body.emailProblem.reason) && audited.length === 1 && Number((await db('SELECT COUNT(*) AS n FROM tickets'))[0].n) === before, JSON.stringify([await state(), await notes(), r.body.emailProblem, audited.length]));
+      const ob = await req('GET', '/api/email/outbox', { sid: sessions.F });
+      check('non remis: compté dans la file d envoi', ob.status === 200 && Number(ob.body.counts?.bounced) === 1, JSON.stringify(ob.body.counts));
+      await req('POST', `/api/tickets/${tB}/reply`, { sid: sessions.F, body: { content: 'Nouvel essai.' } });
+      r = await req('GET', `/api/tickets/${tB}`, { sid: sessions.F });
+      check('non remis: l alerte disparaît quand un message suivant est parti', r.body.emailProblem === null, JSON.stringify(r.body.emailProblem));
+      await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [tB]);
+    }
+
+    // ── v12.3: order of the list, searches that forgive a typing mistake ──
+    {
+      const ids = [];
+      for (const [who, prio, subj] of [['tri-b', 'low', 'Tri123 imprimante'], ['tri-a', 'urgent', 'Tri123 imprimante'], ['tri-c', 'urgent', 'Tri123 facturation'], ['tri-d', 'normal', 'Tri123 zèbre']]) {
+        ids.push((await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, priority) VALUES ('200000000000000321', ?, ?, 'open', ?, ?)", [who, `db-tri-${who}`, subj, prio])).insertId);
+      }
+      const secret = (await db("INSERT INTO tickets (owner_id, owner_tag, channel_id, status, subject, visibility_grade_id) VALUES ('200000000000000321', 'tri-s', 'db-tri-s', 'open', 'Licenciement', -1)")).insertId;
+      const order = async sort => ((await req('GET', '/api/tickets', { sid: sessions.F, query: { subject: 'Tri123', sort } })).body.tickets || []).map(t => t.owner_tag.slice(-1)).join('');
+      const got = [await order('user:asc'), await order('user:desc'), await order('priority:desc,user:asc'), await order('subject:asc,user:desc')];
+      check('tri: une ou plusieurs colonnes, dans les deux sens', got.join() === 'abcd,dcba,acdb,cbad', got.join());
+      const bad = [];
+      for (const sort of ['mot_de_passe:asc', 'id:asc;DROP', 'id:asc,id:desc', 'id:asc,user:asc,subject:asc,type:asc']) bad.push((await req('GET', '/api/tickets', { sid: sessions.F, query: { sort } })).status);
+      check('tri: colonne inconnue, en double ou plus de trois → 400', bad.every(x => x === 400), bad.join());
+      const S = require(path.join(ROOT, 'utils/ticketSort'));
+      const every = [];
+      for (const c of S.COLUMNS) every.push((await req('GET', '/api/tickets', { sid: sessions.F, query: { sort: `${c}:desc` } })).status);
+      check('tri: chaque colonne proposée fonctionne', every.every(x => x === 200), every.join());
+      r = await req('GET', '/api/tickets', { sid: sessions.F, query: { subject: 'imprimnate' } });
+      check('recherche: une faute de frappe est corrigée, et c est dit', r.body.corrected === 'imprimante' && r.body.tickets.some(t => t.id === ids[0]), JSON.stringify([r.body.corrected, r.body.total]));
+      r = await req('GET', '/api/tickets', { sid: sessions.F, query: { subject: 'imprimnate', exact: '1' } });
+      check('recherche: exacte sur demande', !r.body.corrected && r.body.total === 0, JSON.stringify([r.body.corrected, r.body.total]));
+      const [seen, hidden] = [await req('GET', '/api/tickets', { sid: sessions.F, query: { subject: 'licenciemnet' } }), await req('GET', '/api/tickets', { sid: sessions.S1, query: { subject: 'licenciemnet' } })];
+      check('recherche: le mot d un ticket invisible n est jamais proposé', seen.body.corrected?.toLowerCase() === 'licenciement' && hidden.status === 200 && !JSON.stringify(hidden.body).toLowerCase().includes('licenciement'), JSON.stringify([seen.body.corrected, hidden.body.corrected]));
+      r = await req('GET', '/api/search', { sid: sessions.F, query: { q: 'imprimnate' } });
+      check('recherche globale: même correction', r.status === 200 && r.body.corrected === 'imprimante', JSON.stringify(r.body).slice(0, 200));
+      const bigPrefs = [];
+      for (const display of [{ ticketSort: 'priority:desc,user:asc' }, { colWidths: { subject: 320 } }, { undoSend: 10 }, { editor: 'markdown' }, { ticketSort: 'x:asc' }, { colWidths: { subject: 5000 } }, { undoSend: 7 }, { editor: 'word' }]) bigPrefs.push((await req('PUT', '/api/profile/prefs', { sid: sessions.F, body: { display } })).status);
+      check('préférences: tri, largeurs, délai d envoi et éditeur vérifiés', bigPrefs.join() === '200,200,200,200,400,400,400,400', bigPrefs.join());
+      await db('DELETE FROM tickets WHERE id IN (?)', [[...ids, secret]]);
+    }
+
     // ── E-mails in HTML, signatures, template of the space (utils/emailFormat.js, v5.0) ──
     {
       const fmt = app('./utils/emailFormat');
@@ -7126,8 +7239,18 @@ async function main() {
     check('connexion: serveurs de l équipe listés sans Discord', r.status === 200 && r.body.some(g => g.id === G) && r.body.every(g => g.status === 'active'), JSON.stringify(r.body).slice(0, 200));
     // Lockout after 10 failures
     for (let i = 0; i < 10; i++) await req('POST', '/api/auth/password-login', { headers: { 'X-Forwarded-For': `10.9.0.${i}` }, body: { email: 'compte78@example.com', password: `faux ${i} xxxxxxxx` } });
-    r = await req('POST', '/api/auth/password-login', { body: { email: 'compte78@example.com', password: 'Une-phrase-longue 42' } });
+    r = await req('POST', '/api/auth/password-login', { headers: { 'X-Forwarded-For': '10.9.1.1' }, body: { email: 'compte78@example.com', password: 'Une-phrase-longue 42' } });
     check('connexion: bloquée après 10 échecs, même avec le bon mot de passe', r.status === 429, JSON.stringify(r.body));
+    // v12.3: the address its owner signs in from keeps its own count (utils/signInLock.js)
+    r = await req('POST', '/api/auth/password-login', { body: { email: 'compte78@example.com', password: 'Une-phrase-longue 42' } });
+    check('connexion: les échecs des autres n empêchent pas d entrer depuis une adresse habituelle', r.status === 200, JSON.stringify(r.body));
+    {
+      const lock = app('./utils/signInLock');
+      await (await lock.open('test123', 'a@x.test', '10.1.1.1')).succeeded();
+      for (let i = 0; i < 10; i++) await (await lock.open('test123', 'a@x.test', '10.1.1.1')).failed();
+      const [own, other] = [await lock.open('test123', 'a@x.test', '10.1.1.1'), await lock.open('test123', 'a@x.test', '10.1.1.2')];
+      check('connexion: une adresse habituelle est bloquée aussi après 10 échecs, à part', own.blocked && !other.blocked, JSON.stringify([own.blocked, other.blocked]));
+    }
     // Reset by e-mail
     mails.length = 0;
     r = await req('POST', '/api/auth/password-reset', { body: { email: 'compte78@example.com' } });
@@ -7141,7 +7264,7 @@ async function main() {
     const reuse = await req('POST', '/api/auth/password-reset/confirm', { body: { token: resetToken, password: 'Encore-une-autre 2026' } });
     check('réinitialisation: mot de passe trop court refusé sans perdre le lien, puis changé, lien à usage unique', r.status === 400 && ok.status === 200 && reuse.status === 400, JSON.stringify([r.body, ok.body, reuse.body]));
     check('réinitialisation: les autres sessions du compte sont fermées', !(await redis.exists('sess:pa-autre')), '');
-    r = await req('POST', '/api/auth/password-login', { body: { email: 'compte78@example.com', password: 'Nouvelle-phrase 2026' } });
+    r = await req('POST', '/api/auth/password-login', { headers: { 'X-Forwarded-For': '10.9.1.2' }, body: { email: 'compte78@example.com', password: 'Nouvelle-phrase 2026' } });
     check('réinitialisation: le blocage est levé et le nouveau mot de passe fonctionne', r.status === 200, JSON.stringify(r.body));
     // 2FA still applies
     await globalQuery('INSERT INTO user_totp (user_id, totp_secret, totp_enabled) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE totp_enabled = 1', [PA, seal('JBSWY3DPEHPK3PXP')]);
@@ -9979,6 +10102,9 @@ async function main() {
     check('2FA obligatoire: staff sans 2FA bloqué avec un code dédié', r.status === 403 && r.body.code === '2fa_required', JSON.stringify(r.body));
     r = await req('GET', '/api/profile', { sid: sessions.S3Z });
     check('2FA obligatoire: le profil reste accessible pour l\'activer', r.status === 200, r.status);
+    const av3 = await req('PUT', '/api/profile/availability', { sid: sessions.S3Z, body: { availability: 'available' } });
+    const avF = await req('PUT', '/api/profile/availability', { sid: sessions.F2, body: { availability: 'available' } });
+    check('2FA obligatoire: rien ne se modifie dans l\'espace depuis le profil sans 2FA', av3.status === 403 && av3.body.code === '2fa_required' && avF.status === 200, JSON.stringify([av3.body, avF.body]));
     r = await req('GET', '/api/tickets', { sid: sessions.F2 });
     check('2FA obligatoire: compte protégé accepté', r.status === 200, r.status);
     r = await req('POST', '/api/profile/2fa/disable', { sid: sessions.F2, body: { code: '000000' } });
@@ -11114,6 +11240,9 @@ async function main() {
     const sS = r.body.spaces?.find(x => x.guildId === G);
     check('multi-espaces: support → les droits de l espace (pas le ticket confidentiel)', r.status === 200 && !!sS && sS.tickets.some(t => t.id === tPub) && !sS.tickets.some(t => t.id === tConf), JSON.stringify(sS?.tickets?.map(t => t.id)));
     await db("UPDATE guild_config SET ip_allowlist = ? WHERE id = 1", [JSON.stringify(['203.0.113.0/24'])]);
+    r = await req('GET', '/api/profile/availability', { sid: sessions.S1 });
+    const avIp = await req('GET', '/api/profile/availability', { sid: sessions.F });
+    check('profil: la liste d adresses de l espace s applique à ce qui le concerne (fondateur exempté)', r.status === 403 && avIp.status === 200, `${r.status} ${avIp.status}`);
     r = await req('GET', '/api/my-spaces/tickets', { sid: sessions.S1 });
     const rF = await req('GET', '/api/my-spaces/tickets', { sid: sessions.F });
     check('multi-espaces: adresse IP non autorisée par l espace → espace écarté (le fondateur reste exempté)', !r.body.spaces.some(x => x.guildId === G) && r.body.skipped.some(x => x.guildId === G && x.reason === 'ip') && rF.body.spaces.some(x => x.guildId === G), JSON.stringify([r.body.skipped, rF.body.skipped]));
@@ -11814,6 +11943,18 @@ async function main() {
     r = await req('GET', `/statut/${G}`);
     const html = typeof r.body === 'string' ? r.body : '';
     check('statut: la page montre composants, disponibilité et incident publié, pas l incident interne', r.status === 200 && /État des services Statut v7/.test(html) && /Site web v7/.test(html) && /Dégradé/.test(html) && /Lenteurs de la messagerie v7/.test(html) && !/NE-PAS-PUBLIER/.test(html) && /disponibilité/.test(html), html.slice(0, 200));
+    // v12.3: in the languages of Datick
+    const langs = {};
+    for (const [l, word] of Object.entries({ en: 'Degraded', es: 'Degradado', de: 'Eingeschränkt', it: 'Ridott|Degradat|Rallentat', pt: 'Degradado' })) {
+      const p = await req('GET', `/statut/${G}`, { query: { lang: l } });
+      langs[l] = p.status === 200 && p.headers['content-language'] === l && p.body.includes(`<html lang="${l}"`) && (l === 'it' || p.body.includes(word)) && !/Mis à jour le|S'abonner/.test(p.body);
+    }
+    const byHeader = await req('GET', `/statut/${G}`, { headers: { 'Accept-Language': 'de-AT,de;q=0.9,en;q=0.5' } });
+    const unknownLang = await req('GET', `/statut/${G}`, { query: { lang: '"><script>' }, headers: { 'Accept-Language': 'fr' } });
+    check('statut: page dans les 6 langues (choix, navigateur), langue inconnue ignorée', Object.values(langs).every(Boolean) && byHeader.headers['content-language'] === 'de' && unknownLang.headers['content-language'] === 'fr' && !unknownLang.body.includes('"><script>'), JSON.stringify([langs, byHeader.headers['content-language'], unknownLang.headers['content-language']]));
+    const SP = app('./utils/locales/statusPage');
+    const missing = Object.keys(SP).flatMap(l => Object.keys(SP.fr).filter(k => !SP[l][k]).map(k => `${l}.${k}`));
+    check('statut: tous les textes existent dans les 6 langues', Object.keys(SP).length === 6 && !missing.length, missing.join());
     r = await req('GET', `/api/public/status/${G}`);
     check('statut: même chose en JSON', r.status === 200 && r.body.status === 'degraded' && r.body.components.length >= 2 && r.body.incidents.some(i => i.id === incId) && !r.body.incidents.some(i => i.title === 'Interne v7 caché'), JSON.stringify(r.body).slice(0, 200));
     await req('POST', `/api/incidents/${incId}/resolve`, { sid: sessions.F, body: { message: 'File d attente vidée.' } });

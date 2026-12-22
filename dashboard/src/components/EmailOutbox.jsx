@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Send, Clock, CheckCircle2, XCircle, Ban, Loader2 } from 'lucide-react';
+import { Send, Clock, CheckCircle2, XCircle, Ban, Loader2, MailWarning } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -12,9 +12,10 @@ const STATUS = {
   sending: { label: 'Envoi en cours', icon: Loader2, cls: 'text-ink-3' },
   sent: { label: 'Envoyé', icon: CheckCircle2, cls: 'text-emerald-400' },
   failed: { label: 'Abandonné', icon: XCircle, cls: 'text-red-400' },
+  bounced: { label: 'Non remis', icon: MailWarning, cls: 'text-red-400' }, // v12.3: refused later by the recipient's server
   cancelled: { label: 'Annulé', icon: Ban, cls: 'text-ink-4' },
 };
-const FILTERS = [['', 'Tous'], ['pending', 'En attente'], ['failed', 'Abandonnés'], ['sent', 'Envoyés']];
+const FILTERS = [['', 'Tous'], ['pending', 'En attente'], ['failed', 'Abandonnés'], ['bounced', 'Non remis'], ['sent', 'Envoyés']];
 const when = d => fmtDate(d, { dateStyle: 'short', timeStyle: 'short' });
 
 export default function EmailOutbox() {
@@ -39,7 +40,7 @@ export default function EmailOutbox() {
           <button key={v || 'all'} type="button" aria-pressed={filter === v} onClick={() => setFilter(v)}
             className={`px-2.5 py-1 rounded-md border ${filter === v ? 'border-primary/40 text-ink-1 bg-primary/10' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>{label}</button>
         ))}
-        <span className="text-ink-4 ml-auto">{`${c.pending || 0} en attente · ${c.failed || 0} abandonné(s) · ${c.sent || 0} envoyé(s) sur 30 jours`}</span>
+        <span className="text-ink-4 ml-auto">{`${c.pending || 0} en attente · ${c.failed || 0} abandonné(s) · ${c.bounced || 0} non remis · ${c.sent || 0} envoyé(s) sur 30 jours`}</span>
       </div>
       {!items.length ? <p className="text-xs text-ink-4">Aucun message dans la file d'envoi.</p> : (
         <ul className="divide-y divide-overlay/5 rounded-xl border border-overlay/8">

@@ -1,11 +1,10 @@
-import React, { useEffect, useLayoutEffect, useState, useCallback, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Star, FileText, User, Clock, X, Send,
   MessageSquare, Reply, UserPlus, Pencil,
   Lock, CheckCircle2, Eye, EyeOff, Layers, Check, ChevronDown, History, Users, Sparkles, GitMerge, Paperclip, AlarmClock, Link2, PanelRight, Pin, PinOff, Volume2, Bell, BellRing, ImagePlus, Scissors,
-  AlertTriangle, Ticket as TicketIcon, Activity, UserRound, SlidersHorizontal, Lightbulb, Ellipsis, ListChecks, ChevronRight, ChevronsRight, Maximize2
-} from 'lucide-react';
+  AlertTriangle, Ticket as TicketIcon, Activity, UserRound, SlidersHorizontal, Lightbulb, Ellipsis, ListChecks, ChevronRight, ChevronsRight, Maximize2, MailWarning } from 'lucide-react';
 import api from '../api';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
 import ApprovalPanel from '../components/ApprovalPanel';
@@ -34,7 +33,8 @@ import Select from '../components/Select';
 import toast from 'react-hot-toast';
 import { fmtDate, fmtDay } from '../utils/format';
 import { useAuth } from '../App';
-import useDraft from '../hooks/useDraft';
+import useDraft, { dropDraft } from '../hooks/useDraft';
+import { isTyping } from '../utils/typing';
 import MessageContent from '../components/MessageContent';
 import DiscordPreview from '../components/DiscordPreview';
 import ConfidentialAccess from '../components/ConfidentialAccess';
@@ -134,6 +134,7 @@ function Viewers({ viewers }) {
   );
 }
 
+const VisualEditor = lazy(() => import('../components/VisualEditor')); // v12.3
 const STAFF_REPLY_SOURCES = new Set(['reply', 'scheduled', 'discord']);
 
 function DiscordAvatar({ authorId, authorAvatar, authorTag, gradient }) {
@@ -456,6 +457,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
         localStorage.setItem(`ticket_seen_${id}`, Date.now().toString());
         return [...prev, data.note];
       });
+      if (data.note.source === 'system' && data.note.content?.startsWith('📭')) loadTicket(); // v12.3: a reply did not arrive
     },
     ticket: (data) => {
       if (data.id !== ticketId) return;
@@ -492,14 +494,14 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   // v12.2: the reply box grows with its text (up to 18 lines), then scrolls
   useLayoutEffect(() => {
     const el = replyRef.current;
-    if (!el) return;
+    if (!el?.style) return; // the visual editor grows by itself
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight + 2, 360)}px`;
   }, [replyText, newNote, composeMode, composerOpen]);
   useEffect(() => {
     function handler(e) {
       if (paneRef.current && !rootRef.current?.contains(document.activeElement)) return;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (isTyping()) return;
       if (isSingleKey(e) && !singleKeysOn()) return;
       if (e.key === 'Escape') { if (!paneRef.current) goBack(); return; }
       if (e.key === 'r' && !e.ctrlKey && !e.metaKey) {
@@ -638,6 +640,38 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   };
   const [preview, setPreview] = useState(false);
 
+  // v12.3: « Annuler l'envoi » — the reply waits a few seconds in this page (Profil → Affichage). Leaving the
+  // ticket sends it at once; closing the page asks first, and the draft is still there.
+  const undoDelay = displayPrefs.undoSend ?? 5;
+  const [heldFor, setHeldFor] = useState(0);
+  const held = useRef(null);
+  const shownId = useRef(id);
+  const holdSend = () => {
+    if (!undoDelay) return true;
+    return new Promise(resolve => {
+      let left = undoDelay;
+      const done = ok => { clearInterval(held.current?.timer); held.current = null; setHeldFor(0); resolve(ok); };
+      held.current = { done, timer: setInterval(() => { left -= 1; if (left <= 0) done(true); else setHeldFor(left); }, 1000) };
+      setHeldFor(left);
+    });
+  };
+  useEffect(() => {
+    shownId.current = id;
+    return () => { shownId.current = null; held.current?.done(true); };
+  }, [id]);
+  useEffect(() => {
+    if (!heldFor) return undefined;
+    const warn = e => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [heldFor]);
+  const visual = displayPrefs.editor !== 'markdown';
+  const editorSwitch = (
+    <button type="button" onClick={() => updateDisplayPrefs({ editor: visual ? 'markdown' : 'visual' }, { delay: 0 }).catch(() => {})}
+      title={visual ? 'Écrire avec les signes du Markdown (**gras**)' : 'Voir la mise en forme pendant l\'écriture'}
+      className="ml-auto px-2 py-1 rounded-md text-[11px] text-ink-3 hover:text-ink-1 hover:bg-overlay/6">{visual ? 'Passer en Markdown' : 'Passer en éditeur visuel'}</button>
+  );
+
   const sendReply = async () => {
     if (!replyText.trim() && !replyFile) return false;
     let sent = false;
@@ -648,6 +682,9 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
     if (answered.length && !await confirmToast(`${answered.at(-1).author_tag} a répondu au membre pendant que tu écrivais. Envoyer quand même ?`)) return false;
     if (!answered.length && writing.length && !await confirmToast(`${writing.join(', ')} ${writing.length > 1 ? 'écrivent' : 'écrit'} aussi une réponse. Envoyer quand même ?`)) return false;
     setSendingReply(true);
+    // v12.3: a few seconds to call it back; nothing has left yet, and the text stays in the box
+    if (!(await holdSend())) { setSendingReply(false); return false; }
+    const clearReply = () => { if (draftKey) dropDraft(`${draftKey}:reply`); if (shownId.current === id) setReplyText(''); };
     // v12: the server checks too — messages that came after the last one shown (a live update may
     // have been missed): it asks, and « Envoyer quand même » sends with force (utils/ticketEditGuard.js)
     const lastSeen = notes.reduce((m, n) => (Number.isInteger(n.id) && n.id > m ? n.id : m), 0);
@@ -656,7 +693,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
       if (macroTpl && !replyFile) {
         const { data } = await api.post(`/tickets/${id}/apply-template`, { templateId: macroTpl.id, content: replyText.trim(), anonymous, ...guard });
         setMacroTpl(null);
-        setReplyText('');
+        clearReply();
         toast.success(['Réponse envoyée', ...data.applied].join(' · '));
         data.warnings.forEach(w => toast.error(w, { duration: 6000 }));
         loadTicket();
@@ -674,7 +711,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
       } else {
         await api.post(`/tickets/${id}/reply`, { content: replyText.trim(), anonymous, ...guard });
       }
-      setReplyText('');
+      clearReply();
       toast.success('Réponse envoyée');
       sent = true;
       return {};
@@ -726,7 +763,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   useEffect(() => {
     function handler(e) {
       if (paneRef.current && !rootRef.current?.contains(document.activeElement)) return;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTyping() || e.ctrlKey || e.metaKey || e.altKey) return;
       if (isSingleKey(e) && !singleKeysOn()) return;
       const { ticket: t, user: u, addAssignee: assign } = shortcutState.current;
       if (e.key === '?') { e.preventDefault(); setShowKeys(true); return; }
@@ -781,13 +818,22 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
 
   // Custom fields (editable by the staff)
   const [fieldEdits, setFieldEdits] = useState({});
+  // v12.3: a field someone else changed meanwhile is shown before it is replaced
   const saveFields = async () => {
+    const put = expected => api.put(`/tickets/${id}/fields`, { values: fieldEdits, ...(expected ? { expected } : {}) });
     try {
-      const { data } = await api.put(`/tickets/${id}/fields`, { values: fieldEdits });
+      const shown = Object.fromEntries(Object.keys(fieldEdits).map(k => [k, (ticket.fields || []).find(f => String(f.id) === k)?.value ?? '']));
+      const { data } = await put(shown).catch(async err => {
+        const c = err.response?.status === 409 && err.response.data?.conflict;
+        if (!c?.items?.length) throw err;
+        const list = c.items.map(i => `${i.label} : « ${i.current || '—'} »`).join(', ');
+        if (await confirmToast(`${c.by || 'Quelqu\'un'} a modifié entre-temps ${list}. Remplacer par ta saisie ?`)) return put(null);
+        throw Object.assign(err, { kept: true });
+      });
       setTicket(t => ({ ...t, fields: data.fields }));
       setFieldEdits({});
       toast.success('Informations enregistrées');
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    } catch (err) { if (err.kept) loadTicket(); else toast.error(err.response?.data?.error || 'Erreur'); }
   };
 
   // Linked tickets
@@ -1763,6 +1809,12 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                           );
                           const url = `/api/tickets/${id}/attachments/${f.id}`;
                           const image = /^image\/(png|jpeg|gif|webp)$/.test(f.content_type);
+                          // v12.3: an image pasted in the message is shown as the person sent it
+                          if (image && Number(f.in_body)) return (
+                            <li key={f.id} className="w-full">
+                              <a href={`${url}?inline=1`} target="_blank" rel="noopener noreferrer" className="inline-block"><img src={`${url}?inline=1`} alt={f.filename} loading="lazy" className="max-h-80 max-w-full rounded-lg border border-overlay/10 object-contain bg-overlay/4" /></a>
+                            </li>
+                          );
                           return (
                             <li key={f.id} className="flex items-center gap-1">
                               <a href={url} download className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-overlay/8 bg-surface text-xs text-ink-2 hover:text-ink-1 hover:border-overlay/15" translate="no">
@@ -1825,6 +1877,19 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
           <div ref={bottomRef} />
           </div>
         </div>
+
+        {/* v12.3: the last e-mail to the requester did not arrive; shown even when the reply box is folded or the ticket closed */}
+        {tab === 'conversation' && ticket.emailProblem && ['bounced', 'failed'].includes(ticket.emailProblem.status) && (
+          <div className="shrink-0 px-4 sm:px-5 py-2 border-t border-overlay/6">
+            <div role="alert" className="flex items-start gap-2 px-3 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-xs text-ink-1">
+              <MailWarning size={14} className="text-red-400 mt-0.5 shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="font-semibold">{`Ta dernière réponse n'est pas arrivée à ${ticket.emailProblem.address}`}</p>
+                {ticket.emailProblem.reason && <p className="text-ink-3 wrap-break-word" translate="no">{ticket.emailProblem.reason}</p>}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Compose box */}
         {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && !composerOpen && !composeText && (
@@ -1927,15 +1992,23 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
                 <ImagePlus size={16} /> Dépose le fichier pour le joindre à la réponse
               </div>
             )}
-            {!preview && <FormatBar textareaRef={replyRef} value={composeText} setValue={setComposeText} />}
+            {!preview && !visual && <FormatBar textareaRef={replyRef} value={composeText} setValue={setComposeText} disabled={heldFor > 0} extra={editorSwitch} />}
             {preview ? (
               <div className="min-h-[5.5rem] max-h-72 overflow-y-auto rounded-xl border border-overlay/8 bg-[#313338]/40 px-4 py-3" aria-label="Aperçu du message sur Discord">
                 {composeText.trim() ? <DiscordPreview text={composeMode === 'reply' ? resolveVars(composeText, ticket, user?.username) : composeText} />
                   : <p className="text-sm text-ink-4">Rien à prévisualiser</p>}
               </div>
+            ) : visual ? (
+              <Suspense fallback={<div className="min-h-[7rem]" />}>
+                <VisualEditor key={`${id}:${composeMode}`} handle={replyRef} value={composeText} onChange={setComposeText} onSend={handleSend} onPasteFile={pasteFile} readOnly={heldFor > 0} extra={editorSwitch}
+                  label={composeMode === 'reply' ? 'Répondre au demandeur' : 'Note interne'}
+                  placeholder={composeMode === 'reply' ? 'Répondre à l\'utilisateur... (Ctrl+Entrée)' : 'Note interne (non visible par l\'utilisateur)...'}
+                  className={`w-full min-h-[5.5rem] max-h-[360px] overflow-y-auto bg-surface border text-ink-1 rounded-xl px-4 py-3 text-sm focus:outline-hidden ${composeMode === 'reply' ? 'border-primary/30 focus:border-primary/60' : 'border-overlay/[0.07] focus:border-overlay/12'}`} />
+              </Suspense>
             ) : (
             <textarea
               ref={replyRef}
+              readOnly={heldFor > 0}
               value={composeText}
               onChange={e => setComposeText(e.target.value)}
               onPaste={pasteFile}
@@ -1953,6 +2026,14 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
             />
             )}
             </div>
+
+            {heldFor > 0 && (
+              <div role="status" data-undo-send className="flex flex-wrap items-center gap-3 mt-2.5 px-3 py-2 rounded-xl border border-primary/30 bg-primary/10 text-sm text-ink-1">
+                <span>{`Envoi dans ${heldFor} s`}</span>
+                <button type="button" onClick={() => held.current?.done(false)} className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-overlay/15 hover:bg-overlay/5">Annuler l'envoi</button>
+                <button type="button" onClick={() => held.current?.done(true)} className="px-3 py-1.5 rounded-lg text-xs text-ink-2 hover:text-ink-1 hover:bg-overlay/5">Envoyer maintenant</button>
+              </div>
+            )}
 
             {/* Footer */}
             <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5">

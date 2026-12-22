@@ -18,6 +18,26 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v12.3.0',
+    date: 'à venir',
+    title: 'Écrire et recevoir',
+    titleEn: 'Writing and receiving',
+    changes: [
+      { type: 'new', text: 'Éditeur visuel : le gras, les listes, les liens et les citations se voient pendant l\'écriture d\'une réponse ou d\'une note. « Passer en Markdown » revient à l\'ancienne zone de texte', en: 'Visual editor: bold, lists, links and quotes show while you write a reply or a note. « Switch to Markdown » goes back to the former text box' },
+      { type: 'new', text: 'Annuler l\'envoi : une réponse attend 5 secondes avant de partir (réglable de 0 à 30 dans Profil → Affichage)', en: 'Undo sending: a reply waits 5 seconds before leaving (0 to 30, in Profile → Display)' },
+      { type: 'new', text: 'E-mails non remis : quand une réponse n\'arrive pas (adresse supprimée, boîte pleine…), le ticket l\'affiche avec la raison et les personnes qui le suivent sont prévenues', en: 'Undelivered e-mails: when a reply does not arrive (deleted address, full mailbox…), the ticket shows it with the reason and the people following it are told' },
+      { type: 'new', text: 'Images collées dans un e-mail : gardées et affichées sous le message, sans les logos de signature', en: 'Images pasted in an e-mail: kept and shown under the message, without the signature logos' },
+      { type: 'new', text: 'Copie cachée (Cci) sur les tickets par e-mail', en: 'Blind copy (Bcc) on e-mail tickets' },
+      { type: 'new', text: 'Liste des tickets : tri sur une à trois colonnes (Maj + clic pour en ajouter une) et largeur des colonnes réglable, gardés sur ton compte', en: 'Ticket list: sort by one to three columns (Shift + click to add one) and adjustable column widths, kept on your account' },
+      { type: 'new', text: 'Recherche : une faute de frappe est corrigée quand rien ne correspond, et la liste le dit', en: 'Search: a typing mistake is corrected when nothing matches, and the list says so' },
+      { type: 'new', text: 'Page de statut publique et ses e-mails dans les six langues', en: 'Public status page and its e-mails in the six languages' },
+      { type: 'impr', text: 'Champs personnalisés : une valeur changée entre-temps par un collègue est montrée avant d\'être remplacée', en: 'Custom fields: a value changed meanwhile by a colleague is shown before it is replaced' },
+      { type: 'impr', text: 'Connexion par mot de passe : les essais ratés d\'un inconnu ne bloquent plus la personne depuis ses adresses habituelles', en: 'Password sign-in: a stranger\'s failed attempts no longer block people signing in from their usual addresses' },
+      { type: 'fix', text: 'Sécurité : contrôles renforcés sur les pièces jointes Discord et sur les pages du profil propres à un espace', en: 'Security: stricter checks on Discord attachments and on the profile pages specific to a space' },
+      { type: 'tech', text: 'Documentation : dépendances de construction mises à jour, plus aucune alerte', en: 'Documentation: build dependencies updated, no alert left' },
+    ],
+  },
+  {
     version: 'v12.2.2',
     date: '22 décembre 2026',
     title: 'Sécurité',

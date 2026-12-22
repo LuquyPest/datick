@@ -24,12 +24,15 @@ import ContactMember from '../components/ContactMember';
 import PinnedTickets from '../components/PinnedTickets';
 import TicketTrash from '../components/TicketTrash';
 import TicketDetail from './TicketDetail';
+import CorrectedNotice from '../components/CorrectedNotice';
 import SlaBadge from '../components/SlaBadge';
 import MessageSearch from '../components/MessageSearch';
 import { useStages, STAGE_CLS as STAGE_COLOR_CLS } from '../hooks/useStages';
 import Splitter from '../components/Splitter';
 import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '../utils/displayPrefs';
 import { isUnread } from '../utils/ticketSeen';
+import { isTyping } from '../utils/typing';
+import ListHeader, { nextSort, parseSort, sortText } from '../components/ListHeader';
 
 /* ── Quick-filter pills config ────────────────────────────────── */
 const EMPTY_FILTERS = { status: '', priority: '', subject: '', stage: '', claimed: '', assignee: '', dateFrom: '', dateTo: '', tag: '', sla: '', field: '', fieldValue: '', following: '', team: '', type: '', organization: '', archived: '', match: '' };
@@ -234,6 +237,26 @@ export default function Tickets() {
     api.put('/profile/ui-prefs', { listColumns: next }).catch(() => {});
   };
   const on = c => cols.includes(c);
+  // v12.3: order and width of the columns, kept on the account (components/ListHeader.jsx)
+  const prefs = useDisplayPrefs();
+  const sortKey = prefs.ticketSort || '';
+  const sortKeys = useMemo(() => parseSort(sortKey), [sortKey]);
+  const [dragWidths, setDragWidths] = useState(null);
+  const widths = dragWidths || (prefs.colWidths && Object.keys(prefs.colWidths).length ? prefs.colWidths : null);
+  const shownCols = ['id', ...(on('user') ? ['user'] : []), 'subject', ...['type', 'status', 'priority', 'assignee', 'team', 'organization', 'created', 'last', 'closedBy'].filter(on)];
+  const tableWidth = widths ? shownCols.reduce((n, c) => n + (widths[c] || 140), 28 + 40) : undefined;
+  const head = {
+    sort: sortKeys,
+    onSort: (col, add) => { updateDisplayPrefs({ ticketSort: sortText(nextSort(sortKeys, col, add)) }).catch(() => {}); setPage(1); },
+    onWidth: (col, px, done) => {
+      // The first change starts from the widths shown, so that only this column moves
+      const base = widths || Object.fromEntries([...tableRef.current.querySelectorAll('th[data-col]')].map(th => [th.dataset.col, th.offsetWidth]));
+      const next = { ...base, [col]: Math.round(Math.min(900, Math.max(60, px))) };
+      setDragWidths(done ? null : next);
+      if (done) updateDisplayPrefs({ colWidths: next }).catch(() => {});
+    },
+    onReset: () => { setDragWidths(null); updateDisplayPrefs({ colWidths: {} }).catch(() => {}); },
+  };
   // v12 (ROADMAP 1.15): tickets with a draft kept on the server (started on another device)
   const [serverDrafts, setServerDrafts] = useState(() => new Set());
   useEffect(() => { api.get('/tickets/drafts').then(r => setServerDrafts(new Set(Array.isArray(r.data) ? r.data : []))).catch(() => {}); }, []);
@@ -307,6 +330,7 @@ export default function Tickets() {
       const params = {
         page,
         ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)),
+        ...(sortKey ? { sort: sortKey } : {}),
       };
       const { data: res } = await api.get('/tickets', { params });
       setData(res);
@@ -317,7 +341,7 @@ export default function Tickets() {
     } finally {
       setLoading(false);
     }
-  }, [page, filters, messageSearch]);
+  }, [page, filters, messageSearch, sortKey]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { setSelected(new Set()); setFocusedRow(-1); }, [page, filters]);
@@ -482,7 +506,7 @@ export default function Tickets() {
   useEffect(() => {
     function handler(e) {
       // Don't capture when typing in an input
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (isTyping()) return;
       if (isSingleKey(e) && !singleKeysOn()) return;
 
       if (e.key === '/' || e.key === 's') {
@@ -918,12 +942,20 @@ export default function Tickets() {
         })}
       </div>
 
+      {data.corrected && <CorrectedNotice typed={filters.subject} used={data.corrected} />}
       {/* Table */}
       <div
         ref={tableRef}
-        className="hidden md:block bg-surface-card border border-overlay/6 rounded-2xl overflow-hidden shadow-card"
+        className="hidden md:block bg-surface-card border border-overlay/6 rounded-2xl overflow-x-auto overflow-y-hidden shadow-card"
       >
-        <table className="w-full text-sm">
+        <table className={`w-full text-sm ${widths ? 'table-fixed [&_td]:overflow-hidden' : ''}`} style={widths ? { minWidth: tableWidth } : undefined}>
+          {widths && (
+            <colgroup>
+              {canBulk && <col style={{ width: 40 }} />}
+              <col style={{ width: 28 }} />
+              {shownCols.map(c => <col key={c} style={{ width: widths[c] || 140 }} />)}
+            </colgroup>
+          )}
           <thead>
             <tr className="border-b border-overlay/6">
               {canBulk && (
@@ -936,18 +968,18 @@ export default function Tickets() {
                 </th>
               )}
               <th className="px-3 py-3.5 w-5" />
-              <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">ID</th>
-              {on('user') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Utilisateur</th>}
-              <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Sujet</th>
-              {on('type') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Type</th>}
-              {on('status') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Statut</th>}
-              {on('priority') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Priorité</th>}
-              {on('assignee') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Attribué à</th>}
-              {on('team') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Équipe</th>}
-              {on('organization') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Organisation</th>}
-              {on('created') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Créé le</th>}
-              {on('last') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Dernier message</th>}
-              {on('closedBy') && <th className="text-left px-4 py-3.5 text-[10px] font-semibold text-ink-4 uppercase tracking-wider">Fermé par</th>}
+              <ListHeader col="id" label="ID" {...head} />
+              {on('user') && <ListHeader col="user" label="Utilisateur" {...head} />}
+              <ListHeader col="subject" label="Sujet" {...head} />
+              {on('type') && <ListHeader col="type" label="Type" {...head} />}
+              {on('status') && <ListHeader col="status" label="Statut" {...head} />}
+              {on('priority') && <ListHeader col="priority" label="Priorité" {...head} />}
+              {on('assignee') && <ListHeader col="assignee" label="Attribué à" {...head} />}
+              {on('team') && <ListHeader col="team" label="Équipe" {...head} />}
+              {on('organization') && <ListHeader col="organization" label="Organisation" {...head} />}
+              {on('created') && <ListHeader col="created" label="Créé le" {...head} />}
+              {on('last') && <ListHeader col="last" label="Dernier message" {...head} />}
+              {on('closedBy') && <ListHeader col="closedBy" label="Fermé par" {...head} />}
             </tr>
           </thead>
           <tbody>

@@ -2354,6 +2354,32 @@ export const ENTRIES = [
   // v12 : sécurité
   ["Ce grade donne des permissions que tu n'as pas", "This grade gives permissions you do not have"],
   ["Trop de tentatives, patiente un quart d'heure", "Too many attempts, wait a quarter of an hour"],
+  // v12 : v12.3
+  ["Souligné (Ctrl+U)", "Underline (Ctrl+U)"],
+  ["Barré", "Strikethrough"],
+  ["Adresse du lien :", "Link address:"],
+  ["Passer en Markdown", "Switch to Markdown"],
+  ["Passer en éditeur visuel", "Switch to visual editor"],
+  ["Écrire avec les signes du Markdown (**gras**)", "Write with Markdown signs (**bold**)"],
+  ["Voir la mise en forme pendant l'écriture", "See the formatting while writing"],
+  ["Annuler l'envoi", "Undo sending"],
+  ["Envoyer maintenant", "Send now"],
+  ["Écriture des réponses", "Writing replies"],
+  ["Zone de texte", "Text box"],
+  ["Éditeur visuel (la mise en forme se voit)", "Visual editor (formatting is shown)"],
+  ["Markdown (**gras**, - liste)", "Markdown (**bold**, - list)"],
+  ["Délai pour annuler l'envoi", "Time to undo sending"],
+  ["Aucun : envoyer tout de suite", "None: send at once"],
+  ["Copie cachée (Cci)", "Blind copy (Bcc)"],
+  ["Cci", "Bcc"],
+  ["Copie cachée : les autres ne voient pas cette adresse", "Blind copy: the others do not see this address"],
+  ["Non remis", "Not delivered"],
+  ["E-mail non remis", "E-mail not delivered"],
+  ["Trier (Maj + clic : ajouter au tri)", "Sort (Shift + click: add to the sort)"],
+  ["Glisser pour changer la largeur ; double clic : largeurs d'origine", "Drag to change the width; double click: original widths"],
+  ["Un champ a été modifié entre-temps", "A field was changed in the meantime"],
+  ["Cet espace demande la double authentification : active-la d'abord", "This space requires two-factor authentication: turn it on first"],
+  ["Tri inconnu", "Unknown sort"],
 ];
 
 export const TEMPLATES = [
@@ -2968,4 +2994,12 @@ export const TEMPLATES = [
   // v12 : confort de la fiche ticket
   ["Supprimer la disposition « {} »", "Delete the layout « {1} »"],
   ["{} dispositions au plus : supprime-en une pour en ajouter.", "{1} layouts at most: delete one to add another."],
+  // v12 : v12.3
+  ["Envoi dans {} s", "Sending in {1} s"],
+  ["Ta dernière réponse n'est pas arrivée à {}", "Your last reply did not reach {1}"],
+  ["Rien pour « {} ». Résultats pour « {} ».", "Nothing for “{1}”. Results for “{2}”."],
+  ["Largeur de la colonne {}", "Width of the {1} column"],
+  ["{} a modifié entre-temps {}. Remplacer par ta saisie ?", "{1} changed {2} in the meantime. Replace with what you typed?"],
+  ["{} secondes", "{1} seconds"],
+  ["{} en attente · {} abandonné(s) · {} non remis · {} envoyé(s) sur 30 jours", "{1} waiting · {2} given up · {3} not delivered · {4} sent over 30 days"],
 ];

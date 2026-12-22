@@ -47,6 +47,15 @@ async function idleExpired(req, res, db, guildId) {
   return false;
 }
 
+// Is the address of this request outside the space's list? (founders are always let in)
+// req.ip honours `trust proxy` (the hop added by Traefik), unlike the raw X-Forwarded-For header
+async function ipRefused(req, db) {
+  if (req.session?.user?.role === 'fondateur') return false;
+  const [row] = await db('SELECT ip_allowlist FROM guild_config WHERE id = 1');
+  const allowlist = parseJsonField(row?.ip_allowlist);
+  return allowlist.length > 0 && !isAllowed(buildAllowlist(allowlist), req.ip || '');
+}
+
 module.exports = async function guildMiddleware(req, res, next) {
   const guildId = req.session?.currentGuildId;
 
@@ -86,14 +95,7 @@ module.exports = async function guildMiddleware(req, res, next) {
     if (await idleExpired(req, res, req.guildDb, guildId)) return;
 
     // IP allowlist check (fondateur is always exempt)
-    if (req.session?.user?.role !== 'fondateur') {
-      const [cfgRow] = await req.guildDb('SELECT ip_allowlist FROM guild_config WHERE id = 1');
-      const allowlist = parseJsonField(cfgRow?.ip_allowlist);
-      if (allowlist.length > 0) {
-        // req.ip honours `trust proxy` (the hop added by Traefik), unlike the raw X-Forwarded-For header
-        if (!isAllowed(buildAllowlist(allowlist), req.ip || '')) return res.status(403).json({ error: 'Accès refusé depuis cette adresse IP' });
-      }
-    }
+    if (await ipRefused(req, req.guildDb)) return res.status(403).json({ error: 'Accès refusé depuis cette adresse IP' });
     req.guild = guild;
 
     // Update last_activity_at only on write operations to reduce DB noise on polling/SSE reads
@@ -110,5 +112,6 @@ module.exports = async function guildMiddleware(req, res, next) {
     res.status(500).json({ error: 'Erreur serveur' });
   }
 };
+module.exports.ipRefused = ipRefused;
 module.exports.buildAllowlist = buildAllowlist;
 module.exports.isAllowed = isAllowed;

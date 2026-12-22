@@ -141,6 +141,8 @@ The message only holds figures, never a name or a ticket subject, and follows th
 - the **published incidents**: ticking **Publish on the status page** on an incident only shows its title, its message, its state, the affected components, the published updates and, once resolved, the resolution message; the other incidents stay internal;
 - an **e-mail subscription**: the person confirms through a link (valid 7 days), then gets an e-mail when a published incident starts, at each published update and when it is resolved, with a link to unsubscribe. The [instance e-mail](./instance) is needed.
 
+The page shows in the **browser's language** (French, English, Spanish, German, Italian, Portuguese); links at the bottom change it, and the subscription e-mails follow the language chosen. The title and the incidents stay as you wrote them.
+
 The same data exists in JSON: `/api/public/status/<space ID>`. No ticket, requester or note appears there.
 
 ## Announcing a known problem

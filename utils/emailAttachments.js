@@ -72,6 +72,35 @@ async function usage(db) {
 const cleanName = name => String(name || 'pièce jointe').replace(/[\\/\0\r\n<>:"|?*]+/g, '_').replace(/^\.+/, '').trim().slice(0, 150) || 'pièce jointe';
 const human = b => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(b / 1024))} Ko`);
 
+// v12.3: which parts of a message are files for the ticket. Images placed in the text (« cid: ») used to be
+// left out, with the screenshots people paste. They are kept when they are in what the person wrote now
+// (not in the quoted history) and are not a signature: too small, or already received from this sender.
+const MIN_BODY_IMAGE = 6 * 1024, MAX_BODY_IMAGES = 10;
+const QUOTE_RE = /<blockquote|class="?[^">]*gmail_quote|id="?(?:divRplyFwdMsg|appendonsend|reply-intro)|-{2,}\s*(?:original message|message d'origine|ursprüngliche nachricht)/i;
+async function pickFiles(db, mail) {
+  const html = typeof mail.html === 'string' ? mail.html : '';
+  const cut = html.search(QUOTE_RE);
+  const written = (cut >= 0 ? html.slice(0, cut) : html).toLowerCase();
+  const from = String(mail.from?.value?.[0]?.address || '').trim().toLowerCase();
+  const out = [];
+  let images = 0;
+  for (const a of mail.attachments || []) {
+    const cid = String(a.cid || a.contentId || '').replace(/^<|>$/g, '').toLowerCase();
+    if (a.contentDisposition !== 'inline' || !a.contentId) { out.push(a); continue; }
+    if (!Buffer.isBuffer(a.content) || !inlineType(a.content) || a.content.length < MIN_BODY_IMAGE) continue;
+    // mailparser puts the images it finds in the HTML as data: URLs; both forms are looked for
+    const used = !html || (cid && written.includes(`cid:${cid}`)) || written.includes(a.content.toString('base64', 0, 300).toLowerCase());
+    if (!used || images >= MAX_BODY_IMAGES) continue;
+    const sha = crypto.createHash('sha256').update(a.content).digest('hex');
+    const [seen] = await db(`SELECT a.id FROM email_attachments a JOIN tickets t ON t.id = a.ticket_id JOIN email_contacts c ON c.owner_id = t.owner_id
+      WHERE c.address = ? AND a.sha256 = ? LIMIT 1`, [from, sha]).catch(() => []);
+    if (seen) continue;
+    images++;
+    out.push({ ...a, content: a.content, inBody: true, filename: a.filename || `image-${images}.${(inlineType(a.content) || 'image/png').split('/')[1].replace('jpeg', 'jpg')}` });
+  }
+  return out;
+}
+
 // What will be done with each attachment of a message (before the ticket note is written). A file
 // that would be kept is first scanned by the antivirus when one is set (utils/antivirus.js, v9), then
 // takes its place in the space (v12): store() or cancel() gives the promised place back.
@@ -126,8 +155,8 @@ async function write(db, guildId, ticketId, noteId, decisions) {
     fs.writeFileSync(path.join(dir, stored), d.a.content, { mode: 0o600 });
     const { type } = detect(d.a.content, d.name);
     const sha = crypto.createHash('sha256').update(d.a.content).digest('hex');
-    const r = await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name, type_checked) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
-      [ticketId, noteId, d.name, type, d.a.content.length, sha, stored]);
+    const r = await db('INSERT INTO email_attachments (ticket_id, note_id, filename, content_type, size, sha256, stored_name, type_checked, in_body) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)',
+      [ticketId, noteId, d.name, type, d.a.content.length, sha, stored, d.a.inBody ? 1 : 0]);
     rows.push({ id: Number(r.insertId), filename: d.name, size: d.a.content.length, content_type: type, buffer: d.a.content });
   }
   return rows;
@@ -141,7 +170,7 @@ async function postToChannel(channel, rows) {
 }
 
 const listForTicket = (db, ticketId) => db(
-  'SELECT id, note_id, filename, content_type, size, created_at, access, access_grade_ids, access_by FROM email_attachments WHERE ticket_id = ? ORDER BY id', [ticketId]
+  'SELECT id, note_id, filename, content_type, size, created_at, access, access_grade_ids, access_by, in_body FROM email_attachments WHERE ticket_id = ? ORDER BY id', [ticketId]
 );
 
 async function fileFor(db, guildId, ticketId, id) {
@@ -188,4 +217,4 @@ async function runAttachmentRetention(guildId, db) {
 }
 const purgeOrphansOnly = (db, guildId) => purge(db, guildId, { days: 36500 });
 
-module.exports = { DEFAULTS, LIMITS, attachSettings, cleanAttachInput, usage, decide, cancel, store, postToChannel, listForTicket, fileFor, purge, runAttachmentRetention, human };
+module.exports = { DEFAULTS, LIMITS, attachSettings, cleanAttachInput, usage, pickFiles, decide, cancel, store, postToChannel, listForTicket, fileFor, purge, runAttachmentRetention, human };

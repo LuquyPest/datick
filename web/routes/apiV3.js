@@ -54,7 +54,7 @@ async function ticketView(req, id) {
   const [t] = await req.guildDb(`SELECT ${v2.TICKET_COLS}, t.team_id, t.ticket_type FROM tickets t WHERE t.id = ?`, [id]);
   const [shaped] = await v2.shapeTickets(req.guildDb, [t]);
   const assignees = (await req.guildDb('SELECT user_id FROM ticket_assignees WHERE ticket_id = ? ORDER BY assigned_at', [id]).catch(() => [])).map(a => a.user_id);
-  const cc = (await require('../../utils/ticketCc').listCc(req.guildDb, id)).map(c => c.address);
+  const cc = (await require('../../utils/ticketCc').listCc(req.guildDb, id)).filter(c => !c.hidden).map(c => c.address);
   // v12 (ROADMAP 2.6): the restricted fields only with the key permission « read_restricted »
   const hidden = new Set((await require('../../utils/fieldAccess').fieldRights(req.guildDb, require('../../utils/fieldAccess').viewerOfKey(req.apiKey))).hidden);
   const fields = Object.fromEntries((await req.guildDb('SELECT field_id, value FROM ticket_field_values WHERE ticket_id = ?', [id]).catch(() => [])).filter(f => !hidden.has(f.field_id)).map(f => [f.field_id, f.value]));

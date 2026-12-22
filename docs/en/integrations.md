@@ -171,6 +171,12 @@ The **diagnostics** (Settings → E-mail, founders) sum up the health of tickets
 
 The **outbox** keeps the e-mails the sending server did not take (outage, temporary `4xx` refusal, credentials to check) and sends them again on its own, further and further apart (1 min, 5 min, 15 min, 1 h, 3 h, 6 h, 12 h, 24 h), before marking them **given up**. A permanent refusal (`5xx`: unknown address…) gives up at once. The message keeps its `Message-ID` from one attempt to the next: the ticket's thread stays right and the person gets no duplicate. **Send again** retries a waiting or given-up message, **Cancel** removes it; both are in the log. The sending history (without content once sent) is kept 30 days; founders only. Erasing a requester's data also empties their messages from the outbox.
 
+**Undelivered e-mails**: when a mail server reports that a reply did not arrive (deleted address, full mailbox…), the ticket shows it with the reason, a note says so in the conversation, and the people assigned to or following the ticket are told. The message becomes **Not delivered** in the outbox. A simple delay is not reported. The reports go to the sending address: Datick must read it.
+
+**Blind copy (Bcc)**: in the copies block of an e-mail ticket, tick **Blind copy (Bcc)** when adding the address. It receives the replies, and neither the requester nor the other copies see it; the staff and the log do.
+
+**Images pasted in an e-mail**: a screenshot placed in the text is kept and shown under the message (with the attachment settings). Images under 6 KB, those of the quoted message and those already received from the same person (signature logo) are left out; 10 at most per message.
+
 **Answer to a closed ticket**: by default (0), an answer in the thread of a closed ticket opens a new ticket. With a delay (1 to 90 days), the requester's answer in the thread of a ticket closed for less time **reopens it** and adds their message (reason « email_reply » in the log). Only the requester's address reopens the ticket; an anonymised ticket is never reopened.
 
 **Ignored**: automatic replies (out of office, `Auto-Submitted`), bounces, mailing lists, the support address itself; beyond 10 e-mails per hour from the same sender. The quoted text of the previous message is removed. The person can also follow their tickets in the [member space](./member-space), signed in with a link received by e-mail.
