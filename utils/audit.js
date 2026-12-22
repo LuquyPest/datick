@@ -94,6 +94,7 @@ const ACTIONS = {
   config_update:            ['Paramètres modifiés', 'config'],
   config_export:            ['Configuration exportée', 'config'],
   config_import:            ['Configuration importée', 'config'],
+  test_space:               ['Espace d\'essai', 'config'],
   signature_request:        ['Signature demandée', 'tickets'],
   signature_signed:         ['Document signé', 'tickets'],
   signature_declined:       ['Signature refusée', 'tickets'],

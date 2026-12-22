@@ -231,6 +231,9 @@ async function ensureGlobalTables(config) {
       `ALTER TABLE guilds ADD COLUMN IF NOT EXISTS discord_guild_id VARCHAR(32) DEFAULT NULL`,
       `ALTER TABLE guilds ADD COLUMN IF NOT EXISTS created_by VARCHAR(32) DEFAULT NULL`,
       `UPDATE guilds SET discord_guild_id = guild_id WHERE discord = 1 AND discord_guild_id IS NULL AND guild_id <> '999999999999999999'`,
+      // Test space (v13, utils/testSpace.js): the space whose settings it copies, one at most
+      `ALTER TABLE guilds ADD COLUMN IF NOT EXISTS test_of VARCHAR(32) DEFAULT NULL`,
+      `ALTER TABLE guilds ADD UNIQUE INDEX IF NOT EXISTS uq_guilds_test (test_of)`,
       // Room for the files of the space, in MB (v12, utils/fileStore.js): NULL = default of the instance, 0 = no limit
       `ALTER TABLE guilds ADD COLUMN IF NOT EXISTS storage_quota_mb INT DEFAULT NULL`,
       // Owner of the instance without Discord (v4 PR 6, /installation)

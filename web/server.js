@@ -302,7 +302,7 @@ const guildMiddleware = require('./middleware/guild');
 
 // All guild-scoped routes: guildMiddleware resolves req.guildDb from session,
 // then requireRole checks permissions against that guild's DB.
-const withGuild = (role) => [guildMiddleware, requireRole(...(Array.isArray(role) ? role : [role]))];
+const withGuild = (role) => [guildMiddleware, requireRole(...(Array.isArray(role) ? role : [role])), require('../utils/testSpace').guard];
 
 app.use('/api/dashboard',   withGuild(['support', 'fondateur']), require('./routes/dashboard'));
 app.use('/api/tickets',     withGuild(['support', 'fondateur']), require('./routes/tickets'));
@@ -321,6 +321,7 @@ app.use('/api/audit',       withGuild(['support', 'fondateur']), require('./rout
 app.use('/api/tags',        withGuild(['support', 'fondateur']), require('./routes/tags'));
 app.use('/api/faq',         withGuild(['support', 'fondateur']), require('./routes/faq'));
 app.use('/api/members',     withGuild(['fondateur']),            require('./routes/members'));
+app.use('/api/test-space',  withGuild(['fondateur']),            require('./routes/testSpace')); // test space for the settings (v13)
 app.use('/api/space-backup', withGuild(['fondateur']),           require('./routes/spaceBackup')); // backup and export of the space (v8)
 app.use('/api/gdpr-register', withGuild(['fondateur']),          require('./routes/gdprRegister')); // record of processing activities (v8)
 app.use('/api/eco-watch',   withGuild(['support', 'fondateur']), require('./routes/ecoWatch')); // OVH Eco stock watch

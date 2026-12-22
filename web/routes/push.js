@@ -95,6 +95,7 @@ router.post('/unsubscribe', guildMiddleware, async (req, res) => {
 // Utility — send a push notification to the guild's subscribers allowed to see payload.ticketId
 // (only to `onlyUserId` when given)
 async function sendPushToGuild(guildId, payload, onlyUserId = null) {
+  if (require('../../utils/demo').isolated(guildId)) return;
   initVapid();
   if (!vapidReady) return;
   const subs = await globalQuery(

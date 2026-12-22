@@ -26,6 +26,9 @@ const BLOCKED = [
 const BLOCKED_RE = [/^\/api\/tickets\/\d+\/participants(\/|$)/, /^\/api\/tickets\/\d+\/voice$/, /^\/api\/tickets\/\d+\/approvals(\/|$)/, /^\/api\/tickets\/\d+\/cc(\/|$)/, /^\/api\/tickets\/\d+\/split$/, /^\/api\/tickets\/\d+\/(ai|translations)$/];
 const BLOCKED_CONFIG_FIELDS = ['webhookUrl', 'webhookSecret', 'webhooksEnabled', 'webhookEvents', 'ipAllowlist', 'require2fa', 'apiKeysEnabled', 'idleTimeoutMinutes', 'idleTimeoutFounderMinutes', 'ecoWatchEnabled', 'aiEnabled', 'aiInstructions', 'aiTranslate', 'kbSemantic'];
 
+// Spaces that never write to anyone: the demonstration, and the test spaces (v13, utils/testSpace.js)
+const isolated = guildId => String(guildId) === DEMO_GUILD_ID || require('./spaces').isTest(guildId);
+
 const isDemoSession = session => !!session?.user?.demo;
 
 // Express middleware: in a demo session, mutations that could leave the sandbox are refused
@@ -157,4 +160,4 @@ async function demoEnabled() {
   return enabled === true;
 }
 
-module.exports = { DEMO_GUILD_ID, DEMO_NAME, seedDemo, demoGuard, demoUser, demoEnabled };
+module.exports = { isolated, DEMO_GUILD_ID, DEMO_NAME, seedDemo, demoGuard, demoUser, demoEnabled };

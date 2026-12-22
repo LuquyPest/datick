@@ -649,7 +649,7 @@ async function inMemberLang(userId, guildId, client, fn) {
 async function sendToMember(client, userOrId, guildId, build, opts = {}) {
   // The demo sandbox never writes to anyone: a visitor could otherwise add any Discord ID as a
   // participant and have the bot send them messages and files
-  if (guildId === require('./demo').DEMO_GUILD_ID) return null;
+  if (require('./demo').isolated(guildId)) return null;
   // Someone who opened their ticket by e-mail: the message goes out as an e-mail (utils/emailTickets.js)
   const targetId = typeof userOrId === 'string' ? userOrId : userOrId?.id;
   const email = require('./emailTickets');

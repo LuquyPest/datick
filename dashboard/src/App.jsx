@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import api from './api';
 import Sidebar from './components/Sidebar';
 import SkipLink from './components/SkipLink';
+import { TestSpaceBanner } from './components/TestSpace';
 import GuidedTour from './components/GuidedTour';
 import IdleWatcher from './components/IdleWatcher';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -278,6 +279,7 @@ export default function App() {
                         <button onClick={async () => { await logout(); window.location.href = '/login'; }} className="ml-auto underline text-ink-3 hover:text-ink-1">Quitter la démo</button>
                       </div>
                     )}
+                    <TestSpaceBanner />
                     {whatsNew.unseen.length > 0 && <WhatsNew {...whatsNew} />}
                     <Suspense fallback={<PageLoader />}>
                       <Routes>

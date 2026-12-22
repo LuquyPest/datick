@@ -109,9 +109,12 @@ async function importServiceDesk(db, data, count) {
     if (!s || typeof s.name !== 'string') continue;
     const id = await byName('catalog_services', s.name.slice(0, 80));
     const t = s.template || {};
-    const r = await require('./catalog').saveService(db, id, { ...s, template: { subject: t.subject || null, type: t.type || null, priority: t.priority || null, teamId: teamId.get(t.team) || null } });
+    // Who sees the service and its approval name organisations of this space: kept as they are
+    const cur = id ? await require('./catalog').serviceOf(db, id) : null;
+    const own = cur ? { organizationIds: cur.organizationIds, orgApproval: cur.orgApproval } : {};
+    const r = await require('./catalog').saveService(db, id, { ...s, ...own, template: { subject: t.subject || null, type: t.type || null, priority: t.priority || null, teamId: teamId.get(t.team) || null } });
     if (r && r.error && /Sujet inconnu/.test(r.error)) { // the subject is not one of this space: the service without it
-      const r2 = await require('./catalog').saveService(db, id, { ...s, template: { type: t.type || null, priority: t.priority || null, teamId: teamId.get(t.team) || null } });
+      const r2 = await require('./catalog').saveService(db, id, { ...s, ...own, template: { type: t.type || null, priority: t.priority || null, teamId: teamId.get(t.team) || null } });
       if (r2 && !r2.error) count('services', id ? 'updated' : 'created');
     } else if (r && !r.error) count('services', id ? 'updated' : 'created');
   }

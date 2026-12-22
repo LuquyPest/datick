@@ -107,6 +107,7 @@ async function recipientsOf(db, rule, ticket, extra) {
 }
 
 async function sendEmail(guildId, to, title, body, ticket) {
+  if (require('./demo').isolated(guildId)) return;
   const { config } = require('./config');
   const base = String(config.webServerBaseUrl || '').replace(/\/$/, '');
   const [row] = await require('./globalDb').globalQuery('SELECT guild_name FROM guilds WHERE guild_id = ?', [guildId]).catch(() => []);
@@ -182,6 +183,7 @@ async function notify(db, guildId, event, ticket, opts = {}) {
 }
 
 async function sendDiscord(client, guildId, uid, event, ticket, { title, body, by, confidential }) {
+  if (require('./demo').isolated(guildId)) return false;
   const user = await client?.users?.fetch(uid).catch(() => null);
   if (!user) return false;
   const { EmbedBuilder } = require('discord.js');

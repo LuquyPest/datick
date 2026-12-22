@@ -398,6 +398,23 @@ Only the addresses of the installed panels can be framed by the dashboard (conte
 
 Since v6, the export also holds the **SLA objectives** (without their escalation levels, which name people), the **service catalogue** and the **task templates**; organisations, fields and objectives named by rules are named by name. The import merges by name and deletes nothing. A macro that changes the status finds the status with the same name in the target space. A status's Discord category is only carried over if you tick the channels option. Teams come with their settings, subjects and tags, but without members: those are accounts of each space, and a team already there keeps its own.
 
+### Test space
+
+**Settings → Test space** (founders): a copy of your settings, to change them safely.
+
+1. **Create the test space**: Datick copies the settings, without the tickets, contacts or team.
+2. **Enter the test space**: change what you like, open tickets to see what your rules do. No message is sent: no e-mail, Discord message, SMS or push notification.
+3. **Back to the real space to compare**: the page lists each change made in the test space. Tick the ones you keep, then **Apply to the real space**.
+
+Good to know:
+
+- A setting also changed in the real space since the copy is flagged and not ticked beforehand.
+- Nothing is deleted in the real space. Something deleted in the test space has to be deleted by hand.
+- A rule that names people (assign, notify) has to be copied over by hand, so that those people are not lost.
+- Stay with each space: Discord channels and roles, webhooks, API keys, portal, IP addresses, two-factor authentication, calendars.
+- AI help, when it is on, calls the AI provider just as in the real space.
+- One test space per space. Replaced settings are kept in **Change history**.
+
 ## Coming from another ticket bot
 
 **Settings → Import → Import from another bot** takes over the **still open** tickets of another bot (Ticket Tool, Tickets, Helper.gg…), without deleting anything:
