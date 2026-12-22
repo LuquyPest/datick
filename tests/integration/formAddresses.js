@@ -129,7 +129,7 @@ module.exports.testFormAddresses = async function testFormAddresses({ check, req
   await db('DELETE FROM catalog_services WHERE id = ?', [sid]); await bring();
   const b1 = await back();
   check(P + 'exporté et importé avec ses tickets, leur équipe et son adresse', b1?.address === 'arrivee-salarie' && b1.addressOpen && b1.extraTickets.length === 3 && b1.extraTickets[2].teamId === team && only.services[0].extraTickets[2].team === 'Adresse Comptes', JSON.stringify(b1).slice(0, 500));
-  await db('UPDATE catalog_services SET description = 'à remplacer', org_approval = 1, address_open = 0, extra_tickets = NULL WHERE id = ?', [b1.id]); await bring();
+  await db('UPDATE catalog_services SET description = ?, org_approval = 1, address_open = 0, extra_tickets = NULL WHERE id = ?', ['à remplacer', b1.id]); await bring();
   const b2 = await back();
   await db('DELETE FROM catalog_services WHERE id = ?', [b1.id]); await save({ name: 'Adresse prise', address: 'arrivee-salarie' }); await bring();
   const b3 = await back();
