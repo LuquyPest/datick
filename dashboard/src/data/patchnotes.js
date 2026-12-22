@@ -18,6 +18,15 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v12.4.0',
+    date: 'à venir',
+    title: 'Se brancher à tout',
+    titleEn: 'Connecting to everything',
+    changes: [
+      { type: 'new', text: 'API v3 : lire, créer et modifier les organisations, les contacts et les articles de la base de connaissances, avec trois nouvelles permissions de clé', en: 'API v3: read, create and change organisations, contacts and knowledge base articles, with three new key permissions' },
+    ],
+  },
+  {
     version: 'v12.3.0',
     date: '22 décembre 2026',
     title: 'Écrire et recevoir',

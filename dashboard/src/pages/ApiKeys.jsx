@@ -11,12 +11,15 @@ const PERM_LABELS = {
   read_tickets: 'Lire les tickets',
   close_tickets: 'Fermer des tickets',
   read_stats: 'Lire les statistiques',
-  read_contacts: 'Lire les contacts (API v2)',
+  read_contacts: 'Lire les contacts et organisations (API v2, v3)',
   create_tickets: 'Créer des tickets (API v3)',
   reply_tickets: 'Répondre et noter (API v3)',
   update_tickets: 'Modifier les tickets (API v3)',
   read_assets: 'Lire le parc (API v3)',
   write_assets: 'Inventorier le parc (API v3)',
+  write_contacts: 'Créer et modifier contacts et organisations (API v3)',
+  read_articles: 'Lire la base de connaissances (API v3)',
+  write_articles: 'Écrire dans la base de connaissances (API v3)',
   read_restricted: 'Champs et pièces jointes restreints (API v2, v3)',
 };
 const LIFETIMES = [['30', '30 jours'], ['90', '90 jours'], ['180', '180 jours'], ['365', '1 an'], ['date', 'Jusqu\'à une date'], ['never', 'Sans expiration']];

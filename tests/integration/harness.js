@@ -1791,7 +1791,53 @@ async function main() {
       && ['get /tickets', 'get /contacts', 'post /tickets', 'post /tickets/{id}/reply', 'post /tickets/{id}/notes', 'patch /tickets/{id}', 'post /tickets/{id}/close'].every(x => doc3.includes(x))
       && !!r.body.paths['/tickets'].post.requestBody && r.body.paths['/tickets'].post['x-permission'] === 'create_tickets', doc3.join(', '));
     const routes3 = app('./web/routes/apiV3').ENDPOINTS.map(e => `${e.method} ${e.path}`);
-    check('API v3: chaque écriture documentée', routes3.length === 10 && routes3.every(x => doc3.includes(x)), routes3.join());
+    check('API v3: chaque écriture documentée', routes3.length === 20 && routes3.every(x => doc3.includes(x)), routes3.join());
+    // v12.4: organisations, contacts, articles (routes/apiV3Records.js)
+    {
+      const mkKey = async permissions => ({ Authorization: `Bearer ${(await req('POST', '/api/api-keys', { sid: sessions.FK3, body: { name: `fiches ${permissions.length}`, permissions } })).body.key}` });
+      const kW = await mkKey(['read_contacts', 'write_contacts', 'read_articles', 'write_articles']);
+      const call = (m, p, body, headers = kW, query) => req(m, `/api/v3${p}`, { headers, body, query });
+      const no = [await call('GET', '/organizations', undefined, kRead), await call('POST', '/organizations', { name: 'x' }, kRead), await call('POST', '/contacts', { email: 'x@x.test' }, kRead), await call('GET', '/articles', undefined, kRead), await call('POST', '/articles', { title: 'x', content: 'x' }, kRead), await call('POST', '/articles', { title: 'x', content: 'x' }, { })];
+      check('API v3 fiches: chaque route demande sa permission, et une clé', no.map(x => x.status).join() === '403,403,403,403,403,401', no.map(x => x.status).join());
+      const o = await call('POST', '/organizations', { name: 'Fiches124', domains: ['fiches124.example'], fields: { Contrat: 'Or' }, notes: 'à garder' });
+      const dup = await call('POST', '/organizations', { name: 'Fiches124' });
+      const pub = await call('POST', '/organizations', { name: 'Fiches124 b', domains: ['gmail.com'] });
+      const up = await call('PATCH', `/organizations/${o.body.id}`, { fields: { Contrat: 'Platine' } });
+      check('API v3 organisations: créée ; nom pris → 409 avec son id ; domaine public refusé ; modifiée sans toucher au reste', o.status === 200 && dup.status === 409 && dup.body.id === o.body.id && pub.status === 400
+        && up.status === 200 && up.body.fields.Contrat === 'Platine' && up.body.notes === 'à garder' && up.body.domains.join() === 'fiches124.example', JSON.stringify([o.body, dup.body, pub.body, up.body]));
+      const byDomain = await call('GET', '/organizations', undefined, kW, { domain: 'fiches124.example' });
+      const none = await call('PATCH', '/organizations/999999', { name: 'x' });
+      check('API v3 organisations: filtre par domaine, inconnue → 404', byDomain.body.total === 1 && byDomain.body.organizations[0].id === o.body.id && none.status === 404, JSON.stringify([byDomain.body, none.status]));
+
+      const two = await Promise.all([1, 2].map(() => call('POST', '/contacts', { email: 'Lea@Fiches124.example', name: 'Léa' })));
+      const c = two[0].body.contact, cards = await db("SELECT id FROM contacts WHERE email = 'lea@fiches124.example'");
+      check('API v3 contacts: créé une seule fois (même en double envoi), rattaché par son domaine', two.every(x => x.status === 200) && two.filter(x => x.body.created).length === 1 && cards.length === 1 && c?.display_name === 'Léa', JSON.stringify([two.map(x => x.body), cards.length]));
+      const got = await call('PATCH', `/contacts/${cards[0].id}`, { name: 'Léa Martin' });
+      const badOrg = await call('PATCH', `/contacts/${cards[0].id}`, { name: 'Perdu', organization_id: 999999 });
+      const off = await call('PATCH', `/contacts/${cards[0].id}`, { organization_id: null });
+      check('API v3 contacts: modifié ; une erreur ne change rien ; retiré de l organisation', got.body.display_name === 'Léa Martin' && got.body.organization_id === o.body.id && badOrg.status === 400 && off.body.display_name === 'Léa Martin' && off.body.organization_id === null, JSON.stringify([got.body, badOrg.body, off.body]));
+      const badMail = await call('POST', '/contacts', { email: 'pas une adresse' });
+      check('API v3 contacts: adresse invalide refusée', badMail.status === 400, badMail.status);
+
+      const a = await call('POST', '/articles', { title: 'Article 124', content: 'Texte **un**', visibility: 'public' });
+      const secret = (await db("INSERT INTO faq_entries (question, answer, visibility, status, view_grade_ids) VALUES ('Grades 124', 'réservé', 'grades', 'published', '[1]')")).insertId;
+      const [hid, list, grab] = [await call('GET', `/articles/${secret}`), await call('GET', '/articles', undefined, kW, { q: '124' }), await call('PATCH', `/articles/${secret}`, { visibility: 'public' })];
+      check('API v3 articles: brouillon par défaut ; un article réservé à des grades est introuvable et intouchable', a.status === 200 && a.body.status === 'draft' && hid.status === 404 && grab.status === 404 && list.body.data.map(x => x.id).join() === String(a.body.id), JSON.stringify([a.body, hid.status, grab.status, list.body]));
+      const p1 = await call('PATCH', `/articles/${a.body.id}`, { status: 'published', content: 'Texte **deux**' });
+      const revs = await db('SELECT answer FROM faq_revisions WHERE faq_id = ?', [a.body.id]);
+      check('API v3 articles: publié, la version d avant gardée', p1.body.status === 'published' && p1.body.content === 'Texte **deux**' && revs.length === 1 && revs[0].answer === 'Texte **un**', JSON.stringify([p1.body, revs]));
+      const [was] = await db('SELECT kb_approval FROM guild_config WHERE id = 1').catch(() => [null]);
+      const on = await req('PUT', '/api/faq/approval', { sid: sessions.FK3, body: { enabled: true } });
+      const p2 = await call('PATCH', `/articles/${a.body.id}`, { content: 'Texte trois' });
+      const n2 = await call('POST', '/articles', { title: 'Article 124 bis', content: 'x', status: 'published' });
+      check('API v3 articles: avec la validation, rien ne paraît sans un valideur', on.status === 200 && p2.body.pending === true && p2.body.content === 'Texte **deux**' && n2.body.status === 'review', JSON.stringify([on.body, p2.body, n2.body]));
+      await req('PUT', '/api/faq/approval', { sid: sessions.FK3, body: { enabled: !!Number(was?.kb_approval) } });
+      const logged = await db("SELECT DISTINCT action FROM audit_log WHERE actor_tag LIKE '%fiches%' AND action IN ('organization_save', 'contact_add', 'contact_update', 'faq_create', 'faq_update')");
+      check('API v3 fiches: tout est au journal, au nom de la clé', logged.length === 5, JSON.stringify(logged));
+      await db('DELETE FROM faq_entries WHERE id IN (?)', [[a.body.id, secret, n2.body.id]]);
+      await db('DELETE FROM contact_identities WHERE contact_id = ?', [cards[0].id]); await db('DELETE FROM contacts WHERE id = ?', [cards[0].id]);
+      await app('./utils/organizations').deleteOrg(db, o.body.id);
+    }
     check('API v3: la v1 n a toujours pas de corps documenté', !JSON.stringify((await req('GET', '/api/v1/openapi.json')).body).includes('requestBody'), '');
 
     const tag = (await db("INSERT INTO ticket_tags (name, color) VALUES ('API-VIP', '#aa0000')")).insertId;

@@ -219,3 +219,4 @@ module.exports.buildOpenApi = buildOpenApi;
 module.exports.shapeTickets = shapeTickets;
 module.exports.TICKET_COLS = TICKET_COLS;
 module.exports.attachmentsOf = attachmentsOf;
+Object.assign(module.exports, { shapeContacts, pageParams, page, PAGE_QUERY });
