@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v14.9.0',
-    date: 'à venir',
+    date: '22 décembre 2026',
     title: 'Messenger, Instagram, et suivre sa demande sans compte',
     titleEn: 'Messenger, Instagram, and following a request without an account',
     changes: [
