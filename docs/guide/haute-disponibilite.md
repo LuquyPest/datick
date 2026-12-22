@@ -7,7 +7,7 @@ Datick tourne d'habitude dans **un** conteneur `bot`. Pour qu'une panne de ce co
 - Un seul conteneur est **actif** : celui qui tient le **verrou** `leader:main` dans Redis (20 secondes, renouvelé toutes les 5 secondes). Il se connecte à Discord, migre les bases, lance les tâches planifiées et sert le dashboard.
 - Les autres sont **en attente** : leur serveur web répond à `/api/health` (vivant, pour Docker), mais `/api/health/ready` répond **503**. Le proxy n'envoie donc le trafic qu'à l'actif.
 - Si l'actif s'arrête, il **rend le verrou** : un conteneur en attente le prend en quelques secondes. S'il tombe sans le rendre (panne de machine), le verrou expire et un autre le prend en **une vingtaine de secondes**.
-- Un conteneur actif qui perd le verrou (Redis injoignable, verrou pris par un autre) **s'arrête** aussitôt : il n'y a jamais deux conteneurs actifs. Docker le relance, en attente.
+- Un conteneur actif dont le verrou a été pris par un autre **s'arrête**, et Docker le relance, en attente. S'il perd seulement Redis, il ne s'en aperçoit qu'au retour de Redis : jusque-là, un autre conteneur qui joint encore Redis peut devenir actif en même temps que lui. Avec `HA_MODE=active` ([plus bas](#tous-les-conteneurs-au-travail)), il s'arrête de lui-même avant.
 - Les **sessions**, les limites, les événements temps réel et les files de tâches sont déjà dans Redis : personne n'est déconnecté au changement d'actif (le dashboard se reconnecte tout seul). Depuis la v12, il reçoit à la reconnexion les événements manqués pendant la coupure (gardés 15 minutes, 500 par espace) ; au-delà, la page recharge ses données d'elle-même.
 
 ## Mettre en place

@@ -7,7 +7,7 @@ Datick usually runs in **one** `bot` container. So that a failure of this contai
 - Only one container is **active**: the one holding the **lock** `leader:main` in Redis (20 seconds, renewed every 5 seconds). It connects to Discord, migrates the databases, runs the scheduled jobs and serves the dashboard.
 - The others are **standing by**: their web server answers `/api/health` (alive, for Docker), but `/api/health/ready` answers **503**. The proxy therefore only sends traffic to the active one.
 - When the active one stops, it **releases the lock**: a standby takes it within seconds. If it goes down without releasing it (machine failure), the lock expires and another one takes it in **about twenty seconds**.
-- An active container that loses the lock (Redis unreachable, lock taken by another) **stops** at once: there are never two active containers. Docker restarts it, as a standby.
+- An active container whose lock was taken by another one **stops**, and Docker restarts it, as a standby. When it only loses Redis, it notices once Redis is back: until then, another container that still reaches Redis can become active at the same time. With `HA_MODE=active` ([below](#all-containers-at-work)), it stops by itself before that.
 - **Sessions**, limits, real-time events and job queues already live in Redis: nobody is signed out when the active container changes (the dashboard reconnects by itself). Since v12, on reconnection it gets the events missed during the outage (kept 15 minutes, 500 per space); beyond that, the page reloads its data by itself.
 
 ## Setting it up
