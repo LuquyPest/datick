@@ -23,8 +23,8 @@ const BLOCKED = [
 // Adding a participant or contacting a member takes any Discord ID: never from the demo (see
 // sendToMember); the voice channel would be created on Discord
 // Approvals: asking by e-mail sends free text to any address (the staff approver is fictitious anyway)
-const BLOCKED_RE = [/^\/api\/tickets\/\d+\/participants(\/|$)/, /^\/api\/tickets\/\d+\/voice$/, /^\/api\/tickets\/\d+\/approvals(\/|$)/, /^\/api\/tickets\/\d+\/cc(\/|$)/, /^\/api\/tickets\/\d+\/split$/, /^\/api\/tickets\/\d+\/ai$/];
-const BLOCKED_CONFIG_FIELDS = ['webhookUrl', 'webhookSecret', 'webhooksEnabled', 'webhookEvents', 'ipAllowlist', 'require2fa', 'apiKeysEnabled', 'idleTimeoutMinutes', 'idleTimeoutFounderMinutes', 'ecoWatchEnabled', 'aiEnabled', 'aiInstructions', 'kbSemantic'];
+const BLOCKED_RE = [/^\/api\/tickets\/\d+\/participants(\/|$)/, /^\/api\/tickets\/\d+\/voice$/, /^\/api\/tickets\/\d+\/approvals(\/|$)/, /^\/api\/tickets\/\d+\/cc(\/|$)/, /^\/api\/tickets\/\d+\/split$/, /^\/api\/tickets\/\d+\/(ai|translations)$/];
+const BLOCKED_CONFIG_FIELDS = ['webhookUrl', 'webhookSecret', 'webhooksEnabled', 'webhookEvents', 'ipAllowlist', 'require2fa', 'apiKeysEnabled', 'idleTimeoutMinutes', 'idleTimeoutFounderMinutes', 'ecoWatchEnabled', 'aiEnabled', 'aiInstructions', 'aiTranslate', 'kbSemantic'];
 
 const isDemoSession = session => !!session?.user?.demo;
 

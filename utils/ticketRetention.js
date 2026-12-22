@@ -69,6 +69,7 @@ async function anonymize(db, ids, guildId = null) {
   await opt(db('UPDATE survey_responses SET comment = NULL, answers = NULL WHERE ticket_id IN (?)', [ids]));
   await opt(db('UPDATE ticket_approvals SET approver_email = NULL WHERE ticket_id IN (?)', [ids]));
   await opt(db('UPDATE ticket_sla_events SET justification = NULL WHERE ticket_id IN (?)', [ids])); // v12: free text, may name the requester
+  await require('./aiTranslate').forget(guildId, ids); // v12.4: translations of the messages
   if (attached) await attached.erase(); else await opt(db('DELETE FROM email_attachments WHERE ticket_id IN (?)', [ids]));
   await opt(require('./auditChain').redact(db, { set: 'details = NULL', where: 'ticket_id IN (?) AND details IS NOT NULL', params: [ids] }));
 }
@@ -83,6 +84,7 @@ async function applyRetention(db, guildId) {
   if (!ids.length) return out;
   if (s.mode === 'delete') {
     if (guildId) await (await require('./fileStore').filesOfTickets(db, guildId, ids)).erase();
+    await require('./aiTranslate').forget(guildId, ids);
     out.deleted = (await db('DELETE FROM tickets WHERE id IN (?)', [ids])).affectedRows;
   }
   else { await anonymize(db, ids, guildId); out.anonymized = ids.length; }

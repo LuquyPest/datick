@@ -1,6 +1,7 @@
 // AI writing help (v12, utils/aiAssist.js).
 //   GET  /api/ai                 → is it set on the instance, allowed in the space, which service
 //   POST /api/tickets/:id/ai     { task: summary | reply | improve | translate, text, lang } → { text }
+//   POST /api/tickets/:id/translations { lang } → { translations: { noteId: { from, text } }, more }
 //   GET  /api/ai/search          → the search by meaning: set, allowed, articles ready (utils/kbSemantic.js)
 //   POST /api/ai/search/refresh  → brings the vectors up to date now instead of within ten minutes (founders)
 // The setting of the space (aiEnabled, aiInstructions, kbSemantic) goes with the others: PATCH /api/config, founders.
@@ -28,6 +29,16 @@ function register(tickets, { loadTicket }) {
       const ticket = await loadTicket(req, res, 'reply_ticket');
       if (!ticket) return;
       const r = await AI.run({ db: req.guildDb, guildId: req.guildId, ticket, task: req.body?.task, text: req.body?.text, lang: req.body?.lang, actor: dashboardActor(req) });
+      if (r.error) return res.status(r.status).json({ error: r.error });
+      res.json(r);
+    } catch (err) { next(err); }
+  });
+  // The requester's messages in the language of the reader (v12.4, utils/aiTranslate.js)
+  tickets.post('/:id/translations', async (req, res, next) => {
+    try {
+      const ticket = await loadTicket(req, res, 'reply_ticket');
+      if (!ticket) return;
+      const r = await require('../../utils/aiTranslate').translate({ db: req.guildDb, guildId: req.guildId, ticket, lang: req.body?.lang, actor: dashboardActor(req) });
       if (r.error) return res.status(r.status).json({ error: r.error });
       res.json(r);
     } catch (err) { next(err); }

@@ -63,6 +63,7 @@ export const PAGE_FIELDS = {
   "sauvegarde": [],
   "tickets": [
     "aiEnabled",
+    "aiTranslate",
     "aiInstructions",
     "kbSemantic",
     "escalationAlertHours",
@@ -93,7 +94,7 @@ export const PART_FIELDS = {
   },
   tickets: {
     secrets: ['secretMode'],
-    ia: ['aiEnabled', 'aiInstructions', 'kbSemantic'],
+    ia: ['aiEnabled', 'aiTranslate', 'aiInstructions', 'kbSemantic'],
     discord: ['threadParentChannelId', 'ticketMode'],
     limites: ['inactiveHours', 'inactiveWarningHours', 'lowRatingThreshold', 'maxTicketsPerDay', 'memberReopenDays', 'replyRateLimitSeconds'],
     escalade: ['escalationAlertHours', 'escalationCloseHours'],

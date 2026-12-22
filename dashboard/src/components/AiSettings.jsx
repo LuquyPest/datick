@@ -15,6 +15,8 @@ export default function AiSettings({ cfg, set }) {
         {ai.available && <p className="text-xs text-ink-3"><span>Fournisseur</span> : <span translate="no" className="text-ink-1">{ai.host} · {ai.model}</span><span className="block">{`${ai.used} demande(s) aujourd'hui, ${ai.limit} au plus`}</span></p>}
         <FeatureToggle label="Autoriser l'aide par IA"
           checked={!!cfg.aiEnabled} onChange={v => set('aiEnabled', v)}>
+          <FeatureToggle label="Traduire automatiquement les messages reçus" hint="Quand quelqu'un de l'équipe ouvre un ticket écrit dans une autre langue que la sienne, la traduction s'affiche sous chaque message du demandeur. Chaque ticket compte pour une ou plusieurs demandes à l'IA."
+            checked={!!cfg.aiTranslate} onChange={v => set('aiTranslate', v)} />
           <Field label="Consignes de rédaction (facultatif)" hint="Ajoutées à chaque réponse proposée ou corrigée : ton, vouvoiement, formules de l'équipe.">
             <textarea value={cfg.aiInstructions || ''} onChange={e => set('aiInstructions', e.target.value)} rows={3} maxLength={1000} placeholder="Vouvoie le demandeur. Termine par « L'équipe support »."
               className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary" />

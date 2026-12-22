@@ -2599,6 +2599,11 @@ const MIGRATIONS = [
       'ALTER TABLE assets ADD UNIQUE INDEX IF NOT EXISTS uq_assets_qr (qr_code)',
     ],
   },
+  {
+    version: 142,
+    name: 'Traduction automatique des messages (v12.4)',
+    statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS ai_translate TINYINT(1) NOT NULL DEFAULT 0'], // utils/aiTranslate.js
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
