@@ -97,8 +97,14 @@ Les pages de la base publique (`/aide/<espace>` et chaque article) sont envoyée
 
 | | |
 |---|---|
-| **Formulaire** | Jusqu'à 20 champs : texte court ou long, nombre, liste, case à cocher, date ; obligatoires ou non. Un champ peut ne s'**afficher que si** un champ placé avant a une valeur (« si *Matériel* = *Portable*, demander le modèle ») : caché, il n'est ni demandé ni gardé |
+| **Formulaire** | Jusqu'à 60 champs, obligatoires ou non, chacun avec une aide et, selon son type, une valeur de départ. Un message libre peut être demandé en plus, ou non |
 | **Le ticket devient** | Un sujet (sinon le nom du service), un type, une priorité, une équipe : appliqués à l'ouverture, avant que le staff ne le voie |
+
+**Types de champs** : texte court ou long, nombre, date, adresse e-mail, téléphone, case à cocher, liste, boutons (un seul choix), cases (plusieurs choix), un **matériel** du client (relié au ticket), un **collègue** de son organisation (il voit les noms, jamais les adresses), un **fichier** (3 champs au plus, avec les règles des [pièces jointes](./integrations#tickets-par-e-mail)). S'y ajoutent **Nouvelle étape**, qui ouvre un nouvel écran avec la progression, et **Texte d'explication**.
+
+**Conditions** : un champ ou une étape ne s'**affiche que si** des réponses précédentes le permettent, jusqu'à 5 conditions, toutes ou au moins une (« est », « n'est pas », « contient », « est plus grand que », « est rempli »…). Une étape cachée cache ses champs ; ce qui est caché n'est ni demandé ni gardé. **Voir comme le client** montre le formulaire et permet de l'essayer sans l'enregistrer.
+
+Un formulaire très long dépasse ce que Discord affiche en un message : la suite se lit dans le dashboard.
 
 Un service peut être **réservé à des organisations** (cases « Réservé à ces organisations ») : seuls leurs contacts le voient dans le catalogue et peuvent l'ouvrir ; les services d'une organisation parente valent pour ses sous-organisations. Aucune case cochée : tout le monde le voit.
 

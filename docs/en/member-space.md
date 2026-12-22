@@ -95,8 +95,14 @@ The pages of the public base (`/aide/<space>` and each article) are sent **ready
 
 | | |
 |---|---|
-| **Form** | Up to 20 fields: short or long text, number, list, checkbox, date; required or not. A field can **show only if** a field placed before has a value (« if *Hardware* = *Laptop*, ask for the model »): hidden, it is neither asked nor kept |
+| **Form** | Up to 60 fields, required or not, each with a help text and, depending on its type, a starting value. A free message can be asked for as well, or not |
 | **The ticket becomes** | A subject (else the service name), a type, a priority, a team: applied at the opening, before the staff sees it |
+
+**Kinds of fields**: short or long text, number, date, e-mail address, phone, checkbox, list, buttons (one choice), boxes (several choices), a **device** of the client (linked to the ticket), a **colleague** of their organisation (they see the names, never the addresses), a **file** (3 fields at most, with the rules of the [attachments](./integrations#tickets-by-e-mail)). There is also **New step**, which opens a new screen with the progress, and **Explanatory text**.
+
+**Conditions**: a field or a step **shows only if** earlier answers allow it, up to 5 conditions, all of them or at least one (“is”, “is not”, “contains”, “is greater than”, “is filled in”…). A hidden step hides its fields; what is hidden is neither asked nor kept. **See as the client** shows the form and lets you try it without saving.
+
+A very long form exceeds what Discord shows in one message: the rest is read in the dashboard.
 
 A service can be **reserved to organisations** (« Reserved to these organisations » boxes): only their contacts see it in the catalogue and can open it; a parent organisation's services count for its sub-organisations. No box ticked: everyone sees it.
 

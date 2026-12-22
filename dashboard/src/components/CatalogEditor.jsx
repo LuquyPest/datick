@@ -65,7 +65,7 @@ function FieldRow({ f, i, count, before, onChange, onRemove, onMove }) {
       </div>
       {f.type === 'person' && <p className="text-[11px] text-ink-3">Le client verra les noms des autres contacts de son organisation, sans leur adresse.</p>}
       {f.type === 'file' && <p className="text-[11px] text-ink-3">Suit les règles des pièces jointes de l'espace ; le champ est caché si elles sont désactivées.</p>}
-      {choices && <textarea value={(f.choices || []).join('\n')} onChange={e => set('choices', e.target.value.split('\n'))} rows={2} placeholder={'Portable\nÉcran'} aria-label="Choix (un par ligne)" className={INPUT} />}
+      {choices && <textarea value={(f.choices || []).join('\n')} onChange={e => set('choices', e.target.value.split('\n'))} rows={Math.min(8, Math.max(2, (f.choices || []).length))} placeholder={'Portable\nÉcran'} aria-label="Choix (un par ligne)" className={INPUT} />}
       <div className="flex flex-wrap gap-1.5">
         {silent ? <textarea value={f.help || ''} onChange={e => set('help', e.target.value)} rows={2} maxLength={1000} placeholder="Texte affiché" aria-label="Texte affiché" className={INPUT} />
           : <input value={f.help || ''} onChange={e => set('help', e.target.value)} maxLength={300} placeholder="Aide sous le libellé (facultative)" aria-label="Aide du champ" className={`${INPUT} flex-1 min-w-40`} />}

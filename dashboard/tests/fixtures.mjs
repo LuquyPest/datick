@@ -6,6 +6,13 @@ const ticket = (id, o = {}) => ({ id, owner_id: '2000000000000000' + String(id).
   last_message_at: iso(10 * id), created_at: iso(60 * id), closed_at: null, assignees: [{ user_id: '1', username: 'Daryu', avatar: null }],
   sla: id % 2 ? { hours: 2, elapsedMinutes: 150, state: 'breached', since: iso(150) } : { hours: 4, elapsedMinutes: 60, state: 'ok', since: iso(60) }, ...o });
 export const days = n => Array.from({ length: n }, (_, i) => ({ date: new Date(now - (n - 1 - i) * 864e5).toISOString().slice(0, 10), count: (i * 7) % 5 + 1 }));
+// Form of a service of the catalogue (v14): two steps, a condition, a help text, a colleague
+const FORM = [{ key: 'kind', label: 'Matériel', type: 'radio', choices: ['Portable', 'Écran'], required: true, default: '', showIf: null },
+  { key: 'model', label: 'Modèle souhaité', type: 'text', choices: [], required: true, default: '', showIf: { key: 'kind', equals: 'Portable' }, help: 'La référence, si tu la connais.' },
+  { key: 'opt', label: 'Accessoires', type: 'multi', choices: ['Sac', 'Souris', 'Casque'], required: false, default: '', showIf: { match: 'any', rules: [{ key: 'kind', op: 'is', value: 'Portable' }, { key: 'kind', op: 'empty', value: '' }] } },
+  { key: 'end', label: 'Livraison', type: 'step', choices: [], required: false, default: '', showIf: null, help: 'Dernière étape avant l\'envoi.' },
+  { key: 'who', label: 'Pour qui', type: 'person', choices: [], required: true, default: '', showIf: null }, { key: 'when', label: 'Pour quand', type: 'date', choices: [], required: false, default: '', showIf: null },
+  { key: 'quote', label: 'Devis', type: 'file', choices: [], required: false, default: '', showIf: null }];
 // Home page of the member space (v14): one block of each kind
 const HOME = { page: { width: 'wide', blocks: [
   { id: 'a', type: 'banner', title: 'Bonjour, comment pouvons-nous t\'aider ?', text: 'Fais une demande, suis tes tickets ou trouve une réponse.', image: null, color: null, align: 'left', size: 'medium', button: 'Faire une demande', to: 'new', half: false },
@@ -30,11 +37,10 @@ export const MOCK = {
   '/api/auth/me': { id: '1', username: 'Daryu', avatar: null, role: 'fondateur', guildId: '1', guildName: 'Sunset FA', permissions: [], isOwner: true, discord: true, ecoWatch: true, objects: true, telephony: true },
   '/api/instance/info': { name: 'Datick', avatar: null, demo: true, privacyUrl: null, contactEmail: 'contact@example.com', discordLogin: true, providers: [{ id: 'google', label: 'Google' }] },
   '/api/catalog': { services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', position: 1, active: true,
-    fields: [{ key: 'kind', label: 'Matériel', type: 'select', choices: ['Portable', 'Écran'], required: true, default: '', showIf: null },
-      { key: 'model', label: 'Modèle souhaité', type: 'text', choices: [], required: true, default: '', showIf: { key: 'kind', equals: 'Portable' } }],
+    fields: FORM, askMessage: false,
     template: { subject: 'Paiement', type: 'request', teamId: 1, priority: 'urgent' } }] },
   '/api/member/guilds/123456789012345678/element/AbCdEfGh23456789': { element: { name: 'IMP-2E', typeName: 'Imprimante', typeIcon: '🖨️' } },
-  '/api/member/guilds/123456789012345678/catalog': { services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', fields: [] }, { id: 2, name: 'Signaler une panne', icon: '🛠️', category: 'Incidents', description: 'Quelque chose ne marche plus', fields: [] }] },
+  '/api/member/guilds/123456789012345678/catalog': { people: [{ id: 3, name: 'Bruno Petit' }, { id: 4, name: 'Camille Martin' }], services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', fields: FORM, askMessage: false }, { id: 2, name: 'Signaler une panne', icon: '🛠️', category: 'Incidents', description: 'Quelque chose ne marche plus', fields: [] }] },
   '/api/recurring': { recurring: [{ id: 1, name: 'Contrôle des sauvegardes', subject: null, content: 'Vérifier les sauvegardes de la nuit.', frequency: 'weekly', time: '09:00', weekday: 1, monthday: 1,
     timezone: 'Europe/Paris', serviceId: null, type: 'request', priority: 'normal', teamId: 1, skipIfOpen: true, active: true, nextRunAt: new Date(Date.now() + 86400000).toISOString(), lastRunAt: null, lastTicketId: null }] },
   '/api/organizations': [
