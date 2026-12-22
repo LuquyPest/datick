@@ -136,15 +136,17 @@ function Step({ a, i, n, path, ctx, dnd, room, onChange, onRemove }) {
   const setBranch = (b, v) => onChange({ ...a, value: { branches: branches.map((x, j) => (j === b ? v : x)) } });
   return (
     <div className={`rounded-xl border border-overlay/10 bg-overlay/2.5 p-2 ${dnd.drag?.path === path && dnd.drag.i === i ? 'opacity-50' : ''}`}>
-      <div className="flex items-start gap-1">
-        <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
-        <span draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); dnd.start({ path, i, parallel: a.type === 'parallel' }); }} onDragEnd={dnd.end}
-          className="cursor-grab text-ink-4 hover:text-ink-2" title="Glisser pour déplacer"><GripVertical size={14} aria-hidden="true" /></span>
-        <Icon size={14} className={`shrink-0 ${color}`} aria-hidden="true" />
+      <div className="flex items-start gap-1.5">
+        <span className="shrink-0 inline-flex items-center gap-1.5 min-h-7">
+          <span draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); dnd.start({ path, i, parallel: a.type === 'parallel' }); }} onDragEnd={dnd.end}
+            className="cursor-grab text-ink-4 hover:text-ink-2" title="Glisser pour déplacer"><GripVertical size={14} aria-hidden="true" /></span>
+          <Icon size={14} className={`shrink-0 ${color}`} aria-hidden="true" />
+        </span>
+        <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2 min-h-7">
         {a.type === 'wait' ? <><span className="text-xs font-semibold text-ink-2">Attendre</span><WaitFields value={a.value} onChange={v => onChange({ ...a, value: v })} /></>
           : a.type === 'parallel' ? <span className="text-xs font-semibold text-ink-2">En parallèle</span>
             : (<>
-              <select value={a.type} onChange={e => onChange({ type: e.target.value, value: newValue(e.target.value) })} aria-label="Action" className={INPUT}>
+              <select value={a.type} onChange={e => onChange({ type: e.target.value, value: newValue(e.target.value) })} aria-label="Action" className={`${INPUT} max-w-full`}>
                 {ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
               <ActionFields a={a} ctx={ctx} onChange={onChange} />
