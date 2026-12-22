@@ -4088,6 +4088,8 @@ export const ENTRIES = [
   ["`title` (200 caractères) et `content` (Markdown, 5000) sont requis. `status` vaut `draft` par défaut : rien ne paraît sans le demander. Si l'espace valide ses articles, `published` devient `review`.", "`title` (200 caracteres) e `content` (Markdown, 5000) são obrigatórios. `status` é `draft` por omissão: nada é publicado sem o pedir. Se o espaço valida os seus artigos, `published` passa a `review`."],
   ["Modifier un article", "Alterar um artigo"],
   ["Change ce qui est donné ; la version d'avant est gardée. Si l'espace valide ses articles, la modification d'un article publié attend un valideur (`pending: true`) et les lecteurs voient encore l'ancien texte.", "Altera o que é indicado; a versão anterior é guardada. Se o espaço valida os seus artigos, a alteração de um artigo publicado aguarda um validador (`pending: true`) e os leitores ainda veem o texto antigo."],
+  // v12 : API fiches
+  ["Langue", "Idioma"],
 ];
 
 export const TEMPLATES = [
