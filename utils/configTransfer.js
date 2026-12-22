@@ -145,6 +145,7 @@ async function exportServiceDesk(db) {
     slaPolicies: sla.map(p => ({ name: p.name, ttoMinutes: p.ttoMinutes, ttrMinutes: p.ttrMinutes, nrtMinutes: p.nrtMinutes, businessHours: p.businessHours, active: p.active,
       conditions: { priorities: p.conditions.priorities, types: p.conditions.types, subjects: p.conditions.subjects, channels: p.conditions.channels } })),
     services: services.map(s => ({ name: s.name, description: s.description, icon: s.icon, category: s.category, active: s.active, askMessage: s.askMessage, fields: s.fields,
+      address: s.address, addressOpen: s.addressOpen, extraTickets: s.extraTickets.map(({ teamId, ...x }) => ({ ...x, team: teamName.get(teamId) || null })),
       template: { subject: s.template.subject, type: s.template.type, priority: s.template.priority, team: teamName.get(s.template.teamId) || null } })),
     taskTemplates: tpls.map(t => ({ name: t.name, tasks: t.tasks.map(({ teamId, ...x }) => ({ ...x, team: teamName.get(teamId) || null })) })),
   };
@@ -166,12 +167,18 @@ async function importServiceDesk(db, data, count) {
     const t = s.template || {};
     // Who sees the service and its approval name organisations of this space: kept as they are
     const cur = id ? await require('./catalog').serviceOf(db, id) : null;
-    const own = cur ? { organizationIds: cur.organizationIds, orgApproval: cur.orgApproval } : {};
-    const r = await require('./catalog').saveService(db, id, { ...s, ...own, template: { subject: t.subject || null, type: t.type || null, priority: t.priority || null, teamId: teamId.get(t.team) || null } });
-    if (r && r.error && /Sujet inconnu/.test(r.error)) { // the subject is not one of this space: the service without it
-      const r2 = await require('./catalog').saveService(db, id, { ...s, ...own, template: { type: t.type || null, priority: t.priority || null, teamId: teamId.get(t.team) || null } });
-      if (r2 && !r2.error) count('services', id ? 'updated' : 'created');
-    } else if (r && !r.error) count('services', id ? 'updated' : 'created');
+    const own = cur ? { organizationIds: cur.organizationIds, orgApproval: cur.orgApproval, ...(s.address === undefined ? { address: cur.address, addressOpen: cur.addressOpen } : {}) } : {};
+    const input = { ...s, ...own, extraTickets: s.extraTickets === undefined ? cur?.extraTickets : (Array.isArray(s.extraTickets) ? s.extraTickets : []).map(x => ({ ...x, teamId: teamId.get(x?.team) || null })),
+      template: { subject: t.subject || null, type: t.type || null, priority: t.priority || null, teamId: teamId.get(t.team) || null } };
+    // What this space cannot take is left out: a subject it does not have, an address another form
+    // has, the opening without signing in or the other tickets of a form kept for an organisation here
+    if (own.orgApproval) input.extraTickets = [];
+    if (own.orgApproval || own.organizationIds?.length) input.addressOpen = false;
+    const save = () => require('./catalog').saveService(db, id, input);
+    let r = await save();
+    if (r.error && /Sujet inconnu/.test(r.error)) { input.template.subject = null; r = await save(); }
+    if (r.taken) { input.address = ''; r = await save(); }
+    if (!r.error) count('services', id ? 'updated' : 'created');
   }
   for (const tpl of Array.isArray(data.taskTemplates) ? data.taskTemplates.slice(0, 50) : []) {
     if (!tpl || typeof tpl.name !== 'string') continue;

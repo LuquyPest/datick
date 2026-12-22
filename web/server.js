@@ -198,6 +198,7 @@ app.use('/api', apiLimiter);
 const widgetRoutes = require('./routes/widget');
 app.use(widgetRoutes.pages);
 app.use('/api/widget', widgetRoutes.api);
+app.use('/api/form', require('./routes/publicForm')); // forms with their own address (v14), no sign-in
 app.use('/api/kb', require('./routes/kb')); // public knowledge base (v4.2), no sign-in
 
 app.get('/t/:token', async (req, res) => {

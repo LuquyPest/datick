@@ -441,7 +441,7 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
         people: has('person') ? await catalog.colleagues(db, memberIds(req.member)) : [],
         files: !has('file') || (await require('../../utils/requesterFiles').uploadRules(db)).enabled,
       });
-      if (checked.error) return res.status(400).json({ error: tr(req, { required: 'portal.fieldRequired', number: 'portal.fieldNumber', date: 'portal.fieldDate', choice: 'portal.fieldChoice', email: 'portal.fieldEmail', phone: 'portal.fieldPhone' }[checked.error.reason], { label: checked.error.label }) });
+      if (checked.error) return res.status(400).json({ error: tr(req, catalog.REASONS[checked.error.reason], { label: checked.error.label }) });
       serviceRows = checked.value;
     }
     const form = await openingForm(guildId);
@@ -478,9 +478,11 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     const [ticket] = await db('SELECT id FROM tickets WHERE owner_id = ? AND created_at >= ? ORDER BY id DESC LIMIT 1', [req.member.id, startedAt]);
     if (!ticket) return res.status(409).json({ error: tr(req, 'portal.openFailed') });
     if (service) await catalog.applyTemplate({ db, client, guildId, ticketId: ticket.id, service }).catch(err => console.error('catalogue: gabarit', guildId, ticket.id, err.message));
+    // v14: the other tickets of the request, children of this one
+    const extra = service ? await catalog.openExtras({ db, client, guildId, user, service, answers: req.body?.catalog, message: enriched, ticketId: ticket.id, confidential: !!req.body?.confidential }) : [];
     // The element of the inventory it is about (v7): only one of their own
     const L = require('../../utils/assetLinks');
-    for (const row of serviceRows.filter(x => x.assetId)) await L.link(db, row.assetId, 'ticket', ticket.id).catch(() => null); // v14: picked in the form
+    for (const row of serviceRows.filter(x => x.assetId)) for (const id of [ticket.id, ...extra.map(x => x.id)]) await L.link(db, row.assetId, 'ticket', id).catch(() => null); // v14: picked in the form
     const assetId = parseInt(req.body?.assetId) || 0;
     if (assetId) {
       if ((await L.ofRequester(db, memberIds(req.member))).some(a => a.id === assetId)) await L.link(db, assetId, 'ticket', ticket.id).catch(() => null);
@@ -490,7 +492,7 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
       const scanned = await require('../../utils/assets').enabled(db) ? await require('../../utils/assetQr').byCode(db, req.body.element) : null;
       if (scanned) await require('../../utils/assetLinks').link(db, scanned.id, 'ticket', ticket.id).catch(() => null);
     }
-    res.json({ ok: true, guildId, ticketId: ticket.id });
+    res.json({ ok: true, guildId, ticketId: ticket.id, ...(extra.length ? { extra } : {}) });
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });
 

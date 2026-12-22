@@ -7,7 +7,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const widget = require('../../utils/webWidget');
-const { t, withLang, LANGS, rememberLocale } = require('../../utils/i18n');
+const { t, withLang, LANGS } = require('../../utils/i18n');
 const { allowBurst } = require('../../utils/rateLimit');
 const { config } = require('../../utils/config');
 
@@ -183,49 +183,19 @@ const widgetUpload = (req, res, next) => (req.is('multipart/form-data')
 async function openFromWidget(req, w, lang, b, files = []) {
   const L = (k, v) => withLang(lang, () => t(k, v));
   const { guildId, db } = w;
-  const stampErr = widget.stampProblem(guildId, b.t);
-  if (stampErr) return { status: 400, error: L(stampErr === 'tooFast' ? 'widget.tooFast' : 'widget.expired') };
-  const { EMAIL_RE } = require('../../utils/emailTickets');
-  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
-  if (!EMAIL_RE.test(email) || email.length > 254) return { status: 400, error: L('portal.badEmail') };
+  const visitor = require('../../utils/webOpening').checkVisitor(guildId, b, lang);
+  if (visitor.error) return visitor;
+  const { email, name } = visitor;
   const typed = typeof b.message === 'string' ? b.message.trim() : '';
   if (!typed || typed.length > 2000) return { status: 400, error: L('portal.describe') };
   // The steps of the question tree the visitor went through (v7, utils/widgetBot.js)
   const path = require('../../utils/widgetBot').cleanPath(b.path);
   const message = path ? `${typed}\n\n🧭 ${L('widget.botPath')} : ${path}` : typed;
-  const name = typeof b.name === 'string' ? b.name.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 100) : '';
   const { subjects } = await require('../../utils/memberPortal').openingForm(guildId);
   const subject = typeof b.subject === 'string' ? b.subject.trim().slice(0, 100) : '';
   if (subjects.length && !subjects.includes(subject)) return { status: 400, error: L('portal.pickSubject') };
 
-  const web = require('../../utils/webRequesters');
-  const ownerId = web.webOwnerIdFor(email);
-  if (await require('../../utils/guildScan').isBlacklistedIn(db, ownerId)) return { status: 403, error: L('portal.blocked') };
-  // Per IP, per address, and for the whole space (shared with the member space sign-ins by e-mail)
-  const ipKey = crypto.createHash('sha256').update(String(req.ip)).digest('hex').slice(0, 24);
-  if (!(await allowBurst(`widgetip:${guildId}:${ipKey}`, 5, 3600 * 1000))
-    || !(await allowBurst(`widgetaddr:${ownerId}`, 3, 3600 * 1000))
-    || !(await allowBurst(`webnew:${guildId}`, 60, 3600 * 1000))) return { status: 429, error: L('widget.tooMany') };
-  const [cfg] = await db('SELECT max_tickets_per_day FROM guild_config WHERE id = 1');
-  const client = req.app.locals.client;
-  const maxPerDay = cfg?.max_tickets_per_day ?? 3;
-  const tm = require('../../utils/ticketManager').createManager(db, client, guildId);
-  if (await tm.getDailyTicketCount(ownerId) >= maxPerDay) return { status: 429, error: L('portal.dailyLimit', { max: maxPerDay }) };
-
-  await web.rememberAddress(db, ownerId, email);
-  await rememberLocale(ownerId, lang);
-  const user = web.webUserFor(ownerId, email, guildId, name);
-  const startedAt = new Date(Date.now() - 1000);
-  if (b.chat) await require('../../utils/redis').getRedis().set(`chatopen:${ownerId}`, '1', 'EX', 60).catch(() => null); // no « ticket created » e-mail for a chat
-  await withLang(lang, () => require('../../events/messageCreate').openTicketInGuild(user, message, [], guildId, client, subject, // '' = no subject (null would ask for one)
-    { skipFaq: true, fieldsDone: true, intakeDone: true }));
-  const [ticket] = await db('SELECT id FROM tickets WHERE owner_id = ? AND created_at >= ? ORDER BY id DESC LIMIT 1', [ownerId, startedAt]);
-  if (!ticket) return { status: 409, error: L('portal.openFailed') };
-  if (files.length) {
-    const [full] = await db('SELECT * FROM tickets WHERE id = ?', [ticket.id]);
-    await withLang(lang, () => require('../../utils/requesterFiles').addFiles({ db, guildId, tm, ticket: full, user, files })).catch(e => console.error('widget files:', e.message));
-  }
-  return { ticketId: ticket.id, ownerId, user, tm };
+  return require('../../utils/webOpening').openForAddress({ guildId, db, client: req.app.locals.client, ip: req.ip, lang, email, name, message, subject, files, chat: !!b.chat });
 }
 
 api.post('/:token/tickets', widgetUpload, async (req, res) => {

@@ -22,6 +22,8 @@ const shape = r => ({
   template: { subject: r.subject || null, type: r.ticket_type || null, teamId: r.team_id || null, priority: r.priority || null },
   organizationIds: (parseJsonField(r.organization_ids, []) || []).map(Number).filter(Boolean), // v8: [] = everyone
   askMessage: r.ask_message === undefined || r.ask_message === null || !!Number(r.ask_message), // v14: « describe your request » after the form
+  extraTickets: parseJsonField(r.extra_tickets, []) || [], // v14: tickets opened besides this one, children of it
+  address: r.address || '', addressOpen: !!Number(r.address_open), // v14: /formulaire/<space>/<address>, with or without signing in
   orgApproval: !!Number(r.org_approval), // v11: the organisation's manager agrees before the support
 });
 async function listServices(db, { activeOnly = false } = {}) {
@@ -72,6 +74,37 @@ function cleanFields(input) {
   return { value: out };
 }
 
+// The tickets a request opens besides its own (v14): « Arrivée d'un salarié » → one for the hardware, one
+// for the accounts. Each has its subject, type, priority and team, an optional condition on the answers
+// ({ match, rules }, as for a field) and what its team has to do (an internal note).
+const MAX_EXTRA = 5;
+const PRIORITIES = ['low', 'normal', 'urgent'];
+async function cleanExtras(db, input, fields) {
+  if (input === undefined || input === null) return { value: [] };
+  if (!Array.isArray(input) || input.length > MAX_EXTRA) return { error: `${MAX_EXTRA} tickets supplémentaires au plus` };
+  const out = [];
+  for (const [i, x] of input.entries()) {
+    const title = typeof x?.title === 'string' ? x.title.replace(/\s+/g, ' ').trim().slice(0, 100) : '';
+    if (!title) return { error: `Ticket supplémentaire ${i + 1} : sujet requis` };
+    const condition = cleanCondition(x.showIf, fields, title);
+    if (condition.error) return condition;
+    const teamId = x.teamId ? Number(x.teamId) : null;
+    if (teamId && !(await db('SELECT 1 FROM teams WHERE id = ?', [teamId])).length) return { error: 'Équipe introuvable' };
+    out.push({ title, type: ['incident', 'request'].includes(x.type) ? x.type : null, priority: PRIORITIES.includes(x.priority) ? x.priority : null, teamId,
+      note: typeof x.note === 'string' ? x.note.replace(/\r\n?/g, '\n').trim().slice(0, 1000) : '', showIf: condition.value });
+  }
+  return { value: out };
+}
+const ADDRESS_RE = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/;
+const cleanAddress = v => (typeof v === 'string' ? v : '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/[\s_]+/g, '-');
+// Why a form cannot be filled without signing in: it relies on knowing who asks
+function openProblem(v) {
+  if (v.organizationIds.length) return 'Un formulaire réservé à des organisations demande une connexion';
+  if (v.orgApproval) return 'L\'accord du responsable de l\'organisation demande une connexion';
+  const f = v.fields.find(x => ['asset', 'person'].includes(x.type));
+  return f ? `« ${f.label} » : choisir un matériel ou un collègue demande une connexion` : null;
+}
+
 async function clean(db, input = {}) {
   const name = typeof input.name === 'string' ? input.name.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
   if (!name) return { error: 'Nom du service requis (80 caractères au plus)' };
@@ -89,10 +122,19 @@ async function clean(db, input = {}) {
   if (teamId && !(await db('SELECT 1 FROM teams WHERE id = ?', [teamId])).length) return { error: 'Équipe introuvable' };
   const organizationIds = [...new Set((Array.isArray(input.organizationIds) ? input.organizationIds : []).map(Number).filter(n => n > 0))].slice(0, 200);
   if (organizationIds.length && Number((await db('SELECT COUNT(*) AS n FROM organizations WHERE id IN (?)', [organizationIds]))[0].n) < organizationIds.length) return { error: 'Organisation introuvable' };
+  const extras = await cleanExtras(db, input.extraTickets, fields.value);
+  if (extras.error) return extras;
+  if (extras.value.length && input.orgApproval) return { error: 'Avec l\'accord du responsable de l\'organisation, une demande n\'ouvre qu\'un seul ticket' };
+  const address = cleanAddress(input.address);
+  if (address && !ADDRESS_RE.test(address)) return { error: 'Adresse du formulaire : des lettres sans accent, des chiffres et des tirets (50 caractères au plus)' };
+  const addressOpen = !!address && !!input.addressOpen;
+  const problem = addressOpen && openProblem({ organizationIds, orgApproval: !!input.orgApproval, fields: fields.value });
+  if (problem) return { error: problem };
   return { value: {
     name, description: typeof input.description === 'string' ? input.description.trim().slice(0, 300) : '',
     icon: typeof input.icon === 'string' ? [...input.icon.trim()].slice(0, 4).join('') : '', category: typeof input.category === 'string' ? input.category.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
     active: input.active !== false, fields: fields.value, organizationIds, orgApproval: !!input.orgApproval, askMessage: input.askMessage !== false,
+    extraTickets: extras.value, address, addressOpen,
     subject, type: ['incident', 'request'].includes(t.type) ? t.type : null, teamId, priority: ['low', 'normal', 'urgent'].includes(t.priority) ? t.priority : null,
   } };
 }
@@ -101,15 +143,16 @@ async function saveService(db, id, input) {
   if (r.error) return r;
   const v = r.value;
   if (!v.askMessage && !v.fields.some(f => f.required)) return { error: 'Sans message libre, le formulaire doit avoir au moins un champ obligatoire' };
-  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null, v.orgApproval ? 1 : 0, v.askMessage ? 1 : 0];
+  if (v.address && (await db('SELECT 1 FROM catalog_services WHERE address = ? AND id <> ?', [v.address, id || 0])).length) return { error: `L'adresse « ${v.address} » est déjà celle d'un autre formulaire`, taken: true };
+  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null, v.orgApproval ? 1 : 0, v.askMessage ? 1 : 0, v.extraTickets.length ? JSON.stringify(v.extraTickets) : null, v.address || null, v.addressOpen ? 1 : 0];
   if (id) {
-    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ?, org_approval = ?, ask_message = ? WHERE id = ?', [...vals, id]);
+    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ?, org_approval = ?, ask_message = ?, extra_tickets = ?, address = ?, address_open = ? WHERE id = ?', [...vals, id]);
     if (!res.affectedRows) return { error: 'Service introuvable', status: 404 };
     return { ok: true, id };
   }
   const [n] = await db('SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS pos FROM catalog_services');
   if (Number(n.n) >= MAX_SERVICES) return { error: `${MAX_SERVICES} services au plus` };
-  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, org_approval, ask_message, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1]);
+  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, org_approval, ask_message, extra_tickets, address, address_open, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1]);
   return { ok: true, id: ins.insertId };
 }
 async function deleteService(db, id) {
@@ -150,6 +193,7 @@ function shown(field, answers, fields) {
 }
 // The answers checked against the form: { value: [{ key, label, text }] } or { error: { label, reason } }.
 // own: { assets: [{ id, name }], people: [{ id, name }], files: false when the space takes no file }
+const REASONS = { required: 'portal.fieldRequired', number: 'portal.fieldNumber', date: 'portal.fieldDate', choice: 'portal.fieldChoice', email: 'portal.fieldEmail', phone: 'portal.fieldPhone' }; // the text of each refusal
 function checkAnswers(service, raw = {}, own = {}) {
   const answers = raw && typeof raw === 'object' ? raw : {};
   const out = [];
@@ -217,6 +261,45 @@ async function applyTemplate({ db, client, guildId, ticketId, service }) {
   if (service.orgApproval) await require('./orgApproval').request({ db, client, guildId, ticketId, service, tm });
 }
 
+// The other tickets of the request (v14), for the same requester: opened after the main one, children of
+// it, without a second confirmation. One that cannot be opened is said on the main ticket, for the team
+// to open it by hand. → [{ id, subject }]
+async function openExtras({ db, client, guildId, user, service, answers, message, ticketId, confidential = false }) {
+  const raw = answers && typeof answers === 'object' ? answers : {};
+  const holdsFor = x => { const probe = { key: '', type: 'text', showIf: x.showIf }; return shown(probe, raw, service.fields); };
+  const wanted = service.extraTickets.filter(holdsFor);
+  if (!wanted.length) return [];
+  const tm = require('./ticketManager').createManager(db, client, guildId);
+  const actor = { id: 'system', tag: `Catalogue · ${service.name}`.slice(0, 100), username: `Catalogue · ${service.name}`.slice(0, 100), source: 'system' };
+  // 'web': an internal note — the requester reads the 'system' ones (utils/memberPortal.js)
+  const note = (id, content) => db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, 'system', ?, ?, 'web')", [id, actor.tag, content]);
+  const out = [];
+  for (const x of wanted) {
+    try {
+      const r = await tm.createTicket(user, message, [], x.title, { forceNew: true, distinct: true, confidential });
+      const id = r.ticket.id;
+      out.push({ id, subject: x.title });
+      // Linked before anything else: a child does not count in the daily limit of the requester
+      const link = await require('./ticketLinks').setLink(db, ticketId, id, 'child', actor);
+      if (link.error) console.error('catalogue: lien', guildId, ticketId, id, link.error);
+      await applyTemplate({ db, client, guildId, ticketId: id, service: { id: service.id, name: service.name, template: { type: x.type, priority: x.priority, teamId: x.teamId } } });
+      if (x.note) await note(id, `📌 ${x.note}`);
+      require('./sse').broadcast('new_ticket', { id, ownerTag: user.username, subject: x.title }, guildId);
+    } catch (err) {
+      console.error('catalogue: ticket supplémentaire', guildId, ticketId, x.title, err.message);
+      if (!out.some(o => o.subject === x.title)) await note(ticketId, `⚠️ Le ticket « ${x.title} » de cette demande n'a pas pu être ouvert : il est à ouvrir à la main.`).catch(() => null);
+    }
+  }
+  return out;
+}
+
+// The form behind an address (v14): one that is offered, in a space whose member space is on
+async function serviceAt(db, address) {
+  const a = String(address || '').toLowerCase();
+  if (!ADDRESS_RE.test(a)) return null;
+  return (await listServices(db, { activeOnly: true })).find(s => s.address === a) || null;
+}
+
 // v8: the services a requester sees — those for everyone, and those of their organisations
 // (a parent organisation's services count for its sub-organisations)
 async function memberOrgs(db, ids) {
@@ -225,4 +308,4 @@ async function memberOrgs(db, ids) {
 }
 const visibleTo = (service, orgs) => !service.organizationIds.length || service.organizationIds.some(id => orgs.includes(id));
 
-module.exports = { memberOrgs, visibleTo, TYPES, listServices, serviceOf, cleanFields, saveService, deleteService, opsOf, shown, checkAnswers, colleagues, summaryOf, applyTemplate };
+module.exports = { memberOrgs, visibleTo, TYPES, listServices, serviceOf, cleanFields, saveService, deleteService, opsOf, shown, checkAnswers, colleagues, summaryOf, applyTemplate, openExtras, serviceAt, REASONS };

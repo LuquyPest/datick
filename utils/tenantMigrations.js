@@ -2735,6 +2735,17 @@ const MIGRATIONS = [
     name: 'Catalogue : message libre facultatif (v14)', // utils/catalog.js
     statements: ['ALTER TABLE catalog_services ADD COLUMN IF NOT EXISTS ask_message TINYINT(1) NOT NULL DEFAULT 1'],
   },
+  {
+    version: 148,
+    name: 'Catalogue : plusieurs tickets par demande, adresse par formulaire (v14)', // utils/catalog.js
+    statements: [
+      `ALTER TABLE catalog_services
+        ADD COLUMN IF NOT EXISTS extra_tickets TEXT DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS address VARCHAR(50) DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS address_open TINYINT(1) NOT NULL DEFAULT 0,
+        ADD UNIQUE KEY IF NOT EXISTS uniq_service_address (address)`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

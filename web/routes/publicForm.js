@@ -1,0 +1,106 @@
+// A form of the catalogue with its own address (v14, utils/catalog.js): /formulaire/<space>/<address>
+//   GET  /api/form/:guildId/:address          → { signIn: true, serviceId } : the page goes to the member
+//                                               space, which decides who may see it; or the whole form
+//   POST /api/form/:guildId/:address/tickets  → opens the ticket without signing in (multipart): name,
+//                                               email, content, catalog (JSON), files + fileKeys (JSON:
+//                                               the field each file answers), t, website
+// Without signing in: the protections of the web widget (utils/webOpening.js), and never what relies on
+// knowing who asks (their equipment, their colleagues, a form kept for an organisation).
+const express = require('express');
+const router = express.Router();
+const catalog = require('../../utils/catalog');
+const { getTenantDb } = require('../../utils/tenantDb');
+const { t, withLang, LANGS } = require('../../utils/i18n');
+const { stamp } = require('../../utils/webWidget');
+
+const MAX_FILES = 5; // for the whole form
+const langOf = req => {
+  const picked = String(req.get('X-Member-Lang') || '').toLowerCase();
+  if (LANGS.includes(picked)) return picked;
+  return req.get('Accept-Language') ? (req.acceptsLanguages(...LANGS) || 'en') : 'fr';
+};
+const tr = (req, key, vars) => withLang(langOf(req), () => t(key, vars));
+
+// → { guildId, db, service, name } or null. A form nobody can open answers like an unknown one.
+async function resolve({ guildId, address }) {
+  if (!/^\d{17,20}$/.test(guildId)) return null;
+  const [g] = await require('../../utils/globalDb').globalQuery("SELECT guild_id, guild_name FROM guilds WHERE guild_id = ? AND status = 'active'", [guildId]).catch(() => []);
+  if (!g) return null;
+  const db = getTenantDb(g.guild_id);
+  const service = await catalog.serviceAt(db, address);
+  if (!service) return null;
+  if (!service.addressOpen) return await require('../../utils/memberPortal').portalEnabled(db) ? { guildId: g.guild_id, db, service, name: g.guild_name } : null;
+  // The answers leave by e-mail: not without it, nor from the demo or a test space
+  if (g.guild_id === require('../../utils/demo').DEMO_GUILD_ID || require('../../utils/spaces').isTest(g.guild_id)) return null;
+  if (!(await require('../../utils/instanceMail').mailSettings().catch(() => ({}))).enabled) return null;
+  return { guildId: g.guild_id, db, service, name: g.guild_name };
+}
+const load = async (req, res, next) => {
+  try {
+    req.form = await resolve(req.params);
+    if (!req.form) return res.status(404).json({ error: tr(req, 'widget.unavailable') });
+    next();
+  } catch (err) { next(err); }
+};
+
+router.get('/:guildId/:address', load, async (req, res) => {
+  try {
+    const { guildId, db, service, name } = req.form;
+    if (!service.addressOpen) return res.json({ signIn: true, serviceId: service.id });
+    const { id, name: title, description, icon, fields, askMessage } = service;
+    res.json({
+      space: await require('../../utils/memberPortal').guildView(db, { id: guildId, name }, []), // the space's look, never an organisation's
+      service: { id, name: title, description, icon, fields, askMessage },
+      upload: { ...(await require('../../utils/requesterFiles').uploadRules(db)), maxFiles: MAX_FILES },
+      t: stamp(guildId),
+    });
+  } catch (err) { console.error('form:', err.message); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
+const parse = (v, fallback) => { try { return typeof v === 'string' ? JSON.parse(v) ?? fallback : fallback; } catch { return fallback; } };
+const files = (req, res, next) => (!req.form.service.addressOpen ? res.status(403).json({ error: tr(req, 'widget.unavailable') })
+  : !req.is('multipart/form-data') ? next()
+    : require('../../utils/requesterFiles').upload(MAX_FILES)(req, res, err => (err ? res.status(413).json({ error: tr(req, 'portal.fileTooBig') }) : next())));
+
+router.post('/:guildId/:address/tickets', load, files, async (req, res) => {
+  try {
+    const { guildId, db, service } = req.form;
+    const b = req.body || {}, lang = langOf(req), opening = require('../../utils/webOpening');
+    if (typeof b.website === 'string' && b.website.trim()) return res.json({ ok: true }); // hidden field: a robot
+    const visitor = opening.checkVisitor(guildId, b, lang);
+    // A long form left open too long: a new opening time, so that nothing typed is lost
+    if (visitor.error) return res.status(visitor.status).json({ error: visitor.code === 'expired' ? tr(req, 'portal.formExpired') : visitor.error, ...(visitor.code === 'expired' ? { t: stamp(guildId) } : {}) });
+    const content = typeof b.content === 'string' ? b.content.trim() : '';
+    if (content.length > 2000 || (!content && service.askMessage)) return res.status(400).json({ error: tr(req, 'portal.describe') });
+
+    const rules = await require('../../utils/requesterFiles').uploadRules(db);
+    const parsed = parse(b.catalog, {}), keys = parse(b.fileKeys, []);
+    const answers = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? { ...parsed } : {};
+    const sent = rules.enabled && Array.isArray(req.files) ? req.files : [];
+    const of = f => sent.filter((_, i) => Array.isArray(keys) && keys[i] === f.key);
+    const fileFields = service.fields.filter(f => f.type === 'file');
+    for (const f of fileFields) answers[f.key] = of(f).map(x => x.originalname); // the files really received
+    const checked = catalog.checkAnswers(service, answers, { files: rules.enabled });
+    if (checked.error) return res.status(400).json({ error: tr(req, catalog.REASONS[checked.error.reason], { label: checked.error.label }) });
+
+    const message = [content, catalog.summaryOf(service, checked.value)].filter(Boolean).join('\n\n');
+    const client = req.app.locals.client;
+    const r = await opening.openForAddress({ guildId, db, client, ip: req.ip, lang, email: visitor.email, name: visitor.name, message, subject: (service.template.subject || service.name).slice(0, 100) });
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    await catalog.applyTemplate({ db, client, guildId, ticketId: r.ticketId, service }).catch(err => console.error('catalogue: gabarit', guildId, r.ticketId, err.message));
+    await withLang(lang, () => catalog.openExtras({ db, client, guildId, user: r.user, service, answers, message, ticketId: r.ticketId }));
+    let filesFailed = false;
+    const [ticket] = sent.length ? await db('SELECT * FROM tickets WHERE id = ?', [r.ticketId]) : [];
+    const attach = (list, text) => withLang(lang, () => require('../../utils/requesterFiles').addFiles({ db, guildId, tm: r.tm, ticket, user: r.user, files: list, text }))
+      .then(x => { if (!x.sent) filesFailed = true; }).catch(err => { filesFailed = true; console.error('form files:', err.message); });
+    if (ticket) {
+      const shown = fileFields.filter(f => of(f).length && catalog.shown(f, answers, service.fields));
+      for (const f of shown) await attach(of(f), f.label);
+      const other = sent.filter((_, i) => !Array.isArray(keys) || !fileFields.some(f => f.key === keys[i]));
+      if (other.length && !fileFields.length) await attach(other, '');
+    }
+    res.json({ ok: true, ...(filesFailed ? { filesFailed } : {}) });
+  } catch (err) { console.error('form ticket:', err.message); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
+module.exports = router;

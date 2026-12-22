@@ -213,6 +213,7 @@ module.exports = {
   'portal.fieldEmail': 'Campo « {label} » no válido (se espera una dirección de correo)',
   'portal.fieldPhone': 'Campo « {label} » no válido (se espera un número de teléfono)',
   'portal.serviceGone': 'Este servicio ya no se ofrece.',
+  'portal.formExpired': 'El formulario ha estado abierto demasiado tiempo: revisa tu solicitud y vuelve a enviarla.',
   'portal.fieldNumber': 'El campo « {label} » no es válido (se espera un número)',
   'portal.answerAll': 'Responde a todas las preguntas del formulario',
   'phone.missed': '📞 Llamada perdida de {from}',
