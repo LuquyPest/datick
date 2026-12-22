@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import OrgContextBanner from '../components/OrgContextBanner';
 import OrgSsoForm from '../components/OrgSsoForm';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Bell, BellOff, Download, LogOut, Inbox, Loader2, Star, Users, Ticket, Send, Search, HelpCircle, Plus, Languages, Mail, BookOpen, Paperclip, X, FileText, Building2 } from 'lucide-react';
+import { ArrowLeft, Bell, BellOff, Download, LogOut, Inbox, Loader2, Star, Users, Ticket, Send, Search, HelpCircle, Plus, Languages, Mail, BookOpen, Paperclip, X, FileText, Building2, House } from 'lucide-react';
 import Recorder from '../components/Recorder';
 import api from '../api';
 import MessageContent from '../components/MessageContent';
 import { readableText } from '../utils/color';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
 import { privacyHref } from './Privacy';
+import PortalHome, { FaqList } from '../components/PortalHome';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 
 import { STR, MEMBER_LANG, MEMBER_LANGS, memberLocale, setMemberLang } from '../i18n/member';
@@ -105,14 +106,17 @@ function PushToggle() {
   );
 }
 
-function Shell({ me, onLogout, children, hasOrg = false }) {
+function Shell({ me, onLogout, children, hasOrg = false, hasHome = false, wide = false, brand = null }) {
   const info = useInstanceInfo();
+  const width = wide ? 'max-w-6xl' : 'max-w-3xl';
+  const list = hasHome ? '/espace/tickets' : '/espace'; // v14: with a home page, the tickets have their own address
+  const path = window.location.pathname;
   return (
     <div data-no-translate lang={MEMBER_LANG} className="min-h-screen bg-base">
       <header className="border-b border-overlay/6 bg-surface/60">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Ticket size={18} className="text-primary-light" />
-          <Link to="/espace" className="text-sm font-bold text-ink-1">{STR.title}</Link>
+        <div className={`${width} mx-auto px-4 py-3 flex items-center gap-3`}>
+          {brand ? <GuildIcon guild={brand} /> : <Ticket size={18} className="text-primary-light" />}
+          <Link to="/espace" className="text-sm font-bold text-ink-1" translate={brand ? 'no' : undefined}>{brand?.name || STR.title}</Link>
           {me && <div className={me.viaDashboard ? 'ml-auto' : 'ml-auto -mr-1'}><PushToggle /></div>}
           {me && !me.viaDashboard && (
             <div className="flex items-center gap-2.5">
@@ -125,9 +129,9 @@ function Shell({ me, onLogout, children, hasOrg = false }) {
         </div>
       </header>
       {me && (
-        <nav className="max-w-3xl mx-auto px-4 pt-4 flex flex-wrap gap-1" aria-label={STR.title}>
-          {[['/espace', STR.tabs.tickets, Inbox], ['/espace/nouveau', STR.tabs.new, Plus], ['/espace/aide', STR.tabs.help, HelpCircle], ...(hasOrg ? [['/espace/organisation', STR.tabs.org, Building2]] : [])].map(([to, label, Icon]) => {
-            const active = to === '/espace' ? !/^\/espace\/(nouveau|aide|organisation)/.test(window.location.pathname) : window.location.pathname.startsWith(to);
+        <nav className={`${width} mx-auto px-4 pt-4 flex flex-wrap gap-1`} aria-label={STR.title}>
+          {[...(hasHome ? [['/espace', STR.homePage.tab, House]] : []), [list, STR.tabs.tickets, Inbox], ['/espace/nouveau', STR.tabs.new, Plus], ['/espace/aide', STR.tabs.help, HelpCircle], ...(hasOrg ? [['/espace/organisation', STR.tabs.org, Building2]] : [])].map(([to, label, Icon]) => {
+            const active = to === list ? !/^\/espace\/(nouveau|aide|organisation)/.test(path) && !(hasHome && path === '/espace') : to === '/espace' ? path === to : path.startsWith(to);
             return (
               <Link key={to} to={to} aria-current={active ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${active ? 'bg-primary/15 text-primary-light' : 'text-ink-3 hover:text-ink-1'}`}>
@@ -137,8 +141,8 @@ function Shell({ me, onLogout, children, hasOrg = false }) {
           })}
         </nav>
       )}
-      <main className="max-w-3xl mx-auto px-4 py-6">{children}</main>
-      <footer className="max-w-3xl mx-auto px-4 pb-8 flex flex-wrap items-center justify-center gap-4">
+      <main className={`${width} mx-auto px-4 py-6`}>{children}</main>
+      <footer className={`${width} mx-auto px-4 pb-8 flex flex-wrap items-center justify-center gap-4`}>
         <a href={privacyHref(info)} className="text-xs text-ink-3 underline hover:text-ink-1">{STR.privacy}</a>
         <label className="inline-flex items-center gap-1.5 text-xs text-ink-3">
           <Languages size={12} aria-hidden="true" />
@@ -408,13 +412,13 @@ function TicketView({ guildId, ticketId, me }) {
     } catch (err) { setReplyError(err.response?.data?.error || STR.error2); }
     setSending(false);
   };
-  if (error) return <p className="text-sm text-ink-3 py-10 text-center">{STR.notFound} <Link to="/espace" className="underline">{STR.back}</Link></p>;
+  if (error) return <p className="text-sm text-ink-3 py-10 text-center">{STR.notFound} <Link to="/espace/tickets" className="underline">{STR.back}</Link></p>;
   if (!data) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
   const { guild, ticket: t, messages } = data;
   const readOnly = data.access === 'org'; // a ticket of their organisation (v5.3): read only
   return (
     <div className="space-y-5">
-      <button onClick={() => navigate('/espace')} className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1">
+      <button onClick={() => navigate('/espace/tickets')} className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1">
         <ArrowLeft size={13} /> {STR.back}
       </button>
       <GuildBanner guild={guild} />
@@ -523,6 +527,42 @@ function useGuilds() {
   return { guilds, guildId, setGuildId };
 }
 
+// The home pages of the spaces of this member (v14): { guilds, homes: { guildId: { page, status } } },
+// or null while loading. A space without one keeps the list of tickets.
+function useHomes(me) {
+  const [state, setState] = useState(null);
+  useEffect(() => {
+    if (!me) return;
+    (async () => {
+      const guilds = await api.get('/member/guilds').then(r => (Array.isArray(r.data) ? r.data : [])).catch(() => []);
+      const list = await Promise.all(guilds.slice(0, 20).map(g => api.get(`/member/guilds/${g.id}/home`).then(r => [g.id, r.data?.home]).catch(() => [g.id, null])));
+      setState({ guilds, homes: Object.fromEntries(list.filter(([, h]) => Array.isArray(h?.page?.blocks))) });
+    })();
+  }, [me]);
+  return state;
+}
+
+function HomePage({ guild, home, picker }) {
+  const [data, setData] = useState(null);
+  usePortalHead(guild, STR.homePage.tab);
+  useEffect(() => {
+    let gone = false;
+    const get = (path, pick) => api.get(path).then(r => pick(r.data) || []).catch(() => []);
+    setData(null);
+    Promise.all([get(`/member/guilds/${guild.id}/catalog`, d => d?.services), get(`/member/guilds/${guild.id}/faq`, d => (Array.isArray(d) ? d : [])), get('/member/tickets', d => (Array.isArray(d) ? d.find(x => x.guild.id === guild.id)?.tickets : []))])
+      .then(([services, articles, tickets]) => { if (!gone) setData({ services, articles, tickets }); });
+    return () => { gone = true; };
+  }, [guild.id]);
+  if (!data) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
+  return (
+    <div className="space-y-6">
+      {picker}
+      <PortalHome page={home.page} ctx={{ guildId: guild.id, color: guild.color, status: home.status || null, badge: t => <StatusBadge ticket={t} />, ...data }} />
+      <PortalLegal guild={guild} className="pt-2 border-t border-overlay/6" />
+    </div>
+  );
+}
+
 function GuildPicker({ guilds, guildId, setGuildId }) {
   if (!guilds || guilds.length < 2) return null;
   return (
@@ -536,27 +576,6 @@ function GuildPicker({ guilds, guildId, setGuildId }) {
 }
 
 const INPUT = 'w-full bg-surface border border-overlay/8 rounded-xl px-3 py-2 text-sm text-ink-1 placeholder-ink-4 focus:outline-hidden focus:border-primary/50';
-
-function FaqList({ entries, query }) {
-  const words = normTxt(query).split(/\s+/).filter(w => w.length > 1);
-  const shown = words.length ? entries.filter(e => words.every(w => normTxt(`${e.question} ${e.answer}`).includes(w))) : entries;
-  if (!shown.length) return <p className="text-sm text-ink-4">{STR.faqNone}</p>;
-  return (
-    <ul className="space-y-2">
-      {shown.map(e => (
-        <li key={e.id}>
-          <details className="bg-surface-card border border-overlay/6 rounded-xl px-4 py-3 group">
-            <summary className="cursor-pointer text-sm font-medium text-ink-1 list-none flex items-center gap-2">
-              <HelpCircle size={14} className="text-primary-light shrink-0" />{e.question}
-              {e.category && <span className="ml-auto text-[11px] font-normal text-ink-3">{e.category}</span>}
-            </summary>
-            <p className="text-sm text-ink-2 mt-2 whitespace-pre-wrap"><MessageContent text={e.answer} /></p>
-          </details>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function HelpPage({ me }) {
   const { guilds, guildId, setGuildId } = useGuilds();
@@ -651,6 +670,7 @@ const usingServiceName = service => (service && service !== 'other' ? service.na
 function NewTicket({ me }) {
   const navigate = useNavigate();
   const { guilds, guildId, setGuildId } = useGuilds();
+  const wanted = Number(useSearchParams()[0].get('service')) || null; // v14: a request chosen on the home page
   const [services, setServices] = useState([]);
   const [service, setService] = useState(null); // a service of the catalogue, 'other', or null (to pick)
   const [catalogAnswers, setCatalogAnswers] = useState({});
@@ -682,7 +702,7 @@ function NewTicket({ me }) {
     api.get(`/member/guilds/${guildId}/form`).then(r => { setSubjects(r.data.subjects); setUploadRules(r.data.upload || null); }).catch(() => setSubjects([]));
     api.get(`/member/guilds/${guildId}/faq`).then(r => setFaq(r.data)).catch(() => setFaq([]));
     setService(null); setCatalogAnswers({});
-    api.get(`/member/guilds/${guildId}/catalog`).then(r => setServices(r.data.services || [])).catch(() => setServices([]));
+    api.get(`/member/guilds/${guildId}/catalog`).then(r => { const list = r.data.services || []; setServices(list); setService(list.find(s => s.id === wanted) || null); }).catch(() => setServices([]));
     setAssetId(''); api.get(`/member/guilds/${guildId}/assets`).then(r => setMyAssets(Array.isArray(r.data?.assets) ? r.data.assets : [])).catch(() => setMyAssets([]));
   }, [guildId]);
   useEffect(() => {
@@ -997,15 +1017,26 @@ export default function MemberPortal({ page }) {
     })();
   }, [me]);
 
+  // v14: a home page arranged by the space, on /espace
+  const homes = useHomes(me);
+  const homeIds = Object.keys(homes?.homes || {});
+  const homeId = homeIds.includes(params.get('guild')) ? params.get('guild') : homes?.guilds.find(g => homeIds.includes(g.id))?.id;
+  const brand = homeId && (homes.guilds.length === 1 || (!page && !ticketId)) ? homes.guilds.find(g => g.id === homeId) : null;
+  const onHome = !page && !ticketId && !!homeId;
+
   if (page === 'connexion') return <Shell me={null} onLogout={logout}><EmailLinkLanding /></Shell>;
   if (me === undefined) return <div data-no-translate className="min-h-screen bg-base flex items-center justify-center"><Loader2 className="animate-spin text-ink-4" /></div>;
   return (
-    <Shell me={me} onLogout={logout} hasOrg={!!orgs?.length}>
+    <Shell me={me} onLogout={logout} hasOrg={!!orgs?.length} hasHome={homeIds.length > 0} brand={brand} wide={onHome && homes.homes[homeId].page.width === 'wide'}>
       {!me ? <LoginCard error={params.get('error')} />
         : page === 'organisation' ? <OrgPage orgs={orgs} />
         : page === 'nouveau' ? <NewTicket me={me} />
         : page === 'aide' ? <HelpPage me={me} />
         : guildId && ticketId ? <TicketView guildId={guildId} ticketId={ticketId} me={me} />
+        : page === 'tickets' ? <TicketList me={me} />
+        : !homes ? <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>
+        : onHome ? <HomePage key={homeId} guild={homes.guilds.find(g => g.id === homeId)} home={homes.homes[homeId]}
+          picker={<GuildPicker guilds={homes.guilds.filter(g => homeIds.includes(g.id))} guildId={homeId} setGuildId={id => navigate(`/espace?guild=${id}`, { replace: true })} />} />
         : <TicketList me={me} />}
     </Shell>
   );

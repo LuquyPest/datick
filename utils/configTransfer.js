@@ -77,6 +77,7 @@ async function exportConfig(db) {
     // and task templates, teams by name
     ...await exportServiceDesk(db),
     objectTypes: await exportObjectTypes(db, gradeName),
+    homePages: await exportHome(db),
     teams: teams.map(t => ({ name: t.name, color: t.color, level: t.level ? Number(t.level) : null, assignMode: t.assign_mode, maxOpen: Number(t.max_open) || 0, subjects: parseJsonField(t.subjects, []),
       tags: parseJsonField(t.tag_ids, []).map(id => tagName.get(Number(id))).filter(Boolean) })),
   };
@@ -106,6 +107,33 @@ async function importObjectTypes(db, list, gradeId, count) {
       if (last && r.ok) count('objectTypes', before.has(t.name) ? 'updated' : 'created');
     }
   }
+}
+
+// Home page of the member space (v14): the one of the space, the requests it names by their name
+const HOME = 'Espace membre';
+const mapHome = (page, service) => {
+  const to = v => { const m = /^service:(.+)$/.exec(v || ''); if (!m) return v; const x = service(m[1]); return x === undefined ? null : `service:${x}`; };
+  return { ...page, blocks: page.blocks.map(b => ({ ...b, ...(b.ids ? { ids: b.ids.map(service).filter(x => x !== undefined) } : {}), ...(b.to ? { to: to(b.to) } : {}),
+    ...(b.items ? { items: b.items.map(i => ({ ...i, to: to(i.to) })).filter(i => i.to) } : {}) })) };
+};
+async function exportHome(db) {
+  const H = require('./portalHome');
+  const home = await H.get(db, H.SPACE).catch(() => null);
+  if (!home) return [];
+  const names = new Map((await db('SELECT id, name FROM catalog_services')).map(s => [String(s.id), s.name]));
+  return [{ name: HOME, enabled: home.enabled, page: mapHome(home.page, id => names.get(String(id))) }];
+}
+async function importHome(db, list, count) {
+  const H = require('./portalHome');
+  const h = Array.isArray(list) ? list[0] : null;
+  if (!Array.isArray(h?.page?.blocks)) return;
+  const ids = new Map((await db('SELECT id, name FROM catalog_services')).map(s => [s.name, s.id]));
+  const blocks = h.page.blocks.filter(b => b && typeof b === 'object').map(b => ({ ...b, ids: Array.isArray(b.ids) ? b.ids : undefined, items: Array.isArray(b.items) ? b.items.filter(i => i && typeof i === 'object') : undefined }));
+  const page = mapHome({ ...h.page, blocks }, name => ids.get(String(name)));
+  // A block that offered chosen requests, none of which exists here, would offer them all
+  page.blocks = page.blocks.filter((b, i) => !(b.type === 'services' && blocks[i].ids?.length && !b.ids.length));
+  const before = await H.get(db, H.SPACE);
+  if ((await H.save(db, H.SPACE, { enabled: h.enabled === true, page }, 'import')).ok) count('homePages', before ? 'updated' : 'created');
 }
 
 async function exportServiceDesk(db) {
@@ -363,6 +391,7 @@ async function importConfig(db, data, { includeDiscordIds = false, actor = null,
   // v6: SLA objectives, catalogue, task templates (after the teams, before the rules that name them)
   await importServiceDesk(db, data, count);
   await importObjectTypes(db, data.objectTypes, gradeId, count);
+  await importHome(db, data.homePages, count);
 
   // Business rules (by name), after the teams they may hand tickets to; what is unknown here is left out
   const engine = require('./ruleEngine');

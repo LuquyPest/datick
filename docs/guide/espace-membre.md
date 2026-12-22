@@ -11,6 +11,29 @@ L'espace existe en **six langues** — français, anglais, espagnol, allemand, i
 - **Aide** : la FAQ de chaque serveur, cherchable, avec un lien vers sa [base de connaissances publique](#base-de-connaissances-publique) si elle est en ligne.
 - **Lien direct** : bouton « Voir sur le web » sous chaque MP lié à un ticket.
 
+## La page d'accueil
+
+Sans réglage, un client arrive sur la liste de ses tickets. Dans **Réglages → Page d'accueil des clients** (fondateurs et permission « Paramètres »), tu composes la page qu'il voit à la place. Les blocs se règlent à gauche, l'aperçu à droite montre le résultat sur ordinateur ou sur téléphone.
+
+| Bloc | Ce qu'il montre |
+|---|---|
+| **Bandeau** | Un titre, un texte, une couleur ou une image de fond, un bouton |
+| **Recherche** | Une case qui cherche dans les demandes et les articles d'aide |
+| **Demandes** | Les services du [catalogue](#le-catalogue-de-services) : tous, ou ceux que tu choisis |
+| **Ses tickets** | Les derniers tickets du client, avec leur statut |
+| **Articles d'aide** | Ceux de toute la base, ou d'une catégorie |
+| **État des services** | Les composants et incidents de la page de statut, si elle est en ligne |
+| **Texte** | Une annonce, des consignes, des horaires |
+| **Liens** | Des tuiles vers une page de l'espace membre, une demande précise ou un site en `https://` |
+
+- **Déplacer** : glisse un bloc, ou utilise ses flèches. Un bloc peut occuper la moitié de la largeur ; sur téléphone, tout passe sur une colonne.
+- **En ligne** : tant que la case n'est pas cochée, la page est un brouillon que les clients ne voient pas. Une fois en ligne, l'espace membre gagne un onglet **Accueil**.
+- **Par organisation** : choisis-la dans **Pour qui**. Ses membres voient sa page, sinon celle de l'organisation dont elle dépend, sinon celle de tous les clients.
+- **Ce que voit le client reste limité à ses droits** : un service ou un article réservé à une autre organisation n'apparaît pas, même choisi dans la page.
+- **Limites** : 20 blocs, 3 images par page, 12 liens par bloc. Le texte s'affiche tel quel, sans HTML, dans la langue où tu l'écris.
+
+La page de tous les clients fait partie de l'[export de configuration](./integrations#sauvegarde-de-la-configuration) et de l'espace d'essai ; celles des organisations n'en font pas partie.
+
 ## Base de connaissances publique
 
 La FAQ du serveur (menu **FAQ**) est faite d'**articles** : une question, une réponse (jusqu'à 5 000 caractères), des mots-clés pour la FAQ automatique en MP, une **catégorie** facultative (« Compte », « Commandes »…) et une **visibilité** :

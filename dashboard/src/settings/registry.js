@@ -4,8 +4,7 @@ import {
   Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone,
-} from 'lucide-react';
+  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
 // family. A page is made of blocks of the former Settings tabs (blocks: [tab, part]), or is an
@@ -27,6 +26,7 @@ const Members      = lazy(() => import('../pages/Members'));
 const Blacklist    = lazy(() => import('../pages/Blacklist'));
 const Health       = lazy(() => import('../pages/Health'));
 const SetupChecklist = lazy(() => import('../pages/settings/SetupChecklist'));
+const PortalHomePage = lazy(() => import('../pages/settings/PortalHomePage'));
 const ObjectTypes  = lazy(() => import('../pages/settings/ObjectTypes'));
 const Workflow     = lazy(() => import('../pages/settings/Workflow'));
 
@@ -60,6 +60,7 @@ export const PAGES = [
   { id: 'general', category: 'espace', label: 'Nom, langue et messages', description: 'L\'apparence du bot, la langue de ses messages, le nom des tickets et les messages de bienvenue et de fermeture.', icon: Languages, blocks: [['general', 'bot'], ['general', 'langue'], ['general', 'messages'], ['general', 'couleurs']], ...founder, keywords: 'nom langue bot apparence avatar pseudo préfixe bienvenue fermeture message couleur couleurs note' },
   { id: 'horaires', category: 'espace', label: 'Horaires', description: 'Les heures d\'ouverture, les jours fériés et les délais selon les calendriers.', icon: CalendarClock, blocks: [['horaires']], ...founder, keywords: 'calendrier ouverture fermé fériés sla politique heures ouvrées' },
   { id: 'fonctions', category: 'espace', label: 'Fonctions facultatives', description: 'Les fonctions de l\'espace à activer ou non : espace membre, notes internes, classement, rappels.', icon: ToggleRight, blocks: [['fonctions']], ...founder, keywords: 'activer veille ovh objectifs classement notes internes portail espace membre rappel' },
+  { id: 'accueil-clients', category: 'espace', label: 'Page d\'accueil des clients', description: 'Ce que voit un client en arrivant : bandeau, recherche, demandes, articles, liens, pour tous ou par organisation.', icon: LayoutTemplate, page: PortalHomePage, ...manage, keywords: 'portail accueil bandeau personnaliser espace membre organisation blocs' },
   { id: 'notifications', category: 'espace', label: 'Notifications', description: 'Ce que le bot envoie aux membres et à l\'équipe, et ses textes.', icon: BellRing, blocks: [['notifications']], ...founder, keywords: 'messages modèles textes alertes' },
 
   { id: 'sujets', category: 'tickets', label: 'Sujets et priorités', description: 'Les sujets proposés à l\'ouverture, les types de tickets et le calcul de la priorité.', icon: ListTree, blocks: [['general', 'sujets'], ['general', 'types'], ['general', 'priorite']], ...founder, keywords: 'sujet catégorie sous-catégorie type incident demande priorité urgence impact matrice' },

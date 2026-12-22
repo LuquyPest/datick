@@ -41,6 +41,7 @@ function OrgPortalPanel({ orgId }) {
           <button type="button" onClick={save} disabled={saving} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50 inline-flex items-center gap-1.5">
             {saving && <Loader2 size={12} className="animate-spin" />}Enregistrer le portail
           </button>
+          <Link to={`/reglages/accueil-clients?org=${orgId}`} className="tap ml-3 text-xs text-primary-light underline">Page d'accueil de cette organisation</Link>
         </div>
       )}
     </details>

@@ -215,6 +215,14 @@ router.get('/guilds/:guildId/form', requireMember, async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });
 
+// GET /api/member/guilds/:guildId/home — the home page of this member (v14), or null: the list of tickets
+router.get('/guilds/:guildId/home', requireMember, async (req, res) => {
+  try {
+    if (!(await guildOf(req, res))) return;
+    res.json({ home: await require('../../utils/portalHome').homeFor(getTenantDb(req.params.guildId), memberIds(req.member)) });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
 // GET /api/member/guilds/:guildId/catalog — the services the requester can ask for (v5.3)
 router.get('/guilds/:guildId/catalog', requireMember, async (req, res) => {
   try {

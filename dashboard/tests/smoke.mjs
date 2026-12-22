@@ -94,6 +94,7 @@ const PAGES = [
   ['settings-sauvegarde-espace', '/settings?tab=sauvegarde', 'Télécharger la sauvegarde'],
   ['objets', '/objets/1', 'CMD-1042'], // v13
   ['settings-objets', '/reglages/objets', 'Réservé à'],
+  ['settings-accueil-clients', '/reglages/accueil-clients', 'Ajouter un bloc'], // v14
   ['appels', '/appels', '+33611110003'], // v13
   ['settings-telephonie', '/reglages/telephonie', 'Ouvrir un ticket pour un appel manqué'],
   ['settings-essai', '/reglages/essai', 'Aussi modifié dans l\'espace réel'], // v13
@@ -166,6 +167,8 @@ const PAGES = [
   ['instance-ia', '/instance/health', 'Les demandes sont facturées'],
   ['espace-login', '/espace', 'Recevoir un lien de connexion', true],
   ['espace', '/espace', 'Ancienne commande'],
+  ['espace-accueil', '/espace?guild=123456789012345678', 'Paiements par carte ralentis'], // v14
+  ['espace-tickets', '/espace/tickets', 'Ancienne commande'],
   ['espace-organisation', '/espace', 'Imprimante du 2e étage'],
   ['espace-ticket', '/espace/123456789012345678/1', 'Colis renvoyé'],
   ['espace-fichiers', '/espace/123456789012345678/1', 'facture-1287.pdf'],
@@ -341,6 +344,7 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
     if (theme === 'dark' && u.pathname === '/api/profile/prefs' && route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ splitView: false, tourDone: 'v99', uiSkin: null, display: { editor: 'markdown', undoSend: 0 } }) });
     const body = u.pathname.endsWith('/presence') && route.request().method() === 'POST'
       ? { viewers: [{ userId: '2', username: 'Collègue', avatar: null, since: now }] }
+      : u.pathname.endsWith('/home') && !page.url().includes('guild=') ? { home: null } // without a home page: the list of tickets
       : MOCK[u.pathname] ?? (route.request().method() === 'GET' ? [] : { ok: true });
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
@@ -539,6 +543,31 @@ async function pass(spec) {
     console.log(`${bad.length ? 'FAIL' : 'PASS'}  ${theme} messages d'état annoncés : ${Object.keys(results).join(', ')}`);
   }
   if (SOME.length) { await page.close(); return; }
+
+  // v14: the home page of the clients is composed on the left and shown on the right; a request
+  // chosen on the home page opens its own form
+  if (theme === 'dark') {
+    const ko = m => failures.push(`[${theme}] page d'accueil des clients : ${m}`);
+    state.anonymous = false;
+    await page.goto(base + '/reglages/accueil-clients', { waitUntil: 'networkidle' });
+    const list = page.getByRole('list', { name: 'Blocs de la page' }).locator('> li'), preview = page.getByRole('region', { name: 'Aperçu' });
+    const n = await list.count();
+    await list.nth(1).getByRole('button', { name: 'Monter' }).click();
+    if (!/Recherche/.test(await list.nth(0).innerText())) ko('la flèche ne déplace pas le bloc');
+    await page.getByRole('button', { name: 'Ajouter un bloc' }).click();
+    await page.getByRole('button', { name: 'Texte Une annonce' }).click();
+    if (await list.count() !== n + 1) ko('bloc non ajouté');
+    await list.nth(n).getByLabel('Titre').fill('Annonce du jour');
+    if (!await preview.getByText('Annonce du jour').isVisible().catch(() => false)) ko('l\'aperçu ne suit pas la saisie');
+    if (!await page.getByRole('button', { name: 'Enregistrer', exact: true }).isEnabled()) ko('impossible d\'enregistrer une modification');
+    await page.goto(base + '/espace?guild=123456789012345678', { waitUntil: 'networkidle' });
+    await page.getByRole('searchbox').fill('materiel');
+    await page.getByRole('link', { name: /Demander du matériel/ }).first().click();
+    await page.waitForURL(/service=1/).catch(() => ko('lien vers la demande'));
+    await page.waitForLoadState('networkidle');
+    if (await page.getByText('Signaler une panne').count()) ko('la demande choisie n\'est pas ouverte directement');
+    console.log(`${failures.some(f => f.includes('page d\'accueil des clients')) ? 'FAIL' : 'PASS'}  ${theme} page d'accueil des clients`);
+  }
 
   // Searching inside messages shows the matching excerpt
   if (theme === 'dark') {

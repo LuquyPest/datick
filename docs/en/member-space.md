@@ -9,6 +9,29 @@ Members sign in on **`/espace`** of your domain — with Discord, or **without a
 - **Help**: each server's FAQ, searchable, with a link to its [public knowledge base](#public-knowledge-base) if it is online.
 - **Direct link**: a « View on the web » button under each DM tied to a ticket.
 
+## The home page
+
+Without any setting, a client arrives on the list of their tickets. In **Settings → Client home page** (founders and the “Settings” permission), you compose the page they see instead. The blocks are set on the left; the preview on the right shows the result on a computer or a phone.
+
+| Block | What it shows |
+|---|---|
+| **Banner** | A title, a text, a colour or a background picture, a button |
+| **Search** | A box that searches the requests and the help articles |
+| **Requests** | The services of the [catalogue](#the-service-catalogue): all of them, or those you choose |
+| **Their tickets** | The client's latest tickets, with their status |
+| **Help articles** | Those of the whole base, or of one category |
+| **State of the services** | The components and incidents of the status page, if it is online |
+| **Text** | An announcement, instructions, opening hours |
+| **Links** | Tiles to a page of the member space, a given request or an `https://` site |
+
+- **Moving**: drag a block, or use its arrows. A block can take half the width; on a phone, everything goes into one column.
+- **Online**: until the box is ticked, the page is a draft that clients do not see. Once online, the member space gains a **Home** tab.
+- **Per organisation**: choose it under **For whom**. Its members see its page, else that of its parent organisation, else that of all clients.
+- **What a client sees stays within their rights**: a service or an article kept for another organisation does not appear, even when chosen in the page.
+- **Limits**: 20 blocks, 3 pictures per page, 12 links per block. Text is shown as is, without HTML, in the language you write it in.
+
+The page of all clients is part of the [configuration export](./integrations#backing-up-the-configuration) and of the test space; those of the organisations are not.
+
 ## Public knowledge base
 
 The server's FAQ (menu **FAQ**) is made of **articles**: a question, an answer (up to 5,000 characters), keywords for the automatic FAQ in DM, an optional **category** (« Account », « Orders »…) and a **visibility**:

@@ -18,6 +18,17 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.0.0',
+    date: 'à venir',
+    title: 'Une page d\'accueil pour tes clients',
+    titleEn: 'A home page for your clients',
+    changes: [
+      { type: 'new', text: 'Page d\'accueil de l\'espace membre, à composer soi-même : bandeau avec image, recherche, demandes du catalogue, tickets du client, articles d\'aide, état des services, texte et liens, avec aperçu ordinateur et téléphone (Réglages → Page d\'accueil des clients)', en: 'Home page of the member space, to compose yourself: banner with a picture, search, requests of the catalogue, the client\'s tickets, help articles, state of the services, text and links, with a computer and phone preview (Settings → Client home page)' },
+      { type: 'new', text: 'Chaque organisation peut avoir sa propre page d\'accueil ; sinon ses membres voient celle de l\'organisation dont elle dépend, puis celle de tous les clients', en: 'Each organisation can have its own home page; otherwise its members see that of its parent organisation, then that of all clients' },
+      { type: 'impr', text: 'Un bouton ou un lien peut ouvrir directement une demande précise du catalogue', en: 'A button or a link can open a given request of the catalogue directly' },
+    ],
+  },
+  {
     version: 'v13.1.0',
     date: '22 décembre 2026',
     title: 'Accessible à plus de monde',

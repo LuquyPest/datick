@@ -2716,6 +2716,20 @@ const MIGRATIONS = [
       ) ENGINE=InnoDB`,
     ],
   },
+  {
+    version: 146,
+    name: 'Page d\'accueil de l\'espace membre (v14)', // utils/portalHome.js
+    statements: [
+      // organization_id 0: the page of the space
+      `CREATE TABLE IF NOT EXISTS portal_homes (
+        organization_id INT PRIMARY KEY,
+        enabled         TINYINT(1) NOT NULL DEFAULT 0,
+        page            MEDIUMTEXT NOT NULL,
+        updated_by      VARCHAR(100) DEFAULT NULL,
+        updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

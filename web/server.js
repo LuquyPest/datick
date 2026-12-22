@@ -132,7 +132,8 @@ app.use('/api/config/bot-identity', express.json({ limit: '3mb' }));
 app.use('/api/config/import', express.json({ limit: '2mb' }));
 app.use(['/api/assets/import', '/api/objects/types/:id/import'], express.json({ limit: '5mb' })); // CSV
 app.use('/api/imports', express.json({ limit: '12mb' })); // exports of other helpdesks (v5.7)
-app.use('/api/config', express.json({ limit: '400kb' })); // member space logo (data URL)
+app.use('/api/portal-home', express.json({ limit: '2mb' })); // images of the home page (v14)
+app.use('/api/config', express.json({ limit: '2mb' })); // an import carries the images of the home page (v14) // member space logo (data URL)
 app.use(auditLog);
 app.use(httpErrorMiddleware);
 app.use(express.json());
@@ -351,6 +352,7 @@ app.use('/api/planning',      withGuild(['support', 'fondateur']), require('./ro
 app.use('/api/costs',         withGuild(['support', 'fondateur']), require('./routes/costs')); // v5.4
 app.use('/api/problems',      withGuild(['support', 'fondateur']), require('./routes/problems')); // v5.5
 app.use('/api/assets',        withGuild(['support', 'fondateur']), require('./routes/assets'));   // inventory / CMDB (v7)
+app.use('/api/portal-home',   withGuild(['support', 'fondateur']), require('./routes/portalHome')); // v14
 app.use('/api/objects',       withGuild(['support', 'fondateur']), require('./routes/objects'));  // custom objects (v13)
 app.use('/api/search',        withGuild(['support', 'fondateur']), require('./routes/search'));   // global search of the palette (v12)
 app.use('/api/releases',      withGuild(['support', 'fondateur']), require('./routes/releases')); // releases (v7)
