@@ -85,7 +85,7 @@ function StatCard({ icon: Icon, value, label, sub, subColor }) {
         <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
           <Icon size={15} className="text-primary-light" />
         </div>
-        <p className="text-xs text-ink-4 font-medium">{label}</p>
+        <p className="min-w-0 wrap-anywhere text-xs text-ink-4 font-medium">{label}</p>
       </div>
       <p className="text-2xl font-bold text-ink-1 tabular-nums leading-none">{value}</p>
       {sub && <p className={`text-xs ${subColor || 'text-ink-4'}`}>{sub}</p>}

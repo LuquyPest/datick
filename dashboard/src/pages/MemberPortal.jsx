@@ -32,7 +32,7 @@ function statusOf(t) {
 
 function StatusBadge({ ticket }) {
   const s = statusOf(ticket);
-  return <span className={`shrink-0 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${s.cls}`}>{s.label}</span>;
+  return <span className={`max-w-full px-2 py-0.5 rounded-md border text-[11px] font-semibold ${s.cls}`}>{s.label}</span>;
 }
 
 function GuildIcon({ guild, size = 'w-7 h-7' }) {
@@ -274,8 +274,8 @@ function TicketList({ me }) {
               <li key={t.id}>
                 <Link to={`/espace/${guild.id}/${t.id}`}
                   className="block bg-surface-card border border-overlay/6 rounded-2xl p-4 hover:border-overlay/12 transition-colors">
-                  <div className="flex items-start gap-3">
-                    <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start gap-3">
+                    <div className="min-w-0 flex-1 basis-40">
                       <p className="text-sm font-medium text-ink-1 truncate">
                         <span className="font-mono text-ink-4 mr-1.5">#{t.id}</span>{t.subject || '—'}
                       </p>
@@ -298,8 +298,8 @@ function TicketList({ me }) {
                 {orgTickets.map(t => (
                   <li key={t.id}>
                     <Link to={`/espace/${guild.id}/${t.id}`} className="block bg-surface-card border border-overlay/6 rounded-2xl p-4 hover:border-overlay/12 transition-colors">
-                      <div className="flex items-start gap-3">
-                        <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start gap-3">
+                        <div className="min-w-0 flex-1 basis-40">
                           <p className="text-sm font-medium text-ink-1 truncate"><span className="font-mono text-ink-4 mr-1.5">#{t.id}</span>{t.subject || '—'}</p>
                           <p className="text-[11px] text-ink-4 mt-1">{STR.orgBy.replace('{name}', t.requester || '—')} · {STR.opened} {fmt(t.created_at)}</p>
                         </div>
@@ -736,7 +736,7 @@ function NewTicket({ me }) {
       {scanned && (
         <div className="flex items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 p-3 text-sm">
           <span className="min-w-0"><span className="block text-xs text-ink-3">{STR.scannedLabel}</span><span className="block font-semibold text-ink-1 wrap-break-word">{`${scanned.typeIcon ? `${scanned.typeIcon} ` : ''}${scanned.name} · ${scanned.typeName}`}</span></span>
-          <button type="button" onClick={() => { setScanned(null); dropScan(); }} className="tap ml-auto text-xs text-primary-light underline">{STR.scannedRemove}</button>
+          <button type="button" onClick={() => { setScanned(null); dropScan(); }} className="tap ml-auto shrink-0 text-xs text-primary-light underline">{STR.scannedRemove}</button>
         </div>
       )}
       {picking && <ServicePicker services={services} onPick={s => { setService(s); setCatalogAnswers({}); }} />}

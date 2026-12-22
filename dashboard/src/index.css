@@ -102,6 +102,8 @@
 @layer base {
   body { overflow-wrap: break-word; }
   fieldset { min-width: 0; }
+  /* A grid without columns of its own (« grid sm:grid-cols-2 » on a phone) keeps to its width, instead of its widest word */
+  .grid { grid-template-columns: minmax(0, 1fr); }
   input, select, textarea { min-width: 0; max-width: 100%; }
 }
 

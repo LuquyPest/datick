@@ -1934,8 +1934,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
         {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && (composerOpen || !!composeText) && (
           <div className="border-t border-overlay/6 glass-dark px-3 py-3 sm:px-5 sm:py-4 shrink-0">
             {/* Mode toggle, and (v12.2) « Réduire » to give the room back to the conversation while nothing is written */}
-            <div className="flex items-start gap-2 mb-3">
-            <div className="flex gap-0.5 bg-surface rounded-xl p-1 w-fit border border-overlay/6">
+            <div className="flex flex-wrap items-start gap-2 mb-3">
+            <div className="flex flex-wrap gap-0.5 bg-surface rounded-xl p-1 w-fit border border-overlay/6">
               <button onClick={() => setComposeMode('reply')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold
                             transition-all ${composeMode === 'reply'

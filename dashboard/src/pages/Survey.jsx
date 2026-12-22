@@ -61,7 +61,7 @@ export default function Survey() {
                       <div>
                         <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={q.label}>
                           {(q.type === 'nps' ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3, 4, 5, 6, 7]).map(n => <button key={n} type="button" role="radio" aria-checked={answers[q.id] === n} onClick={() => setAnswers(a => ({ ...a, [q.id]: n }))}
-                            className={`w-9 h-9 rounded-lg text-sm border tabular-nums ${answers[q.id] === n ? 'border-primary/50 bg-primary/15 text-ink-1' : 'border-overlay/8 text-ink-2 hover:text-ink-1'}`}>{n}</button>)}
+                            className={`min-w-9 min-h-9 rounded-lg text-sm border tabular-nums ${answers[q.id] === n ? 'border-primary/50 bg-primary/15 text-ink-1' : 'border-overlay/8 text-ink-2 hover:text-ink-1'}`}>{n}</button>)}
                         </div>
                         <p className="flex justify-between text-[11px] text-ink-4 mt-1"><span>{q.type === 'nps' ? STR.npsLow : STR.cesLow}</span><span>{q.type === 'nps' ? STR.npsHigh : STR.cesHigh}</span></p>
                       </div>

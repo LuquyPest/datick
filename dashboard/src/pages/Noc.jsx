@@ -126,7 +126,7 @@ export default function Noc() {
             <section className="rounded-2xl border border-overlay/8 bg-surface-card p-5 lg:col-span-1">
               <h2 className="text-lg font-semibold">Par équipe</h2>
               {!data.teams.length ? <p className="text-ink-3 mt-3">Aucun ticket ouvert</p> : (
-                <table className="w-full mt-3 text-base text-ink-1">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Par équipe"><table className="w-full mt-3 text-base text-ink-1">
                   <thead>
                     <tr className="text-left text-sm text-ink-3"><th scope="col" className="pb-2 font-medium">Équipe</th><th scope="col" className="pb-2 font-medium text-right">Ouverts</th><th scope="col" className="pb-2 font-medium text-right">Sans personne</th><th scope="col" className="pb-2 font-medium text-right">Hors délai</th></tr>
                   </thead>
@@ -140,7 +140,7 @@ export default function Noc() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div>
               )}
             </section>
 
