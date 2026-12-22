@@ -108,6 +108,10 @@ const SHOTS = [
   ['instance', '/instance/overview', PRO],
   ['member-portal', '/espace/123456789012345678/1', PRO],
   ['dashboard-light', '/', { ...PRO, theme: 'light' }],
+  // The clients' side (v14): home page and its editor, a form with its own address
+  ['accueil-clients', '/espace?guild=123456789012345678', PRO],
+  ['accueil-clients-reglages', '/reglages/accueil-clients', PRO],
+  ['formulaire-public', '/formulaire/123456789012345678/arrivee', { ...PRO, anonymous: true, viewport: { width: 1100, height: 640 } }],
   ['ticket-mobile', `/tickets/${T.id}`, { ...PRO, viewport: { width: 390, height: 844 }, mobile: true }],
   // Guides of the v7 functions (v8): data of the smoke test's fixtures
   ['planning', '/planning', PRO],

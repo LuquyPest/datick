@@ -15,6 +15,10 @@ L'espace existe en **six langues** — français, anglais, espagnol, allemand, i
 
 Sans réglage, un client arrive sur la liste de ses tickets. Dans **Réglages → Page d'accueil des clients** (fondateurs et permission « Paramètres »), tu composes la page qu'il voit à la place. Les blocs se règlent à gauche, l'aperçu à droite montre le résultat sur ordinateur ou sur téléphone.
 
+![La page d'accueil vue par un client : bandeau, recherche, demandes, tickets et articles](/images/accueil-clients.png)
+
+![Le réglage de la page : les blocs à gauche, l'aperçu à droite](/images/accueil-clients-reglages.png)
+
 | Bloc | Ce qu'il montre |
 |---|---|
 | **Bandeau** | Un titre, un texte, une couleur ou une image de fond, un bouton |
@@ -121,6 +125,8 @@ Ce n'est pas possible avec l'accord du responsable de l'organisation, qui ne por
 ### Une adresse par formulaire
 
 **Adresse du formulaire** : un lien à mettre dans un e-mail, un intranet ou un QR code, qui ouvre directement ce formulaire (`/formulaire/<espace>/arrivee-salarie`).
+
+![Un formulaire ouvert à tous, à son adresse](/images/formulaire-public.png)
 
 | | |
 |---|---|

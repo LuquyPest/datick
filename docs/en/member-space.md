@@ -13,6 +13,10 @@ Members sign in on **`/espace`** of your domain — with Discord, or **without a
 
 Without any setting, a client arrives on the list of their tickets. In **Settings → Client home page** (founders and the “Settings” permission), you compose the page they see instead. The blocks are set on the left; the preview on the right shows the result on a computer or a phone.
 
+![The home page as a client sees it: banner, search, requests, tickets and articles](/images/accueil-clients.png)
+
+![Setting up the page: the blocks on the left, the preview on the right](/images/accueil-clients-reglages.png)
+
 | Block | What it shows |
 |---|---|
 | **Banner** | A title, a text, a colour or a background picture, a button |
@@ -119,6 +123,8 @@ This is not possible with the organisation manager's approval, which covers one 
 ### An address for each form
 
 **Address of the form**: a link to put in an e-mail, an intranet or a QR code, which opens this form directly (`/formulaire/<space>/new-employee`).
+
+![A form open to everyone, at its address](/images/formulaire-public.png)
 
 | | |
 |---|---|

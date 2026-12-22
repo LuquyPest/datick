@@ -8,7 +8,7 @@ import { useAuth } from '../App';
 import api from '../api';
 import DemoButton from '../components/DemoButton';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
-import { privacyHref } from './Privacy';
+import { privacyHref } from '../utils/privacy';
 
 const ERROR_MESSAGES = {
   not_in_guild: "Tu n'es pas membre du serveur Discord.",

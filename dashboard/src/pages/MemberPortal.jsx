@@ -8,7 +8,7 @@ import api from '../api';
 import MessageContent from '../components/MessageContent';
 import { readableText } from '../utils/color';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
-import { privacyHref } from './Privacy';
+import { privacyHref } from '../utils/privacy';
 import ServiceForm, { useScreens } from '../components/ServiceForm';
 import { defaultsOf, shownField } from '../utils/serviceForm';
 import PortalHome, { FaqList } from '../components/PortalHome';

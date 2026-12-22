@@ -32,5 +32,14 @@ for (const lang of LANGS) {
     });
   }
 }
+// The privacy notice (src/i18n/privacy.js): the same sections and lines in every language, none left in French
+const { TEXTS } = await import('../src/i18n/privacy.js');
+const lines = (v, at = '') => (typeof v === 'string' ? [[at, v]] : Object.entries(v).flatMap(([k, x]) => lines(x, `${at}/${k}`)));
+const base = lines(TEXTS.fr);
+for (const lang of ['en', ...LANGS]) {
+  const other = lines(TEXTS[lang] || {});
+  if (other.map(([k]) => k).join() !== base.map(([k]) => k).join()) fail(`privacy.${lang} : pas les mêmes lignes qu'en français`);
+  other.forEach(([k, x]) => { const f = base.find(([b]) => b === k)?.[1] || ''; if (!x.trim() || (f.length > 20 && x === f) || x.includes('{name}') !== f.includes('{name}')) fail(`privacy.${lang}${k} : à traduire`); });
+}
 if (errors) { console.error(`${errors} écart(s) : ajoute dans chaque langue les textes ajoutés à en.js.`); process.exit(1); }
 console.log(`Traductions complètes : ${LANGS.join(', ')} (${en.ENTRIES.length} textes, ${en.TEMPLATES.length} modèles)`);

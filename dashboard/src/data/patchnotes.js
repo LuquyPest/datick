@@ -18,6 +18,16 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.0.2',
+    date: 'à venir',
+    title: 'Une page de confidentialité à jour, dans ta langue',
+    titleEn: 'An up-to-date privacy page, in your language',
+    changes: [
+      { type: 'fix', text: 'La page de confidentialité intégrée couvre tous les moyens de contact (e-mail, formulaires, téléphone, messageries), les services reliés et les durées de conservation ; elle s\'affiche en six langues', en: 'The built-in privacy page covers every way to get in touch (e-mail, forms, phone, messaging), the connected services and how long data is kept; it is shown in six languages' },
+      { type: 'impr', text: 'Documentation : captures de la page d\'accueil des clients, de son réglage et d\'un formulaire ouvert à tous', en: 'Documentation: screenshots of the client home page, its settings and a form open to everyone' },
+    ],
+  },
+  {
     version: 'v14.0.1',
     date: '22 décembre 2026',
     title: 'Composants à jour',
