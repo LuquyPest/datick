@@ -434,6 +434,22 @@ router.get('/export/builder.csv', async (req, res) => {
   }
 });
 
+// ── The tickets behind a figure (utils/drill.js, v14.5) ──
+// GET /api/analytics/tickets?kind=cell|day|hour|subject|compare|reopens&… → { total, tickets }
+router.get('/tickets', async (req, res) => {
+  try {
+    const free = freePeriod(req.query), days = clampDays(req.query.days);
+    const r = await require('../../utils/drill').ticketsBehind(req.guildDb, await visibilityFilter(req, 't.visibility_grade_id'), req.query, {
+      period: free || { from: new Date(Date.now() - days * 864e5), to: new Date() }, days, me: req.session.user.id, full: fullAccess(req),
+    });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 // ── Workload forecast (utils/forecast.js, v14.3) ──
 // GET /api/analytics/forecast?days=14|28&team= ; the same as CSV
 const forecasts = require('../../utils/forecast');

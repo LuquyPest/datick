@@ -11,6 +11,7 @@ const PERM_LABELS = {
   read_tickets: 'Lire les tickets',
   close_tickets: 'Fermer des tickets',
   read_stats: 'Lire les statistiques',
+  read_reports: 'Données pour Power BI, Excel et Metabase (lecture seule)',
   read_contacts: 'Lire les contacts et organisations (API v2, v3)',
   create_tickets: 'Créer des tickets (API v3)',
   reply_tickets: 'Répondre et noter (API v3)',
@@ -29,6 +30,7 @@ const LIFETIMES = [['30', '30 jours'], ['90', '90 jours'], ['180', '180 jours'],
 const MAX_DAYS = [[0, 'Sans limite'], [30, '30 jours'], [90, '90 jours'], [180, '180 jours'], [365, '1 an']];
 const GRACES = [[0, 'Aucun : l\'ancienne clé s\'arrête tout de suite'], [1, '1 heure'], [24, '24 heures'], [72, '3 jours'], [168, '7 jours']];
 const DAY = 86400000;
+const FEED = `${window.location.origin}/api/odata/`;
 const input = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:border-primary transition-colors';
 const btn = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm transition-colors disabled:opacity-60';
 
@@ -205,6 +207,19 @@ export default function ApiKeys() {
             <CopyButton text={newKey.key} />
           </div>
           <button onClick={() => setNewKey(null)} className="text-xs text-ink-4 hover:text-ink-2 transition-colors">J'ai sauvegardé ma clé</button>
+        </div>
+      )}
+
+      {/* Reporting tools (v14.5, web/routes/odata.js): the address they ask for */}
+      {data.keys.some(k => k.active && k.permissions?.includes('read_reports')) && (
+        <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-2">
+          <h2 className="text-sm font-semibold text-ink-2">Power BI et Excel</h2>
+          <p className="text-xs text-ink-3">Choisis « Flux OData », colle cette adresse, puis l'authentification « De base » : n'importe quel nom d'utilisateur, et la clé comme mot de passe.</p>
+          <div className="flex items-center gap-2 bg-surface border border-overlay/8 rounded-lg px-3 py-2 font-mono text-xs text-ink-2">
+            <span className="flex-1 break-all" translate="no">{FEED}</span>
+            <CopyButton text={FEED} />
+          </div>
+          <p className="text-xs text-ink-4">Le flux donne le sujet et les chiffres des tickets, les équipes et le staff, jamais un message, un fichier, un demandeur ni un ticket confidentiel.</p>
         </div>
       )}
 

@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v14.5.0',
+    date: 'à venir',
+    title: 'Power BI, Metabase, et les tickets derrière chaque chiffre',
+    titleEn: 'Power BI, Metabase, and the tickets behind each figure',
+    changes: [
+      { type: 'new', text: 'Analytiques : clique sur un chiffre pour voir ses tickets. Dans les rapports, le constructeur, la comparaison, les réouvertures et « Voir les chiffres » sous les graphiques. La liste ne montre que les tickets que tu as le droit de voir.',
+        en: 'Analytics: click a figure to see its tickets. In the reports, the report builder, the comparison, the reopenings and « Show the figures » under the charts. The list only shows the tickets you may see.' },
+      { type: 'new', text: 'Power BI et Excel lisent les données de l\'espace par un flux OData, avec une clé d\'API qui ne sert qu\'à ça. En lecture seule : ni message, ni fichier, ni demandeur, ni ticket confidentiel.',
+        en: 'Power BI and Excel read the data of the space through an OData feed, with an API key made only for that. Read-only: no message, file, requester or confidential ticket.' },
+      { type: 'new', text: 'Metabase, Grafana et les autres outils qui lisent du SQL : un script prépare une base à part, avec des vues et un utilisateur en lecture seule.',
+        en: 'Metabase, Grafana and the other tools that read SQL: a script prepares a separate database, with views and a read-only user.' },
+      { type: 'tech', text: 'Sécurité : bibliothèques de lecture des e-mails et des graphiques mises à jour. Sans Docker, Node.js 22.12 au moins.', en: 'Security: libraries for reading e-mails and for charts updated. Without Docker, Node.js 22.12 at least.' },
+    ],
+  },
+  {
     version: 'v14.4.0',
     date: '22 décembre 2026',
     title: 'Écrire à plusieurs tiers, et par une règle',

@@ -8,6 +8,7 @@ import api from '../api';
 import { SkeletonCard } from './Skeleton';
 import { fmtMinutes } from './SlaBadge';
 import { fmtDay } from '../utils/format';
+import Figure from './Figure';
 
 export const DIMENSIONS = [
   ['team', 'Équipe'], ['category', 'Catégorie'], ['subject', 'Sujet'], ['channel', 'Canal'], ['type', 'Type'],
@@ -112,6 +113,12 @@ export default function ReportBuilder() {
     navigator.clipboard?.writeText(window.location.href).then(() => toast.success('Lien du rapport copié'), () => toast.error('Copie impossible'));
   };
   const range = p => `${fmtDay(p.from)} → ${fmtDay(new Date(new Date(p.to).getTime() - 1))}`;
+  // A figure opens its tickets; a share of deadlines met opens those that missed theirs, even at 0 %
+  const LATE = ['ttoMetPct', 'ttrMetPct'];
+  const cell = (m, v, at, title) => (
+    <Figure q={(LATE.includes(m) ? v != null && v < 100 : v) ? { ...params, compare: undefined, measures: undefined, kind: 'cell', measure: m, ...at } : null}
+      title={title} hint={LATE.includes(m) ? 'Hors délai' : null}>{show(m, v)}</Figure>
+  );
   const timeDim = TIME_DIMS.includes(opts.rows) || TIME_DIMS.includes(opts.cols);
 
   return (
@@ -197,10 +204,10 @@ export default function ReportBuilder() {
                       <th scope="row" className="py-2 pr-3 text-left font-medium text-ink-1">{l.label}</th>
                       {data.cols
                         ? <>
-                          {data.columns.map(c => <td key={c.key} className="py-2 pr-3 tabular-nums">{show(data.measures[0], l.cells[c.key][data.measures[0]])}{l.prevCells && <Delta m={data.measures[0]} cur={l.cells[c.key][data.measures[0]]} prev={l.prevCells[c.key][data.measures[0]]} />}</td>)}
-                          <td className="py-2 pr-3 tabular-nums font-semibold text-ink-1">{show(data.measures[0], l.total[data.measures[0]])}{l.prev && <Delta m={data.measures[0]} cur={l.total[data.measures[0]]} prev={l.prev[data.measures[0]]} />}</td>
+                          {data.columns.map(c => <td key={c.key} className="py-2 pr-3 tabular-nums">{cell(data.measures[0], l.cells[c.key][data.measures[0]], { row: l.key, col: c.key }, `${l.label} · ${c.label}`)}{l.prevCells && <Delta m={data.measures[0]} cur={l.cells[c.key][data.measures[0]]} prev={l.prevCells[c.key][data.measures[0]]} />}</td>)}
+                          <td className="py-2 pr-3 tabular-nums font-semibold text-ink-1">{cell(data.measures[0], l.total[data.measures[0]], { row: l.key }, l.label)}{l.prev && <Delta m={data.measures[0]} cur={l.total[data.measures[0]]} prev={l.prev[data.measures[0]]} />}</td>
                         </>
-                        : data.measures.map(m => <td key={m} className="py-2 pr-3 tabular-nums">{show(m, l.total[m])}{l.prev && <Delta m={m} cur={l.total[m]} prev={l.prev[m]} />}</td>)}
+                        : data.measures.map(m => <td key={m} className="py-2 pr-3 tabular-nums">{cell(m, l.total[m], { row: l.key }, `${l.label} · ${MEASURE[m][1]}`)}{l.prev && <Delta m={m} cur={l.total[m]} prev={l.prev[m]} />}</td>)}
                     </tr>
                   ))}
                 </tbody>
@@ -209,10 +216,10 @@ export default function ReportBuilder() {
                     <th scope="row" className="py-2 pr-3 text-left">Total</th>
                     {data.cols
                       ? <>
-                        {data.columns.map(c => <td key={c.key} className="py-2 pr-3 tabular-nums">{show(data.measures[0], data.grand.cells[c.key][data.measures[0]])}</td>)}
-                        <td className="py-2 pr-3 tabular-nums">{show(data.measures[0], data.grand.total[data.measures[0]])}{data.grand.prev && <Delta m={data.measures[0]} cur={data.grand.total[data.measures[0]]} prev={data.grand.prev[data.measures[0]]} />}</td>
+                        {data.columns.map(c => <td key={c.key} className="py-2 pr-3 tabular-nums">{cell(data.measures[0], data.grand.cells[c.key][data.measures[0]], { col: c.key }, c.label)}</td>)}
+                        <td className="py-2 pr-3 tabular-nums">{cell(data.measures[0], data.grand.total[data.measures[0]], {}, 'Total')}{data.grand.prev && <Delta m={data.measures[0]} cur={data.grand.total[data.measures[0]]} prev={data.grand.prev[data.measures[0]]} />}</td>
                       </>
-                      : data.measures.map(m => <td key={m} className="py-2 pr-3 tabular-nums">{show(m, data.grand.total[m])}{data.grand.prev && <Delta m={m} cur={data.grand.total[m]} prev={data.grand.prev[m]} />}</td>)}
+                      : data.measures.map(m => <td key={m} className="py-2 pr-3 tabular-nums">{cell(m, data.grand.total[m], {}, MEASURE[m][1])}{data.grand.prev && <Delta m={m} cur={data.grand.total[m]} prev={data.grand.prev[m]} />}</td>)}
                   </tr>
                 </tfoot>
               </table>
