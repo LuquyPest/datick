@@ -58,6 +58,9 @@ export function clearAllDrafts() {
   } catch { /* storage unavailable */ }
 }
 
+// The text was sent while another ticket was already shown: its copy here goes away
+export const dropDraft = key => write(key, '');
+
 export function hasDraft(prefix) {
   try {
     for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i)?.startsWith(PREFIX + prefix)) return true;

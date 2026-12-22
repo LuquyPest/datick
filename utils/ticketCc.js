@@ -9,7 +9,7 @@ const EMAIL_RE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,253}\.[^\s@<>"',;]{1,63}$/;
 const norm = a => String(a || '').trim().toLowerCase();
 
 async function listCc(db, ticketId) {
-  return db('SELECT id, address, name, added_by, created_at FROM ticket_cc WHERE ticket_id = ? ORDER BY id', [ticketId]).catch(() => []);
+  return db('SELECT id, address, name, added_by, hidden, created_at FROM ticket_cc WHERE ticket_id = ? ORDER BY id', [ticketId]).then(rows => rows.map(r => ({ ...r, hidden: Number(r.hidden) === 1 }))).catch(() => []);
 }
 
 // The addresses of the support (main, additional, connected account): never in copy of itself
@@ -21,7 +21,7 @@ async function ourAddresses(db) {
 
 // { ok, cc } | { error } — by: who added it ('email' when it came with an e-mail)
 // dryRun: only the checks (the API checks every change before writing any)
-async function addCc(db, ticket, { address, name = null }, by = 'email', { dryRun = false } = {}) {
+async function addCc(db, ticket, { address, name = null, hidden = false }, by = 'email', { dryRun = false } = {}) {
   const a = norm(address);
   if (!EMAIL_RE.test(a) || a.length > 254) return { error: 'Adresse e-mail invalide' };
   if (ticket.visibility_grade_id === CONFIDENTIAL) return { error: 'Un ticket confidentiel n\'a jamais de copie' };
@@ -33,7 +33,7 @@ async function addCc(db, ticket, { address, name = null }, by = 'email', { dryRu
   if (Number(n.n) >= MAX) return { error: `${MAX} copies au plus par ticket` };
   if (dryRun) return { ok: true, address: a };
   const cleanName = name ? String(name).replace(/[\r\n\t"<>]+/g, ' ').trim().slice(0, 100) || null : null;
-  const r = await db('INSERT IGNORE INTO ticket_cc (ticket_id, address, name, added_by) VALUES (?, ?, ?, ?)', [ticket.id, a, cleanName, String(by).slice(0, 100)]);
+  const r = await db('INSERT IGNORE INTO ticket_cc (ticket_id, address, name, added_by, hidden) VALUES (?, ?, ?, ?, ?)', [ticket.id, a, cleanName, String(by).slice(0, 100), hidden === true ? 1 : 0]);
   return { ok: true, added: r.affectedRows === 1, address: a };
 }
 
@@ -63,10 +63,14 @@ async function addFromMail(db, ticket, mail, sender) {
   return added;
 }
 
-// The Cc of an e-mail to the requester of this ticket (nodemailer address objects)
-async function ccHeader(db, ticket) {
-  if (!ticket || ticket.visibility_grade_id === CONFIDENTIAL) return [];
-  return (await listCc(db, ticket.id)).map(c => (c.name ? { name: c.name, address: c.address } : c.address));
+// The copies of an e-mail to the requester of this ticket (nodemailer address objects): { cc, bcc }.
+// v12.3: a blind copy receives everything too, and nobody else sees its address
+async function copyHeaders(db, ticket) {
+  if (!ticket || ticket.visibility_grade_id === CONFIDENTIAL) return {};
+  const all = await listCc(db, ticket.id);
+  const of = hidden => all.filter(c => c.hidden === hidden).map(c => (c.name ? { name: c.name, address: c.address } : c.address));
+  const bcc = of(true);
+  return { cc: of(false), ...(bcc.length ? { bcc } : {}) };
 }
 
 async function isCc(db, ticketId, address) {
@@ -74,4 +78,4 @@ async function isCc(db, ticketId, address) {
   return !!row;
 }
 
-module.exports = { MAX, listCc, addCc, removeCc, addFromMail, ccHeader, isCc };
+module.exports = { MAX, listCc, addCc, removeCc, addFromMail, copyHeaders, isCc };

@@ -110,6 +110,31 @@ function Density() {
   );
 }
 
+// v12.3: how replies are written, and the seconds left to call one back
+function Writing() {
+  const d = useDisplayPrefs();
+  const save = patch => updateDisplayPrefs(patch, { delay: 0 }).catch(err => toast.error(err.response?.data?.error || 'Erreur'));
+  return (
+    <div className="space-y-2">
+      <span className="block text-sm font-medium text-ink-1">Écriture des réponses</span>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <label className="text-xs text-ink-3 flex flex-col gap-1">Zone de texte
+          <select value={d.editor || 'visual'} onChange={e => save({ editor: e.target.value })} className={FIELD}>
+            <option value="visual">Éditeur visuel (la mise en forme se voit)</option>
+            <option value="markdown">Markdown (**gras**, - liste)</option>
+          </select>
+        </label>
+        <label className="text-xs text-ink-3 flex flex-col gap-1">Délai pour annuler l'envoi
+          <select value={d.undoSend ?? 5} onChange={e => save({ undoSend: Number(e.target.value) })} className={FIELD}>
+            <option value={0}>Aucun : envoyer tout de suite</option>
+            {[5, 10, 20, 30].map(n => <option key={n} value={n}>{`${n} secondes`}</option>)}
+          </select>
+        </label>
+      </div>
+    </div>
+  );
+}
+
 // Interface preferences of the account (every browser): skin (classic / pro) and split view of
 // the Tickets page
 export default function InterfacePrefs() {
@@ -154,6 +179,7 @@ export default function InterfacePrefs() {
       <DatePrefs />
       <MessageColors />
       <Density />
+      <Writing />
     </div>
   );
 }

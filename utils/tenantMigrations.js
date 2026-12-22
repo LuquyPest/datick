@@ -2543,6 +2543,15 @@ const MIGRATIONS = [
       'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS message_colors TEXT DEFAULT NULL',
     ],
   },
+  {
+    version: 138,
+    name: 'E-mails non remis, images dans les messages, copies cachées (v12.3)',
+    statements: [
+      'ALTER TABLE email_outbox ADD COLUMN IF NOT EXISTS bounced_at DATETIME DEFAULT NULL', // utils/emailBounces.js
+      'ALTER TABLE email_attachments ADD COLUMN IF NOT EXISTS in_body TINYINT(1) NOT NULL DEFAULT 0', // shown in the message
+      'ALTER TABLE ticket_cc ADD COLUMN IF NOT EXISTS hidden TINYINT(1) NOT NULL DEFAULT 0', // blind copy
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

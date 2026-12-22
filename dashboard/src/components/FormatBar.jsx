@@ -46,7 +46,7 @@ export function formatKeys(e, value, setValue) {
 const BUTTONS = [['bold', Bold, 'Gras (Ctrl+B)'], ['italic', Italic, 'Italique (Ctrl+I)'], ['code', Code, 'Code (Ctrl+E)'], ['link', Link2, 'Lien (Ctrl+K)'],
   ['list', List, 'Liste à puces'], ['ordered', ListOrdered, 'Liste numérotée'], ['quote', Quote, 'Citation']];
 
-export default function FormatBar({ textareaRef, value, setValue, disabled = false }) {
+export default function FormatBar({ textareaRef, value, setValue, disabled = false, extra = null }) {
   const apply = kind => {
     const el = textareaRef.current;
     const { text, a, b } = applyFormat(el, value, kind);
@@ -59,6 +59,7 @@ export default function FormatBar({ textareaRef, value, setValue, disabled = fal
         <button key={kind} type="button" disabled={disabled} onMouseDown={e => e.preventDefault()} onClick={() => apply(kind)} aria-label={label} title={label}
           className="p-1.5 rounded-md text-ink-3 hover:text-ink-1 hover:bg-overlay/6 disabled:opacity-40"><Icon size={13} /></button>
       ))}
+      {extra}
     </div>
   );
 }

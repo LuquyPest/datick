@@ -102,15 +102,15 @@ async function publicView(db) {
 async function subscribe(db, guildId, email, lang = 'fr') {
   const address = String(email || '').trim().toLowerCase().slice(0, 254);
   const { EMAIL_RE } = require('./emailTickets');
-  if (!EMAIL_RE.test(address)) return { error: 'Adresse e-mail invalide' };
+  if (!EMAIL_RE.test(address)) return { error: 'Adresse e-mail invalide', code: 'badEmail' };
   const [{ n }] = await db('SELECT COUNT(*) AS n FROM status_subscribers');
-  if (Number(n) >= 10000) return { error: 'Trop d\'abonnés' };
+  if (Number(n) >= 10000) return { error: 'Trop d\'abonnés', code: 'full' };
   const token = crypto.randomBytes(24).toString('base64url');
   const [cur] = await db('SELECT confirmed_at FROM status_subscribers WHERE email = ?', [address]);
   if (cur?.confirmed_at) return { ok: true }; // already subscribed: say nothing more
   await db(`INSERT INTO status_subscribers (email, token_hash, unsub_token, lang) VALUES (?, ?, ?, ?)
-    ON DUPLICATE KEY UPDATE token_hash = VALUES(token_hash), lang = VALUES(lang), created_at = NOW()`, [address, sha(token), crypto.randomBytes(24).toString('base64url'), lang === 'en' ? 'en' : 'fr']);
-  const link = `${base()}/statut/${guildId}/confirmer?t=${token}`;
+    ON DUPLICATE KEY UPDATE token_hash = VALUES(token_hash), lang = VALUES(lang), created_at = NOW()`, [address, sha(token), crypto.randomBytes(24).toString('base64url'), require('./i18n').LANGS.includes(lang) ? lang : 'fr']);
+  const link = `${base()}/statut/${guildId}/confirmer?t=${token}&lang=${encodeURIComponent(lang)}`;
   await require('./instanceMail').sendInstanceMail({ to: address, template: 'statusConfirm', lang, vars: { space: await spaceName(db, guildId), link } }).catch(err => console.error('statut: confirmation', err.message));
   return { ok: true };
 }
@@ -140,7 +140,7 @@ async function notify(db, guildId, incident, kind) {
     const token = s.unsub_token;
     const body = kind === 'resolved' ? (incident.resolved_message || incident.message) : incident.message;
     await require('./instanceMail').sendInstanceMail({ to: s.email, template: kind === 'resolved' ? 'statusResolved' : kind === 'updated' ? 'statusUpdate' : 'statusIncident', lang: s.lang,
-      vars: { space, title: incident.title, body, link: `${base()}/statut/${guildId}`, unsubscribe: `${base()}/statut/${guildId}/desabonner?t=${token}` } })
+      vars: { space, title: incident.title, body, link: `${base()}/statut/${guildId}?lang=${s.lang || 'fr'}`, unsubscribe: `${base()}/statut/${guildId}/desabonner?t=${token}&lang=${s.lang || 'fr'}` } })
       .then(() => { sent++; }).catch(err => console.error('statut: envoi', err.message));
   }
   return sent;

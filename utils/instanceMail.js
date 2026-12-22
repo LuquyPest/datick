@@ -43,9 +43,9 @@ const appName = () => 'Datick';
 const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// { subject, text, html } of a template, in fr or en (English for any other language)
+// { subject, text, html } of a template: in the language asked when the template exists in it, else in English
 function renderMail(template, lang, vars = {}) {
-  const dict = TEMPLATES[lang === 'fr' ? 'fr' : 'en'];
+  const dict = TEMPLATES[Object.hasOwn(TEMPLATES, lang) && TEMPLATES[lang][template] ? lang : 'en'];
   const t = dict[template];
   if (!t) throw new Error(`Modèle d'e-mail inconnu : ${template}`);
   const all = { app: appName(), url: config.webServerBaseUrl || '', ...vars };

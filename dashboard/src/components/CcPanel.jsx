@@ -10,6 +10,7 @@ const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg p
 export default function CcPanel({ ticketId, canEdit, panelCard }) {
   const [data, setData] = useState(null);
   const [address, setAddress] = useState('');
+  const [hidden, setHidden] = useState(false); // v12.3: blind copy
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => api.get(`/tickets/${ticketId}/cc`).then(r => setData(r.data)).catch(() => setData(null)), [ticketId]);
   useEffect(() => { load(); }, [load]);
@@ -23,7 +24,7 @@ export default function CcPanel({ ticketId, canEdit, panelCard }) {
   const add = async e => {
     e.preventDefault();
     if (!address.trim()) return;
-    if (await run(() => api.post(`/tickets/${ticketId}/cc`, { address: address.trim() }), 'Copie ajoutée')) setAddress('');
+    if (await run(() => api.post(`/tickets/${ticketId}/cc`, { address: address.trim(), ...(hidden ? { hidden: true } : {}) }), 'Copie ajoutée')) { setAddress(''); setHidden(false); }
   };
   return (
     <div className={panelCard}>
@@ -33,6 +34,7 @@ export default function CcPanel({ ticketId, canEdit, panelCard }) {
           {data.cc.map(c => (
             <li key={c.id} className="flex items-center gap-1.5 text-xs">
               <span className="flex-1 min-w-0 truncate text-ink-2" title={c.address}>{c.name ? `${c.name} · ` : ''}<span className="text-ink-1">{c.address}</span></span>
+              {c.hidden && <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-overlay/8 text-ink-2" title="Copie cachée : les autres ne voient pas cette adresse">Cci</span>}
               {canEdit && (
                 <button type="button" onClick={() => run(() => api.delete(`/tickets/${ticketId}/cc/${c.id}`), 'Copie retirée')} disabled={busy}
                   aria-label={`Retirer ${c.address} des copies`} title="Retirer" className="p-1 rounded text-ink-4 hover:text-red-400 disabled:opacity-50"><X size={11} /></button>
@@ -46,6 +48,9 @@ export default function CcPanel({ ticketId, canEdit, panelCard }) {
           <input type="email" value={address} onChange={e => setAddress(e.target.value)} placeholder="adresse@exemple.com" aria-label="Ajouter une copie" className={INPUT} maxLength={254} />
           <button type="submit" disabled={busy || !address.trim()} aria-label="Ajouter en copie" className="px-2 rounded-lg border border-overlay/8 text-ink-3 hover:text-ink-1 disabled:opacity-50"><Plus size={12} /></button>
         </form>
+      )}
+      {canEdit && data.cc.length < 10 && (
+        <label className="flex items-center gap-1.5 mt-1.5 text-xs text-ink-3 cursor-pointer"><input type="checkbox" checked={hidden} onChange={e => setHidden(e.target.checked)} />Copie cachée (Cci)</label>
       )}
       <p className="text-[11px] text-ink-4 mt-2">Elles reçoivent ce qui part au demandeur et peuvent répondre dans le fil.</p>
     </div>

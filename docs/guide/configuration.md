@@ -26,7 +26,7 @@ Tout se règle dans le fichier **`.env`** à la racine du dépôt, créé par `s
 | `ACME_EMAIL` | E-mail pour Let's Encrypt (Caddy) |
 | `DATICK_VERSION` | Version de l'image : `latest`, ou une version précise (`v3.0.4`) pour ne mettre à jour que quand tu le décides (l'ancien nom `TICKETBOT_VERSION` est toujours lu) |
 | `BIND_ADDRESS` / `WEB_PORT` | Sans Caddy ni Traefik : adresse et port publiés sur la machine (`127.0.0.1:3000` par défaut, à mettre derrière ton propre proxy) |
-| `TRUST_PROXY_HOPS` | Nombre de proxys devant l'application (1 ; 2 derrière Cloudflare), pour connaître la vraie adresse IP des visiteurs |
+| `TRUST_PROXY_HOPS` | Nombre de proxys devant l'application (1 ; 2 derrière Cloudflare ; **0 si le port est ouvert directement, sans proxy**), pour connaître la vraie adresse IP des visiteurs |
 | `TRUSTED_PROXY_HOST` | Nom du proxy dont l'en-tête `X-Forwarded-For` est cru (posé tout seul par les fichiers Caddy et Traefik). Vide : l'en-tête n'est cru que venant d'une adresse locale ou privée |
 | `TZ` | Fuseau horaire (heure des sauvegardes) |
 

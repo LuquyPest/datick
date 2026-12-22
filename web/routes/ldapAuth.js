@@ -9,12 +9,9 @@ const router = express.Router();
 const accounts = require('../../utils/accounts');
 const directory = require('../../utils/ldapDirectory');
 const { globalQuery } = require('../../utils/globalDb');
-const { getRedis } = require('../../utils/redis');
 const { logLogin, trackSession, checkNewDeviceAlert } = require('./auth').helpers;
 
 const PROVIDER = 'ldap';
-const FAIL_MAX = 10;
-const FAIL_WINDOW_S = 15 * 60;
 const GENERIC = 'Identifiant ou mot de passe incorrect';
 
 router.post('/ldap-login', async (req, res) => {
@@ -23,20 +20,19 @@ router.post('/ldap-login', async (req, res) => {
   if (!login || !password || password.length > 200) return res.status(400).json({ error: GENERIC });
   try {
     if (!(await directory.active())) return res.status(404).json({ error: 'Connexion par l\'annuaire désactivée' });
-    const failKey = `ldapfail:${login.toLowerCase()}`;
-    const fails = Number(await getRedis().get(failKey).catch(() => 0)) || 0;
-    if (fails >= FAIL_MAX) {
+    const lock = await require('../../utils/signInLock').open('ldap', login.toLowerCase(), req.ip);
+    if (lock.blocked) {
       logLogin(req, 'inconnu', PROVIDER, 'blocked');
       return res.status(429).json({ error: 'Trop de tentatives : réessaie dans un quart d\'heure' });
     }
     const who = await directory.authenticate(login, password);
     if (who.error === 'unavailable') return res.status(503).json({ error: 'Annuaire injoignable : réessaie plus tard, ou connecte-toi autrement' });
     if (who.error) {
-      await getRedis().multi().incr(failKey).expire(failKey, FAIL_WINDOW_S).exec().catch(() => null);
+      await lock.failed();
       logLogin(req, 'inconnu', PROVIDER, 'blocked');
       return res.status(401).json({ error: who.error === 'group' ? 'Ton compte de l\'annuaire n\'est pas dans le groupe autorisé' : GENERIC });
     }
-    await getRedis().del(failKey).catch(() => null);
+    await lock.succeeded();
 
     let account = await accounts.accountByIdentity(PROVIDER, who.subject);
     if (!account && who.email) {

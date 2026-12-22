@@ -4030,6 +4030,32 @@ export const ENTRIES = [
   // v12 : sécurité
   ["Ce grade donne des permissions que tu n'as pas", "Este cargo concede permissões que você não tem"],
   ["Trop de tentatives, patiente un quart d'heure", "Tentativas demais, espere quinze minutos"],
+  // v12 : v12.3
+  ["Souligné (Ctrl+U)", "Sublinhado (Ctrl+U)"],
+  ["Barré", "Rasurado"],
+  ["Adresse du lien :", "Endereço da ligação:"],
+  ["Passer en Markdown", "Mudar para Markdown"],
+  ["Passer en éditeur visuel", "Mudar para o editor visual"],
+  ["Écrire avec les signes du Markdown (**gras**)", "Escrever com os sinais do Markdown (**negrito**)"],
+  ["Voir la mise en forme pendant l'écriture", "Ver a formatação ao escrever"],
+  ["Annuler l'envoi", "Anular o envio"],
+  ["Envoyer maintenant", "Enviar agora"],
+  ["Écriture des réponses", "Escrita das respostas"],
+  ["Zone de texte", "Caixa de texto"],
+  ["Éditeur visuel (la mise en forme se voit)", "Editor visual (a formatação é visível)"],
+  ["Markdown (**gras**, - liste)", "Markdown (**negrito**, - lista)"],
+  ["Délai pour annuler l'envoi", "Prazo para anular o envio"],
+  ["Aucun : envoyer tout de suite", "Nenhum: enviar logo"],
+  ["Copie cachée (Cci)", "Cópia oculta (Bcc)"],
+  ["Cci", "Bcc"],
+  ["Copie cachée : les autres ne voient pas cette adresse", "Cópia oculta: os outros não veem este endereço"],
+  ["Non remis", "Não entregue"],
+  ["E-mail non remis", "E-mail não entregue"],
+  ["Trier (Maj + clic : ajouter au tri)", "Ordenar (Shift + clique: acrescentar à ordenação)"],
+  ["Glisser pour changer la largeur ; double clic : largeurs d'origine", "Arrastar para mudar a largura; duplo clique: larguras originais"],
+  ["Un champ a été modifié entre-temps", "Um campo foi alterado entretanto"],
+  ["Cet espace demande la double authentification : active-la d'abord", "Este espaço exige a autenticação de dois fatores: ativa-a primeiro"],
+  ["Tri inconnu", "Ordenação desconhecida"],
 ];
 
 export const TEMPLATES = [
@@ -5495,4 +5521,12 @@ export const TEMPLATES = [
   // v12 : confort de la fiche ticket
   ["Supprimer la disposition « {} »", "Eliminar a disposição « {1} »"],
   ["{} dispositions au plus : supprime-en une pour en ajouter.", "No máximo {1} disposições: elimine uma para adicionar outra."],
+  // v12 : v12.3
+  ["Envoi dans {} s", "Envio em {1} s"],
+  ["Ta dernière réponse n'est pas arrivée à {}", "A tua última resposta não chegou a {1}"],
+  ["Rien pour « {} ». Résultats pour « {} ».", "Nada para « {1} ». Resultados para « {2} »."],
+  ["Largeur de la colonne {}", "Largura da coluna {1}"],
+  ["{} a modifié entre-temps {}. Remplacer par ta saisie ?", "{1} alterou entretanto {2}. Substituir pelo que escreveste?"],
+  ["{} secondes", "{1} segundos"],
+  ["{} en attente · {} abandonné(s) · {} non remis · {} envoyé(s) sur 30 jours", "{1} em espera · {2} abandonado(s) · {3} não entregue(s) · {4} enviado(s) em 30 dias"],
 ];

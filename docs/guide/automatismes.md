@@ -141,6 +141,8 @@ Le message ne contient que des chiffres, jamais de nom ni de sujet de ticket, et
 - les **incidents publiés** : cocher **Publier sur la page de statut** sur un incident n'y montre que son titre, son message, son état, les composants touchés, les mises à jour publiées et, une fois résolu, le message de résolution ; les autres incidents restent internes ;
 - un **abonnement par e-mail** : la personne confirme par un lien (valable 7 jours), puis reçoit un e-mail quand un incident publié commence, à chaque mise à jour publiée et quand il est résolu, avec un lien pour se désabonner. Il faut l'[e-mail de l'instance](./instance).
 
+La page s'affiche dans la **langue du navigateur** (français, anglais, espagnol, allemand, italien, portugais) ; des liens en bas de page la changent, et les e-mails d'abonnement suivent la langue choisie. Le titre et les incidents restent tels que tu les as écrits.
+
 Les mêmes données existent en JSON : `/api/public/status/<identifiant de l'espace>`. Aucun ticket, demandeur ni note n'y apparaît.
 
 ## Annoncer un problème connu

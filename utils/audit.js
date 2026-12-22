@@ -104,6 +104,7 @@ const ACTIONS = {
   space_backup_schedule:    ['Sauvegarde planifiée réglée', 'config'],
   space_backup_sent:        ['Sauvegarde planifiée envoyée', 'config'],
   space_backup_failed:      ['Sauvegarde planifiée en échec', 'config'],
+  email_bounced:            ['E-mail non remis', 'tickets'],
   attachment_virus:         ['Pièce jointe refusée par l\'antivirus', 'tickets'],
   space_restore:            ['Espace restauré depuis une sauvegarde', 'config'],
   config_restore:           ['Configuration restaurée', 'config'],

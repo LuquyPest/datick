@@ -17,8 +17,6 @@ const { config } = require('../../utils/config');
 const { logLogin, trackSession, checkNewDeviceAlert } = require('./auth').helpers;
 
 const RESET_TTL_S = 30 * 60;
-const FAIL_MAX = 10;
-const FAIL_WINDOW_S = 15 * 60;
 const GENERIC = 'Adresse e-mail ou mot de passe incorrect';
 const langOf = req => (/^fr\b/i.test(req.get('Accept-Language') || 'fr') ? 'fr' : 'en');
 const base = () => (config.webServerBaseUrl || '').replace(/\/$/, '');
@@ -29,16 +27,15 @@ router.post('/password-login', async (req, res) => {
   if (!email || !password || password.length > 200) return res.status(400).json({ error: GENERIC });
   try {
     const account = await accounts.findByVerifiedEmail(email);
-    const failKey = `pwfail:${account?.id || email}`;
-    const fails = Number(await getRedis().get(failKey).catch(() => 0)) || 0;
+    const lock = await require('../../utils/signInLock').open('pw', account?.id || email, req.ip);
     // Always one derivation, also for an unknown address
     const ok = await verifyPassword(password, account?.password_hash || null);
-    if (fails >= FAIL_MAX) {
+    if (lock.blocked) {
       logLogin(req, account?.id || 'inconnu', email, 'blocked');
       return res.status(429).json({ error: 'Trop de tentatives : réessaie dans un quart d\'heure, ou réinitialise ton mot de passe' });
     }
     if (!account || !ok) {
-      await getRedis().multi().incr(failKey).expire(failKey, FAIL_WINDOW_S).exec().catch(() => null);
+      await lock.failed();
       if (account) logLogin(req, account.id, email, 'blocked');
       return res.status(401).json({ error: GENERIC });
     }
@@ -46,7 +43,7 @@ router.post('/password-login', async (req, res) => {
     // v12 (2.7): an organisation that requires its SSO (break-glass accounts excepted)
     const ssoBlock = await require('../../utils/orgSso').signInBlocked(account.id, 'password');
     if (ssoBlock) { logLogin(req, account.id, account.display_name, 'sso_required'); return res.status(403).json({ error: ssoBlock.error, ssoRequired: ssoBlock.provider }); }
-    await getRedis().del(failKey).catch(() => null);
+    await lock.succeeded();
     await accounts.touchLogin(account.id);
 
     const user = { id: account.id, username: account.display_name, avatar: account.avatar || null };

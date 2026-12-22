@@ -34,4 +34,19 @@ async function search(db, q, { vis, canManage, faqFilter }) {
   return out;
 }
 
-module.exports = { search, LIMIT };
+// v12.3: nothing found: the same search with the closest known words (utils/didYouMean.js)
+async function searchForgiving(db, q, ctx) {
+  const found = await search(db, q, ctx);
+  if (Object.values(found).some(l => l.length) || String(q || '').trim().length < 4) return found;
+  const titles = [
+    ...(ctx.canManage ? await db(`SELECT question AS s FROM faq_entries WHERE ${ctx.faqFilter.sql} LIMIT 1000`, ctx.faqFilter.params).catch(() => []) : []),
+    ...await db('SELECT name AS s FROM organizations LIMIT 2000').catch(() => []),
+    ...(await require('./assets').enabled(db) ? await db('SELECT name AS s FROM assets LIMIT 2000').catch(() => []) : []),
+  ].map(r => r.s);
+  const better = await require('./didYouMean').suggest(db, String(q).slice(0, 100), ctx.vis, titles);
+  if (!better) return found;
+  const again = await search(db, better, ctx);
+  return Object.values(again).some(l => l.length) ? { ...again, corrected: better } : found;
+}
+
+module.exports = { search, searchForgiving, LIMIT };

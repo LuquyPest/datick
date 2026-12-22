@@ -44,4 +44,33 @@ module.exports = {
     staffNotification: { subject: '{space} — {title}', text: 'Hello,\n\n{title}\n\n{body}\n\nOpen the ticket: {link}\n\nThese e-mails are set in your profile (Notifications).' },
     footer: 'E-mail sent automatically by {app} ({url}).',
   },
+  // v12.3: only what the public receives (status page); the rest goes out in French or English
+  es: {
+    statusConfirm: { subject: '{space} — confirme su suscripción al estado de los servicios', text: 'Hola:\n\nPara recibir avisos de los incidentes de {space}, confirme su suscripción:\n\n{link}\n\nEste enlace es válido durante 7 días. Si no ha solicitado nada, ignore este correo.' },
+    statusIncident: { subject: '{space} — incidente: {title}', text: 'Hola:\n\n{title}\n\n{body}\n\nSeguir el estado de los servicios: {link}\n\nDarse de baja: {unsubscribe}' },
+    statusUpdate: { subject: '{space} — actualización: {title}', text: 'Hola:\n\nNovedades sobre el incidente « {title} »:\n\n{body}\n\nSeguir el estado de los servicios: {link}\n\nDarse de baja: {unsubscribe}' },
+    statusResolved: { subject: '{space} — resuelto: {title}', text: 'Hola:\n\nEl incidente « {title} » está resuelto.\n\n{body}\n\nEstado de los servicios: {link}\n\nDarse de baja: {unsubscribe}' },
+    footer: 'Correo enviado automáticamente por {app} ({url}).',
+  },
+  de: {
+    statusConfirm: { subject: '{space} — bestätigen Sie Ihr Abonnement des Dienststatus', text: 'Guten Tag,\n\nUm über Störungen von {space} informiert zu werden, bestätigen Sie Ihr Abonnement:\n\n{link}\n\nDieser Link ist 7 Tage gültig. Wenn Sie nichts angefordert haben, ignorieren Sie diese E-Mail.' },
+    statusIncident: { subject: '{space} — Störung: {title}', text: 'Guten Tag,\n\n{title}\n\n{body}\n\nDienststatus verfolgen: {link}\n\nAbmelden: {unsubscribe}' },
+    statusUpdate: { subject: '{space} — Aktualisierung: {title}', text: 'Guten Tag,\n\nNeues zur Störung « {title} »:\n\n{body}\n\nDienststatus verfolgen: {link}\n\nAbmelden: {unsubscribe}' },
+    statusResolved: { subject: '{space} — behoben: {title}', text: 'Guten Tag,\n\ndie Störung « {title} » ist behoben.\n\n{body}\n\nDienststatus: {link}\n\nAbmelden: {unsubscribe}' },
+    footer: 'Automatisch von {app} gesendete E-Mail ({url}).',
+  },
+  it: {
+    statusConfirm: { subject: '{space} — conferma la tua iscrizione allo stato dei servizi', text: 'Buongiorno,\n\nper essere avvisato degli incidenti di {space}, confermi la sua iscrizione:\n\n{link}\n\nQuesto link è valido 7 giorni. Se non ha richiesto nulla, ignori questa e-mail.' },
+    statusIncident: { subject: '{space} — incidente: {title}', text: 'Buongiorno,\n\n{title}\n\n{body}\n\nSeguire lo stato dei servizi: {link}\n\nAnnullare l\'iscrizione: {unsubscribe}' },
+    statusUpdate: { subject: '{space} — aggiornamento: {title}', text: 'Buongiorno,\n\nnovità sull\'incidente « {title} »:\n\n{body}\n\nSeguire lo stato dei servizi: {link}\n\nAnnullare l\'iscrizione: {unsubscribe}' },
+    statusResolved: { subject: '{space} — risolto: {title}', text: 'Buongiorno,\n\nl\'incidente « {title} » è risolto.\n\n{body}\n\nStato dei servizi: {link}\n\nAnnullare l\'iscrizione: {unsubscribe}' },
+    footer: 'E-mail inviata automaticamente da {app} ({url}).',
+  },
+  pt: {
+    statusConfirm: { subject: '{space} — confirme a sua subscrição do estado dos serviços', text: 'Bom dia,\n\nPara ser avisado dos incidentes de {space}, confirme a sua subscrição:\n\n{link}\n\nEsta ligação é válida durante 7 dias. Se não pediu nada, ignore este e-mail.' },
+    statusIncident: { subject: '{space} — incidente: {title}', text: 'Bom dia,\n\n{title}\n\n{body}\n\nAcompanhar o estado dos serviços: {link}\n\nCancelar a subscrição: {unsubscribe}' },
+    statusUpdate: { subject: '{space} — atualização: {title}', text: 'Bom dia,\n\nNovidades sobre o incidente « {title} »:\n\n{body}\n\nAcompanhar o estado dos serviços: {link}\n\nCancelar a subscrição: {unsubscribe}' },
+    statusResolved: { subject: '{space} — resolvido: {title}', text: 'Bom dia,\n\nO incidente « {title} » está resolvido.\n\n{body}\n\nEstado dos serviços: {link}\n\nCancelar a subscrição: {unsubscribe}' },
+    footer: 'E-mail enviado automaticamente por {app} ({url}).',
+  },
 };

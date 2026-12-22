@@ -14,7 +14,7 @@ router.get('/', async (req, res, next) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     const manage = canManage(req);
-    const r = await require('../../utils/globalSearch').search(req.guildDb, q, {
+    const r = await require('../../utils/globalSearch').searchForgiving(req.guildDb, q, {
       vis: canView(req) ? await visibilityFilter(req) : { sql: '0=1', params: [] },
       canManage: manage,
       faqFilter: manage ? await faqFilter(req) : null,

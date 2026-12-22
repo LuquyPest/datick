@@ -4030,6 +4030,32 @@ export const ENTRIES = [
   // v12 : sécurité
   ["Ce grade donne des permissions que tu n'as pas", "Este rango da permisos que tú no tienes"],
   ["Trop de tentatives, patiente un quart d'heure", "Demasiados intentos, espera un cuarto de hora"],
+  // v12 : v12.3
+  ["Souligné (Ctrl+U)", "Subrayado (Ctrl+U)"],
+  ["Barré", "Tachado"],
+  ["Adresse du lien :", "Dirección del enlace:"],
+  ["Passer en Markdown", "Pasar a Markdown"],
+  ["Passer en éditeur visuel", "Pasar al editor visual"],
+  ["Écrire avec les signes du Markdown (**gras**)", "Escribir con los signos de Markdown (**negrita**)"],
+  ["Voir la mise en forme pendant l'écriture", "Ver el formato al escribir"],
+  ["Annuler l'envoi", "Anular el envío"],
+  ["Envoyer maintenant", "Enviar ahora"],
+  ["Écriture des réponses", "Redacción de las respuestas"],
+  ["Zone de texte", "Cuadro de texto"],
+  ["Éditeur visuel (la mise en forme se voit)", "Editor visual (se ve el formato)"],
+  ["Markdown (**gras**, - liste)", "Markdown (**negrita**, - lista)"],
+  ["Délai pour annuler l'envoi", "Plazo para anular el envío"],
+  ["Aucun : envoyer tout de suite", "Ninguno: enviar enseguida"],
+  ["Copie cachée (Cci)", "Copia oculta (Cco)"],
+  ["Cci", "Cco"],
+  ["Copie cachée : les autres ne voient pas cette adresse", "Copia oculta: los demás no ven esta dirección"],
+  ["Non remis", "No entregado"],
+  ["E-mail non remis", "Correo no entregado"],
+  ["Trier (Maj + clic : ajouter au tri)", "Ordenar (Mayús + clic: añadir al orden)"],
+  ["Glisser pour changer la largeur ; double clic : largeurs d'origine", "Arrastrar para cambiar el ancho; doble clic: anchos originales"],
+  ["Un champ a été modifié entre-temps", "Un campo se modificó entretanto"],
+  ["Cet espace demande la double authentification : active-la d'abord", "Este espacio exige la doble autenticación: actívala primero"],
+  ["Tri inconnu", "Orden desconocido"],
 ];
 
 export const TEMPLATES = [
@@ -5495,4 +5521,12 @@ export const TEMPLATES = [
   // v12 : confort de la fiche ticket
   ["Supprimer la disposition « {} »", "Eliminar la disposición « {1} »"],
   ["{} dispositions au plus : supprime-en une pour en ajouter.", "{1} disposiciones como máximo: elimina una para añadir otra."],
+  // v12 : v12.3
+  ["Envoi dans {} s", "Envío en {1} s"],
+  ["Ta dernière réponse n'est pas arrivée à {}", "Tu última respuesta no llegó a {1}"],
+  ["Rien pour « {} ». Résultats pour « {} ».", "Nada para « {1} ». Resultados para « {2} »."],
+  ["Largeur de la colonne {}", "Ancho de la columna {1}"],
+  ["{} a modifié entre-temps {}. Remplacer par ta saisie ?", "{1} modificó entretanto {2}. ¿Reemplazar por lo que has escrito?"],
+  ["{} secondes", "{1} segundos"],
+  ["{} en attente · {} abandonné(s) · {} non remis · {} envoyé(s) sur 30 jours", "{1} en espera · {2} abandonado(s) · {3} no entregado(s) · {4} enviado(s) en 30 días"],
 ];

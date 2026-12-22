@@ -187,14 +187,23 @@ async function ticketListWhere(req, q) {
   }
 
   const whereClause = where.length ? 'WHERE ' + where.join(' AND ') : '';
-  return { whereClause, params, slaCfg };
+  return { whereClause, params, slaCfg, text: subject };
 }
 
 router.get('/', async (req, res) => {
   if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
-    const w = await ticketListWhere(req, req.query);
+    let w = await ticketListWhere(req, req.query);
     if (w.error) return res.status(400).json({ error: w.error });
+    const sort = require('../../utils/ticketSort').parse(typeof req.query.sort === 'string' ? req.query.sort : '');
+    if (sort.error) return res.status(400).json({ error: sort.error });
+    // v12.3: nothing found with these words: a typing mistake? (utils/didYouMean.js)
+    let corrected = null;
+    if (w.text && req.query.exact !== '1' && !(await req.guildDb(`SELECT 1 FROM tickets ${w.whereClause} LIMIT 1`, w.params)).length) {
+      const better = await require('../../utils/didYouMean').suggest(req.guildDb, w.text, await visibilityFilter(req));
+      const again = better && await ticketListWhere(req, { ...req.query, subject: req.query.subject.replace(w.text, () => better) });
+      if (again && !again.error && again.text === better && (await req.guildDb(`SELECT 1 FROM tickets ${again.whereClause} LIMIT 1`, again.params)).length) { w = again; corrected = better; }
+    }
     const { whereClause, params, slaCfg } = w;
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = 20;
@@ -202,7 +211,7 @@ router.get('/', async (req, res) => {
 
     const [tickets, [{ total }]] = await Promise.all([
       req.guildDb(
-        `SELECT id, owner_id, owner_tag, channel_id, claimed_by, status, stage, stage_changed_at, subject, priority, priority_level, visibility_grade_id, team_id, ticket_type, resolved_at, first_response_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at, organization_id, last_message_at, created_at, closed_at, closed_by_tag FROM tickets ${whereClause} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+        `SELECT id, owner_id, owner_tag, channel_id, claimed_by, status, stage, stage_changed_at, subject, priority, priority_level, visibility_grade_id, team_id, ticket_type, resolved_at, first_response_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at, organization_id, last_message_at, created_at, closed_at, closed_by_tag FROM tickets ${whereClause} ORDER BY ${require('../../utils/ticketSort').orderBy(sort.keys)} LIMIT ? OFFSET ?`,
         [...params, limit, offset]
       ),
       req.guildDb(`SELECT COUNT(*) as total FROM tickets ${whereClause}`, params)
@@ -211,7 +220,7 @@ router.get('/', async (req, res) => {
     const objectivesOf = require('../../utils/slaPolicies').objectives;
     const withSla = tickets.map(t => ({ ...t, sla: slaStatus(t, slaCfg), objectives: objectivesOf(t) }));
     const tt = await require('../../utils/ticketTypes').typeSettings(req.guildDb);
-    res.json({ tickets: await attachAssignees(req, withSla), total, page, pages: Math.ceil(total / limit), types: { enabled: tt.enabled, labels: tt.labels }, priorityMatrix: (await require('../../utils/priorityMatrix').matrixSettings(req.guildDb)).enabled });
+    res.json({ ...(corrected ? { corrected } : {}), tickets: await attachAssignees(req, withSla), total, page, pages: Math.ceil(total / limit), types: { enabled: tt.enabled, labels: tt.labels }, priorityMatrix: (await require('../../utils/priorityMatrix').matrixSettings(req.guildDb)).enabled });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -250,7 +259,11 @@ router.get('/search', async (req, res) => {
     if (status && !VALID_STATUS.has(status)) return res.status(400).json({ error: 'Statut invalide' });
     const page = Math.max(1, Math.min(500, parseInt(req.query.page) || 1));
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
-    res.json(await searchMessages(req.guildDb, { q, source, status, vis, page }));
+    const found = await searchMessages(req.guildDb, { q, source, status, vis, page });
+    // v12.3: nothing found: the same search with the closest known words
+    const better = !found.total && req.query.exact !== '1' ? await require('../../utils/didYouMean').suggest(req.guildDb, q, await visibilityFilter(req)) : null;
+    const again = better ? await searchMessages(req.guildDb, { q: better, source, status, vis, page }) : null;
+    res.json(again?.total ? { ...again, corrected: better } : found);
   } catch (err) {
     if (err.status === 422) return res.status(422).json({ error: err.message });
     console.error(err);
@@ -674,6 +687,8 @@ router.get('/:id', async (req, res) => {
       priorityMatrix: await require('../../utils/priorityMatrix').matrixSettings(req.guildDb),
       // v12.1: the colours of the messages imposed by the space (null: each person's own)
       messageColors: await require('../../utils/messageColors').spaceColors(req.guildDb),
+      // v12.3: the last e-mail to the requester did not arrive (utils/emailBounces.js)
+      emailProblem: await require('../../utils/emailBounces').forTicket(req.guildDb, ticket.id),
     });
   } catch (err) {
     console.error(err);
@@ -947,7 +962,7 @@ router.put('/:id/attachments/:fileId/access', async (req, res) => {
     await req.guildDb('UPDATE email_attachments SET access = ?, access_grade_ids = ?, access_by = ? WHERE id = ?',
       [access, grades.value.length ? next.access_grade_ids : null, access === 'all' ? null : String(req.session.user.username || '').slice(0, 100), row.id]);
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_attachment_access', ticketId: ticket.id, targetType: 'attachment', targetId: row.id, details: { file: row.filename, from: row.access || 'all', to: access, grades: grades.value } });
-    const [fresh] = await req.guildDb('SELECT id, note_id, filename, content_type, size, created_at, access, access_grade_ids, access_by FROM email_attachments WHERE id = ?', [row.id]);
+    const [fresh] = await req.guildDb('SELECT id, note_id, filename, content_type, size, created_at, access, access_grade_ids, access_by, in_body FROM email_attachments WHERE id = ?', [row.id]);
     res.json(FA.shapeFiles([fresh], viewer, { canRestrict: true })[0]);
   } catch (err) {
     console.error(err);
@@ -1316,6 +1331,9 @@ router.put('/:id/fields', async (req, res) => {
       if (v !== '' && v !== null && (typeof v !== 'string' || v.length > 200)) return res.status(400).json({ error: 'Valeur invalide (200 caractères max)' });
       if (v && f.type === 'number' && !Number.isFinite(Number(String(v).replace(',', '.')))) return res.status(400).json({ error: 'Ce champ attend un nombre' });
     }
+    // v12.3: « expected », the values the page showed: a field changed by someone else meanwhile is told, not
+    // overwritten. Check and write under the ticket's lock (utils/ticketEditGuard.js)
+    if (!(await require('../../utils/ticketEditGuard').claimFields(req, res, ticket, Object.keys(values).map(id => known.get(String(id)).id)))) return;
     for (const [id, v] of Object.entries(values)) {
       if (v === '' || v === null) await req.guildDb('DELETE FROM ticket_field_values WHERE ticket_id = ? AND field_id = ?', [ticket.id, known.get(String(id)).id]);
     }
@@ -1615,9 +1633,9 @@ router.post('/:id/cc', async (req, res) => {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
     const cc = require('../../utils/ticketCc');
-    const r = await cc.addCc(req.guildDb, ticket, { address: req.body?.address, name: req.body?.name }, req.session.user.username || 'staff');
+    const r = await cc.addCc(req.guildDb, ticket, { address: req.body?.address, name: req.body?.name, hidden: req.body?.hidden === true }, req.session.user.username || 'staff');
     if (r.error) return res.status(400).json({ error: r.error });
-    if (r.added) await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_cc_add', ticketId: ticket.id, details: { address: r.address } });
+    if (r.added) await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_cc_add', ticketId: ticket.id, details: { address: r.address, ...(req.body?.hidden === true ? { hidden: true } : {}) } });
     res.json({ cc: await cc.listCc(req.guildDb, ticket.id) });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });

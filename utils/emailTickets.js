@@ -311,7 +311,7 @@ async function sendToEmailOwner(guildId, ownerId, build, ticketId = null, opts =
       to: contact.name ? { name: contact.name, address: contact.address } : contact.address,
       subject: ticket ? `${subjectTag(guildId, ticket.id)} ${ticket.subject || 'Support'}` : 'Support',
       // The people in copy of the ticket (utils/ticketCc.js), on what goes to its requester only
-      ...(ticket && ticket.owner_id === ownerId ? { cc: await require('./ticketCc').ccHeader(db, ticket) } : {}),
+      ...(ticket && ticket.owner_id === ownerId ? await require('./ticketCc').copyHeaders(db, ticket) : {}),
       text, html, attachments, messageId,
       ...(thread?.last_message_id ? { inReplyTo: thread.last_message_id, references: [thread.last_message_id] } : {}),
       // X-Loop: our mark, to recognise our own message if a robot sends it back (utils/mailFilter.js)
@@ -391,6 +391,9 @@ async function processEmailInLang(client, guildId, mail, s, opts = {}) {
   const db = getTenantDb(guildId);
   const fromVal = mail.from?.value?.[0];
   const address = String(fromVal?.address || '').trim().toLowerCase();
+  // v12.3: a mail server saying that one of our replies did not arrive (its sender may be empty)
+  const bounce = await require('./emailBounces').handle(client, db, guildId, mail);
+  if (bounce) return bounce;
   if (!EMAIL_RE.test(address) || address === String(s.address).toLowerCase()) return { skipped: 'expéditeur' };
   if (AUTO(mail)) return { skipped: 'automatique' };
   const addresses = await listAddresses(db);
@@ -408,9 +411,9 @@ async function processEmailInLang(client, guildId, mail, s, opts = {}) {
   if (await tm.isBlacklisted(ownerId)) return { skipped: 'bloqué' };
   if (!(await require('./rateLimit').allowBurst(`mailin:${guildId}:${ownerId}`, 10, 3600 * 1000))) return { skipped: 'trop de messages' };
 
-  // Attachments (inline images of a signature excluded): kept or refused per the server's settings
+  // Attachments, and the images pasted in the message (those of a signature left out, v12.3): kept or refused per the server's settings
   const attach = require('./emailAttachments');
-  const decisions = await attach.decide(db, (mail.attachments || []).filter(a => a.contentDisposition !== 'inline' || !a.contentId), s, guildId);
+  const decisions = await attach.decide(db, await attach.pickFiles(db, mail), s, guildId);
   const body = [newText(mail), ...decisions.map(d => d.line)].filter(Boolean).join('\n') || '*[aucun texte]*';
   // Once the message is in its ticket: the kept files are written, linked to that note
   const keepFiles = async ticket => {

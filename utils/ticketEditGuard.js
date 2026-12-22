@@ -66,6 +66,24 @@ async function claimField(req, res, ticket, field) {
   return false;
 }
 
+// v12.3: the same for custom fields, several at once — expected: { fieldId: value shown }
+async function claimFields(req, res, ticket, fieldIds) {
+  const expected = req.body?.expected;
+  if (!expected || typeof expected !== 'object' || Array.isArray(expected) || !fieldIds.length) return true;
+  const release = await lockTicket(req.guildId, ticket.id);
+  if (!release) {
+    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field: 'fields', busy: true } });
+    return false;
+  }
+  res.once('close', () => { release(); });
+  const rows = await req.guildDb('SELECT f.id, f.label, v.value FROM ticket_fields f LEFT JOIN ticket_field_values v ON v.field_id = f.id AND v.ticket_id = ? WHERE f.id IN (?)', [ticket.id, fieldIds]);
+  const changed = rows.filter(r => Object.hasOwn(expected, String(r.id)) && norm(r.value) !== norm(expected[r.id]));
+  if (!changed.length) return true;
+  await release();
+  res.status(409).json({ error: 'Un champ a été modifié entre-temps', conflict: { field: 'fields', items: changed.map(r => ({ id: r.id, label: r.label, current: r.value ?? '' })), ...(await lastActor(req.guildDb, ticket.id)) } });
+  return false;
+}
+
 // Before sending a reply. → true to go on, false when the answer was sent (409).
 async function checkReply(req, res, ticket) {
   const body = req.body || {};
@@ -90,4 +108,4 @@ async function checkReply(req, res, ticket) {
   return false;
 }
 
-module.exports = { claimField, checkReply, lockTicket, COLUMNS };
+module.exports = { claimField, claimFields, checkReply, lockTicket, COLUMNS };
