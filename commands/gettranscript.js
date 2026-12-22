@@ -28,7 +28,7 @@ module.exports = {
       return interaction.editReply({ content: L('transcript.notFound') });
     }
 
-    const token = hostTranscript(transcript.html);
+    const token = await hostTranscript(transcript.html);
     const url = buildUrl(client.config.webServerBaseUrl, token);
 
     await interaction.editReply({

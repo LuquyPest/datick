@@ -1,19 +1,19 @@
 const express = require('express');
 const router = express.Router();
 const { recordEvent, dashboardActor } = require('../../utils/audit');
+const { getRedis } = require('../../utils/redis');
 
 const NEWSLETTER_COOLDOWN_MS = 60 * 1000; // 1 minute minimum entre deux envois
-const _lastSent = new Map(); // guildId → timestamp
+const lastKey = guildId => `newsletter:last:${guildId}`; // in Redis: one delay for all the containers
 
 // POST /api/newsletter/send — DM broadcast to all active staff
 // Requires fondateur + botClient attached to req
 router.post('/send', async (req, res) => {
   if (!req.userIsFondateur) return res.status(403).json({ error: 'Accès refusé' });
 
-  const last = _lastSent.get(req.guildId) || 0;
-  const elapsed = Date.now() - last;
-  if (elapsed < NEWSLETTER_COOLDOWN_MS) {
-    const wait = Math.ceil((NEWSLETTER_COOLDOWN_MS - elapsed) / 1000);
+  const left = await getRedis().pttl(lastKey(req.guildId)).catch(() => 0);
+  if (left > 0) {
+    const wait = Math.ceil(left / 1000);
     return res.status(429).json({ error: `Attends encore ${wait}s avant le prochain envoi` });
   }
 
@@ -33,6 +33,11 @@ router.post('/send', async (req, res) => {
       ? `📢 **${subject}**\n\n${message}`
       : `📢 **Message de la direction**\n\n${message}`;
 
+    // Taken before the sending, which can be long: two requests together send once
+    if (await getRedis().set(lastKey(req.guildId), '1', 'PX', NEWSLETTER_COOLDOWN_MS, 'NX').catch(() => 'OK') !== 'OK') {
+      return res.status(429).json({ error: `Attends encore ${Math.ceil(NEWSLETTER_COOLDOWN_MS / 1000)}s avant le prochain envoi` });
+    }
+
     let sent = 0;
     let failed = 0;
 
@@ -46,7 +51,6 @@ router.post('/send', async (req, res) => {
       }
     }
 
-    _lastSent.set(req.guildId, Date.now());
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'newsletter_send', details: { subject: subject || null, sent, failed, excerpt: message.slice(0, 120) } });
     res.json({ ok: true, sent, failed, total: staff.length });
   } catch (err) {

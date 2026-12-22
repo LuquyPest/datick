@@ -47,6 +47,8 @@ function guildFromCustomId(customId) {
 
 module.exports = {
   name: Events.InteractionCreate,
+  haKey: interaction => `i:${interaction.id}`, // utils/haActive.js
+  haLive: true, // answered within 3 s or not at all
   // Member-facing replies use the member's language (utils/i18n.js); their Discord language is
   // remembered for later DMs, which carry no locale.
   async execute(client, interaction) {
@@ -356,7 +358,7 @@ async function handleInteraction(client, interaction) {
           if (!saved) {
             return interaction.editReply({ content: L('transcript.failed') });
           }
-          const token = hostTranscript(saved.html);
+          const token = await hostTranscript(saved.html);
           const url = buildUrl(client.config.webServerBaseUrl, token);
           return interaction.editReply({ content: L('transcript.saved', { id: saved.transcriptId, url }) });
         }

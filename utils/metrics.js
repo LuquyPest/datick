@@ -21,10 +21,10 @@ async function metricsSettings() {
 
 // Turns the endpoint on (new token returned once) or off (token forgotten)
 async function setMetrics(enabled) {
-  settingsCache = null;
-  if (!enabled) { await setSetting(KEY, { enabled: false, tokenHash: null, createdAt: null }); return { enabled: false }; }
+  if (!enabled) { await setSetting(KEY, { enabled: false, tokenHash: null, createdAt: null }); settingsChanged(); return { enabled: false }; }
   const token = `tbm_${crypto.randomBytes(24).toString('base64url')}`;
   await setSetting(KEY, { enabled: true, tokenHash: sha(token).toString('hex'), createdAt: Date.now() });
+  settingsChanged();
   return { enabled: true, token };
 }
 
@@ -180,5 +180,6 @@ async function metricsHandler(req, res) {
 }
 
 const clearMetricsCache = () => { cache = null; settingsCache = null; };
+const settingsChanged = require('./cacheBus').shared('metrics', () => { settingsCache = null; });
 
 module.exports = { metricsSettings, setMetrics, metricsHandler, metricsText, render, clearMetricsCache, KEY };

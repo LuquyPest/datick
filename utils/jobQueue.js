@@ -1,6 +1,6 @@
 // Every recurring automation runs as a BullMQ job scheduler: the schedule lives in Redis, so each
 // run happens once even with several bot instances, and survives restarts.
-const { Queue, Worker } = require('bullmq');
+const { Queue, Worker, DelayedError } = require('bullmq');
 const logger = require('./logger');
 
 const QUEUE = 'bot-jobs';
@@ -110,7 +110,9 @@ async function startWorkers(client) {
     if (!JOBS[s.key] && !JOBS[s.id] && !JOBS[s.name]) await q.removeJobScheduler(s.key || s.id).catch(() => null);
   }
 
-  const worker = new Worker(QUEUE, async job => {
+  const worker = new Worker(QUEUE, async (job, token) => {
+    // v13 (HA_MODE=active): this container no longer leads — left for the one that does
+    if (!require('./haActive').mayWork()) { await job.moveToDelayed(Date.now() + 2000, token); throw new DelayedError(); }
     const def = JOBS[job.name];
     if (!def) return;
     const started = Date.now();

@@ -27,7 +27,7 @@ async function loadTemplates(guildId) {
   } catch {}
   templateCache.set(guildId, { at: Date.now(), map });
 }
-const clearTemplateCache = guildId => templateCache.delete(guildId);
+const clearTemplateCache = require('./cacheBus').shared('templates', guildId => templateCache.delete(guildId), () => templateCache.clear());
 const withLang = (l, fn) => als.run(LANGS.includes(l) ? l : 'fr', fn);
 // Discord locale (fr, en-US, es-ES, es-419, de, it, pt-BR…) → supported language, English otherwise
 const fromLocale = locale => { const p = String(locale || '').toLowerCase().slice(0, 2); return LANGS.includes(p) ? p : 'en'; };
@@ -692,6 +692,6 @@ async function sendToMember(client, userOrId, guildId, build, opts = {}) {
   return inMemberLang(user.id, guildId, client, async () => user.send(await build(user)).catch(() => null));
 }
 
-const clearGuildLanguageCache = guildId => guildCache.delete(guildId);
+const clearGuildLanguageCache = require('./cacheBus').shared('language', guildId => guildCache.delete(guildId), () => guildCache.clear());
 
 module.exports = { t, lang, withLang, memberLang, inMemberLang, sendToMember, rememberLocale, clearGuildLanguageCache, clearTemplateCache, LANGS, DICTIONARIES: D, fromLocale };

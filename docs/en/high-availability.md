@@ -1,6 +1,6 @@
 # High availability
 
-Datick usually runs in **one** `bot` container. So that a failure of this container (or of its machine) does not cut the support off, you can run **several** on the same database and the same Redis: an **active–passive** high availability.
+Datick usually runs in **one** `bot` container. So that a failure of this container (or of its machine) does not cut the support off, you can run **several** on the same database and the same Redis: an **active–passive** high availability, the default. Since v13 they can also **all work at the same time** ([below](#all-containers-at-work)).
 
 ## How it works
 
@@ -32,8 +32,46 @@ So that the machine itself is no longer a single point of failure, the container
 - a **highly available Redis** (Redis Sentinel, or a managed Redis);
 - the **attachments** folder (`/app/data`) on shared storage (NFS, replicated volume).
 
+## All containers at work {#all-containers-at-work}
+
+With `HA_MODE=active`, no container waits any more:
+
+| | Default | `HA_MODE=active` |
+|---|---|---|
+| Dashboard, API, member space | the active container | **all** |
+| Connection to Discord | the active container | **all** |
+| Migrations, Discord events, scheduled jobs | the active container | **only one, the leader** |
+| If that container stops | another one connects to Discord, migrates, then serves | another one becomes the leader, already connected; the dashboard is not interrupted on the remaining containers |
+
+To turn it on, add the variable to the `.env` of the setup above, then restart:
+
+```bash
+# .env
+HA_MODE=active
+```
+
+```bash
+docker compose up -d
+docker compose exec bot wget -qO- http://localhost:3000/api/health/ready          # {"ready":true,"role":"leader"}
+docker compose exec bot-standby wget -qO- http://localhost:3000/api/health/ready  # {"ready":true,"role":"standby"}
+```
+
+All containers must have the **same value** of `HA_MODE`, the same secrets and the same attachments folder (`/app/data`).
+
+- **Traffic**: `/api/health/ready` answers 200 on every container whose databases are at its version, that reaches Redis and has connected to Discord. The Caddyfile provided sends each request to the least busy of them; no sticky sessions are needed.
+- **Discord events**: Discord sends them to all. Only the leader handles them; the others keep the latest ones in memory. When the leader changes, the new one handles those that were not, once each. A click on a button left without an answer for more than 2.5 seconds is not replayed: Discord has already shown it as failed, clicking again is enough.
+- **Settings**: a change saved on one container applies at once on the others.
+- **Leader cut off from Redis**: it stops by itself before its lock ends, so before another one can lead.
+- **Updating**: update **all** the containers (`docker compose pull && docker compose up -d`). A newer container asks for the leader's place, migrates the databases, then gets traffic. The dashboard's « Update » button only recreates `bot`: run `docker compose up -d` afterwards for the other one.
+
+What this mode does not change:
+
+- an event **being handled** at the moment the leader is killed outright (failure, `kill -9`) is not taken up again: redoing it could open a duplicate ticket. A normal stop (`docker stop`) lets what has started finish;
+- a **scheduled job** interrupted the same way is run again by the next leader, about 30 seconds later;
+- each container opens its own connections to MariaDB (`DB_POOL_SIZE`, `DB_TENANT_POOL_SIZE`): check that `max_connections` is enough for all of them.
+
 ## Good to know
 
-- Failover takes up to about twenty seconds; meanwhile the dashboard shows « reconnecting ».
+- By default, failover takes up to about twenty seconds; meanwhile the dashboard shows « reconnecting ».
 - `HA_LOCK_TTL_MS` changes the lock duration (20,000 by default; shorter = faster failover, but more sensitive to a slow Redis).
 - A single container works as before: it takes the lock on start.

@@ -3,7 +3,7 @@ const session = require('express-session');
 const helmet  = require('helmet');
 const path = require('path');
 const fs = require('fs');
-const { pages } = require('../utils/transcriptServer');
+const { readPage } = require('../utils/transcriptServer');
 const { globalQuery } = require('../utils/globalDb');
 const logger = require('../utils/logger');
 
@@ -161,8 +161,13 @@ app.use(require('../utils/demo').demoGuard);
 
 // Ready to receive traffic (v7, utils/leader.js): the active container only — a reverse proxy with
 // several containers sends to the one answering 200 here; a standby answers 503
-app.get('/api/health/ready', (req, res) => {
+app.get('/api/health/ready', async (req, res) => {
   const s = require('../utils/leader').status();
+  const ha = require('../utils/haActive');
+  if (ha.on()) { // v13: every container whose databases are at its version
+    const ready = await ha.isReady().catch(() => false);
+    return res.status(ready ? 200 : 503).json({ ready, role: s.role });
+  }
   res.status(s.role === 'leader' ? 200 : 503).json({ ready: s.role === 'leader', role: s.role });
 });
 app.get('/api/health', async (req, res) => {
@@ -194,14 +199,14 @@ app.use(widgetRoutes.pages);
 app.use('/api/widget', widgetRoutes.api);
 app.use('/api/kb', require('./routes/kb')); // public knowledge base (v4.2), no sign-in
 
-app.get('/t/:token', (req, res) => {
-  const page = pages.get(req.params.token);
-  if (!page) return res.status(410).type('html').send(EXPIRED_HTML);
+app.get('/t/:token', async (req, res) => {
+  const html = await readPage(req.params.token).catch(() => null);
+  if (!html) return res.status(410).type('html').send(EXPIRED_HTML);
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'none'; style-src 'unsafe-inline'; img-src https://cdn.discordapp.com data:; media-src https://cdn.discordapp.com; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com;"
   );
-  res.type('html').send(page.html);
+  res.type('html').send(html);
 });
 
 app.use('/api/v1',       require('./routes/apiV1'));

@@ -3,6 +3,7 @@ const { handleDmEdit, handleDmDelete } = require('../utils/dmEdits');
 
 module.exports = {
   name: 'raw',
+  haKey: ({ t, d }) => (t === 'MESSAGE_UPDATE' ? `mu:${d.id}:${d.edited_timestamp || ''}` : t === 'MESSAGE_DELETE' ? `md:${d.id}` : null), // utils/haActive.js
   async execute(client, packet) {
     try {
       if (packet.t === 'MESSAGE_UPDATE') await handleDmEdit(client, packet.d);

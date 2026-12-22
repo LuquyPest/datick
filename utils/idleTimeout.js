@@ -16,7 +16,7 @@ async function idleMinutes(db, guildId, role = null) {
   }
   return role === 'fondateur' && hit.founder ? hit.founder : hit.minutes;
 }
-const clearIdleCache = guildId => cache.delete(guildId);
+const clearIdleCache = require('./cacheBus').shared('idle', guildId => cache.delete(guildId), () => cache.clear());
 
 // Requests sent by the dashboard on its own, which must not keep an idle session alive
 const BACKGROUND = [/^\/api\/tickets\/\d+\/presence$/];

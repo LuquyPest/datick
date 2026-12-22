@@ -85,7 +85,7 @@ async function registerGuild(client, guild, { inviter = null, notify = true } = 
   // A space unlinked from this server, and the bot is back on it: linked again
   if (existing && Number(existing.discord) === 0) {
     await globalQuery('UPDATE guilds SET discord = 1, discord_guild_id = ? WHERE guild_id = ?', [guild.id, guild.id]);
-    await require('./spaces').refresh();
+    await require('./spaces').changed();
   }
 
   if (!existing) {

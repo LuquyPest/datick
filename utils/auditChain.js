@@ -291,9 +291,16 @@ async function walk(db) {
 
 // One check at a time per space; a long one goes on in the background
 const running = new Map();
+const shared = () => process.env.HA_MODE === 'active', checking = id => `audit:checking:${id}`, redis = () => require('./redis').getRedis();
 function startCheck(db) {
   const id = db.guildId;
-  if (!running.has(id)) running.set(id, verify(db).finally(() => running.delete(id)));
+  if (!running.has(id)) {
+    // HA_MODE=active (v13): said in Redis too, the page may ask another container whether it is over
+    const say = shared() ? () => { redis().set(checking(id), '1', 'EX', 90).catch(() => null); } : null;
+    say?.();
+    const beat = say && setInterval(say, 30000);
+    running.set(id, verify(db).finally(() => { clearInterval(beat); running.delete(id); return say && redis().del(checking(id)).catch(() => null); }));
+  }
   return running.get(id);
 }
 
@@ -301,7 +308,7 @@ const parse = v => (v && typeof v === 'string' ? JSON.parse(v) : v || null);
 async function status(db) {
   const c = num((await db(CHAIN))[0]);
   const [{ n: pending }] = await db('SELECT COUNT(*) AS n FROM audit_log WHERE id > ?', [c?.head_audit_id || 0]);
-  const base = { pending: Number(pending), running: running.has(db.guildId) };
+  const base = { pending: Number(pending), running: running.has(db.guildId) || (shared() && !!(await redis().exists(checking(db.guildId)).catch(() => 0))) };
   if (!c?.uid) return { ...base, started: false, sealed: 0, lastCheck: null };
   return { ...base, started: true, reason: c.reason, startedAt: c.started_at, sealed: c.head_seq - c.start_seq, head: { seq: c.head_seq, hash: hex(c.head_hash) }, lastCheck: parse(c.last_check) };
 }
