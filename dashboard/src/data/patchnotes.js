@@ -29,6 +29,7 @@ export const VERSIONS = [
         en: 'Power BI and Excel read the data of the space through an OData feed, with an API key made only for that. Read-only: no message, file, requester or confidential ticket.' },
       { type: 'new', text: 'Metabase, Grafana et les autres outils qui lisent du SQL : un script prépare une base à part, avec des vues et un utilisateur en lecture seule.',
         en: 'Metabase, Grafana and the other tools that read SQL: a script prepares a separate database, with views and a read-only user.' },
+      { type: 'tech', text: 'Sécurité : bibliothèques de lecture des e-mails et des graphiques mises à jour. Sans Docker, Node.js 22.12 au moins.', en: 'Security: libraries for reading e-mails and for charts updated. Without Docker, Node.js 22.12 at least.' },
     ],
   },
   {
