@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import OrgContextBanner from '../components/OrgContextBanner';
 import OrgSsoForm from '../components/OrgSsoForm';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bell, BellOff, Download, LogOut, Inbox, Loader2, Star, Users, Ticket, Send, Search, HelpCircle, Plus, Languages, Mail, BookOpen, Paperclip, X, FileText, Building2, House } from 'lucide-react';
 import Recorder from '../components/Recorder';
 import api from '../api';
@@ -9,6 +9,8 @@ import MessageContent from '../components/MessageContent';
 import { readableText } from '../utils/color';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
 import { privacyHref } from './Privacy';
+import ServiceForm, { useScreens } from '../components/ServiceForm';
+import { defaultsOf, shownField } from '../utils/serviceForm';
 import PortalHome, { FaqList } from '../components/PortalHome';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 
@@ -388,6 +390,7 @@ function ResolutionBanner({ guildId, ticketId, solution, onDone }) {
 
 function TicketView({ guildId, ticketId, me }) {
   const navigate = useNavigate();
+  const filesFailed = useLocation().state?.filesFailed === true; // v14: said once, on arriving from the form
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const load = () => api.get(`/member/tickets/${guildId}/${ticketId}`).then(r => setData(r.data)).catch(() => setError(true));
@@ -421,6 +424,7 @@ function TicketView({ guildId, ticketId, me }) {
       <button onClick={() => navigate('/espace/tickets')} className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1">
         <ArrowLeft size={13} /> {STR.back}
       </button>
+      {filesFailed && <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-sm text-ink-1">{STR.filesFailed}</p>}
       <GuildBanner guild={guild} />
       <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-3">
         <div className="flex flex-wrap items-start gap-3">
@@ -610,30 +614,6 @@ function HelpPage({ me }) {
   );
 }
 
-// Service catalogue (v5.3): is a field shown, given the answers (same rule as utils/catalog.js)
-function shownField(f, answers, fields) {
-  if (!f.showIf) return true;
-  const target = fields.find(x => x.key === f.showIf.key);
-  if (target && !shownField(target, answers, fields)) return false;
-  const v = answers[f.showIf.key];
-  return String(target?.type === 'checkbox' ? (v ? 'oui' : 'non') : v ?? '') === f.showIf.equals;
-}
-function ServiceFields({ service, answers, setAnswers }) {
-  return service.fields.filter(f => shownField(f, answers, service.fields)).map(f => {
-    const set = v => setAnswers(a => ({ ...a, [f.key]: v }));
-    const label = <span className="text-sm text-ink-2 font-medium block mb-1">{f.label}{!f.required && f.type !== 'checkbox' && <span className="text-ink-4 font-normal"> ({STR.optional})</span>}</span>;
-    if (f.type === 'checkbox') return (
-      <label key={f.key} className="flex items-start gap-2 text-sm text-ink-2"><input type="checkbox" checked={!!answers[f.key]} onChange={e => set(e.target.checked)} className="mt-1" />{f.label}</label>
-    );
-    return (
-      <label key={f.key} className="block">{label}
-        {f.type === 'select' ? <select value={answers[f.key] || ''} onChange={e => set(e.target.value)} className={INPUT}><option value="">—</option>{f.choices.map(c => <option key={c} value={c}>{c}</option>)}</select>
-          : f.type === 'textarea' ? <textarea value={answers[f.key] || ''} onChange={e => set(e.target.value)} rows={3} maxLength={2000} className={INPUT} />
-            : <input type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} value={answers[f.key] || ''} onChange={e => set(e.target.value)} maxLength={300} className={INPUT} />}
-      </label>
-    );
-  });
-}
 function ServicePicker({ services, onPick }) {
   const cats = [...new Set(services.map(s => s.category || ''))];
   return (
@@ -674,6 +654,11 @@ function NewTicket({ me }) {
   const [services, setServices] = useState([]);
   const [service, setService] = useState(null); // a service of the catalogue, 'other', or null (to pick)
   const [catalogAnswers, setCatalogAnswers] = useState({});
+  const [formFiles, setFormFiles] = useState({}); // v14: files of the form, by field
+  const [people, setPeople] = useState([]);
+  const [screen, setScreen] = useState(0);
+  const formRef = useRef(null);
+  const pick = s => { setService(s); setCatalogAnswers(s && s !== 'other' ? defaultsOf(s.fields) : {}); setFormFiles({}); setScreen(0); };
   const [subjects, setSubjects] = useState(null);
   const [subject, setSubject] = useState('');
   const [form, setForm] = useState({ fields: [], questions: [] });
@@ -701,8 +686,8 @@ function NewTicket({ me }) {
     setSubjects(null); setSubject('');
     api.get(`/member/guilds/${guildId}/form`).then(r => { setSubjects(r.data.subjects); setUploadRules(r.data.upload || null); }).catch(() => setSubjects([]));
     api.get(`/member/guilds/${guildId}/faq`).then(r => setFaq(r.data)).catch(() => setFaq([]));
-    setService(null); setCatalogAnswers({});
-    api.get(`/member/guilds/${guildId}/catalog`).then(r => { const list = r.data.services || []; setServices(list); setService(list.find(s => s.id === wanted) || null); }).catch(() => setServices([]));
+    pick(null);
+    api.get(`/member/guilds/${guildId}/catalog`).then(r => { const list = r.data.services || []; setServices(list); setPeople(r.data.people || []); pick(list.find(s => s.id === wanted) || null); }).catch(() => setServices([]));
     setAssetId(''); api.get(`/member/guilds/${guildId}/assets`).then(r => setMyAssets(Array.isArray(r.data?.assets) ? r.data.assets : [])).catch(() => setMyAssets([]));
   }, [guildId]);
   useEffect(() => {
@@ -726,6 +711,12 @@ function NewTicket({ me }) {
     return () => clearTimeout(timer);
   }, [guildId, dupSubject, content]);
 
+  const usingService = service && service !== 'other';
+  // An answer « file » is dropped where the space takes no file
+  const formOf = usingService ? { ...service, fields: service.fields.filter(f => f.type !== 'file' || uploadRules?.enabled) } : null;
+  const { screens, at, last, screenReady, allReady } = useScreens(formOf, catalogAnswers, screen);
+  const goTo = n => { setScreen(n); setError(''); requestAnimationFrame(() => { formRef.current?.focus(); formRef.current?.scrollIntoView({ block: 'start' }); }); };
+
   const submit = async () => {
     setBusy(true); setError('');
     try {
@@ -735,17 +726,21 @@ function NewTicket({ me }) {
       const { data } = await api.post(`/member/guilds/${guildId}/tickets`, body);
       dropScan();
       // The files follow the opening, as a second message
-      if (newFiles.length) await sendFiles(data.guildId, data.ticketId, '', newFiles).catch(() => null);
-      navigate(`/espace/${data.guildId}/${data.ticketId}`);
+      let filesFailed = false;
+      const send = (label, list) => sendFiles(data.guildId, data.ticketId, label, list).catch(() => { filesFailed = true; });
+      if (usingService) for (const f of service.fields.filter(x => x.type === 'file' && formFiles[x.key]?.length && shownField(x, catalogAnswers, service.fields))) await send(f.label, formFiles[f.key]);
+      if (newFiles.length) await send('', newFiles);
+      navigate(`/espace/${data.guildId}/${data.ticketId}`, { state: { filesFailed } });
     } catch (err) { setError(err.response?.data?.error || STR.error2); }
     setBusy(false);
   };
 
   if (!guilds) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
   if (!guilds.length) return <p className="text-sm text-ink-3 py-10 text-center">{me?.email ? STR.noGuildWeb : STR.noGuild}</p>;
-  const usingService = service && service !== 'other';
-  const serviceReady = usingService && service.fields.every(f => !f.required || !shownField(f, catalogAnswers, service.fields) || (f.type === 'checkbox' ? catalogAnswers[f.key] : String(catalogAnswers[f.key] || '').trim()));
-  const ready = content.trim() && (usingService ? serviceReady : (!subjects?.length || subject) && form.questions.every((_, i) => answers[i]?.trim()) && form.fields.every(f => !f.required || String(fields[f.id] || '').trim()));
+  const serviceReady = usingService && allReady;
+  const finalScreen = !usingService || last;
+  const asksMessage = !usingService || service.askMessage !== false;
+  const ready = (!asksMessage || content.trim()) && (usingService ? serviceReady : (!subjects?.length || subject) && form.questions.every((_, i) => answers[i]?.trim()) && form.fields.every(f => !f.required || String(fields[f.id] || '').trim()));
   const picking = services.length > 0 && !service;
 
   return (
@@ -759,15 +754,15 @@ function NewTicket({ me }) {
           <button type="button" onClick={() => { setScanned(null); dropScan(); }} className="tap ml-auto shrink-0 text-xs text-primary-light underline">{STR.scannedRemove}</button>
         </div>
       )}
-      {picking && <ServicePicker services={services} onPick={s => { setService(s); setCatalogAnswers({}); }} />}
+      {picking && <ServicePicker services={services} onPick={s => pick(s)} />}
       {!picking && <>
       {service && (
         <div className="flex items-center gap-2 text-sm">
           <span className="font-semibold text-ink-1">{usingService ? `${service.icon ? `${service.icon} ` : ''}${service.name}` : STR.otherRequest}</span>
-          <button type="button" onClick={() => setService(null)} className="text-xs text-primary-light underline">{STR.changeService}</button>
+          <button type="button" onClick={() => pick(null)} className="text-xs text-primary-light underline">{STR.changeService}</button>
         </div>
       )}
-      {usingService && <ServiceFields service={service} answers={catalogAnswers} setAnswers={setCatalogAnswers} />}
+      {usingService && <div ref={formRef} tabIndex={-1} className="outline-hidden scroll-mt-4"><ServiceForm screens={screens} at={at} answers={catalogAnswers} setAnswers={setCatalogAnswers} ctx={{ assets: myAssets, people, files: formFiles, setFiles: setFormFiles, rules: uploadRules }} /></div>}
       {!usingService && (subjects === null ? <Loader2 className="animate-spin text-ink-4" /> : (
         <label className="block">
           <span className="text-sm text-ink-2 font-medium block mb-1">{STR.subject}</span>
@@ -785,7 +780,7 @@ function NewTicket({ me }) {
           <input type={f.type === 'number' ? 'number' : 'text'} value={fields[f.id] || ''} onChange={e => setFields(v => ({ ...v, [f.id]: e.target.value }))} maxLength={200} className={INPUT} />
         </label>
       ))}
-      {myAssets.length > 0 && (
+      {finalScreen && myAssets.length > 0 && !(usingService && service.fields.some(f => f.type === 'asset')) && (
         <label className="block">
           <span className="text-sm text-ink-2 font-medium block mb-1">{STR.assetLabel}</span>
           <select value={assetId} onChange={e => setAssetId(e.target.value)} className={INPUT}>
@@ -794,10 +789,10 @@ function NewTicket({ me }) {
           </select>
         </label>
       )}
-      <label className="block">
+      {finalScreen && asksMessage && <label className="block">
         <span className="text-sm text-ink-2 font-medium block mb-1">{STR.message}</span>
         <textarea value={content} onChange={e => setContent(e.target.value)} rows={5} maxLength={2000} placeholder={STR.messagePh} className={INPUT} />
-      </label>
+      </label>}
       {suggestions.length > 0 && (
         <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-2">
           <p className="text-xs font-semibold text-primary-light">{STR.maybe}</p>
@@ -824,16 +819,22 @@ function NewTicket({ me }) {
           ))}
         </fieldset>
       )}
-      <FilePicker files={newFiles} setFiles={setNewFiles} rules={uploadRules} />
+      {finalScreen && <>
+      {!(usingService && service.fields.some(f => f.type === 'file')) && <FilePicker files={newFiles} setFiles={setNewFiles} rules={uploadRules} />}
       <label className="flex items-start gap-2 text-sm text-ink-2 rounded-xl border border-overlay/8 p-3">
         <input type="checkbox" checked={confidential} onChange={e => setConfidential(e.target.checked)} className="mt-1" />
         <span>🔒 {STR.confidential}</span>
       </label>
+      </>}
       {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
-      <button onClick={submit} disabled={!ready || busy} style={accent(guilds.find(g => g.id === guildId))}
+      <div className="flex flex-wrap items-center gap-3">
+      {usingService && at > 0 && <button type="button" onClick={() => goTo(at - 1)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-overlay/10 text-ink-2 text-sm font-semibold hover:text-ink-1"><ArrowLeft size={14} aria-hidden="true" /> {STR.formSteps.back}</button>}
+      {!finalScreen && <button type="button" onClick={() => goTo(at + 1)} disabled={!screenReady} style={accent(guilds.find(g => g.id === guildId))} className="px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold disabled:opacity-50">{STR.formSteps.next}</button>}
+      {finalScreen && <button onClick={submit} disabled={!ready || busy} style={accent(guilds.find(g => g.id === guildId))}
         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold disabled:opacity-50">
         {busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} {STR.open}
-      </button>
+      </button>}
+      </div>
       {/* The space's terms and privacy policy, next to where the request is sent (v12) */}
       <PortalLegal guild={guilds.find(g => g.id === guildId)} />
       </>}

@@ -46,7 +46,7 @@ const PAGES = [
   ['settings-notifications', '/settings?tab=notifications', 'Messages envoyés au demandeur'],
   ['settings-slack-teams', '/reglages/messageries', 'Interactivity → Request URL'],
   ['organisations', '/organisations', 'Domaines d\'adresse e-mail'],
-  ['settings-catalogue', '/settings?tab=catalogue', 'Afficher seulement si'],
+  ['settings-catalogue', '/settings?tab=catalogue', 'Demander du matériel'], // its form: checked once open, in « dark »
   ['settings-workflow', '/reglages/workflow', 'Ajouter une transition'],
   ['settings-workflow-brouillon', '/reglages/workflow', 'Abandonner le brouillon'],
   ['settings-workflow-simulation', '/reglages/workflow', 'Simuler sur un ticket'],
@@ -567,6 +567,36 @@ async function pass(spec) {
     await page.getByRole('button', { name: 'changer', exact: true }).waitFor({ timeout: 5000 }).catch(() => ko('formulaire non ouvert')); // the page has changed
     if (await page.getByText('Signaler une panne').count()) ko('la demande choisie n\'est pas ouverte directement');
     console.log(`${failures.some(f => f.includes('page d\'accueil des clients')) ? 'FAIL' : 'PASS'}  ${theme} page d'accueil des clients`);
+  }
+
+  // v14: a form of the catalogue — opened in the settings, then filled in step by step by the client
+  if (theme === 'dark') {
+    const ko = m => failures.push(`[${theme}] formulaire du catalogue : ${m}`);
+    state.anonymous = false;
+    await page.goto(base + '/reglages/catalogue', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Demander du matériel/ }).click();
+    if (!await page.getByText('Afficher seulement si').first().isVisible().catch(() => false)) ko('conditions introuvables');
+    await page.getByRole('button', { name: 'Voir comme le client' }).click();
+    if (!await page.getByText('Étape 1 sur 2').isVisible().catch(() => false)) ko('aperçu par étapes introuvable');
+    await page.screenshot({ path: path.join(OUT, `${theme}-formulaire-editeur.png`) });
+    await page.goto(base + '/espace/nouveau?guild=123456789012345678&service=1', { waitUntil: 'networkidle' });
+    const next = page.getByRole('button', { name: 'Continuer' });
+    if (await next.isEnabled()) ko('on peut continuer sans un champ obligatoire');
+    if (await page.getByLabel('Modèle souhaité').count()) ko('champ sous condition montré trop tôt');
+    await page.getByLabel('Portable').check();
+    await page.getByLabel('Modèle souhaité').fill('ThinkPad');
+    await page.addScriptTag({ content: AXE });
+    const bad = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
+    if (bad.length) ko(`accessibilité : ${bad.join(', ')}`);
+    await next.click();
+    if (!await page.getByText('Étape 2 sur 2').isVisible().catch(() => false)) ko('seconde étape introuvable');
+    if (await page.getByRole('button', { name: 'Ouvrir le ticket' }).isEnabled()) ko('on peut envoyer sans la personne demandée');
+    await page.getByLabel('Pour qui').selectOption({ label: 'Camille Martin' });
+    const sent = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/tickets'));
+    await page.getByRole('button', { name: 'Ouvrir le ticket' }).click();
+    const body = (await sent).postDataJSON();
+    if (body.serviceId !== 1 || body.catalog.kind !== 'Portable' || body.catalog.model !== 'ThinkPad' || body.catalog.who !== '4') ko(`réponses envoyées : ${JSON.stringify(body)}`);
+    console.log(`${failures.some(f => f.includes('formulaire du catalogue')) ? 'FAIL' : 'PASS'}  ${theme} formulaire du catalogue`);
   }
 
   // Searching inside messages shows the matching excerpt

@@ -2,7 +2,7 @@
 // several rules, no free message; and the page of the form deciding the same as the server.
 module.exports.testServiceForms = async function testServiceForms({ check, req, app, db, G, sessions, redis, mkSession }) {
   const P = 'formulaires v14: ';
-  const F = '100000000000000001', M = '200000000000000791', X = '200000000000000793';
+  const F = '100000000000000001', M = '200000000000000096', X = '200000000000000098';
   const C = app('./utils/catalog'), Transfer = app('./utils/configTransfer');
   const Page = await import('../../dashboard/src/utils/serviceForm.js');
   let r;
@@ -15,7 +15,7 @@ module.exports.testServiceForms = async function testServiceForms({ check, req, 
   const mkOrg = async name => (await db('INSERT INTO organizations (name) VALUES (?)', [name])).insertId;
   const org = await mkOrg('Forme SARL'), other = await mkOrg('Forme Autre');
   const contact = async (value, name, o) => { const id = (await db('INSERT INTO contacts (display_name, email, organization_id) VALUES (?, ?, ?)', [name, `${name.toLowerCase().replace(/\W/g, '')}@forme.test`, o])).insertId; await db("INSERT INTO contact_identities (value, contact_id, kind) VALUES (?, ?, 'discord')", [value, id]); return id; };
-  const me = await contact(M, 'Forme Moi', org), mate = await contact('200000000000000792', 'Forme Collègue', org), stranger = await contact(X, 'Forme Étranger', other);
+  const me = await contact(M, 'Forme Moi', org), mate = await contact('200000000000000097', 'Forme Collègue', org), stranger = await contact(X, 'Forme Étranger', other);
 
   // ── What a form accepts ──
   const base = [{ key: 'a', label: 'A', type: 'radio', choices: ['x', 'y'] }, { key: 'n', label: 'N', type: 'number' }, { key: 't', label: 'T', type: 'text' }, { key: 'i', label: 'I', type: 'info', help: 'lis' }];
