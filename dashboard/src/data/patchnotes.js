@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v14.7.0',
-    date: 'à venir',
+    date: '22 décembre 2026',
     title: 'Des règles par blocs, qui savent attendre',
     titleEn: 'Rules made of blocks, that can wait',
     changes: [
