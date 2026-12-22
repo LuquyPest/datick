@@ -11,6 +11,29 @@ L'espace existe en **six langues** — français, anglais, espagnol, allemand, i
 - **Aide** : la FAQ de chaque serveur, cherchable, avec un lien vers sa [base de connaissances publique](#base-de-connaissances-publique) si elle est en ligne.
 - **Lien direct** : bouton « Voir sur le web » sous chaque MP lié à un ticket.
 
+## La page d'accueil
+
+Sans réglage, un client arrive sur la liste de ses tickets. Dans **Réglages → Page d'accueil des clients** (fondateurs et permission « Paramètres »), tu composes la page qu'il voit à la place. Les blocs se règlent à gauche, l'aperçu à droite montre le résultat sur ordinateur ou sur téléphone.
+
+| Bloc | Ce qu'il montre |
+|---|---|
+| **Bandeau** | Un titre, un texte, une couleur ou une image de fond, un bouton |
+| **Recherche** | Une case qui cherche dans les demandes et les articles d'aide |
+| **Demandes** | Les services du [catalogue](#le-catalogue-de-services) : tous, ou ceux que tu choisis |
+| **Ses tickets** | Les derniers tickets du client, avec leur statut |
+| **Articles d'aide** | Ceux de toute la base, ou d'une catégorie |
+| **État des services** | Les composants et incidents de la page de statut, si elle est en ligne |
+| **Texte** | Une annonce, des consignes, des horaires |
+| **Liens** | Des tuiles vers une page de l'espace membre, une demande précise ou un site en `https://` |
+
+- **Déplacer** : glisse un bloc, ou utilise ses flèches. Un bloc peut occuper la moitié de la largeur ; sur téléphone, tout passe sur une colonne.
+- **En ligne** : tant que la case n'est pas cochée, la page est un brouillon que les clients ne voient pas. Une fois en ligne, l'espace membre gagne un onglet **Accueil**.
+- **Par organisation** : choisis-la dans **Pour qui**. Ses membres voient sa page, sinon celle de l'organisation dont elle dépend, sinon celle de tous les clients.
+- **Ce que voit le client reste limité à ses droits** : un service ou un article réservé à une autre organisation n'apparaît pas, même choisi dans la page.
+- **Limites** : 20 blocs, 3 images par page, 12 liens par bloc. Le texte s'affiche tel quel, sans HTML, dans la langue où tu l'écris.
+
+La page de tous les clients fait partie de l'[export de configuration](./integrations#sauvegarde-de-la-configuration) et de l'espace d'essai ; celles des organisations n'en font pas partie.
+
 ## Base de connaissances publique
 
 La FAQ du serveur (menu **FAQ**) est faite d'**articles** : une question, une réponse (jusqu'à 5 000 caractères), des mots-clés pour la FAQ automatique en MP, une **catégorie** facultative (« Compte », « Commandes »…) et une **visibilité** :
@@ -74,8 +97,39 @@ Les pages de la base publique (`/aide/<espace>` et chaque article) sont envoyée
 
 | | |
 |---|---|
-| **Formulaire** | Jusqu'à 20 champs : texte court ou long, nombre, liste, case à cocher, date ; obligatoires ou non. Un champ peut ne s'**afficher que si** un champ placé avant a une valeur (« si *Matériel* = *Portable*, demander le modèle ») : caché, il n'est ni demandé ni gardé |
+| **Formulaire** | Jusqu'à 60 champs, obligatoires ou non, chacun avec une aide et, selon son type, une valeur de départ. Un message libre peut être demandé en plus, ou non |
 | **Le ticket devient** | Un sujet (sinon le nom du service), un type, une priorité, une équipe : appliqués à l'ouverture, avant que le staff ne le voie |
+
+**Types de champs** : texte court ou long, nombre, date, adresse e-mail, téléphone, case à cocher, liste, boutons (un seul choix), cases (plusieurs choix), un **matériel** du client (relié au ticket), un **collègue** de son organisation (il voit les noms, jamais les adresses), un **fichier** (3 champs au plus, avec les règles des [pièces jointes](./integrations#tickets-par-e-mail)). S'y ajoutent **Nouvelle étape**, qui ouvre un nouvel écran avec la progression, et **Texte d'explication**.
+
+**Conditions** : un champ ou une étape ne s'**affiche que si** des réponses précédentes le permettent, jusqu'à 5 conditions, toutes ou au moins une (« est », « n'est pas », « contient », « est plus grand que », « est rempli »…). Une étape cachée cache ses champs ; ce qui est caché n'est ni demandé ni gardé. **Voir comme le client** montre le formulaire et permet de l'essayer sans l'enregistrer.
+
+Un formulaire très long dépasse ce que Discord affiche en un message : la suite se lit dans le dashboard.
+
+### Plusieurs tickets pour une demande
+
+**Autres tickets ouverts par la même demande** : jusqu'à 5, en plus du ticket principal. Exemple, « Arrivée d'un salarié » : un ticket pour le matériel, un pour les comptes, un pour le badge.
+
+- Chacun a son **sujet**, son type, sa priorité, son équipe et, au besoin, une **consigne pour l'équipe** : une note interne, que le client ne voit pas.
+- **Ouvrir sous condition** : le ticket ne s'ouvre que si les réponses le demandent, avec les mêmes conditions que les champs.
+- Tous reçoivent la demande entière et sont les [tickets enfants](./tickets) du premier. Les fichiers joints restent sur le premier.
+- Le client reçoit une seule confirmation, voit tous ses tickets dans son espace, et l'ensemble compte pour une demande dans la limite par jour.
+- Un ticket qui n'a pas pu s'ouvrir est signalé par une note interne sur le premier.
+
+Ce n'est pas possible avec l'accord du responsable de l'organisation, qui ne porte que sur un ticket.
+
+### Une adresse par formulaire
+
+**Adresse du formulaire** : un lien à mettre dans un e-mail, un intranet ou un QR code, qui ouvre directement ce formulaire (`/formulaire/<espace>/arrivee-salarie`).
+
+| | |
+|---|---|
+| **Le client se connecte d'abord** | Le lien passe par la connexion à l'espace membre, puis ouvre le formulaire. Un formulaire réservé à des organisations le reste |
+| **Ouvert à tous, sans connexion** | Toute personne qui a le lien remplit le formulaire en donnant son adresse e-mail. La confirmation et les réponses lui arrivent à cette adresse |
+
+Sans connexion, Datick ne sait pas qui écrit. Les champs **matériel** et **collègue**, les formulaires réservés à des organisations et l'accord du responsable ne sont donc pas possibles. Les protections sont celles du formulaire web : au plus 5 envois par heure pour une adresse IP, 3 pour une adresse e-mail, 60 pour l'espace, et la limite de tickets par jour. L'[envoi d'e-mails de l'instance](./instance) doit être configuré, sinon la page reste fermée. Elle l'est aussi dans un espace d'essai et dans la démo.
+
+### Pour qui, et avec quel accord
 
 Un service peut être **réservé à des organisations** (cases « Réservé à ces organisations ») : seuls leurs contacts le voient dans le catalogue et peuvent l'ouvrir ; les services d'une organisation parente valent pour ses sous-organisations. Aucune case cochée : tout le monde le voit.
 

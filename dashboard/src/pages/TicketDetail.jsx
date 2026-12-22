@@ -1713,7 +1713,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
 
           {/* Pinned internal notes: always visible at the top of the conversation */}
           {pinnedNotes.length > 0 && (
-            <div className="sticky top-0 z-[5] -mt-2 rounded-xl border border-amber-500/25 bg-surface-elevated/95 backdrop-blur-xs p-3 space-y-2 shadow-card">
+            <div className="sm:sticky top-0 z-[5] -mt-2 rounded-xl border border-amber-500/25 bg-surface-elevated/95 backdrop-blur-xs p-3 space-y-2 shadow-card">
               {pinnedNotes.map(n => (
                 <div key={n.id} className="flex items-start gap-2">
                   <Pin size={12} className="text-amber-400 mt-0.5 shrink-0" />

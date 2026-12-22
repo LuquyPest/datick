@@ -1,14 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import OrgContextBanner from '../components/OrgContextBanner';
 import OrgSsoForm from '../components/OrgSsoForm';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Bell, BellOff, Download, LogOut, Inbox, Loader2, Star, Users, Ticket, Send, Search, HelpCircle, Plus, Languages, Mail, BookOpen, Paperclip, X, FileText, Building2 } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Bell, BellOff, Download, LogOut, Inbox, Loader2, Star, Users, Ticket, Send, Search, HelpCircle, Plus, Languages, Mail, BookOpen, Paperclip, X, FileText, Building2, House } from 'lucide-react';
 import Recorder from '../components/Recorder';
 import api from '../api';
 import MessageContent from '../components/MessageContent';
 import { readableText } from '../utils/color';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
 import { privacyHref } from './Privacy';
+import ServiceForm, { useScreens } from '../components/ServiceForm';
+import { defaultsOf, shownField } from '../utils/serviceForm';
+import PortalHome, { FaqList } from '../components/PortalHome';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 
 import { STR, MEMBER_LANG, MEMBER_LANGS, memberLocale, setMemberLang } from '../i18n/member';
@@ -43,9 +46,9 @@ function GuildIcon({ guild, size = 'w-7 h-7' }) {
 }
 
 // Server colours: accent of the buttons and of the banner on that server's pages
-const accent = guild => (guild?.color ? { background: guild.color, color: readableText(guild.color) } : undefined);
+export const accent = guild => (guild?.color ? { background: guild.color, color: readableText(guild.color) } : undefined);
 
-function GuildBanner({ guild }) {
+export function GuildBanner({ guild }) {
   if (!guild) return null;
   return (
     <div className="rounded-2xl border border-overlay/6 bg-surface-card overflow-hidden">
@@ -105,14 +108,17 @@ function PushToggle() {
   );
 }
 
-function Shell({ me, onLogout, children, hasOrg = false }) {
+export function Shell({ me, onLogout, children, hasOrg = false, hasHome = false, wide = false, brand = null }) {
   const info = useInstanceInfo();
+  const width = wide ? 'max-w-6xl' : 'max-w-3xl';
+  const list = hasHome ? '/espace/tickets' : '/espace'; // v14: with a home page, the tickets have their own address
+  const path = window.location.pathname;
   return (
     <div data-no-translate lang={MEMBER_LANG} className="min-h-screen bg-base">
       <header className="border-b border-overlay/6 bg-surface/60">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Ticket size={18} className="text-primary-light" />
-          <Link to="/espace" className="text-sm font-bold text-ink-1">{STR.title}</Link>
+        <div className={`${width} mx-auto px-4 py-3 flex items-center gap-3`}>
+          {brand ? <GuildIcon guild={brand} /> : <Ticket size={18} className="text-primary-light" />}
+          <Link to="/espace" className="text-sm font-bold text-ink-1" translate={brand ? 'no' : undefined}>{brand?.name || STR.title}</Link>
           {me && <div className={me.viaDashboard ? 'ml-auto' : 'ml-auto -mr-1'}><PushToggle /></div>}
           {me && !me.viaDashboard && (
             <div className="flex items-center gap-2.5">
@@ -125,9 +131,9 @@ function Shell({ me, onLogout, children, hasOrg = false }) {
         </div>
       </header>
       {me && (
-        <nav className="max-w-3xl mx-auto px-4 pt-4 flex flex-wrap gap-1" aria-label={STR.title}>
-          {[['/espace', STR.tabs.tickets, Inbox], ['/espace/nouveau', STR.tabs.new, Plus], ['/espace/aide', STR.tabs.help, HelpCircle], ...(hasOrg ? [['/espace/organisation', STR.tabs.org, Building2]] : [])].map(([to, label, Icon]) => {
-            const active = to === '/espace' ? !/^\/espace\/(nouveau|aide|organisation)/.test(window.location.pathname) : window.location.pathname.startsWith(to);
+        <nav className={`${width} mx-auto px-4 pt-4 flex flex-wrap gap-1`} aria-label={STR.title}>
+          {[...(hasHome ? [['/espace', STR.homePage.tab, House]] : []), [list, STR.tabs.tickets, Inbox], ['/espace/nouveau', STR.tabs.new, Plus], ['/espace/aide', STR.tabs.help, HelpCircle], ...(hasOrg ? [['/espace/organisation', STR.tabs.org, Building2]] : [])].map(([to, label, Icon]) => {
+            const active = to === list ? !/^\/espace\/(nouveau|aide|organisation)/.test(path) && !(hasHome && path === '/espace') : to === '/espace' ? path === to : path.startsWith(to);
             return (
               <Link key={to} to={to} aria-current={active ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${active ? 'bg-primary/15 text-primary-light' : 'text-ink-3 hover:text-ink-1'}`}>
@@ -137,8 +143,8 @@ function Shell({ me, onLogout, children, hasOrg = false }) {
           })}
         </nav>
       )}
-      <main className="max-w-3xl mx-auto px-4 py-6">{children}</main>
-      <footer className="max-w-3xl mx-auto px-4 pb-8 flex flex-wrap items-center justify-center gap-4">
+      <main className={`${width} mx-auto px-4 py-6`}>{children}</main>
+      <footer className={`${width} mx-auto px-4 pb-8 flex flex-wrap items-center justify-center gap-4`}>
         <a href={privacyHref(info)} className="text-xs text-ink-3 underline hover:text-ink-1">{STR.privacy}</a>
         <label className="inline-flex items-center gap-1.5 text-xs text-ink-3">
           <Languages size={12} aria-hidden="true" />
@@ -319,7 +325,7 @@ function TicketList({ me }) {
 }
 
 // Files picked before sending (v5.0): a button, the chosen names, each removable
-function FilePicker({ files, setFiles, rules }) {
+export function FilePicker({ files, setFiles, rules }) {
   if (!rules?.enabled) return null;
   const max = rules.maxFiles || 5;
   return (
@@ -384,6 +390,8 @@ function ResolutionBanner({ guildId, ticketId, solution, onDone }) {
 
 function TicketView({ guildId, ticketId, me }) {
   const navigate = useNavigate();
+  const arrived = useLocation().state; // v14: said once, on arriving from the form
+  const filesFailed = arrived?.filesFailed === true, extra = Array.isArray(arrived?.extra) ? arrived.extra : [];
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const load = () => api.get(`/member/tickets/${guildId}/${ticketId}`).then(r => setData(r.data)).catch(() => setError(true));
@@ -408,15 +416,22 @@ function TicketView({ guildId, ticketId, me }) {
     } catch (err) { setReplyError(err.response?.data?.error || STR.error2); }
     setSending(false);
   };
-  if (error) return <p className="text-sm text-ink-3 py-10 text-center">{STR.notFound} <Link to="/espace" className="underline">{STR.back}</Link></p>;
+  if (error) return <p className="text-sm text-ink-3 py-10 text-center">{STR.notFound} <Link to="/espace/tickets" className="underline">{STR.back}</Link></p>;
   if (!data) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
   const { guild, ticket: t, messages } = data;
   const readOnly = data.access === 'org'; // a ticket of their organisation (v5.3): read only
   return (
     <div className="space-y-5">
-      <button onClick={() => navigate('/espace')} className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1">
+      <button onClick={() => navigate('/espace/tickets')} className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1">
         <ArrowLeft size={13} /> {STR.back}
       </button>
+      {extra.length > 0 && (
+        <div role="status" className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-1.5">
+          <p className="text-sm text-ink-1">{STR.publicForm.alsoOpened}</p>
+          <ul className="space-y-1">{extra.map(x => <li key={x.id}><Link to={`/espace/${guildId}/${x.id}`} className="text-sm text-primary-light underline">{`#${x.id} — ${x.subject}`}</Link></li>)}</ul>
+        </div>
+      )}
+      {filesFailed && <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-sm text-ink-1">{STR.filesFailed}</p>}
       <GuildBanner guild={guild} />
       <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-3">
         <div className="flex flex-wrap items-start gap-3">
@@ -523,6 +538,42 @@ function useGuilds() {
   return { guilds, guildId, setGuildId };
 }
 
+// The home pages of the spaces of this member (v14): { guilds, homes: { guildId: { page, status } } },
+// or null while loading. A space without one keeps the list of tickets.
+function useHomes(me) {
+  const [state, setState] = useState(null);
+  useEffect(() => {
+    if (!me) return;
+    (async () => {
+      const guilds = await api.get('/member/guilds').then(r => (Array.isArray(r.data) ? r.data : [])).catch(() => []);
+      const list = await Promise.all(guilds.slice(0, 20).map(g => api.get(`/member/guilds/${g.id}/home`).then(r => [g.id, r.data?.home]).catch(() => [g.id, null])));
+      setState({ guilds, homes: Object.fromEntries(list.filter(([, h]) => Array.isArray(h?.page?.blocks))) });
+    })();
+  }, [me]);
+  return state;
+}
+
+function HomePage({ guild, home, picker }) {
+  const [data, setData] = useState(null);
+  usePortalHead(guild, STR.homePage.tab);
+  useEffect(() => {
+    let gone = false;
+    const get = (path, pick) => api.get(path).then(r => pick(r.data) || []).catch(() => []);
+    setData(null);
+    Promise.all([get(`/member/guilds/${guild.id}/catalog`, d => d?.services), get(`/member/guilds/${guild.id}/faq`, d => (Array.isArray(d) ? d : [])), get('/member/tickets', d => (Array.isArray(d) ? d.find(x => x.guild.id === guild.id)?.tickets : []))])
+      .then(([services, articles, tickets]) => { if (!gone) setData({ services, articles, tickets }); });
+    return () => { gone = true; };
+  }, [guild.id]);
+  if (!data) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
+  return (
+    <div className="space-y-6">
+      {picker}
+      <PortalHome page={home.page} ctx={{ guildId: guild.id, color: guild.color, status: home.status || null, badge: t => <StatusBadge ticket={t} />, ...data }} />
+      <PortalLegal guild={guild} className="pt-2 border-t border-overlay/6" />
+    </div>
+  );
+}
+
 function GuildPicker({ guilds, guildId, setGuildId }) {
   if (!guilds || guilds.length < 2) return null;
   return (
@@ -535,28 +586,7 @@ function GuildPicker({ guilds, guildId, setGuildId }) {
   );
 }
 
-const INPUT = 'w-full bg-surface border border-overlay/8 rounded-xl px-3 py-2 text-sm text-ink-1 placeholder-ink-4 focus:outline-hidden focus:border-primary/50';
-
-function FaqList({ entries, query }) {
-  const words = normTxt(query).split(/\s+/).filter(w => w.length > 1);
-  const shown = words.length ? entries.filter(e => words.every(w => normTxt(`${e.question} ${e.answer}`).includes(w))) : entries;
-  if (!shown.length) return <p className="text-sm text-ink-4">{STR.faqNone}</p>;
-  return (
-    <ul className="space-y-2">
-      {shown.map(e => (
-        <li key={e.id}>
-          <details className="bg-surface-card border border-overlay/6 rounded-xl px-4 py-3 group">
-            <summary className="cursor-pointer text-sm font-medium text-ink-1 list-none flex items-center gap-2">
-              <HelpCircle size={14} className="text-primary-light shrink-0" />{e.question}
-              {e.category && <span className="ml-auto text-[11px] font-normal text-ink-3">{e.category}</span>}
-            </summary>
-            <p className="text-sm text-ink-2 mt-2 whitespace-pre-wrap"><MessageContent text={e.answer} /></p>
-          </details>
-        </li>
-      ))}
-    </ul>
-  );
-}
+export const INPUT = 'w-full bg-surface border border-overlay/8 rounded-xl px-3 py-2 text-sm text-ink-1 placeholder-ink-4 focus:outline-hidden focus:border-primary/50';
 
 function HelpPage({ me }) {
   const { guilds, guildId, setGuildId } = useGuilds();
@@ -591,30 +621,6 @@ function HelpPage({ me }) {
   );
 }
 
-// Service catalogue (v5.3): is a field shown, given the answers (same rule as utils/catalog.js)
-function shownField(f, answers, fields) {
-  if (!f.showIf) return true;
-  const target = fields.find(x => x.key === f.showIf.key);
-  if (target && !shownField(target, answers, fields)) return false;
-  const v = answers[f.showIf.key];
-  return String(target?.type === 'checkbox' ? (v ? 'oui' : 'non') : v ?? '') === f.showIf.equals;
-}
-function ServiceFields({ service, answers, setAnswers }) {
-  return service.fields.filter(f => shownField(f, answers, service.fields)).map(f => {
-    const set = v => setAnswers(a => ({ ...a, [f.key]: v }));
-    const label = <span className="text-sm text-ink-2 font-medium block mb-1">{f.label}{!f.required && f.type !== 'checkbox' && <span className="text-ink-4 font-normal"> ({STR.optional})</span>}</span>;
-    if (f.type === 'checkbox') return (
-      <label key={f.key} className="flex items-start gap-2 text-sm text-ink-2"><input type="checkbox" checked={!!answers[f.key]} onChange={e => set(e.target.checked)} className="mt-1" />{f.label}</label>
-    );
-    return (
-      <label key={f.key} className="block">{label}
-        {f.type === 'select' ? <select value={answers[f.key] || ''} onChange={e => set(e.target.value)} className={INPUT}><option value="">—</option>{f.choices.map(c => <option key={c} value={c}>{c}</option>)}</select>
-          : f.type === 'textarea' ? <textarea value={answers[f.key] || ''} onChange={e => set(e.target.value)} rows={3} maxLength={2000} className={INPUT} />
-            : <input type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} value={answers[f.key] || ''} onChange={e => set(e.target.value)} maxLength={300} className={INPUT} />}
-      </label>
-    );
-  });
-}
 function ServicePicker({ services, onPick }) {
   const cats = [...new Set(services.map(s => s.category || ''))];
   return (
@@ -643,6 +649,10 @@ function ServicePicker({ services, onPick }) {
 const SCAN_KEY = 'member-scanned';
 const readScan = () => { try { const s = JSON.parse(localStorage.getItem(SCAN_KEY)); return s && Date.now() - s.at < 3600e3 ? s : null; } catch { return null; } };
 const keepScan = s => { try { localStorage.setItem(SCAN_KEY, JSON.stringify(s)); } catch { /* storage off */ } };
+// The form whose address was opened (v14, /formulaire/…): kept the same way, the time to sign in
+const FORM_KEY = 'member-form';
+const readForm = () => { try { const f = JSON.parse(localStorage.getItem(FORM_KEY)); return f && Date.now() - f.at < 3600e3 ? f : null; } catch { return null; } };
+const setFormToOpen = f => { try { if (f) localStorage.setItem(FORM_KEY, JSON.stringify(f)); else localStorage.removeItem(FORM_KEY); } catch { /* storage off */ } };
 const dropScan = () => { try { localStorage.removeItem(SCAN_KEY); } catch { /* storage off */ } };
 
 // The subject a service of the catalogue gives its tickets (what the duplicate check compares)
@@ -651,9 +661,15 @@ const usingServiceName = service => (service && service !== 'other' ? service.na
 function NewTicket({ me }) {
   const navigate = useNavigate();
   const { guilds, guildId, setGuildId } = useGuilds();
+  const wanted = Number(useSearchParams()[0].get('service')) || null; // v14: a request chosen on the home page
   const [services, setServices] = useState([]);
   const [service, setService] = useState(null); // a service of the catalogue, 'other', or null (to pick)
   const [catalogAnswers, setCatalogAnswers] = useState({});
+  const [formFiles, setFormFiles] = useState({}); // v14: files of the form, by field
+  const [people, setPeople] = useState([]);
+  const [screen, setScreen] = useState(0);
+  const formRef = useRef(null);
+  const pick = s => { setService(s); setCatalogAnswers(s && s !== 'other' ? defaultsOf(s.fields) : {}); setFormFiles({}); setScreen(0); };
   const [subjects, setSubjects] = useState(null);
   const [subject, setSubject] = useState('');
   const [form, setForm] = useState({ fields: [], questions: [] });
@@ -663,6 +679,7 @@ function NewTicket({ me }) {
   const [confidential, setConfidential] = useState(false);
   const [myAssets, setMyAssets] = useState([]);
   const [assetId, setAssetId] = useState('');
+  const [formGone, setFormGone] = useState(false); // v14: the form asked for is not offered to them
   const [scanned, setScanned] = useState(null); // { code, name, typeName, typeIcon }
   useEffect(() => {
     const s = readScan();
@@ -681,8 +698,8 @@ function NewTicket({ me }) {
     setSubjects(null); setSubject('');
     api.get(`/member/guilds/${guildId}/form`).then(r => { setSubjects(r.data.subjects); setUploadRules(r.data.upload || null); }).catch(() => setSubjects([]));
     api.get(`/member/guilds/${guildId}/faq`).then(r => setFaq(r.data)).catch(() => setFaq([]));
-    setService(null); setCatalogAnswers({});
-    api.get(`/member/guilds/${guildId}/catalog`).then(r => setServices(r.data.services || [])).catch(() => setServices([]));
+    pick(null);
+    api.get(`/member/guilds/${guildId}/catalog`).then(r => { const list = r.data.services || []; setServices(list); setPeople(r.data.people || []); pick(list.find(s => s.id === wanted) || null); setFormGone(!!wanted && !list.some(s => s.id === wanted)); }).catch(() => { setServices([]); setFormGone(!!wanted); });
     setAssetId(''); api.get(`/member/guilds/${guildId}/assets`).then(r => setMyAssets(Array.isArray(r.data?.assets) ? r.data.assets : [])).catch(() => setMyAssets([]));
   }, [guildId]);
   useEffect(() => {
@@ -706,6 +723,12 @@ function NewTicket({ me }) {
     return () => clearTimeout(timer);
   }, [guildId, dupSubject, content]);
 
+  const usingService = service && service !== 'other';
+  // An answer « file » is dropped where the space takes no file
+  const formOf = usingService ? { ...service, fields: service.fields.filter(f => f.type !== 'file' || uploadRules?.enabled) } : null;
+  const { screens, at, last, screenReady, allReady } = useScreens(formOf, catalogAnswers, screen);
+  const goTo = n => { setScreen(n); setError(''); requestAnimationFrame(() => { formRef.current?.focus(); formRef.current?.scrollIntoView({ block: 'start' }); }); };
+
   const submit = async () => {
     setBusy(true); setError('');
     try {
@@ -715,17 +738,21 @@ function NewTicket({ me }) {
       const { data } = await api.post(`/member/guilds/${guildId}/tickets`, body);
       dropScan();
       // The files follow the opening, as a second message
-      if (newFiles.length) await sendFiles(data.guildId, data.ticketId, '', newFiles).catch(() => null);
-      navigate(`/espace/${data.guildId}/${data.ticketId}`);
+      let filesFailed = false;
+      const send = (label, list) => sendFiles(data.guildId, data.ticketId, label, list).catch(() => { filesFailed = true; });
+      if (usingService) for (const f of service.fields.filter(x => x.type === 'file' && formFiles[x.key]?.length && shownField(x, catalogAnswers, service.fields))) await send(f.label, formFiles[f.key]);
+      if (newFiles.length) await send('', newFiles);
+      navigate(`/espace/${data.guildId}/${data.ticketId}`, { state: { filesFailed, extra: data.extra } });
     } catch (err) { setError(err.response?.data?.error || STR.error2); }
     setBusy(false);
   };
 
   if (!guilds) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
   if (!guilds.length) return <p className="text-sm text-ink-3 py-10 text-center">{me?.email ? STR.noGuildWeb : STR.noGuild}</p>;
-  const usingService = service && service !== 'other';
-  const serviceReady = usingService && service.fields.every(f => !f.required || !shownField(f, catalogAnswers, service.fields) || (f.type === 'checkbox' ? catalogAnswers[f.key] : String(catalogAnswers[f.key] || '').trim()));
-  const ready = content.trim() && (usingService ? serviceReady : (!subjects?.length || subject) && form.questions.every((_, i) => answers[i]?.trim()) && form.fields.every(f => !f.required || String(fields[f.id] || '').trim()));
+  const serviceReady = usingService && allReady;
+  const finalScreen = !usingService || last;
+  const asksMessage = !usingService || service.askMessage !== false;
+  const ready = (!asksMessage || content.trim()) && (usingService ? serviceReady : (!subjects?.length || subject) && form.questions.every((_, i) => answers[i]?.trim()) && form.fields.every(f => !f.required || String(fields[f.id] || '').trim()));
   const picking = services.length > 0 && !service;
 
   return (
@@ -739,15 +766,16 @@ function NewTicket({ me }) {
           <button type="button" onClick={() => { setScanned(null); dropScan(); }} className="tap ml-auto shrink-0 text-xs text-primary-light underline">{STR.scannedRemove}</button>
         </div>
       )}
-      {picking && <ServicePicker services={services} onPick={s => { setService(s); setCatalogAnswers({}); }} />}
+      {formGone && !service && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-sm text-ink-1">{STR.publicForm.notForYou}</p>}
+      {picking && <ServicePicker services={services} onPick={s => pick(s)} />}
       {!picking && <>
       {service && (
         <div className="flex items-center gap-2 text-sm">
           <span className="font-semibold text-ink-1">{usingService ? `${service.icon ? `${service.icon} ` : ''}${service.name}` : STR.otherRequest}</span>
-          <button type="button" onClick={() => setService(null)} className="text-xs text-primary-light underline">{STR.changeService}</button>
+          <button type="button" onClick={() => pick(null)} className="text-xs text-primary-light underline">{STR.changeService}</button>
         </div>
       )}
-      {usingService && <ServiceFields service={service} answers={catalogAnswers} setAnswers={setCatalogAnswers} />}
+      {usingService && <div ref={formRef} tabIndex={-1} className="outline-hidden scroll-mt-4"><ServiceForm screens={screens} at={at} answers={catalogAnswers} setAnswers={setCatalogAnswers} ctx={{ assets: myAssets, people, files: formFiles, setFiles: setFormFiles, rules: uploadRules }} /></div>}
       {!usingService && (subjects === null ? <Loader2 className="animate-spin text-ink-4" /> : (
         <label className="block">
           <span className="text-sm text-ink-2 font-medium block mb-1">{STR.subject}</span>
@@ -765,7 +793,7 @@ function NewTicket({ me }) {
           <input type={f.type === 'number' ? 'number' : 'text'} value={fields[f.id] || ''} onChange={e => setFields(v => ({ ...v, [f.id]: e.target.value }))} maxLength={200} className={INPUT} />
         </label>
       ))}
-      {myAssets.length > 0 && (
+      {finalScreen && myAssets.length > 0 && !(usingService && service.fields.some(f => f.type === 'asset')) && (
         <label className="block">
           <span className="text-sm text-ink-2 font-medium block mb-1">{STR.assetLabel}</span>
           <select value={assetId} onChange={e => setAssetId(e.target.value)} className={INPUT}>
@@ -774,10 +802,10 @@ function NewTicket({ me }) {
           </select>
         </label>
       )}
-      <label className="block">
+      {finalScreen && asksMessage && <label className="block">
         <span className="text-sm text-ink-2 font-medium block mb-1">{STR.message}</span>
         <textarea value={content} onChange={e => setContent(e.target.value)} rows={5} maxLength={2000} placeholder={STR.messagePh} className={INPUT} />
-      </label>
+      </label>}
       {suggestions.length > 0 && (
         <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-2">
           <p className="text-xs font-semibold text-primary-light">{STR.maybe}</p>
@@ -804,16 +832,22 @@ function NewTicket({ me }) {
           ))}
         </fieldset>
       )}
-      <FilePicker files={newFiles} setFiles={setNewFiles} rules={uploadRules} />
+      {finalScreen && <>
+      {!(usingService && service.fields.some(f => f.type === 'file')) && <FilePicker files={newFiles} setFiles={setNewFiles} rules={uploadRules} />}
       <label className="flex items-start gap-2 text-sm text-ink-2 rounded-xl border border-overlay/8 p-3">
         <input type="checkbox" checked={confidential} onChange={e => setConfidential(e.target.checked)} className="mt-1" />
         <span>🔒 {STR.confidential}</span>
       </label>
+      </>}
       {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
-      <button onClick={submit} disabled={!ready || busy} style={accent(guilds.find(g => g.id === guildId))}
+      <div className="flex flex-wrap items-center gap-3">
+      {usingService && at > 0 && <button type="button" onClick={() => goTo(at - 1)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-overlay/10 text-ink-2 text-sm font-semibold hover:text-ink-1"><ArrowLeft size={14} aria-hidden="true" /> {STR.formSteps.back}</button>}
+      {!finalScreen && <button type="button" onClick={() => goTo(at + 1)} disabled={!screenReady} style={accent(guilds.find(g => g.id === guildId))} className="px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold disabled:opacity-50">{STR.formSteps.next}</button>}
+      {finalScreen && <button onClick={submit} disabled={!ready || busy} style={accent(guilds.find(g => g.id === guildId))}
         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold disabled:opacity-50">
         {busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} {STR.open}
-      </button>
+      </button>}
+      </div>
       {/* The space's terms and privacy policy, next to where the request is sent (v12) */}
       <PortalLegal guild={guilds.find(g => g.id === guildId)} />
       </>}
@@ -930,7 +964,7 @@ function OrgPage({ orgs }) {
           <div className={box}>
             <h2 className="text-sm font-semibold text-ink-2">{O.assets}</h2>
             {org.assets.length === 0 ? <p className="text-xs text-ink-4">{O.noAsset}</p> : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={O.assets}>
                 <table className="w-full text-xs">
                   <thead><tr className="text-left text-ink-4"><th className="py-1 pr-3 font-medium">{O.type}</th><th className="py-1 pr-3 font-medium"><span className="sr-only">{O.assets}</span></th><th className="py-1 pr-3 font-medium">{O.status}</th><th className="py-1 pr-3 font-medium">{O.serial}</th><th className="py-1 font-medium">{O.location}</th></tr></thead>
                   <tbody>{org.assets.map(a => <tr key={a.id} className="border-t border-overlay/6"><td className="py-1 pr-3 text-ink-3" translate="no">{a.type}</td><td className="py-1 pr-3 text-ink-1" translate="no">{a.name}</td><td className="py-1 pr-3 text-ink-2">{O.assetStatus[a.status] || a.status}</td><td className="py-1 pr-3 text-ink-3" translate="no">{a.serial || '—'}</td><td className="py-1 text-ink-3" translate="no">{a.location || '—'}</td></tr>)}</tbody>
@@ -970,8 +1004,14 @@ export default function MemberPortal({ page }) {
   useState(() => {
     const code = params.get('element'), guild = params.get('guild');
     if (code && guild) keepScan({ code, guild, at: Date.now(), pending: true });
+    if (page === 'nouveau' && guild && Number(params.get('service'))) setFormToOpen({ guild, service: Number(params.get('service')), at: Date.now() });
   });
   useEffect(() => {
+    const wanted = me && readForm();
+    if (wanted) {
+      setFormToOpen(null);
+      if (!page && !ticketId) { navigate(`/espace/nouveau?guild=${wanted.guild}&service=${wanted.service}`, { replace: true }); return; }
+    }
     const s = me && readScan();
     if (!s?.pending) return;
     keepScan({ ...s, pending: false });
@@ -997,15 +1037,26 @@ export default function MemberPortal({ page }) {
     })();
   }, [me]);
 
+  // v14: a home page arranged by the space, on /espace
+  const homes = useHomes(me);
+  const homeIds = Object.keys(homes?.homes || {});
+  const homeId = homeIds.includes(params.get('guild')) ? params.get('guild') : homes?.guilds.find(g => homeIds.includes(g.id))?.id;
+  const brand = homeId && (homes.guilds.length === 1 || (!page && !ticketId)) ? homes.guilds.find(g => g.id === homeId) : null;
+  const onHome = !page && !ticketId && !!homeId;
+
   if (page === 'connexion') return <Shell me={null} onLogout={logout}><EmailLinkLanding /></Shell>;
   if (me === undefined) return <div data-no-translate className="min-h-screen bg-base flex items-center justify-center"><Loader2 className="animate-spin text-ink-4" /></div>;
   return (
-    <Shell me={me} onLogout={logout} hasOrg={!!orgs?.length}>
+    <Shell me={me} onLogout={logout} hasOrg={!!orgs?.length} hasHome={homeIds.length > 0} brand={brand} wide={onHome && homes.homes[homeId].page.width === 'wide'}>
       {!me ? <LoginCard error={params.get('error')} />
         : page === 'organisation' ? <OrgPage orgs={orgs} />
         : page === 'nouveau' ? <NewTicket me={me} />
         : page === 'aide' ? <HelpPage me={me} />
         : guildId && ticketId ? <TicketView guildId={guildId} ticketId={ticketId} me={me} />
+        : page === 'tickets' ? <TicketList me={me} />
+        : !homes ? <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>
+        : onHome ? <HomePage key={homeId} guild={homes.guilds.find(g => g.id === homeId)} home={homes.homes[homeId]}
+          picker={<GuildPicker guilds={homes.guilds.filter(g => homeIds.includes(g.id))} guildId={homeId} setGuildId={id => navigate(`/espace?guild=${id}`, { replace: true })} />} />
         : <TicketList me={me} />}
     </Shell>
   );

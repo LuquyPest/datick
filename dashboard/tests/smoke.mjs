@@ -46,7 +46,7 @@ const PAGES = [
   ['settings-notifications', '/settings?tab=notifications', 'Messages envoyés au demandeur'],
   ['settings-slack-teams', '/reglages/messageries', 'Interactivity → Request URL'],
   ['organisations', '/organisations', 'Domaines d\'adresse e-mail'],
-  ['settings-catalogue', '/settings?tab=catalogue', 'Afficher seulement si'],
+  ['settings-catalogue', '/settings?tab=catalogue', 'Demander du matériel'], // its form: checked once open, in « dark »
   ['settings-workflow', '/reglages/workflow', 'Ajouter une transition'],
   ['settings-workflow-brouillon', '/reglages/workflow', 'Abandonner le brouillon'],
   ['settings-workflow-simulation', '/reglages/workflow', 'Simuler sur un ticket'],
@@ -94,6 +94,7 @@ const PAGES = [
   ['settings-sauvegarde-espace', '/settings?tab=sauvegarde', 'Télécharger la sauvegarde'],
   ['objets', '/objets/1', 'CMD-1042'], // v13
   ['settings-objets', '/reglages/objets', 'Réservé à'],
+  ['settings-accueil-clients', '/reglages/accueil-clients', 'Ajouter un bloc'], // v14
   ['appels', '/appels', '+33611110003'], // v13
   ['settings-telephonie', '/reglages/telephonie', 'Ouvrir un ticket pour un appel manqué'],
   ['settings-essai', '/reglages/essai', 'Aussi modifié dans l\'espace réel'], // v13
@@ -166,6 +167,8 @@ const PAGES = [
   ['instance-ia', '/instance/health', 'Les demandes sont facturées'],
   ['espace-login', '/espace', 'Recevoir un lien de connexion', true],
   ['espace', '/espace', 'Ancienne commande'],
+  ['espace-accueil', '/espace?guild=123456789012345678', 'Paiements par carte ralentis'], // v14
+  ['espace-tickets', '/espace/tickets', 'Ancienne commande'],
   ['espace-organisation', '/espace', 'Imprimante du 2e étage'],
   ['espace-ticket', '/espace/123456789012345678/1', 'Colis renvoyé'],
   ['espace-fichiers', '/espace/123456789012345678/1', 'facture-1287.pdf'],
@@ -178,6 +181,8 @@ const PAGES = [
   ['signature', '/signature#abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Serveur installé, sauvegardes vérifiées', true],
   ['espace-nouveau', '/espace/nouveau', 'Signaler une panne'],
   ['espace-nouveau-etiquette', '/espace/nouveau?guild=123456789012345678&element=AbCdEfGh23456789', 'IMP-2E · Imprimante'], // v12.4
+  ['formulaire-public', '/formulaire/123456789012345678/arrivee', 'Dis-nous qui arrive', true], // v14
+  ['formulaire-inconnu', '/formulaire/123456789012345678/rien', 'Ce formulaire n\'est pas disponible', true],
   ['aide-publique', '/aide/123456789012345678', 'Comment suivre ma livraison', true],
   ['aide-article', '/aide/123456789012345678/3', 'dès l\'envoi du colis', true],
   ['registre-rgpd', '/members', 'Registre des traitements (RGPD)'],
@@ -341,6 +346,7 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
     if (theme === 'dark' && u.pathname === '/api/profile/prefs' && route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ splitView: false, tourDone: 'v99', uiSkin: null, display: { editor: 'markdown', undoSend: 0 } }) });
     const body = u.pathname.endsWith('/presence') && route.request().method() === 'POST'
       ? { viewers: [{ userId: '2', username: 'Collègue', avatar: null, since: now }] }
+      : u.pathname.endsWith('/home') && !page.url().includes('guild=') ? { home: null } // without a home page: the list of tickets
       : MOCK[u.pathname] ?? (route.request().method() === 'GET' ? [] : { ok: true });
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
@@ -383,7 +389,7 @@ async function adapted(page, label) {
   await page.emulateMedia({ forcedColors: 'none' });
 }
 
-const KEY_PAGES = new Set(['dashboard', 'tickets', 'ticket', 'analytics', 'faq', 'profile', 'settings', 'objets', 'instance', 'espace-ticket']);
+const KEY_PAGES = new Set(['dashboard', 'tickets', 'ticket', 'analytics', 'faq', 'profile', 'settings', 'objets', 'instance', 'espace-ticket', 'espace-accueil', 'formulaire-public']);
 
 const lost = [...KEY_PAGES].filter(n => !PAGES.some(([x]) => x === n));
 if (lost.length) { console.error(`KEY_PAGES inconnues : ${lost.join(', ')}`); process.exit(1); }
@@ -539,6 +545,94 @@ async function pass(spec) {
     console.log(`${bad.length ? 'FAIL' : 'PASS'}  ${theme} messages d'état annoncés : ${Object.keys(results).join(', ')}`);
   }
   if (SOME.length) { await page.close(); return; }
+
+  // v14: the home page of the clients is composed on the left and shown on the right; a request
+  // chosen on the home page opens its own form
+  if (theme === 'dark') {
+    const ko = m => failures.push(`[${theme}] page d'accueil des clients : ${m}`);
+    state.anonymous = false;
+    await page.goto(base + '/reglages/accueil-clients', { waitUntil: 'networkidle' });
+    const list = page.getByRole('list', { name: 'Blocs de la page' }).locator('> li'), preview = page.getByRole('region', { name: 'Aperçu' });
+    const n = await list.count();
+    await list.nth(1).getByRole('button', { name: 'Monter' }).click();
+    if (!/Recherche/.test(await list.nth(0).innerText())) ko('la flèche ne déplace pas le bloc');
+    await page.getByRole('button', { name: 'Ajouter un bloc' }).click();
+    await page.getByRole('button', { name: 'Texte Une annonce' }).click();
+    if (await list.count() !== n + 1) ko('bloc non ajouté');
+    await list.nth(n).getByLabel('Titre').fill('Annonce du jour');
+    if (!await preview.getByText('Annonce du jour').isVisible().catch(() => false)) ko('l\'aperçu ne suit pas la saisie');
+    if (!await page.getByRole('button', { name: 'Enregistrer', exact: true }).isEnabled()) ko('impossible d\'enregistrer une modification');
+    await page.goto(base + '/espace?guild=123456789012345678', { waitUntil: 'networkidle' });
+    await page.getByRole('searchbox').fill('materiel');
+    await page.getByRole('link', { name: /Demander du matériel/ }).first().click();
+    await page.waitForURL(/service=1/).catch(() => ko('lien vers la demande'));
+    await page.getByRole('button', { name: 'changer', exact: true }).waitFor({ timeout: 5000 }).catch(() => ko('formulaire non ouvert')); // the page has changed
+    if (await page.getByText('Signaler une panne').count()) ko('la demande choisie n\'est pas ouverte directement');
+    console.log(`${failures.some(f => f.includes('page d\'accueil des clients')) ? 'FAIL' : 'PASS'}  ${theme} page d'accueil des clients`);
+  }
+
+  // v14: a form of the catalogue — opened in the settings, then filled in step by step by the client
+  if (theme === 'dark') {
+    const ko = m => failures.push(`[${theme}] formulaire du catalogue : ${m}`);
+    state.anonymous = false;
+    await page.goto(base + '/reglages/catalogue', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /Demander du matériel/ }).click();
+    if (!await page.getByText('Afficher seulement si').first().isVisible().catch(() => false)) ko('conditions introuvables');
+    await page.getByRole('button', { name: 'Voir comme le client' }).click();
+    if (!await page.getByText('Étape 1 sur 2').isVisible().catch(() => false)) ko('aperçu par étapes introuvable');
+    await page.screenshot({ path: path.join(OUT, `${theme}-formulaire-editeur.png`) });
+    await page.goto(base + '/espace/nouveau?guild=123456789012345678&service=1', { waitUntil: 'networkidle' });
+    const next = page.getByRole('button', { name: 'Continuer' });
+    if (await next.isEnabled()) ko('on peut continuer sans un champ obligatoire');
+    if (await page.getByLabel('Modèle souhaité').count()) ko('champ sous condition montré trop tôt');
+    await page.getByLabel('Portable').check();
+    await page.getByLabel('Modèle souhaité').fill('ThinkPad');
+    await page.addScriptTag({ content: AXE });
+    const bad = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
+    if (bad.length) ko(`accessibilité : ${bad.join(', ')}`);
+    await next.click();
+    if (!await page.getByText('Étape 2 sur 2').isVisible().catch(() => false)) ko('seconde étape introuvable');
+    if (await page.getByRole('button', { name: 'Ouvrir le ticket' }).isEnabled()) ko('on peut envoyer sans la personne demandée');
+    await page.getByLabel('Pour qui').selectOption({ label: 'Camille Martin' });
+    const sent = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/tickets'));
+    await page.getByRole('button', { name: 'Ouvrir le ticket' }).click();
+    const body = (await sent).postDataJSON();
+    if (body.serviceId !== 1 || body.catalog.kind !== 'Portable' || body.catalog.model !== 'ThinkPad' || body.catalog.who !== '4') ko(`réponses envoyées : ${JSON.stringify(body)}`);
+    console.log(`${failures.some(f => f.includes('formulaire du catalogue')) ? 'FAIL' : 'PASS'}  ${theme} formulaire du catalogue`);
+  }
+
+  // v14: the address of a form — open to all: filled without signing in; else straight to the member space
+  if (theme === 'dark') {
+    const ko = m => failures.push(`[${theme}] adresse de formulaire : ${m}`);
+    state.anonymous = true;
+    await page.goto(base + '/formulaire/123456789012345678/arrivee', { waitUntil: 'networkidle' });
+    await page.getByLabel('Écran').check();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    const send = page.getByRole('button', { name: 'Envoyer la demande' });
+    await page.getByLabel('Ta demande').fill('Elle arrive lundi.');
+    if (await send.isEnabled()) ko('on peut envoyer sans adresse e-mail');
+    await page.getByLabel('Adresse e-mail').fill('rh@example.com');
+    await page.setInputFiles('input[type=file]', { name: 'devis.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
+    await page.addScriptTag({ content: AXE });
+    const bad = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
+    if (bad.length) ko(`accessibilité : ${bad.join(', ')}`);
+    const posted = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/form/123456789012345678/arrivee/tickets'));
+    await send.click();
+    const raw = (await posted).postDataBuffer()?.toString('utf8') || '';
+    if (!raw.includes('{"kind":"Écran","quote":["devis.pdf"]}') || !raw.includes('["quote"]') || !raw.includes('filename="devis.pdf"') || !raw.includes('rh@example.com')) ko(`envoi : ${raw.slice(0, 600)}`);
+    await page.getByText('Demande envoyée').waitFor({ timeout: 5000 }).catch(() => ko('aucune confirmation'));
+    state.anonymous = false;
+    await page.goto(base + '/formulaire/123456789012345678/interne', { waitUntil: 'networkidle' });
+    await page.waitForURL(/espace\/nouveau\?guild=123456789012345678&service=1$/, { timeout: 5000 }).catch(() => ko('pas de renvoi vers l\'espace membre'));
+    await page.getByRole('button', { name: 'changer', exact: true }).waitFor({ timeout: 5000 }).catch(() => ko('formulaire non ouvert après connexion'));
+    // Signed in elsewhere (the link of the e-mail lands on /espace): back to the form, once
+    await page.evaluate(() => localStorage.setItem('member-form', JSON.stringify({ guild: '123456789012345678', service: 1, at: Date.now() })));
+    await page.goto(base + '/espace', { waitUntil: 'networkidle' });
+    await page.waitForURL(/service=1$/, { timeout: 5000 }).catch(() => ko('formulaire oublié pendant la connexion'));
+    await page.getByRole('button', { name: 'changer', exact: true }).waitFor({ timeout: 5000 }).catch(() => ko('formulaire non rouvert'));
+    if (await page.evaluate(() => localStorage.getItem('member-form'))) ko('le retour au formulaire se répéterait');
+    console.log(`${failures.some(f => f.includes('adresse de formulaire')) ? 'FAIL' : 'PASS'}  ${theme} adresse de formulaire`);
+  }
 
   // Searching inside messages shows the matching excerpt
   if (theme === 'dark') {

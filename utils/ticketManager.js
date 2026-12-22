@@ -951,7 +951,9 @@ function createManager(db, client, guildId) {
   }
 
   async function getDailyTicketCount(userId) {
-    const rows = await db('SELECT COUNT(*) AS cnt FROM tickets WHERE owner_id=? AND created_at >= CURDATE()', [userId]);
+    // The tickets a request opened besides its own (v14, utils/catalog.js) are not requests of theirs
+    const rows = await db(`SELECT COUNT(*) AS cnt FROM tickets t WHERE t.owner_id=? AND t.created_at >= CURDATE()
+      AND NOT EXISTS (SELECT 1 FROM ticket_links l WHERE l.kind = 'parent' AND l.from_id <> t.id AND (l.ticket_a = t.id OR l.ticket_b = t.id))`, [userId]);
     return rows[0]?.cnt || 0;
   }
 

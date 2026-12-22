@@ -23,7 +23,7 @@ const APART = ['require2fa', 'ticketMode', 'threadParentChannelId', 'calendarId'
 const SECTIONS = {
   grades: x => x.name, tags: x => x.name, forms: x => x.name, panels: x => x.name, fields: x => x.label, faq: x => x.question, templates: x => x.name,
   procedures: x => x.title, subjectRules: x => (x.matchType === 'keyword' ? x.keywords : x.subject), stages: x => x.label, rules: x => x.name, skills: x => x,
-  slaPolicies: x => x.name, services: x => x.name, taskTemplates: x => x.name, teams: x => x.name, objectTypes: x => x.name,
+  slaPolicies: x => x.name, services: x => x.name, taskTemplates: x => x.name, teams: x => x.name, objectTypes: x => x.name, homePages: x => x.name,
 };
 
 const sorted = v => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v ?? null);

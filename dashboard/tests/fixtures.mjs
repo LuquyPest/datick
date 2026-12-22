@@ -6,6 +6,25 @@ const ticket = (id, o = {}) => ({ id, owner_id: '2000000000000000' + String(id).
   last_message_at: iso(10 * id), created_at: iso(60 * id), closed_at: null, assignees: [{ user_id: '1', username: 'Daryu', avatar: null }],
   sla: id % 2 ? { hours: 2, elapsedMinutes: 150, state: 'breached', since: iso(150) } : { hours: 4, elapsedMinutes: 60, state: 'ok', since: iso(60) }, ...o });
 export const days = n => Array.from({ length: n }, (_, i) => ({ date: new Date(now - (n - 1 - i) * 864e5).toISOString().slice(0, 10), count: (i * 7) % 5 + 1 }));
+// Form of a service of the catalogue (v14): two steps, a condition, a help text, a colleague
+const FORM = [{ key: 'kind', label: 'Matériel', type: 'radio', choices: ['Portable', 'Écran'], required: true, default: '', showIf: null },
+  { key: 'model', label: 'Modèle souhaité', type: 'text', choices: [], required: true, default: '', showIf: { key: 'kind', equals: 'Portable' }, help: 'La référence, si tu la connais.' },
+  { key: 'opt', label: 'Accessoires', type: 'multi', choices: ['Sac', 'Souris', 'Casque'], required: false, default: '', showIf: { match: 'any', rules: [{ key: 'kind', op: 'is', value: 'Portable' }, { key: 'kind', op: 'empty', value: '' }] } },
+  { key: 'end', label: 'Livraison', type: 'step', choices: [], required: false, default: '', showIf: null, help: 'Dernière étape avant l\'envoi.' },
+  { key: 'who', label: 'Pour qui', type: 'person', choices: [], required: true, default: '', showIf: null }, { key: 'when', label: 'Pour quand', type: 'date', choices: [], required: false, default: '', showIf: null },
+  { key: 'quote', label: 'Devis', type: 'file', choices: [], required: false, default: '', showIf: null }];
+// Home page of the member space (v14): one block of each kind
+const HOME = { page: { width: 'wide', blocks: [
+  { id: 'a', type: 'banner', title: 'Bonjour, comment pouvons-nous t\'aider ?', text: 'Fais une demande, suis tes tickets ou trouve une réponse.', image: null, color: null, align: 'left', size: 'medium', button: 'Faire une demande', to: 'new', half: false },
+  { id: 'b', type: 'search', title: '', hint: '', half: false },
+  { id: 'c', type: 'services', title: 'Faire une demande', ids: [], columns: 3, grouped: false, other: true, half: false },
+  { id: 'd', type: 'tickets', title: 'Mes derniers tickets', count: 5, half: true },
+  { id: 'e', type: 'articles', title: 'Réponses fréquentes', category: '', count: 5, half: true },
+  { id: 'f', type: 'status', title: 'État des services', half: true },
+  { id: 'g', type: 'text', title: 'Horaires', text: 'Du lundi au vendredi, de 9 h à 18 h.', framed: true, half: true },
+  { id: 'h', type: 'links', title: 'Liens utiles', columns: 3, half: false, items: [{ icon: '📄', label: 'Conditions de vente', description: 'Le document à jour', to: 'https://example.com/cgv' }, { icon: '🏢', label: 'Mon organisation', description: '', to: 'organization' }, { icon: '🖨️', label: 'Imprimante en panne', description: 'Le formulaire tout de suite', to: 'service:2' }] },
+] }, status: { status: 'degraded', components: [{ id: 1, name: 'Site web', status: 'operational' }, { id: 2, name: 'Paiements', status: 'degraded' }], incidents: [{ id: 1, title: 'Paiements par carte ralentis' }] } };
+
 export const MOCK = {
   '/api/eco-watch': {
     lastPollAt: iso(1), lastError: null, defaultChannelId: null, canManage: true, maxAlerts: 25, ranges: { kimsufi: 'Kimsufi' },
@@ -17,12 +36,15 @@ export const MOCK = {
   },
   '/api/auth/me': { id: '1', username: 'Daryu', avatar: null, role: 'fondateur', guildId: '1', guildName: 'Sunset FA', permissions: [], isOwner: true, discord: true, ecoWatch: true, objects: true, telephony: true },
   '/api/instance/info': { name: 'Datick', avatar: null, demo: true, privacyUrl: null, contactEmail: 'contact@example.com', discordLogin: true, providers: [{ id: 'google', label: 'Google' }] },
-  '/api/catalog': { services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', position: 1, active: true,
-    fields: [{ key: 'kind', label: 'Matériel', type: 'select', choices: ['Portable', 'Écran'], required: true, default: '', showIf: null },
-      { key: 'model', label: 'Modèle souhaité', type: 'text', choices: [], required: true, default: '', showIf: { key: 'kind', equals: 'Portable' } }],
+  '/api/catalog': { forms: { base: 'https://tickets.example.com/formulaire/123456789012345678/', mail: false }, services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', position: 1, active: true,
+    fields: FORM, askMessage: false,
+    address: 'materiel', addressOpen: true, extraTickets: [{ title: 'Préparer le poste', type: 'request', priority: 'normal', teamId: 1, note: 'Installer la suite bureautique', showIf: { key: 'kind', equals: 'Portable' } }],
     template: { subject: 'Paiement', type: 'request', teamId: 1, priority: 'urgent' } }] },
+  '/api/form/123456789012345678/arrivee': { t: 'x.y', upload: { enabled: true, maxMb: 10, maxFiles: 5 }, space: { id: '123456789012345678', name: 'Sunset Shop', color: '#0f766e', welcome: 'Une question ? Écris-nous.', links: [{ label: 'Boutique', url: 'https://example.com' }] },
+    service: { id: 3, name: 'Arrivée d\'un salarié', icon: '👋', description: 'Dis-nous qui arrive et ce qu\'il lui faut.', askMessage: true, fields: FORM.filter(f => f.key !== 'who') } },
+  '/api/form/123456789012345678/interne': { signIn: true, serviceId: 1 },
   '/api/member/guilds/123456789012345678/element/AbCdEfGh23456789': { element: { name: 'IMP-2E', typeName: 'Imprimante', typeIcon: '🖨️' } },
-  '/api/member/guilds/123456789012345678/catalog': { services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', fields: [] }, { id: 2, name: 'Signaler une panne', icon: '🛠️', category: 'Incidents', description: 'Quelque chose ne marche plus', fields: [] }] },
+  '/api/member/guilds/123456789012345678/catalog': { people: [{ id: 3, name: 'Bruno Petit' }, { id: 4, name: 'Camille Martin' }], services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', fields: FORM, askMessage: false }, { id: 2, name: 'Signaler une panne', icon: '🛠️', category: 'Incidents', description: 'Quelque chose ne marche plus', fields: [] }] },
   '/api/recurring': { recurring: [{ id: 1, name: 'Contrôle des sauvegardes', subject: null, content: 'Vérifier les sauvegardes de la nuit.', frequency: 'weekly', time: '09:00', weekday: 1, monthday: 1,
     timezone: 'Europe/Paris', serviceId: null, type: 'request', priority: 'normal', teamId: 1, skipIfOpen: true, active: true, nextRunAt: new Date(Date.now() + 86400000).toISOString(), lastRunAt: null, lastTicketId: null }] },
   '/api/organizations': [
@@ -279,6 +301,12 @@ export const MOCK = {
     { id: 9, question: 'Horaires du support', answer: 'De 9 h à 18 h.', keywords: 'horaires', category: '', visibility: 'members', active: true, status: 'published', pending_changes: { answer: 'De 8 h à 19 h, samedi compris.', by: 'Marc', byId: '2', at: iso(30) }, source_ticket_id: 8, shown_count: 0, solved_count: 0, view_count: 0 },
     { id: 3, question: 'Comment suivre ma livraison ?', answer: 'Le lien de suivi arrive par e-mail.', keywords: 'livraison, colis', category: 'Commandes', visibility: 'public', active: true, shown_count: 12, solved_count: 5, view_count: 40 },
     { id: 5, question: 'Code promo des membres', answer: 'Code interne.', keywords: 'promo', category: '', visibility: 'members', active: true, shown_count: 2, solved_count: 1, view_count: 0 }] },
+  // v14: a home page of the member space; the smoke test serves it only to the addresses that name the space
+  '/api/member/guilds/123456789012345678/home': { home: HOME },
+  '/api/portal-home': { home: { enabled: true, page: HOME.page, updatedAt: iso(60), updatedBy: 'Daryu' }, starter: HOME.page, shared: null, pages: [{ organizationId: 0, enabled: true }, { organizationId: 1, enabled: false }], portalEnabled: true, color: '#e67e22',
+    max: { blocks: 20, links: 12, services: 50, image: 400000, images: 3, title: 100, text: 4000, label: 60, description: 160 },
+    services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…' }, { id: 2, name: 'Signaler une panne', icon: '🔧', category: 'Incidents', description: null }],
+    articles: [{ id: 1, question: 'Comment changer mon mot de passe ?', category: 'Compte' }, { id: 2, question: 'Mon paiement est refusé', category: null }], status: HOME.status },
   '/api/member/guilds/123456789012345678/faq': [
     { id: 1, question: 'Comment changer mon mot de passe ?', answer: 'Va dans Réglages > Sécurité.' },
     { id: 2, question: 'Mon paiement est refusé', answer: 'Vérifie que ta carte autorise les paiements en ligne.' }],

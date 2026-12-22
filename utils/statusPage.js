@@ -98,6 +98,16 @@ async function publicView(db) {
   return { title: s.title, status: incidents.some(i => !i.resolvedAt) && worst === 'operational' ? 'degraded' : worst, components: withUptime, incidents };
 }
 
+// The short version, for the home page of the member space (v14): null while the page is not online
+async function summary(db) {
+  const s = await settings(db).catch(() => null);
+  if (!s?.enabled) return null;
+  const components = (await listComponents(db)).map(({ id, name, status }) => ({ id, name, status }));
+  const incidents = await db('SELECT id, title FROM incidents WHERE public = 1 AND resolved_at IS NULL ORDER BY created_at DESC LIMIT 5').catch(() => []);
+  const worst = components.reduce((w, c) => (RANK[c.status] > RANK[w] ? c.status : w), 'operational');
+  return { status: incidents.length && worst === 'operational' ? 'degraded' : worst, components, incidents };
+}
+
 // ── Subscriptions ──
 async function subscribe(db, guildId, email, lang = 'fr') {
   const address = String(email || '').trim().toLowerCase().slice(0, 254);
@@ -150,4 +160,4 @@ async function subscriberCount(db) {
   return { total: Number(r.n), confirmed: Number(r.ok) };
 }
 
-module.exports = { STATES, settings, saveSettings, listComponents, saveComponent, deleteComponent, setComponentStatus, availability, publicView, subscribe, confirm, unsubscribe, notify, subscriberCount };
+module.exports = { STATES, settings, saveSettings, listComponents, saveComponent, deleteComponent, setComponentStatus, availability, publicView, summary, subscribe, confirm, unsubscribe, notify, subscriberCount };

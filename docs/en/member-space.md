@@ -9,6 +9,29 @@ Members sign in on **`/espace`** of your domain — with Discord, or **without a
 - **Help**: each server's FAQ, searchable, with a link to its [public knowledge base](#public-knowledge-base) if it is online.
 - **Direct link**: a « View on the web » button under each DM tied to a ticket.
 
+## The home page
+
+Without any setting, a client arrives on the list of their tickets. In **Settings → Client home page** (founders and the “Settings” permission), you compose the page they see instead. The blocks are set on the left; the preview on the right shows the result on a computer or a phone.
+
+| Block | What it shows |
+|---|---|
+| **Banner** | A title, a text, a colour or a background picture, a button |
+| **Search** | A box that searches the requests and the help articles |
+| **Requests** | The services of the [catalogue](#the-service-catalogue): all of them, or those you choose |
+| **Their tickets** | The client's latest tickets, with their status |
+| **Help articles** | Those of the whole base, or of one category |
+| **State of the services** | The components and incidents of the status page, if it is online |
+| **Text** | An announcement, instructions, opening hours |
+| **Links** | Tiles to a page of the member space, a given request or an `https://` site |
+
+- **Moving**: drag a block, or use its arrows. A block can take half the width; on a phone, everything goes into one column.
+- **Online**: until the box is ticked, the page is a draft that clients do not see. Once online, the member space gains a **Home** tab.
+- **Per organisation**: choose it under **For whom**. Its members see its page, else that of its parent organisation, else that of all clients.
+- **What a client sees stays within their rights**: a service or an article kept for another organisation does not appear, even when chosen in the page.
+- **Limits**: 20 blocks, 3 pictures per page, 12 links per block. Text is shown as is, without HTML, in the language you write it in.
+
+The page of all clients is part of the [configuration export](./integrations#backing-up-the-configuration) and of the test space; those of the organisations are not.
+
 ## Public knowledge base
 
 The server's FAQ (menu **FAQ**) is made of **articles**: a question, an answer (up to 5,000 characters), keywords for the automatic FAQ in DM, an optional **category** (« Account », « Orders »…) and a **visibility**:
@@ -72,8 +95,39 @@ The pages of the public base (`/aide/<space>` and each article) are sent **ready
 
 | | |
 |---|---|
-| **Form** | Up to 20 fields: short or long text, number, list, checkbox, date; required or not. A field can **show only if** a field placed before has a value (« if *Hardware* = *Laptop*, ask for the model »): hidden, it is neither asked nor kept |
+| **Form** | Up to 60 fields, required or not, each with a help text and, depending on its type, a starting value. A free message can be asked for as well, or not |
 | **The ticket becomes** | A subject (else the service name), a type, a priority, a team: applied at the opening, before the staff sees it |
+
+**Kinds of fields**: short or long text, number, date, e-mail address, phone, checkbox, list, buttons (one choice), boxes (several choices), a **device** of the client (linked to the ticket), a **colleague** of their organisation (they see the names, never the addresses), a **file** (3 fields at most, with the rules of the [attachments](./integrations#tickets-by-e-mail)). There is also **New step**, which opens a new screen with the progress, and **Explanatory text**.
+
+**Conditions**: a field or a step **shows only if** earlier answers allow it, up to 5 conditions, all of them or at least one (“is”, “is not”, “contains”, “is greater than”, “is filled in”…). A hidden step hides its fields; what is hidden is neither asked nor kept. **See as the client** shows the form and lets you try it without saving.
+
+A very long form exceeds what Discord shows in one message: the rest is read in the dashboard.
+
+### Several tickets for one request
+
+**Other tickets opened by the same request**: up to 5, besides the main ticket. For example, “New employee”: a ticket for the hardware, one for the accounts, one for the badge.
+
+- Each has its **subject**, type, priority, team and, if needed, an **instruction for the team**: an internal note the client does not see.
+- **Open on a condition**: the ticket opens only if the answers call for it, with the same conditions as the fields.
+- All of them receive the whole request and are [child tickets](./tickets) of the first. Attached files stay on the first one.
+- The client gets a single confirmation, sees all their tickets in their space, and the whole counts as one request in the daily limit.
+- A ticket that could not be opened is reported by an internal note on the first one.
+
+This is not possible with the organisation manager's approval, which covers one ticket only.
+
+### An address for each form
+
+**Address of the form**: a link to put in an e-mail, an intranet or a QR code, which opens this form directly (`/formulaire/<space>/new-employee`).
+
+| | |
+|---|---|
+| **The client signs in first** | The link goes through the member space sign-in, then opens the form. A form reserved to organisations stays so |
+| **Open to everyone, without signing in** | Anyone who has the link fills in the form by giving their e-mail address. The confirmation and the answers are sent to that address |
+
+Without signing in, Datick does not know who is writing. **Device** and **colleague** fields, forms reserved to organisations and the manager's approval are therefore not possible. The protections are those of the web form: at most 5 requests per hour for an IP address, 3 for an e-mail address, 60 for the space, and the daily ticket limit. The [instance's e-mail](./instance) must be set up, otherwise the page stays closed. It is also closed in a test space and in the demo.
+
+### For whom, and with whose approval
 
 A service can be **reserved to organisations** (« Reserved to these organisations » boxes): only their contacts see it in the catalogue and can open it; a parent organisation's services count for its sub-organisations. No box ticked: everyone sees it.
 

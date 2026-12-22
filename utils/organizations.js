@@ -86,6 +86,7 @@ async function deleteOrg(db, id) {
   await db('UPDATE organizations SET parent_id = NULL WHERE parent_id = ?', [id]);
   await db('UPDATE contacts SET organization_id = NULL, org_manual = 0 WHERE organization_id = ?', [id]);
   await db('DELETE FROM organization_domains WHERE organization_id = ?', [id]);
+  await db('DELETE FROM portal_homes WHERE organization_id = ?', [id]).catch(() => null); // v14: its home page
   await db('DELETE FROM organizations WHERE id = ?', [id]);
   await refreshOpenTickets(db, { organizationId: id });
   return { ok: true };

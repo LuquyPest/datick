@@ -3,7 +3,7 @@
 // release and a change advisory board meeting, a status page (never public: the demo server is not
 // a row of `guilds`, which the public page requires). Every step is through the modules themselves,
 // so the data is what a real space would hold; a step that fails on an older schema is skipped.
-const TABLES = ['cab_votes', 'cab_agenda', 'cab_meetings', 'cab_members', 'release_steps', 'release_changes', 'releases', 'change_links', 'change_tasks', 'change_approvals', 'changes',
+const TABLES = ['portal_homes', 'cab_votes', 'cab_agenda', 'cab_meetings', 'cab_members', 'release_steps', 'release_changes', 'releases', 'change_links', 'change_tasks', 'change_approvals', 'changes',
   'asset_links', 'asset_relations', 'asset_history', 'assets', 'asset_types', 'contracts', 'organization_domains', 'organizations',
   'ticket_skills', 'subject_skills', 'staff_skills', 'skills', 'team_members', 'teams', 'status_component_events', 'status_components', 'status_subscribers', 'monitoring_alerts', 'monitoring_sources', 'extensions'];
 
@@ -35,6 +35,9 @@ async function seedExtras(db, { staff, tickets, founderId }) {
     const team = ['Paiement', 'Bug en jeu'].includes(t.subject) ? n2 : n1;
     if (team) await db('UPDATE tickets SET team_id = ? WHERE id = ?', [team, t.id]).catch(() => null);
   }
+
+  // Home page of the clients (v14)
+  await step('page d\'accueil', async () => { const H = require('./portalHome'); await H.save(db, H.SPACE, { enabled: true, page: H.starter('fr') }, 'Démo'); });
 
   // Organisations and their contracts
   const orgs = require('./organizations');

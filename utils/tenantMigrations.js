@@ -2716,6 +2716,36 @@ const MIGRATIONS = [
       ) ENGINE=InnoDB`,
     ],
   },
+  {
+    version: 146,
+    name: 'Page d\'accueil de l\'espace membre (v14)', // utils/portalHome.js
+    statements: [
+      // organization_id 0: the page of the space
+      `CREATE TABLE IF NOT EXISTS portal_homes (
+        organization_id INT PRIMARY KEY,
+        enabled         TINYINT(1) NOT NULL DEFAULT 0,
+        page            MEDIUMTEXT NOT NULL,
+        updated_by      VARCHAR(100) DEFAULT NULL,
+        updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )`,
+    ],
+  },
+  {
+    version: 147,
+    name: 'Catalogue : message libre facultatif (v14)', // utils/catalog.js
+    statements: ['ALTER TABLE catalog_services ADD COLUMN IF NOT EXISTS ask_message TINYINT(1) NOT NULL DEFAULT 1'],
+  },
+  {
+    version: 148,
+    name: 'Catalogue : plusieurs tickets par demande, adresse par formulaire (v14)', // utils/catalog.js
+    statements: [
+      `ALTER TABLE catalog_services
+        ADD COLUMN IF NOT EXISTS extra_tickets TEXT DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS address VARCHAR(50) DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS address_open TINYINT(1) NOT NULL DEFAULT 0,
+        ADD UNIQUE KEY IF NOT EXISTS uniq_service_address (address)`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

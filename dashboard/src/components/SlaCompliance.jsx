@@ -25,7 +25,7 @@ function Row({ name, c, nameNoTranslate = false }) {
 }
 function Table({ title, children }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={title}>
       <table className="w-full text-xs">
         <thead>
           <tr className="text-ink-3 text-left">

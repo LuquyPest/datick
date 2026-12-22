@@ -102,7 +102,7 @@ export default function EcoServerCard({ server: s, range, dcLabel, selected, onS
               </div>
             ))}
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Configurations et stock par datacenter">
             <h4 className="font-semibold text-ink-2 mb-1">Configurations et stock par datacenter</h4>
             <table className="w-full min-w-[32rem]">
               <thead><tr className="text-left text-ink-4"><th className="font-medium py-1">Configuration</th><th className="font-medium">Prix HT</th><th className="font-medium">Datacenters</th></tr></thead>
