@@ -63,6 +63,33 @@ The key goes in the `Authorization: Bearer <key>` header. The **OpenAPI 3** desc
 - **Service accounts**: an identity for an application (CRM, monitoring…), with a name, a **person responsible** from the staff and its own permissions. Its keys take its permissions (changing them changes those of all its keys) and act under its name ("Service · account name") in the audit log. **Disabling** the account refuses all its keys at once, re-enabling it restores them; deleting it revokes them. If the person responsible leaves the staff, the page says so.
 - The page shows each key's last use and the IP address it came from. A revoked key keeps the date and author of the revocation. Creation, rotation, revocation and service account changes are in the audit log.
 
+### Power BI, Excel and Metabase
+
+Reporting tools read the data of the space **without being able to change anything**. Create an API key with the single permission **Data for Power BI, Excel and Metabase** (**API keys** page): it opens nothing else, and no other key opens this data.
+
+**Power BI, Excel**: **Get data → OData feed**, the address `https://your-domain/api/odata/`, then **Basic** authentication: any user name, and the key as the password. Then choose the tables, and link them by their identifiers (`tickets.team_id` with `teams.id`, for example).
+
+| Table | Content |
+|---|---|
+| `tickets` | status, stage, priority, type, subject, channel, team, organisation, first assignee, dates, SLA deadlines, durations in minutes, rating, time spent |
+| `ticket_tags`, `ticket_fields` | tags and custom fields of each ticket |
+| `ratings`, `time_entries` | ratings received, time spent |
+| `staff`, `teams`, `organizations` | the names, to group by |
+| `problems`, `changes` | problems and changes |
+
+The feed **never** gives: a message, a file, the name or address of a requester, a ticket that is confidential, in the trash or merged into another, nor a field kept for part of the staff. A custom field can hold whatever your members write in it: look at yours before sharing a report.
+
+The usual OData options are supported (`$select`, `$filter`, `$orderby`, `$top`, `$skip`, `$count`), with 5,000 rows a page. `https://your-domain/api/odata/tickets?$format=csv` gives a CSV file.
+
+**Metabase, Grafana, Superset** read SQL. A script, run by the administrator of the server, writes what is needed to create a separate database, with views on these same tables and a read-only user. Read the file, then apply it:
+
+```bash
+docker compose exec -T bot node scripts/bi-views.js <space id> > bi.sql
+docker compose exec -T db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"' < bi.sql
+```
+
+The name of the database, the user and the password are at the top of the file: keep it somewhere safe or delete it. Metabase must be able to reach the database: put it on the **same Docker network** rather than opening the database port to the Internet. Run the script again after an update that adds columns; the password changes, unless you give one as the second argument.
+
 ## Outgoing webhooks
 
 **Settings → Other tools**: an HTTPS address notified of the ticked events. By default: a ticket opens, closes or is taken. No box ticked: all of them are sent.

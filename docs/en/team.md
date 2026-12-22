@@ -126,6 +126,12 @@ For each group: tickets opened, closed, still open, median and **90th percentile
 
 The choice is in the page's address: **Copy link** shares or keeps the report. The table exports as **CSV**. Like the other reports, it only counts the tickets you may see.
 
+### The tickets behind a figure
+
+A figure with a dotted underline opens: it shows the tickets it counts, most recent first (200 at most). This works in the reports, the report builder, the comparison between periods, the reopenings and **Show the figures** under the charts. A rate of SLA deadlines met opens the tickets that **missed** theirs. The list only shows the tickets you may see.
+
+To work on this data in another tool: [Power BI, Excel and Metabase](./integrations#power-bi-excel-and-metabase).
+
 ### Workload forecast
 
 **Analytics → Forecast** tells how many tickets to expect over **2 or 4 weeks**, for the whole space or one team:

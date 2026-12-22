@@ -63,6 +63,33 @@ La clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La description 
 - **Comptes de service** : une identité pour une application (CRM, supervision…), avec un nom, une **personne responsable** du staff et ses propres permissions. Ses clés prennent ses permissions (les changer change celles de toutes ses clés) et agissent sous son nom (« Service · nom du compte ») dans le journal. **Désactiver** le compte refuse toutes ses clés d'un coup, le réactiver les rétablit ; le supprimer les révoque. Si la personne responsable quitte le staff, la page le signale.
 - La page montre pour chaque clé sa dernière utilisation et l'adresse IP d'où elle venait. Une clé révoquée garde la date et l'auteur de la révocation. Création, rotation, révocation et changements des comptes de service sont au journal d'audit.
 
+### Power BI, Excel et Metabase
+
+Les outils de rapports lisent les données de l'espace **sans pouvoir rien changer**. Crée une clé d'API avec la seule permission **Données pour Power BI, Excel et Metabase** (page **Clés API**) : elle n'ouvre rien d'autre, et aucune autre clé n'ouvre ces données.
+
+**Power BI, Excel** : **Obtenir les données → Flux OData**, l'adresse `https://ton-domaine/api/odata/`, puis l'authentification **De base** : n'importe quel nom d'utilisateur, et la clé comme mot de passe. Choisis ensuite les tables, et relie-les par leurs identifiants (`tickets.team_id` avec `teams.id`, par exemple).
+
+| Table | Contenu |
+|---|---|
+| `tickets` | état, étape, priorité, type, sujet, canal, équipe, organisation, première personne attribuée, dates, échéances SLA, durées en minutes, note, temps passé |
+| `ticket_tags`, `ticket_fields` | tags et champs personnalisés de chaque ticket |
+| `ratings`, `time_entries` | notes reçues, temps passé |
+| `staff`, `teams`, `organizations` | les noms, pour les regroupements |
+| `problems`, `changes` | problèmes et changements |
+
+Le flux ne donne **jamais** : un message, un fichier, le nom ou l'adresse d'un demandeur, un ticket confidentiel, de la corbeille ou fusionné dans un autre, ni un champ réservé à une partie du staff. Un champ personnalisé peut contenir ce que tes membres y écrivent : regarde les tiens avant de partager un rapport.
+
+Les options courantes d'OData sont prises en charge (`$select`, `$filter`, `$orderby`, `$top`, `$skip`, `$count`), avec 5 000 lignes par page. `https://ton-domaine/api/odata/tickets?$format=csv` donne un fichier CSV.
+
+**Metabase, Grafana, Superset** lisent du SQL. Un script, lancé par l'administrateur du serveur, écrit de quoi créer une base à part, avec des vues sur ces mêmes tables et un utilisateur en lecture seule. Relis le fichier, puis applique-le :
+
+```bash
+docker compose exec -T bot node scripts/bi-views.js <identifiant de l'espace> > bi.sql
+docker compose exec -T db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"' < bi.sql
+```
+
+Le nom de la base, l'utilisateur et le mot de passe sont au début du fichier : garde-le en lieu sûr ou supprime-le. Metabase doit pouvoir joindre la base de données : place-le sur le **même réseau Docker** plutôt que d'ouvrir le port de la base sur Internet. Relance le script après une mise à jour qui ajoute des colonnes ; le mot de passe change, sauf si tu en donnes un en deuxième argument.
+
 ## Webhooks sortants
 
 **Réglages → Autres outils** : une adresse HTTPS prévenue des événements cochés. Par défaut : ouverture, fermeture et prise en charge d'un ticket. Aucune case cochée : tous sont envoyés.

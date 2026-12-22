@@ -176,11 +176,12 @@ export const MOCK = {
   // v12 (ROADMAP 4.4): API keys with rotation, expiry and service accounts
   '/api/api-keys': {
     enabled: true, maxDays: 365, maxGraceHours: 168,
-    permissions: ['read_tickets', 'close_tickets', 'read_stats', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_restricted'],
+    permissions: ['read_tickets', 'close_tickets', 'read_stats', 'read_reports', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_restricted'],
     keys: [
       { id: 1, name: 'Intégration CRM', key_prefix: 'dtk_a1b2c3', permissions: ['read_tickets', 'create_tickets'], created_by: '1', last_used_at: new Date(Date.now() - 600000).toISOString(), last_used_ip: '203.0.113.7', expires_at: new Date(Date.now() + 10 * 86400000).toISOString(), active: true, created_at: '2026-09-01T08:00:00Z', rotated_at: new Date(Date.now() - 3600000).toISOString(), previous_until: new Date(Date.now() + 82800000).toISOString(), service_account_id: 1, service_account_name: 'Supervision', revoked_at: null, revoked_by: null, extension_name: null },
       { id: 2, name: 'Extension météo', key_prefix: 'dtk_d4e5f6', permissions: ['read_tickets'], created_by: '1', last_used_at: null, last_used_ip: null, expires_at: null, active: true, created_at: '2026-08-01T08:00:00Z', rotated_at: null, previous_until: null, service_account_id: null, service_account_name: null, revoked_at: null, revoked_by: null, extension_name: 'Météo' },
       { id: 3, name: 'Ancien script', key_prefix: 'dtk_0a0b0c', permissions: ['read_stats'], created_by: '1', last_used_at: null, last_used_ip: null, expires_at: null, active: false, created_at: '2026-05-01T08:00:00Z', rotated_at: null, previous_until: null, service_account_id: null, service_account_name: null, revoked_at: '2026-06-01T08:00:00Z', revoked_by: '1', extension_name: null },
+      { id: 4, name: 'Power BI', key_prefix: 'dtk_b1b2b3', permissions: ['read_reports'], created_by: '1', last_used_at: new Date(Date.now() - 7200000).toISOString(), last_used_ip: '203.0.113.9', expires_at: new Date(Date.now() + 120 * 86400000).toISOString(), active: true, created_at: '2026-12-01T08:00:00Z', rotated_at: null, previous_until: null, service_account_id: null, service_account_name: null, revoked_at: null, revoked_by: null, extension_name: null },
     ],
     serviceAccounts: [
       { id: 1, name: 'Supervision', description: 'Alertes de la supervision réseau', owner_id: '2', owner_name: 'Lina', owner_staff: true, permissions: ['read_tickets', 'create_tickets'], active: true, active_keys: 1 },
@@ -278,6 +279,11 @@ export const MOCK = {
     return { horizon: 14, today: at(0), known: 84, needed: 28, ready: true, open: 27, next, history: Array.from({ length: 28 }, (_, i) => ({ date: at(i - 28), count: base[new Date(Date.now() + (i - 28) * 864e5).getUTCDay()] + ((i * 7) % 5) - 2 })),
       total: { expected: 229, low: 205, high: 253 }, before: 214, change: 7, openAtEnd: 40, hours: { perTicket: 0.6, total: 137, timed: 312 }, staff: 6, error: 9 };
   })(),
+  '/api/analytics/tickets': { total: 31, tickets: [
+    { id: 128, subject: 'Paiement refusé', owner_tag: 'claire@client.example', assignees: 'Daryu', status: 'open', created_at: iso(30) },
+    { id: 121, subject: 'Connexion impossible depuis ce matin avec le nouveau mot de passe', owner_tag: 'membre1', assignees: null, status: 'open', created_at: iso(400) },
+    { id: 97, subject: null, owner_tag: 'membre2', assignees: 'Léa, Daryu', status: 'closed', created_at: iso(4000) },
+  ] },
   '/api/analytics/volume': { opened: days(30), closed: days(30) },
   '/api/analytics/hourly': Array.from({ length: 24 }, (_, hour) => ({ hour, count: (hour * 5) % 9 })),
   '/api/analytics/subjects': [{ subject: 'Paiement', count: 12 }, { subject: 'Connexion', count: 7 }, { subject: 'Autre', count: 3 }],

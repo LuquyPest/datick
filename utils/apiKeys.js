@@ -12,7 +12,7 @@
 const crypto = require('crypto');
 const { parseJsonField } = require('./jsonField');
 
-const VALID_PERMS = ['read_tickets', 'close_tickets', 'read_stats', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_objects', 'write_objects', 'write_contacts', 'read_articles', 'write_articles', 'manage_hooks', 'read_restricted'];
+const VALID_PERMS = ['read_tickets', 'close_tickets', 'read_stats', 'read_reports', 'read_contacts', 'create_tickets', 'reply_tickets', 'update_tickets', 'read_assets', 'write_assets', 'read_objects', 'write_objects', 'write_contacts', 'read_articles', 'write_articles', 'manage_hooks', 'read_restricted'];
 const MAX_GRACE_HOURS = 168;
 const WARN_DAYS = [14, 1];
 const MAX_ACCOUNTS = 50;

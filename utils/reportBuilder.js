@@ -80,6 +80,37 @@ function options(q = {}) {
   return { rows, cols, measures, compare: q.compare === '1' || q.compare === 'true' || q.compare === true };
 }
 
+// Columns: the most frequent ones, the others grouped; in time order for a time dimension
+function columnsOf(tickets, cols, colLabel) {
+  const time = TIME_DIMENSIONS.includes(cols);
+  const counts = [...group(tickets, cols).entries()].map(([key, l]) => ({ key, n: l.length }));
+  if (time) counts.sort((a, b) => a.key.localeCompare(b.key, 'en', { numeric: true }));
+  else counts.sort((a, b) => b.n - a.n || colLabel(a.key).localeCompare(colLabel(b.key)));
+  const max = time ? MAX_TIME_COLS : MAX_COLS;
+  const kept = counts.slice(0, counts.length > max ? max - 1 : max);
+  const keptKeys = new Set(kept.map(c => c.key));
+  const columns = kept.map(c => ({ key: c.key, label: colLabel(c.key) }));
+  if (counts.length > kept.length) columns.push({ key: OTHERS, label: 'Autres' });
+  return { columns, colOf: t => { const k = keyOf(cols, t); return keptKeys.has(k) ? k : OTHERS; } };
+}
+
+// The tickets behind a figure (v14.5, utils/drill.js): of a row, of a column, or of the whole table when
+// they are not given; for a measure, those it is computed on (for a share of deadlines met: the ones missed)
+const missed = (due, done) => t => t[due] && done(t) && new Date(done(t)) > new Date(t[due]);
+const answeredT = t => t.first_response_at, closedT = t => t.status === 'closed' && t.closed_at;
+const BEHIND = {
+  opened: () => true, closed: closedT, stillOpen: t => t.status !== 'closed',
+  firstResponseMedianMin: answeredT, firstResponseP90Min: answeredT, resolutionMedianHours: closedT, resolutionP90Hours: closedT,
+  avgRating: t => t.rating != null, timeHours: t => Number(t.seconds) > 0,
+  ttoMetPct: missed('tto_due_at', t => t.first_response_at), ttrMetPct: missed('ttr_due_at', t => t.resolved_at || t.closed_at),
+};
+async function idsBehind(db, vis, { rows, cols, measure, row = null, col = null }, period) {
+  let list = await B.fetchTickets(db, vis, period);
+  if (cols && col !== null) { const { colOf } = columnsOf(list, cols, await labeler(db, cols)); list = list.filter(t => colOf(t) === col); }
+  if (row !== null) list = list.filter(t => keyOf(rows, t) === row);
+  return list.filter(BEHIND[measure]).map(t => t.id);
+}
+
 // period: { from, to } (Date, to excluded)
 async function build(db, vis, { rows, cols, measures, compare }, period) {
   const length = period.to - period.from;
@@ -91,19 +122,7 @@ async function build(db, vis, { rows, cols, measures, compare }, period) {
   const [rowLabel, colLabel] = await Promise.all([labeler(db, rows), cols ? labeler(db, cols) : null]);
   const timeRows = TIME_DIMENSIONS.includes(rows), timeCols = cols && TIME_DIMENSIONS.includes(cols);
 
-  // Columns: the most frequent ones, the others grouped; in time order for a time dimension
-  let columns = null, colOf = null;
-  if (cols) {
-    const counts = [...group(tickets, cols).entries()].map(([key, l]) => ({ key, n: l.length }));
-    if (timeCols) counts.sort((a, b) => a.key.localeCompare(b.key, 'en', { numeric: true }));
-    else counts.sort((a, b) => b.n - a.n || colLabel(a.key).localeCompare(colLabel(b.key)));
-    const max = timeCols ? MAX_TIME_COLS : MAX_COLS;
-    const kept = counts.slice(0, counts.length > max ? max - 1 : max);
-    const keptKeys = new Set(kept.map(c => c.key));
-    columns = kept.map(c => ({ key: c.key, label: colLabel(c.key) }));
-    if (counts.length > kept.length) columns.push({ key: OTHERS, label: 'Autres' });
-    colOf = t => { const k = keyOf(cols, t); return keptKeys.has(k) ? k : OTHERS; };
-  }
+  const { columns, colOf } = cols ? columnsOf(tickets, cols, colLabel) : { columns: null, colOf: null };
   const cellsOf = list => {
     if (!cols) return undefined;
     const by = new Map();
@@ -169,4 +188,4 @@ function csvRows(r) {
   return out;
 }
 
-module.exports = { build, options, csvRows, DIMENSIONS, TIME_DIMENSIONS, MEASURES, DIMENSION_LABEL, OTHERS };
+module.exports = { idsBehind, build, options, csvRows, DIMENSIONS, TIME_DIMENSIONS, MEASURES, DIMENSION_LABEL, OTHERS };

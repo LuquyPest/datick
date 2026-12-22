@@ -125,6 +125,12 @@ Pour chaque groupe : tickets ouverts, fermés, encore ouverts, délai médian et
 
 Le choix est dans l'adresse de la page : **Copier le lien** partage ou garde le rapport. Le tableau s'exporte en **CSV**. Comme les autres rapports, il ne compte que les tickets que tu as le droit de voir.
 
+### Les tickets derrière un chiffre
+
+Un chiffre souligné en pointillés s'ouvre : il montre les tickets qu'il compte, du plus récent au plus ancien (200 au plus). C'est le cas dans les rapports, le constructeur, la comparaison entre périodes, les réouvertures et **Voir les chiffres** sous les graphiques. Un taux de respect des délais SLA ouvre les tickets **hors délai**. La liste ne montre que les tickets que tu as le droit de voir.
+
+Pour travailler ces données dans un autre outil : [Power BI, Excel et Metabase](./integrations#power-bi-excel-et-metabase).
+
 ### La prévision de charge
 
 **Analytiques → Prévision** annonce les tickets à attendre sur **2 ou 4 semaines**, pour tout l'espace ou une équipe :

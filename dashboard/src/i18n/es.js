@@ -4701,6 +4701,16 @@ export const ENTRIES = [
   ["Autres destinataires : une liste d'adresses", "Otros destinatarios: una lista de direcciones"],
   // v12 : v14.4 organisations
   ["Une organisation porte déjà ce nom", "Ya hay una organización con este nombre"],
+  // v12 : v14.5
+  ["Les tickets de ce chiffre", "Los tickets de esta cifra"],
+  ["Impossible de charger ces tickets.", "No se han podido cargar estos tickets."],
+  ["Données pour Power BI, Excel et Metabase (lecture seule)", "Datos para Power BI, Excel y Metabase (solo lectura)"],
+  ["Power BI et Excel", "Power BI y Excel"],
+  ["Choisis « Flux OData », colle cette adresse, puis l'authentification « De base » : n'importe quel nom d'utilisateur, et la clé comme mot de passe.", "Elige «Fuente de OData», pega esta dirección y luego la autenticación «Básico»: cualquier nombre de usuario, y la clave como contraseña."],
+  ["Le flux donne le sujet et les chiffres des tickets, les équipes et le staff, jamais un message, un fichier, un demandeur ni un ticket confidentiel.", "La fuente da el asunto y las cifras de los tickets, los equipos y el personal, nunca un mensaje, un archivo, un solicitante ni un ticket confidencial."],
+  ["Chiffre inconnu", "Cifra desconocida"],
+  ["Jour invalide", "Día no válido"],
+  ["Heure invalide", "Hora no válida"],
 ];
 
 export const TEMPLATES = [
@@ -6295,4 +6305,6 @@ export const TEMPLATES = [
   ["{} : Cette personne est en copie du ticket : elle lit déjà la conversation", "{1}: esta persona está en copia del ticket: ya lee la conversación"],
   ["{} : C'est une adresse du support", "{1}: es una dirección del soporte"],
   ["E-mail à un tiers : {}", "Correo a un tercero: {1}"],
+  // v12 : v14.5
+  ["Les {} plus récents sont affichés.", "Se muestran los {1} más recientes."],
 ];

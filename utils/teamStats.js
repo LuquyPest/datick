@@ -64,7 +64,8 @@ async function comparePeriods(db, vis, period) {
 
 // Of the closures in the period, how many were followed by a reopening (whenever it happened).
 // Per agent: closures by a staff member; the others (automations, members) are grouped.
-async function reopenRates(db, vis, days) {
+// each: called with every closure ({ ticketId, subject, agent, reopened }), for the tickets behind the figures (v14.5)
+async function reopenRates(db, vis, days, each = null) {
   const since = new Date(Date.now() - days * DAY);
   const closes = await db(
     `SELECT a.id, a.ticket_id, a.actor_id, a.actor_tag, a.created_at, COALESCE(t.subject, '(sans sujet)') AS subject
@@ -99,6 +100,7 @@ async function reopenRates(db, vis, days) {
     if (reopened) total++;
     add(subjects, c.subject, c.subject, reopened);
     const staff = staffIds.has(c.actor_id);
+    each?.({ ticketId: c.ticket_id, subject: c.subject, agent: staff ? String(c.actor_id) : 'other', reopened });
     add(agents, staff ? c.actor_id : 'other', staff ? c.actor_tag : 'Automatismes et membres', reopened);
   }
   const rate = r => ({ ...r, rate: r.closures ? Math.round((r.reopened / r.closures) * 1000) / 10 : null });

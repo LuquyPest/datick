@@ -75,6 +75,7 @@ const PAGES = [
   ['reglages-mise-en-route', '/reglages/mise-en-route', 'Sauvegarde planifiée hors du serveur'],
   ['reglages-page-outils', '/reglages/general', 'Historique de cette page'],
   ['cles-api-rotation', '/reglages/api', 'Ancienne clé acceptée jusqu'],
+  ['cles-api-flux', '/reglages/api', 'Flux OData'], // v14.5
   ['cles-api-comptes-service', '/reglages/api', 'La personne responsable ne fait plus partie du staff'],
   ['settings-salons', '/settings?tab=salons', 'Statistiques publiques'],
   ['settings-tickets', '/reglages/salons', 'Tickets sur Discord'],
@@ -278,6 +279,7 @@ const STATES = [
   ['historique-membre', '/tickets/1', button('membre1', true), dialog],
   ['corbeille', '/tickets', button('Corbeille'), dialog],
   ['chiffres', '/analytics', async p => { await p.locator('.recharts-bar-rectangle').first().waitFor({ timeout: 4000 }); await p.locator('summary').first().click({ timeout: 4000 }); }, p => p.locator('details[open] table').first()],
+  ['chiffre-tickets', '/analytics?tab=builder', async p => { await p.locator('button[title="Voir les tickets"]').first().click({ timeout: 4000 }); }, p => p.getByRole('dialog', { name: 'Les tickets de ce chiffre' }).getByRole('listitem').first()], // v14.5
   ['tag', '/reglages/tags', button('Nouveau tag'), dialog],
   ['grade', '/reglages/grades', button('Nouveau grade'), dialog],
   ['role', '/reglages/roles', button('Nouveau rôle'), dialog],

@@ -214,6 +214,7 @@ app.get('/t/:token', async (req, res) => {
 app.use('/api/v1',       require('./routes/apiV1'));
 app.use('/api/v2',       require('./routes/apiV2')); // v4.1: contacts, space, attachments, cursors
 app.use('/api/v3',       require('./routes/apiV3')); // v5.0: v2 + writes
+app.use('/api/odata',    require('./routes/odata')); // v14.5: read-only feed for Power BI and Excel
 app.use('/api/auth',     require('./routes/auth'));
 app.use('/api/auth',     require('./routes/passwordAuth')); // e-mail and password (v4)
 app.use('/api/auth',     require('./routes/oidcAuth'));     // Google, Microsoft, OpenID Connect (v4)

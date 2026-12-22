@@ -18,6 +18,7 @@ import Badge from '../components/Badge';
 import { SkeletonCard } from '../components/Skeleton';
 import { fmtMinutes } from '../components/SlaBadge';
 import SlaCompliance from '../components/SlaCompliance';
+import Figure from '../components/Figure';
 import ChartData from '../components/ChartData';
 import ForecastTab from '../components/ForecastTab';
 
@@ -37,7 +38,7 @@ function buildVolumeData(opened, closed, days) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
     const key = d.toISOString().slice(0, 10);
-    map[key] = { date: fmtDate(key), opened: 0, closed: 0 };
+    map[key] = { day: key, date: fmtDate(key), opened: 0, closed: 0 };
   }
   opened.forEach(r => { if (map[r.date]) map[r.date].opened = r.count; });
   closed.forEach(r => { if (map[r.date]) map[r.date].closed = r.count; });
@@ -131,7 +132,7 @@ function TabVolume({ period, onPeriodChange }) {
   if (loading) return <div className="space-y-4">{[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}</div>;
 
   const volumeData = volume ? buildVolumeData(volume.opened, volume.closed, days) : [];
-  const hourlyData = hourly ? hourly.map(h => ({ name: HOUR_LABELS[h.hour], count: h.count })) : [];
+  const hourlyData = hourly ? hourly.map(h => ({ hour: h.hour, name: HOUR_LABELS[h.hour], count: h.count })) : [];
 
   return (
     <div className="space-y-5">
@@ -164,7 +165,7 @@ function TabVolume({ period, onPeriodChange }) {
             <Area type="monotone" dataKey="closed" name="Fermés" stroke="#10b981" fill="url(#gradClosed)" strokeWidth={1.5} dot={false} />
           </AreaChart>
         </ResponsiveContainer>
-<ChartData label="Volume de tickets" data={volumeData} x={['Jour', 'date']} series={[['Ouverts', 'opened'], ['Fermés', 'closed']]} />
+<ChartData label="Volume de tickets" data={volumeData} x={['Jour', 'date']} series={[['Ouverts', 'opened', r => ({ kind: 'day', day: r.day, event: 'opened' })], ['Fermés', 'closed', r => ({ kind: 'day', day: r.day, event: 'closed' })]]} />
       </ChartCard>
 
       {/* Hourly heatmap + subjects side by side */}
@@ -181,7 +182,7 @@ function TabVolume({ period, onPeriodChange }) {
               <Bar dataKey="count" name="Tickets" fill="#7c6ef3" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-<ChartData label="Répartition horaire" data={hourlyData} x={['Heure', 'name']} series={[['Tickets', 'count']]} />
+<ChartData label="Répartition horaire" data={hourlyData} x={['Heure', 'name']} series={[['Tickets', 'count', r => ({ kind: 'hour', hour: r.hour, days })]]} />
         </ChartCard>
 
         {/* Subjects pie */}
@@ -202,7 +203,7 @@ function TabVolume({ period, onPeriodChange }) {
                   formatter={(v) => <span style={{ fontSize: 11, color: '#9ca3af' }}>{v.slice(0, 18)}</span>} />
               </PieChart>
             </ResponsiveContainer>
-            <ChartData label="Répartition par sujet" data={subjects} x={['Sujet', 'subject']} series={[['Tickets', 'count']]} />
+            <ChartData label="Répartition par sujet" data={subjects} x={['Sujet', 'subject']} series={[['Tickets', 'count', r => ({ kind: 'subject', key: r.subject, days })]]} />
             </>
           ) : (
             <div className="h-[180px] flex items-center justify-center">
@@ -599,7 +600,7 @@ function TabCompare() {
             return (
               <div key={key} className={qcard}>
                 <p className="text-[11px] text-ink-4">{label}</p>
-                <p className="text-2xl font-bold text-ink-1 tabular-nums mt-1">{fmt(cur) ?? '—'}</p>
+                <p className="text-2xl font-bold text-ink-1 tabular-nums mt-1"><Figure q={['opened', 'closed', 'reopened'].includes(key) && cur ? { kind: 'compare', period, event: key } : null} title={label}>{fmt(cur) ?? '—'}</Figure></p>
                 <p className="text-[11px] mt-0.5 tabular-nums">
                   {delta === null || delta === 0
                     ? <span className="text-ink-3">{delta === 0 ? '= ' : ''}avant : {fmt(prev) ?? '—'}</span>
@@ -620,7 +621,7 @@ function TabReopens() {
   const [data, setData] = useState(null);
   useEffect(() => { setData(null); api.get('/analytics/reopens', { params: { days } }).then(r => setData(r.data)).catch(() => setData(false)); }, [days]);
   const pct = v => (v === null || v === undefined ? '—' : `${String(v).replace('.', ',')} %`);
-  const Table = ({ title, rows }) => (
+  const Table = ({ title, rows, by }) => (
     <ChartCard title={title} icon={RefreshCw}>
       {!rows.length ? <p className="text-xs text-ink-4">Aucune fermeture sur la période</p> : (
         <table className="w-full text-xs">
@@ -629,8 +630,8 @@ function TabReopens() {
             {rows.map(r => (
               <tr key={r.key} className="border-t border-overlay/6">
                 <td className="py-1.5 pr-2 text-ink-1 truncate max-w-[12rem]" translate="no">{r.label}</td>
-                <td className="py-1.5 text-right tabular-nums text-ink-2">{r.closures}</td>
-                <td className="py-1.5 text-right tabular-nums text-ink-2">{r.reopened}</td>
+                <td className="py-1.5 text-right tabular-nums text-ink-2"><Figure q={r.closures ? { kind: 'reopens', by, key: r.key, event: 'closures', days } : null} title={`${r.label} · Fermetures`}>{r.closures}</Figure></td>
+                <td className="py-1.5 text-right tabular-nums text-ink-2"><Figure q={r.reopened ? { kind: 'reopens', by, key: r.key, event: 'reopened', days } : null} title={`${r.label} · Réouverts`}>{r.reopened}</Figure></td>
                 <td className={`py-1.5 text-right tabular-nums font-semibold ${r.rate >= 20 ? 'text-red-400' : r.rate >= 10 ? 'text-amber-400' : 'text-ink-1'}`}>{pct(r.rate)}</td>
               </tr>
             ))}
@@ -650,8 +651,8 @@ function TabReopens() {
       {data === false && <p className="text-sm text-red-400">Impossible de charger les réouvertures.</p>}
       {data && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <Table title="Par sujet" rows={data.bySubject} />
-          <Table title={data.scope === 'mine' ? 'Mes fermetures' : 'Par membre du staff'} rows={data.byAgent} />
+          <Table title="Par sujet" rows={data.bySubject} by="subject" />
+          <Table title={data.scope === 'mine' ? 'Mes fermetures' : 'Par membre du staff'} rows={data.byAgent} by="agent" />
         </div>
       )}
     </div>
@@ -751,6 +752,7 @@ function TabReports() {
   const [data, setData] = useState(null);
   useEffect(() => { setData(null); api.get('/analytics/breakdown', { params }).then(r => setData(r.data)).catch(() => setData(false)); }, [by, days, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
   const num = v => (v == null ? '—' : v);
+  const behind = (r, measure, v, shown) => <Figure q={v ? { ...params, by: undefined, kind: 'cell', rows: by, row: r.key, measure } : null} title={r.label}>{shown ?? v}</Figure>;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -790,15 +792,15 @@ function TabReports() {
                   {data.rows.map(r => (
                     <tr key={r.key} className="border-b border-overlay/4 text-ink-2">
                       <th scope="row" className="py-2 pr-3 text-left font-medium text-ink-1">{r.label}</th>
-                      <td className="py-2 pr-3 tabular-nums">{r.opened}</td>
-                      <td className="py-2 pr-3 tabular-nums">{r.closed}</td>
-                      <td className="py-2 pr-3 tabular-nums">{r.stillOpen}</td>
+                      <td className="py-2 pr-3 tabular-nums">{behind(r, 'opened', r.opened)}</td>
+                      <td className="py-2 pr-3 tabular-nums">{behind(r, 'closed', r.closed)}</td>
+                      <td className="py-2 pr-3 tabular-nums">{behind(r, 'stillOpen', r.stillOpen)}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.firstResponseMedianMin == null ? '—' : fmtMinutes(r.firstResponseMedianMin)}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.firstResponseP90Min == null ? '—' : fmtMinutes(r.firstResponseP90Min)}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.resolutionMedianHours == null ? '—' : `${r.resolutionMedianHours} h`}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.resolutionP90Hours == null ? '—' : `${r.resolutionP90Hours} h`}</td>
-                      <td className="py-2 pr-3 tabular-nums">{r.avgRating == null ? '—' : `${num(r.avgRating)} / 5 (${r.ratings})`}</td>
-                      <td className="py-2 pr-3 tabular-nums">{r.timeHours} h</td>
+                      <td className="py-2 pr-3 tabular-nums">{r.avgRating == null ? '—' : behind(r, 'avgRating', r.ratings, `${num(r.avgRating)} / 5 (${r.ratings})`)}</td>
+                      <td className="py-2 pr-3 tabular-nums">{behind(r, 'timeHours', r.timeHours, `${r.timeHours} h`)}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.escalated ? `${r.escalated} (${r.escalatedPct ?? 0} %)` : '—'}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.firstContactPct == null ? '—' : `${r.firstContactPct} %`}</td>
                     </tr>
