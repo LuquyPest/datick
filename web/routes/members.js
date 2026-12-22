@@ -32,8 +32,12 @@ router.get('/resolve', async (req, res, next) => {
     const email = String(req.query.email || '').trim().toLowerCase();
     const phone = email.replace(/[\s.-]/g, '').replace(/^00/, '+');
     if (/^\+\d{7,15}$/.test(phone)) { // someone who writes by WhatsApp, Telegram or SMS (v12.4)
-      const known = await req.guildDb('SELECT c.owner_id AS id, (SELECT COUNT(*) FROM tickets t WHERE t.owner_id = c.owner_id) AS n FROM messaging_contacts c WHERE c.phone = ?', [phone]);
-      return res.json({ ids: known.map(c => ({ id: c.id, kind: kindOf(c.id), tickets: Number(c.n) })) });
+      const ids = [];
+      for (const { owner_id: id } of await req.guildDb('SELECT owner_id FROM messaging_contacts WHERE phone = ?', [phone])) {
+        const [t] = await req.guildDb('SELECT COUNT(*) AS n FROM tickets WHERE owner_id = ?', [id]);
+        ids.push({ id, kind: kindOf(id), tickets: Number(t.n) });
+      }
+      return res.json({ ids });
     }
     if (!require('../../utils/emailTickets').EMAIL_RE.test(email) || email.length > 254) return res.status(400).json({ error: 'Adresse e-mail invalide' });
     const db = req.guildDb;

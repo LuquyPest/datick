@@ -7,6 +7,9 @@ const crypto = require('crypto');
 module.exports.testMessaging = async function testMessaging({ check, req, app, db, G, sessions, fakeClient, redis, base }) {
   const P = 'messageries v12.4: ';
   const M = app('./utils/messaging');
+  // The files received are kept in a folder of their own, as in the tests of the attachments
+  const cfg = app('./utils/config').config, dirBefore = cfg.attachmentsDir;
+  cfg.attachmentsDir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'tb-msg-'));
   const calls = [];
   let answer = null; // (call) → { status, json } to change one answer
   const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -172,6 +175,7 @@ module.exports.testMessaging = async function testMessaging({ check, req, app, d
     check(P + 'adresse changée → l ancienne ne marche plus ; canal éteint → plus rien n entre', fresh.url !== wa.url && oldUrl.status === 404 && off.status === 404 && calls.some(c => /deleteWebhook$/.test(c.url)), JSON.stringify([oldUrl.status, off.status]));
   } finally {
     for (const [k, v] of Object.entries(envBefore)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    require('fs').rmSync(cfg.attachmentsDir, { recursive: true, force: true }); cfg.attachmentsDir = dirBefore;
     server.close();
     const ids = (await db("SELECT id FROM tickets WHERE id > ? AND owner_id REGEXP '^(wa|tg|sms):'", [lastTicket])).map(x => x.id);
     if (ids.length) await db("UPDATE tickets SET status = 'closed', closed_at = NOW() WHERE id IN (?)", [ids]);
