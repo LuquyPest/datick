@@ -41,9 +41,31 @@ router.put('/settings', founder, async (req, res) => {
 router.post('/', founder, async (req, res) => {
   try {
     const k = await K.create(req.guildDb, req.guildId, req.body || {}, req.session.user.id);
-    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_create', targetType: 'api_key', targetId: k.prefix,
-      details: { name: k.name, permissions: k.permissions, serviceAccount: k.serviceAccount?.name || null, expiresAt: k.expiresAt } });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_create', targetType: 'api_key', targetId: String(k.id),
+      details: { name: k.name, prefix: k.prefix, permissions: k.permissions, serviceAccount: k.serviceAccount?.name || null, expiresAt: k.expiresAt } });
     res.json({ ok: true, ...k });
+  } catch (e) { fail(res, e); }
+});
+
+// GET /api/api-keys/:id — one key (v16.5): who made it, what listens through it, what happened to it
+router.get('/:id', async (req, res) => {
+  try {
+    const st = await enabled(req), k = st.on && (await K.list(req.guildDb)).find(x => String(x.id) === req.params.id);
+    if (!k) return res.status(404).json({ error: 'Clé introuvable' });
+    const who = new Map((await req.guildDb('SELECT user_id, username FROM dashboard_users WHERE user_id IN (?)', [[k.created_by, k.revoked_by || k.created_by]])).map(u => [u.user_id, u.username]));
+    // Before v16.5 the creation was written under the prefix, which a rotation replaces
+    const activity = await require('../../utils/recordActivity').recordActivity(req.guildDb, [['api_key', k.id], ['api_key', k.key_prefix, ['api_key_create']]]);
+    res.json({ ...k, created_by_name: who.get(k.created_by) || null, revoked_by_name: who.get(k.revoked_by) || null, maxGraceHours: K.MAX_GRACE_HOURS,
+      hooks: (await require('../../utils/apiHooks').list(req.guildDb, k.id)).map(h => h.event), activity });
+  } catch (e) { fail(res, e); }
+});
+
+// PATCH /api/api-keys/:id { name, permissions }
+router.patch('/:id', founder, async (req, res) => {
+  try {
+    const { name, renamed, added, removed } = await K.update(req.guildDb, req.params.id, req.body || {});
+    if (renamed || added.length || removed.length) await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'api_key_update', targetType: 'api_key', targetId: req.params.id, details: { name, before: renamed || undefined, added, removed } });
+    res.json({ ok: true });
   } catch (e) { fail(res, e); }
 });
 

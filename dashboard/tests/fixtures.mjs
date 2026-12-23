@@ -530,10 +530,10 @@ export const MOCK = {
   '/api/profiles': { members: [{ contact_id: 1, member_id: '200000000000000005', tag: 'membre1', email: 'membre1@example.com', kinds: ['discord', 'email'], tickets: 4, open: 1, notes: 2, last_at: iso(30), labels: ['VIP'], org_id: 1, org_name: 'Acme' }, { contact_id: 3, member_id: 'mail:0123456789abcdef01234569', tag: 'Nadia Benali', email: 'nadia@ext.test', kinds: ['email'], tickets: 2, open: 0, notes: 0, last_at: iso(9000), labels: [], org_id: null, org_name: null }], total: 2, page: 1, pages: 1 },
   '/api/profiles/200000000000000005': { member_id: '200000000000000005', tag: 'membre1', avatar: null, labels: ['VIP', 'Déjà remboursé'], fields: [{ label: 'N° de commande', value: '4242' }],
     stats: { tickets: 4, open: 1, first: iso(90000), last: iso(30), ratingAvg: 4.5, ratings: 2, timeSeconds: 5400, notes: 2 }, blacklist: null,
-    tickets: [{ id: 1, subject: 'Problème de paiement 1', status: 'open', owner_id: '200000000000000005' }, { id: 7, subject: 'Facture introuvable', status: 'closed', owner_id: 'mail:0123456789abcdef01234567' }],
+    tickets: [{ id: 1, subject: 'Problème de paiement 1', status: 'open', owner_id: '200000000000000005', created_at: iso(300) }, { id: 7, subject: 'Facture introuvable', status: 'closed', owner_id: 'mail:0123456789abcdef01234567', created_at: iso(9000) }],
     organization: { id: 1, name: 'Acme', manual: false, portalManager: false, orgAdmin: false, portalVisibility: 'manager' },
     contact: { id: 1, displayName: 'membre1', email: 'membre1@example.com', notes: 'Société Exemple, préfère l\'e-mail.', createdAt: iso(90000) },
-    identities: [{ value: '200000000000000005', kind: 'discord', label: 'membre1', primary: true }, { value: 'mail:0123456789abcdef01234567', kind: 'email', label: 'membre1@example.com', primary: false }] },
+    identities: [{ value: '200000000000000005', kind: 'discord', label: 'membre1', primary: true }, { value: 'mail:0123456789abcdef01234567', kind: 'email', label: 'membre1@example.com', primary: false }], blocked: [] },
   '/api/profiles/200000000000000005/posts': [{ id: 1, member_id: '200000000000000005', author_id: '1', author_tag: 'Daryu', content: 'Déjà remboursé deux fois, vérifier avant tout geste commercial.', pinned: true, created_at: iso(500), replies: [
     { id: 2, member_id: '200000000000000005', parent_id: 1, author_id: '2', author_tag: 'Collègue', content: 'Noté, merci.', created_at: iso(400) }] }],
   '/api/absences': { canManage: true, past: [], current: [{ id: 1, user_id: '1', username: 'Daryu', starts_at: iso(-60), ends_at: new Date(now + 6 * 864e5).toISOString(), reason: 'Vacances', state: 'active' }] },
@@ -697,8 +697,27 @@ Object.assign(MOCK, {
   '/api/transcripts': { total: 1, pages: 1, snapshots: [{ id: 1, ticket_id: 8, owner_tag: 'client@ext.test', subject: 'Commande 1287', message_count: 12, created_by_tag: 'Daryu', created_at: iso(300) }] },
   '/api/login-logs': { logs: [{ id: 1, user_id: '1', username: 'Daryu', status: 'success', ip_address: '192.0.2.10', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0', created_at: iso(20) }, { id: 2, user_id: '3', username: 'inconnu', status: 'blocked', ip_address: '192.0.2.77', user_agent: null, created_at: iso(90) }] },
   '/api/messages': [{ id: 1, ticket_id: 8, content: 'Votre colis est parti ce matin.', send_at: iso(-600), sender_tag: 'Daryu', sent: 0 }],
-  '/api/blacklist': [{ user_id: '3', user_tag: 'spammeur', reason: 'Publicité', added_by_tag: 'Daryu', added_at: iso(4000), expires_at: null }],
+  '/api/blacklist': [
+    { user_id: '200000000000000033', user_tag: 'spammeur', kind: 'discord', reason: 'Publicité', added_by_tag: 'Daryu', added_at: iso(4000), expires_at: null, tickets: 3, open: 1, last_ticket_at: iso(4100) },
+    { user_id: 'mail:0123456789abcdef01234569', user_tag: 'Nadia Benali', kind: 'email', reason: null, added_by_tag: 'Lina', added_at: iso(900), expires_at: iso(-20000), tickets: 2, open: 0, last_ticket_at: iso(9000) },
+  ],
+  // v16.5
+  '/api/tags': [
+    { id: 1, name: 'Litige', color: '#f97316', created_at: iso(90000), tickets: 24, open: 5, lastAt: iso(60) },
+    { id: 2, name: 'Contestation', color: '#ef4444', created_at: iso(80000), tickets: 6, open: 1, lastAt: iso(9000) },
+    { id: 3, name: 'À rappeler', color: '#3b82f6', created_at: iso(500), tickets: 0, open: 0, lastAt: null },
+  ],
+  '/api/tags/2/usage': { id: 2, name: 'Contestation', color: '#ef4444', created_at: iso(80000), tickets: 6, open: 1, lastAt: iso(9000), usage: { rules: [{ id: 1, name: 'Litige : prévenir la modération' }], macros: [{ id: 2, name: 'Demander la preuve d\'achat' }], teams: [{ id: 1, name: 'Support N1' }], addresses: [], groups: [], views: 1 } },
+  '/api/tags/2/merge': { from: { id: 2, name: 'Contestation', color: '#ef4444' }, into: { id: 1, name: 'Litige', color: '#f97316' }, tickets: 6, both: 2, rules: 1, macros: 1, teams: 1, addresses: 0, views: 1 },
+  '/api/audit/actors': [{ id: '1', name: 'Daryu', n: 132 }],
+  '/api/members/search': { people: [
+    { id: '200000000000000005', name: 'membre1', email: 'membre1@example.com', identities: [{ id: '200000000000000005', kind: 'discord', tickets: 3 }, { id: 'mail:0123456789abcdef01234567', kind: 'email', tickets: 1 }] },
+    { id: 'mail:0123456789abcdef01234569', name: 'Nadia Benali', email: 'nadia@ext.test', identities: [{ id: 'mail:0123456789abcdef01234569', kind: 'email', tickets: 2 }] },
+  ] },
+  '/api/members/200000000000000005': { userId: '200000000000000005', tag: 'membre1', tickets: 3, openTickets: 1, messages: 18, transcripts: 2, ratings: 1, participations: 0, blacklisted: false, journalEntries: 9 },
 });
+for (const k of MOCK['/api/api-keys'].keys) MOCK[`/api/api-keys/${k.id}`] = { ...k, created_by_name: 'Daryu', revoked_by_name: k.revoked_by ? 'Daryu' : null, maxGraceHours: 168, hooks: k.id === 1 ? ['ticket_open'] : [], activity: [{ id: 2, actor: 'Daryu', action: 'api_key_update', label: 'Clé API modifiée', at: iso(400) }, { id: 1, actor: 'Daryu', action: 'api_key_create', label: 'Clé API créée', at: iso(90000) }] }; // v16.5
+MOCK['/api/tags/1/usage'] = { ...MOCK['/api/tags'][0], usage: { rules: [], macros: [], teams: [], addresses: [], groups: [{ id: 1, name: 'Modération' }], views: 0 } };
 
 // 1×1 image served for attachment previews
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');

@@ -350,6 +350,18 @@ On a **change**, a **release** or a **ticket** (a delivery), **Signatures → As
 - **Rights**: reading needs `view_tickets`; editing, merging and detaching need `reply_ticket`. Every merge and every detach is written to the log.
 - **Erasing a member's data** (GDPR) also removes their identity from their card, and the card if it has no other one.
 
+## Tags
+
+**Settings → Tags** shows the number of tickets of each tag, open ones included, and the date of the latest. A tag's page also says what uses it: rules, macros, teams, e-mail addresses, access groups.
+
+**Merging**: two tags say the same thing? Open the one that must go and choose the **tag to keep**. The page says how many tickets are affected and what follows with them, then asks for confirmation. The merge is logged and can't be undone. Two tags that don't open to the same [access groups](./team) are not merged: tickets would change readers.
+
+![A tag, what uses it, and the merge announced with its number of tickets](/images/tag.png)
+
+## Blocking a person
+
+**Settings → Blacklist** (founders), or **Block** on a contact card. Search the person by name, e-mail address or Discord ID: their latest tickets show before you decide. Tick the ways of writing to block (Discord, e-mail, messaging apps), with a reason and a duration if needed. An address that never wrote can be blocked too. Their open tickets stay open.
+
 ## Retention, archives and personal data
 
 **Settings → Closing and satisfaction → Retention and archives** (founders):
@@ -357,11 +369,11 @@ On a **change**, a **release** or a **ticket** (a delivery), **Signatures → As
 - **Tickets closed for more than N months** (1 to 240): **kept** (default), **anonymised** or **deleted**, every night. Anonymising removes the requester, the subject, the content of the messages, the transcripts, the attachments, the copies, the custom fields, the rating comment and the survey answers (its links are closed); the dates, status, type, team, assignees, times and costs stay, so the statistics keep their meaning. Deleting erases the ticket and everything attached to it. The setting shows how many tickets are concerned today; **Apply now** handles them right away, by batches (after a confirmation). Every night, retention handles what is due, up to 5,000 tickets; each run is written to the log.
 - **Archive the tickets closed for more than M months** (0: never): they leave the default ticket list, but a **search** always finds them, and the **Archives** filter (« With the archives », « Archives only ») shows them.
 
-**Member data** (founders) takes a **Discord ID** or an **e-mail address**: the address finds the requester's identities (e-mail, web, and Discord through their contact card). The JSON **export** covers every identity of the contact card; **erasure** is done identity by identity; for a requester by e-mail or on the web, it also removes their address from the address book, the copies on other people's tickets and the quarantine.
+**Member data** (founders) finds a person by **name**, **e-mail address**, **phone** or **Discord ID**, with all their identities (e-mail, web, messaging apps, and Discord through their contact card). The JSON **export** covers every identity of the contact card; **erasure** is done identity by identity; for a requester by e-mail or on the web, it also removes their address from the address book, the copies on other people's tickets and the quarantine.
 
 ### The record of processing activities
 
-**Member data → Record of processing activities (GDPR)** (founders) generates the article 30 record for the space, from its real settings: the processing (tickets, contacts and organisations, staff accounts, inventory and status page when used), the data of each, the channels used, the **recipients** (Discord, e-mail mailbox, SMS gateway, CRM, Jira/GitHub/GitLab, Slack/Teams, webhooks, extensions, according to what is connected), the **retention periods** (the tickets' retention rule and the instance's log retention) and the security measures. The founder fills in the controller, the address, the officer and the contact, adds notes, then downloads it as **PDF** or **Markdown**. It describes what the tool does: to be reviewed with the rest of the organisation's processing.
+**Settings → Processing register** (founders) generates the article 30 record for the space, from its real settings: the processing (tickets, contacts and organisations, staff accounts, inventory and status page when used), the data of each, the channels used, the **recipients** (Discord, e-mail mailbox, SMS gateway, CRM, Jira/GitHub/GitLab, Slack/Teams, webhooks, extensions, according to what is connected), the **retention periods** (the tickets' retention rule and the instance's log retention) and the security measures. The founder fills in the controller, the address, the officer and the contact, adds notes, then downloads it as **PDF** or **Markdown**. It describes what the tool does: to be reviewed with the rest of the organisation's processing.
 
 ## Tasks
 

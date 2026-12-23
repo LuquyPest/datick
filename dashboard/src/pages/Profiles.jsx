@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Ban, Camera, Globe, Loader2, Mail, MessageCircle, MessageSquareText, Phone, Send, ShieldCheck, Tag, Unlink } from 'lucide-react';
+import { Ban, Loader2, MessageCircle, ShieldCheck, Tag, Unlink } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
 import DataList, { eachRow } from '../components/DataList';
+import BlockForm from '../components/BlockForm';
+import KindIcon, { KIND } from '../components/KindIcon';
 import LabelChips from '../components/LabelChips';
 import ObjectPicker, { INPUT } from '../components/ObjectPicker';
 import { TextProperty } from '../components/PropertyFields';
-import RecordPage, { ActivityTab, PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import RecordPage, { ActivityTab, Property, SECONDARY, TextBlock } from '../components/RecordPage';
 import { ASSET_STATUS, withIcon } from '../utils/assets';
 import { confirmToast } from '../utils/confirmToast';
 import { fmtSeconds } from '../utils/duration';
@@ -26,24 +28,6 @@ const useOrgs = on => {
   useEffect(() => { if (on) api.get('/organizations').then(r => setOrgs(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, [on]);
   return orgs;
 };
-
-// Ways a contact reached the support: identities of utils/contacts.js
-const KIND = {
-  discord: { label: 'Discord', icon: MessageCircle },
-  email:   { label: 'E-mail',  icon: Mail },
-  web:     { label: 'Web',     icon: Globe },
-  whatsapp: { label: 'WhatsApp', icon: Phone },
-  messenger: { label: 'Messenger', icon: MessageCircle },
-  instagram: { label: 'Instagram', icon: Camera },
-  telegram: { label: 'Telegram', icon: Send },
-  sms:     { label: 'SMS',     icon: MessageSquareText },
-  phone:   { label: 'Téléphone', icon: Phone },
-};
-function KindIcon({ kind, size = 11 }) {
-  const k = KIND[kind] || KIND.discord;
-  const I = k.icon;
-  return <I size={size} aria-label={k.label} className="text-ink-4 shrink-0" />;
-}
 
 const Kinds = ({ kinds }) => <span className="inline-flex items-center gap-1.5">{(kinds?.length ? kinds : ['discord']).map(k => <KindIcon key={k} kind={k} size={13} />)}</span>;
 
@@ -170,28 +154,6 @@ function Identities({ p, memberId, canWrite, onChanged }) {
   );
 }
 
-// Blocking a Discord account: founders, as in Réglages → Liste noire
-const DURATIONS = [['1d', '1 jour'], ['7d', '7 jours'], ['30d', '30 jours'], ['permanent', 'Permanent']];
-function BlockForm({ discord, tag, onDone }) {
-  const [reason, setReason] = useState('');
-  const [duration, setDuration] = useState('permanent');
-  const go = async e => {
-    e.preventDefault();
-    try { await api.post('/blacklist', { userId: discord, userTag: String(tag || discord).slice(0, 100), reason, duration }); toast.success('Contact bloqué'); onDone(true); } catch (err) { failed(err); }
-  };
-  return (
-    <form onSubmit={go} className="rounded-2xl border border-red-500/25 bg-red-500/5 p-4 space-y-3 max-w-2xl">
-      <h2 className={TITLE}>Bloquer ce contact</h2>
-      <p className="text-xs text-ink-3">Son compte Discord ne pourra plus ouvrir de ticket dans cet espace.</p>
-      <div className="grid gap-2 sm:grid-cols-[1fr_10rem]">
-        <input autoFocus value={reason} onChange={e => setReason(e.target.value)} maxLength={500} placeholder="Raison (facultative)" aria-label="Raison du blocage" className={INPUT} />
-        <select value={duration} onChange={e => setDuration(e.target.value)} aria-label="Durée du blocage" className={INPUT}>{DURATIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-      </div>
-      <div className="flex gap-1.5"><button type="submit" className={PRIMARY}>Bloquer</button><button type="button" onClick={() => onDone(false)} className={SECONDARY}>Annuler</button></div>
-    </form>
-  );
-}
-
 const Figure = ({ label, children }) => <div className="min-w-0"><dt className="text-xs text-ink-3">{label}</dt><dd className="mt-0.5 text-base font-semibold text-ink-1">{children}</dd></div>;
 
 function ProfileView({ memberId }) {
@@ -229,10 +191,9 @@ function ProfileView({ memberId }) {
   const editable = canWrite && !!c;
   const set = k => (editable ? async v => { try { await api.patch(`${urlOf(memberId)}/contact`, { [k]: v }); toast.success('Fiche enregistrée'); again(); return true; } catch (err) { return failed(err); } } : undefined);
   const saveLabels = async labels => { try { const r = await api.put(`${urlOf(memberId)}/labels`, { labels }); setP(x => ({ ...x, labels: r.data.labels })); } catch (err) { failed(err); } };
-  const discord = /^\d{17,20}$/.test(p.member_id) ? p.member_id : p.identities?.find(i => i.kind === 'discord')?.value;
   const unblock = async () => {
     if (!await confirmToast('Débloquer ce contact ?')) return;
-    try { await api.delete(`/blacklist/${p.blacklist.user_id || discord}`); toast.success('Contact débloqué'); again(); } catch (err) { failed(err); }
+    try { for (const id of p.blocked?.length ? p.blocked : [p.blacklist.user_id]) await api.delete(`/blacklist/${encodeURIComponent(id)}`); toast.success('Contact débloqué'); again(); } catch (err) { failed(err); }
   };
   const post = async text => { try { const r = await api.post(`${urlOf(memberId)}/posts`, { content: text }); setPosts(r.data.posts); return true; } catch (err) { return failed(err); } };
   const thread = list => list.map(x => <Post key={x.id} post={x} me={user?.id} isFounder={founder} canWrite={canWrite} onChange={setPosts} />);
@@ -287,7 +248,7 @@ function ProfileView({ memberId }) {
       badge={p.blacklist && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-red-500/25 bg-red-500/8 text-[11px] font-semibold text-red-400"><Ban size={11} aria-hidden="true" />Bloqué</span>}
       subtitle={<span translate="no">{c?.email || p.member_id}</span>}
       actions={founder && <>
-        {discord && !p.blacklist && <button type="button" onClick={() => setBlocking(true)} className={`${SECONDARY} hover:text-red-400`}><Ban size={13} aria-hidden="true" />Bloquer</button>}
+        {!p.blacklist && <button type="button" onClick={() => setBlocking(true)} className={`${SECONDARY} hover:text-red-400`}><Ban size={13} aria-hidden="true" />Bloquer</button>}
         {p.blacklist && <button type="button" onClick={unblock} className={SECONDARY}><Ban size={13} aria-hidden="true" />Débloquer</button>}
         <Link to={`/members?id=${encodeURIComponent(p.member_id)}`} className={SECONDARY}><ShieldCheck size={13} aria-hidden="true" />Données RGPD</Link>
       </>}
@@ -298,7 +259,7 @@ function ProfileView({ memberId }) {
         ...(assets?.assets.length ? [{ id: 'materiel', label: 'Matériel', count: assets.total, content: rows(assets.assets, '/parc', a => <><span className="text-xs text-ink-3" translate="no">{[a.typeName, a.serial].filter(Boolean).join(' · ')}</span><span className="ml-auto text-xs text-ink-3">{ASSET_STATUS[a.status]}</span></>) }] : []),
         ...(objects?.objects.length ? [{ id: 'objets', label: 'Objets', count: objects.total, content: rows(objects.objects, '/objets', o => <span className="text-xs text-ink-3" translate="no">{o.typeName}</span>) }] : []),
         { id: 'activite', label: 'Activité', content: <ActivityTab key={version} url={`${urlOf(memberId)}/activity`} /> },
-      ].map(t => (blocking ? { ...t, content: <><BlockForm discord={discord} tag={name} onDone={ok => { setBlocking(false); if (ok) again(); }} />{t.content}</> } : t))}
+      ].map(t => (blocking ? { ...t, content: <><BlockForm name={name} identities={p.identities?.length ? p.identities : [{ value: p.member_id, kind: 'discord' }]} onDone={ok => { setBlocking(false); if (ok) again(); }} />{t.content}</> } : t))}
       side={<>
         <TextProperty label="E-mail" type="email" max={254} value={c?.email} onSave={set('email')} />
         {p.organization && <OrgProperties memberId={memberId} org={p.organization} orgs={orgs} canWrite={canWrite} canManage={canManage} onChanged={again} />}

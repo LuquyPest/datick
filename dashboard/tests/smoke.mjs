@@ -18,6 +18,9 @@ mkdirSync(OUT, { recursive: true });
 import { now, MOCK, PNG } from './fixtures.mjs';
 import { CHECKS } from './a11y-checks.mjs';
 
+// The calls of the pages, not the pages under /reglages/api
+const API = u => u.pathname.startsWith('/api/');
+
 // [name, path, text that must be visible, anonymous visitor, desktop only]
 const PAGES = [
   ['login', '/login', 'Discord', true],
@@ -94,10 +97,12 @@ const PAGES = [
   ['reglages-recherche', '/reglages/equipe', 'Rechercher un réglage'],
   ['reglages-mise-en-route', '/reglages/mise-en-route', 'Sauvegarde planifiée hors du serveur'],
   ['reglages-page-outils', '/reglages/general', 'Historique de cette page'],
-  ['cles-api-rotation', '/reglages/api', 'Ancienne clé acceptée jusqu'],
+  ['cles-api-rotation', '/reglages/api/1', 'Ancienne clé acceptée jusqu'],
+  ['cle-api-nouvelle', '/reglages/api/nouvelle', 'Ce que cette clé pourra faire'], // v16.5
+  ['tag-fiche', '/reglages/tags/2', 'Fusionner avec un autre tag'], // v16.5
   ['cles-api-flux', '/reglages/api', 'Flux OData'], // v14.5
-  ['cles-api-adresses', '/reglages/api', 'Seulement depuis : 203.0.113.0/24'], // v14.6
-  ['cles-api-comptes-service', '/reglages/api', 'La personne responsable ne fait plus partie du staff'],
+  ['cles-api-adresses', '/reglages/api/1', '203.0.113.0/24'], // v14.6
+  ['cles-api-comptes-service', '/reglages/api?vue=comptes', 'La personne responsable ne fait plus partie du staff'],
   ['settings-salons', '/settings?tab=salons', 'Statistiques publiques'],
   ['settings-tickets', '/reglages/salons', 'Tickets sur Discord'],
   ['settings-retention', '/reglages/cloture', 'Rétention et archives'],
@@ -249,7 +254,7 @@ const PAGES = [
   ['formulaire-inconnu', '/formulaire/123456789012345678/rien', 'Ce formulaire n\'est pas disponible', true],
   ['aide-publique', '/aide/123456789012345678', 'Comment suivre ma livraison', true],
   ['aide-article', '/aide/123456789012345678/3', 'dès l\'envoi du colis', true],
-  ['registre-rgpd', '/members', 'Registre des traitements (RGPD)'],
+  ['registre-rgpd', '/reglages/registre', 'Registre des traitements (RGPD)'], // v16.5: its own page
   // v15.5: the knowledge base has its list, its tabs, the page of an article and that of its editor
   ['faq', '/faq', 'Réinitialiser la double authentification'],
   ['faq-reglages', '/faq?onglet=reglages', 'Base de connaissances publique'],
@@ -358,7 +363,7 @@ const STATES = [
   ['sla-escalade', '/reglages/horaires', button(/^Escalade ?1/), p => p.getByRole('combobox', { name: 'Objectif', exact: true }).locator('visible=true').first()],
   ['tache-planifiee', '/planning', button(/^10:00 · Préparer le poste/), dialog],
   ['evenements-webhook', '/reglages/extensions', p => p.getByRole('switch', { name: /^Webhooks sortants/ }).click({ timeout: 4000 }), p => p.getByText('Changement qui avance')], // v14.6
-  ['cle-adresses', '/reglages/api', button('Adresses autorisées de la clé Intégration CRM', true), p => p.locator('#ips-1')], // v14.6
+  ['cle-droits', '/reglages/api/4', button('Modifier les droits', true), p => p.getByRole('checkbox', { name: /^Lire les statistiques/ })], // v16.5
   ['palette', '/', p => p.keyboard.press('Control+k'), p => p.getByRole('listbox', { name: 'Résultats' })],
   ['notifications', '/', button(/^Notifications/), dialog],
   ['raccourcis', '/tickets/1', p => p.keyboard.press('?'), dialog],
@@ -375,7 +380,7 @@ const STATES = [
   ['grades-comparer', '/reglages/grades', button('Comparer', true), p => p.getByRole('region', { name: 'Comparaison des grades' })], // v16.3
   ['invitation', '/reglages/equipe', button('Inviter', true), dialog],
   ['role', '/reglages/roles', button('Nouveau groupe'), dialog],
-  ['blocage', '/reglages/blacklist', button('Ajouter', true), dialog],
+  ['blocage', '/reglages/blacklist', button('Bloquer une personne', true), p => p.getByLabel('Personne à bloquer')],
   ['panel', '/reglages/panels', async p => { await p.getByRole('link', { name: 'Nouveau panel' }).click({ timeout: 4000 }); }, p => p.getByLabel('Nom interne')],
   ['formulaire', '/reglages/formulaires', async p => { await p.getByRole('link', { name: 'Nouveau formulaire' }).click({ timeout: 4000 }); }, p => p.getByLabel('Nom du formulaire')],
   ['fiche-membre', '/equipe', async p => { await button('Statistiques', true)(p); await p.getByRole('link', { name: 'Daryu' }).first().click({ timeout: 4000 }); }, p => p.locator('summary', { hasText: 'Voir les chiffres' })],
@@ -415,6 +420,7 @@ const STATES = [
   ['bloquer', '/profils/200000000000000005', button('Bloquer', true), p => p.getByLabel('Durée du blocage')],
   ['objet-csv', '/objets', button('Importer', true), p => p.getByRole('button', { name: 'Choisir un fichier' })],
   ['type-element', '/parc', async p => { await link('Types')(p); await button('Nouveau type')(p); }, p => p.getByLabel('Nom du type')],
+  ['journal-filtre', '/audit', async p => { await button('Filtrer', true)(p); await button('Personne', true)(p); }, p => p.getByLabel('Personne', { exact: true })], // v16.5
   ['audit-analytique', '/audit', button('Analytique', true), p => p.locator('.recharts-bar-rectangle').first()],
   ['appel-ticket', '/appels', button('Ticket…', true), p => p.getByLabel('Sujet de l\'appel')],
   // The call comes by the live stream: one event, once the page listens
@@ -470,7 +476,7 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
   await page.addInitScript(([t, l, sk]) => { localStorage.setItem('theme', t); if (l && !sessionStorage.getItem('smokeLang')) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
   page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(state.expect403 && /status of 403/.test(m.text())) && !(state.expect409 && /status of 409/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
   page.on('pageerror', e => failures.push(`[${theme}] page: ${e.message}`));
-  await page.route('**/api/**', route => {
+  await page.route(API, route => {
     const u = new URL(route.request().url());
     if (state.anonymous && (u.pathname.endsWith('/auth/me') || u.pathname === '/api/member/me')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
     if (state.me && u.pathname === '/api/auth/me') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK[u.pathname], ...state.me }) });
@@ -707,7 +713,7 @@ async function pass(spec) {
   if ((theme === 'dark' || engine) && (!SOME.length || SOME.some(x => 'dashboard'.startsWith(x)))) {
     const p = await (await browserOf(engine)).newPage({ viewport, locale: 'fr-FR', ...(engine === 'webkit' ? { serviceWorkers: 'block' } : {}) });
     await p.addInitScript(() => { window.asked = 0; Object.defineProperty(Notification, 'permission', { get: () => 'default' }); Notification.requestPermission = async () => { window.asked++; return 'default'; }; });
-    await p.route('**/api/**', r => { const u = new URL(r.request().url()).pathname; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK[u] ?? []) }); });
+    await p.route(API, r => { const u = new URL(r.request().url()).pathname; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK[u] ?? []) }); });
     await p.goto(base + '/', { waitUntil: 'networkidle' });
     const opened = await p.evaluate(() => window.asked);
     await p.getByRole('heading', { name: 'Dashboard' }).first().click({ timeout: 4000 }).catch(() => {});
@@ -769,7 +775,7 @@ async function pass(spec) {
       const back = u.pathname === '/api/assets/bulk' ? { done: 2, errors: [] } : MOCK[u.pathname.replace(/\/(hand-over|take-back|contact)$/, '')] || { ok: true };
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(back) });
     };
-    await page.route('**/api/**', spy);
+    await page.route(API, spy);
     const asked = (m, p, test) => calls.some(c => c.m === m && c.path === p && test(c));
     const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), wait = () => page.waitForTimeout(500);
     const press = (name, o = {}) => page.getByRole('button', { name, exact: true, ...o }).first().click({ timeout: 4000 });
@@ -805,7 +811,7 @@ async function pass(spec) {
     await go('/profils');
     await step('pas d\'export des contacts sans ce droit', async () => await page.getByRole('heading', { name: 'Contacts', level: 1 }).isVisible() && await csv() === 0);
     state.me = null;
-    await page.unroute('**/api/**', spy);
+    await page.unroute(API, spy);
     await page.evaluate(() => localStorage.removeItem('displayPrefs'));
     if (wrong.length) failures.push(`[${theme}] parc, objets, contacts : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} parc, objets, contacts`);
@@ -941,7 +947,7 @@ async function pass(spec) {
     const record = r => { const q = r.request(); if (q.method() !== 'GET') calls.push([q.method(), new URL(q.url()).pathname, q.postDataJSON()]); return r.fallback(); };
     let yes = false;
     const answer = d => { if (d.type() === 'beforeunload') return d.accept(); asked.push(d.message()); return yes ? d.accept() : d.dismiss(); };
-    await page.route('**/api/**', record); page.on('dialog', answer);
+    await page.route(API, record); page.on('dialog', answer);
     await page.goto(base + '/reglages/grades/2', { waitUntil: 'networkidle' });
     await step('grade : qui gagne et qui perd quoi, avant d\'enregistrer', async () => {
       await page.getByLabel('Répondre aux utilisateurs').uncheck();
@@ -973,7 +979,7 @@ async function pass(spec) {
       const row = page.getByRole('row', { name: /Collègue/ });
       return page.url().includes('/reglages/equipe?tab=stats') && (await row.textContent()).includes('avant : 9') && await page.getByText('Comparé aux mêmes jours du mois d\'avant.').isVisible();
     });
-    page.off('dialog', answer); await page.unroute('**/api/**', record);
+    page.off('dialog', answer); await page.unroute(API, record);
     if (wrong.length) failures.push(`[${theme}] équipe et droits : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} équipe et droits : conséquences d'un grade, fondateur confirmé, droits réels, mois d'avant`);
   }
@@ -1033,7 +1039,7 @@ async function pass(spec) {
     const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     const record = r => { const q = r.request(), p = new URL(q.url()).pathname; if (q.method() === 'GET' || p.endsWith('/presence')) return r.fallback(); calls.push([q.method(), p, q.postDataJSON()]); return r.fallback(); };
     const accept = d => d.accept().catch(() => {});
-    await page.route('**/api/**', record); page.on('dialog', accept);
+    await page.route(API, record); page.on('dialog', accept);
     const patched = r => (r.request().method() === 'PATCH' ? calls.push(['PATCH', '/api/fields/3', r.request().postDataJSON()]) && r.fulfill(json({ ...MOCK['/api/fields'][2], ...r.request().postDataJSON() })) : r.fallback());
     await page.route('**/api/fields/3', patched);
     await page.goto(base + '/reglages/champs', { waitUntil: 'networkidle' });
@@ -1091,9 +1097,85 @@ async function pass(spec) {
       await page.unroute('**/api/search?*');
       return calls.find(c => c[1] === '/api/workflow/simulate')?.[2].ticketId === 7;
     });
-    await page.unroute('**/api/fields/3', patched); await page.unroute('**/api/**', record); page.off('dialog', accept);
+    await page.unroute('**/api/fields/3', patched); await page.unroute(API, record); page.off('dialog', accept);
     if (wrong.length) failures.push(`[${theme}] parcours du ticket : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} parcours du ticket : champs, ordre, procédures, workflow`);
+  }
+
+  // v16.5: the journal and its filters in the address, a key and its rights, a tag merged with its number
+  // of tickets announced, a person blocked by name, the data of a member found by name
+  if (theme === 'dark' && wants('administration')) {
+    state.anonymous = false;
+    const calls = [], wrong = [], asked = [];
+    const step = async (what, fn) => { calls.length = 0; asked.length = 0; if (!await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; })) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v165-${wrong.length}.png`) }).catch(() => {}); } };
+    const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const record = r => {
+      const q = r.request(), u = new URL(q.url());
+      if (q.method() === 'GET' || u.pathname.endsWith('/presence')) { if (u.pathname === '/api/audit') asked.push(u.search); return r.fallback(); }
+      calls.push([q.method(), u.pathname, q.postDataJSON()]);
+      return u.pathname === '/api/tags/2/merge' ? r.fulfill(json({ ...MOCK['/api/tags/2/merge'], ok: true })) : u.pathname === '/api/api-keys' ? r.fulfill(json({ ok: true, id: 1, key: 'dtk_secret_montre_une_fois' })) : r.fallback();
+    };
+    const accept = d => d.accept().catch(() => {});
+    await page.route(API, record); page.on('dialog', accept);
+    const go = url => page.goto(base + url, { waitUntil: 'networkidle' });
+    const last = method => calls.filter(c => c[0] === method).at(-1);
+    const yes = async () => { await page.getByRole('button', { name: 'Confirmer', exact: true }).last().click({ timeout: 4000 }); await page.waitForTimeout(300); };
+    await step('journal : personne choisie par son nom, dans l\'adresse, la demande et l\'export', async () => {
+      await go('/audit'); await button('Filtrer', true)(page); await button('Personne', true)(page);
+      await page.getByLabel('Personne', { exact: true }).fill('dar'); await page.getByRole('dialog', { name: 'Personne' }).or(page.getByRole('dialog').last()).getByRole('button', { name: /^Daryu/ }).first().click({ timeout: 4000 }); await page.waitForTimeout(400);
+      const csv = await page.getByRole('link', { name: 'CSV' }).getAttribute('href');
+      return new URL(page.url()).searchParams.get('actorId') === '1' && asked.at(-1).includes('actorId=1') && csv.includes('actorId=1');
+    });
+    await step('journal : adresse ouverte avec ses filtres, retirés d\'un clic', async () => {
+      await go('/audit?actorId=1&ticket=42');
+      if (!asked[0].includes('actorId=1') || !asked[0].includes('ticket=42')) return false;
+      await page.getByRole('button', { name: 'Retirer le filtre Ticket' }).click({ timeout: 4000 }); await page.waitForTimeout(400);
+      return !new URL(page.url()).searchParams.has('ticket') && new URL(page.url()).searchParams.get('actorId') === '1';
+    });
+    await step('clé : droits changés', async () => {
+      await go('/reglages/api/4'); await button('Modifier les droits', true)(page);
+      await page.getByRole('checkbox', { name: /^Lire les statistiques/ }).check({ timeout: 4000 }); await page.getByRole('button', { name: 'Enregistrer', exact: true }).click(); await page.waitForTimeout(300);
+      return last('PATCH')?.[1] === '/api/api-keys/4' && last('PATCH')[2].permissions.sort().join() === 'read_reports,read_stats';
+    });
+    await step('clé créée : montrée une fois, plus au rechargement', async () => {
+      await go('/reglages/api/nouvelle'); await page.getByLabel('Nom de la clé').fill('Site web'); await page.getByRole('checkbox', { name: /^Lire les tickets/ }).check(); await page.getByRole('button', { name: 'Créer la clé' }).click();
+      await page.getByText('dtk_secret_montre_une_fois').waitFor({ timeout: 4000 });
+      await page.reload({ waitUntil: 'networkidle' });
+      return calls.find(c => c[1] === '/api/api-keys')?.[2].name === 'Site web' && await page.getByText('dtk_secret_montre_une_fois').count() === 0;
+    });
+    await step('tag : fusion annoncée avec son nombre de tickets, puis confirmée', async () => {
+      await go('/reglages/tags/2'); await page.getByLabel('Tag à garder').selectOption('1');
+      await page.getByText('6 ticket(s) touché(s)').waitFor({ timeout: 4000 }); await axe(page, `[${theme}] fusion de tags`);
+      await page.getByRole('button', { name: 'Fusionner', exact: true }).click(); await page.getByText(/^Fusionner « Contestation » dans « Litige » \? 6 ticket/).waitFor({ timeout: 4000 });
+      if (calls.some(c => c[1].endsWith('/merge'))) return false;
+      await yes();
+      return last('POST')?.[1] === '/api/tags/2/merge' && last('POST')[2].into === 1 && page.url().endsWith('/reglages/tags/1');
+    });
+    await step('tag : son nombre mène à ses tickets, fermés compris', async () => {
+      const seen = [], see = r => { seen.push(new URL(r.url())); };
+      page.on('request', see); await go('/tickets?tag=2'); page.off('request', see);
+      const q = seen.filter(u => u.pathname === '/api/tickets').at(-1)?.searchParams;
+      return q?.get('tag') === '2' && !q.get('status') && q.get('archived') === 'all';
+    });
+    await step('blacklist : personne trouvée par son nom, bloquée partout où elle écrit', async () => {
+      await go('/reglages/blacklist'); await button('Bloquer une personne', true)(page); await page.getByLabel('Personne à bloquer').fill('membre'); await page.getByRole('main').getByRole('button', { name: /^membre1/ }).first().click({ timeout: 4000 });
+      await page.getByRole('heading', { name: 'Ses derniers tickets' }).waitFor({ timeout: 4000 }); await page.getByText('#7 Facture introuvable').waitFor({ timeout: 4000 }); await axe(page, `[${theme}] blocage`);
+      await page.getByLabel('Raison du blocage').fill('Insultes'); await page.getByRole('button', { name: 'Bloquer', exact: true }).click(); await page.waitForTimeout(300);
+      return last('POST')?.[1] === '/api/blacklist' && last('POST')[2].userIds.length === 2 && last('POST')[2].reason === 'Insultes';
+    });
+    await step('blacklist : adresse qui n\'a jamais écrit', async () => {
+      await go('/reglages/blacklist'); await button('Bloquer une personne', true)(page); await page.getByLabel('Personne à bloquer').fill('pub@spam.test'); await page.getByRole('main').getByRole('button', { name: /^pub@spam\.test/ }).first().click({ timeout: 4000 });
+      await page.getByRole('button', { name: 'Bloquer', exact: true }).click({ timeout: 4000 }); await page.waitForTimeout(300);
+      return last('POST')?.[2].email === 'pub@spam.test';
+    });
+    await step('données : personne trouvée par son nom, puis ses données', async () => {
+      await go('/reglages/membres'); await page.getByLabel('Personne à retrouver').fill('mem'); await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: /^membre1/ }).click({ timeout: 4000 }); await page.getByRole('heading', { name: /200000000000000005/ }).waitFor({ timeout: 4000 }); await axe(page, `[${theme}] données d'une personne`);
+      return new URL(page.url()).searchParams.get('id') === '200000000000000005' && await page.getByRole('group', { name: 'Identités de ce demandeur' }).getByRole('button').count() === 2;
+    });
+    await page.unroute(API, record); page.off('dialog', accept);
+    if (wrong.length) failures.push(`[${theme}] administration : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} administration : journal, clés, tags, blacklist, données`);
   }
 
   // v16.1: a grade edited without being a founder, the real totals of the Kanban, a published panel whose
@@ -1103,7 +1185,7 @@ async function pass(spec) {
     state.anonymous = false; state.me = { role: 'admin', isOwner: false, permissions: ['view_tickets', 'claim_ticket', 'reply_ticket', 'create_ticket', 'manage_grades', 'manage_settings'] };
     const calls = [], wrong = [];
     const record = r => { const q = r.request(), u = new URL(q.url()); calls.push([q.method(), u.pathname, u.search, q.postDataJSON()]); return r.fallback(); };
-    await page.route('**/api/**', record);
+    await page.route(API, record);
     const step = async (what, fn) => { calls.length = 0; if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v161-${wrong.length}.png`) }).catch(() => {}); } };
     const sent = (method, p) => calls.find(c => c[0] === method && c[1] === p);
     const json = body => r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -1151,7 +1233,7 @@ async function pass(spec) {
       return sent('PATCH', '/api/panels/1')?.[3].buttons.map(b => b.id).join() === '1,2';
     });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.unroute('**/api/panels/1', panel); await page.unroute('**/api/**', record);
+    await page.unroute('**/api/panels/1', panel); await page.unroute(API, record);
     state.me = me;
     if (wrong.length) failures.push(`[${theme}] grades, Kanban, panels, réglages sur téléphone : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} grades, Kanban, panels, réglages sur téléphone`);
@@ -1609,7 +1691,7 @@ async function pass(spec) {
     const wrong = [], calls = [];
     const step = async (name, fn) => { try { if (await fn() === false) wrong.push(name); } catch (e) { wrong.push(`${name} (${e.message.split('\n')[0]})`); } };
     const patches = async r => { if (r.request().method() !== 'PATCH') return r.fallback(); calls.push([new URL(r.request().url()).pathname, r.request().postDataJSON()]); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ organizations: MOCK['/api/organizations'] }) }); };
-    await page.route('**/api/**', patches);
+    await page.route(API, patches);
     const rows = page.locator('tbody tr'), chip = id => page.locator(`[data-filter="${id}"]`);
     const has = (path, body) => calls.some(([p, b]) => p === path && JSON.stringify(b) === JSON.stringify(body));
     const press = (name, o = {}) => page.getByRole('button', { name, exact: true, ...o }).first().click({ timeout: 4000 });
@@ -1639,7 +1721,7 @@ async function pass(spec) {
     await step('vue « Non attribués » : son filtre est visible', async () => { await page.getByRole('button', { name: /^Non attribués/ }).click(); return chip('claimed').isVisible(); });
     await step('priorité depuis la ligne', async () => { await page.getByLabel('Priorité du ticket #1', { exact: true }).selectOption('urgent', { timeout: 4000 }); await page.waitForTimeout(400); return has('/api/tickets/1/priority', { priority: 'urgent', expected: 'normal' }); });
     await page.unroute(isTickets, plain);
-    await page.unroute('**/api/**', patches);
+    await page.unroute(API, patches);
     if (wrong.length) failures.push(`[${theme}] listes et fiches : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} listes et fiches`);
   }
@@ -1714,7 +1796,7 @@ async function pass(spec) {
     state.anonymous = false; state.me = null;
     const calls = [], wrong = [];
     const record = r => { const q = r.request(), u = new URL(q.url()); calls.push([q.method(), u.pathname, u.search, q.postDataJSON()]); return r.fallback(); };
-    await page.route('**/api/**', record);
+    await page.route(API, record);
     page.on('dialog', d => d.accept());
     const step = async (what, fn) => { calls.length = 0; if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v16-${wrong.length}.png`) }).catch(() => {}); } };
     const go = p => page.goto(base + p, { waitUntil: 'networkidle' });
@@ -1762,7 +1844,7 @@ async function pass(spec) {
     await step('identité : mauvaise réponse dite, bonne réponse et demande renvoyée', async () => { await ask.getByLabel('Mot de passe').fill('faux'); await page.keyboard.press('Enter'); await ask.getByRole('alert').waitFor({ timeout: 4000 }); await ask.getByLabel('Mot de passe').fill('bon'); await page.keyboard.press('Enter'); await ask.waitFor({ state: 'detached', timeout: 4000 }); return page.getByText('Intégration CRM').first().waitFor({ timeout: 4000 }).then(() => true); });
     await page.unroute('**/api/api-keys', guarded); await page.unroute('**/api/identity', confirm);
     state.expect403 = false;
-    await page.unroute('**/api/**', record);
+    await page.unroute(API, record);
     if (wrong.length) failures.push(`[${theme}] règles, SLA, période, planning, identité : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} règles, SLA, période, planning, identité`);
   }

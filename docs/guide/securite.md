@@ -53,7 +53,7 @@ Ces textes ne sont pas chiffrés par Datick : ils sont protégés comme le reste
 | **Secrets dans les tickets** | Mots de passe, clés et numéros de carte reconnus dans les messages, signalés ou masqués dès la réception ; partage par lien à usage unique ([détail](./tickets#secrets-mots-de-passe-cles-cartes)) |
 | **Espace membre et invités** | Sessions séparées, sans aucun droit sur le dashboard, limitées à leurs propres tickets |
 | **Allowlist IP** | Par serveur (IPv4, IPv6, plages CIDR) |
-| **Journal** | Chaque action du dashboard, de Discord, de l'API et de l'instance, avec son auteur |
+| **Journal** | Chaque action du dashboard, de Discord, de l'API et de l'instance, avec son auteur. Les filtres (personne par son nom, catégorie, ticket, dates) restent dans l'adresse de la page, et l'export CSV les suit |
 
 ### Un journal qui montre s'il a été modifié
 

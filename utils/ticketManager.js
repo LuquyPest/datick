@@ -951,8 +951,7 @@ function createManager(db, client, guildId) {
   }
 
   async function isBlacklisted(userId) {
-    const rows = await db('SELECT 1 FROM blacklist WHERE user_id=? LIMIT 1', [userId]);
-    return rows.length > 0;
+    return require('./guildScan').isBlacklistedIn(db, userId); // a block that has ended no longer counts
   }
 
   async function getDailyTicketCount(userId) {
@@ -1045,7 +1044,7 @@ function createManager(db, client, guildId) {
       `INSERT INTO blacklist (user_id, user_tag, reason, added_by_id, added_by_tag)
        VALUES (?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE reason = VALUES(reason), added_by_id = VALUES(added_by_id),
-         added_by_tag = VALUES(added_by_tag), added_at = NOW()`,
+         added_by_tag = VALUES(added_by_tag), added_at = NOW(), expires_at = NULL`,
       [userId, userTag, reason || null, addedByUser.id, addedByUser.tag || addedByUser.username]
     );
     await recordEvent(db, { actor: addedByUser, action: 'blacklist_add', targetType: 'user', targetId: userId, details: { user: userTag, reason: reason || null } });

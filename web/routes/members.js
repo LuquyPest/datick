@@ -55,6 +55,22 @@ router.get('/resolve', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// GET /api/members/search?q=… — contacts by name (or address), with what each of their identities holds (v16.5)
+router.get('/search', async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    if (q.length < 2) return res.json({ people: [] });
+    const db = req.guildDb, like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+    await require('../../utils/contacts').sync(db);
+    const found = await db(`SELECT c.id, c.display_name AS name, c.email FROM contacts c
+      WHERE EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = c.id) AND (c.display_name LIKE ? OR c.email LIKE ? OR c.id IN (SELECT contact_id FROM contact_identities WHERE label LIKE ?))
+      ORDER BY c.display_name LIKE ? DESC, c.display_name, c.id LIMIT 10`, [like, like, like, like.slice(1)]);
+    if (!found.length) return res.json({ people: [] });
+    const ids = await db('SELECT i.contact_id, i.value AS id, (SELECT COUNT(*) FROM tickets t WHERE t.owner_id = i.value) AS tickets FROM contact_identities i WHERE i.contact_id IN (?) ORDER BY tickets DESC, i.value', [found.map(c => c.id)]);
+    res.json({ people: found.map(c => ({ ...c, identities: ids.filter(i => i.contact_id === c.id).map(i => ({ id: i.id, kind: kindOf(i.id), tickets: Number(i.tickets) })) })) });
+  } catch (err) { next(err); }
+});
+
 async function collect(db, userId) {
   const tickets = await db('SELECT * FROM tickets WHERE owner_id = ? ORDER BY id', [userId]);
   const ids = tickets.map(t => t.id);

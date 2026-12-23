@@ -157,7 +157,7 @@ export default function PropertiesGroup({
           {ticketTags.length === 0 && <span className="text-xs text-ink-4 italic">Aucun tag</span>}
         </div>
         {can('reply_ticket') && allTags.filter(t => !ticketTags.find(tt => tt.id === t.id)).length > 0 && (
-          <select defaultValue=""
+          <select defaultValue="" aria-label="Ajouter un tag"
             onChange={e => { if (e.target.value) { addTagToTicket(parseInt(e.target.value)); e.target.value = ''; } }}
             className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-2.5 py-1.5
                        text-xs focus:outline-hidden focus:border-primary/50 transition-all">

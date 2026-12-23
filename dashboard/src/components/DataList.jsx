@@ -15,6 +15,9 @@ import { isTyping } from '../utils/typing';
 //   columns   [{ id, label, text: row => string, sort?: row => value, render?: row => node, off?: hidden at first }]
 //             the first one names the record: always shown, it is the link
 //   filters   [{ id, label, options, match: (row, value) => bool }]
+//             v16.5: « render: ({ value, onChange, close }) => node » instead of options, for a value that is
+//             typed (a date, a person), and « text: value => string » for what its pill says
+//   href      row => address, or null when a row leads nowhere
 //   search    q => Promise<ids>, optional: a search done by the server (utils/kbSuggest.js…). Its rows come
 //             first, in its order; the rows holding the words follow (v15.5)
 //   actions   [{ id, label, options?, run: (rows, value) => Promise }] on the rows ticked
@@ -48,6 +51,12 @@ export async function eachRow(rows, change) {
   if (refused) toast.error(refused.response?.data?.error || 'Erreur');
   if (done) toast.success(`${done} modifié(s)`);
 }
+
+// The pills of the filters (FilterChips.jsx), from the address
+export const chipsOf = (filters, params, set) => filters.map(f => {
+  const value = params.get(f.id) || '', onChange = v => set(f.id, v);
+  return { ...f, value, text: value && f.text ? f.text(value) : undefined, render: f.render && (close => f.render({ value, onChange, close })), onChange, clear: () => onChange('') };
+});
 
 export default function DataList({ id, label, rows, columns, filters = [], actions = [], href, defaultSort = '', empty, searchLabel = 'Rechercher', remote = null, tools = null, csv = true, search = null }) {
   const navigate = useNavigate();
@@ -146,7 +155,7 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
       if (all.length < total) toast.error(`Les ${CSV_MAX} premières lignes seulement`);
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } finally { setBusy(false); }
   };
-  const chips = filters.map(f => ({ ...f, value: params.get(f.id) || '', onChange: v => setParam(f.id, v), clear: () => setParam(f.id, '') }));
+  const chips = chipsOf(filters, params, setParam);
   const clearAll = () => { setParams(p => { const n = new URLSearchParams(p); n.delete('q'); for (const f of filters) n.delete(f.id); return n; }, { replace: true }); setPage(1); if (remote) setPicked(new Map()); };
 
   if (remote ? !got : !rows) return <div className="py-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
@@ -219,12 +228,12 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
             <tbody ref={body} className="block sm:table-row-group divide-y divide-overlay/5">
               {visible.map(r => (
                 // A click anywhere on the row opens the record; the name is the real link (keyboard, new tab)
-                <tr key={r.id} onClick={e => { if (!e.target.closest('a, button, input, select, label')) navigate(href(r)); }}
-                  className={`block sm:table-row py-2 sm:py-0 cursor-pointer hover:bg-overlay/3 focus-within:bg-overlay/4 ${picked.has(r.id) ? 'bg-primary/5' : ''}`}>
+                <tr key={r.id} onClick={e => { if (href(r) && !e.target.closest('a, button, input, select, label')) navigate(href(r)); }}
+                  className={`block sm:table-row py-2 sm:py-0 ${href(r) ? 'cursor-pointer' : ''} hover:bg-overlay/3 focus-within:bg-overlay/4 ${picked.has(r.id) ? 'bg-primary/5' : ''}`}>
                   {actions.length > 0 && <td className="hidden sm:table-cell w-9 p-0 pl-3 align-middle"><input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r)} aria-label={`Sélectionner « ${columns[0].text(r)} »`} className="accent-primary" /></td>}
                   {shown.map((c, i) => (i === 0 ? (
                     <td key={c.id} className="block sm:table-cell px-3 py-1.5 sm:py-2.5 align-middle">
-                      <Link to={href(r)} className="text-sm font-medium text-ink-1 hover:text-primary-light wrap-anywhere">{c.render ? c.render(r) : c.text(r)}</Link>
+                      {href(r) ? <Link to={href(r)} className="text-sm font-medium text-ink-1 hover:text-primary-light wrap-anywhere">{c.render ? c.render(r) : c.text(r)}</Link> : <span className="text-sm font-medium text-ink-1 wrap-anywhere">{c.render ? c.render(r) : c.text(r)}</span>}
                     </td>
                   ) : (
                     <td key={c.id} className={`${CELL} flex items-center justify-between gap-3 py-1! sm:py-2.5! sm:table-cell`}>

@@ -66,6 +66,8 @@ const ApiDocs     = lazy(() => import('./pages/ApiDocs'));
 const Procedures  = lazy(() => import('./pages/Procedures'));
 const ProcedurePage = lazy(() => import('./pages/ProcedurePage'));
 const FieldPage   = lazy(() => import('./pages/FieldPage'));
+const TagPage   = lazy(() => import('./pages/TagPage'));
+const ApiKeyPage   = lazy(() => import('./pages/ApiKeyPage'));
 const RecurringPage = lazy(() => import('./pages/RecurringPage'));
 const TaskTemplatePage = lazy(() => import('./pages/TaskTemplatePage'));
 const Profiles    = lazy(() => import('./pages/Profiles'));
@@ -369,6 +371,8 @@ export default function App() {
                         <Route path="reglages/grades/:gradeId" element={<RequireRole role="fondateur" perm="manage_grades"><ErrorBoundary><GradePage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/formulaires/:formId" element={<RequireRole role="fondateur"><ErrorBoundary><FormPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/champs/:fieldId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><FieldPage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/tags/:tagId" element={<RequireRole role="fondateur"><ErrorBoundary><TagPage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/api/:keyId" element={<RequireRole role="fondateur"><ErrorBoundary><ApiKeyPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/recurrents/:recurringId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><RecurringPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/modeles-taches/:templateId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><TaskTemplatePage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/catalogue/:serviceId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><ServicePage /></ErrorBoundary></RequireRole>} />

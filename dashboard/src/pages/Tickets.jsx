@@ -26,6 +26,11 @@ import Filters from './tickets/Filters';
 import Rows from './tickets/Rows';
 import BulkBar from './tickets/BulkBar';
 import { nextSort, parseSort, sortText } from '../components/ListHeader';
+const fromAddress = search => {
+  const p = new URLSearchParams(search), organization = p.get('organization'), tag = p.get('tag');
+  return { ...(organization ? { organization } : {}), ...(tag ? { tag, status: '', archived: 'all' } : {}) };
+};
+
 export default function Tickets() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -34,13 +39,14 @@ export default function Tickets() {
   const [data, setData]   = useState({ tickets: [], total: 0, pages: 1 });
   const back = useLocation().state?.list; // v15.2: back from « Traiter à la suite », the list as it was left
   const [page, setPage]   = useState(back?.page || 1);
-  // ?organization=<id> (Organisations page): its tickets, sub-organisations included
-  const [filters, setFilters] = useState(() => (back ? { ...EMPTY_FILTERS, ...back.filters } : { ...EMPTY_FILTERS, status: 'open', organization: new URLSearchParams(window.location.search).get('organization') || '' }));
+  // ?organization=<id> (Organisations page): its tickets, sub-organisations included; ?tag=<id> (v16.5, a tag's
+  // page): the tickets it is counted on, closed and archived ones included
+  const [filters, setFilters] = useState(() => (back ? { ...EMPTY_FILTERS, ...back.filters } : { ...EMPTY_FILTERS, status: 'open', ...fromAddress(window.location.search) }));
   // v12: an organisation chosen in the palette while this page is already open
   const location = useLocation();
   useEffect(() => {
-    const org = new URLSearchParams(location.search).get('organization');
-    if (org) setFilters(f => (f.organization === org ? f : { ...f, organization: org }));
+    const asked = Object.entries(fromAddress(location.search));
+    if (asked.length) setFilters(f => (asked.every(([k, v]) => f[k] === v) ? f : { ...f, ...Object.fromEntries(asked) }));
   }, [location.search]);
   const [teamList, setTeamList] = useState([]);
   useEffect(() => { api.get('/teams').then(r => setTeamList(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
@@ -85,7 +91,7 @@ export default function Tickets() {
   }, []);
   const [showKeys, setShowKeys] = useState(false);
   useEffect(() => { api.get('/organizations').then(r => setOrgList(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
-  const [activeView, setActiveView] = useState(back ? back.view : 'open'); // built-in id or `saved:<id>`
+  const [activeView, setActiveView] = useState(back ? back.view : fromAddress(window.location.search).tag ? '' : 'open'); // built-in id or `saved:<id>`
   const [savedViews, setSavedViews] = useState([]);
   const [quickView, setQuickView] = useState(null);
   const [loading,     setLoading]     = useState(true);
@@ -159,7 +165,7 @@ export default function Tickets() {
     api.get('/ticket-views').then(r => {
       setSavedViews(r.data);
       const def = r.data.find(v => v.is_default);
-      if (def && !back) applyView(`saved:${def.id}`, def.filters);
+      if (def && !back && !Object.keys(fromAddress(window.location.search)).length) applyView(`saved:${def.id}`, def.filters);
     }).catch(() => {});
     api.get('/tags').then(r => setTagList(r.data)).catch(() => {});
     api.get('/templates').then(r => setTemplates(r.data)).catch(() => {});

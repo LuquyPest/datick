@@ -4,7 +4,7 @@ import {
   Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate } from 'lucide-react';
+  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
 // family. A page is made of blocks of the former Settings tabs (blocks: [tab, part]), or is an
@@ -22,6 +22,7 @@ const Forms        = lazy(() => import('../pages/Forms'));
 const Fields       = lazy(() => import('../pages/Fields'));
 const ApiKeys      = lazy(() => import('../pages/ApiKeys'));
 const GuestInvites = lazy(() => import('../pages/GuestInvites'));
+const GdprRegister = lazy(() => import('../pages/GdprRegister'));
 const Members      = lazy(() => import('../pages/Members'));
 const Blacklist    = lazy(() => import('../pages/Blacklist'));
 const Health       = lazy(() => import('../pages/Health'));
@@ -101,6 +102,7 @@ export const PAGES = [
   { id: 'import', category: 'donnees', label: 'Importer', description: 'Reprendre les tickets d\'un autre outil ou d\'un autre bot.', icon: Upload, blocks: [['sauvegarde', 'import'], ['sauvegarde', 'bot']], ...founder, keywords: 'import zendesk freshdesk glpi osticket zammad csv json bot' },
   { id: 'historique', category: 'donnees', label: 'Historique des modifications', description: 'Qui a changé quel réglage, et revenir à l\'état d\'avant.', icon: History, blocks: [['sauvegarde', 'historique']], ...founder, keywords: 'historique journal modification annuler revenir' },
   { id: 'membres', category: 'donnees', label: 'Données des membres', description: 'Consulter, exporter ou effacer les données d\'un membre (RGPD).', icon: UserSearch, page: Members, ...founder, keywords: 'rgpd effacer exporter' },
+  { id: 'registre', category: 'donnees', label: 'Registre des traitements', description: 'Ce que l\'espace fait des données personnelles, à remettre en cas de contrôle (RGPD).', icon: FileCheck2, page: GdprRegister, ...founder, keywords: 'rgpd registre traitement dpo' },
   { id: 'blacklist', category: 'donnees', label: 'Blacklist', description: 'Les personnes qui ne peuvent plus ouvrir de ticket.', icon: Ban, page: Blacklist, ...founder, keywords: 'bloquer bannir' },
 
   { id: 'instance-espaces', category: 'instance', label: 'Espaces', description: 'Le mode des espaces, et l\'espace de l\'instance.', icon: Globe, href: '/instance/guilds', owner: true, keywords: 'espace serveur mode' },
