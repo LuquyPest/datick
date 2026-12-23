@@ -4462,7 +4462,9 @@ async function main() {
     const C = (b1.teams || []).find(t => t.name === 'Noc-C');
     check(P + 'NOC : ouverts, sans réponse, hors délai, bientôt hors délai, urgents', b1.open - b0.open === 3 && b1.waiting - b0.waiting === 2 && b1.breached - b0.breached === 1 && b1.atRisk - b0.atRisk === 1 && b1.urgent - b0.urgent === 1 && b1.unassigned - b0.unassigned === 2,
       JSON.stringify([b0, b1].map(b => [b.open, b.waiting, b.breached, b.atRisk, b.urgent, b.unassigned])));
-    check(P + 'NOC : aujourd hui (ouverts, fermés, 1re réponse médiane et 90e centile)', b1.today.opened - b0.today.opened === 4 && b1.today.closed - b0.today.closed === 1 && b1.today.answered - b0.today.answered === 2 && b1.today.firstResponseP90Min != null, JSON.stringify([b0.today, b1.today]));
+    // Minutes ago of each event above: just after midnight, some belong to yesterday
+    const midnight = new Date(now).setHours(0, 0, 0, 0), today = (...mins) => mins.filter(m => now - m * 60e3 >= midnight).length;
+    check(P + 'NOC : aujourd hui (ouverts, fermés, 1re réponse médiane et 90e centile)', b1.today.opened - b0.today.opened === today(10, 8, 6, 5) && b1.today.closed - b0.today.closed === today(1) && b1.today.answered - b0.today.answered === today(0, 5) && b1.today.firstResponseP90Min != null, JSON.stringify([b0.today, b1.today]));
     check(P + 'NOC : par équipe et incident majeur en cours', C && C.open === 3 && C.unassigned === 2 && C.breached === 1 && b1.incidents.some(i => i.id === inc && i.state === 'identified' && i.tickets === 0) && Array.isArray(b1.oldest), JSON.stringify([C, b1.incidents]));
     check(P + 'NOC : ticket confidentiel hors du support', s1.open - s0.open === 2, JSON.stringify([s0.open, s1.open]));
     r = await req('GET', '/api/analytics/noc', {});
