@@ -11,7 +11,7 @@ L'espace existe en **six langues** — français, anglais, espagnol, allemand, i
 - **Répondre** depuis le web, exactement comme en MP (mêmes limites, même salon côté staff).
 - **Fichiers** : en ouvrant un ticket ou en répondant, le membre joint jusqu'à 5 fichiers, avec les mêmes règles que les [pièces jointes des e-mails](./integrations#tickets-par-e-mail) (taille, espace total, types refusés, conservation, copie dans le salon Discord). Les fichiers du ticket se retéléchargent depuis sa page. Le membre peut aussi **enregistrer** depuis son navigateur une **capture d'écran**, une **vidéo de son écran** (90 secondes au plus) ou un **message vocal** (3 minutes au plus) : l'enregistrement rejoint les fichiers et part de la même façon ; rien ne quitte le navigateur avant l'envoi.
 - **Ouvrir un ticket** : serveur, sujet, champs et formulaire du sujet, avec les entrées de FAQ qui ressemblent à la demande proposées pendant la saisie.
-- **Aide** : la FAQ de chaque serveur, cherchable, avec un lien vers sa [base de connaissances publique](#base-de-connaissances-publique) si elle est en ligne.
+- **Aide** : la FAQ de chaque serveur, cherchable, avec un lien vers sa [base de connaissances publique](#base-de-connaissances-publique) si elle est en ligne. Sous chaque article, le membre dit s'il l'a **aidé**, et sinon ce qui manque : l'équipe lit l'avis, jamais son nom.
 - **Lien direct** : bouton « Voir sur le web » sous chaque MP lié à un ticket.
 
 ## La page d'accueil
@@ -46,8 +46,11 @@ La page de tous les clients fait partie de l'[export de configuration](./integra
 Le menu **FAQ** ouvre la base. Tout le staff la lit (chacun, les articles qui lui sont visibles) ; la permission **Paramètres** permet d'écrire.
 
 - **Articles** : la liste, avec les catégories à gauche sur un grand écran. Statut, catégorie, visibilité, auteur, mise à jour, vues, date de relecture ; d'autres colonnes, les filtres, le tri et l'export CSV comme dans les autres listes. La recherche passe par le serveur : les meilleurs résultats d'abord. Coche plusieurs articles pour changer leur statut, leur catégorie, leur visibilité ou leur responsable, les marquer comme relus, les exporter ou les supprimer.
-- **À traiter** : ce qui attend une validation, une relecture, a expiré ou a été refusé.
-- **Arborescence**, **Lecteurs** (avis, recherches sans résultat, articles les plus utiles) et **Réglages** (FAQ en MP, page publique, validation, message d'essai).
+- Au-dessus de la liste, **À regarder** dit ce qui attend quelqu'un, une carte par sujet : elle mène à la bonne page.
+- **À traiter** : les articles **à corriger** (un lien que les lecteurs ne peuvent pas ouvrir, une image disparue, une équipe ou une organisation supprimée, un responsable parti, une traduction en retard), à valider, à relire, **jugés peu utiles** (moins d'un avis favorable sur deux, à partir de trois avis), les brouillons à publier, les articles expirés ou refusés.
+- **Lecteurs** : les lectures en 30 jours, les avis et les [recherches sans résultat](#ce-que-disent-et-cherchent-les-lecteurs).
+- **Modèles** : huit plans d'article déjà écrits (procédure pas à pas, panne, question, service, problème connu, règle, premiers pas, procédure interne). Rien n'est créé avant l'enregistrement.
+- **Arborescence** (catégories, ordre, écrire dans une catégorie) et **Réglages** (FAQ en MP, page publique, validation, message d'essai).
 
 ![La base de connaissances : catégories à gauche, articles à droite](/images/connaissances.png)
 
@@ -57,15 +60,28 @@ Un article s'ouvre d'abord **en lecture**, tel que les lecteurs le voient, avec 
 
 **Modifier** ou **Nouvel article** ouvre une page entière. Tape **/** au début d'une ligne (ou **Insérer**) pour ajouter un titre, une liste, une image, un tableau, un bloc **À savoir**, **Astuce**, **Attention** ou **Important**, une citation, du code ou un séparateur. **Visuel**, **Markdown** et **Aperçu** montrent le même texte. `Ctrl + S` enregistre.
 
+À droite, **Propriétés** ou **Vu par le lecteur** (l'article mis en page pendant que tu écris), puis **Avant de publier** : titre déjà pris, passage du modèle oublié, image sans description, lien que les lecteurs ne peuvent pas ouvrir, catégorie ou mots-clés absents. Ce sont des conseils : rien n'empêche de publier.
+
+**Enregistrer le brouillon**, sur un article publié, garde ton travail pour l'équipe : les lecteurs voient toujours le texte publié. Une autre personne peut le reprendre ; si deux personnes y travaillent en même temps, la seconde est prévenue et n'écrase rien. **Publier** le met en ligne (ou l'envoie en validation), avec une note facultative : **Ce qui change**.
+
 Ce que tu écris est **gardé dans ce navigateur** jusqu'à l'enregistrement (30 jours au plus, effacé à la déconnexion) : en rouvrant l'article, tu le retrouves, avec un avertissement si l'article a changé entre-temps.
 
 En Markdown, un bloc s'écrit `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]` ou `> [!CAUTION]`, suivi de ses lignes commençant par `>` ; un tableau, avec des barres `|`. Dans un MP Discord, un tableau devient des lignes simples et un bloc garde son nom.
 
 ### Comparer deux versions
 
-L'onglet **Versions** met deux versions **côte à côte** : ce qui est retiré est barré et précédé de **−**, ce qui est ajouté est souligné et précédé de **+**, en plus de la couleur. **Revenir à la première** rétablit la version de gauche. Une modification à valider se lit de la même façon, avec **Valider** et **Refuser**.
+L'onglet **Versions** liste les 50 dernières : quand, par qui, et la note donnée en publiant. Une version s'ouvre sur ce qu'elle a changé ; **Lire en entier** la montre telle quelle, **Revenir à cette version** la remet en place (le texte actuel reste dans la liste). Les versions d'avant la v19.3 ne disent pas leur auteur. **Comparer deux versions** en met deux **côte à côte** : ce qui est retiré est barré et précédé de **−**, ce qui est ajouté est souligné et précédé de **+**, en plus de la couleur. Une modification à valider se lit de la même façon, avec **Valider** et **Refuser**.
 
 ![Deux versions côte à côte : retraits à gauche, ajouts à droite](/images/connaissances-versions.png)
+
+### Ce que disent et cherchent les lecteurs
+
+L'onglet **Lecteurs** réunit ce qui vient de la page publique et de l'espace membre.
+
+- **Avis** : chaque commentaire se marque comme **traité**, par une personne qui a la permission **Paramètres** ou par le responsable de l'article.
+- **Recherches sans résultat** : pour chacune, **Écrire l'article**, **Un article existe déjà…** (les mots cherchés rejoignent ses mots-clés) ou **Écarter**. Si un article y répond maintenant, il est proposé. Une recherche traitée revient dans la liste si elle échoue de nouveau.
+
+Une recherche qui ne trouve rien dans le texte essaie aussi les **mots-clés** des articles, sans jamais les montrer. Une lecture compte une fois par lecteur, par article et par heure ; l'espace garde un nombre par jour, ni nom ni adresse. Quand un membre du staff ouvre l'espace membre avec son compte du dashboard, ses lectures et ses recherches ne comptent pas.
 
 ## Base de connaissances publique
 
@@ -96,7 +112,7 @@ Limites anti-abus : 3 liens par adresse par quart d'heure (au-delà, la réponse
 
 Chaque article a un **état** (brouillon ou publié : un brouillon n'est visible que du staff), une **visibilité** (tout le monde, les membres connectés, une **organisation**, le **staff seulement**, une **équipe** du staff, **certains grades** du staff), une date **à relire** et une date d'**expiration** (expiré, il disparaît pour les lecteurs). Voir [Écrire un article](#ecrire-un-article).
 
-Chaque changement du texte garde la **version d'avant** (onglet [Versions](#comparer-deux-versions)). Un article peut être la **traduction** d'un autre dans une des 6 langues : le lecteur voit celle de sa langue, et les autres sont proposées. En bas d'un article public, **Cet article t'a-t-il aidé ?** (oui, ou non avec ce qui manque) ; l'onglet **Lecteurs** montre les **avis**, les articles les plus utiles, ce qui est **à relire**, et les **recherches sans résultat** de la base publique (ce qui manque). Depuis un ticket résolu ou fermé, **Créer un article depuis ce ticket** en fait un brouillon réservé au staff (voir plus bas).
+Chaque changement du texte garde la **version d'avant** (onglet [Versions](#comparer-deux-versions)). Un article peut être la **traduction** d'un autre dans une des 6 langues : le lecteur voit celle de sa langue, et les autres sont proposées. En bas d'un article public, **Cet article t'a-t-il aidé ?** (oui, ou non avec ce qui manque) ; l'onglet **Lecteurs** montre les **avis**, les articles les plus utiles, ce qui est **à relire**, et les **recherches sans résultat** (ce qui manque). Depuis un ticket résolu ou fermé, **Créer un article depuis ce ticket** en fait un brouillon réservé au staff (voir plus bas).
 
 **Images** : **/image**, **Insérer → Image** ou un collage envoie une image (PNG, JPEG, GIF ou WebP, 5 Mo au plus, 30 par article) et l'insère là où se trouve le curseur, sous la forme `![texte](/api/kb/…/images/…)`. Un nouvel article est d'abord enregistré en brouillon pour la recevoir. **Description de l'image**, au-dessus du texte, dit ce qu'elle montre à qui ne la voit pas. Elle suit la visibilité de l'article : tout le monde pour un article public publié, les membres connectés pour un article réservé aux membres, sinon le staff seulement. Dans les e-mails et les pages publiques elle s'affiche ; dans les MP Discord elle devient un lien. Les images d'ailleurs (`![…](https://…)`) ne s'affichent jamais, pour que personne ne suive les lecteurs. Supprimer l'article supprime ses images.
 

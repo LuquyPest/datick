@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink, HelpCircle, Search } from 'lucide-react';
 import MessageContent from './MessageContent';
 import ArticleContent from './kb/ArticleContent';
+import ArticleFeedback from './kb/ArticleFeedback';
+import api from '../api';
 import { readableText } from '../utils/color';
 import { STR } from '../i18n/member';
 
@@ -27,7 +29,12 @@ function Go({ to, guildId, className, style, tile = false, children }) {
   return <a href={to} target="_blank" rel="noopener noreferrer" className={`${className} ${tile ? 'relative pr-9' : ''}`} style={style}>{children}<ExternalLink size={12} className={`opacity-70 ${tile ? 'absolute top-4 right-4 text-ink-3' : 'inline ml-1.5'}`} aria-hidden="true" /><span className="sr-only">{STR.portalOpensNew}</span></a>;
 }
 
-export function FaqList({ entries, query = '' }) {
+// space: the space whose articles they are, for a signed-in member (v19.3) — opening one counts as a read, and
+// asks whether it helped. Without it (a preview, a public form), the list only shows
+export function FaqList({ entries, query = '', space = null }) {
+  const read = useRef(new Set());
+  const at = e => { const g = e.space?.id || space; return g ? `/member/guilds/${g}/faq/${e.article || e.id}` : null; };
+  const opened = (e, on) => { const url = at(e); if (!on || !url || read.current.has(url)) return; read.current.add(url); api.post(`${url}/read`).catch(() => {}); };
   const words = norm(query).split(/\s+/).filter(w => w.length > 1);
   const shown = words.length ? entries.filter(e => matches(words, `${e.question} ${e.answer}`)) : entries;
   if (!shown.length) return <p className="text-sm text-ink-4">{STR.faqNone}</p>;
@@ -35,12 +42,13 @@ export function FaqList({ entries, query = '' }) {
     <ul className="space-y-2">
       {shown.map(e => (
         <li key={e.id}>
-          <details className="bg-surface-card border border-overlay/6 rounded-xl px-4 py-3 group">
+          <details onToggle={ev => opened(e, ev.currentTarget.open)} className="bg-surface-card border border-overlay/6 rounded-xl px-4 py-3 group">
             <summary className="cursor-pointer text-sm font-medium text-ink-1 list-none flex items-center gap-2">
               <HelpCircle size={14} className="text-primary-light shrink-0" />{e.question}
               {e.category && <span className="ml-auto text-[11px] font-normal text-ink-3">{e.category}</span>}
             </summary>
             <ArticleContent text={e.answer} heading={4} labels={STR.article} className="text-sm text-ink-2 mt-2 leading-relaxed" />
+            {at(e) && <ArticleFeedback send={(helpful, comment) => api.post(`${at(e)}/feedback`, { helpful, comment })} className="mt-3 pt-3 border-t border-overlay/6 space-y-2" />}
           </details>
         </li>
       ))}
@@ -112,11 +120,21 @@ function Banner({ b, ctx }) {
 
 // One search for the services and the articles (v15.5), on every page of the member space that has some.
 // onFocus: the page loads them then; onQuery: it hides its own list meanwhile
-export function PortalSearch({ services: allServices, articles: allArticles, guildId, label = STR.find.label, onPick, onFocus, onQuery, loading = false }) {
+export function PortalSearch({ services: allServices, articles: allArticles, guildId, label = STR.find.label, onPick, onFocus, onQuery, loading = false, space = null }) {
   const [query, setQuery] = useState('');
+  const [close, setClose] = useState({ q: '', ids: [] });
   const words = norm(query).split(/\s+/).filter(w => w.length > 1);
   const services = words.length ? allServices.filter(s => matches(words, `${s.name} ${s.description || ''} ${s.category || ''}`)).slice(0, 6) : [];
-  const articles = words.length ? allArticles.filter(e => matches(words, `${e.question} ${e.answer || ''} ${e.category || ''}`)).slice(0, 6) : [];
+  const seen = words.length ? allArticles.filter(e => matches(words, `${e.question} ${e.answer || ''} ${e.category || ''}`)).slice(0, 6) : [];
+  const none = words.length > 0 && !loading && !services.length && !seen.length;
+  const articles = none && close.q === query ? allArticles.filter(a => close.ids.includes(a.id)) : seen;
+  // v19.3: nothing on the page. The articles the team gave these words to, or one more search in vain, told
+  // once the reader stops typing
+  useEffect(() => {
+    if (!none || !space || query.trim().length < 3 || close.q === query) return undefined;
+    const t = setTimeout(() => api.post(`/member/guilds/${space}/faq/searches`, { q: query }).then(r => r.data?.ids).catch(() => null).then(ids => setClose({ q: query, ids: Array.isArray(ids) ? ids : [] })), 1500);
+    return () => clearTimeout(t);
+  }, [none, space, query, close.q]);
   const several = [...services, ...articles].some(x => x.space);
   const change = v => { setQuery(v); onQuery?.(norm(v).split(/\s+/).some(w => w.length > 1)); };
   return (
@@ -132,11 +150,11 @@ export function PortalSearch({ services: allServices, articles: allArticles, gui
       {services.length > 0 && <div className="space-y-2"><p className="text-xs font-semibold text-ink-3">{STR.find.services}</p>
         {several ? <ul className="space-y-2">{services.map(s => <li key={`${s.space.id}-${s.id}`}><Go to={`service:${s.id}`} guildId={s.space.id} className={TILE}><Tile icon={s.icon} label={s.name} description={s.space.name} /></Go></li>)}</ul>
           : <ServiceTiles services={services} guildId={guildId} onPick={onPick} />}</div>}
-      {articles.length > 0 && <div className="space-y-2"><p className="text-xs font-semibold text-ink-3">{STR.find.articles}</p><FaqList entries={articles.map(a => (a.space ? { ...a, id: `${a.space.id}-${a.id}`, category: a.space.name } : a))} /></div>}
+      {articles.length > 0 && <div className="space-y-2"><p className="text-xs font-semibold text-ink-3">{STR.find.articles}</p><FaqList space={space} entries={articles.map(a => (a.space ? { ...a, article: a.id, id: `${a.space.id}-${a.id}`, category: a.space.name } : a))} /></div>}
     </div>
   );
 }
-const SearchBox = ({ b, ctx }) => <PortalSearch services={ctx.services} articles={ctx.articles} guildId={ctx.guildId} label={b.hint || T.search} />;
+const SearchBox = ({ b, ctx }) => <PortalSearch services={ctx.services} articles={ctx.articles} guildId={ctx.guildId} space={ctx.editing ? null : ctx.guildId} label={b.hint || T.search} />;
 
 function Services({ b, ctx }) {
   const list = b.ids.length ? b.ids.map(id => ctx.services.find(s => s.id === id)).filter(Boolean) : ctx.services;
@@ -174,7 +192,7 @@ function Tickets({ b, ctx }) {
 function Articles({ b, ctx }) {
   const list = ctx.articles.filter(a => !b.category || a.category === b.category || String(a.category || '').startsWith(`${b.category} › `)).slice(0, b.count);
   if (!list.length) return <p className="text-sm text-ink-3">{STR.faqEmpty}</p>;
-  return <div className="space-y-2"><FaqList entries={list.map(a => ({ ...a, category: b.category ? null : a.category }))} /><More to="help" guildId={ctx.guildId}>{T.allHelp}</More></div>;
+  return <div className="space-y-2"><FaqList space={ctx.editing ? null : ctx.guildId} entries={list.map(a => ({ ...a, category: b.category ? null : a.category }))} /><More to="help" guildId={ctx.guildId}>{T.allHelp}</More></div>;
 }
 
 function Status({ ctx }) {

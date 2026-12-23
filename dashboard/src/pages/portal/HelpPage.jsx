@@ -32,8 +32,8 @@ export function HelpPage({ me }) {
       {guilds.find(g => g.id === guildId)?.kb && (
         <Link to={`/aide/${guildId}`} className="inline-flex items-center gap-1.5 text-sm text-primary-light underline"><BookOpen size={14} aria-hidden="true" /> {STR.kbLink}</Link>
       )}
-      <div className="@container"><PortalSearch key={guildId} services={services} articles={entries || []} guildId={guildId} loading={!entries} onQuery={setSearching} /></div>
-      {searching ? null : !entries ? <Loader2 className="animate-spin text-ink-4 mx-auto" /> : entries.length ? <FaqList entries={entries} /> : <p className="text-sm text-ink-4">{STR.faqEmpty}</p>}
+      <div className="@container"><PortalSearch key={guildId} services={services} articles={entries || []} guildId={guildId} space={guildId} loading={!entries} onQuery={setSearching} /></div>
+      {searching ? null : !entries ? <Loader2 className="animate-spin text-ink-4 mx-auto" /> : entries.length ? <FaqList entries={entries} space={guildId} /> : <p className="text-sm text-ink-4">{STR.faqEmpty}</p>}
       <p className="text-sm text-ink-3 text-center pt-2">
         {STR.stillStuck} <Link to={`/espace/nouveau?guild=${guildId}`} className="text-primary-light underline">{STR.tabs.new}</Link>
       </p>

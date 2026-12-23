@@ -9,7 +9,7 @@ Members sign in on **`/espace`** of your domain — with Discord, or **without a
 - **Reply** from the web, exactly as by DM (same limits, same channel on the staff side).
 - **Files**: when opening a ticket or answering, the member attaches up to 5 files, with the same rules as the [e-mail attachments](./integrations#tickets-by-e-mail) (size, total space, refused types, retention, copy in the Discord channel). The ticket's files can be downloaded again from its page. The member can also **record** from their browser a **screenshot**, a **video of their screen** (90 seconds at most) or a **voice message** (3 minutes at most): the recording joins the files and goes the same way; nothing leaves the browser before it is sent.
 - **Open a ticket**: server, subject, the subject's fields and form, with FAQ entries that look like the request suggested while typing.
-- **Help**: each server's FAQ, searchable, with a link to its [public knowledge base](#public-knowledge-base) if it is online.
+- **Help**: each server's FAQ, searchable, with a link to its [public knowledge base](#public-knowledge-base) if it is online. Under each article, members say whether it **helped**, and if not what is missing: the team reads the feedback, never their name.
 - **Direct link**: a « View on the web » button under each DM tied to a ticket.
 
 ## The home page
@@ -44,8 +44,11 @@ The page of all clients is part of the [configuration export](./integrations#bac
 The **FAQ** menu opens the knowledge base. The whole staff reads it (each person, the articles visible to them); the **Settings** permission is needed to write.
 
 - **Articles**: the list, with the categories on the left on a wide screen. Status, category, visibility, author, update, views, review date; more columns, filters, sorting and CSV export as in the other lists. The search goes through the server: best results first. Tick several articles to change their status, category, visibility or owner, mark them as reviewed, export or delete them.
-- **To handle**: what waits for a validation or a review, has expired or was refused.
-- **Tree**, **Readers** (feedback, searches without results, most helpful articles) and **Settings** (FAQ in DM, public page, validation, test message).
+- Above the list, **To look at** says what waits for someone, one card per subject: it leads to the right page.
+- **To handle**: the articles **to fix** (a link readers cannot open, a missing image, a deleted team or organisation, an owner who left, a late translation), to validate, to review, **rated not very useful** (fewer than one favourable opinion out of two, from three opinions on), the drafts to publish, the articles expired or refused.
+- **Readers**: the reads in 30 days, the feedback and the [searches without results](#what-readers-say-and-look-for).
+- **Templates**: eight article outlines already written (step-by-step procedure, problem, question, service, known problem, rule, getting started, internal procedure). Nothing is created before you save.
+- **Tree** (categories, order, writing in a category) and **Settings** (FAQ in DM, public page, validation, test message).
 
 ![The knowledge base: categories on the left, articles on the right](/images/connaissances.png)
 
@@ -55,15 +58,28 @@ An article first opens **for reading**, as readers see it, with its properties o
 
 **Edit** or **New article** opens a whole page. Type **/** at the start of a line (or **Insert**) to add a heading, a list, an image, a table, a **Good to know**, **Tip**, **Warning** or **Important** block, a quote, code or a divider. **Visual**, **Markdown** and **Preview** show the same text. `Ctrl + S` saves.
 
+On the right, **Properties** or **As readers see it** (the article laid out while you write), then **Before publishing**: title already taken, forgotten part of a template, image without a description, link readers cannot open, missing category or keywords. This is advice: nothing stops you from publishing.
+
+**Save the draft**, on a published article, keeps your work for the team: readers still see the published text. Someone else can continue it; if two people work on it at once, the second one is told and overwrites nothing. **Publish** puts it online (or sends it to be validated), with an optional note: **What changes**.
+
 What you write is **kept in this browser** until it is saved (30 days at most, wiped when you sign out): you find it again when you reopen the article, with a warning if the article changed in the meantime.
 
 In Markdown, a block is written `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]` or `> [!CAUTION]`, followed by its lines starting with `>`; a table, with `|` bars. In a Discord DM, a table becomes plain lines and a block keeps its name.
 
 ### Comparing two versions
 
-The **Versions** tab shows two versions **side by side**: what was removed is struck through and preceded by **−**, what was added is underlined and preceded by **+**, on top of the colour. **Go back to the first one** restores the version on the left. A change to validate reads the same way, with **Validate** and **Refuse**.
+The **Versions** tab lists the last 50: when, by whom, and the note given when publishing. A version opens on what it changed; **Read in full** shows it as it was, **Go back to this version** puts it back (the current text stays in the list). Versions from before v19.3 do not name their author. **Compare two versions** puts two of them **side by side**: what was removed is struck through and preceded by **−**, what was added is underlined and preceded by **+**, on top of the colour. A change to validate reads the same way, with **Validate** and **Refuse**.
 
 ![Two versions side by side: removals on the left, additions on the right](/images/connaissances-versions.png)
+
+### What readers say and look for
+
+The **Readers** tab gathers what comes from the public page and from the member space.
+
+- **Feedback**: each comment is marked as **handled**, by someone with the **Settings** permission or by the owner of the article.
+- **Searches without results**: for each one, **Write the article**, **An article already exists…** (the words searched join its keywords) or **Put aside**. If an article answers it now, it is offered. A handled search comes back to the list if it fails again.
+
+A search that finds nothing in the text also tries the articles' **keywords**, without ever showing them. A read counts once per reader, article and hour; the space keeps one number per day, no name and no address. When a staff member opens the member space with their dashboard account, their reads and searches do not count.
 
 ## Public knowledge base
 

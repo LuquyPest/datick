@@ -3113,6 +3113,25 @@ const MIGRATIONS = [
       'ALTER TABLE ticket_approvals ADD COLUMN IF NOT EXISTS task_template_id INT DEFAULT NULL',
     ],
   },
+  {
+    version: 175,
+    name: 'Base de connaissances : brouillon d\'un article publié, auteur et note de chaque version, avis et recherches à traiter, lectures (v19.3)',
+    statements: [
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS draft MEDIUMTEXT DEFAULT NULL, ADD COLUMN IF NOT EXISTS draft_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS draft_by_tag VARCHAR(100) DEFAULT NULL',
+      // The text in place: who wrote it, when, what they said of it; a version keeps the same of its own text
+      'ALTER TABLE faq_entries ADD COLUMN IF NOT EXISTS text_by_tag VARCHAR(100) DEFAULT NULL, ADD COLUMN IF NOT EXISTS text_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS text_note VARCHAR(200) DEFAULT NULL, ADD COLUMN IF NOT EXISTS text_origin VARCHAR(10) DEFAULT NULL',
+      'ALTER TABLE faq_revisions ADD COLUMN IF NOT EXISTS written_by_tag VARCHAR(100) DEFAULT NULL, ADD COLUMN IF NOT EXISTS written_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS note VARCHAR(200) DEFAULT NULL, ADD COLUMN IF NOT EXISTS origin VARCHAR(10) DEFAULT NULL',
+      'ALTER TABLE faq_feedback ADD COLUMN IF NOT EXISTS handled_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS handled_by_tag VARCHAR(100) DEFAULT NULL',
+      "ALTER TABLE kb_searches ADD COLUMN IF NOT EXISTS state VARCHAR(10) NOT NULL DEFAULT 'open', ADD COLUMN IF NOT EXISTS state_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS state_by_tag VARCHAR(100) DEFAULT NULL, ADD COLUMN IF NOT EXISTS state_misses INT NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS faq_id INT DEFAULT NULL",
+      // How many times an article is read, day by day: a number, never who
+      `CREATE TABLE IF NOT EXISTS faq_reads (
+        faq_id INT NOT NULL,
+        day    DATE NOT NULL,
+        n      INT NOT NULL DEFAULT 0,
+        PRIMARY KEY (faq_id, day)
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

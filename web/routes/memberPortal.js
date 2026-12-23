@@ -15,6 +15,7 @@ const { getRedis } = require('../../utils/redis');
 const web = require('../../utils/webRequesters');
 const { memberIds } = require('../../utils/memberPortal');
 const { recordEvent } = require('../../utils/audit');
+const KB = require('../../utils/knowledgeBase');
 
 const LINK_MINUTES = 15;
 const linkKey = token => `memberlink:${crypto.createHash('sha256').update(token).digest('hex')}`;
@@ -252,6 +253,42 @@ router.get('/guilds/:guildId/faq', requireMember, async (req, res) => {
   try {
     if (!(await guildOf(req, res))) return;
     res.json(await guildFaq(req.params.guildId, req.member));
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
+// v19.3: an article opened, « did it help? », a search that shows nothing — on the articles this member sees.
+// A number and a comment are kept, never who; the team looking at its own space does not count as a reader
+async function memberArticle(req, res) {
+  if (!(await guildOf(req, res))) return null;
+  const a = (await guildFaq(req.params.guildId, req.member)).find(x => x.id === parseInt(req.params.id));
+  if (!a) res.status(404).json({ error: tr(req, 'portal.serverError') });
+  return a || null;
+}
+router.post('/guilds/:guildId/faq/:id/read', requireMember, async (req, res) => {
+  try {
+    const a = await memberArticle(req, res);
+    if (!a) return;
+    if (!req.member.viaDashboard && await allowBurst(`kbread:${req.params.guildId}:${a.id}:${req.member.id}`, 1, 3600 * 1000)) await KB.countRead(getTenantDb(req.params.guildId), a.id);
+    res.json({ ok: true });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+router.post('/guilds/:guildId/faq/:id/feedback', requireMember, async (req, res) => {
+  try {
+    const a = await memberArticle(req, res);
+    if (!a) return;
+    if (!(await allowBurst(`kbfb:${req.params.guildId}:${a.id}:${req.member.id}`, 1, 24 * 3600 * 1000))) return res.status(429).json({ error: tr(req, 'portal.tooManyMessages') });
+    await KB.keepFeedback(getTenantDb(req.params.guildId), a.id, req.body?.helpful === true, req.body?.comment);
+    res.json({ ok: true });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+router.post('/guilds/:guildId/faq/searches', requireMember, async (req, res) => {
+  try {
+    if (!(await guildOf(req, res))) return;
+    if (!(await allowBurst(`kbsearch:${req.params.guildId}:${req.member.id}`, 20, 3600 * 1000))) return res.json({ ids: [] });
+    const db = getTenantDb(req.params.guildId), seen = await guildFaq(req.params.guildId, req.member);
+    const words = new Map(seen.length ? (await db('SELECT id, keywords FROM faq_entries WHERE id IN (?)', [seen.map(a => a.id)])).map(r => [r.id, r.keywords]) : []);
+    const q = req.body?.q, rows = seen.map(a => ({ ...a, keywords: words.get(a.id) || '' }));
+    res.json({ ids: req.member.viaDashboard ? [] : await KB.missed(db, q, rows) });
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });
 
