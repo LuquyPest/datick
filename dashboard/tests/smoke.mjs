@@ -270,7 +270,10 @@ const PAGES = [
   ['reglages-tickets', '/reglages/tickets', 'Statuts et délais'],
   ['reglages-catalogue', '/reglages/catalogue', 'Catalogue de services'],
   ['reglages-regles', '/reglages/regles', 'Règles'],
-  ['reglages-formulaires', '/reglages/formulaires', 'Formulaires'],
+  ['reglages-formulaires', '/reglages/formulaires', 'Signaler un problème'],
+  ['reglages-formulaire', '/reglages/formulaires/1', 'Utilisé par'], // v16.2: one page per form, service and panel
+  ['reglages-service', '/reglages/catalogue/1', 'Autres tickets ouverts par la même demande'],
+  ['reglages-panel', '/reglages/panels/1', 'Le panel a changé depuis sa publication'],
   ['reglages-champs', '/reglages/champs', 'Champs personnalisés'],
   ['reglages-tags', '/reglages/tags', 'Tags'],
   ['reglages-salons', '/reglages/salons', 'Salons et catégories'],
@@ -361,8 +364,8 @@ const STATES = [
   ['grade', '/reglages/grades', button('Nouveau grade'), dialog],
   ['role', '/reglages/roles', button('Nouveau groupe'), dialog],
   ['blocage', '/reglages/blacklist', button('Ajouter', true), dialog],
-  ['panel', '/reglages/panels', button('Nouveau panel'), p => p.getByLabel('Nom interne')],
-  ['formulaire', '/reglages/formulaires', button('Nouveau formulaire'), p => p.getByLabel('Nom du formulaire')],
+  ['panel', '/reglages/panels', async p => { await p.getByRole('link', { name: 'Nouveau panel' }).click({ timeout: 4000 }); }, p => p.getByLabel('Nom interne')],
+  ['formulaire', '/reglages/formulaires', async p => { await p.getByRole('link', { name: 'Nouveau formulaire' }).click({ timeout: 4000 }); }, p => p.getByLabel('Nom du formulaire')],
   ['fiche-membre', '/equipe', async p => { await button('Statistiques', true)(p); await button('Daryu', true)(p); }, p => p.locator('summary', { hasText: 'Voir les chiffres' })],
   ['article', '/faq', button('Nouvel article'), p => p.getByRole('textbox', { name: 'Texte de l\'article' })], // v15.5: a page, no longer a window
   ['message-programme', '/messages', button('Programmer', true), dialog],
@@ -917,6 +920,52 @@ async function pass(spec) {
     console.log(`${failures.length > count ? 'FAIL' : 'PASS'}  ${theme} espace : à faire, étapes, recherche unique`);
   }
 
+  // v16.2: a form tried as on Discord and as on the site without opening a ticket, what Discord does not have
+  // refused before saving, a copy; a panel shown as a list, its message known to be behind
+  if (theme === 'dark' && wants('formulaires')) {
+    state.anonymous = false;
+    const calls = [], wrong = [];
+    const step = async (what, fn) => { calls.length = 0; if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v162-${wrong.length}.png`) }).catch(() => {}); } };
+    const answer = (p, reply) => page.route(`**/api/${p}`, r => { const q = r.request(); if (q.method() === 'GET') return r.fallback(); calls.push([q.method(), p, q.postDataJSON()]); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reply) }); });
+    await answer('forms/try', { ok: true, text: '**Pseudo** : Léa' }); await answer('forms/1/copy', { ...MOCK['/api/forms'][1], name: 'Signaler un problème (copie)' });
+    await answer('panels/1', { ...MOCK['/api/panels'][0], display: 'select', outdated: false, discord: { ok: true } });
+    await page.goto(base + '/reglages/formulaires/1', { waitUntil: 'networkidle' });
+    const save = page.getByRole('button', { name: 'Enregistrer', exact: true });
+    await step('types inconnus de Discord : montrés, non proposés, avec la raison', async () => {
+      const o = page.getByLabel('Type du champ').first().locator('option[value="asset"]');
+      return await o.isDisabled() && (await o.textContent()).includes('inconnu de Discord');
+    });
+    await step('essai dans la fenêtre Discord : réponses jugées, rien d\'enregistré', async () => {
+      if (await page.getByLabel(/^Sujet du ticket/).count()) return false; // the button gives it
+      await page.getByRole('textbox', { name: /^Pseudo/ }).fill('Léa'); await page.getByRole('radio', { name: 'PayPal' }).check();
+      await page.getByRole('button', { name: /^Essayer/ }).click({ timeout: 4000 });
+      await page.getByText('Accepté. Le ticket commencerait par').waitFor({ timeout: 4000 });
+      return calls.length === 1 && calls[0][1] === 'forms/try' && calls[0][2].answers.q1 === 'Léa' && calls[0][2].answers.q2 === 'PayPal' && await save.isDisabled();
+    });
+    await step('même formulaire vu dans l\'espace membre', async () => {
+      await page.getByRole('button', { name: 'Espace membre', exact: true }).click({ timeout: 4000 });
+      return page.getByRole('radio', { name: 'Carte' }).isVisible();
+    });
+    await step('copie ouverte sur sa page', async () => { await page.getByRole('button', { name: 'Copier', exact: true }).click({ timeout: 4000 }); await page.waitForURL(/formulaires\/2$/, { timeout: 4000 }); return true; });
+    await page.goto(base + '/reglages/formulaires/1', { waitUntil: 'networkidle' });
+    await step('choix manquants : dits avant d\'enregistrer', async () => {
+      await page.getByLabel('Choix (un par ligne)').fill('Carte');
+      return await page.getByRole('alert').filter({ hasText: 'il faut de 2 à 25 choix' }).isVisible() && await save.isDisabled();
+    });
+    page.once('dialog', d => d.accept());
+    await page.goto(base + '/reglages/panels/1', { waitUntil: 'networkidle' });
+    await step('panel en liste déroulante : aperçu, enregistrement, message à jour', async () => {
+      const late = page.getByText('Le panel a changé depuis sa publication'), before = await late.isVisible();
+      await page.getByRole('radio', { name: 'Liste déroulante' }).check();
+      const shown = await page.getByLabel('Liste du panel').locator('option').count() === 3 && !await page.getByLabel('Couleur du bouton').count();
+      await save.click({ timeout: 4000 }); await late.waitFor({ state: 'detached', timeout: 4000 });
+      return before && shown && calls[0]?.[2].display === 'select' && calls[0][2].buttons.map(b => b.id).join() === '1,2';
+    });
+    for (const p of ['forms/try', 'forms/1/copy', 'panels/1']) await page.unroute(`**/api/${p}`);
+    if (wrong.length) failures.push(`[${theme}] formulaires et panels : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} formulaires et panels : essai, limites de Discord, copie, liste déroulante`);
+  }
+
   // v16.1: a grade edited without being a founder, the real totals of the Kanban, a published panel whose
   // message could not be changed; on a phone, the panel editor in the width and the settings page before the menu
   if (theme === 'dark' && wants('defauts')) {
@@ -958,12 +1007,14 @@ async function pass(spec) {
       return hidden && shown && !await search.isVisible();
     });
     await step('panel sur téléphone : éditeur dans la largeur', async () => {
-      await page.getByRole('button', { name: /^Modifier/ }).first().click({ timeout: 4000 });
+      await page.getByRole('link', { name: 'Accueil' }).first().click({ timeout: 4000 });
+      await page.getByLabel('Nom interne').waitFor({ timeout: 4000 });
       const box = await page.getByLabel('Nom interne').boundingBox(), label = await page.getByPlaceholder('Label du bouton').first().boundingBox();
       return box.width > 200 && label.width > 120 && box.x >= 0 && box.x + box.width <= 390;
     });
     await step('panel enregistré, message Discord disparu : dit', async () => {
-      await page.getByRole('button', { name: 'Sauvegarder', exact: true }).click({ timeout: 4000 });
+      await page.getByLabel('Description').fill('Choisis ton sujet.');
+      await page.getByRole('button', { name: 'Enregistrer', exact: true }).click({ timeout: 4000 });
       await page.getByText('son message n\'est plus sur Discord').first().waitFor({ timeout: 4000 });
       return sent('PATCH', '/api/panels/1')?.[3].buttons.map(b => b.id).join() === '1,2';
     });
@@ -972,6 +1023,36 @@ async function pass(spec) {
     state.me = me;
     if (wrong.length) failures.push(`[${theme}] grades, Kanban, panels, réglages sur téléphone : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} grades, Kanban, panels, réglages sur téléphone`);
+  }
+
+  // v14: a form of the catalogue — opened in the settings, then filled in step by step by the client
+  if (theme === 'dark' && wants('catalogue')) {
+    const ko = m => failures.push(`[${theme}] formulaire du catalogue : ${m}`);
+    state.anonymous = false;
+    await page.goto(base + '/reglages/catalogue', { waitUntil: 'networkidle' });
+    await page.getByRole('link', { name: /Demander du matériel/ }).first().click();
+    await page.getByText('Afficher seulement si').first().waitFor({ timeout: 4000 }).catch(() => {});
+    if (!await page.getByText('Afficher seulement si').first().isVisible().catch(() => false)) ko('conditions introuvables');
+    if (!await page.getByText('Étape 1 sur 2').isVisible().catch(() => false)) ko('aperçu par étapes introuvable');
+    await page.screenshot({ path: path.join(OUT, `${theme}-formulaire-editeur.png`) });
+    await page.goto(base + '/espace/nouveau?guild=123456789012345678&service=1', { waitUntil: 'networkidle' });
+    const next = page.getByRole('button', { name: 'Continuer' });
+    if (await next.isEnabled()) ko('on peut continuer sans un champ obligatoire');
+    if (await page.getByLabel('Modèle souhaité').count()) ko('champ sous condition montré trop tôt');
+    await page.getByLabel('Portable').check();
+    await page.getByLabel('Modèle souhaité').fill('ThinkPad');
+    await page.addScriptTag({ content: AXE });
+    const bad = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
+    if (bad.length) ko(`accessibilité : ${bad.join(', ')}`);
+    await next.click();
+    if (!await page.getByText('Étape 2 sur 2').isVisible().catch(() => false)) ko('seconde étape introuvable');
+    if (await page.getByRole('button', { name: 'Ouvrir le ticket' }).isEnabled()) ko('on peut envoyer sans la personne demandée');
+    await page.getByLabel('Pour qui').selectOption({ label: 'Camille Martin' });
+    const sent = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/tickets'));
+    await page.getByRole('button', { name: 'Ouvrir le ticket' }).click();
+    const body = (await sent).postDataJSON();
+    if (body.serviceId !== 1 || body.catalog.kind !== 'Portable' || body.catalog.model !== 'ThinkPad' || body.catalog.who !== '4') ko(`réponses envoyées : ${JSON.stringify(body)}`);
+    console.log(`${failures.some(f => f.includes('formulaire du catalogue')) ? 'FAIL' : 'PASS'}  ${theme} formulaire du catalogue`);
   }
 
   if (SOME.length) { await page.close(); return; }
@@ -1001,35 +1082,6 @@ async function pass(spec) {
     console.log(`${failures.some(f => f.includes('page d\'accueil des clients')) ? 'FAIL' : 'PASS'}  ${theme} page d'accueil des clients`);
   }
 
-  // v14: a form of the catalogue — opened in the settings, then filled in step by step by the client
-  if (theme === 'dark') {
-    const ko = m => failures.push(`[${theme}] formulaire du catalogue : ${m}`);
-    state.anonymous = false;
-    await page.goto(base + '/reglages/catalogue', { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /Demander du matériel/ }).click();
-    if (!await page.getByText('Afficher seulement si').first().isVisible().catch(() => false)) ko('conditions introuvables');
-    await page.getByRole('button', { name: 'Voir comme le client' }).click();
-    if (!await page.getByText('Étape 1 sur 2').isVisible().catch(() => false)) ko('aperçu par étapes introuvable');
-    await page.screenshot({ path: path.join(OUT, `${theme}-formulaire-editeur.png`) });
-    await page.goto(base + '/espace/nouveau?guild=123456789012345678&service=1', { waitUntil: 'networkidle' });
-    const next = page.getByRole('button', { name: 'Continuer' });
-    if (await next.isEnabled()) ko('on peut continuer sans un champ obligatoire');
-    if (await page.getByLabel('Modèle souhaité').count()) ko('champ sous condition montré trop tôt');
-    await page.getByLabel('Portable').check();
-    await page.getByLabel('Modèle souhaité').fill('ThinkPad');
-    await page.addScriptTag({ content: AXE });
-    const bad = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
-    if (bad.length) ko(`accessibilité : ${bad.join(', ')}`);
-    await next.click();
-    if (!await page.getByText('Étape 2 sur 2').isVisible().catch(() => false)) ko('seconde étape introuvable');
-    if (await page.getByRole('button', { name: 'Ouvrir le ticket' }).isEnabled()) ko('on peut envoyer sans la personne demandée');
-    await page.getByLabel('Pour qui').selectOption({ label: 'Camille Martin' });
-    const sent = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/tickets'));
-    await page.getByRole('button', { name: 'Ouvrir le ticket' }).click();
-    const body = (await sent).postDataJSON();
-    if (body.serviceId !== 1 || body.catalog.kind !== 'Portable' || body.catalog.model !== 'ThinkPad' || body.catalog.who !== '4') ko(`réponses envoyées : ${JSON.stringify(body)}`);
-    console.log(`${failures.some(f => f.includes('formulaire du catalogue')) ? 'FAIL' : 'PASS'}  ${theme} formulaire du catalogue`);
-  }
 
   // v14: the address of a form — open to all: filled without signing in; else straight to the member space
   if (theme === 'dark') {

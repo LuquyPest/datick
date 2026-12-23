@@ -278,51 +278,10 @@ async function handleInteraction(client, interaction) {
         // ── Bouton panel (guild) ──
         // Public: any member can open a ticket from a panel, so this runs before ensureSupport.
         if (interaction.customId.startsWith('panel_btn_')) {
-          const btnId = parseInt(interaction.customId.slice('panel_btn_'.length));
-          const btn = await require('../utils/panels').clickedButton(db, btnId, { messageId: interaction.message?.id, label: interaction.component?.label }).catch(() => null);
-          if (!btn) return interaction.reply({ content: t('invalidButton'), flags: MessageFlags.Ephemeral });
-
-          // Modal: ticket subject (unless the button sets one) + the linked form's fields (5 inputs max)
-          const fields = btn.form_id ? await db(
-            'SELECT * FROM intake_form_fields WHERE form_id = ? ORDER BY position ASC LIMIT 5',
-            [btn.form_id]
-          ).catch(() => []) : [];
-          const askSubject = !btn.subject && fields.length < 5;
-
-          if (!askSubject && !fields.length) {
-            const { openTicketFromPanel } = require('../utils/panelTicket');
-            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-            await openTicketFromPanel(interaction, client, db, btn, '', btn.subject || btn.label);
-            return;
-          }
-
-          const modal = new ModalBuilder()
-            .setCustomId(`panel_form_${btn.id}`)
-            .setTitle(btn.label.slice(0, 45));
-          if (askSubject) {
-            modal.addComponents(new ActionRowBuilder().addComponents(
-              new TextInputBuilder()
-                .setCustomId('ticket_subject')
-                .setLabel(t('panel.subject'))
-                .setPlaceholder(t('panel.subjectPlaceholder'))
-                .setStyle(TextInputStyle.Short)
-                .setRequired(true)
-                .setMaxLength(100)
-            ));
-          }
-          for (const f of fields) {
-            const input = new TextInputBuilder()
-              .setCustomId(`field_${f.id}`)
-              .setLabel(f.label.slice(0, 45))
-              .setStyle(f.style === 'paragraph' ? TextInputStyle.Paragraph : TextInputStyle.Short)
-              .setRequired(!!f.required);
-            if (f.placeholder) input.setPlaceholder(f.placeholder.slice(0, 100));
-            if (f.min_length)   input.setMinLength(f.min_length);
-            if (f.max_length)   input.setMaxLength(f.max_length);
-            modal.addComponents(new ActionRowBuilder().addComponents(input));
-          }
-          return interaction.showModal(modal);
+          return require('../utils/panelTicket').choose(interaction, client, db, parseInt(interaction.customId.slice('panel_btn_'.length)), interaction.component?.label);
         }
+        // An answer was refused: the window again, with what was written
+        if (interaction.customId.startsWith('panel_fix_')) return require('../utils/panelTicket').again(interaction, client, db, parseInt(interaction.customId.slice('panel_fix_'.length)));
 
         // Staff buttons: same grade permissions as the matching commands
         const buttonPermission = interaction.customId === 'ticket_transcript' ? 'view_transcripts'
@@ -376,6 +335,12 @@ async function handleInteraction(client, interaction) {
         if (interaction.customId === 'ticket_close_with_transcript_cancel') {
           return interaction.update({ content: L('close.cancelled'), embeds: [], components: [] });
         }
+      }
+
+      // ── Panel en liste déroulante (v16.2) ── the value is the number of its button
+      if (interaction.isStringSelectMenu() && interaction.guildId && interaction.customId.startsWith('panel_select_')) {
+        const value = interaction.values[0];
+        return require('../utils/panelTicket').choose(interaction, client, getTenantDb(interaction.guildId), parseInt(value), interaction.component?.options?.find(o => o.value === value)?.label);
       }
 
       // ── Choix du ticket pour un message privé (DM) ── existing ticket or a new one
@@ -435,25 +400,7 @@ async function handleInteraction(client, interaction) {
       }
 
       if (interaction.isModalSubmit() && interaction.customId.startsWith('panel_form_')) {
-        const btnId = parseInt(interaction.customId.slice('panel_form_'.length));
-        const db = getTenantDb(interaction.guildId);
-        const [btn] = await db('SELECT * FROM panel_buttons WHERE id = ?', [btnId]).catch(() => [null]);
-        if (!btn) return interaction.reply({ content: t('invalidButton'), flags: MessageFlags.Ephemeral });
-
-        const fields = btn.form_id ? await db(
-          'SELECT * FROM intake_form_fields WHERE form_id = ? ORDER BY position ASC LIMIT 5',
-          [btn.form_id]
-        ).catch(() => []) : [];
-        const valueOf = id => { try { return interaction.fields.getTextInputValue(id).trim(); } catch { return ''; } };
-
-        const lines = fields.map(f => `**${f.label}** : ${valueOf(`field_${f.id}`) || '—'}`);
-        const formContent = lines.join('\n');
-        const subject = btn.subject || valueOf('ticket_subject') || btn.label;
-
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-        const { openTicketFromPanel } = require('../utils/panelTicket');
-        await openTicketFromPanel(interaction, client, db, btn, formContent, subject);
-        return;
+        return require('../utils/panelTicket').submit(interaction, client, getTenantDb(interaction.guildId), parseInt(interaction.customId.slice('panel_form_'.length)));
       }
 
       if (interaction.isModalSubmit() && require('../commands/createTicketFromMessage').isModal(interaction.customId)) {

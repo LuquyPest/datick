@@ -135,7 +135,7 @@ Les pages de la base publique (`/aide/<espace>` et chaque article) sont envoyée
 
 **Types de champs** : texte court ou long, nombre, date, adresse e-mail, téléphone, case à cocher, liste, boutons (un seul choix), cases (plusieurs choix), un **matériel** du client (relié au ticket), un **collègue** de son organisation (il voit les noms, jamais les adresses), un **fichier** (3 champs au plus, avec les règles des [pièces jointes](./integrations#tickets-par-e-mail)). S'y ajoutent **Nouvelle étape**, qui ouvre un nouvel écran avec la progression, et **Texte d'explication**.
 
-**Conditions** : un champ ou une étape ne s'**affiche que si** des réponses précédentes le permettent, jusqu'à 5 conditions, toutes ou au moins une (« est », « n'est pas », « contient », « est plus grand que », « est rempli »…). Une étape cachée cache ses champs ; ce qui est caché n'est ni demandé ni gardé. **Voir comme le client** montre le formulaire et permet de l'essayer sans l'enregistrer.
+**Conditions** : un champ ou une étape ne s'**affiche que si** des réponses précédentes le permettent, jusqu'à 5 conditions, toutes ou au moins une (« est », « n'est pas », « contient », « est plus grand que », « est rempli »…). Une étape cachée cache ses champs ; ce qui est caché n'est ni demandé ni gardé. L'aperçu à droite de la page du service montre le formulaire comme le client et permet de l'essayer sans l'enregistrer.
 
 Un formulaire très long dépasse ce que Discord affiche en un message : la suite se lit dans le dashboard.
 

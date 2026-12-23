@@ -28,8 +28,8 @@ async function exportConfig(db) {
   const tagName = new Map(tags.map(t => [t.id, t.name]));
   const forms = await db('SELECT id, name, subject, active FROM intake_forms ORDER BY id');
   const formName = new Map(forms.map(f => [f.id, f.name]));
-  const formFields = await db('SELECT form_id, label, field_type, choices, required, position, placeholder, style, min_length, max_length FROM intake_form_fields ORDER BY position');
-  const panels = await db('SELECT id, name, title, description, color, footer_text, image_url FROM ticket_panels ORDER BY id');
+  const formFields = await db('SELECT form_id, label, type, help, field_type, choices, required, position, placeholder, style, min_length, max_length FROM intake_form_fields ORDER BY position');
+  const panels = await db('SELECT id, name, title, description, color, footer_text, image_url, display, placeholder FROM ticket_panels ORDER BY id');
   const buttons = await db('SELECT panel_id, label, emoji, style, subject, form_id, position FROM panel_buttons ORDER BY position');
   const stages = await db('SELECT id, label, color, kind, category_id, sla_hours FROM ticket_stages ORDER BY position, id').catch(() => []);
   const stageLabel = new Map(stages.map(x => [`s_${x.id}`, x.label]));
@@ -41,7 +41,7 @@ async function exportConfig(db) {
     grades: grades.map(g => ({ name: g.name, color: g.color, position: g.position, parent: gradeName.get(g.parent_id) || null, permissions: perms.filter(p => p.grade_id === g.id).map(p => p.permission) })),
     tags: tags.map(({ name, color }) => ({ name, color })),
     forms: forms.map(f => ({ name: f.name, subject: f.subject, active: !!f.active, fields: formFields.filter(x => x.form_id === f.id).map(({ form_id, choices, ...x }) => ({ ...x, choices: parseJsonField(choices, null) })) })),
-    panels: panels.map(p => ({ name: p.name, title: p.title, description: p.description, color: p.color, footer_text: p.footer_text, image_url: p.image_url,
+    panels: panels.map(p => ({ name: p.name, title: p.title, description: p.description, color: p.color, footer_text: p.footer_text, image_url: p.image_url, display: p.display, placeholder: p.placeholder,
       buttons: buttons.filter(b => b.panel_id === p.id).map(({ panel_id, form_id, ...b }) => ({ ...b, form: formName.get(form_id) || null })) })),
     // v12 (ROADMAP 2.6): who sees / changes each field, the grades by name
     fields: (await db('SELECT label, type, required, subject, position, active, var_name, view_access, view_grade_ids, edit_access, edit_grade_ids FROM ticket_fields ORDER BY position, id'))
@@ -283,26 +283,22 @@ async function importConfig(db, data, { includeDiscordIds = false, actor = null,
     let id = formId.get(name);
     if (id) { await db('UPDATE intake_forms SET subject = ?, active = ? WHERE id = ?', [str(f.subject, 100), bool(f.active), id]); count('forms', 'updated'); }
     else { id = (await db('INSERT INTO intake_forms (name, subject, active) VALUES (?, ?, ?)', [name, str(f.subject, 100), bool(f.active)])).insertId; formId.set(name, id); count('forms', 'created'); }
-    await db('DELETE FROM intake_form_fields WHERE form_id = ?', [id]);
-    for (const x of Array.isArray(f.fields) ? f.fields.slice(0, 25) : []) {
-      if (!str(x.label, 100)) continue;
-      await db(
-        'INSERT INTO intake_form_fields (form_id, label, field_type, choices, required, position, placeholder, style, min_length, max_length) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, str(x.label, 100), ['text', 'number', 'choice'].includes(x.field_type) ? x.field_type : 'text', x.choices ? JSON.stringify(x.choices) : null,
-          bool(x.required), int(x.position), str(x.placeholder, 100), x.style === 'paragraph' ? 'paragraph' : 'short',
-          Number.isInteger(x.min_length) ? x.min_length : null, Number.isInteger(x.max_length) ? x.max_length : null]
-      );
-    }
+    // Same label, same number: a window open on someone's screen still finds its questions
+    const T = require('./intakeForms');
+    await T.saveFields(db, id, (Array.isArray(f.fields) ? f.fields.slice(0, 25) : []).filter(x => str(x.label, 100)).sort((x, y) => int(x.position) - int(y.position)).map(x => {
+      const q = T.shape({ ...x, choices: Array.isArray(x.choices) ? JSON.stringify(x.choices.map(c => str(String(c), 100)).filter(Boolean).slice(0, 25)) : null, required: bool(x.required) });
+      return { label: str(x.label, 100), type: q.type, choices: q.choices, help: str(x.help, 1000), placeholder: str(x.placeholder, 100), required: q.required, min_length: Number.isInteger(x.min_length) ? x.min_length : null, max_length: Number.isInteger(x.max_length) ? x.max_length : null };
+    }));
   }
 
   // Panels (by name): buttons replaced; the message on Discord changes at the next publication
   const panelId = new Map((await db('SELECT id, name FROM ticket_panels')).map(p => [p.name, p.id]));
   for (const p of Array.isArray(data.panels) ? data.panels.slice(0, 50) : []) {
     const name = str(p.name, 100); if (!name) continue;
-    const values = [str(p.title, 256) || 'Support', str(p.description, 4000), /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : '#6366f1', str(p.footer_text, 256), str(p.image_url, 512)];
+    const values = [str(p.title, 256) || 'Support', str(p.description, 4000), /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : '#6366f1', str(p.footer_text, 256), str(p.image_url, 512), p.display === 'select' ? 'select' : 'buttons', str(p.placeholder, 150)];
     let id = panelId.get(name);
-    if (id) { await db('UPDATE ticket_panels SET title = ?, description = ?, color = ?, footer_text = ?, image_url = ? WHERE id = ?', [...values, id]); count('panels', 'updated'); }
-    else { id = (await db('INSERT INTO ticket_panels (name, title, description, color, footer_text, image_url) VALUES (?, ?, ?, ?, ?, ?)', [name, ...values])).insertId; count('panels', 'created'); }
+    if (id) { await db('UPDATE ticket_panels SET title = ?, description = ?, color = ?, footer_text = ?, image_url = ?, display = ?, placeholder = ? WHERE id = ?', [...values, id]); count('panels', 'updated'); }
+    else { id = (await db('INSERT INTO ticket_panels (name, title, description, color, footer_text, image_url, display, placeholder) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [name, ...values])).insertId; count('panels', 'created'); }
     // Same label, same number: the buttons already on Discord keep working (utils/panels.js)
     await saveButtons(db, id, (Array.isArray(p.buttons) ? p.buttons.slice(0, 25) : []).filter(b => str(b.label, 80)).sort((x, y) => int(x.position) - int(y.position)).map(b => ({
       label: str(b.label, 80), emoji: str(b.emoji, 50), style: ['primary', 'secondary', 'success', 'danger'].includes(b.style) ? b.style : 'primary', subject: str(b.subject, 100), form_id: formId.get(b.form) || null,

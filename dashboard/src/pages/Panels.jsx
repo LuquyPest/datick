@@ -1,492 +1,53 @@
-import React, { useId, useEffect, useState } from 'react';
-import { Plus, Trash2, Save, X, Send, Unlink, Loader2, Eye, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Loader2, Plus } from 'lucide-react';
 import api from '../api';
-import toast from 'react-hot-toast';
-import useDialog from '../hooks/useDialog';
+import DataList from '../components/DataList';
+import { PRIMARY } from '../components/RecordPage';
 
-const BASE = "w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary transition-colors";
-
-const BUTTON_STYLES = [
-  { value: 'primary',   label: 'Bleu',    color: 'bg-[#5865f2] text-white' },
-  { value: 'secondary', label: 'Gris',    color: 'bg-[#4e5058] text-white' },
-  { value: 'success',   label: 'Vert',    color: 'bg-[#248046] text-white' },
-  { value: 'danger',    label: 'Rouge',   color: 'bg-[#da373c] text-white' },
-];
-
-// The panel is saved, its message on Discord is not
-const NOT_UPDATED = {
-  offline: 'Panel enregistré, mais le bot n\'est pas connecté : publie-le de nouveau quand il le sera.',
-  gone: 'Panel enregistré, mais son message n\'est plus sur Discord : publie-le de nouveau.',
-  refused: 'Panel enregistré, mais Discord a refusé la mise à jour : vérifie les droits du bot dans le salon, puis publie-le de nouveau.',
-};
-
-const EMPTY_BUTTON = () => ({ label: '', emoji: '', style: 'primary', subject: '', form_id: null });
-
-// ─── Embed Preview ───────────────────────────────────────────────────────────
-
-function EmbedPreview({ panel }) {
-  const color = panel.color || '#6366f1';
-  const styleMap = { primary: 'bg-[#5865f2]', secondary: 'bg-[#4e5058]', success: 'bg-[#248046]', danger: 'bg-[#da373c]' };
+// Réglages → Panels (v16.2): the messages that open a ticket; each one has its page (PanelPage.jsx)
+const TAG = 'px-2 py-0.5 rounded-full text-[11px] font-medium';
+const stateOf = p => (!p.message_id ? 'none' : p.outdated ? 'old' : 'on');
+const STATES = [{ value: 'on', label: 'Publié' }, { value: 'old', label: 'Modifié depuis la publication' }, { value: 'none', label: 'Non publié' }];
+export function PanelState({ panel, channels = [] }) {
+  const state = stateOf(panel), channel = channels.find(c => c.id === panel.channel_id)?.name;
+  if (state === 'none') return <span className={`${TAG} bg-overlay/6 text-ink-3`}>Non publié</span>;
   return (
-    <div className="rounded-xl overflow-hidden bg-[#2b2d31] shadow-xl max-w-md">
-      <div className="flex">
-        <div className="w-1 shrink-0 rounded-l-xl" style={{ backgroundColor: color }} />
-        <div className="p-4 flex-1 space-y-2">
-          {panel.title && (
-            <p className="font-semibold text-white text-sm leading-tight">{panel.title}</p>
-          )}
-          {panel.description && (
-            <p className="text-[#dbdee1] text-xs leading-relaxed whitespace-pre-wrap">{panel.description}</p>
-          )}
-          {panel.image_url && (/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(panel.image_url) ? (
-            <img src={panel.image_url} alt="" className="rounded-lg max-w-full mt-2" onError={e => e.target.style.display = 'none'} />
-          ) : (
-            // The dashboard CSP only loads Discord-hosted images; Discord itself will display any HTTPS image
-            <p className="mt-2 text-[11px] text-ink-4 break-all">🖼️ Image (aperçu indisponible ici, visible sur Discord) : {panel.image_url}</p>
-          ))}
-          {panel.footer_text && (
-            <p className="text-[#949ba4] text-[10px] pt-1 border-t border-overlay/10">{panel.footer_text}</p>
-          )}
-        </div>
-      </div>
-      {panel.buttons?.length > 0 && (
-        <div className="px-4 pb-4 pt-1 flex flex-wrap gap-2">
-          {panel.buttons.map((btn, i) => (
-            <button key={i} className={`px-4 py-1.5 rounded-sm text-sm font-medium text-white ${styleMap[btn.style] || styleMap.primary} flex items-center gap-1.5`}>
-              {btn.emoji && <span>{btn.emoji}</span>}
-              {btn.label || 'Bouton'}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <span className={`${TAG} ${state === 'old' ? 'bg-amber-500/10 text-amber-400' : 'bg-emerald-500/10 text-emerald-400'}`}>{state === 'old' ? 'Modifié depuis la publication' : 'Publié'}</span>
+      {channel && <span translate="no" className="text-xs text-ink-3">{`#${channel}`}</span>}
+    </span>
   );
 }
-
-// ─── Button Editor Row ────────────────────────────────────────────────────────
-
-function ButtonRow({ btn, index, total, forms, onChange, onRemove, onMove }) {
-  const uid = useId();
-  return (
-    <div className="bg-surface border border-overlay/6 rounded-xl p-3 space-y-2">
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold text-ink-3 flex-1">Bouton {index + 1}</span>
-        <button aria-label={`Monter le bouton ${index + 1}`} onClick={() => onMove(index, -1)} disabled={index === 0} className="p-1 text-ink-4 hover:text-ink-2 disabled:opacity-30">
-          <ChevronUp size={13} />
-        </button>
-        <button aria-label={`Descendre le bouton ${index + 1}`} onClick={() => onMove(index, 1)} disabled={index === total - 1} className="p-1 text-ink-4 hover:text-ink-2 disabled:opacity-30">
-          <ChevronDown size={13} />
-        </button>
-        <button aria-label={`Retirer le bouton ${index + 1}`} onClick={() => onRemove(index)} className="p-1 text-red-400 hover:text-red-400">
-          <X size={13} />
-        </button>
-      </div>
-      <div className="grid grid-cols-[1fr_5rem] @md:grid-cols-[1fr_5rem_7.5rem] gap-2">
-        <input type="text" value={btn.label} maxLength={80}
-          onChange={e => onChange(index, 'label', e.target.value)}
-          placeholder="Label du bouton" className={BASE} />
-        <input type="text" value={btn.emoji} maxLength={50}
-          onChange={e => onChange(index, 'emoji', e.target.value)}
-          placeholder="🎫" className={BASE + " text-center"} />
-        <select value={btn.style} onChange={e => onChange(index, 'style', e.target.value)} aria-label="Couleur du bouton" className={BASE + " cursor-pointer col-span-2 @md:col-span-1"}>
-          {BUTTON_STYLES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
-      </div>
-      <div className="grid grid-cols-1 @md:grid-cols-2 gap-2">
-        <div>
-          <label htmlFor={`${uid}-1`} className="text-[10px] text-ink-4 mb-1 block">Sujet de ticket (optionnel)</label>
-          <input id={`${uid}-1`} type="text" value={btn.subject} maxLength={100}
-            onChange={e => onChange(index, 'subject', e.target.value)}
-            placeholder="Sujet" className={BASE} />
-        </div>
-        <div>
-          <label htmlFor={`${uid}-2`} className="text-[10px] text-ink-4 mb-1 block">Formulaire (optionnel)</label>
-          <select id={`${uid}-2`} value={btn.form_id ?? ''} onChange={e => onChange(index, 'form_id', e.target.value ? parseInt(e.target.value) : null)}
-            className={BASE + " cursor-pointer"}>
-            <option value="">— Aucun —</option>
-            {forms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Panel Editor ─────────────────────────────────────────────────────────────
-
-function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
-  const [name,        setName]        = useState(panel?.name        || '');
-  const [title,       setTitle]       = useState(panel?.title       || 'Support');
-  const [description, setDescription] = useState(panel?.description || '');
-  const [color,       setColor]       = useState(panel?.color       || '#6366f1');
-  const [footerText,  setFooterText]  = useState(panel?.footer_text || '');
-  const [imageUrl,    setImageUrl]    = useState(panel?.image_url   || '');
-  const [buttons,     setButtons]     = useState(panel?.buttons?.map(b => ({ ...b })) || []);
-  const [saving,      setSaving]      = useState(false);
-
-  const previewData = { title, description, color, footer_text: footerText, image_url: imageUrl, buttons };
-
-  const addButton = () => {
-    if (buttons.length >= 25) { toast.error('Maximum 25 boutons'); return; }
-    setButtons(b => [...b, EMPTY_BUTTON()]);
-  };
-
-  const removeButton = (i) => setButtons(b => b.filter((_, idx) => idx !== i));
-  const changeButton = (i, key, val) => setButtons(b => b.map((btn, idx) => idx === i ? { ...btn, [key]: val } : btn));
-  const moveButton   = (i, dir) => {
-    const j = i + dir;
-    if (j < 0 || j >= buttons.length) return;
-    setButtons(b => { const a = [...b]; [a[i], a[j]] = [a[j], a[i]]; return a; });
-  };
-
-  const save = async () => {
-    if (!name.trim())  { toast.error('Nom requis');  return; }
-    if (!title.trim()) { toast.error('Titre requis'); return; }
-    if (buttons.some(b => !b.label.trim())) { toast.error('Tous les boutons doivent avoir un label'); return; }
-    setSaving(true);
-    try {
-      const payload = {
-        name: name.trim(), title: title.trim(),
-        description: description.trim() || null,
-        color,
-        footer_text: footerText.trim() || null,
-        image_url:   imageUrl.trim()   || null,
-        buttons,
-      };
-      let result;
-      if (panel?.id) {
-        result = await api.patch(`/panels/${panel.id}`, payload);
-      } else {
-        result = await api.post('/panels', payload);
-      }
-      const discord = result.data.discord;
-      if (discord && !discord.ok) toast.error(NOT_UPDATED[discord.reason] || NOT_UPDATED.refused, { duration: 9000 });
-      else toast.success(discord ? 'Panel et message Discord mis à jour !' : panel?.id ? 'Panel mis à jour !' : 'Panel créé !');
-      onSave(result.data);
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="@container"><div className="grid grid-cols-1 @3xl:grid-cols-[1fr_20rem] gap-6">
-      {/* Form */}
-      <div className="space-y-4 min-w-0">
-        <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="panels-3" className="text-xs text-ink-3 block mb-1">Nom interne <span className="text-red-400">*</span></label>
-            <input id="panels-3" type="text" value={name} onChange={e => setName(e.target.value)} maxLength={100}
-              placeholder="Nom" className={BASE} />
-          </div>
-          <div>
-            <label htmlFor="panels-4" className="text-xs text-ink-3 block mb-1">Titre de l'embed <span className="text-red-400">*</span></label>
-            <input id="panels-4" type="text" value={title} onChange={e => setTitle(e.target.value)} maxLength={256}
-              placeholder="Support" className={BASE} />
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="panels-5" className="text-xs text-ink-3 block mb-1">Description</label>
-          <textarea id="panels-5" value={description} onChange={e => setDescription(e.target.value)} rows={3} maxLength={2000}
-            placeholder="Description" className={BASE + " resize-none"} />
-        </div>
-
-        <div className="grid grid-cols-[auto_1fr] @md:grid-cols-[auto_1fr_1fr] gap-3 items-end">
-          <div>
-            <label htmlFor="panels-6" className="text-xs text-ink-3 block mb-1">Couleur</label>
-            <input id="panels-6" type="color" value={color} onChange={e => setColor(e.target.value)}
-              className="w-10 h-9 rounded-lg border border-overlay/8 bg-transparent cursor-pointer p-0.5" />
-          </div>
-          <div>
-            <label htmlFor="panels-7" className="text-xs text-ink-3 block mb-1">URL image</label>
-            <input id="panels-7" type="text" value={imageUrl} onChange={e => setImageUrl(e.target.value)}
-              placeholder="https://…" className={BASE} />
-          </div>
-          <div className="col-span-2 @md:col-span-1">
-            <label htmlFor="panels-8" className="text-xs text-ink-3 block mb-1">Footer</label>
-            <input id="panels-8" type="text" value={footerText} onChange={e => setFooterText(e.target.value)} maxLength={256}
-              placeholder="Texte de pied" className={BASE} />
-          </div>
-        </div>
-
-        {/* Buttons */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-ink-3">Boutons ({buttons.length}/25)</span>
-            <button onClick={addButton}
-              className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary-light hover:bg-primary/20 transition-colors">
-              <Plus size={12} /> Ajouter un bouton
-            </button>
-          </div>
-          {buttons.length === 0 && (
-            <p className="text-xs text-ink-4 text-center py-4 border border-dashed border-overlay/8 rounded-xl">
-              Aucun bouton
-            </p>
-          )}
-          {buttons.map((btn, i) => (
-            <ButtonRow key={i} btn={btn} index={i} total={buttons.length} forms={forms}
-              onChange={changeButton} onRemove={removeButton} onMove={moveButton} />
-          ))}
-        </div>
-
-        <div className="flex gap-2 pt-2">
-          <button onClick={save} disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-light text-white text-sm font-medium transition-colors disabled:opacity-50">
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-            {saving ? 'Sauvegarde…' : 'Sauvegarder'}
-          </button>
-          <button onClick={onCancel}
-            className="px-4 py-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors text-sm">
-            Annuler
-          </button>
-        </div>
-      </div>
-
-      {/* Preview */}
-      <div className="min-w-0">
-        <div className="sticky top-6">
-          <div className="flex items-center gap-2 mb-3">
-            <Eye size={13} className="text-ink-4" />
-            <span className="text-xs font-semibold text-ink-3">Prévisualisation</span>
-          </div>
-          <EmbedPreview panel={previewData} />
-        </div>
-      </div>
-    </div></div>
-  );
-}
-
-// ─── Publish Modal ────────────────────────────────────────────────────────────
-
-function PublishModal({ panel, channels, onPublish, onUnpublish, onClose }) {
-  const dialogRef = useDialog(onClose);
-  const [channelId, setChannelId] = useState(panel.channel_id || '');
-  const [loading, setLoading]     = useState(false);
-
-  const publish = async () => {
-    if (!channelId) { toast.error('Sélectionne un salon'); return; }
-    setLoading(true);
-    try {
-      await api.post(`/panels/${panel.id}/publish`, { channel_id: channelId });
-      toast.success('Panel publié !');
-      onPublish(channelId);
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur lors de la publication');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const unpublish = async () => {
-    if (!confirm('Retirer le message Discord ?')) return;
-    setLoading(true);
-    try {
-      await api.delete(`/panels/${panel.id}/publish`);
-      toast.success('Message Discord supprimé');
-      onUnpublish();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4"
-           onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-ink-1">Publier le panel</h3>
-          <button aria-label="Fermer" onClick={onClose} className="text-ink-4 hover:text-ink-2"><X size={16} /></button>
-        </div>
-
-        <div>
-          <label className="text-xs text-ink-3 block mb-1">Salon de destination</label>
-          {channels.length > 0 ? (
-            <select value={channelId} onChange={e => setChannelId(e.target.value)} className={BASE + " cursor-pointer"}>
-              <option value="">— Choisir un salon —</option>
-              {channels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
-            </select>
-          ) : (
-            <input type="text" value={channelId} onChange={e => setChannelId(e.target.value)}
-              placeholder="ID du salon Discord" className={BASE} />
-          )}
-        </div>
-
-        {panel.message_id && (
-          <p className="text-xs text-ink-4 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-            Déjà publié
-          </p>
-        )}
-
-        <div className="flex gap-2">
-          <button onClick={publish} disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-light text-white text-sm font-medium transition-colors disabled:opacity-50">
-            {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-            Publier
-          </button>
-          {panel.message_id && (
-            <button aria-label="Retirer le message Discord" onClick={unpublish} disabled={loading}
-              className="px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm transition-colors disabled:opacity-50">
-              <Unlink size={14} />
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function Panels() {
-  const [panels,   setPanels]   = useState([]);
-  const [forms,    setForms]    = useState([]);
-  const [channels, setChannels] = useState([]);
-  const [loading,  setLoading]  = useState(true);
-  const [editing,  setEditing]  = useState(null);
-  const [publishing, setPublishing] = useState(null);
-
-  const load = () => {
-    setLoading(true);
-    Promise.all([
-      api.get('/panels'),
-      api.get('/forms'),
-      api.get('/discord/channels').catch(() => ({ data: [] })),
-    ]).then(([p, f, ch]) => {
-      setPanels(p.data);
-      setForms(f.data);
-      setChannels(ch.data);
-    }).catch(() => toast.error('Erreur de chargement')).finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, []);
-
-  const deletePanel = async (p) => {
-    if (!confirm(`Supprimer le panel "${p.name}" ? Le message Discord sera aussi supprimé.`)) return;
-    try {
-      await api.delete(`/panels/${p.id}`);
-      toast.success('Panel supprimé');
-      setPanels(prev => prev.filter(x => x.id !== p.id));
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur');
-    }
-  };
-
-  const handleSave = (saved) => {
-    setPanels(prev => {
-      const idx = prev.findIndex(p => p.id === saved.id);
-      return idx >= 0 ? prev.map(p => p.id === saved.id ? saved : p) : [saved, ...prev];
-    });
-    setEditing(null);
-  };
-
-  const handlePublish = (channelId) => {
-    setPanels(prev => prev.map(p => p.id === publishing.id ? { ...p, channel_id: channelId } : p));
-    setPublishing(null);
-  };
-
-  const handleUnpublish = () => {
-    setPanels(prev => prev.map(p => p.id === publishing.id ? { ...p, channel_id: null, message_id: null } : p));
-    setPublishing(null);
-  };
-
-  const channelName = (id) => channels.find(c => c.id === id)?.name;
-
+  const [panels, setPanels] = useState(null), [ctx, setCtx] = useState({ forms: [], channels: [] });
+  useEffect(() => {
+    api.get('/panels').then(r => setPanels(Array.isArray(r.data) ? r.data : [])).catch(() => setPanels(false));
+    Promise.all([api.get('/forms'), api.get('/discord/channels')].map(p => p.catch(() => ({ data: [] })))).then(([f, c]) => setCtx({ forms: Array.isArray(f.data) ? f.data : [], channels: Array.isArray(c.data) ? c.data : [] }));
+  }, []);
+  if (panels === false) return <p className="p-6 text-sm text-ink-3">Indisponible.</p>;
+  const labels = p => (p.buttons || []).map(b => b.label).join(', ');
+  const forms = p => [...new Set((p.buttons || []).map(b => ctx.forms.find(f => f.id === b.form_id)?.name).filter(Boolean))].join(', ');
+  const columns = [
+    { id: 'name', label: 'Panel', text: p => p.name },
+    { id: 'title', label: 'Titre', text: p => p.title || '', render: p => <span translate="no">{p.title}</span> },
+    { id: 'buttons', label: 'Boutons', text: labels, render: p => (labels(p) ? <span translate="no">{labels(p)}</span> : '—') },
+    { id: 'forms', label: 'Formulaires', text: forms, render: p => (forms(p) ? <span translate="no">{forms(p)}</span> : '—') },
+    { id: 'state', label: 'État', text: p => STATES.find(s => s.value === stateOf(p)).label, render: p => <PanelState panel={p} channels={ctx.channels} /> },
+  ];
   return (
-    <div className="p-6 space-y-5 max-w-4xl">
-      {publishing && (
-        <PublishModal
-          panel={publishing}
-          channels={channels}
-          onPublish={handlePublish}
-          onUnpublish={handleUnpublish}
-          onClose={() => setPublishing(null)}
-        />
-      )}
-
-      <div className="flex items-center justify-between">
-        <div>
+    <div className="p-4 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold text-ink-1">Panels</h1>
+          <p className="text-sm text-ink-3 mt-0.5">Les messages Discord dont les boutons, ou la liste, ouvrent un ticket.</p>
         </div>
-        {!editing && (
-          <button onClick={() => setEditing('new')}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-light text-white text-sm font-medium transition-colors">
-            <Plus size={15} /> Nouveau panel
-          </button>
-        )}
+        <Link to="/reglages/panels/nouveau" className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouveau panel</Link>
       </div>
-
-      {editing && (
-        <div className="bg-surface-card border border-overlay/6 rounded-2xl p-5">
-          <h2 className="text-sm font-semibold text-ink-2 mb-5">
-            {editing === 'new' ? 'Nouveau panel' : `Modifier — ${editing.name}`}
-          </h2>
-          <PanelEditor
-            panel={editing === 'new' ? null : editing}
-            forms={forms}
-            channels={channels}
-            onSave={handleSave}
-            onCancel={() => setEditing(null)}
-          />
-        </div>
-      )}
-
-      {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-ink-4" size={22} /></div>
-      ) : panels.length === 0 && !editing ? (
-        <div className="text-center py-12 text-ink-4 text-sm">Aucun panel créé.</div>
-      ) : (
-        <div className="space-y-3">
-          {panels.map(p => (
-            <div key={p.id} className="bg-surface-card border border-overlay/6 rounded-2xl p-4">
-              <div className="flex items-start gap-4">
-                {/* Color swatch */}
-                <div className="w-2 h-14 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: p.color || '#6366f1' }} />
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-ink-1">{p.name}</span>
-                    {p.channel_id && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 font-semibold flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" />
-                        Publié #{channelName(p.channel_id) || p.channel_id}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-ink-3 mt-0.5">{p.title}</p>
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {p.buttons?.map((btn, i) => {
-                      const styleMap = { primary: 'bg-primary/10 text-primary-light', secondary: 'bg-overlay/5 text-ink-3', success: 'bg-green-500/10 text-green-400', danger: 'bg-red-500/10 text-red-400' };
-                      return (
-                        <span key={i} className={`text-[10px] px-2 py-0.5 rounded-sm font-medium ${styleMap[btn.style] || styleMap.primary}`}>
-                          {btn.emoji && `${btn.emoji} `}{btn.label}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  <button onClick={() => setPublishing(p)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-green-500/10 hover:bg-green-500/20 text-green-400 transition-colors font-medium">
-                    <Send size={12} /> Publier
-                  </button>
-                  <button onClick={() => setEditing(p)}
-                    className="px-3 py-1.5 text-xs rounded-lg bg-overlay/4 hover:bg-overlay/8 text-ink-2 transition-colors">
-                    Modifier
-                  </button>
-                  <button aria-label={`Supprimer « ${p.name} »`} onClick={() => deletePanel(p)}
-                    className="p-1.5 rounded-lg text-red-400 hover:text-red-400 hover:bg-red-400/10 transition-colors">
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+      {panels === null ? <Loader2 size={18} className="animate-spin text-ink-4" /> : (
+        <DataList id="panels" label="Panels" rows={panels} columns={columns} href={p => `/reglages/panels/${p.id}`} searchLabel="Chercher un panel" empty="Aucun panel créé."
+          filters={[{ id: 'etat', label: 'État', options: STATES, match: (p, v) => stateOf(p) === v }]} />
       )}
     </div>
   );

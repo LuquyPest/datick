@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, FlaskConical, ListChecks, Loader2, Trash2, Workflow } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../utils/format';
+import useLeaveGuard from '../hooks/useLeaveGuard';
 import useRuleContext from '../hooks/useRuleContext';
 import ObjectPicker, { INPUT } from '../components/ObjectPicker';
 import RecordPage, { PRIMARY, Property, SECONDARY } from '../components/RecordPage';
@@ -73,24 +74,6 @@ function Trial({ rule, ctx }) {
       </section>
     </>
   );
-}
-
-// Changes not saved: asked before leaving, by a link or by closing the page
-function useLeaveGuard(dirty) {
-  const on = useRef(false);
-  on.current = dirty;
-  useEffect(() => {
-    const link = e => {
-      const a = e.target.closest?.('a[href]');
-      if (!on.current || !a || a.target === '_blank' || e.ctrlKey || e.metaKey) return;
-      if (window.confirm('Des modifications de cette page ne sont pas enregistrées. Les abandonner ?')) on.current = false;
-      else { e.preventDefault(); e.stopPropagation(); }
-    };
-    const close = e => { if (on.current) e.preventDefault(); };
-    document.addEventListener('click', link, true);
-    window.addEventListener('beforeunload', close);
-    return () => { document.removeEventListener('click', link, true); window.removeEventListener('beforeunload', close); };
-  }, []);
 }
 
 export default function RulePage() {

@@ -246,13 +246,9 @@ async function openingForm(guildId, subject) {
   const subjects = require('./jsonField').parseJsonField(cfg?.ticket_subjects, []);
   if (subject === undefined) return { subjects };
   const fields = await require('./ticketFields').applicableFields(db, subject);
-  let questions = [];
-  if (cfg?.intake_form_enabled) {
-    const line = require('./subjectTree').lineage(subject);
-    const [form] = await db('SELECT id FROM intake_forms WHERE active = 1 AND (subject IN (?) OR subject IS NULL) ORDER BY subject IS NULL ASC, subject = ? DESC LIMIT 1', [line.length ? line : [''], subject || '']).catch(() => []);
-    if (form) questions = (await db('SELECT label FROM intake_form_fields WHERE form_id = ? ORDER BY position ASC', [form.id])).map(q => q.label);
-  }
-  return { subjects, fields: fields.map(f => ({ id: f.id, label: f.label, type: f.type, required: !!f.required })), questions };
+  const form = cfg?.intake_form_enabled ? await require('./intakeForms').formFor(db, subject).catch(() => null) : null;
+  return { subjects, fields: fields.map(f => ({ id: f.id, label: f.label, type: f.type, required: !!f.required })),
+    questions: (form?.fields || []).filter(q => q.type !== 'info').map(q => q.label), intake: form?.fields || [] };
 }
 
 module.exports = { guildView, orgScope, memberIds, emailOpen, portalEnabled, ticketWebUrl, listMemberTickets, memberTicket, memberTranscriptHtml, portalUrl, memberGuilds, isMemberGuild, guildFaq, openingForm };

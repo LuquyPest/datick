@@ -2980,6 +2980,14 @@ const MIGRATIONS = [
       'ALTER TABLE ticket_rules ADD COLUMN IF NOT EXISTS last_failure TEXT DEFAULT NULL',
     ],
   },
+  {
+    version: 162,
+    name: 'Formulaires d\'ouverture : types et aide ; panels : liste déroulante et état publié (v16.2)', // utils/intakeForms.js, utils/panels.js
+    statements: [
+      'ALTER TABLE intake_form_fields ADD COLUMN IF NOT EXISTS type VARCHAR(20) DEFAULT NULL, ADD COLUMN IF NOT EXISTS help TEXT DEFAULT NULL',
+      "ALTER TABLE ticket_panels ADD COLUMN IF NOT EXISTS display VARCHAR(10) NOT NULL DEFAULT 'buttons', ADD COLUMN IF NOT EXISTS placeholder VARCHAR(150) DEFAULT NULL, ADD COLUMN IF NOT EXISTS published_hash VARCHAR(64) DEFAULT NULL",
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

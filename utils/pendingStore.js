@@ -56,4 +56,4 @@ async function claimExpired(limit = 50) {
   return claimed;
 }
 
-module.exports = { setPending, takePending, hasPending, claimExpired };
+module.exports = { getPending, setPending, takePending, hasPending, claimExpired };

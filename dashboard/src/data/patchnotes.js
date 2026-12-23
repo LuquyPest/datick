@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v16.2.0',
+    date: 'à venir',
+    title: 'Formulaires et panels : une page chacun, plus de types de questions',
+    titleEn: 'Forms and panels: a page each, more types of questions',
+    changes: [
+      { type: 'new', text: 'Formulaires d\'ouverture : nombre, date, e-mail, téléphone, case à cocher, listes, choix multiples, fichier et texte d\'explication, en plus du texte.', en: 'Opening forms: number, date, e-mail, phone, checkbox, lists, multiple choices, file and explanation text, besides text.' },
+      { type: 'new', text: 'Chaque formulaire a sa page : questions à gauche, aperçu Discord ou site à droite, essai sans ouvrir de ticket, « Utilisé par » et copie.', en: 'Each form has its page: questions on the left, Discord or site preview on the right, a try-out without opening a ticket, Used by, and copy.' },
+      { type: 'new', text: 'Panels Discord : boutons ou liste déroulante, copie, et mention « modifié depuis la publication ».', en: 'Discord panels: buttons or a drop-down list, copy, and a note when changed since publication.' },
+      { type: 'impr', text: 'Sur Discord, une réponse refusée est expliquée et la fenêtre se rouvre avec ce qui était déjà écrit.', en: 'On Discord, a refused answer is explained and the window opens again with what was already written.' },
+      { type: 'impr', text: 'Les types que Discord n\'accepte pas et les erreurs d\'un formulaire sont dits avant l\'enregistrement.', en: 'Types Discord does not accept and mistakes in a form are pointed out before saving.' },
+      { type: 'impr', text: 'Catalogue de services : une liste avec recherche et filtres, puis la page du service avec son aperçu.', en: 'Service catalogue: a list with search and filters, then the page of the service with its preview.' },
+    ],
+  },
+  {
     version: 'v16.1.0',
     date: '23 décembre 2026',
     title: 'Panels, Kanban, grades et formulaires corrigés',

@@ -133,7 +133,7 @@ The pages of the public base (`/aide/<space>` and each article) are sent **ready
 
 **Kinds of fields**: short or long text, number, date, e-mail address, phone, checkbox, list, buttons (one choice), boxes (several choices), a **device** of the client (linked to the ticket), a **colleague** of their organisation (they see the names, never the addresses), a **file** (3 fields at most, with the rules of the [attachments](./integrations#tickets-by-e-mail)). There is also **New step**, which opens a new screen with the progress, and **Explanatory text**.
 
-**Conditions**: a field or a step **shows only if** earlier answers allow it, up to 5 conditions, all of them or at least one (“is”, “is not”, “contains”, “is greater than”, “is filled in”…). A hidden step hides its fields; what is hidden is neither asked nor kept. **See as the client** shows the form and lets you try it without saving.
+**Conditions**: a field or a step **shows only if** earlier answers allow it, up to 5 conditions, all of them or at least one (“is”, “is not”, “contains”, “is greater than”, “is filled in”…). A hidden step hides its fields; what is hidden is neither asked nor kept. The preview on the right of the service's page shows the form as the client sees it and lets you try it without saving.
 
 A very long form exceeds what Discord shows in one message: the rest is read in the dashboard.
 

@@ -121,11 +121,10 @@ async function applySetup(client, guildId, user, state, L = FR) {
       ['Besoin d\'aide ? Clique sur le bouton : la conversation continue en message privé avec le bot.']);
     const panelId = ins.insertId;
     await db("INSERT INTO panel_buttons (panel_id, label, emoji, style, subject, position) VALUES (?, 'Ouvrir un ticket', '📩', 'primary', NULL, 0)", [panelId]);
-    const [row] = await db('SELECT * FROM ticket_panels WHERE id = ?', [panelId]);
-    const buttons = await db('SELECT * FROM panel_buttons WHERE panel_id = ? ORDER BY position', [panelId]);
-    const panels = require('../web/routes/panels');
-    const msg = await ch.send({ embeds: [await panels.buildDiscordEmbed(row)], components: panels.buildDiscordComponents(buttons) });
-    await db('UPDATE ticket_panels SET channel_id = ?, message_id = ? WHERE id = ?', [ch.id, msg.id, panelId]);
+    const panels = require('../utils/panels');
+    const row = await panels.onePanel(db, panelId);
+    const msg = await ch.send(await panels.messageOf(row, guildId));
+    await db('UPDATE ticket_panels SET channel_id = ?, message_id = ?, published_hash = ? WHERE id = ?', [ch.id, msg.id, panels.fingerprint(row), panelId]);
     panel = { channelId: ch.id, messageId: msg.id };
   }
   const { logAudit } = require('../utils/gradePermissions');
