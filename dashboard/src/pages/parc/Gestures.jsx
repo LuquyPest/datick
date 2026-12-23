@@ -35,8 +35,8 @@ export function HandOver({ a, act, onDone }) {
       <ObjectPicker autoFocus value={who} onPick={setWho} search={searchPeople(loan)} label="À qui le remettre" placeholder="Nom ou adresse e-mail" />
       {a.loanable && (
         <div role="radiogroup" aria-label="Pour combien de temps" className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-2">
-          <label className="flex items-center gap-1.5"><input type="radio" name="remise" checked={loan} onChange={() => setLoan(true)} className="accent-primary" />Un prêt, à rendre</label>
-          <label className="flex items-center gap-1.5"><input type="radio" name="remise" checked={!loan} onChange={() => { setLoan(false); if (who?.staffId) setWho(null); }} className="accent-primary" />Pour de bon</label>
+          <label className="flex min-h-7 items-center gap-1.5"><input type="radio" name="remise" checked={loan} onChange={() => setLoan(true)} className="accent-primary" />Un prêt, à rendre</label>
+          <label className="flex min-h-7 items-center gap-1.5"><input type="radio" name="remise" checked={!loan} onChange={() => { setLoan(false); if (who?.staffId) setWho(null); }} className="accent-primary" />Pour de bon</label>
         </div>
       )}
       {loan ? (
@@ -85,15 +85,15 @@ export function RepairEnd({ a, act, onDone }) {
   return (
     <Frame title="Retour de réparation" onSubmit={go} ok="Enregistrer le retour" onDone={onDone}>
       <div role="radiogroup" aria-label="Résultat de la réparation" className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-2">
-        <label className="flex items-center gap-1.5"><input type="radio" name="retour" checked={f.outcome === 'fixed'} onChange={() => set('outcome', 'fixed')} className="accent-primary" />Réparé</label>
-        <label className="flex items-center gap-1.5"><input type="radio" name="retour" checked={f.outcome === 'unfixed'} onChange={() => set('outcome', 'unfixed')} className="accent-primary" />Non réparé</label>
+        <label className="flex min-h-7 items-center gap-1.5"><input type="radio" name="retour" checked={f.outcome === 'fixed'} onChange={() => set('outcome', 'fixed')} className="accent-primary" />Réparé</label>
+        <label className="flex min-h-7 items-center gap-1.5"><input type="radio" name="retour" checked={f.outcome === 'unfixed'} onChange={() => set('outcome', 'unfixed')} className="accent-primary" />Non réparé</label>
       </div>
       <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
         <Field label="Coût de la réparation" type="number" min="0" step="0.01" value={f.cost} onChange={e => set('cost', e.target.value)} />
         <Field label="Ce qui a été fait" value={f.note} onChange={e => set('note', e.target.value)} maxLength={500} />
       </div>
       {f.outcome === 'fixed' ? <p className="text-xs text-ink-3">{a.ownerContactId ? 'Il repasse en service, chez la personne qui l\'a.' : 'Il repasse en stock.'}</p>
-        : <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={f.retire} onChange={e => set('retire', e.target.checked)} className="accent-primary" />Irréparable : le sortir du parc</label>}
+        : <label className="flex min-h-7 items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={f.retire} onChange={e => set('retire', e.target.checked)} className="accent-primary" />Irréparable : le sortir du parc</label>}
     </Frame>
   );
 }
@@ -109,7 +109,7 @@ export function Retire({ a, act, onDone }) {
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
   useEffect(() => { let live = true; api.get(`/assets/${a.id}/retire`).then(r => { if (live) setPlan(r.data); }).catch(() => {}); return () => { live = false; }; }, [a.id]);
   const go = async () => await act(api.post(`/assets/${a.id}/retire`, f), 'Sorti du parc') && onDone();
-  const names = list => list.map((x, i) => <React.Fragment key={x.id}>{i > 0 && ', '}<Link to={`/parc/${x.id}`} translate="no" className="text-primary-light hover:underline">{x.name}</Link></React.Fragment>);
+  const names = list => list.map((x, i) => <React.Fragment key={x.id}>{i > 0 && ', '}<Link to={`/parc/${x.id}`} translate="no" className="text-primary-light underline">{x.name}</Link></React.Fragment>);
   return (
     <Frame title="Sortir du parc" onSubmit={go} ok="Sortir du parc" danger disabled={!f.reason || !f.on || !!plan?.loan} onDone={onDone}>
       <div className="grid gap-2 sm:grid-cols-2">

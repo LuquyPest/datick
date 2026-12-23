@@ -247,6 +247,7 @@ const ACTIONS = {
   asset_repaired:           ['Retour de réparation', 'config'],
   asset_retire:             ['Élément sorti du parc', 'config'],
   asset_set_aside:          ['Point du parc mis de côté', 'config'],
+  asset_import_undo:        ['Import du parc défait', 'config'],
   asset_take_back:          ['Élément du parc rendu', 'config'],
   asset_delete:             ['Élément du parc supprimé', 'config'],
   asset_import:             ['Import du parc', 'config'],

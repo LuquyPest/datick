@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Loader2, MonitorCog, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Copy, Eye, Loader2, MonitorCog, MonitorSmartphone, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api';
 import { fmtDate } from '../utils/format';
@@ -42,10 +43,46 @@ function resultText(r) {
   return `${n} appareil(s) lus, ${r.created || 0} créé(s), ${r.linked || 0} reconnu(s) par leur n° de série`;
 }
 
+// v19.4: what a reading would do (nothing is written), then the devices and the readings of a source
+const WHAT = { created: ['À créer', 'text-primary-light'], linked: ['Reconnu par son n° de série', 'text-emerald-400'], seen: ['Déjà suivi', 'text-ink-3'], ambiguous: ['Plusieurs éléments ont ce numéro', 'text-amber-400'], errors: ['Sans nom : laissé de côté', 'text-amber-400'] };
+const About = ({ d }) => <>{d.model && <><span translate="no">{d.model}</span></>}{d.model && d.serial && ' · '}{d.serial && <span translate="no" className="font-mono">{d.serial}</span>}{(d.model || d.serial) && d.user && ' · '}{d.user && <span translate="no">{d.user}</span>}</>;
+const LIST = 'max-h-80 divide-y divide-overlay/5 overflow-y-auto rounded-lg border border-overlay/8';
+function Preview({ of: p, onRead, busy, onClose }) {
+  return (
+    <section className="space-y-2" aria-label="Aperçu de la lecture">
+      <p className="text-ink-2"><span className="font-semibold text-ink-1">{`${p.created} à créer`}</span>, <span>{`${p.linked} reconnu(s) par leur n° de série`}</span>, <span>{`${p.seen} déjà suivi(s)`}</span>{p.ambiguous > 0 && <>, <span className="text-amber-400">{`${p.ambiguous} laissé(s) de côté`}</span></>}</p>
+      {p.more && <p className="text-ink-3">Ce sont les premiers appareils de l'annuaire : la lecture en trouvera d'autres.</p>}
+      {p.devices.length ? <ul className={LIST} tabIndex={0} aria-label="Appareils de l'aperçu">
+        {p.devices.map((d, i) => <li key={i} className="flex flex-wrap items-center gap-x-3 px-2.5 py-1.5"><div className="min-w-0 flex-1 basis-40"><p translate="no" className="font-medium text-ink-1 wrap-anywhere">{d.name || '—'}</p><p className="text-ink-3 wrap-anywhere"><About d={d} /></p></div><p className={WHAT[d.what][1]}><span>{WHAT[d.what][0]}</span>{d.asset && <> <Link to={`/parc/${d.asset.id}`} translate="no" className="text-primary-light underline">{d.asset.name}</Link></>}</p></li>)}
+      </ul> : <p className="text-ink-3">Aucun appareil dans cet annuaire.</p>}
+      <div className="flex flex-wrap gap-1.5"><button type="button" onClick={onRead} disabled={busy} className={BTN}><RefreshCw size={12} aria-hidden="true" /> Lire pour de bon</button><button type="button" onClick={onClose} className={BTN}>Fermer</button></div>
+    </section>
+  );
+}
+function Detail({ source, onClose }) {
+  const [d, setD] = useState(null), [q, setQ] = useState(''), [asked, setAsked] = useState('');
+  useEffect(() => { let live = true; api.get(`/asset-sources/${source.id}`, { params: { q: asked || undefined } }).then(r => { if (live) setD({ ...r.data, q: asked }); }).catch(fail); return () => { live = false; }; }, [source.id, source.lastRunAt, asked]);
+  const more = () => api.get(`/asset-sources/${source.id}`, { params: { q: asked || undefined, offset: d.devices.length } }).then(r => setD(x => ({ ...x, devices: [...x.devices, ...r.data.devices] }))).catch(fail);
+  if (!d) return <Loader2 size={14} className="animate-spin text-ink-4" />;
+  return (
+    <section className="space-y-2" aria-label="Appareils et lectures">
+      <form className="flex gap-1.5" onSubmit={e => { e.preventDefault(); setAsked(q.trim()); }}><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Nom ou n° de série" aria-label="Chercher un appareil" className={INPUT} /><button type="submit" className={BTN}>Chercher</button></form>
+      {d.devices.length ? <ul className={LIST} tabIndex={0} aria-label="Appareils vus">
+        {d.devices.map(x => <li key={x.id} className="flex flex-wrap items-center gap-x-3 px-2.5 py-1.5"><div className="min-w-0 flex-1 basis-40"><Link to={`/parc/${x.id}`} translate="no" className="font-medium text-ink-1 hover:text-primary-light hover:underline wrap-anywhere">{`${x.typeIcon ? `${x.typeIcon} ` : ''}${x.name}`}</Link><p className="text-ink-3 wrap-anywhere"><About d={x} /></p></div><time className="text-ink-3">{`vu le ${fmtDate(x.seenAt)}`}</time></li>)}
+      </ul> : <p className="text-ink-3">{d.q ? 'Aucun appareil trouvé.' : 'Aucun appareil vu pour le moment.'}</p>}
+      {d.total > d.devices.length && <button type="button" onClick={more} className={BTN}>{`Voir la suite (${d.total - d.devices.length})`}</button>}
+      {d.runs.length > 0 && <><h3 className="pt-1 text-[11px] font-semibold text-ink-3">Dernières lectures</h3>
+        <ol className={LIST} tabIndex={0} aria-label="Dernières lectures">{d.runs.map(r => <li key={r.id} className="flex flex-wrap gap-x-3 px-2.5 py-1.5"><time className="text-ink-3">{fmtDate(r.at)}</time>{r.error ? <span className="text-red-400 wrap-anywhere">{r.error}</span> : <span className="text-ink-2">{resultText(r.result || {})}</span>}</li>)}</ol></>}
+      <button type="button" onClick={onClose} className={BTN}>Fermer</button>
+    </section>
+  );
+}
+
 export function AssetSources({ types, onChanged }) {
   const [list, setList] = useState(null);
   const [edit, setEdit] = useState(null); // a source, or 'new'
   const [busy, setBusy] = useState(false);
+  const [look, setLook] = useState(null); // { id, preview? }: one thing open at a time
   const load = () => api.get('/asset-sources').then(r => setList(r.data.sources || [])).catch(() => setList([]));
   useEffect(() => { load(); }, []);
   // A reading goes on in the background: looked at again until it is over
@@ -57,6 +94,7 @@ export function AssetSources({ types, onChanged }) {
   }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
   const act = async (call, ok) => { setBusy(true); try { setList((await call()).data.sources); setEdit(null); toast.success(ok); } catch (err) { fail(err); } finally { setBusy(false); } };
   const read = async s => { setBusy(true); try { await api.post(`/asset-sources/${s.id}/run`); setList(l => l.map(x => (x.id === s.id ? { ...x, running: true } : x))); } catch (err) { fail(err); } finally { setBusy(false); } };
+  const preview = async s => { setBusy(true); try { const { data } = await api.post(`/asset-sources/${s.id}/preview`); setLook({ id: s.id, preview: data }); } catch (err) { fail(err); } finally { setBusy(false); } };
   const payload = s => ({ name: s.name, typeId: s.typeId, tenant: s.tenant, clientId: s.clientId, active: s.active });
   return (
     <section className="space-y-2" aria-label="Sources du parc">
@@ -79,11 +117,14 @@ export function AssetSources({ types, onChanged }) {
               {s.result?.ambiguous > 0 && <p className="text-amber-400">{`${s.result.ambiguous} appareil(s) laissés de côté : plusieurs éléments ont le même n° de série.`}</p>}
               {s.lastError && <p className="text-red-400" role="status">{s.lastError}</p>}
               <div className="flex flex-wrap gap-1.5">
+                {s.kind === 'intune' && <button type="button" onClick={() => preview(s)} disabled={busy || s.running} aria-expanded={look?.id === s.id && !!look.preview} className={BTN}><Eye size={12} aria-hidden="true" /> Aperçu</button>}
                 {s.kind === 'intune' && <button type="button" onClick={() => read(s)} disabled={busy || s.running} className={BTN}>{s.running ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} {s.running ? 'Lecture en cours…' : 'Lire maintenant'}</button>}
                 {s.kind === 'glpi' && <button type="button" disabled={busy} onClick={async () => await ask('Créer une nouvelle adresse ? Les agents réglés sur l\'ancienne n\'enverront plus rien.') && act(() => api.put(`/asset-sources/${s.id}`, { ...payload(s), newSecret: true }), 'Nouvelle adresse créée')} className={BTN}><RefreshCw size={12} /> Nouvelle adresse</button>}
-                <button type="button" onClick={() => setEdit(s)} className={BTN}><Pencil size={12} /> Modifier</button>
+                <button type="button" onClick={() => setLook(look?.id === s.id && !look.preview ? null : { id: s.id })} aria-expanded={look?.id === s.id && !look.preview} className={BTN}><MonitorSmartphone size={12} aria-hidden="true" /> Appareils et lectures</button>
+                <button type="button" onClick={() => { setLook(null); setEdit(s); }} className={BTN}><Pencil size={12} /> Modifier</button>
                 <button type="button" disabled={busy} onClick={async () => await ask(`Supprimer la source « ${s.name} » ? Les éléments restent dans le parc.`) && act(() => api.delete(`/asset-sources/${s.id}`), 'Source supprimée')} aria-label={`Supprimer la source « ${s.name} »`} className={BTN}><Trash2 size={12} /></button>
               </div>
+              {look?.id === s.id && (look.preview ? <Preview of={look.preview} busy={busy} onRead={() => { setLook(null); read(s); }} onClose={() => setLook(null)} /> : <Detail source={s} onClose={() => setLook(null)} />)}
             </>}
           </li>
         ))}

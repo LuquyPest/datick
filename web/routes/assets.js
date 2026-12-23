@@ -96,10 +96,32 @@ router.get('/export.csv', async (req, res, next) => {
     res.send(`\ufeff${await L.exportCsv(req.guildDb)}`);
   } catch (err) { next(err); }
 });
+// CSV (utils/assetImport.js). POST /import { csv, mapping?, options?, fileName? } writes; …/preview says
+// line by line what it would do, without writing (v19.4)
+const Import = require('../../utils/assetImport');
+const csvOf = req => (typeof req.body?.csv === 'string' ? req.body.csv.slice(0, 5 * 1024 * 1024) : '');
+router.post('/import/preview', async (req, res, next) => {
+  try {
+    if (!(await canWrite(req))) return res.status(403).json({ error: 'Permission « Répondre » requise' });
+    const r = await Import.run(req.guildDb, csvOf(req), dashboardActor(req), { dry: true, mapping: req.body?.mapping, options: req.body?.options });
+    send(res, r, () => res.json(r));
+  } catch (err) { next(err); }
+});
+router.get('/imports', async (req, res, next) => { try { res.json({ imports: await Import.list(req.guildDb) }); } catch (err) { next(err); } });
+router.get('/imports/:id/undo', async (req, res, next) => { try { const r = await Import.undoPlan(req.guildDb, id(req)); send(res, r, () => res.json(r)); } catch (err) { next(err); } });
+router.post('/imports/:id/undo', async (req, res, next) => {
+  try {
+    if (!(await canWrite(req))) return res.status(403).json({ error: 'Permission « Répondre » requise' });
+    const r = await Import.undo(req.guildDb, id(req), dashboardActor(req));
+    send(res, r, async () => { await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'asset_import_undo', details: { import: id(req), removed: r.removed } }); res.json(r); });
+  } catch (err) { next(err); }
+});
+// v19.4: every licence, and the contracts of every organisation
+router.get('/licences', async (req, res, next) => { try { res.json(await require('../../utils/assetLifecycle').everything(req.guildDb)); } catch (err) { next(err); } });
 router.post('/import', async (req, res, next) => {
   try {
     if (!(await canWrite(req))) return res.status(403).json({ error: 'Permission « Répondre » requise' });
-    const r = await L.importCsv(req.guildDb, typeof req.body?.csv === 'string' ? req.body.csv.slice(0, 5 * 1024 * 1024) : '', dashboardActor(req));
+    const r = await Import.run(req.guildDb, csvOf(req), dashboardActor(req), { mapping: req.body?.mapping, options: req.body?.options, fileName: typeof req.body?.fileName === 'string' ? req.body.fileName : '' });
     if (r.error) return res.status(400).json({ error: r.error });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'asset_import', details: { created: r.created, updated: r.updated, errors: r.errors.length } });
     res.json(r);
@@ -109,7 +131,7 @@ router.post('/import', async (req, res, next) => {
 // The filters of the list, the same for its labels
 const Hands = require('../../utils/assetHands');
 const one = v => (typeof v === 'string' ? v : null);
-const filtersOf = q => ({ typeId: one(q.type), status: one(q.status), orgId: one(q.organization), contactId: one(q.contact), q: one(q.q) || '', expiring: q.expiring === '1', unseen: q.unseen === '1', people: true, sort: one(q.sort) || 'name', dir: one(q.dir) });
+const filtersOf = q => ({ typeId: one(q.type), status: one(q.status), orgId: one(q.organization), contactId: one(q.contact), q: one(q.q) || '', expiring: q.expiring === '1', unseen: q.unseen === '1', importId: one(q.import), people: true, sort: one(q.sort) || 'name', dir: one(q.dir) });
 router.get('/', async (req, res, next) => {
   try {
     const q = req.query;

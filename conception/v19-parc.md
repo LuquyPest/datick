@@ -1,6 +1,6 @@
 # v19.4 — Le parc : ce qui attend, la vie d'un élément, un vrai départ
 
-**État : en construction (v19.4.0), deux lots.** Hors sujet : aucune prise en main ni commande à distance, pas de module IA, pas d'ERP.
+**État : les deux lots sont écrits (v19.4.0).** Hors sujet : aucune prise en main ni commande à distance, pas de module IA, pas d'ERP.
 
 ## 1. Ce qui existe déjà
 
@@ -32,7 +32,7 @@ Liste triée et filtrée par le serveur, fiche à onglets, remise et retour, pr�
 
 ## 4. Les lots
 
-1. **Ce qui attend, et la vie d'un élément.** Un bandeau sur la liste et une vue « À traiter » : douze sujets, chacun avec le geste qui le règle sur place ; une ligne se met de côté, un mois ou tant que rien ne change. Réparation (panne, réparateur, retour prévu, coût) et sortie du parc (motif, date, licences libérées), sur la fiche et en lot. La fiche répond d'un coup : qui l'a, ses tickets, ses échéances, ses liens, sa vie. L'historique dit avant et après.
+1. **Ce qui attend, et la vie d'un élément.** Un bandeau sur la liste et une vue « À traiter » : treize sujets (les sources en panne pour qui les règle seulement), chacun avec le geste qui le règle sur place ; une ligne se met de côté, un mois ou tant que rien ne change. Réparation (panne, réparateur, retour prévu, coût) et sortie du parc (motif, date, licences libérées), sur la fiche et en lot. La fiche répond d'un coup : qui l'a, ses tickets, ses échéances, ses liens, sa vie. L'historique dit avant et après.
 2. **Un départ guidé, un import sûr.** Dix types prêts, un import avec aperçu ligne par ligne avant d'écrire, l'historique des imports, l'aperçu et l'historique des sources, une vue « Licences et contrats ».
 
 ## 5. Ce qui ne change pas
@@ -41,6 +41,8 @@ Les adresses (`/parc` reste la liste), les droits (écrire : « Répondre » ; t
 
 ## 6. Choix
 
+- À l'import, une case vide ou une colonne absente ne change rien : avant, elle effaçait le numéro de série, le lieu et les champs.
+- L'import relit les titres français de l'export : les titres restent en français quelle que soit la langue.
 - « Sans propriétaire » : en service, sans personne ni organisation, et ne faisant partie de rien. Un type peut exiger une personne (portable), ou n'en attendre aucune (serveur).
 - Une ligne mise de côté revient quand la valeur change (nouvelle date, siège de plus) : on écarte un constat, pas un élément.
 - L'historique donne l'avant et l'après, sauf pour les champs de texte libre et les notes : seul leur nom est écrit, pour ne pas garder un nom effacé ailleurs.

@@ -129,4 +129,17 @@ async function runExpiryCheck() {
   }
 }
 
-module.exports = { KINDS, THRESHOLDS, clean, lifecycleOf, assignmentsOf, assign, unassign, expiringSoon, mailFounders, checkExpiries, runExpiryCheck };
+// Parc → Licences et contrats (v19.4)
+const MAX_SHOWN = 1000;
+async function everything(db) {
+  const rows = await db(`SELECT a.id, a.name, a.seats, a.cost, a.licence_expires_on, t.name AS type_name, t.icon AS type_icon, o.name AS org_name, (SELECT COUNT(*) FROM asset_assignments x WHERE x.licence_id = a.id) AS used
+    FROM assets a JOIN asset_types t ON t.id = a.type_id LEFT JOIN organizations o ON o.id = a.owner_org_id WHERE a.seats IS NOT NULL AND a.status <> 'retired' ORDER BY a.name LIMIT ?`, [MAX_SHOWN]);
+  const contracts = await require('./contracts').listEvery(db, { limit: MAX_SHOWN, offset: 0 });
+  const names = new Map((contracts.length ? await db('SELECT id, name FROM organizations WHERE id IN (?)', [[...new Set(contracts.map(c => c.organizationId))]]) : []).map(o => [o.id, o.name]));
+  return {
+    licences: rows.map(a => ({ id: a.id, name: a.name, typeName: a.type_name, typeIcon: a.type_icon || '', ownerOrgName: a.org_name || null, seats: Number(a.seats), seatsUsed: Number(a.used), cost: a.cost == null ? null : Number(a.cost), licenceExpiresOn: ymd(a.licence_expires_on) })),
+    contracts: contracts.map(({ notes, ...c }) => ({ ...c, organizationName: names.get(c.organizationId) || '' })), // eslint-disable-line no-unused-vars
+  };
+}
+
+module.exports = { KINDS, THRESHOLDS, clean, lifecycleOf, assignmentsOf, assign, unassign, expiringSoon, mailFounders, checkExpiries, runExpiryCheck, everything };

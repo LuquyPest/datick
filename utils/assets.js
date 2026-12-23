@@ -87,12 +87,13 @@ const NEXT_END = "NULLIF(LEAST(COALESCE(a.warranty_ends_on, '9999-12-31'), COALE
 const SORTS = { name: 'a.name', type: 't.name', status: "FIELD(a.status, 'in_use', 'in_stock', 'maintenance', 'retired')", serial: 'a.serial', location: 'a.location', owner: 'c.display_name', organization: 'o.name', ends: NEXT_END, cost: 'a.cost', updated: 'a.updated_at', number: 'a.id' };
 
 // people: the search also looks at the owner, the organisation and the number (dashboard)
-async function listAssets(db, { typeId = null, status = null, orgId = null, contactId = null, q = '', limit = 200, offset = 0, expiring = false, unseen = false, people = false, sort = 'name', dir = 'asc' } = {}) {
+async function listAssets(db, { typeId = null, status = null, orgId = null, contactId = null, q = '', limit = 200, offset = 0, expiring = false, unseen = false, importId = null, people = false, sort = 'name', dir = 'asc' } = {}) {
   const where = [], params = [];
   // v8: « expire bientôt » — warranty, support or licence ending within 30 days (or over)
   if (expiring) { const until = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); where.push("a.status <> 'retired' AND (a.warranty_ends_on <= ? OR a.support_ends_on <= ? OR a.licence_expires_on <= ? OR a.seats < (SELECT COUNT(*) FROM asset_assignments x WHERE x.licence_id = a.id))"); params.push(until, until, until); }
   // v14.8: a source knew it, and none has seen it for 30 days (utils/assetSources.js)
   if (unseen) where.push("a.status <> 'retired' AND (SELECT MAX(x.seen_at) FROM asset_sightings x WHERE x.asset_id = a.id) < NOW() - INTERVAL 30 DAY");
+  if (importId) { where.push('a.id IN (SELECT i.asset_id FROM asset_import_items i WHERE i.import_id = ?)'); params.push(Number(importId) || 0); } // v19.4
   if (typeId) { where.push('a.type_id = ?'); params.push(Number(typeId)); }
   if (STATUSES.includes(status)) { where.push('a.status = ?'); params.push(status); }
   if (orgId === 'aucune') where.push('a.owner_org_id IS NULL');
@@ -192,11 +193,13 @@ async function history(db, assetId, actor, changes, previous = null) {
   await db('INSERT INTO asset_history (asset_id, actor_tag, changes, previous) VALUES (?, ?, ?, ?)', [assetId, String(actor?.username || actor?.tag || 'Système').slice(0, 100), JSON.stringify(changes), previous && Object.keys(previous).length ? JSON.stringify(previous) : null]);
 }
 
-async function createAsset(db, input = {}, actor) {
+// dry: only checked (utils/assetImport.js, v19.4)
+async function createAsset(db, input = {}, actor, { dry = false } = {}) {
   const [{ n }] = await db('SELECT COUNT(*) AS n FROM assets');
   if (Number(n) >= MAX_ASSETS) return { error: `${MAX_ASSETS} éléments au plus` };
   const r = await clean(db, input);
   if (r.error) return r;
+  if (dry) return { ok: true };
   const v = { status: 'in_use', fields: '{}', ...r.value };
   const cols = Object.keys(v);
   const id = (await db(`INSERT INTO assets (${cols.join(', ')}, status_since, retired_on) VALUES (${cols.map(() => '?').join(', ')}, NOW(), ${v.status === 'retired' ? 'CURDATE()' : 'NULL'})`, cols.map(c => v[c]))).insertId;
@@ -207,15 +210,22 @@ async function createAsset(db, input = {}, actor) {
 const flat = v => (v instanceof Date ? ymdOf(v) : v === null || v === undefined ? '' : typeof v !== 'boolean' && /^-?\d+\.\d+$/.test(String(v)) ? String(Number(v)) : String(v));
 // merge (v15.3): only the fields of the type that are given change, the others stay
 // note (v19.4): what the history says besides the values; « before »: the values as they were
-async function updateAsset(db, id, input = {}, actor, { merge = false, note = {} } = {}) {
+async function updateAsset(db, id, input = {}, actor, { merge = false, note = {}, dry = false } = {}) {
   const [cur] = await db('SELECT * FROM assets WHERE id = ?', [id]);
   if (!cur) return { error: 'Élément introuvable', status: 404 };
   const old = parseJsonField(cur.fields, {}) || {};
   if (merge && input.fields && typeof input.fields === 'object' && !Array.isArray(input.fields)) input = { ...input, fields: { ...old, ...input.fields } };
   const r = await clean(db, input, cur);
   if (r.error) return r;
-  const changed = Object.entries(r.value).filter(([k, val]) => flat(val) !== flat(k === 'fields' ? JSON.stringify(old) : cur[k]));
+  const sorted = o => JSON.stringify(Object.entries(o || {}).sort(([x], [y]) => (x < y ? -1 : 1))); // whatever the order they were kept in
+  const changed = Object.entries(r.value).filter(([k, val]) => (k === 'fields' ? sorted(parseJsonField(val, {})) !== sorted(old) : flat(val) !== flat(cur[k])));
   if (!changed.length) return { ok: true, changed: false };
+  if (dry) {
+    // What it would change; the fields of the type one by one
+    const defs = parseJsonField((await db('SELECT fields FROM asset_types WHERE id = ?', [r.value.type_id]))[0]?.fields, []) || [], next = parseJsonField(r.value.fields, {}) || {};
+    return { ok: true, changed: true, diff: changed.flatMap(([k, val]) => (k === 'fields' ? defs.filter(f => String(old[f.key] ?? '') !== String(next[f.key] ?? '')).map(f => ({ column: k, label: f.label, from: old[f.key] ?? null, to: next[f.key] ?? null }))
+      : [{ column: k, label: LABELS[k] || k, from: flat(cur[k]) || null, to: flat(val) || null }])) };
+  }
   const moved = changed.some(([k]) => k === 'status');
   await db(`UPDATE assets SET ${changed.map(([k]) => `${k} = ?`).join(', ')}${moved ? `, status_since = NOW(), retired_on = ${r.value.status === 'retired' ? 'CURDATE()' : 'NULL'}, retired_reason = NULL, retired_note = NULL` : ''} WHERE id = ?`, [...changed.map(([, val]) => val), id]);
   // Out of maintenance by whatever way: its repair is over

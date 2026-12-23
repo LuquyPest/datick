@@ -5,7 +5,7 @@
 // so the data is what a real space would hold; a step that fails on an older schema is skipped.
 const TABLES = ['portal_homes', 'cab_votes', 'cab_agenda', 'cab_meetings', 'cab_members', 'release_steps', 'release_changes', 'releases', 'change_blackouts', 'change_links', 'change_tasks', 'change_approvals', 'changes',
   'consumable_moves', 'consumables', 'asset_sightings', 'asset_sources', 'incident_roles', 'incident_actions', 'incident_reviews',
-  'asset_repairs', 'asset_set_aside', 'asset_links', 'asset_relations', 'asset_history', 'assets', 'asset_types', 'contracts', 'organization_domains', 'organizations',
+  'asset_repairs', 'asset_set_aside', 'asset_import_items', 'asset_imports', 'asset_links', 'asset_relations', 'asset_history', 'assets', 'asset_types', 'contracts', 'organization_domains', 'organizations',
   'ticket_skills', 'subject_skills', 'staff_skills', 'skills', 'team_members', 'teams', 'status_component_events', 'status_components', 'status_subscribers', 'monitoring_alerts', 'monitoring_sources', 'extensions'];
 
 const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -54,8 +54,8 @@ async function seedExtras(db, { staff, tickets, founderId }) {
     await db('UPDATE guild_config SET assets_enabled = 1, changes_enabled = 1 WHERE id = 1');
     const A = require('./assets');
     const pc = (await A.saveType(db, null, { name: 'Ordinateur', icon: '💻', fields: [{ label: 'Système', type: 'choice', options: ['Windows 11', 'macOS', 'Linux'] }, { label: 'Mémoire (Go)', type: 'number' }] })).id;
-    const srv = (await A.saveType(db, null, { name: 'Serveur', icon: '🖥️', fields: [{ label: 'Adresse IP', type: 'text' }, { label: 'Hébergeur', type: 'text' }] })).id;
-    const app = (await A.saveType(db, null, { name: 'Service', icon: '🧩', fields: [{ label: 'URL', type: 'text' }] })).id;
+    const srv = (await A.saveType(db, null, { name: 'Serveur', icon: '🖥️', ownerRule: 'none', fields: [{ label: 'Adresse IP', type: 'text' }, { label: 'Hébergeur', type: 'text' }] })).id;
+    const app = (await A.saveType(db, null, { name: 'Service', icon: '🧩', ownerRule: 'none', fields: [{ label: 'URL', type: 'text' }] })).id;
     const add = async (key, input) => { assetIds[key] = (await A.createAsset(db, input, actor)).id; };
     await add('game', { typeId: srv, name: 'game-eu-1', serial: 'SRV-0001', location: 'Paris (DC2)', fields: { adresse_ip: '10.0.1.10', hebergeur: 'OVHcloud' } });
     await add('db', { typeId: srv, name: 'db-main', serial: 'SRV-0002', location: 'Paris (DC2)', fields: { adresse_ip: '10.0.1.20', hebergeur: 'OVHcloud' } });
@@ -63,6 +63,10 @@ async function seedExtras(db, { staff, tickets, founderId }) {
     await add('launcher', { typeId: app, name: 'Lanceur du jeu', fields: { url: 'https://jeu.example/telecharger' } });
     await add('pc1', { typeId: pc, name: 'PC-ACME-01', serial: 'C02XK1', status: 'in_use', ownerOrgId: acme || null, fields: { systeme: 'Windows 11', memoire_go: 16 } });
     await add('pc2', { typeId: pc, name: 'PC-ACME-02', serial: 'C02XK2', status: 'maintenance', ownerOrgId: acme || null, fields: { systeme: 'macOS', memoire_go: 32 } });
+    // v19.4: what waits for someone, and a repair on its way
+    const inDays = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    await A.updateAsset(db, assetIds.pc1, { warrantyEndsOn: inDays(12), cost: 1290 }, actor);
+    await require('./assetLife').startRepair(db, assetIds.pc2, { reason: 'Écran fissuré', provider: 'Atelier du constructeur', expectedOn: inDays(5) }, actor);
     await A.relate(db, assetIds.game, assetIds.db, 'depends_on', actor);
     await A.relate(db, assetIds.shop, assetIds.db, 'depends_on', actor);
     await A.relate(db, assetIds.launcher, assetIds.game, 'depends_on', actor);

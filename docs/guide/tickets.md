@@ -493,7 +493,9 @@ Menu **Parc** : l'inventaire de l'espace (CMDB) — ordinateurs, serveurs, logic
 | **Relations** | *Dépend de*, *installé sur*, *fait partie de*, vues des deux côtés (« héberge », « comprend ») ; pas de boucle d'*installé sur* ni de *fait partie de* |
 | **Activité** | Chaque création, modification et relation, avec qui et quand, et la valeur d'avant. Pour un champ libre ou une note, seul son nom est écrit |
 
-En haut de la page : **Éléments**, **À traiter**, **Prêts**, **Consommables**, **Sources**, **Types** et **Importer, exporter**.
+**Pour commencer**, un parc vide propose deux étapes : cocher des **types prêts** (ordinateur portable, écran, imprimante, serveur, licence…), avec leurs champs, puis le remplir : un fichier, une source automatique, ou un élément à la fois. Les types prêts restent dans **Parc → Types** ; une fois ajoutés, ils se modifient comme les autres.
+
+En haut de la page : **Éléments**, **À traiter**, **Prêts**, **Licences et contrats**, **Consommables**, **Sources**, **Types** et **Importer, exporter**.
 
 **La liste** se cherche par nom, numéro, numéro de série, lieu, personne ou organisation. Elle se trie par colonne et se filtre par type, statut, organisation (sous-organisations comprises) et échéance, ou sur les éléments sans propriétaire. **Colonnes** choisit ce qui s'affiche, **CSV** exporte ces lignes. Coche plusieurs éléments (500 au plus) pour les **remettre à** quelqu'un, les **rendre**, les **mettre en réparation**, les **sortir du parc**, changer leur statut, leur lieu, leur organisation ou leur garantie, ou imprimer leurs étiquettes ; ceux qui sont refusés sont nommés, avec la raison.
 
@@ -510,7 +512,7 @@ Supprimer une organisation ou une fiche contact laisse ses éléments, sans prop
 - **Liés aux tickets, problèmes et changements** : **Éléments du parc** sur leur fiche (permission **Répondre**) ; la fiche d'un élément montre ce qui le concerne. Chaque lien est au journal du ticket.
 - **Le demandeur choisit** l'un de ses éléments (ceux de sa fiche contact) en ouvrant un ticket dans l'[espace membre](./espace-membre) (« Concerne »).
 - **Impact d'un changement** : sur sa fiche, les éléments touchés, ceux qui en dépendent (en suivant *dépend de*, *installé sur*, *fait partie de* à rebours, six niveaux au plus) et leurs tickets ouverts.
-- **Import et export CSV** : colonnes `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (adresse e-mail), les champs du type par leur nom, `notes`. Un élément de même numéro de série, sinon de même type et nom, est mis à jour ; chaque ligne fautive est signalée.
+- **[Import et export CSV](#importer-un-fichier)**, avec un aperçu avant d'écrire.
 - **Inventaire automatique** : par [Microsoft Intune ou l'agent GLPI](#sources-du-parc), ou par tout autre outil avec l'[API v3](./integrations#api-publique) (`PUT /assets`, par numéro de série).
 
 ### Ce qui attend une action
@@ -532,6 +534,19 @@ Supprimer une organisation ou une fiche contact laisse ses éléments, sans prop
 
 **Mettre de côté** cache une ligne pendant 30 jours, ou tant que rien ne change : elle revient dès que sa valeur change (une autre date, un siège de plus). **Mis de côté** montre qui l'a fait, et permet de la signaler de nouveau. Tout le monde dans l'équipe voit la page ; agir demande la permission **Répondre**.
 
+### Importer un fichier
+
+**Parc → Importer, exporter** (permission **Répondre**), en trois temps :
+
+1. **Le fichier** : un CSV, 5 000 lignes et 4 Mo au plus. **Télécharger un modèle** donne un fichier avec les bonnes colonnes.
+2. **Les colonnes** : Datick reconnaît les noms courants ; change ce qui ne va pas, ou choisis **Ne pas importer**. Un type du fichier qui n'existe pas ici se relie à l'un des tiens. Tu choisis aussi quoi faire d'un contact ou d'une organisation inconnus : refuser la ligne, ou importer l'élément sans cette information.
+3. **L'aperçu** : ligne par ligne, ce qui sera créé, ce qui changera (avant et après), ce qui est déjà à jour, et ce qui est refusé, avec la raison. Rien n'est écrit avant **Importer**.
+
+- Un élément de même numéro de série, sinon de même type et nom, est mis à jour. Une case vide ne change rien.
+- Colonnes : `type`, `nom`, `statut`, `numero_de_serie`, `lieu`, `organisation`, `contact` (adresse e-mail), les champs des types par leur nom, `notes`, `garantie_jusquau`, `support_jusquau`, `licence_jusquau`, `sieges`, `cout`, `se_prete` (oui ou non). L'export a les mêmes : il se modifie puis se réimporte.
+- Dates `31/12/2027` ou `2027-12-31` ; nombres `1 234,50` ou `1234.50`.
+- **Imports passés** garde les 50 derniers : **Voir les éléments** les ouvre dans la liste, **Défaire** supprime ceux que l'import a créés et que personne n'a touchés depuis. Les éléments qu'il a modifiés gardent leurs valeurs.
+
 ### Sources du parc
 
 **Parc → Sources** (fondateurs et permission **Paramètres**) : le parc se remplit et se tient à jour tout seul. Datick **lit seulement** : il ne commande rien sur les ordinateurs et n'y installe rien.
@@ -543,7 +558,9 @@ Supprimer une organisation ou une fiche contact laisse ses éléments, sans prop
 - **Plus vu depuis 30 jours par les sources** filtre la liste sur les appareils disparus.
 - Pour sortir un appareil du parc, passe-le en **Retiré** : supprimé, il reviendrait à la lecture suivante.
 
-**Microsoft Intune**, lu toutes les six heures ou avec **Lire maintenant** :
+- **Appareils et lectures** montre les appareils que la source a vus et ses 30 dernières lectures Intune, réussies ou non.
+
+**Microsoft Intune**, lu toutes les six heures ou avec **Lire maintenant**. **Aperçu** lit les premiers appareils sans rien écrire, et dit lesquels seraient créés, reconnus ou laissés de côté :
 
 1. Dans Entra ID, **Inscriptions d'applications → Nouvelle inscription**. Note l'**ID d'application** et l'**ID de l'annuaire**.
 2. **Autorisations d'API → Microsoft Graph → Autorisations d'application** : ajoute `DeviceManagementManagedDevices.Read.All`, puis **Accorder le consentement d'administrateur**.
@@ -590,6 +607,8 @@ Le code d'un élément ne change pas : une étiquette déjà collée reste valab
 ### Licences et garanties
 
 Chaque élément peut avoir une **fin de garantie**, une **fin du support éditeur** et un **coût**. Un élément qui a un **nombre de sièges** est une **licence** : il a aussi une **échéance**, et on lui **attribue des sièges** (un contact ou un membre de l'équipe, cherché par son nom ou son adresse, ou un autre élément, un poste par exemple). La fiche montre les sièges utilisés et libres, en rouge quand il y en a plus que la licence n'en compte ; chaque attribution est à l'historique.
+
+**Parc → Licences et contrats** réunit toutes les licences (sièges utilisés, échéance, coût, et coût des sièges libres dans **Colonnes**) et les contrats de toutes les organisations (état, consommé, fin). Les contrats se modifient sur la page de leur organisation.
 
 Le filtre **Échéances → Expire bientôt** montre ce qui finit dans les 30 jours (ou est déjà fini) et les licences dépassées. Chaque matin, une tâche prévient les fondateurs (notification dans le dashboard, et e-mail si l'e-mail de l'instance est réglé) **30 jours puis 7 jours** avant la fin d'une garantie, d'un support ou d'une licence, une seule fois par échéance.
 

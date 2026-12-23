@@ -118,6 +118,9 @@ const PAGES = [
   ['parc-mis-de-cote', '/parc?vue=a-traiter&quoi=cote', 'Signaler de nouveau'],
   ['parc-reparation', '/parc/3', 'Retour de réparation'],
   ['parc-sorti', '/parc/4', 'Remettre dans le parc'],
+  ['parc-licences', '/parc?vue=licences', 'Antivirus'],
+  ['parc-contrats', '/parc?vue=licences&quoi=contrats', 'Globex'],
+  ['parc-types', '/parc?vue=types', 'Types prêts'],
   ['parc-relations', '/parc/1?onglet=relations', 'BASE-PAIE'],
   ['parc-tickets', '/parc/1?onglet=tickets', 'Écran noir au démarrage'],
   ['parc-vue-csv', '/parc?vue=csv', 'Exporter le parc (CSV)'],
@@ -477,6 +480,12 @@ const STATES = [
   ['parc-retour-reparation', '/parc/3', button('Retour de réparation', true), p => p.getByLabel('Coût de la réparation')],
   ['parc-sortir', '/parc/3', async p => { await button('Autres actions', true)(p); await button('Sortir du parc', true)(p); }, p => p.getByText('Licences libérées :')],
   ['parc-regler', '/parc?vue=a-traiter', button(/^Remettre à quelqu'un :/), p => p.getByLabel('À qui le remettre')],
+  ['parc-import-colonnes', '/parc?vue=csv', async p => { await p.getByLabel('Éléments à importer (CSV)').fill('x'); await button('Continuer', true)(p); }, p => p.getByLabel('Type pour Laptop')],
+  ['parc-import-apercu', '/parc?vue=csv', async p => { await p.getByLabel('Éléments à importer (CSV)').fill('x'); await button('Continuer', true)(p); await button('Voir l\'aperçu', true)(p); await button(/^À modifier/)(p); }, p => p.getByRole('link', { name: '💻 PC-COMPTA-07' })],
+  ['parc-source-apercu', '/parc?vue=sources', button('Aperçu', true), p => p.getByText('LAPTOP-NEUF')],
+  ['parc-source-appareils', '/parc?vue=sources', button('Appareils et lectures', true), p => p.getByRole('heading', { name: 'Dernières lectures' })],
+  ['parc-types-prets', '/parc?vue=types', button('Types prêts', true), p => p.getByLabel(/Licence de logiciel/)],
+  ['parc-depart', '/parc', async p => { await p.route('**/api/assets/types', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"types":[]}' }), { times: 1 }); await p.reload({ waitUntil: 'networkidle' }); }, p => p.getByText('Remplir le parc')],
   ['proprietaire', '/parc/1', button('Modifier : Propriétaire'), p => p.getByLabel('Propriétaire', { exact: true })],
   ['parc-selection', '/parc', async p => { await p.getByRole('checkbox', { name: 'Tout sélectionner' }).check({ timeout: 4000 }); await button('Changer le lieu')(p); }, p => p.getByLabel('Nouveau lieu')],
   ['bloquer', '/profils/200000000000000005', button('Bloquer', true), p => p.getByLabel('Durée du blocage')],
@@ -666,6 +675,9 @@ async function pass(spec) {
   if (lang === 'en') {
     const EN = [
       ['settings', '/settings', ['Settings', 'Ticket prefix'], ['Préfixe des tickets']],
+      ['parc-a-traiter', '/parc?vue=a-traiter', ['To handle', 'Overdue loans', 'Repairs taking too long', 'Back from repair', 'New date', 'Hand over to someone', 'Licences and contracts'], ['À traiter', 'Prêts en retard', 'Sans propriétaire', 'Même n° de série', 'fin le', 'à rendre le', 'jour(s)']], // v19.4
+      ['parc-licences', '/parc?vue=licences', ['44 used out of 50', 'Seats', 'Organisation'], ['utilisé(s)', 'Sièges', 'Échéance']],
+      ['parc-vue-csv', '/parc?vue=csv', ['The file', 'The columns', 'Past imports', 'Undone: 12 element(s) deleted', 'Download a template'], ['Le fichier', 'Imports passés', 'Défaire', 'refusée(s)']],
       ['veille-ovh', '/veille-ovh', ['New alert', 'In stock only', 'Pause', 'Order on OVH', 'Full sheet', 'Watch this server'], ['Nouvelle alerte', 'Disponibles seulement', 'Mettre en pause', 'Surveiller ce serveur']],
       // sentences with a value inside (number, size): they only translate if their template matches
       ['instance-sante', '/instance/health', ['File storage', '214 file(s)', '85 % of 2000 MB', '45.0 GB free on the disk', 'Last cleaning on', '1 file(s) not found on the disk', 'Attachments and images', '128 files', 'Restore drill', 'databases restored in 42 s', 'Last update succeeded', 'Last restore: Sunset FA'], ['Stockage des fichiers', 'libres sur', 'introuvable', 'Sans limite', 'Pièces jointes et images', 'fichiers ·', 'bases restaurées', 'il y a', 'latence', 'prêt', 'a échoué']],
@@ -1340,6 +1352,19 @@ async function pass(spec) {
     await step('sortir du parc demande pourquoi', async () => { await page.getByLabel('Statut', { exact: true }).selectOption('retired'); await page.getByLabel('Pourquoi').selectOption('lost'); await page.locator('form').getByRole('button', { name: 'Sortir du parc' }).click(); await wait(); return asked('POST', '/api/assets/3/retire', c => c.body.reason === 'lost') && !asked('PATCH', '/api/assets/3', () => true); });
     await go('/parc');
     await step('plusieurs éléments sortis du parc', async () => { await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check(); await press('Sortir du parc'); await page.getByRole('dialog').getByLabel('Pourquoi').selectOption('recycled'); await page.getByRole('dialog').getByRole('button', { name: 'Sortir du parc' }).click(); await wait(); return asked('POST', '/api/assets/bulk', c => same(c.body, { ids: [1, 2], action: 'retire', value: { reason: 'recycled', note: '' } })); });
+    // v19.4: the import, its columns then its preview, and undoing it; ready types
+    await go('/parc?vue=csv');
+    await step('import : rien n\'est écrit avant l\'aperçu', async () => {
+      await page.getByLabel('Fichier CSV à importer').setInputFiles({ name: 'vieux.csv', mimeType: 'text/csv', buffer: Buffer.from('type;nom;Syst\xe8me\nPortable;PC-\xc9T\xc9;Windows', 'latin1') });
+      await press('Continuer'); await page.getByLabel('Colonne N° série').selectOption('serial'); await page.getByLabel('Type pour Laptop').selectOption('1'); await page.getByLabel('Importer l\'élément sans cette information').check(); await press('Voir l\'aperçu'); await wait();
+      return asked('POST', '/api/assets/import/preview', c => c.body.csv.includes('Système\nPortable;PC-ÉTÉ') && c.body.mapping?.['N° série'] === 'serial' && same(c.body.options, { types: { Laptop: 1 }, unknown: 'without' })) && !asked('POST', '/api/assets/import', () => true);
+    });
+    await step('import : puis il écrit la même chose', async () => { await press('Importer 3 ligne(s)'); await wait(); return asked('POST', '/api/assets/import', c => c.body.mapping['N° série'] === 'serial' && c.body.options.unknown === 'without' && c.body.fileName === 'vieux.csv') && await page.getByRole('link', { name: 'Voir ces éléments' }).getAttribute('href') === '/parc?import=7'; });
+    await step('défaire un import, après question', async () => { await page.getByRole('button', { name: /^Défaire l'import/ }).click(); const box = page.getByRole('alertdialog'); await box.getByText(/^Supprimer 40 élément/).waitFor({ timeout: 4000 }); await box.getByRole('button', { name: 'Défaire' }).click(); await wait(); return asked('POST', '/api/assets/imports/7/undo', () => true); });
+    await go('/parc?import=7');
+    await step('les éléments d\'un import', async () => asked('GET', '/api/assets', c => c.query.import === '7'));
+    await go('/parc?vue=types');
+    await step('deux types prêts en une fois', async () => { await press('Types prêts'); await page.getByLabel(/^💻 Ordinateur portable/).check(); await page.getByLabel(/Serveur/).check(); await press('Ajouter 2 type(s)'); await wait(); const sent = calls.filter(c => c.m === 'POST' && c.path === '/api/assets/types').map(c => c.body); return sent.length === 2 && sent[0].ownerRule === 'person' && sent[1].name === 'Serveur' && sent[1].fields[3].options.length === 3; });
     await go('/objets');
     await step('colonnes du type', async () => await page.getByRole('columnheader', { name: 'Montant' }).isVisible() && await page.getByRole('columnheader', { name: 'État de la commande' }).isVisible());
     await step('filtre sur un champ du type', async () => { await press('Filtrer'); await press('État de la commande'); await page.getByRole('dialog').getByRole('button', { name: 'Payée', exact: true }).click({ timeout: 4000 }); await wait(); return asked('GET', '/api/objects', c => c.query.f_etat === 'Payée' && c.query.type === '1'); });

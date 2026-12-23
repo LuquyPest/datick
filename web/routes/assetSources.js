@@ -25,13 +25,22 @@ staff.get('/', async (req, res, next) => { try { res.json(await all(req)); } cat
 staff.post('/', act('create', req => S.saveSource(req.guildDb, null, req.body || {})));
 staff.put('/:id', act('update', req => S.saveSource(req.guildDb, id(req), req.body || {})));
 staff.delete('/:id', act('delete', req => S.deleteSource(req.guildDb, id(req))));
+// v19.4: GET /:id?q=&offset= — its devices and its last readings · POST /:id/preview — what a reading of
+// Intune would do, without writing
+const reading = async (req, res) => { const ok = await require('../../utils/rateLimit').allowBurst(`assetsource:${req.guildId}`, 10, 10 * 60 * 1000); if (!ok) res.status(429).json({ error: 'Dix essais au plus toutes les 10 minutes' }); return ok; };
+staff.get('/:id', async (req, res, next) => {
+  try { const { ok, ...r } = await S.detail(req.guildDb, id(req), { q: String(req.query.q || ''), offset: req.query.offset }); res.status(ok ? 200 : r.status || 400).json(r); } catch (err) { next(err); }
+});
+staff.post('/:id/preview', async (req, res, next) => {
+  try { if (!(await reading(req, res))) return; const { ok, ...r } = await S.preview(req.guildDb, id(req)); res.status(ok ? 200 : r.status || 400).json(r); } catch (err) { next(err); }
+});
 // POST …/run — read Intune now, in the background (the list says when it is over)
 staff.post('/:id/run', async (req, res, next) => {
   try {
     const src = (await S.listSources(req.guildDb, req.guildId)).find(s => s.id === id(req) && s.kind === 'intune');
     if (!src) return res.status(404).json({ error: 'Source introuvable' });
     if (src.running) return res.status(409).json({ error: 'Lecture déjà en cours' });
-    if (!(await require('../../utils/rateLimit').allowBurst(`assetsource:${req.guildId}`, 10, 10 * 60 * 1000))) return res.status(429).json({ error: 'Dix essais au plus toutes les 10 minutes' });
+    if (!(await reading(req, res))) return;
     S.run(req.guildDb, src.id).catch(err => console.error('parc, source:', req.guildId, err.message));
     res.status(202).json({ ok: true });
   } catch (err) { next(err); }

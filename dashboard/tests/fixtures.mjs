@@ -849,3 +849,27 @@ export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA
   MOCK['/api/assets/4'] = { ...plain, id: 4, name: 'PC-VENDU-01', status: 'retired', retiredOn: '2026-12-10', retiredReason: 'sold', retiredNote: 'Repris par le vendeur', repair: null, repairs: [] };
   MOCK['/api/assets/1/retire'] = MOCK['/api/assets/2/retire'] = MOCK['/api/assets/3/retire'] = { loan: false, booked: 1, licences: [{ id: 2, name: 'Suite bureautique' }], dependents: [{ id: 5, name: 'Poste d’accueil' }] };
 }
+// v19.4: an import seen before it writes, the imports done, licences and contracts, what a source would do
+{
+  const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), row = (line, name, more) => ({ line, name, typeName: 'Portable', typeIcon: '💻', warnings: [], ...more });
+  const col = (header, target, sample) => ({ header, target, sample });
+  MOCK['/api/assets/import/preview'] = { created: 2, updated: 1, same: 4, total: 9, errors: ['Ligne 6 : type « Laptop » inconnu', 'Ligne 9 : fin de garantie : date « 32/13/2031 » non comprise'], unknownTypes: ['Laptop'],
+    columns: [col('Type', 'type', 'Portable'), col('Nom', 'name', 'PC-COMPTA-08'), col('N° série', '', 'SN-808'), col('Système', 'field:systeme', 'Windows'), col('Utilisateur', 'contact', 'nadia@ext.test'), col('Garantie', 'warranty', '31/12/2031')],
+    rows: { create: [row(2, 'PC-COMPTA-08', { serial: 'SN-808' }), row(3, 'PC-COMPTA-09', { serial: '', warnings: ['contact « absent@ext.test » inconnu'] })],
+      update: [row(4, 'PC-COMPTA-07', { id: 1, changes: [{ label: 'statut', from: 'in_use', to: 'in_stock', status: true }, { label: 'fin de garantie', from: null, to: '2031-12-31' }, { field: 'Système', from: 'Windows', to: 'macOS' }] })],
+      same: [row(5, 'PC-ACCUEIL', { id: 5, changes: [] })], error: [{ line: 6, name: 'LAP-01', error: 'type « Laptop » inconnu' }, { line: 9, name: 'PC-DATE', error: 'fin de garantie : date « 32/13/2031 » non comprise' }] } };
+  MOCK['/api/assets/import'] = { created: 2, updated: 1, same: 4, errors: ['Ligne 9 : fin de garantie : date « 32/13/2031 » non comprise'], importId: 7 };
+  MOCK['/api/assets/imports'] = { imports: [
+    { id: 7, fileName: 'parc-siege.csv', by: 'Daryu', at: '2026-12-20T09:30:00Z', created: 42, updated: 3, same: 0, errors: 1, still: 42, undoneAt: null, undoneBy: null, removed: 0 },
+    { id: 6, fileName: 'essai.csv', by: 'Alice', at: '2026-12-18T15:10:00Z', created: 12, updated: 0, same: 0, errors: 0, still: 0, undoneAt: '2026-12-18T15:14:00Z', undoneBy: 'Alice', removed: 12 }] };
+  MOCK['/api/assets/imports/7/undo'] = { ok: true, removed: 40, kept: 2, updated: 3 };
+  const licence = (id, name, seats, seatsUsed, more) => ({ id, name, typeName: 'Logiciel', typeIcon: '🔑', ownerOrgName: 'Acme', seats, seatsUsed, cost: null, licenceExpiresOn: null, ...more });
+  const contract = (id, name, more) => ({ id, name, organizationId: 1, organizationName: 'Acme', kind: 'hours', quota: 600, used: 540, remaining: 60, percent: 90, startsOn: day(-300), endsOn: day(20), autoRenew: false, state: 'active', alertPercent: 80, alertDays: 30, ...more });
+  MOCK['/api/assets/licences'] = {
+    licences: [licence(2, 'Suite bureautique', 2, 3, { licenceExpiresOn: day(10), cost: 240 }), licence(8, 'Antivirus', 50, 44, { licenceExpiresOn: day(140), cost: 900 }), licence(9, 'Dessin technique', 5, 1, { ownerOrgName: null, cost: 2500 })],
+    contracts: [contract(1, 'Support Or 2027'), contract(2, 'Interventions', { organizationName: 'Globex', kind: 'tickets', quota: 40, used: 10, remaining: 30, percent: 25, endsOn: day(200), autoRenew: true }), contract(3, 'Assistance', { organizationName: 'Initech', kind: 'unlimited', quota: null, used: 0, remaining: null, percent: null, endsOn: null })] };
+  const seen = (name, serial, what, asset = null) => ({ name, serial, model: 'Dell Latitude 5450', user: 'Nadia Benali', what, asset });
+  MOCK['/api/asset-sources/1/preview'] = { more: true, seen: 1, linked: 1, created: 2, ambiguous: 1, errors: 0, devices: [seen('LAPTOP-NEUF', 'SN-900', 'created'), seen('LAPTOP-ATELIER', 'SN-901', 'created'), seen('LAPTOP-NADIA', 'SN-123', 'linked', { id: 1, name: 'PC-COMPTA-07' }), seen('LAPTOP-CONNU', 'SN-902', 'seen', { id: 5, name: 'PC-ACCUEIL' }), seen('LAPTOP-DOUBLE', 'SN-9', 'ambiguous')] };
+  MOCK['/api/asset-sources/1'] = { total: 60, devices: [{ id: 1, name: 'PC-COMPTA-07', typeIcon: '💻', serial: 'SN-123', status: 'in_use', model: 'Dell Latitude 5450', user: 'Nadia Benali', seenAt: '2026-12-22T08:00:00Z' }, { id: 5, name: 'PC-ACCUEIL', typeIcon: '💻', serial: 'SN-902', status: 'in_use', model: '', user: '', seenAt: '2026-12-21T08:00:00Z' }],
+    runs: [{ id: 3, at: '2026-12-22T09:00:00Z', error: null, result: { seen: 38, created: 3, linked: 1, ambiguous: 2, errors: 0 } }, { id: 2, at: '2026-12-22T03:00:00Z', error: 'Connexion : pas de réponse de Microsoft', result: null }] };
+}

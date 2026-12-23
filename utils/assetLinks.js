@@ -3,7 +3,7 @@
 // - the requester picks one of their own elements when opening a ticket (member space);
 // - impact of a change: the elements that depend on those it touches (« depends on », « installed
 //   on », « part of », followed backwards), and the open tickets about them;
-// - CSV import (update by serial number, else by type and name) and export.
+// - CSV export (the import: utils/assetImport.js).
 const { parseJsonField } = require('./jsonField');
 const A = require('./assets');
 
@@ -70,66 +70,23 @@ async function ofRequester(db, ownerIds) {
 const SEP = ';';
 const cell = v => { const s = String(v ?? ''); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const STATUS_LABELS = { in_use: 'en service', in_stock: 'en stock', maintenance: 'en maintenance', retired: 'retiré' };
-const statusOf = v => { const s = String(v || '').trim().toLowerCase(); return Object.entries(STATUS_LABELS).find(([k, l]) => s === k || s === l)?.[0] || null; };
+const YMD = d => (d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : d ? String(d).slice(0, 10) : '');
+// v19.4: the ends, the licence and the cost, after the columns it always had. The import reads them back
+const MORE = [['garantie_jusquau', a => YMD(a.warranty_ends_on)], ['support_jusquau', a => YMD(a.support_ends_on)], ['licence_jusquau', a => YMD(a.licence_expires_on)], ['sieges', a => a.seats ?? ''], ['cout', a => (a.cost == null ? '' : Number(a.cost))], ['se_prete', a => (Number(a.loanable) ? 'oui' : 'non')]];
 
 async function exportCsv(db) {
   const types = await A.listTypes(db);
   const keys = [...new Map(types.flatMap(t => t.fields.map(f => [f.label, f]))).values()];
   const rows = await db('SELECT a.*, t.name AS type_name, o.name AS org_name, c.email AS contact_email FROM assets a JOIN asset_types t ON t.id = a.type_id LEFT JOIN organizations o ON o.id = a.owner_org_id LEFT JOIN contacts c ON c.id = a.owner_contact_id ORDER BY t.name, a.name');
-  const head = ['id', 'type', 'nom', 'statut', 'numero_de_serie', 'lieu', 'organisation', 'contact', ...keys.map(f => f.label), 'notes'];
+  const head = ['id', 'type', 'nom', 'statut', 'numero_de_serie', 'lieu', 'organisation', 'contact', ...keys.map(f => f.label), 'notes', ...MORE.map(([k]) => k)];
   const lines = [head.map(cell).join(SEP)];
   for (const a of rows) {
     const t = types.find(x => x.id === a.type_id);
     const f = parseJsonField(a.fields, {}) || {};
     lines.push([a.id, a.type_name, a.name, STATUS_LABELS[a.status] || a.status, a.serial, a.location, a.org_name, a.contact_email,
-      ...keys.map(k => { const def = t?.fields.find(x => x.label === k.label); return def ? f[def.key] ?? '' : ''; }), a.notes].map(cell).join(SEP));
+      ...keys.map(k => { const def = t?.fields.find(x => x.label === k.label); return def ? f[def.key] ?? '' : ''; }), a.notes, ...MORE.map(([, of]) => of(a))].map(cell).join(SEP));
   }
   return lines.join('\n');
 }
 
-// Import: one element per line, by column names (type, nom, statut, numero_de_serie, lieu,
-// organisation, contact (e-mail), the fields of the type by their label, notes). An element with
-// the same serial number, else the same type and name, is updated. → { created, updated, errors }
-async function importCsv(db, text, actor) {
-  const { parse } = require('./helpdeskImport');
-  let rows;
-  try { rows = parse('csv', String(text || '')); } catch (err) { return { error: err.message }; }
-  if (!Array.isArray(rows) || !rows.length) return { error: 'Aucune ligne' };
-  if (rows.length > 5000) return { error: '5 000 lignes au plus' };
-  const norm = k => String(k).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const get = (row, ...names) => { for (const [k, v] of Object.entries(row)) if (names.includes(norm(k))) return String(v ?? '').trim(); return ''; };
-  const types = await A.listTypes(db);
-  const out = { created: 0, updated: 0, errors: [] };
-  for (const [i, row] of rows.entries()) {
-    const line = i + 2;
-    const typeName = get(row, 'type', 'typedelement');
-    const type = types.find(t => t.name.toLowerCase() === typeName.toLowerCase());
-    if (!type) { out.errors.push(`Ligne ${line} : type « ${typeName || '?'} » inconnu`); continue; }
-    const name = get(row, 'nom', 'name');
-    if (!name) { out.errors.push(`Ligne ${line} : nom manquant`); continue; }
-    const input = { typeId: type.id, name, serial: get(row, 'numerodeserie', 'serie', 'serial', 'serialnumber'), location: get(row, 'lieu', 'location'), notes: get(row, 'notes') || undefined };
-    const st = get(row, 'statut', 'status');
-    if (st) { const s = statusOf(st); if (!s) { out.errors.push(`Ligne ${line} : statut « ${st} » inconnu`); continue; } input.status = s; }
-    const orgName = get(row, 'organisation', 'organization');
-    if (orgName) {
-      const [o] = await db('SELECT id FROM organizations WHERE name = ?', [orgName]);
-      if (!o) { out.errors.push(`Ligne ${line} : organisation « ${orgName} » inconnue`); continue; }
-      input.ownerOrgId = o.id;
-    }
-    const email = get(row, 'contact', 'email', 'proprietaire');
-    if (email) {
-      const [c] = await db('SELECT id FROM contacts WHERE email = ? LIMIT 1', [email.toLowerCase()]);
-      if (!c) { out.errors.push(`Ligne ${line} : contact « ${email} » inconnu`); continue; }
-      input.ownerContactId = c.id;
-    }
-    input.fields = Object.fromEntries(type.fields.map(f => [f.key, get(row, norm(f.label), f.key.replace(/_/g, ''))]).filter(([, v]) => v !== ''));
-    const [existing] = input.serial ? await db('SELECT id FROM assets WHERE serial = ? LIMIT 1', [input.serial]) : await db('SELECT id FROM assets WHERE type_id = ? AND name = ? LIMIT 1', [type.id, name]);
-    const r = existing ? await A.updateAsset(db, existing.id, input, actor) : await A.createAsset(db, input, actor);
-    if (r.error) out.errors.push(`Ligne ${line} : ${r.error}`);
-    else if (existing) out.updated++;
-    else out.created++;
-  }
-  return out;
-}
-
-module.exports = { TARGETS, link, unlink, ofTarget, ofAsset, impact, ofRequester, exportCsv, importCsv };
+module.exports = { TARGETS, link, unlink, ofTarget, ofAsset, impact, ofRequester, exportCsv };

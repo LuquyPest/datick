@@ -493,7 +493,9 @@ A change's view shows the board's decisions and the count of opinions. A meeting
 | **Relations** | *Depends on*, *installed on*, *part of*, seen from both sides (« hosts », « includes »); no loop of *installed on* or *part of* |
 | **Activity** | Each creation, change and relation, with who and when, and the value before. For a free text field or a note, only its name is written |
 
-At the top of the page: **Elements**, **To handle**, **Loans**, **Consumables**, **Sources**, **Types** and **Import, export**.
+**To get started**, an empty inventory offers two steps: tick **ready types** (laptop, monitor, printer, server, licence…), with their fields, then fill it in: a file, an automatic source, or one element at a time. The ready types stay in **Inventory → Types**; once added, they are edited like any other.
+
+At the top of the page: **Elements**, **To handle**, **Loans**, **Licences and contracts**, **Consumables**, **Sources**, **Types** and **Import, export**.
 
 **The list** is searched by name, number, serial number, location, person or organisation. It is sorted by column and filtered by type, status, organisation (sub-organisations included) and end date, or on the elements without an owner. **Columns** picks what is shown, **CSV** exports those rows. Tick several elements (500 at most) to **hand them over to** someone, **take them back**, **send them for repair**, **retire** them, change their status, location, organisation or warranty, or print their labels; those refused are named, with the reason.
 
@@ -510,7 +512,7 @@ Deleting an organisation or a contact card leaves its elements, without an owner
 - **Linked to tickets, problems and changes**: **Inventory elements** on their view (**Reply** permission); an element's view shows what concerns it. Each link is in the ticket's log.
 - **The requester picks** one of their elements (those of their contact card) when opening a ticket on the [member space](./member-space) (« About »).
 - **Impact of a change**: on its view, the elements touched, those that depend on them (following *depends on*, *installed on*, *part of* backwards, six levels at most) and their open tickets.
-- **CSV import and export**: columns `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (e-mail address), the type's fields by their name, `notes`. An element with the same serial number, else the same type and name, is updated; each faulty line is reported.
+- **[CSV import and export](#importing-a-file)**, with a preview before writing.
 - **Automatic inventory**: by [Microsoft Intune or the GLPI agent](#inventory-sources), or by any other tool with the [API v3](./integrations#public-api) (`PUT /assets`, by serial number).
 
 ### What needs action
@@ -519,10 +521,10 @@ Deleting an organisation or a contact card leaves its elements, without an owner
 
 | Subject | When | On the spot |
 |---|---|---|
-| **Late loans**, **loans to hand over** | The return date has passed; the day of a booking has come | Returned, hand over |
+| **Overdue loans**, **loans to hand over** | The return date has passed; the day of a booking has come | **Returned**, **Hand over** |
 | **Repairs taking too long** | The expected return has passed, or in maintenance for more than 14 days with no date | **Back from repair** |
 | **Licences**, **warranties**, **support** ending | Within 30 days, or already ended | New date |
-| **Seats exceeded** | More seats assigned than the licence has | |
+| **Too many seats used** | More seats assigned than the licence has | |
 | **Contracts to review** | They are ending, or almost used up | |
 | **Low stock** | The threshold of the consumable is reached | Add to stock |
 | **Without an owner** | In use, without the person or organisation its type asks for | Hand over to someone |
@@ -531,6 +533,19 @@ Deleting an organisation or a contact card leaves its elements, without an owner
 | **Failing sources** | The last reading failed (**Settings** permission) | |
 
 **Set aside** hides a line for 30 days, or as long as nothing changes: it comes back as soon as its value changes (another date, one more seat). The set-aside view shows who did it, and lets you report it again. The whole team sees the page; acting needs the **Reply** permission.
+
+### Importing a file
+
+**Inventory → Import, export** (**Reply** permission), in three steps:
+
+1. **The file**: a CSV, 5,000 rows and 4 MB at most. **Download a template** gives a file with the right columns.
+2. **The columns**: Datick recognises the usual names; change what is wrong, or choose **Do not import**. A type of the file that does not exist here is matched with one of yours. You also choose what to do with an unknown contact or organisation: refuse the row, or import the element without this information.
+3. **The preview**: row by row, what will be created, what will change (before and after), what is already up to date, and what is refused, with the reason. Nothing is written before **Import**.
+
+- An element with the same serial number, else the same type and name, is updated. An empty cell changes nothing.
+- Columns: `type`, `nom` (name), `statut` (status), `numero_de_serie` (serial number), `lieu` (location), `organisation`, `contact` (e-mail address), the fields of the types by their name, `notes`, `garantie_jusquau` (end of warranty), `support_jusquau` (end of support), `licence_jusquau` (licence expiry), `sieges` (seats), `cout` (cost), `se_prete` (can be lent, yes or no). The export has the same ones: edit it, then import it again.
+- Dates `31/12/2027` (day first) or `2027-12-31`; numbers `1 234,50` or `1234.50`.
+- **Past imports** keeps the last 50: **See the elements** opens them in the list, **Undo** deletes those the import created and nobody touched since. The elements it changed keep their values.
 
 ### Inventory sources
 
@@ -543,7 +558,9 @@ Deleting an organisation or a contact card leaves its elements, without an owner
 - **Not seen by the sources for 30 days** filters the list on the devices that disappeared.
 - To take a device out of the inventory, set it to **Retired**: deleted, it would come back at the next reading.
 
-**Microsoft Intune**, read every six hours or with **Read now**:
+- **Devices and readings** shows the devices the source has seen and its last 30 Intune readings, successful or not.
+
+**Microsoft Intune** (**Preview** reads the first devices without writing anything, and says which would be created, recognised or left aside), read every six hours or with **Read now**:
 
 1. In Entra ID, **App registrations → New registration**. Note the **application ID** and the **directory ID**.
 2. **API permissions → Microsoft Graph → Application permissions**: add `DeviceManagementManagedDevices.Read.All`, then **Grant admin consent**.
@@ -590,6 +607,8 @@ The code of an element never changes: a label already in place stays valid. The 
 ### Licences and warranties
 
 Each element can have an **end of warranty**, an **end of vendor support** and a **cost**. An element with a **number of seats** is a **licence**: it also has an **expiry date**, and **seats are assigned** to it (a contact or a team member, found by name or address, or another element, a computer for instance). The view shows the seats used and free, in red when there are more than the licence has; each assignment is in the history.
+
+**Inventory → Licences and contracts** gathers all the licences (seats used, expiry, cost, and the cost of free seats under **Columns**) and the contracts of all the organisations (state, used, end). Contracts are edited on the page of their organisation.
 
 The **End dates → Expiring soon** filter shows what ends within 30 days (or has already ended) and the exceeded licences. Every morning, a job warns the founders (dashboard notification, and e-mail when the instance e-mail is set) **30 days then 7 days** before a warranty, a support or a licence ends, once per date.
 

@@ -3174,6 +3174,45 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 179,
+    name: 'Parc : imports et lectures des sources gardés (v19.4)', // utils/assetImport.js, utils/assetSources.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS asset_imports (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        file_name  VARCHAR(150) DEFAULT NULL,
+        actor_tag  VARCHAR(100) NOT NULL,
+        created    INT NOT NULL DEFAULT 0,
+        updated    INT NOT NULL DEFAULT 0,
+        unchanged  INT NOT NULL DEFAULT 0,
+        errors     INT NOT NULL DEFAULT 0,
+        undone_at  DATETIME DEFAULT NULL,
+        undone_by  VARCHAR(100) DEFAULT NULL,
+        removed    INT NOT NULL DEFAULT 0,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
+      // history_id: the last line of the element's history when the import was done with it
+      `CREATE TABLE IF NOT EXISTS asset_import_items (
+        import_id  INT NOT NULL,
+        asset_id   INT NOT NULL,
+        created    TINYINT(1) NOT NULL DEFAULT 0,
+        history_id INT DEFAULT NULL,
+        PRIMARY KEY (import_id, asset_id),
+        INDEX idx_import_asset (asset_id),
+        CONSTRAINT fk_import_item FOREIGN KEY (import_id) REFERENCES asset_imports(id) ON DELETE CASCADE,
+        CONSTRAINT fk_import_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE
+      )`,
+      `CREATE TABLE IF NOT EXISTS asset_source_runs (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        source_id   INT NOT NULL,
+        result      JSON DEFAULT NULL,
+        error       VARCHAR(250) DEFAULT NULL,
+        finished_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_source_run (source_id, id),
+        CONSTRAINT fk_source_run FOREIGN KEY (source_id) REFERENCES asset_sources(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

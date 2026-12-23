@@ -14,7 +14,7 @@ const { parseJsonField } = require('./jsonField');
 const A = require('./assets');
 
 const KINDS = ['intune', 'glpi'];
-const MAX_SOURCES = 10, MAX_DEVICES = 50000, MAX_PAGES = 500, MAX_BODY = 5 * 1024 * 1024, MAX_INFLATED = 40 * 1024 * 1024;
+const KEPT_RUNS = 30, MAX_SOURCES = 10, MAX_DEVICES = 50000, MAX_PAGES = 500, MAX_BODY = 5 * 1024 * 1024, MAX_INFLATED = 40 * 1024 * 1024;
 const GRAPH = 'https://graph.microsoft.com/', LOGIN = 'https://login.microsoftonline.com/';
 const http = { fetch: (...a) => fetch(...a), wait: ms => new Promise(r => setTimeout(r, ms)) }; // replaced by the tests
 const str = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -147,28 +147,69 @@ const intuneDevice = m => ({
   data: { name: str(m.deviceName, 150), serial: str(m.serialNumber, 100), maker: str(m.manufacturer, 100), model: str(m.model, 100), os: str(m.operatingSystem, 100), osVersion: str(m.osVersion, 100),
     user: str(m.userDisplayName || m.userPrincipalName, 150), disk: num(m.totalStorageSpaceInBytes), compliance: str(m.complianceState, 40), ownership: str(m.managedDeviceOwnerType, 40), enrolledAt: dateOf(m.enrolledDateTime)?.toISOString() || null },
 });
-async function readIntune(db, source) {
-  const c = settingsOf(source), out = { seen: 0, created: 0, linked: 0, ambiguous: 0, errors: 0 };
+// Its devices, a page at a time
+async function* intunePages(source) {
+  const c = settingsOf(source);
   if (!c.clientSecret) throw new Error('Secret de l\'application requis');
   const token = (await graph(`${LOGIN}${encodeURIComponent(c.tenant)}/oauth2/v2.0/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: c.clientId, client_secret: c.clientSecret, scope: `${GRAPH}.default`, grant_type: 'client_credentials' }).toString() }, 'Connexion')).access_token;
   if (!token) throw new Error('Connexion : pas de jeton');
-  let url = `${GRAPH}v1.0/deviceManagement/managedDevices`, n = 0;
+  let url = `${GRAPH}v1.0/deviceManagement/managedDevices`;
   const visited = new Set();
-  for (let page = 0; url && page < MAX_PAGES && n < MAX_DEVICES; page++) {
+  for (let page = 0; url && page < MAX_PAGES; page++) {
     visited.add(url);
     const body = await graph(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }, 'Appareils');
-    for (const m of Array.isArray(body.value) ? body.value : []) {
-      if (++n > MAX_DEVICES) break;
-      if (!m?.id) continue;
-      const r = await apply(db, source, intuneDevice(m));
-      if (typeof r === 'string' && r in out) out[r]++; else out.errors++;
-    }
     // The next page is Microsoft's own: the token goes nowhere else
     const next = body['@odata.nextLink'];
     url = typeof next === 'string' && next.startsWith(GRAPH) && !visited.has(next) ? next : null;
+    yield { devices: (Array.isArray(body.value) ? body.value : []).filter(m => m?.id).map(intuneDevice), more: !!url };
+  }
+}
+async function readIntune(db, source) {
+  const out = { seen: 0, created: 0, linked: 0, ambiguous: 0, errors: 0 };
+  let n = 0;
+  for await (const { devices } of intunePages(source)) {
+    for (const d of devices) {
+      if (++n > MAX_DEVICES) return out;
+      const r = await apply(db, source, d);
+      if (typeof r === 'string' && r in out) out[r]++; else out.errors++;
+    }
   }
   return out;
+}
+// v19.4: what a reading would do, from its first page, without writing anything
+async function preview(db, id) {
+  const [source] = await db("SELECT * FROM asset_sources WHERE id = ? AND kind = 'intune'", [id]);
+  if (!source) return { error: 'Source introuvable', status: 404 };
+  let page;
+  try { page = (await intunePages(source).next()).value || { devices: [], more: false }; } catch (err) { return { error: String(err.message).slice(0, 250), status: 502 }; }
+  const out = { more: page.more, seen: 0, linked: 0, created: 0, ambiguous: 0, errors: 0, devices: [] }, coming = new Set();
+  for (const d of page.devices) {
+    const serial = goodSerial(d.serial), name = str(d.name, 150);
+    const [tied] = await db('SELECT a.id, a.name FROM asset_sightings x JOIN assets a ON a.id = x.asset_id WHERE x.source_id = ? AND x.external_id = ?', [id, str(d.externalId, 150)]);
+    const same = !tied && serial ? await db('SELECT id, name FROM assets WHERE serial = ? LIMIT 2', [serial]) : [];
+    // A second device with the same number joins the element the first one creates
+    const what = tied ? 'seen' : same.length > 1 ? 'ambiguous' : same.length || (serial && coming.has(serial)) ? 'linked' : name ? 'created' : 'errors';
+    if (what === 'created' && serial) coming.add(serial);
+    out[what]++;
+    if (out.devices.length < 200) out.devices.push({ name, serial, model: [d.data.maker, d.data.model].filter(Boolean).join(' '), user: d.data.user || '', what, asset: tied || (same.length === 1 ? same[0] : null) });
+  }
+  return { ok: true, ...out };
+}
+// The devices a source knows, the last seen first, and its last readings
+async function detail(db, id, { q = '', offset = 0 } = {}) {
+  const [source] = await db('SELECT kind FROM asset_sources WHERE id = ?', [id]);
+  if (!source) return { error: 'Source introuvable', status: 404 };
+  const term = str(q, 100), like = `%${term.replace(/[\\%_]/g, m => `\\${m}`)}%`;
+  const from = `FROM asset_sightings x JOIN assets a ON a.id = x.asset_id JOIN asset_types t ON t.id = a.type_id WHERE x.source_id = ?${term ? ' AND (a.name LIKE ? OR a.serial LIKE ?)' : ''}`, params = [id, ...(term ? [like, like] : [])];
+  const [{ n }] = await db(`SELECT COUNT(*) AS n ${from}`, params);
+  const rows = await db(`SELECT a.id, a.name, a.serial, a.status, t.icon AS type_icon, x.data, x.seen_at ${from} ORDER BY x.seen_at DESC, a.id LIMIT 50 OFFSET ?`, [...params, Math.max(0, Number(offset) || 0)]);
+  const runs = await db('SELECT id, result, error, finished_at FROM asset_source_runs WHERE source_id = ? ORDER BY id DESC LIMIT ?', [id, KEPT_RUNS]);
+  return {
+    ok: true, total: Number(n),
+    devices: rows.map(r => { const d = parseJsonField(r.data, {}) || {}; return { id: r.id, name: r.name, typeIcon: r.type_icon || '', serial: r.serial || '', status: r.status, model: [d.maker, d.model].filter(Boolean).join(' '), user: d.user || '', seenAt: r.seen_at }; }),
+    runs: runs.map(r => ({ id: r.id, at: r.finished_at, error: r.error || null, result: parseJsonField(r.result, null) })),
+  };
 }
 // Reads a source now; one reading at a time. → { ok, result } | { error }
 async function run(db, id) {
@@ -180,6 +221,8 @@ async function run(db, id) {
     result = await readIntune(db, source);
   } catch (err) { error = String(err.message).slice(0, 250); }
   await db('UPDATE asset_sources SET running_since = NULL, last_run_at = NOW(), last_error = ?, last_result = COALESCE(?, last_result) WHERE id = ?', [error, result && JSON.stringify(result), id]);
+  await db('INSERT INTO asset_source_runs (source_id, result, error) VALUES (?, ?, ?)', [id, result && JSON.stringify(result), error]);
+  await db('DELETE FROM asset_source_runs WHERE source_id = ? AND id NOT IN (SELECT id FROM (SELECT id FROM asset_source_runs WHERE source_id = ? ORDER BY id DESC LIMIT ?) AS kept)', [id, id, KEPT_RUNS]);
   return error ? { error, status: 502 } : { ok: true, result };
 }
 // Every six hours, the active Intune sources of the spaces whose inventory is on
@@ -240,4 +283,4 @@ async function receive({ db, sourceId, secret, body, contentType }) {
   return error ? refuse(error) : { status: 200, body: { status: 'ok', expiration: EXPIRATION } };
 }
 
-module.exports = { KINDS, MAX_BODY, http, listSources, saveSource, deleteSource, ofAsset, apply, run, runSources, receive, goodSerial };
+module.exports = { KINDS, MAX_BODY, http, listSources, saveSource, deleteSource, ofAsset, apply, run, runSources, preview, detail, receive, goodSerial };
