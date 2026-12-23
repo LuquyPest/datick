@@ -16,6 +16,8 @@ Un SLA, ici, ce sont des **délais tenus ou non** sur chaque ticket : prise en c
 | Incident | Type incident | 4 h | 3 jours |
 | Standard | aucun (tous les autres) | 1 jour | 5 jours |
 
+Le tableau **Délais par priorité** donne les trois délais de chaque priorité, enregistrés d'un coup ; une ligne vide suit « Toutes les autres ». Les objectifs qui dépendent d'un type, d'un canal, d'un sujet ou d'une organisation sont dessous, dans **Objectifs à critères**.
+
 **Prochaine réponse** (facultative) : une fois la première réponse donnée, chaque fois que le demandeur écrit et attend, le staff a ce délai pour lui répondre. Il se compte depuis son plus ancien message sans réponse (un second message ne repousse pas l'échéance) et s'arrête à la réponse du staff. C'est aussi l'objectif de **fréquence de communication** : un demandeur qui relance n'attend jamais plus que ce délai.
 
 Un ticket prend l'objectif **le plus précis** qui lui correspond (le plus de critères remplis, puis l'ordre de la liste). La résolution s'arrête tant que le ticket attend le demandeur. Pour un client à part, une [règle](./automatismes) peut choisir l'objectif : « si l'organisation est *Client Or*, alors objectif SLA *Contrat or* ».
@@ -34,7 +36,7 @@ La fiche ticket (**Objectifs SLA**) dit quel objectif s'applique et quel contrat
 
 ## 3. L'escalade
 
-Dans chaque objectif, ajoute des **niveaux d'escalade** : à 75 % du délai, prévenir l'équipe ; à 100 %, monter la priorité et ajouter un responsable comme observateur ; à 150 %, passer le ticket à une autre équipe. Un **OLA** fait de même pour le délai interne d'une équipe.
+Dans chaque objectif, ajoute des **niveaux d'escalade** : à 75 % du délai, prévenir l'équipe ; à 100 %, monter la priorité et ajouter un responsable comme observateur ; à 150 %, passer le ticket à une autre équipe. Chaque niveau suit la prise en charge, la **prochaine réponse** ou la résolution ; pour la prochaine réponse, il reprend à chaque nouveau message du demandeur. Un **OLA** fait de même pour le délai interne d'une équipe.
 
 ## 4. Suivre
 
@@ -43,5 +45,5 @@ Dans chaque objectif, ajoute des **niveaux d'escalade** : à 75 % du délai, pr�
 - **Exception justifiée** : un dépassement qui ne dépend pas de l'équipe (panne d'un fournisseur, demandeur injoignable) se marque **Justifier** dans l'historique, avec un motif. Il faut la permission « Paramètres » ; la justification va au journal et peut être retirée.
 - **Analytiques → Vue SLA → Conformité SLA** : sur la période choisie (et par objectif, équipe ou contrat), les objectifs tenus, dépassés et justifiés. Conformité = tenus ÷ (tenus + dépassés − justifiés) : un dépassement justifié ne compte pas contre l'équipe. Le tableau **Par contrat** ventile les tickets selon le contrat qui a fourni leur objectif (« Sans contrat » pour les autres) ; l'objectif interne d'équipe (OLA) n'y est pas compté.
 - **Tableaux** : un widget « Objectifs SLA tenus » par équipe ou organisation.
-- **Statistiques → Rapports** : taux tenu par sujet, équipe, organisation, sur la période de ton choix, en XLSX ou PDF, et programmé chaque semaine par e-mail.
+- **Analytiques → Rapports** : taux tenu par sujet, équipe, organisation, sur la période de ton choix, en XLSX ou PDF, et programmé chaque semaine par e-mail.
 - Le [rapport public](./espace-membre) peut afficher la part des tickets traités dans les délais.

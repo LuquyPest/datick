@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 // Escalation levels (v5.1, utils/slaEscalation.js): at a share of an objective, actions.
 // Used by the SLA objectives (first response, resolution) and by the teams (internal objective).
 const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1 text-xs focus:outline-hidden focus:border-primary';
-const OBJ = { tto: 'Prise en charge', ttr: 'Résolution', ola: 'Objectif interne' };
+const OBJ = { tto: 'Prise en charge', nrt: 'Prochaine réponse', ttr: 'Résolution', ola: 'Objectif interne' };
 
 export default function EscalationLevels({ value = [], onChange, objectives, teams = [], staff = [], excludeTeamId = null }) {
   const set = (i, k, v) => onChange(value.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
@@ -44,6 +44,7 @@ export default function EscalationLevels({ value = [], onChange, objectives, tea
       ))}
       {value.length < 6 && <button type="button" onClick={add} className="text-[11px] text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><Plus size={11} /> Ajouter un niveau</button>}
       <p className="text-[11px] text-ink-4">100 % = l'échéance ; 50 % = à mi-chemin ; 150 % = dépassée de moitié. Prévenir : les personnes attribuées, sinon l'équipe, sinon les fondateurs. Chaque niveau ne joue qu'une fois par ticket.</p>
+      {objectives.includes('nrt') && <p className="text-[11px] text-ink-4">Pour la prochaine réponse, les niveaux reprennent à chaque nouveau message du demandeur.</p>}
     </div>
   );
 }

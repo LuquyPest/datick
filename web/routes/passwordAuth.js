@@ -61,6 +61,7 @@ router.post('/password-login', async (req, res) => {
       if (err) return res.status(500).json({ error: 'Erreur serveur' });
       req.session.user = { ...user, role: null };
       req.session.authMethod = 'password';
+      req.session.identityAt = Date.now(); // utils/identityCheck.js
       req.session.lastActivityAt = Date.now();
       req.session.save(() => trackSession(req, account.id));
       res.json({ ok: true, redirect: '/select-guild' });

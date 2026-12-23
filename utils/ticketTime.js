@@ -46,18 +46,18 @@ async function ticketTime(db, ticketId, userId) {
 // Analytics: per member, per subject, longest tickets over the last `days` days
 // vis: visibility filter on `t` — restricted and confidential tickets stay out of the lists by
 // subject and by ticket (their time still counts in the per-member totals)
-async function timeStats(db, days, { userId = null, vis = { sql: '1=1', params: [] } } = {}) {
-  const since = new Date(Date.now() - days * 86400000);
+async function timeStats(db, span, { userId = null, vis = { sql: '1=1', params: [] } } = {}) {
+  const { from, to, days } = require('./teamStats').spanRange(span);
   const userFilter = userId ? 'AND tt.user_id = ?' : '';
-  const params = userId ? [since, userId] : [since];
+  const params = userId ? [from, to, userId] : [from, to];
   const sec = `COALESCE(tt.seconds, ${elapsedSql.replace('started_at', 'tt.started_at')})`;
   const [byUser, bySubject, top] = await Promise.all([
     db(`SELECT tt.user_id, MAX(tt.user_tag) AS user_tag, SUM(${sec}) AS seconds, COUNT(DISTINCT tt.ticket_id) AS tickets
-        FROM ticket_time tt WHERE tt.started_at >= ? ${userFilter} GROUP BY tt.user_id ORDER BY seconds DESC`, params),
+        FROM ticket_time tt WHERE tt.started_at >= ? AND tt.started_at < ? ${userFilter} GROUP BY tt.user_id ORDER BY seconds DESC`, params),
     db(`SELECT COALESCE(t.subject, '(sans sujet)') AS subject, SUM(${sec}) AS seconds, COUNT(DISTINCT tt.ticket_id) AS tickets
-        FROM ticket_time tt JOIN tickets t ON t.id = tt.ticket_id WHERE tt.started_at >= ? ${userFilter} AND ${vis.sql} GROUP BY t.subject ORDER BY seconds DESC LIMIT 20`, [...params, ...vis.params]),
+        FROM ticket_time tt JOIN tickets t ON t.id = tt.ticket_id WHERE tt.started_at >= ? AND tt.started_at < ? ${userFilter} AND ${vis.sql} GROUP BY t.subject ORDER BY seconds DESC LIMIT 20`, [...params, ...vis.params]),
     db(`SELECT tt.ticket_id, MAX(t.subject) AS subject, SUM(${sec}) AS seconds
-        FROM ticket_time tt JOIN tickets t ON t.id = tt.ticket_id WHERE tt.started_at >= ? ${userFilter} AND ${vis.sql} GROUP BY tt.ticket_id ORDER BY seconds DESC LIMIT 10`, [...params, ...vis.params]),
+        FROM ticket_time tt JOIN tickets t ON t.id = tt.ticket_id WHERE tt.started_at >= ? AND tt.started_at < ? ${userFilter} AND ${vis.sql} GROUP BY tt.ticket_id ORDER BY seconds DESC LIMIT 10`, [...params, ...vis.params]),
   ]);
   const num = rows => rows.map(r => ({ ...r, seconds: Number(r.seconds), ...(r.tickets !== undefined ? { tickets: Number(r.tickets), perTicket: Math.round(Number(r.seconds) / Math.max(1, Number(r.tickets))) } : {}) }));
   return { days, byUser: num(byUser), bySubject: num(bySubject), top: num(top), total: num(byUser).reduce((n, r) => n + r.seconds, 0) };

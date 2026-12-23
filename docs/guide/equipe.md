@@ -88,7 +88,7 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 - **À faire maintenant**, en haut de la page d'accueil : tes tickets en retard ou bientôt, les réponses qui t'attendent, les tickets non attribués de tes équipes, les accords qu'on te demande (tickets, changements, comité, articles), tes tâches et tes rappels du jour. Chaque ligne mène au bon endroit ; un groupe vide n'est pas affiché. Les **statistiques** suivent.
 - **Disponibilité** (disponible, occupé, absent) sous son nom dans le menu, **mode vacances** et **absences planifiées** (Profil pour soi, Équipe pour les autres).
 - **Mon activité** : ses chiffres sur 7, 30 ou 90 jours comparés à l'équipe.
-- **Analytiques** : volume, délais, satisfaction, comparaison de périodes, réouvertures, temps passé, [rapports](#les-rapports), [constructeur de rapports](#le-constructeur-de-rapports), [mode NOC](#le-mode-noc), exports CSV et rapport mensuel PDF.
+- **Analytiques** : volume, délais, satisfaction, comparaison de périodes, réouvertures, temps passé, [rapports](#les-rapports), [constructeur de rapports](#le-constructeur-de-rapports), [mode NOC](#le-mode-noc), exports CSV et rapport mensuel PDF. Les dix analyses sont rangées en quatre groupes (**Activité**, **Délais et qualité**, **Équipe**, **Rapports**). La **période** se choisit une fois, en haut (aujourd'hui, cette semaine, ce mois-ci, 7, 30 ou 90 jours, 12 mois, dates libres d'un an au plus) : elle vaut pour toutes, sauf la prévision et l'état actuel des tickets ouverts, et reste dans l'adresse de la page.
 
 ## Les tableaux de bord
 
@@ -100,7 +100,7 @@ Un tableau est **personnel**, **partagé avec une équipe** dont on fait partie,
 
 ![Les rapports : volume, délais, satisfaction par équipe](/images/rapports.png)
 
-**Analytiques → Rapports** regroupe les tickets ouverts sur la période (7, 30, 90 ou 365 jours, ou une **période libre** du … au …) :
+**Analytiques → Rapports** regroupe les tickets ouverts sur la période choisie en haut de la page :
 
 | Regrouper | |
 |---|---|

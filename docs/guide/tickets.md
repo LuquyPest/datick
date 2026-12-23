@@ -224,11 +224,12 @@ L'espace choisit son calendrier ; une **équipe** peut avoir le sien (**Équipe 
 
 ## Les objectifs de délai (SLA)
 
-**Réglages → Horaires → Objectifs SLA** : deux délais par ticket, comptés en heures ouvrées du calendrier de son équipe (sinon de l'espace) ou en heures pleines.
+**Réglages → Horaires → Objectifs SLA** : trois délais par ticket, comptés en heures ouvrées du calendrier de son équipe (sinon de l'espace) ou en heures pleines.
 
 | Objectif | |
 |---|---|
 | **Prise en charge** | Jusqu'à la première réponse du staff |
+| **Prochaine réponse** (facultatif) | À chaque nouveau message du demandeur, jusqu'à la réponse du staff |
 | **Résolution** | Jusqu'à la fermeture (ou la solution proposée) ; en **pause** tant que le ticket attend le demandeur (étape « En attente ») |
 
 Un objectif s'applique aux tickets qui remplissent **tous** ses critères : priorités, types, sujets (une catégorie couvre ses sous-catégories), canaux (Discord, e-mail, web) ; un critère vide les prend tous. Quand plusieurs conviennent, le **plus précis** l'emporte, puis le premier de la liste (flèches pour l'ordre). Changer la priorité, le sujet, le type, l'équipe ou un calendrier recalcule les échéances des tickets ouverts.
@@ -247,7 +248,7 @@ Chaque objectif a jusqu'à 6 **niveaux d'escalade**, à un pourcentage de son d�
 | **Observateur** | Ajoute des membres du staff aux abonnés du ticket |
 | **Salon d'escalade** | Une alerte dans le salon d'escalade Discord (sans le sujet d'un ticket confidentiel) |
 
-La vérification tourne toutes les 5 minutes ; chaque niveau ne joue **qu'une fois** par ticket, et c'est noté dans son journal. Une résolution en pause n'escalade pas. Les équipes ont aussi leur **objectif interne** (OLA), avec ses propres niveaux : voir [Équipe](./equipe#les-equipes-et-leurs-files).
+La vérification tourne toutes les 5 minutes ; chaque niveau ne joue **qu'une fois** par ticket (pour la prochaine réponse, une fois par attente du demandeur), et c'est noté dans son journal. Une résolution en pause n'escalade pas. Les équipes ont aussi leur **objectif interne** (OLA), avec ses propres niveaux : voir [Équipe](./equipe#les-equipes-et-leurs-files).
 
 ## Les statuts
 
@@ -351,11 +352,11 @@ Les **modèles de tâches** (**Réglages → Catalogue de services → Modèles 
 
 ![Le planning de la semaine : tâches, échéances et absences](/images/planning.png)
 
-Menu **Planning** : la semaine d'une personne ou d'une équipe : les **tâches planifiées**, l'**échéance de résolution** des tickets attribués (en rouge), les **absences**. On voit son propre planning et ceux de ses équipes (un fondateur voit tout le monde), toujours à travers ce qu'on a le droit de voir. **Glisser une tâche** sur un autre jour la replanifie, à la même heure.
+Menu **Planning** : le **jour**, la **semaine** ou le **mois** d'une personne ou d'une équipe, avec les heures : les **tâches planifiées**, l'**échéance de résolution** des tickets attribués (en rouge), les **absences**. On voit son propre planning et ceux de ses équipes (un fondateur voit tout le monde), toujours à travers ce qu'on a le droit de voir. **Glisser une tâche** sur un autre jour ou une autre heure la replanifie ; un clic dessus permet d'écrire sa date, et ses flèches la décalent d'un jour. La vue, la date et la personne choisies sont dans l'adresse de la page. Sur un téléphone, la semaine s'affiche en liste.
 
-**Compétences et langues** : le choix « Compétence : … » ou « Langue : … » montre la semaine de tout le staff qui a cette compétence ou parle cette langue, avec une ligne de **couverture** : combien de ces personnes sont là chaque jour (une absence les retire) ; un jour à zéro est en rouge. Les fondateurs y voient aussi leurs tâches et échéances ; les autres, la couverture et les créneaux. La couverture s'affiche aussi pour une équipe.
+**Compétences et langues** : le choix d'une compétence ou d'une langue, dans la même liste, montre la semaine de tout le staff qui a cette compétence ou parle cette langue, avec une ligne de **couverture** : combien de ces personnes sont là chaque jour (une absence les retire) ; un jour à zéro est en rouge. Les fondateurs y voient aussi leurs tâches et échéances ; les autres, la couverture et les créneaux. La couverture s'affiche aussi pour une équipe.
 
-**Plannings communs** : un fondateur crée un planning partagé (« Astreinte », « Permanence N1 »…) et choisit ses membres, des personnes et des équipes. Ses membres y posent des **créneaux** (« + créneau » sur un jour) : intitulé, début et fin, la personne (ou « à pourvoir »), la compétence demandée, **chaque semaine** jusqu'à une date ou non. Un créneau se modifie d'un clic. Chacun retrouve ses créneaux, en violet, dans son propre planning et dans son flux iCal ; le planning commun montre aussi la couverture de ses membres.
+**Plannings communs** : un fondateur crée un planning partagé (« Astreinte », « Permanence N1 »…) et choisit ses membres, des personnes et des équipes. Ses membres y posent des **créneaux** (« créneau » en tête d'un jour) : intitulé, début et fin, la personne (ou « à pourvoir »), la compétence demandée, **chaque semaine** jusqu'à une date ou non. Un créneau se modifie d'un clic. Chacun retrouve ses créneaux, en violet, dans son propre planning et dans son flux iCal ; le planning commun montre aussi la couverture de ses membres.
 
 **Dans mon agenda (iCal)** donne un lien secret à ajouter à Google Agenda, Outlook ou Calendrier : ses tâches planifiées, les échéances de ses tickets et ses absences (30 jours en arrière, 90 en avant). Le lien est gardé chiffré ; en créer un nouveau, ou le retirer, coupe l'ancien.
 
@@ -552,7 +553,7 @@ Quand un ticket est fermé, le demandeur reçoit l'**enquête de satisfaction** 
 | **Quand** | À la fermeture (comme avant), ou 1 h, 4 h, 1 jour, 3 jours, 1 semaine après |
 | **Laquelle** | Celle de Datick : un lien à usage unique vers une page (`/enquete`) avec la note sur 5, un commentaire et jusqu'à **5 questions** (note sur 5, oui / non, texte, **NPS** de 0 à 10, **CES** de 1 à 7), qui marche pour un demandeur Discord, e-mail ou web ; sur Discord, les boutons de note restent. Ou **un lien vers ton outil** (le numéro du ticket est ajouté au lien) |
 
-Le lien sert une fois et expire après 30 jours ; la page ne montre que le sujet du ticket et les questions. **Analytiques → Rapports** donne le **taux de réponse** et les réponses aux questions sur 30 jours. Le **NPS** (« recommanderiez-vous… ? », une question par enquête) donne la part de **promoteurs** (9 ou 10), de **détracteurs** (0 à 6) et le **score** (promoteurs moins détracteurs, de −100 à 100) ; le **CES** (« il a été facile de… », de 1 à 7) donne l'effort moyen. Leurs libellés standard sont proposés en choisissant le type.
+Le lien sert une fois et expire après 30 jours ; la page ne montre que le sujet du ticket et les questions. **Analytiques → Rapports** donne le **taux de réponse** et les réponses aux questions sur la période choisie. Le **NPS** (« recommanderiez-vous… ? », une question par enquête) donne la part de **promoteurs** (9 ou 10), de **détracteurs** (0 à 6) et le **score** (promoteurs moins détracteurs, de −100 à 100) ; le **CES** (« il a été facile de… », de 1 à 7) donne l'effort moyen. Leurs libellés standard sont proposés en choisissant le type.
 
 ## Les organisations
 

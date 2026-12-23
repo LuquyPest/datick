@@ -133,7 +133,7 @@ const SHOTS = [
   ['comite', '/comite/1', PRO],
   ['rapports', '/analytics?tab=reports', PRO],
   // v14.7 to v15.0
-  ['regles-blocs', '/reglages/regles', { ...PRO, viewport: { width: 1300, height: 1000 }, top: 'text=La suite commence quand toutes les branches sont finies.' }],
+  ['regles-blocs', '/reglages/regles/4', { ...PRO, viewport: { width: 1300, height: 1000 }, top: 'text=La suite commence quand toutes les branches sont finies.' }],
   ['connaissances', '/faq', PRO], // v15.5
   ['connaissances-versions', '/faq/3?onglet=versions', PRO],
   ['parc-sources', '/parc?vue=sources', { ...PRO, after: page => page.getByText('Lire maintenant').first().waitFor() }],

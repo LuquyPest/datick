@@ -13,6 +13,8 @@
 // a rule on a ticket per hour), the versions of each rule and a simulation on recent tickets.
 // v14.7: « Attendre » and « En parallèle » among the actions — the rule becomes a flow of the ticket
 // (utils/ruleFlows.js).
+// v16: a draft kept beside an active rule (saveDraft: the published rule goes on until the draft is
+// published) and the failures of its actions (noteFailure), counted since the rule was last saved.
 const { parseJsonField } = require('./jsonField');
 const { recordEvent } = require('./audit');
 const { matchesSubject, norm } = require('./subjectMatch');
@@ -25,8 +27,8 @@ const TRIGGERS = ['created', 'member_reply', 'staff_reply', 'stage', 'priority',
 const ALONE = ['time', 'webhook'];
 // « When time passes » (utils/ruleTimers.js): so long after (or before) a moment of the ticket
 // last_message (v6): the last message only — a ticket without any message never reaches it
-const TIMER_BASES = ['created', 'stage', 'last_member', 'last_staff', 'last_activity', 'last_message', 'tto_due', 'ttr_due'];
-const DUE_BASES = ['tto_due', 'ttr_due'];
+const TIMER_BASES = ['created', 'stage', 'last_member', 'last_staff', 'last_activity', 'last_message', 'tto_due', 'ttr_due', 'nrt_due'];
+const DUE_BASES = ['tto_due', 'ttr_due', 'nrt_due'];
 const FIELDS = ['channel', 'address', 'type', 'subject', 'text', 'requester', 'priority', 'stage', 'tag', 'hours', 'language', 'organization', 'customField', 'assigned', 'resolved', 'eventTag', 'assignee', 'slaObjective'];
 // v12: conditions on the event itself (the tag added or removed, the SLA objective close to its deadline)
 const OBJECTIVES = ['tto', 'ttr', 'nrt'];
@@ -53,6 +55,7 @@ const shape = r => ({
   timer: parseJsonField(r.timer, null),
   elseActions: parseJsonField(r.else_actions, []) || [], maxRuns: r.max_runs ? Number(r.max_runs) : null,
   hookSecret: r.hook_secret || null,
+  draft: parseJsonField(r.draft, null), failures: Number(r.failures || 0), lastFailure: parseJsonField(r.last_failure, null),
 });
 const isGroup = c => !!c && typeof c === 'object' && !c.field && Array.isArray(c.conditions);
 async function listRules(db) {
@@ -254,7 +257,7 @@ async function saveRule(db, id, input, opts = {}) {
     v.elseActions.length ? JSON.stringify(v.elseActions) : null, v.maxRuns];
   let ruleId = id;
   if (id) {
-    const res = await db('UPDATE ticket_rules SET name = ?, triggers = ?, match_mode = ?, conditions = ?, actions = ?, stop_after = ?, active = ?, timer = ?, else_actions = ?, max_runs = ? WHERE id = ?', [...vals, id]);
+    const res = await db('UPDATE ticket_rules SET name = ?, triggers = ?, match_mode = ?, conditions = ?, actions = ?, stop_after = ?, active = ?, timer = ?, else_actions = ?, max_runs = ?, failures = 0, last_failure = NULL, draft = IF(?, draft, NULL) WHERE id = ?', [...vals, opts.keepDraft ? 1 : 0, id]);
     if (!res.affectedRows) return { error: 'Règle introuvable', status: 404 };
   } else {
     const [n] = await db('SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS pos FROM ticket_rules');
@@ -268,6 +271,22 @@ async function saveRule(db, id, input, opts = {}) {
   // v12: each save is a version of the rule (the last MAX_VERSIONS kept)
   if (!opts.origin) await saveVersion(db, ruleId, v, opts.actor).catch(err => logger.error('Règle : version', { err: err.message }));
   return { ok: true, id: ruleId, value: v };
+}
+
+// The draft of a rule: checked like a rule, applied to nothing until it is published (saveRule)
+async function saveDraft(db, id, input, opts = {}) {
+  const r = await cleanRule(db, input, opts);
+  if (r.error) return r;
+  await db('UPDATE ticket_rules SET draft = ? WHERE id = ?', [JSON.stringify(r.value), id]);
+  return { ok: true, value: r.value };
+}
+const dropDraft = (db, id) => db('UPDATE ticket_rules SET draft = NULL WHERE id = ?', [id]);
+// Turning a rule off always works, even when something it names is gone since
+const deactivate = (db, id) => db('UPDATE ticket_rules SET active = 0 WHERE id = ?', [id]);
+// An action that failed: what, when, on which ticket. reason: a message written for people, never a raw error
+async function noteFailure(db, ruleId, { action, ticketId, reason = null }) {
+  if (!ruleId) return;
+  await db('UPDATE ticket_rules SET failures = failures + 1, last_failure = ? WHERE id = ?', [JSON.stringify({ action, ticketId: Number(ticketId), at: new Date().toISOString(), reason: reason ? String(reason).slice(0, 200) : null }), ruleId]).catch(() => null);
 }
 
 const newSecret = () => require('crypto').randomBytes(24).toString('hex');
@@ -511,13 +530,18 @@ async function apply(env, a, rule) {
     case 'sideMail': {
       const r = await require('./sideConversations').start({ db, client, guildId, ticket: t, actor: RULE_ACTOR, input: require('./sideConversations').ruleMail(a.value, t) });
       if (r.error) logger.warn('Règle : e-mail à un tiers', { guildId, ticketId: t.id, rule: rule.name, err: r.error });
+      if (r.error) await noteFailure(db, rule.id, { action: a.type, ticketId: t.id, reason: r.error });
       if (!r.error) env.refs?.sides.push(r.id);
       return r.error ? null : `e-mail à ${a.value.address}`;
     }
     case 'approval': {
       const fill = s => s.replace(/\{(id|subject)\}/g, (m, k) => String(k === 'id' ? t.id : t.subject || '—'));
-      const r = await require('./approvals').requestApproval({ db, client, guildId, ticket: t, actor: RULE_ACTOR, input: { approverId: a.value.approverId, reason: fill(a.value.reason) } }).catch(err => ({ error: err.message }));
-      if (r.error) { logger.warn('Règle : validation', { guildId, ticketId: t.id, rule: rule.name, err: r.error }); return null; }
+      const r = await require('./approvals').requestApproval({ db, client, guildId, ticket: t, actor: RULE_ACTOR, input: { approverId: a.value.approverId, reason: fill(a.value.reason) } }).catch(err => ({ error: err.message, raw: true }));
+      if (r.error) {
+        logger.warn('Règle : validation', { guildId, ticketId: t.id, rule: rule.name, err: r.error });
+        await noteFailure(db, rule.id, { action: a.type, ticketId: t.id, reason: r.raw ? null : r.error });
+        return null;
+      }
       env.refs?.approvals.push(r.id);
       return 'validation demandée';
     }
@@ -603,6 +627,7 @@ async function runRules({ db, client, guildId, ticketId, trigger, actor = null, 
         if (r) done.push(r);
       } catch (err) {
         logger.error('Règle : action', { guildId, ticketId, rule: rule.id, action: a.type, err: err.message });
+        await noteFailure(db, rule.id, { action: a.type, ticketId });
       }
     }
     if (done.length) {
@@ -682,4 +707,4 @@ async function receiveHook({ db, client, guildId, ruleId, secret, payload }) {
 }
 
 module.exports = { apply, TIMER_BASES, DUE_BASES, TRIGGERS, FIELDS, ACTIONS, RULE_ACTOR, MAX_RULES, MAX_EVENT_ACTIONS, GUARD_RUNS, matchesKeywords, listRules, cleanRule, saveRule, deleteRule, reorderRules, runRules, emit, testRule, evaluate, contextOf,
-  simulateRule, receiveHook, tagChanged, regenerateSecret, listVersions, getVersion, runStats, isGroup };
+  simulateRule, receiveHook, tagChanged, regenerateSecret, listVersions, getVersion, runStats, isGroup, saveDraft, dropDraft, deactivate, noteFailure };

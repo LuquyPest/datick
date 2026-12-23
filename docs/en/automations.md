@@ -35,7 +35,11 @@ Every scheduled job goes through **BullMQ** (Redis): each one runs only once, an
 | **Then** | Priority · urgency and impact · type · subject · team · assign to someone · add or remove a tag · status · restrict to a grade · watchers · notify staff members · automatic reply to the requester · internal note · task template · **SLA objective** (kept by the ticket instead of the automatic choice) · **e-mail to a [third party](./tickets#writing-to-a-third-party)** (`{id}` and `{subject}` are replaced; the requester does not see it; never on a confidential ticket) · **ask for an approval** from someone of the staff · webhook · close · **wait** and **in parallel** (below) |
 | **Otherwise** | The same actions, when the conditions are **not** met (a rule with « Otherwise » has at least one condition) |
 
-Rules run **in the order** of the list (arrows); **« stop after this rule »** prevents the next ones. Each rule applied is noted in the **ticket's journal** (« rule *VIP customers* applied: priority urgent, tag VIP »). **Test** shows, on an existing ticket, which conditions (and which groups) are met and what the rule would do (« Then » or « Otherwise »), without changing anything. **Simulate on the last 50 tickets** counts, without changing anything, how many would take « Then », « Otherwise » or nothing (without a message or an event: the conditions on the words of the message, the event's tag or the SLA objective are not met in the simulation).
+The list shows each rule as a sentence (« When… If… Then… »), its state, its last run, its runs and its **failures**. Each rule has its own page: the editor, the **trial**, the **versions**.
+
+**Draft**: **Save the draft** keeps your work without applying anything. On an active rule, the published version goes on; **Publish** replaces it, **Discard the draft** goes back to it. A new rule does nothing before **Turn on**.
+
+Rules run **in the order** of the list (arrows); **« stop after this rule »** prevents the next ones. Each rule applied is noted in the **ticket's journal** (« rule *VIP customers* applied: priority urgent, tag VIP »). The **Trial** tab shows, on an existing ticket, which conditions (and which groups) are met and what the rule would do (« Then » or « Otherwise »), without changing anything. **Simulate on the last 50 tickets** counts, without changing anything, how many would take « Then », « Otherwise » or nothing (without a message or an event: the conditions on the words of the message, the event's tag or the SLA objective are not met in the simulation).
 
 Example of groups: « If **urgent priority** and (**VIP tag** or **Acme organisation**): assign to Lea; **otherwise**: team L1 ».
 
@@ -62,7 +66,7 @@ The **Tasks and time** tab of the ticket shows where each rule stands, and **Sto
 
 Each save of a rule keeps a **version** (the last 20): **Versions** lists them with the date and the author, **Restore** goes back to one of them (in the journal; the restored version goes through today's checks again, a tag or a team deleted since makes it refused).
 
-**At most N times per ticket** limits how many times a rule acts on the same ticket (empty: no limit). Whatever happens, a rule does not act more than **20 times in one hour** on the same ticket (protection against loops, for example between two tools calling each other). The list shows how many times each rule acted, on how many tickets, and the last time.
+**At most N times per ticket** limits how many times a rule acts on the same ticket (empty: no limit). Whatever happens, a rule does not act more than **20 times in one hour** on the same ticket (protection against loops, for example between two tools calling each other). The list shows how many times each rule acted and the last time; its page, on how many tickets. A **failure** is an action that could not be done (deleted team, refused e-mail…): the page says which one and on which ticket; the count starts again at zero at the next save.
 
 ### An SLA deadline is close
 
@@ -80,7 +84,7 @@ The rule then applies to this ticket if it is open (404 if the ticket or the add
 
 ### When time passes
 
-A rule can act **some time after** a moment of the ticket: its opening, its last status change, the requester's last message, the staff's last reply, the last activity; or **before / after an SLA deadline** (first response, resolution). The delay counts in **business hours** of the ticket's calendar (its team's, else the space's) or in full hours.
+A rule can act **some time after** a moment of the ticket: its opening, its last status change, the requester's last message, the staff's last reply, the last activity; or **before / after an SLA deadline** (first response, resolution, next response). The delay counts in **business hours** of the ticket's calendar (its team's, else the space's) or in full hours.
 
 Examples: « 48 business hours after the staff's last reply, if the status is *Waiting*: automatic reply *Could you try it?* »; « 1 h before the resolution deadline: notify the lead ». The check runs every 5 minutes. A rule plays **only once** per ticket and per moment: a new reply or a new status starts the count again. A paused SLA deadline (waiting for the requester) or one already met triggers nothing.
 

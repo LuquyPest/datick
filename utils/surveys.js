@@ -131,10 +131,12 @@ async function markAnswered(db, ticketId) {
 }
 
 // Response rate over a period, and the answers to the extra questions
-async function stats(db, { days = 30, vis }) {
+// days, or { from, to } (`to` excluded, v16)
+async function stats(db, { days = 30, from = null, to = null, vis }) {
+  const start = from || new Date(Date.now() - days * 864e5), end = to || new Date(Date.now() + 1000);
   const [r] = await db(`SELECT COUNT(*) AS sent, SUM(sr.answered_at IS NOT NULL) AS answered FROM survey_requests sr JOIN tickets t ON t.id = sr.ticket_id
-    WHERE sr.sent_at IS NOT NULL AND sr.sent_at >= NOW() - INTERVAL ? DAY AND ${vis.sql}`, [days, ...vis.params]);
-  const rows = await db(`SELECT r.answers FROM survey_responses r JOIN tickets t ON t.id = r.ticket_id WHERE r.created_at >= NOW() - INTERVAL ? DAY AND ${vis.sql} LIMIT 5000`, [days, ...vis.params]);
+    WHERE sr.sent_at IS NOT NULL AND sr.sent_at >= ? AND sr.sent_at < ? AND ${vis.sql}`, [start, end, ...vis.params]);
+  const rows = await db(`SELECT r.answers FROM survey_responses r JOIN tickets t ON t.id = r.ticket_id WHERE r.created_at >= ? AND r.created_at < ? AND ${vis.sql} LIMIT 5000`, [start, end, ...vis.params]);
   const s = await settings(db);
   const questions = s.questions.map(q => {
     const vals = rows.map(x => parseJsonField(x.answers, {})?.answers?.[q.id]).filter(v => v !== undefined);
@@ -149,7 +151,7 @@ async function stats(db, { days = 30, vis }) {
     return { ...q, answers: vals.length, last: vals.slice(-10).reverse() };
   });
   const sent = Number(r.sent || 0), answered = Number(r.answered || 0);
-  return { days, sent, answered, ratePct: sent ? Math.round(answered / sent * 100) : null, questions };
+  return { days: from ? null : days, sent, answered, ratePct: sent ? Math.round(answered / sent * 100) : null, questions };
 }
 
 module.exports = { MODES, QTYPES, settings, saveSettings, onClose, send, runForGuild, runSurveys, findByToken, submit, markAnswered, stats };

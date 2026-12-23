@@ -75,6 +75,46 @@ router.put('/:id', async (req, res, next) => {
     res.json(await list(req));
   } catch (err) { next(err); }
 });
+// v16: on or off without sending the rule back. On: checked again (what it names may be gone)
+router.patch('/:id', async (req, res, next) => {
+  try {
+    const rule = await ruleOf(req, res);
+    if (!rule) return;
+    if (typeof req.body?.active !== 'boolean') return res.status(400).json({ error: 'État de la règle requis' });
+    if (touchesGrade(rule) && !canGrade(req)) return res.status(403).json({ error: 'Cette règle restreint à un grade : permission manage_grades requise' });
+    if (rule.active !== req.body.active) {
+      if (!req.body.active) await engine.deactivate(req.guildDb, rule.id);
+      else {
+        const r = await engine.saveRule(req.guildDb, rule.id, { ...rule, active: true }, { canGrade: canGrade(req), actor: dashboardActor(req), keepDraft: true });
+        if (r.error) return res.status(r.status || 400).json({ error: r.error });
+      }
+      await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'rule_active', targetType: 'rule', targetId: rule.id, details: { name: rule.name, active: req.body.active } });
+    }
+    res.json(await list(req));
+  } catch (err) { next(err); }
+});
+// v16: the draft beside the published rule; publishing it is PUT /:id
+router.put('/:id/draft', async (req, res, next) => {
+  try {
+    const rule = await ruleOf(req, res);
+    if (!rule) return;
+    if (touchesGrade(rule) && !canGrade(req)) return res.status(403).json({ error: 'Cette règle restreint à un grade : permission manage_grades requise' });
+    const r = await engine.saveDraft(req.guildDb, rule.id, req.body || {}, { canGrade: canGrade(req) });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'rule_draft', targetType: 'rule', targetId: rule.id, details: { name: rule.name } });
+    res.json(await list(req));
+  } catch (err) { next(err); }
+});
+router.delete('/:id/draft', async (req, res, next) => {
+  try {
+    const rule = await ruleOf(req, res);
+    if (!rule) return;
+    if (touchesGrade(rule.draft) && !canGrade(req)) return res.status(403).json({ error: 'Cette règle restreint à un grade : permission manage_grades requise' });
+    await engine.dropDraft(req.guildDb, rule.id);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'rule_draft_drop', targetType: 'rule', targetId: rule.id, details: { name: rule.name } });
+    res.json(await list(req));
+  } catch (err) { next(err); }
+});
 // v12: versions of a rule (one per save, the last 20), and going back to one of them
 const ruleOf = async (req, res) => {
   const id = parseInt(req.params.id) || 0;

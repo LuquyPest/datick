@@ -35,7 +35,11 @@ Toutes les tâches planifiées passent par **BullMQ** (Redis) : chacune ne s'ex�
 | **Alors** | Priorité · urgence et impact · type · sujet · équipe · attribuer à une personne · ajouter ou retirer un tag · statut · restreindre à un grade · observateurs · prévenir des membres du staff · réponse automatique au demandeur · note interne · modèle de tâches · **objectif SLA** (gardé par le ticket au lieu du choix automatique) · **e-mail à un [tiers](./tickets#ecrire-a-un-tiers)** (`{id}` et `{subject}` sont remplacés ; le demandeur ne le voit pas ; jamais sur un ticket confidentiel) · **demander une validation** à quelqu'un du staff · webhook · fermer · **attendre** et **en parallèle** (ci-dessous) |
 | **Sinon** | Les mêmes actions, quand les conditions ne sont **pas** remplies (une règle avec « Sinon » a au moins une condition) |
 
-Les règles passent **dans l'ordre** de la liste (flèches) ; **« arrêter après cette règle »** empêche les suivantes. Chaque règle appliquée est notée au **journal du ticket** (« règle *Clients VIP* appliquée : priorité urgente, tag VIP »). **Tester** montre, sur un ticket existant, quelles conditions (et quels groupes) sont remplies et ce que la règle ferait (« Alors » ou « Sinon »), sans rien changer. **Simuler sur les 50 derniers tickets** compte, sans rien modifier, combien prendraient « Alors », « Sinon » ou rien (sans message ni événement : les conditions sur les mots du message, le tag de l'événement ou l'objectif SLA ne sont pas remplies dans la simulation).
+La liste montre chaque règle en une phrase (« Quand… Si… Alors… »), son état, son dernier passage, ses exécutions et ses **échecs**. Chaque règle a sa page : l'éditeur, l'**essai**, les **versions**.
+
+**Brouillon** : **Enregistrer le brouillon** garde ton travail sans rien appliquer. Sur une règle active, la version publiée continue ; **Publier** la remplace, **Abandonner le brouillon** y revient. Une règle neuve ne fait rien avant **Activer**.
+
+Les règles passent **dans l'ordre** de la liste (flèches) ; **« arrêter après cette règle »** empêche les suivantes. Chaque règle appliquée est notée au **journal du ticket** (« règle *Clients VIP* appliquée : priorité urgente, tag VIP »). L'onglet **Essai** montre, sur un ticket existant, quelles conditions (et quels groupes) sont remplies et ce que la règle ferait (« Alors » ou « Sinon »), sans rien changer. **Simuler sur les 50 derniers tickets** compte, sans rien modifier, combien prendraient « Alors », « Sinon » ou rien (sans message ni événement : les conditions sur les mots du message, le tag de l'événement ou l'objectif SLA ne sont pas remplies dans la simulation).
 
 Exemple de groupes : « Si **priorité urgente** et (**tag VIP** ou **organisation Acme**) : attribuer à Léa ; **sinon** : équipe N1 ».
 
@@ -62,7 +66,7 @@ L'onglet **Tâches et temps** du ticket montre où en est chaque règle, et **Ar
 
 Chaque enregistrement d'une règle en garde une **version** (les 20 dernières) : **Versions** les liste avec la date et l'auteur, **Restaurer** revient à l'une d'elles (au journal ; la version restaurée repasse par les vérifications d'aujourd'hui, un tag ou une équipe supprimés depuis la font refuser).
 
-**Au plus N fois par ticket** limite le nombre de fois où une règle agit sur un même ticket (vide : sans limite). Quoi qu'il arrive, une règle n'agit pas plus de **20 fois en une heure** sur le même ticket (protection contre les boucles, par exemple entre deux outils qui s'appellent). La liste montre combien de fois chaque règle a agi, sur combien de tickets, et la dernière fois.
+**Au plus N fois par ticket** limite le nombre de fois où une règle agit sur un même ticket (vide : sans limite). Quoi qu'il arrive, une règle n'agit pas plus de **20 fois en une heure** sur le même ticket (protection contre les boucles, par exemple entre deux outils qui s'appellent). La liste montre combien de fois chaque règle a agi et la dernière fois ; sa page, sur combien de tickets. Un **échec** est une action qui n'a pas pu se faire (équipe supprimée, e-mail refusé…) : la page dit laquelle et sur quel ticket ; le compte repart de zéro au prochain enregistrement.
 
 ### Une échéance SLA approche
 
@@ -80,7 +84,7 @@ La règle s'applique alors à ce ticket s'il est ouvert (404 si le ticket ou l'a
 
 ### Quand le temps passe
 
-Une règle peut agir **un certain temps après** un moment du ticket : son ouverture, son dernier changement de statut, le dernier message du demandeur, la dernière réponse du staff, la dernière activité ; ou **avant / après une échéance SLA** (prise en charge, résolution). Le délai se compte en **heures ouvrées** du calendrier du ticket (son équipe, sinon l'espace) ou en heures pleines.
+Une règle peut agir **un certain temps après** un moment du ticket : son ouverture, son dernier changement de statut, le dernier message du demandeur, la dernière réponse du staff, la dernière activité ; ou **avant / après une échéance SLA** (prise en charge, résolution, prochaine réponse). Le délai se compte en **heures ouvrées** du calendrier du ticket (son équipe, sinon l'espace) ou en heures pleines.
 
 Exemples : « 48 h ouvrées après la dernière réponse du staff, si le statut est *En attente* : réponse automatique *As-tu pu essayer ?* » ; « 1 h avant l'échéance de résolution : prévenir le responsable ». La vérification tourne toutes les 5 minutes. Une règle ne joue **qu'une fois** par ticket et par moment : une nouvelle réponse ou un nouveau statut relance le compte. Une échéance SLA en pause (attente du demandeur) ou déjà tenue ne déclenche rien.
 

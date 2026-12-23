@@ -3,11 +3,10 @@ import { ShieldCheck, Loader2 } from 'lucide-react';
 import api from '../api';
 
 // Analytiques → SLA → Conformité (v12, ROADMAP 2.3): objectives met, missed and justified over the
-// tickets opened in a period (GET /api/analytics/sla-compliance). Rate = met / (met + missed − justified)
+// tickets opened in a period (GET /api/analytics/sla-compliance), the one of the page. Rate = met / (met + missed − justified)
 // v12 (ROADMAP 2.4): filtered and broken down by the contract that gave the objective
 const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const OBJECTIVES = [['tto', 'Prise en charge'], ['nrt', 'Prochaine réponse'], ['ttr', 'Résolution'], ['ola', 'Objectif interne (équipe)']];
-const day = ms => new Date(ms).toISOString().slice(0, 10);
 const pct = r => (r === null || r === undefined ? '—' : `${String(r).replace('.', ',')} %`);
 const rateCls = r => (r === null || r === undefined ? 'text-ink-3' : r >= 95 ? 'text-emerald-300' : r >= 80 ? 'text-amber-300' : 'text-red-300');
 
@@ -42,9 +41,8 @@ function Table({ title, children }) {
   );
 }
 
-export default function SlaCompliance() {
-  const [from, setFrom] = useState(() => day(Date.now() - 29 * 864e5));
-  const [to, setTo] = useState(() => day(Date.now()));
+export default function SlaCompliance({ period }) {
+  const { from, to } = period;
   const [policy, setPolicy] = useState('');
   const [team, setTeam] = useState('');
   const [contract, setContract] = useState('');
@@ -70,8 +68,6 @@ export default function SlaCompliance() {
     <section className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-3">
       <h3 className="text-sm font-semibold text-ink-2 inline-flex items-center gap-2"><ShieldCheck size={14} aria-hidden="true" />Conformité SLA</h3>
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-3">
-        <label className="inline-flex items-center gap-1">Du<input type="date" value={from} max={to} onChange={e => e.target.value && setFrom(e.target.value)} className={INPUT} /></label>
-        <label className="inline-flex items-center gap-1">Au<input type="date" value={to} min={from} onChange={e => e.target.value && setTo(e.target.value)} className={INPUT} /></label>
         <select value={policy} onChange={e => setPolicy(e.target.value)} aria-label="Objectif SLA" className={INPUT}>
           <option value="">Tous les objectifs SLA</option>
           {policies.map(p => <option key={p.id} value={p.id} translate="no">{p.name}</option>)}

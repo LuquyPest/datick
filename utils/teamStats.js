@@ -5,10 +5,22 @@ const { median, percentile } = require('./stageStats');
 
 const DAY = 86400000;
 
+// v16: a statistic runs over a number of days, or over { from, to } (`to` excluded)
+const spanRange = span => (typeof span === 'number' ? { from: new Date(Date.now() - span * DAY), to: new Date(Date.now() + 1000), days: span } : { ...span, days: null });
+const PERIODS = ['month', 'week', '30d', '90d'];
+// The period to compare: a named one, else that of the page (spanOf), else this month
+const comparedPeriod = (q, spanOf) => (PERIODS.includes(q.period) ? q.period : q.days || (q.from && q.to) ? spanOf(q) : 'month');
+
 // Current period so far and the same length of the previous one, so a month in progress is
 // compared with the same number of days of last month.
 function periodRanges(period, now = new Date()) {
   let start, prevStart;
+  // v16: any period, compared with the same length just before (a period that ends later stops now)
+  if (typeof period !== 'string') {
+    const { from, to } = spanRange(period);
+    const end = new Date(Math.max(from.getTime(), Math.min(to.getTime(), now.getTime())));
+    return { current: { from, to: end }, previous: { from: new Date(2 * from.getTime() - end.getTime()), to: from } };
+  }
   if (period === 'week') {
     start = new Date(now); start.setHours(0, 0, 0, 0);
     start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); // Monday
@@ -65,13 +77,13 @@ async function comparePeriods(db, vis, period) {
 // Of the closures in the period, how many were followed by a reopening (whenever it happened).
 // Per agent: closures by a staff member; the others (automations, members) are grouped.
 // each: called with every closure ({ ticketId, subject, agent, reopened }), for the tickets behind the figures (v14.5)
-async function reopenRates(db, vis, days, each = null) {
-  const since = new Date(Date.now() - days * DAY);
+async function reopenRates(db, vis, span, each = null) {
+  const { from: since, to, days } = spanRange(span);
   const closes = await db(
     `SELECT a.id, a.ticket_id, a.actor_id, a.actor_tag, a.created_at, COALESCE(t.subject, '(sans sujet)') AS subject
      FROM audit_log a JOIN tickets t ON t.id = a.ticket_id
-     WHERE a.action = 'ticket_close' AND a.created_at >= ? AND t.merged_into IS NULL AND ${vis.sql}
-     ORDER BY a.created_at, a.id`, [since, ...vis.params]);
+     WHERE a.action = 'ticket_close' AND a.created_at >= ? AND a.created_at < ? AND t.merged_into IS NULL AND ${vis.sql}
+     ORDER BY a.created_at, a.id`, [since, to, ...vis.params]);
   if (!closes.length) return { days, overall: { closures: 0, reopened: 0, rate: null }, bySubject: [], byAgent: [] };
   const events = await db(
     `SELECT id, ticket_id, action, created_at FROM audit_log
@@ -114,22 +126,22 @@ async function reopenRates(db, vis, days, each = null) {
 }
 
 // One row per staff member over the period (CSV export of Analytique).
-async function agentStats(db, vis, days, onlyUserId = null) {
-  const since = new Date(Date.now() - days * DAY);
+async function agentStats(db, vis, span, onlyUserId = null) {
+  const { from, to } = spanRange(span);
   const only = onlyUserId ? 'AND u.user_id = ?' : '';
   const staff = await db(`SELECT u.user_id, u.username FROM dashboard_users u WHERE u.role IN ('support', 'fondateur') ${only} ORDER BY u.username`, onlyUserId ? [onlyUserId] : []);
   const [notes, closes, firsts, ratings, time, reopens] = await Promise.all([
     db(`SELECT n.author_id, SUM(n.source = 'reply') AS replies, SUM(n.source IN ('web', 'discord')) AS internal, COUNT(DISTINCT n.ticket_id) AS tickets
-        FROM ticket_notes n JOIN tickets t ON t.id = n.ticket_id WHERE n.created_at >= ? AND ${vis.sql} GROUP BY n.author_id`, [since, ...vis.params]),
-    db(`SELECT t.closed_by_id AS user_id, COUNT(*) AS n FROM tickets t WHERE t.closed_at >= ? AND t.closed_by_id IS NOT NULL AND ${vis.sql} GROUP BY t.closed_by_id`, [since, ...vis.params]),
+        FROM ticket_notes n JOIN tickets t ON t.id = n.ticket_id WHERE n.created_at >= ? AND n.created_at < ? AND ${vis.sql} GROUP BY n.author_id`, [from, to, ...vis.params]),
+    db(`SELECT t.closed_by_id AS user_id, COUNT(*) AS n FROM tickets t WHERE t.closed_at >= ? AND t.closed_at < ? AND t.closed_by_id IS NOT NULL AND ${vis.sql} GROUP BY t.closed_by_id`, [from, to, ...vis.params]),
     db(`SELECT a.user_id, TIMESTAMPDIFF(MINUTE, t.created_at, t.first_response_at) AS m
         FROM tickets t JOIN ticket_assignees a ON a.ticket_id = t.id
-        WHERE t.created_at >= ? AND t.first_response_at IS NOT NULL AND ${vis.sql}`, [since, ...vis.params]),
+        WHERE t.created_at >= ? AND t.created_at < ? AND t.first_response_at IS NOT NULL AND ${vis.sql}`, [from, to, ...vis.params]),
     db(`SELECT t.claimed_by AS user_id, AVG(r.rating) AS avg, COUNT(*) AS n FROM ticket_ratings r JOIN tickets t ON t.id = r.ticket_id
-        WHERE r.rated_at >= ? AND t.claimed_by IS NOT NULL AND ${vis.sql} GROUP BY t.claimed_by`, [since, ...vis.params]),
+        WHERE r.rated_at >= ? AND r.rated_at < ? AND t.claimed_by IS NOT NULL AND ${vis.sql} GROUP BY t.claimed_by`, [from, to, ...vis.params]),
     db(`SELECT tt.user_id, SUM(COALESCE(tt.seconds, LEAST(TIMESTAMPDIFF(SECOND, tt.started_at, NOW()), 28800))) AS s
-        FROM ticket_time tt JOIN tickets t ON t.id = tt.ticket_id WHERE tt.started_at >= ? AND ${vis.sql} GROUP BY tt.user_id`, [since, ...vis.params]),
-    reopenRates(db, vis, days),
+        FROM ticket_time tt JOIN tickets t ON t.id = tt.ticket_id WHERE tt.started_at >= ? AND tt.started_at < ? AND ${vis.sql} GROUP BY tt.user_id`, [from, to, ...vis.params]),
+    reopenRates(db, vis, span),
   ]);
   const byUser = (rows, key = 'user_id') => new Map(rows.map(r => [r[key], r]));
   const n = byUser(notes, 'author_id'), c = byUser(closes), r = byUser(ratings), tm = byUser(time);
@@ -148,4 +160,4 @@ async function agentStats(db, vis, days, onlyUserId = null) {
   });
 }
 
-module.exports = { periodRanges, comparePeriods, reopenRates, agentStats };
+module.exports = { spanRange, comparedPeriod, periodRanges, comparePeriods, reopenRates, agentStats };

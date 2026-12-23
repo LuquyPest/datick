@@ -1,14 +1,14 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   BarChart2, Activity, Users, Shield, Clock, AlertTriangle,
-  TrendingUp, CheckCircle, RefreshCw, Star, Download, Timer, X, Table2, MonitorPlay, CalendarClock
+  TrendingUp, CheckCircle, RefreshCw, Star, Download, Timer, X, Table2, MonitorPlay
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import ReportBuilder, { CalculationMethods } from '../components/ReportBuilder';
 import { fmtSeconds } from '../utils/duration';
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell, LineChart, Line
+  Tooltip, ResponsiveContainer, Legend, LineChart, Line
 } from 'recharts';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -21,24 +21,20 @@ import SlaCompliance from '../components/SlaCompliance';
 import Figure from '../components/Figure';
 import ChartData from '../components/ChartData';
 import ForecastTab from '../components/ForecastTab';
+import PeriodBar, { readPeriod } from '../components/PeriodBar';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-const PERIOD_LABELS = { today: "Aujourd'hui", week: '7 jours', month: '30 jours', all: 'Tout' };
-const DAYS_FOR_PERIOD = { today: 1, week: 7, month: 30, all: 180 };
 
 function fmtDate(d) {
   return fmtDay(d, { day: '2-digit', month: 'short' });
 }
 
-function buildVolumeData(opened, closed, days) {
+// One point per day of the period, days without a ticket included
+function buildVolumeData(opened, closed, { from, to }) {
   const map = {};
-  const now = new Date();
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
+  for (const d = new Date(`${from}T12:00:00Z`), end = new Date(`${to}T12:00:00Z`); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
     const key = d.toISOString().slice(0, 10);
-    map[key] = { day: key, date: fmtDate(key), opened: 0, closed: 0 };
+    map[key] = { day: key, date: fmtDate(`${key}T12:00:00`), opened: 0, closed: 0 };
   }
   opened.forEach(r => { if (map[r.date]) map[r.date].opened = r.count; });
   closed.forEach(r => { if (map[r.date]) map[r.date].closed = r.count; });
@@ -55,7 +51,9 @@ const SLA_COLORS = {
 };
 const SLA_LABELS = { ok: 'OK', approaching: 'Bientôt', warning: 'Dépassé', critical: 'Critique' };
 
-const CHART_COLORS = ['#7c6ef3', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6'];
+const PRIORITY = { low: 'Basse', normal: 'Normale', urgent: 'Urgente' };
+const GRID = 'rgb(var(--overlay-rgb, 128 128 128) / 0.15)';
+const TICK = { fontSize: 10, fill: 'var(--color-ink-3)' };
 
 function ChartCard({ title, icon: Icon, children, action }) {
   return (
@@ -88,26 +86,10 @@ function CustomTooltip({ active, payload, label }) {
   );
 }
 
-function PeriodSelector({ value, onChange }) {
-  return (
-    <div className="flex flex-wrap gap-1">
-      {Object.entries(PERIOD_LABELS).map(([k, label]) => (
-        <button key={k} onClick={() => onChange(k)}
-          className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all
-                     ${value === k
-                       ? 'bg-primary/20 text-primary-light border border-primary/30'
-                       : 'text-ink-4 hover:text-ink-2 hover:bg-overlay/4'}`}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 // ── Tab: Volume & Tendances ───────────────────────────────────────────────────
 
-function TabVolume({ period, onPeriodChange }) {
-  const days = DAYS_FOR_PERIOD[period] || 30;
+function TabVolume({ period }) {
+  const { params } = period;
   const [volume, setVolume]     = useState(null);
   const [hourly, setHourly]     = useState(null);
   const [subjects, setSubjects] = useState(null);
@@ -117,52 +99,46 @@ function TabVolume({ period, onPeriodChange }) {
   useEffect(() => {
     setLoading(true);
     Promise.all([
-      api.get(`/analytics/volume?days=${days}`),
-      api.get(`/analytics/hourly?days=${days}`),
-      api.get(`/analytics/subjects?days=${days}`),
-      api.get(`/analytics/response-trend?days=${days}`),
+      api.get('/analytics/volume', { params }),
+      api.get('/analytics/hourly', { params }),
+      api.get('/analytics/subjects', { params }),
+      api.get('/analytics/response-trend', { params }),
     ]).then(([v, h, s, t]) => {
       setVolume(v.data);
       setHourly(h.data);
       setSubjects(s.data);
       setTrend(t.data);
     }).finally(() => setLoading(false));
-  }, [days]);
+  }, [period.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <div className="space-y-4">{[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}</div>;
 
-  const volumeData = volume ? buildVolumeData(volume.opened, volume.closed, days) : [];
+  const volumeData = volume ? buildVolumeData(volume.opened, volume.closed, period) : [];
   const hourlyData = hourly ? hourly.map(h => ({ hour: h.hour, name: HOUR_LABELS[h.hour], count: h.count })) : [];
 
   return (
     <div className="space-y-5">
-      {/* Period selector */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-ink-3">Période d'analyse</p>
-        <PeriodSelector value={period} onChange={onPeriodChange} />
-      </div>
-
       {/* Volume chart */}
       <ChartCard title="Volume de tickets" icon={BarChart2}>
         <ResponsiveContainer width="100%" height={200}>
           <AreaChart data={volumeData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
             <defs>
               <linearGradient id="gradOpened" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#7c6ef3" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#7c6ef3" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--viz-1)" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="var(--viz-1)" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="gradClosed" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--viz-2)" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="var(--viz-2)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-            <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#6b7280' }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 10, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
+            <XAxis dataKey="date" tick={TICK} axisLine={false} tickLine={false} minTickGap={24} />
+            <YAxis tick={TICK} axisLine={false} tickLine={false} />
             <Tooltip content={<CustomTooltip />} />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
-            <Area type="monotone" dataKey="opened" name="Ouverts" stroke="#7c6ef3" fill="url(#gradOpened)" strokeWidth={1.5} dot={false} />
-            <Area type="monotone" dataKey="closed" name="Fermés" stroke="#10b981" fill="url(#gradClosed)" strokeWidth={1.5} dot={false} />
+            <Legend wrapperStyle={{ fontSize: 11 }} itemSorter={null} formatter={v => <span className="text-ink-2">{v}</span>} />
+            <Area type="monotone" dataKey="opened" name="Ouverts" stroke="var(--viz-1)" fill="url(#gradOpened)" strokeWidth={2} dot={false} />
+            <Area type="monotone" dataKey="closed" name="Fermés" stroke="var(--viz-2)" fill="url(#gradClosed)" strokeWidth={2} dot={false} />
           </AreaChart>
         </ResponsiveContainer>
 <ChartData label="Volume de tickets" data={volumeData} x={['Jour', 'date']} series={[['Ouverts', 'opened', r => ({ kind: 'day', day: r.day, event: 'opened' })], ['Fermés', 'closed', r => ({ kind: 'day', day: r.day, event: 'closed' })]]} />
@@ -174,37 +150,29 @@ function TabVolume({ period, onPeriodChange }) {
         <ChartCard title="Répartition horaire" icon={Clock}>
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={hourlyData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#6b7280' }} axisLine={false} tickLine={false}
+              <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+              <XAxis dataKey="name" tick={TICK} axisLine={false} tickLine={false}
                 interval={2} />
-              <YAxis tick={{ fontSize: 10, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+              <YAxis tick={TICK} axisLine={false} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="count" name="Tickets" fill="#7c6ef3" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="count" name="Tickets" fill="var(--viz-1)" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-<ChartData label="Répartition horaire" data={hourlyData} x={['Heure', 'name']} series={[['Tickets', 'count', r => ({ kind: 'hour', hour: r.hour, days })]]} />
+<ChartData label="Répartition horaire" data={hourlyData} x={['Heure', 'name']} series={[['Tickets', 'count', r => ({ kind: 'hour', hour: r.hour, ...params })]]} />
         </ChartCard>
 
-        {/* Subjects pie */}
+        {/* Subjects, ranked */}
         <ChartCard title="Répartition par sujet" icon={Activity}>
           {subjects?.length ? (
-            <>
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={subjects} dataKey="count" nameKey="subject"
-                  cx="40%" cy="50%" outerRadius={70} innerRadius={40}
-                  paddingAngle={2}>
-                  {subjects.map((_, i) => (
-                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(v, n) => [v, n]} />
-                <Legend layout="vertical" align="right" verticalAlign="middle"
-                  formatter={(v) => <span style={{ fontSize: 11, color: '#9ca3af' }}>{v.slice(0, 18)}</span>} />
-              </PieChart>
-            </ResponsiveContainer>
-            <ChartData label="Répartition par sujet" data={subjects} x={['Sujet', 'subject']} series={[['Tickets', 'count', r => ({ kind: 'subject', key: r.subject, days })]]} />
-            </>
+            <ul className="space-y-2 max-h-52 overflow-y-auto pr-1" tabIndex={0} aria-label="Répartition par sujet">
+              {subjects.map(r => (
+                <li key={r.subject} className="grid grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1 text-xs">
+                  <span className="truncate text-ink-1" title={r.subject} translate="no">{r.subject}</span>
+                  <span className="text-right tabular-nums text-ink-1"><Figure q={{ kind: 'subject', key: r.subject, ...params }} title={r.subject}>{r.count}</Figure></span>
+                  <span className="h-2 rounded-r-[4px] bg-[var(--viz-1)]" style={{ width: `${Math.max(2, (100 * r.count) / subjects[0].count)}%` }} aria-hidden="true" />
+                </li>
+              ))}
+            </ul>
           ) : (
             <div className="h-[180px] flex items-center justify-center">
               <p className="text-xs text-ink-4">Aucun sujet configuré</p>
@@ -219,13 +187,13 @@ function TabVolume({ period, onPeriodChange }) {
           <>
           <ResponsiveContainer width="100%" height={160}>
             <LineChart data={trend} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-              <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#6b7280' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: '#6b7280' }} axisLine={false} tickLine={false}
+              <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
+              <XAxis dataKey="date" tick={TICK} axisLine={false} tickLine={false} minTickGap={24} tickFormatter={fmtDate} />
+              <YAxis tick={TICK} axisLine={false} tickLine={false}
                 tickFormatter={v => `${v}m`} />
               <Tooltip formatter={(v) => [`${v} min`, 'Moy. réponse']} labelFormatter={fmtDate} />
-              <Line type="monotone" dataKey="avgMinutes" name="Avg réponse (min)"
-                stroke="#f59e0b" strokeWidth={1.5} dot={false} />
+              <Line type="monotone" dataKey="avgMinutes" name="Moy. réponse (min)"
+                stroke="var(--viz-1)" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
           <ChartData label="Tendance temps de première réponse" data={trend} x={['Jour', 'date']} series={[['Moy. réponse (min)', 'avgMinutes']]} />
@@ -240,7 +208,7 @@ function TabVolume({ period, onPeriodChange }) {
 
 // ── Tab: SLA ──────────────────────────────────────────────────────────────────
 
-function TabSLA() {
+function TabSLA({ period }) {
   const [tickets, setTickets] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -259,7 +227,11 @@ function TabSLA() {
   return (
     <div className="space-y-5">
       {/* v12 (ROADMAP 2.3): compliance over a period */}
-      <SlaCompliance />
+      <SlaCompliance period={period} />
+      <div className="pt-2">
+        <h2 className="text-sm font-semibold text-ink-1">En ce moment</h2>
+        <p className="text-xs text-ink-3">Tous les tickets ouverts, quelle que soit la période choisie.</p>
+      </div>
       {/* Summary badges */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
@@ -308,14 +280,14 @@ function TabSLA() {
                       {t.subject && <span className="text-ink-4"> · {t.subject}</span>}
                     </p>
                     <p className="text-[10px] text-ink-4">
-                      {t.claimer_name ? `Claim par ${t.claimer_name}` : 'Non claimmé'}
+                      {t.claimer_name ? <><span>Attribué à</span> <span translate="no">{t.claimer_name}</span></> : <span>Non attribué</span>}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-xs font-mono tabular-nums text-ink-3">{age}</p>
                     <Badge variant={t.priority === 'urgent' ? 'danger' : t.priority === 'low' ? 'muted' : 'default'}
                       className="text-[9px]">
-                      {t.priority}
+                      {PRIORITY[t.priority] || t.priority}
                     </Badge>
                   </div>
                 </div>
@@ -330,23 +302,23 @@ function TabSLA() {
 
 // ── Tab: Comparatif Staff ─────────────────────────────────────────────────────
 
-function TabStaff() {
-  const [period, setPeriod]   = useState('month');
+function TabStaff({ period }) {
+  const [all, setAll]         = useState(false);
   const [staff, setStaff]     = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
-    api.get(`/analytics/staff-compare?period=${period}`)
+    api.get('/analytics/staff-compare', { params: all ? { period: 'all' } : period.params })
       .then(r => setStaff(r.data))
       .finally(() => setLoading(false));
-  }, [period]);
+  }, [period.key, all]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-ink-3">Période</p>
-        <PeriodSelector value={period} onChange={setPeriod} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="inline-flex items-center gap-2 text-xs text-ink-2"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} className="accent-primary" />Depuis le début, sans tenir compte de la période</label>
+        <StatsCsvDownload period={period} />
       </div>
 
       {loading ? <SkeletonCard /> : (
@@ -354,10 +326,11 @@ function TabStaff() {
           {staff?.length === 0 ? (
             <p className="text-sm text-ink-4 text-center py-10">Aucune donnée staff pour cette période</p>
           ) : (
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Comparatif Staff">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-overlay/6">
-                  {['#', 'Staff', 'Tickets', 'Fermetures', 'Note moy.', 'Tps réponse'].map(h => (
+                  {['#', 'Staff', 'Tickets', 'Fermetures', 'Note moy.', 'Temps de réponse'].map(h => (
                     <th key={h} className="px-4 py-3 text-left text-[10px] font-semibold text-ink-4 uppercase tracking-wider">
                       {h}
                     </th>
@@ -389,12 +362,13 @@ function TabStaff() {
                       )}
                     </td>
                     <td className="px-4 py-3 tabular-nums text-ink-3">
-                      {s.avgFirstResponseMin ? `${s.avgFirstResponseMin}m` : '—'}
+                      {s.avgFirstResponseMin ? fmtMinutes(s.avgFirstResponseMin) : '—'}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
@@ -419,10 +393,9 @@ function Metric({ label, value, sub }) {
 
 // Time spent: per member (team view for fondateur / view_audit, own time otherwise), per subject,
 // longest tickets
-function TabTime() {
-  const [days, setDays] = useState(30);
+function TabTime({ period }) {
   const [data, setData] = useState(null);
-  useEffect(() => { setData(null); api.get('/analytics/time', { params: { days } }).then(r => setData(r.data)).catch(() => setData(false)); }, [days]);
+  useEffect(() => { setData(null); api.get('/analytics/time', { params: period.params }).then(r => setData(r.data)).catch(() => setData(false)); }, [period.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const bar = (v, max) => <span className="block h-1.5 rounded-full bg-primary/70" style={{ width: `${Math.max(2, Math.round(100 * v / Math.max(1, max)))}%` }} />;
   const Table = ({ title, rows, label, extra }) => (
     <ChartCard title={title} icon={Timer}>
@@ -443,10 +416,7 @@ function TabTime() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-ink-2 flex-1">{data ? <>Total : <strong className="text-ink-1">{fmtSeconds(data.total)}</strong>{data.scope === 'mine' ? ' (ton temps uniquement)' : ''}</> : ' '}</p>
-        <select value={days} onChange={e => setDays(Number(e.target.value))} aria-label="Période" className="bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs">
-          {[7, 30, 90, 365].map(d => <option key={d} value={d}>{d} jours</option>)}
-        </select>
-        <a href={`/api/analytics/export/time.csv?days=${days}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-light bg-primary/10 border border-primary/20 hover:bg-primary/20">
+        <a href={`/api/analytics/export/time.csv?${period.qs}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-light bg-primary/10 border border-primary/20 hover:bg-primary/20">
           <Download size={12} /> Exporter le détail (CSV)
         </a>
       </div>
@@ -462,25 +432,15 @@ function TabTime() {
   );
 }
 
-function TabQuality() {
-  const [days, setDays] = useState(30);
+function TabQuality({ period }) {
   const [q, setQ] = useState(null);
-  useEffect(() => { setQ(null); api.get('/analytics/quality', { params: { days } }).then(r => setQ(r.data)).catch(() => setQ(false)); }, [days]);
+  useEffect(() => { setQ(null); api.get('/analytics/quality', { params: period.params }).then(r => setQ(r.data)).catch(() => setQ(false)); }, [period.key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (q === null) return <div className="space-y-4">{[...Array(3)].map((_, i) => <SkeletonCard key={i} />)}</div>;
   if (q === false) return <p className="text-sm text-ink-4">Impossible de charger les statistiques.</p>;
   const fr = q.firstResponse;
   const maxN = Math.max(1, ...q.satisfaction.distribution.map(d => d.n));
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2">
-        {[7, 30, 90].map(d => (
-          <button key={d} onClick={() => setDays(d)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium border ${days === d ? 'bg-primary/15 text-primary-light border-primary/40' : 'bg-surface border-overlay/[0.07] text-ink-3 hover:text-ink-1'}`}>
-            {d} jours
-          </button>
-        ))}
-      </div>
-
       <h2 className="text-sm font-semibold text-ink-1">Temps de première réponse</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Metric label="Médiane" value={fr.medianMinutes != null ? fmtMinutes(fr.medianMinutes) : null} sub={fr.p90Minutes != null ? `90e centile ${fmtMinutes(fr.p90Minutes)} · moyenne ${fmtMinutes(fr.avgMinutes)}` : null} />
@@ -561,8 +521,7 @@ function TabQuality() {
 
 // Monthly PDF report (founders and view_audit)
 // This period so far vs the same length of the previous one (stat tiles with the change)
-const COMPARE_PERIODS = [['month', 'Ce mois-ci'], ['week', 'Cette semaine'], ['30d', '30 derniers jours'], ['90d', '90 derniers jours']];
-const PREVIOUS_LABEL = { month: 'même période du mois dernier', week: 'même période de la semaine dernière', '30d': '30 jours précédents', '90d': '90 jours précédents' };
+const PREVIOUS_LABEL = { month: 'même période du mois dernier', week: 'même période de la semaine dernière', '30d': '30 jours précédents', '90d': '90 jours précédents', other: 'période précédente de même durée' };
 // better: 'up' | 'down' | null (neutral, e.g. the number of tickets received)
 const COMPARE_METRICS = [
   ['opened', 'Tickets reçus', null, v => v],
@@ -576,18 +535,15 @@ const COMPARE_METRICS = [
   ['reopened', 'Tickets réouverts', 'down', v => v],
 ];
 
-function TabCompare() {
-  const [period, setPeriod] = useState('month');
+function TabCompare({ period: shared }) {
+  const params = shared.compare, period = params.period || 'other';
   const [data, setData] = useState(null);
-  useEffect(() => { setData(null); api.get('/analytics/compare', { params: { period } }).then(r => setData(r.data)).catch(() => setData(false)); }, [period]);
+  useEffect(() => { setData(null); api.get('/analytics/compare', { params }).then(r => setData(r.data)).catch(() => setData(false)); }, [shared.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const range = r => `${fmtDay(r.from, { day: 'numeric', month: 'short' })} → ${fmtDay(r.to, { day: 'numeric', month: 'short' })}`;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-ink-2 flex-1">{data ? <>Du {range(data.current)}, comparé à la {PREVIOUS_LABEL[period]} ({range(data.previous)})</> : ' '}</p>
-        <select value={period} onChange={e => setPeriod(e.target.value)} aria-label="Période comparée" className="bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs">
-          {COMPARE_PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
       </div>
       {data === false && <p className="text-sm text-red-400">Impossible de charger la comparaison.</p>}
       {data === null && <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{[0, 1, 2, 3].map(i => <SkeletonCard key={i} />)}</div>}
@@ -600,7 +556,7 @@ function TabCompare() {
             return (
               <div key={key} className={qcard}>
                 <p className="text-[11px] text-ink-4">{label}</p>
-                <p className="text-2xl font-bold text-ink-1 tabular-nums mt-1"><Figure q={['opened', 'closed', 'reopened'].includes(key) && cur ? { kind: 'compare', period, event: key } : null} title={label}>{fmt(cur) ?? '—'}</Figure></p>
+                <p className="text-2xl font-bold text-ink-1 tabular-nums mt-1"><Figure q={['opened', 'closed', 'reopened'].includes(key) && cur ? { kind: 'compare', ...params, event: key } : null} title={label}>{fmt(cur) ?? '—'}</Figure></p>
                 <p className="text-[11px] mt-0.5 tabular-nums">
                   {delta === null || delta === 0
                     ? <span className="text-ink-3">{delta === 0 ? '= ' : ''}avant : {fmt(prev) ?? '—'}</span>
@@ -616,10 +572,9 @@ function TabCompare() {
 }
 
 // Share of closures followed by a reopening, per subject and per agent
-function TabReopens() {
-  const [days, setDays] = useState(30);
+function TabReopens({ period }) {
   const [data, setData] = useState(null);
-  useEffect(() => { setData(null); api.get('/analytics/reopens', { params: { days } }).then(r => setData(r.data)).catch(() => setData(false)); }, [days]);
+  useEffect(() => { setData(null); api.get('/analytics/reopens', { params: period.params }).then(r => setData(r.data)).catch(() => setData(false)); }, [period.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const pct = v => (v === null || v === undefined ? '—' : `${String(v).replace('.', ',')} %`);
   const Table = ({ title, rows, by }) => (
     <ChartCard title={title} icon={RefreshCw}>
@@ -630,8 +585,8 @@ function TabReopens() {
             {rows.map(r => (
               <tr key={r.key} className="border-t border-overlay/6">
                 <td className="py-1.5 pr-2 text-ink-1 truncate max-w-[12rem]" translate="no">{r.label}</td>
-                <td className="py-1.5 text-right tabular-nums text-ink-2"><Figure q={r.closures ? { kind: 'reopens', by, key: r.key, event: 'closures', days } : null} title={`${r.label} · Fermetures`}>{r.closures}</Figure></td>
-                <td className="py-1.5 text-right tabular-nums text-ink-2"><Figure q={r.reopened ? { kind: 'reopens', by, key: r.key, event: 'reopened', days } : null} title={`${r.label} · Réouverts`}>{r.reopened}</Figure></td>
+                <td className="py-1.5 text-right tabular-nums text-ink-2"><Figure q={r.closures ? { kind: 'reopens', by, key: r.key, event: 'closures', ...period.params } : null} title={`${r.label} · Fermetures`}>{r.closures}</Figure></td>
+                <td className="py-1.5 text-right tabular-nums text-ink-2"><Figure q={r.reopened ? { kind: 'reopens', by, key: r.key, event: 'reopened', ...period.params } : null} title={`${r.label} · Réouverts`}>{r.reopened}</Figure></td>
                 <td className={`py-1.5 text-right tabular-nums font-semibold ${r.rate >= 20 ? 'text-red-400' : r.rate >= 10 ? 'text-amber-400' : 'text-ink-1'}`}>{pct(r.rate)}</td>
               </tr>
             ))}
@@ -644,9 +599,6 @@ function TabReopens() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-ink-2 flex-1">{data ? <>Taux de réouverture : <strong className="text-ink-1">{pct(data.overall.rate)}</strong> ({data.overall.reopened} sur {data.overall.closures} fermetures)</> : ' '}</p>
-        <select value={days} onChange={e => setDays(Number(e.target.value))} aria-label="Période" className="bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs">
-          {[7, 30, 90, 365].map(d => <option key={d} value={d}>{d} jours</option>)}
-        </select>
       </div>
       {data === false && <p className="text-sm text-red-400">Impossible de charger les réouvertures.</p>}
       {data && (
@@ -678,18 +630,11 @@ function MonthlyReportDownload() {
 }
 
 // CSV of the per-member figures (only one's own row without fondateur / view_audit)
-function StatsCsvDownload() {
-  const [days, setDays] = useState(30);
+function StatsCsvDownload({ period }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="text-ink-3">Statistiques par membre (CSV) :</span>
-      <select value={days} onChange={e => setDays(Number(e.target.value))} aria-label="Période de l'export" className="bg-surface border border-overlay/[0.07] text-ink-1 rounded-lg px-2 py-1.5 text-xs">
-        {[7, 30, 90, 365].map(d => <option key={d} value={d}>{d} jours</option>)}
-      </select>
-      <a href={`/api/analytics/export/stats.csv?days=${days}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-primary-light bg-primary/10 border border-primary/20 hover:bg-primary/20">
-        <Download size={12} /> Exporter
-      </a>
-    </div>
+    <a href={`/api/analytics/export/stats.csv?${period.qs}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-light bg-primary/10 border border-primary/20 hover:bg-primary/20">
+      <Download size={12} aria-hidden="true" /> Statistiques par membre (CSV)
+    </a>
   );
 }
 
@@ -698,13 +643,13 @@ function StatsCsvDownload() {
 // Reports by team, category, subject or channel (utils/breakdownReport.js), exportable as CSV
 const BREAKDOWN_BY = [['team', 'Par équipe'], ['category', 'Par catégorie'], ['subject', 'Par sujet'], ['channel', 'Par canal'], ['type', 'Par type'], ['organization', 'Par organisation'], ['assignee', 'Par personne'], ['priority', 'Par priorité']];
 // Response rate of the satisfaction survey and its extra questions (v5.6, utils/surveys.js)
-function SurveyStats() {
+function SurveyStats({ period }) {
   const [d, setD] = useState(null);
-  useEffect(() => { api.get('/surveys/stats', { params: { days: 30 } }).then(r => setD(Array.isArray(r.data?.questions) ? r.data : null)).catch(() => setD(null)); }, []);
+  useEffect(() => { api.get('/surveys/stats', { params: period.params }).then(r => setD(Array.isArray(r.data?.questions) ? r.data : null)).catch(() => setD(null)); }, [period.key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return null;
   return (
     <section className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-1.5">
-      <h2 className="text-sm font-semibold text-ink-2">Enquête de satisfaction (30 jours)</h2>
+      <h2 className="text-sm font-semibold text-ink-2">Enquête de satisfaction</h2>
       <p className="text-xs text-ink-2">{`${d.answered} réponse(s) sur ${d.sent} enquête(s) envoyée(s) · taux de réponse ${d.ratePct ?? '—'} %`}</p>
       {d.questions.map(q => <p key={q.id} className="text-xs text-ink-3">{`${q.label} : ${q.type === 'rating' ? `${q.average ?? '—'} / 5` : q.type === 'yesno' ? `${q.yesPct ?? '—'} % de oui` : q.type === 'nps' ? `NPS ${q.score ?? '—'} (${q.promotersPct ?? '—'} % de promoteurs, ${q.detractorsPct ?? '—'} % de détracteurs, ${q.answers} réponse(s))` : q.type === 'ces' ? `CES ${q.average ?? '—'} / 7 (${q.answers} réponse(s))` : `${q.answers} réponse(s)`}`}</p>)}
     </section>
@@ -740,17 +685,12 @@ function ScheduledReports() {
   );
 }
 
-function TabReports() {
+function TabReports({ period }) {
   const [by, setBy] = useState('team');
-  const [days, setDays] = useState(30);
-  // A free period (v5.6): « custom » with two dates
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const custom = days === 0 && from && to;
-  const params = custom ? { by, from, to } : { by, days: days || 30 };
+  const params = { by, ...period.params };
   const qs = new URLSearchParams(params).toString();
   const [data, setData] = useState(null);
-  useEffect(() => { setData(null); api.get('/analytics/breakdown', { params }).then(r => setData(r.data)).catch(() => setData(false)); }, [by, days, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setData(null); api.get('/analytics/breakdown', { params }).then(r => setData(r.data)).catch(() => setData(false)); }, [by, period.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const num = v => (v == null ? '—' : v);
   const behind = (r, measure, v, shown) => <Figure q={v ? { ...params, by: undefined, kind: 'cell', rows: by, row: r.key, measure } : null} title={r.label}>{shown ?? v}</Figure>;
   return (
@@ -762,14 +702,6 @@ function TabReports() {
               className={`px-3 py-1.5 rounded-xl text-xs font-medium border ${by === id ? 'bg-primary/15 text-primary-light border-primary/40' : 'bg-surface border-overlay/[0.07] text-ink-3 hover:text-ink-1'}`}>{label}</button>
           ))}
         </div>
-        <select value={days} onChange={e => setDays(Number(e.target.value))} aria-label="Période" className="bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs">
-          {[7, 30, 90, 365].map(d => <option key={d} value={d}>{d} jours</option>)}
-          <option value={0}>Période libre</option>
-        </select>
-        {days === 0 && <>
-          <input type="date" value={from} onChange={e => setFrom(e.target.value)} aria-label="Du" className="bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs" />
-          <input type="date" value={to} onChange={e => setTo(e.target.value)} aria-label="Au" className="bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs" />
-        </>}
         {['csv', 'xlsx', 'pdf'].map(f => (
           <a key={f} href={`/api/analytics/export/breakdown.${f}?${qs}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-light bg-primary/10 border border-primary/20 hover:bg-primary/20">
             <Download size={12} /> {f.toUpperCase()}
@@ -799,7 +731,7 @@ function TabReports() {
                       <td className="py-2 pr-3 tabular-nums">{r.firstResponseP90Min == null ? '—' : fmtMinutes(r.firstResponseP90Min)}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.resolutionMedianHours == null ? '—' : `${r.resolutionMedianHours} h`}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.resolutionP90Hours == null ? '—' : `${r.resolutionP90Hours} h`}</td>
-                      <td className="py-2 pr-3 tabular-nums">{r.avgRating == null ? '—' : behind(r, 'avgRating', r.ratings, `${num(r.avgRating)} / 5 (${r.ratings})`)}</td>
+                      <td className="py-2 pr-3 tabular-nums whitespace-nowrap">{r.avgRating == null ? '—' : behind(r, 'avgRating', r.ratings, `${num(r.avgRating)} / 5 (${r.ratings})`)}</td>
                       <td className="py-2 pr-3 tabular-nums">{behind(r, 'timeHours', r.timeHours, `${r.timeHours} h`)}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.escalated ? `${r.escalated} (${r.escalatedPct ?? 0} %)` : '—'}</td>
                       <td className="py-2 pr-3 tabular-nums">{r.firstContactPct == null ? '—' : `${r.firstContactPct} %`}</td>
@@ -815,62 +747,69 @@ function TabReports() {
   );
 }
 
-const TABS = [
-  { id: 'volume', label: 'Volume & Tendances', icon: BarChart2 },
-  { id: 'sla',    label: 'Vue SLA',            icon: Shield },
-  { id: 'quality', label: 'Qualité',            icon: Star },
-  { id: 'staff',  label: 'Comparatif Staff',   icon: Users },
-  { id: 'time',   label: 'Temps passé',        icon: Timer },
-  { id: 'compare', label: 'Comparaison',        icon: TrendingUp },
-  { id: 'forecast', label: 'Prévision',         icon: CalendarClock },
-  { id: 'reopens', label: 'Réouvertures',       icon: RefreshCw },
-  { id: 'reports', label: 'Rapports',           icon: Activity },
-  { id: 'builder', label: 'Constructeur',       icon: Table2 },
+// v16.0: the ten reports in four groups; every ?tab= of before still opens its report
+const GROUPS = [
+  { id: 'activite', label: 'Activité', icon: BarChart2, tabs: [['volume', 'Volume & Tendances'], ['compare', 'Comparaison'], ['forecast', 'Prévision']] },
+  { id: 'qualite', label: 'Délais et qualité', icon: Shield, tabs: [['sla', 'Vue SLA'], ['quality', 'Qualité'], ['reopens', 'Réouvertures']] },
+  { id: 'equipe', label: 'Équipe', icon: Users, tabs: [['staff', 'Comparatif Staff'], ['time', 'Temps passé']] },
+  { id: 'rapports', label: 'Rapports', icon: Table2, tabs: [['reports', 'Rapports par groupe'], ['builder', 'Constructeur']] },
 ];
+// What only the report builder keeps in the address
+const BUILDER_KEYS = ['rows', 'cols', 'measures', 'compare'];
 
 export default function Analytics() {
-  const [tab, setTab]       = useState(() => { const t = new URLSearchParams(window.location.search).get('tab'); return TABS.some(x => x.id === t) ? t : 'volume'; });
-  const [period, setPeriod] = useState('month');
+  const [query, setQuery] = useSearchParams();
+  const asked = query.get('tab');
+  const group = GROUPS.find(g => g.tabs.some(t => t[0] === asked)) || GROUPS[0];
+  const tab = group.tabs.some(t => t[0] === asked) ? asked : 'volume';
+  const base = readPeriod(query);
+  const period = { ...base, key: `${base.id}:${base.from}:${base.to}`, qs: new URLSearchParams(base.params).toString() };
+  const patch = changes => setQuery(prev => {
+    const next = new URLSearchParams(prev);
+    for (const [k, v] of Object.entries(changes)) { if (v === null) next.delete(k); else next.set(k, v); }
+    return next;
+  }, { replace: true });
+  const to = id => { const next = new URLSearchParams(query); BUILDER_KEYS.forEach(k => next.delete(k)); next.set('tab', id); return `/analytics?${next}`; };
 
   return (
-    <div className="p-6 space-y-5 max-w-5xl">
+    <div className="p-4 sm:p-6 space-y-5 max-w-5xl">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-bold text-ink-1 flex-1">Analytiques</h1>
+        <PeriodBar period={period} onChange={patch} disabled={tab === 'forecast'} />
         <Link to="/noc" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-ink-2 bg-surface border border-overlay/8 hover:text-ink-1">
           <MonitorPlay size={13} /> Mode NOC
         </Link>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <MonthlyReportDownload />
-        <StatsCsvDownload />
+      <div className="bg-surface-card border border-overlay/6 rounded-2xl">
+        <nav aria-label="Groupes d'analyses" className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1.5 border-b border-overlay/6">
+          {GROUPS.map(({ id, label, icon: Icon, tabs }) => (
+            <Link key={id} to={to(tabs[0][0])} aria-current={group.id === id ? 'true' : undefined}
+              className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${group.id === id ? 'bg-primary/15 text-primary-light' : 'text-ink-3 hover:text-ink-1 hover:bg-overlay/4'}`}>
+              <Icon size={14} aria-hidden="true" /><span>{label}</span>
+            </Link>
+          ))}
+        </nav>
+        <nav aria-label="Analyses" className="flex flex-wrap gap-x-5 gap-y-1 px-4">
+          {group.tabs.map(([id, label]) => (
+            <Link key={id} to={to(id)} aria-current={tab === id ? 'page' : undefined}
+              className={`py-2.5 text-xs font-medium border-b-2 -mb-px ${tab === id ? 'border-primary text-ink-1' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{label}</Link>
+          ))}
+        </nav>
       </div>
 
-      {/* Tab bar */}
-      <div className="flex flex-wrap gap-1 p-1 bg-surface-card border border-overlay/6 rounded-xl w-fit max-w-full">
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button key={id} onClick={() => setTab(id)}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all
-                       ${tab === id
-                         ? 'bg-primary/15 text-primary-light shadow-inner'
-                         : 'text-ink-4 hover:text-ink-2'}`}>
-            <Icon size={14} />
-            {label}
-          </button>
-        ))}
-      </div>
+      {tab === 'forecast' && <p className="text-xs text-ink-3">La prévision regarde les semaines à venir : la période du haut ne s'y applique pas.</p>}
 
-      {/* Tab content */}
-      {tab === 'volume' && <TabVolume period={period} onPeriodChange={setPeriod} />}
-      {tab === 'sla'    && <TabSLA />}
-      {tab === 'quality' && <TabQuality />}
-      {tab === 'staff'  && <TabStaff />}
-      {tab === 'time'   && <TabTime />}
-      {tab === 'compare' && <TabCompare />}
+      {tab === 'volume' && <TabVolume period={period} />}
+      {tab === 'sla'    && <TabSLA period={period} />}
+      {tab === 'quality' && <TabQuality period={period} />}
+      {tab === 'staff'  && <TabStaff period={period} />}
+      {tab === 'time'   && <TabTime period={period} />}
+      {tab === 'compare' && <TabCompare period={period} />}
       {tab === 'forecast' && <ForecastTab />}
-      {tab === 'reopens' && <TabReopens />}
-      {tab === 'reports' && <><TabReports /><SurveyStats /><ScheduledReports /><CalculationMethods /></>}
-      {tab === 'builder' && <ReportBuilder />}
+      {tab === 'reopens' && <TabReopens period={period} />}
+      {tab === 'reports' && <><MonthlyReportDownload /><TabReports period={period} /><SurveyStats period={period} /><ScheduledReports /><CalculationMethods /></>}
+      {tab === 'builder' && <ReportBuilder period={period} query={query} onQuery={patch} />}
     </div>
   );
 }

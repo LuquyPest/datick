@@ -3,22 +3,39 @@ const router = express.Router();
 const { recordEvent, dashboardActor } = require('../../utils/audit');
 const { visibilityFilter } = require('../../utils/gradePermissions');
 
+// v16: the period chosen at the top of the page, the same for every report: `days` (1 to 365), or
+// `from` / `to` (YYYY-MM-DD, `to` included, 400 days at most)
+const clampDays = v => Math.min(Math.max(parseInt(v) || 30, 1), 365);
+function freePeriod(q) {
+  const day = s => (/^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) ? new Date(`${s}T00:00:00Z`) : null);
+  let from = day(q.from), to = day(q.to);
+  if (from && to) { to = new Date(to.getTime() + 864e5); if (to <= from || to - from > 400 * 864e5) return null; return { from, to }; }
+  return null;
+}
+// What the statistics take: a number of days, or { from, to }
+const spanOf = q => freePeriod(q) || clampDays(q.days);
+// SQL condition on a column. byDay: whole days, for the charts with a point per day
+function within(q, col, byDay = false) {
+  if (freePeriod(q)) return { sql: `${col} >= ? AND ${col} < DATE_ADD(?, INTERVAL 1 DAY)`, params: [q.from, q.to] };
+  return { sql: `${col} >= DATE_SUB(${byDay ? 'CURDATE()' : 'NOW()'}, INTERVAL ? DAY)`, params: [clampDays(q.days)] };
+}
+
 // ── Volume chart: tickets opened/closed per day ───────────────────────────────
 router.get('/volume', async (req, res) => {
   try {
-    const days = Math.min(parseInt(req.query.days) || 30, 180);
+    const o = within(req.query, 'created_at', true), c = within(req.query, 'closed_at', true);
     const [opened, closed] = await Promise.all([
       req.guildDb(
         `SELECT DATE_FORMAT(created_at,'%Y-%m-%d') as date, COUNT(*) as count
-         FROM tickets WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+         FROM tickets WHERE ${o.sql}
          GROUP BY DATE(created_at) ORDER BY date ASC`,
-        [days]
+        o.params
       ),
       req.guildDb(
         `SELECT DATE_FORMAT(closed_at,'%Y-%m-%d') as date, COUNT(*) as count
-         FROM tickets WHERE closed_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+         FROM tickets WHERE ${c.sql}
          GROUP BY DATE(closed_at) ORDER BY date ASC`,
-        [days]
+        c.params
       ),
     ]);
     res.json({ opened, closed });
@@ -31,12 +48,12 @@ router.get('/volume', async (req, res) => {
 // ── Hourly heatmap: tickets by hour of day ────────────────────────────────────
 router.get('/hourly', async (req, res) => {
   try {
-    const days = Math.min(parseInt(req.query.days) || 30, 180);
+    const p = within(req.query, 'created_at');
     const rows = await req.guildDb(
       `SELECT HOUR(created_at) as hour, COUNT(*) as count
-       FROM tickets WHERE created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+       FROM tickets WHERE ${p.sql}
        GROUP BY HOUR(created_at) ORDER BY hour ASC`,
-      [days]
+      p.params
     );
     const map = Array.from({ length: 24 }, (_, h) => ({ hour: h, count: 0 }));
     rows.forEach(r => { map[r.hour].count = r.count; });
@@ -50,13 +67,13 @@ router.get('/hourly', async (req, res) => {
 // ── Ticket distribution by subject ───────────────────────────────────────────
 router.get('/subjects', async (req, res) => {
   try {
-    const days = Math.min(parseInt(req.query.days) || 30, 180);
+    const p = within(req.query, 'created_at');
     const vis = await visibilityFilter(req); // a ticket's title is free text: restricted ones stay out
     const rows = await req.guildDb(
       `SELECT COALESCE(subject, '(sans sujet)') as subject, COUNT(*) as count
-       FROM tickets WHERE created_at >= DATE_SUB(NOW(), INTERVAL ? DAY) AND ${vis.sql}
+       FROM tickets WHERE ${p.sql} AND ${vis.sql}
        GROUP BY subject ORDER BY count DESC LIMIT 20`,
-      [days, ...vis.params]
+      [...p.params, ...vis.params]
     );
     res.json(rows);
   } catch (err) {
@@ -68,15 +85,15 @@ router.get('/subjects', async (req, res) => {
 // ── Response time trend: avg first response per day ───────────────────────────
 router.get('/response-trend', async (req, res) => {
   try {
-    const days = Math.min(parseInt(req.query.days) || 30, 180);
+    const p = within(req.query, 'created_at', true);
     const rows = await req.guildDb(
       `SELECT DATE_FORMAT(created_at,'%Y-%m-%d') as date,
               ROUND(AVG(TIMESTAMPDIFF(SECOND, created_at, first_response_at)) / 60) as avgMinutes
        FROM tickets
        WHERE first_response_at IS NOT NULL
-         AND created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+         AND ${p.sql}
        GROUP BY DATE(created_at) ORDER BY date ASC`,
-      [days]
+      p.params
     );
     res.json(rows);
   } catch (err) {
@@ -151,10 +168,9 @@ const { stageCompliance, median, percentile, avg } = require('../../utils/stageS
 // per-member figures of others need fondateur or view_audit; otherwise only one's own time.
 router.get('/time', async (req, res) => {
   try {
-    const days = Math.min(Math.max(parseInt(req.query.days) || 30, 1), 365);
     const full = req.userIsFondateur || req.userPermissions?.has('view_audit');
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
-    const stats = await require('../../utils/ticketTime').timeStats(req.guildDb, days, { userId: full ? null : req.session.user.id, vis });
+    const stats = await require('../../utils/ticketTime').timeStats(req.guildDb, spanOf(req.query), { userId: full ? null : req.session.user.id, vis });
     res.json({ ...stats, scope: full ? 'team' : 'mine' });
   } catch (err) {
     console.error(err);
@@ -164,7 +180,8 @@ router.get('/time', async (req, res) => {
 
 router.get('/quality', async (req, res) => {
   try {
-    const days = Math.min(Math.max(parseInt(req.query.days) || 30, 1), 365);
+    const free = freePeriod(req.query), days = free ? null : clampDays(req.query.days);
+    const openedIn = within(req.query, 't.created_at'), ratedIn = within(req.query, 'r.rated_at');
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
     const db = req.guildDb;
     // Every stage of the space, custom statuses included
@@ -175,29 +192,29 @@ router.get('/quality', async (req, res) => {
     // First response
     const fr = await db(
       `SELECT TIMESTAMPDIFF(MINUTE, t.created_at, t.first_response_at) AS m FROM tickets t
-       WHERE t.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY) AND ${vis.sql}`, [days, ...vis.params]);
+       WHERE ${openedIn.sql} AND ${vis.sql}`, [...openedIn.params, ...vis.params]);
     const answered = fr.filter(r => r.m !== null).map(r => Math.max(0, Number(r.m)));
-    const within = h => (answered.length ? Math.round((answered.filter(m => m <= h * 60).length / answered.length) * 100) : null);
+    const share = h => (answered.length ? Math.round((answered.filter(m => m <= h * 60).length / answered.length) * 100) : null);
     const firstResponse = {
       tickets: fr.length, answered: answered.length, unanswered: fr.length - answered.length,
       avgMinutes: avg(answered), medianMinutes: median(answered), p90Minutes: percentile(answered, 90),
-      within1h: within(1), within4h: within(4), within24h: within(24),
+      within1h: share(1), within4h: share(4), within24h: share(24),
     };
 
     // Stage durations
     const tickets = await db(
       `SELECT t.id, t.created_at, t.closed_at FROM tickets t
-       WHERE (t.closed_at IS NULL OR t.closed_at >= DATE_SUB(NOW(), INTERVAL ? DAY)) AND t.created_at <= NOW() AND ${vis.sql}
-       ORDER BY t.id DESC LIMIT 3000`, [days, ...vis.params]);
+       WHERE (t.closed_at IS NULL OR t.closed_at >= ?) AND t.created_at < ? AND ${vis.sql}
+       ORDER BY t.id DESC LIMIT 3000`, [free ? free.from : new Date(Date.now() - days * 864e5), free ? free.to : new Date(Date.now() + 1000), ...vis.params]);
     const stages = await stageCompliance(db, tickets, slaMin, Date.now(), stageLabels);
 
     // Satisfaction
     const [ratingRows, comments] = await Promise.all([
       db(`SELECT r.rating, COUNT(*) AS n FROM ticket_ratings r JOIN tickets t ON t.id = r.ticket_id
-          WHERE r.rated_at >= DATE_SUB(NOW(), INTERVAL ? DAY) AND ${vis.sql} GROUP BY r.rating`, [days, ...vis.params]),
+          WHERE ${ratedIn.sql} AND ${vis.sql} GROUP BY r.rating`, [...ratedIn.params, ...vis.params]),
       db(`SELECT r.rating, r.comment, r.rated_at, t.id AS ticket_id, t.subject, t.owner_tag FROM ticket_ratings r JOIN tickets t ON t.id = r.ticket_id
-          WHERE r.comment IS NOT NULL AND r.rated_at >= DATE_SUB(NOW(), INTERVAL ? DAY) AND ${vis.sql}
-          ORDER BY r.rated_at DESC LIMIT 50`, [days, ...vis.params]),
+          WHERE r.comment IS NOT NULL AND ${ratedIn.sql} AND ${vis.sql}
+          ORDER BY r.rated_at DESC LIMIT 50`, [...ratedIn.params, ...vis.params]),
     ]);
     const distribution = [1, 2, 3, 4, 5].map(rating => ({ rating, n: Number(ratingRows.find(r => r.rating === rating)?.n || 0) }));
     const totalRatings = distribution.reduce((a, d) => a + d.n, 0);
@@ -226,9 +243,13 @@ router.get('/staff-compare', async (req, res) => {
     const period = Object.prototype.hasOwnProperty.call(PERIOD_MAP, req.query.period) ? req.query.period : 'month';
     const interval = PERIOD_MAP[period];
 
-    const whereDate   = interval ? `AND n.created_at >= DATE_SUB(NOW(), ${interval})` : '';
-    const whereRating = interval ? `AND tr.rated_at   >= DATE_SUB(NOW(), ${interval})` : '';
-    const whereClose  = interval ? `AND t.closed_at   >= DATE_SUB(NOW(), ${interval})` : '';
+    // v16: the period of the page (days, or from / to); the named periods stay
+    const shared = !req.query.period && (req.query.days || freePeriod(req.query));
+    const on = col => {
+      const p = shared ? within(req.query, col) : null;
+      return p ? { sql: `AND ${p.sql}`, params: p.params } : { sql: interval ? `AND ${col} >= DATE_SUB(NOW(), ${interval})` : '', params: [] };
+    };
+    const [whereDate, whereRating, whereClose] = [on('n.created_at'), on('tr.rated_at'), on('t.closed_at')];
 
     const [notes, ratings, closures] = await Promise.all([
       req.guildDb(`
@@ -239,22 +260,22 @@ router.get('/staff-compare', async (req, res) => {
         FROM ticket_notes n
         JOIN tickets t ON t.id = n.ticket_id
         JOIN dashboard_users u ON u.user_id = n.author_id AND u.role IN ('support', 'fondateur')
-        WHERE n.source NOT IN ('user', 'scheduled', 'system') ${whereDate}
+        WHERE n.source NOT IN ('user', 'scheduled', 'system') ${whereDate.sql}
         GROUP BY n.author_id, n.author_tag
-      `),
+      `, whereDate.params),
       req.guildDb(`
         SELECT closed_by_id as author_id,
                ROUND(AVG(rating), 2) as avg_rating,
                COUNT(*) as rating_count
-        FROM ticket_ratings tr WHERE 1=1 ${whereRating}
+        FROM ticket_ratings tr WHERE 1=1 ${whereRating.sql}
         GROUP BY closed_by_id
-      `),
+      `, whereRating.params),
       req.guildDb(`
         SELECT claimed_by as author_id, COUNT(*) as closures
         FROM tickets t
-        WHERE status = 'closed' AND claimed_by IS NOT NULL ${whereClose}
+        WHERE status = 'closed' AND claimed_by IS NOT NULL ${whereClose.sql}
         GROUP BY claimed_by
-      `),
+      `, whereClose.params),
     ]);
 
     const ratingMap = {};
@@ -284,13 +305,13 @@ router.get('/staff-compare', async (req, res) => {
 
 const teamStats = require('../../utils/teamStats');
 const { csvCell } = require('../../utils/csv');
-const clampDays = v => Math.min(Math.max(parseInt(v) || 30, 1), 365);
 const fullAccess = req => req.userIsFondateur || req.userPermissions?.has('view_audit');
 
-// GET /api/analytics/compare?period=month|week|30d|90d — this period so far vs the same length of the previous one
+// GET /api/analytics/compare?period=month|week|30d|90d (v16: or days= / from=&to=) — this period so far vs
+// the same length of the previous one
 router.get('/compare', async (req, res) => {
   try {
-    const period = ['month', 'week', '30d', '90d'].includes(req.query.period) ? req.query.period : 'month';
+    const period = teamStats.comparedPeriod(req.query, spanOf);
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
     res.json(await teamStats.comparePeriods(req.guildDb, vis, period));
   } catch (err) {
@@ -304,7 +325,7 @@ router.get('/compare', async (req, res) => {
 router.get('/reopens', async (req, res) => {
   try {
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
-    const data = await teamStats.reopenRates(req.guildDb, vis, clampDays(req.query.days));
+    const data = await teamStats.reopenRates(req.guildDb, vis, spanOf(req.query));
     if (!fullAccess(req)) data.byAgent = data.byAgent.filter(a => a.userId === req.session.user.id);
     res.json({ ...data, scope: fullAccess(req) ? 'team' : 'mine' });
   } catch (err) {
@@ -324,15 +345,15 @@ const stamp = () => new Date().toISOString().slice(0, 10);
 // GET /api/analytics/export/time.csv?days= — every time entry (one's own without fondateur / view_audit)
 router.get('/export/time.csv', async (req, res) => {
   try {
-    const days = clampDays(req.query.days);
+    const p = within(req.query, 'tt.started_at');
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
     const mine = !fullAccess(req);
     const rows = await req.guildDb(
       `SELECT tt.started_at, tt.ticket_id, t.subject, tt.user_tag, tt.source,
               COALESCE(tt.seconds, LEAST(TIMESTAMPDIFF(SECOND, tt.started_at, NOW()), 28800)) AS s, tt.note
        FROM ticket_time tt JOIN tickets t ON t.id = tt.ticket_id
-       WHERE tt.started_at >= DATE_SUB(NOW(), INTERVAL ? DAY) ${mine ? 'AND tt.user_id = ?' : ''} AND ${vis.sql}
-       ORDER BY tt.started_at`, [days, ...(mine ? [req.session.user.id] : []), ...vis.params]);
+       WHERE ${p.sql} ${mine ? 'AND tt.user_id = ?' : ''} AND ${vis.sql}
+       ORDER BY tt.started_at`, [...p.params, ...(mine ? [req.session.user.id] : []), ...vis.params]);
     sendCsv(res, `temps-passe-${stamp()}.csv`, ['Début', 'Ticket', 'Sujet', 'Membre du staff', 'Type', 'Minutes', 'Note'],
       rows.map(r => [r.started_at, r.ticket_id, r.subject || '', r.user_tag, r.source === 'manual' ? 'ajout manuel' : 'chronomètre', Math.round(Number(r.s) / 60), r.note || '']));
   } catch (err) {
@@ -344,10 +365,10 @@ router.get('/export/time.csv', async (req, res) => {
 // GET /api/analytics/export/stats.csv?days= — one row per staff member (only one's own without fondateur / view_audit)
 router.get('/export/stats.csv', async (req, res) => {
   try {
-    const days = clampDays(req.query.days);
+    const span = spanOf(req.query);
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
-    const rows = await teamStats.agentStats(req.guildDb, vis, days, fullAccess(req) ? null : req.session.user.id);
-    sendCsv(res, `statistiques-${days}j-${stamp()}.csv`,
+    const rows = await teamStats.agentStats(req.guildDb, vis, span, fullAccess(req) ? null : req.session.user.id);
+    sendCsv(res, `statistiques-${typeof span === 'number' ? `${span}j` : `${req.query.from}-${req.query.to}`}-${stamp()}.csv`,
       ['Membre du staff', 'Réponses', 'Notes internes', 'Tickets traités', 'Fermetures', '1re réponse médiane (min)', 'Note moyenne', 'Notes reçues', 'Temps passé (h)', 'Taux de réouverture (%)'],
       rows.map(r => [r.username, r.replies, r.internalNotes, r.tickets, r.closures, r.firstResponseMedianMin ?? '', r.avgRating ?? '', r.ratings, r.timeHours, r.reopenRate ?? '']));
   } catch (err) {
@@ -360,13 +381,6 @@ router.get('/export/stats.csv', async (req, res) => {
 // GET /api/analytics/export/breakdown.csv?by=…&days= — the same, as CSV
 const report = require('../../utils/breakdownReport');
 const BY_LABEL = { team: 'equipe', category: 'categorie', subject: 'sujet', channel: 'canal', type: 'type', organization: 'organisation', assignee: 'personne', priority: 'priorite' };
-// A free period (v5.6): from / to (YYYY-MM-DD, to included), 400 days at most; else null
-function freePeriod(q) {
-  const day = s => (/^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) ? new Date(`${s}T00:00:00Z`) : null);
-  let from = day(q.from), to = day(q.to);
-  if (from && to) { to = new Date(to.getTime() + 864e5); if (to <= from || to - from > 400 * 864e5) return null; return { from, to }; }
-  return null;
-}
 async function breakdownOf(req) {
   const by = report.DIMENSIONS.includes(req.query.by) ? req.query.by : 'team';
   const vis = await visibilityFilter(req, 't.visibility_grade_id');
@@ -440,7 +454,7 @@ router.get('/tickets', async (req, res) => {
   try {
     const free = freePeriod(req.query), days = clampDays(req.query.days);
     const r = await require('../../utils/drill').ticketsBehind(req.guildDb, await visibilityFilter(req, 't.visibility_grade_id'), req.query, {
-      period: free || { from: new Date(Date.now() - days * 864e5), to: new Date() }, days, me: req.session.user.id, full: fullAccess(req),
+      compared: teamStats.comparedPeriod(req.query, spanOf), period: free || { from: new Date(Date.now() - days * 864e5), to: new Date() }, span: free || days, within: col => within(req.query, col), me: req.session.user.id, full: fullAccess(req),
     });
     if (r.error) return res.status(r.status || 400).json({ error: r.error });
     res.json(r);
@@ -519,3 +533,4 @@ router.delete('/scheduled/:id', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.freePeriod = freePeriod; // web/routes/survey.js

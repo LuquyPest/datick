@@ -41,14 +41,19 @@ const PAGES = [
   ['ticket-matrice', '/tickets/1', 'Forcer la priorité', false, true],
   ['settings-matrice', '/reglages/sujets', 'Calculer la priorité'],
   ['settings-horaires', '/settings?tab=horaires', 'Ajouter les jours fériés'],
-  ['settings-escalade', '/settings?tab=horaires', 'Monter la priorité'],
-  ['settings-regles', '/settings?tab=regles', 'Arrêter après cette règle'],
-  ['settings-regles-temps', '/settings?tab=regles', 'en heures ouvrées'],
-  ['settings-regles-groupes', '/reglages/regles', 'Ajouter un groupe'],
-  ['settings-regles-sinon', '/reglages/regles', 'Pas VIP : file habituelle'],
-  ['settings-regles-webhook', '/reglages/regles', 'Nouvelle adresse'],
-  ['settings-regles-parallele', '/reglages/regles', 'La suite commence quand toutes les branches sont finies.'], // v14.7
-  ['settings-regles-tiers', '/reglages/regles', 'Le demandeur ne voit pas cet e-mail'], // v14.4
+  ['settings-sla-tableau', '/settings?tab=horaires', 'Délais par priorité'], // v16.0; « Monter la priorité » : états sla-critere et sla-escalade
+  ['settings-regles', '/reglages/regles/1', 'Arrêter après cette règle'],
+  ['regles-liste', '/settings?tab=regles', 'Brouillon à publier'], // v16.0: the list, one page per rule
+  ['regle-statut', '/reglages/regles/2', 'En attente'], // the statuses of the space, in the sentence and the form
+  ['regle-nouvelle', '/reglages/regles/nouvelle', 'Nouvelle règle'],
+  ['regle-essai', '/reglages/regles/1?onglet=essai', 'Simuler sur les 50 derniers tickets'],
+  ['regle-versions', '/reglages/regles/1?onglet=versions', 'Versions publiées'],
+  ['settings-regles-temps', '/reglages/regles/2', 'en heures ouvrées'],
+  ['settings-regles-groupes', '/reglages/regles/1', 'Ajouter un groupe'],
+  ['settings-regles-sinon', '/reglages/regles/1', 'Pas VIP : file habituelle'],
+  ['settings-regles-webhook', '/reglages/regles/3', 'Nouvelle adresse'],
+  ['settings-regles-parallele', '/reglages/regles/4', 'La suite commence quand toutes les branches sont finies.'], // v14.7
+  ['settings-regles-tiers', '/reglages/regles/3', 'Le demandeur ne voit pas cet e-mail'], // v14.4
   ['settings-notifications', '/settings?tab=notifications', 'Messages envoyés au demandeur'],
   ['settings-slack-teams', '/reglages/messageries', 'Interactivity → Request URL'],
   ['organisations', '/organisations/1', 'Domaines d\'adresse e-mail'],
@@ -65,6 +70,8 @@ const PAGES = [
   ['settings-modeles-taches', '/settings?tab=catalogue', 'Nouveau modèle de tâches'],
   ['planning', '/planning', 'Préparer le poste de Léa'],
   ['planning-commun', '/planning', 'Astreinte du soir'],
+  ['planning-jour', '/planning?vue=jour', 'Préparer le poste de Léa'], // v16.0
+  ['planning-mois', '/planning?vue=mois', 'Planning'],
   ['planning-communs-gestion', '/planning', 'Plannings communs'],
   ['couts', '/couts', 'Acme'],
   ['tableaux', '/tableaux', 'Ouverts sans attribution'],
@@ -131,6 +138,11 @@ const PAGES = [
   ['settings-adresses', '/settings?tab=integrations', 'Autres adresses'],
   ['settings-signature', '/settings?tab=integrations', 'datick2612ab12._domainkey.example.com'], // v12.4
   ['analytics', '/analytics', 'Analytiques'],
+  ['analytics-qualite', '/analytics?tab=quality', 'Temps de première réponse'], // v16.0: the ten addresses
+  ['analytics-staff', '/analytics?tab=staff', 'Depuis le début'],
+  ['analytics-temps', '/analytics?tab=time', 'Tickets les plus longs'],
+  ['analytics-comparaison', '/analytics?tab=compare', 'Tickets reçus'],
+  ['analytics-reouvertures', '/analytics?tab=reopens', 'Taux de réouverture'],
   ['analytics-rapports', '/analytics?tab=reports', 'Sans équipe'],
   ['analytics-sla-conformite', '/analytics?tab=sla', 'Conformité SLA'], // v12 (ROADMAP 2.3)
   ['analytics-programmes', '/analytics?tab=reports', 'Hebdo direction'],
@@ -328,6 +340,9 @@ const button = (name, exact = false) => p => p.getByRole('button', { name, exact
 const link = name => p => p.getByRole('link', { name, exact: true }).locator('visible=true').first().click({ timeout: SLOW });
 const dialog = p => p.locator('[role="dialog"]').locator('visible=true').last();
 const STATES = [
+  ['sla-critere', '/reglages/horaires', button('Modifier Incidents urgents'), p => p.getByText('Monter la priorité').locator('visible=true').first()], // v16.0
+  ['sla-escalade', '/reglages/horaires', button(/^Escalade ?1/), p => p.getByRole('combobox', { name: 'Objectif', exact: true }).locator('visible=true').first()],
+  ['tache-planifiee', '/planning', button(/^10:00 · Préparer le poste/), dialog],
   ['evenements-webhook', '/reglages/extensions', p => p.getByRole('switch', { name: /^Webhooks sortants/ }).click({ timeout: 4000 }), p => p.getByText('Changement qui avance')], // v14.6
   ['cle-adresses', '/reglages/api', button('Adresses autorisées de la clé Intégration CRM', true), p => p.locator('#ips-1')], // v14.6
   ['palette', '/', p => p.keyboard.press('Control+k'), p => p.getByRole('listbox', { name: 'Résultats' })],
@@ -1448,6 +1463,65 @@ async function pass(spec) {
     await page.unroute(u => /\/tickets\/\d+\/(reply|status)$/.test(u.pathname), answers);
     if (wrong.length) { failures.push(`[${theme}] traiter : ${wrong.join(' ; ')}`); await page.screenshot({ path: path.join(OUT, 'echec-traiter.png') }); }
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} traiter : à la suite, :: et ??, demandeur, à faire maintenant`);
+  }
+
+  // v16.0: rules (state, draft, try-out), SLA table, one period for the analytics, planning by day and
+  // month, identity asked again before a sensitive setting
+  if (theme === 'dark') {
+    state.anonymous = false; state.me = null;
+    const calls = [], wrong = [];
+    const record = r => { const q = r.request(), u = new URL(q.url()); calls.push([q.method(), u.pathname, u.search, q.postDataJSON()]); return r.fallback(); };
+    await page.route('**/api/**', record);
+    page.on('dialog', d => d.accept());
+    const step = async (what, fn) => { calls.length = 0; if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v16-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = p => page.goto(base + p, { waitUntil: 'networkidle' });
+    const press = name => page.getByRole('button', { name, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    const sent = (method, p) => calls.find(c => c[0] === method && c[1] === p);
+    await go('/reglages/regles');
+    await step('règle désactivée depuis la liste', async () => { await page.getByRole('switch', { name: 'Activer « Clients VIP »' }).click({ timeout: 4000 }); await page.waitForTimeout(300); return sent('PATCH', '/api/rules/1')?.[3].active === false; });
+    await step('règle en phrase, échecs et dernier passage', async () => { const t = await page.getByRole('list', { name: 'Règles, dans l\'ordre où elles s\'appliquent' }).innerText(); return /Quand[\s\S]*Si[\s\S]*Alors/.test(t) && t.includes('2 échec(s)') && t.includes('Dernier passage'); });
+    await step('règle ouverte sur sa page', async () => { await page.getByRole('link', { name: 'Clients VIP' }).first().click({ timeout: 4000 }); await page.waitForTimeout(500); return new URL(page.url()).pathname === '/reglages/regles/1'; });
+    await step('brouillon enregistré à côté de la règle active', async () => { await page.getByLabel('Nom de la règle').fill('Clients VIP 2'); await press('Enregistrer le brouillon'); await page.waitForTimeout(400); return sent('PUT', '/api/rules/1/draft')?.[3].name === 'Clients VIP 2' && !sent('PUT', '/api/rules/1'); });
+    await go('/reglages/regles/2');
+    await step('brouillon publié', async () => { await press('Publier'); await page.waitForTimeout(400); const b = sent('PUT', '/api/rules/2')?.[3]; return b?.active === true && b.timer.minutes === 1440; });
+    await go('/reglages/horaires');
+    await step('délais par priorité : une ligne ajoutée, les autres intactes', async () => { await page.getByLabel('Basse — Résolution : heures').fill('72'); await press('Enregistrer le tableau'); await page.waitForTimeout(400); const b = sent('POST', '/api/sla-policies')?.[3]; return b?.ttrMinutes === 4320 && b.conditions.priorities.join() === 'low' && !calls.some(c => c[0] === 'PUT'); });
+    await go('/analytics?tab=quality');
+    await step('période choisie une fois, gardée d\'un onglet à l\'autre', async () => {
+      await page.getByLabel('Période', { exact: true }).selectOption('90'); await page.waitForTimeout(300);
+      const first = sent('GET', '/api/analytics/quality')?.[2];
+      await page.getByRole('link', { name: 'Équipe', exact: true }).click({ timeout: 4000 }); await page.waitForTimeout(300);
+      return first === '?days=90' && sent('GET', '/api/analytics/staff-compare')?.[2] === '?days=90' && page.url().includes('tab=staff') && page.url().includes('days=90');
+    });
+    await go('/analytics?tab=reports&days=0&from=2026-11-01&to=2026-11-30');
+    await step('dates libres de l\'adresse', async () => await page.getByLabel('Du', { exact: true }).inputValue() === '2026-11-01' && await page.locator('a[href*="breakdown.csv"]').getAttribute('href').then(h => h.includes('from=2026-11-01&to=2026-11-30')));
+    let moved = null;
+    await page.route('**/api/tickets/1/tasks/1', r => { moved = r.request().postDataJSON(); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+    await go('/planning?vue=mois');
+    await step('planning du mois, puis un jour', async () => { const range = sent('GET', '/api/planning'); await page.locator('[aria-current="date"]').click({ timeout: 4000 }); await page.waitForTimeout(400); return !range && page.url().includes('vue=jour') && await page.getByRole('region', { name: 'Jour', exact: true }).isVisible(); });
+    await step('tâche replanifiée en écrivant sa date', async () => { await page.getByRole('button', { name: /^10:00 · Préparer le poste/ }).click({ timeout: 4000 }); await page.getByLabel('Date et heure').fill('2027-01-05T14:30'); await press('Replanifier'); await page.waitForTimeout(300); return new Date(moved?.dueAt).getTime() === new Date('2027-01-05T14:30').getTime(); });
+    await step('jour suivant, aujourd\'hui', async () => { await press('Jour suivant'); await page.waitForTimeout(300); const next = page.url().includes('date='); await press('Aujourd\'hui'); await page.waitForTimeout(300); return next && !page.url().includes('date='); });
+    await go('/planning');
+    await step('tâche glissée à une autre heure', async () => { moved = null; const box = page.locator('[draggable=true]').first(); await box.dragTo(box.locator('xpath=ancestor::*[@role="group"][1]'), { sourcePosition: { x: 5, y: 1 }, targetPosition: { x: 5, y: 56 * 5 + 1 } }); await page.waitForTimeout(300); const d = new Date(moved?.dueAt); return d.getHours() === 13 && d.getMinutes() === 0; });
+    await step('choix d\'une personne ou d\'une équipe', async () => { await page.getByLabel('Planning de').selectOption('team:1'); await page.waitForTimeout(400); return sent('GET', '/api/planning')?.[2].includes('team=1') && page.url().includes('de=team'); });
+    await page.unroute('**/api/tickets/1/tasks/1');
+    await go('/profile');
+    await step('sessions : l\'actuelle, et une autre révoquée', async () => { await page.getByText('Session actuelle').waitFor({ timeout: 4000 }); await page.getByRole('button', { name: /^Révoquer Safari/ }).click({ timeout: 4000 }); await page.waitForTimeout(300); return !!sent('DELETE', '/api/sessions/b'); });
+    // The refused request opens the window, then goes again once the password is right
+    state.expect403 = true;
+    let known = false;
+    const guarded = r => (known ? r.fallback() : r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Confirme ton identité pour continuer', code: 'identity_required', methods: ['password', 'totp', 'passkey'] }) }));
+    const confirm = r => { if (r.request().method() !== 'POST') return r.fallback(); known = r.request().postDataJSON().password === 'bon'; return r.fulfill({ status: known ? 200 : 403, contentType: 'application/json', body: known ? '{"ok":true}' : '{"error":"Mot de passe ou code incorrect"}' }); };
+    await page.route('**/api/api-keys', guarded); await page.route('**/api/identity', confirm);
+    await go('/reglages/api');
+    const ask = page.getByRole('dialog', { name: 'Confirme que c\'est toi' });
+    await step('identité demandée', async () => { await ask.waitFor({ timeout: 4000 }); await page.screenshot({ path: path.join(OUT, `${theme}-identite.png`) }); await axe(page, `[${theme}] identité`); return true; });
+    await step('identité : mauvaise réponse dite, bonne réponse et demande renvoyée', async () => { await ask.getByLabel('Mot de passe').fill('faux'); await page.keyboard.press('Enter'); await ask.getByRole('alert').waitFor({ timeout: 4000 }); await ask.getByLabel('Mot de passe').fill('bon'); await page.keyboard.press('Enter'); await ask.waitFor({ state: 'detached', timeout: 4000 }); return page.getByText('Intégration CRM').first().waitFor({ timeout: 4000 }).then(() => true); });
+    await page.unroute('**/api/api-keys', guarded); await page.unroute('**/api/identity', confirm);
+    state.expect403 = false;
+    await page.unroute('**/api/**', record);
+    if (wrong.length) failures.push(`[${theme}] règles, SLA, période, planning, identité : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} règles, SLA, période, planning, identité`);
   }
 
   // v12 (ROADMAP 3.8): keyboard checks axe cannot make — skip link (WCAG 2.4.1); on the first 30

@@ -1,26 +1,77 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, Link2, Loader2, Copy } from 'lucide-react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CalendarDays, ChevronLeft, ChevronRight, Link2, Loader2, Copy, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
-import { uiLocale } from '../i18n';
 import SharedPlannings from '../components/SharedPlannings';
+import useDialog from '../hooks/useDialog';
+import { DayList, HourGrid, MonthGrid, lastOf } from '../components/planning/Views';
+import { TONES, addDays, daysOf, entriesOf, fmt, isoDay, localInput, startOfDay, startOfMonth } from '../components/planning/model';
 
 const LANG_NAMES = { fr: 'français', en: 'anglais', es: 'espagnol', de: 'allemand', it: 'italien', pt: 'portugais' };
 const SLOT_INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs';
-const localInput = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 
-// Planning (v5.4, utils/planning.js): the week of a person or a team — planned tasks (drag a task
-// to another day to replan it), resolution deadlines of their tickets, absences — and an iCal link
-const startOfWeek = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const time = d => new Date(d).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' });
+// Planning (v5.4, utils/planning.js): what is planned for a person, a team or a shared planning —
+// tasks (dragged to another day or hour), deadlines of their tickets, absences, slots — and an iCal
+// link. v16.0: by day, week or month; the view, the date and the choice stay in the address.
+const VIEWS = [['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois']];
+const LEGEND = [['task', 'Tâche'], ['deadline', "Échéance d'un ticket"], ['slot', 'Créneau commun'], ['change', 'Changement'], ['absence', 'Absence']];
+const NARROW = '(max-width: 767px)';
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
+  useEffect(() => { const m = window.matchMedia(NARROW), on = () => setNarrow(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
+  return narrow;
+}
+
+function Dialog({ title, onClose, children }) {
+  const ref = useDialog(onClose);
+  return (
+    <div ref={ref} className="fixed inset-0 m-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-surface-card border border-overlay/8 rounded-2xl p-5 space-y-4">
+        <div className="flex items-center gap-3">
+          <h2 className="flex-1 text-sm font-semibold text-ink-1">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6"><X size={16} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+const Field = ({ label, children }) => <label className="block space-y-1 text-xs text-ink-3"><span className="block">{label}</span>{children}</label>;
+
+// A task without dragging it: its date and hour, or its ticket
+function TaskDialog({ task, onClose, onMove }) {
+  const [at, setAt] = useState(localInput(task.dueAt));
+  const todo = task.state === 'todo';
+  return (
+    <Dialog title="Tâche planifiée" onClose={onClose}>
+      <div className="text-sm space-y-1"><p className="text-ink-1 font-medium" translate="no">{task.title}</p>
+        <p className="text-xs text-ink-3"><Link to={`/tickets/${task.ticketId}`} className="underline underline-offset-2 hover:text-ink-1"><span>Ticket</span> <span>#{task.ticketId}</span></Link>{task.subject && <> · <span translate="no">{task.subject}</span></>}{task.assigneeName && <> · <span translate="no">{task.assigneeName}</span></>}</p></div>
+      {todo ? (
+        <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (at) onMove(task, new Date(at)); onClose(); }}>
+          <Field label="Date et heure"><input type="datetime-local" value={at} onChange={e => setAt(e.target.value)} className={`${SLOT_INPUT} w-full`} /></Field>
+          <div className="flex gap-2"><button type="submit" disabled={!at} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Replanifier</button>
+            <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-3">Annuler</button></div>
+        </form>
+      ) : <p className="text-xs text-ink-3">Cette tâche est terminée.</p>}
+    </Dialog>
+  );
+}
 
 export default function Planning() {
   const { user } = useAuth();
-  const [week, setWeek] = useState(() => startOfWeek(new Date()));
-  const [scope, setScope] = useState('me');
+  const narrow = useNarrow();
+  const [query, setQuery] = useSearchParams();
+  const view = VIEWS.some(v => v[0] === query.get('vue')) ? query.get('vue') : 'semaine';
+  const asked = /^\d{4}-\d{2}-\d{2}$/.test(query.get('date') || '') ? new Date(`${query.get('date')}T00:00:00`) : null;
+  const date = asked && !Number.isNaN(asked.getTime()) ? asked : startOfDay(new Date());
+  const scope = query.get('de') || 'me';
+  const patch = changes => setQuery(prev => { const next = new URLSearchParams(prev); for (const [k, v] of Object.entries(changes)) { if (v) next.set(k, v); else next.delete(k); } return next; }, { replace: true });
+  const today = isoDay(new Date());
+  const goTo = d => patch({ date: isoDay(d) === today ? null : isoDay(d) });
+  const step = n => goTo(view === 'jour' ? addDays(date, n) : view === 'semaine' ? addDays(date, 7 * n) : startOfMonth(addDays(startOfMonth(date), n > 0 ? 32 : -1)));
+  const day0 = isoDay(date);
   const [teams, setTeams] = useState([]);
   const [staff, setStaff] = useState([]);
   const [data, setData] = useState(null);
@@ -28,6 +79,7 @@ export default function Planning() {
   const [shared, setShared] = useState([]);
   const [skills, setSkills] = useState({ skills: [], languages: [] });
   const [slot, setSlot] = useState(null); // slot being written (shared planning)
+  const [task, setTask] = useState(null); // task opened
   const isFounder = user?.role === 'fondateur';
   const loadShared = useCallback(() => api.get('/planning/shared').then(r => setShared(Array.isArray(r.data?.plannings) ? r.data.plannings : [])).catch(() => {}), []);
   useEffect(() => {
@@ -43,139 +95,102 @@ export default function Planning() {
     try {
       const body = { ...slot, startsAt: new Date(slot.startsAt).toISOString(), endsAt: new Date(slot.endsAt).toISOString() };
       if (slot.id) await api.put(`/planning/shared/${sharedId}/slots/${slot.id}`, body); else await api.post(`/planning/shared/${sharedId}/slots`, body);
-      toast.success('Créneau enregistré'); setSlot(null); load();
+      toast.success('Créneau enregistré'); setSlot(null); load(true);
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
   const deleteSlot = async () => {
-    try { await api.delete(`/planning/shared/${sharedId}/slots/${slot.id}`); toast.success('Créneau supprimé'); setSlot(null); load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    try { await api.delete(`/planning/shared/${sharedId}/slots/${slot.id}`); toast.success('Créneau supprimé'); setSlot(null); load(true); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
   const newSlot = day => { const a = new Date(day); a.setHours(9, 0, 0, 0); const b = new Date(day); b.setHours(18, 0, 0, 0); setSlot({ id: null, title: '', userId: '', skillId: '', startsAt: localInput(a), endsAt: localInput(b), weekly: false, until: '' }); };
-  const load = useCallback(() => {
-    const to = new Date(week.getTime() + 7 * 864e5);
+  const days = useMemo(() => daysOf(view, new Date(`${day0}T00:00:00`)), [view, day0]);
+  const load = useCallback(quiet => {
     const [kind, ref] = scope.includes(':') ? [scope.slice(0, scope.indexOf(':')), scope.slice(scope.indexOf(':') + 1)] : [null, null];
-    const params = { from: week.toISOString(), to: to.toISOString(), ...(kind ? { [kind]: ref } : {}) };
-    setData(null);
+    const params = { from: days[0].toISOString(), to: lastOf(days).toISOString(), ...(kind ? { [kind]: ref } : {}) };
+    if (quiet !== true) setData(null);
     api.get('/planning', { params }).then(r => setData(r.data)).catch(err => { setData({ tasks: [], deadlines: [], absences: [] }); toast.error(err.response?.data?.error || 'Erreur'); });
-  }, [week, scope]);
+  }, [days, scope]);
   useEffect(() => { load(); }, [load]);
-  const days = Array.from({ length: 7 }, (_, i) => new Date(week.getTime() + i * 864e5));
-  // Drop: same time of day, on the chosen day
-  // v12 (ROADMAP 3.8, WCAG 2.5.7): a task moves by drag and drop or with its « previous day / next day » buttons
-  const moveTask = async (task, day) => {
-    const was = new Date(task.dueAt);
-    const at = new Date(day); at.setHours(was.getHours(), was.getMinutes(), 0, 0);
-    if (sameDay(at, was)) return;
-    try { await api.patch(`/tickets/${task.ticketId}/tasks/${task.id}`, { dueAt: at.toISOString() }); toast.success('Tâche replanifiée'); load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  const entries = useMemo(() => (data ? entriesOf(data) : []), [data]);
+  // v12 (ROADMAP 3.8, WCAG 2.5.7): a task moves by drag and drop, with its « previous day / next day »
+  // buttons, or by writing its date
+  const moveTask = async (k, at) => {
+    if (at.getTime() === new Date(k.dueAt).getTime()) return;
+    try { await api.patch(`/tickets/${k.ticketId}/tasks/${k.id}`, { dueAt: at.toISOString() }); toast.success('Tâche replanifiée'); load(true); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
-  const shiftTask = (task, days) => { const d = new Date(task.dueAt); d.setDate(d.getDate() + days); moveTask(task, d); };
-  const drop = async (e, day) => {
-    e.preventDefault();
-    const id = Number(e.dataTransfer.getData('text/task'));
-    const task = data?.tasks.find(k => k.id === id);
-    if (task) moveTask(task, day);
+  const ctx = {
+    scope, sharedId, onTask: setTask, onMove: moveTask, onNewSlot: newSlot,
+    onShift: (k, n) => moveTask(k, addDays(new Date(k.dueAt), n)),
+    onDay: d => patch({ vue: 'jour', date: isoDay(d) === today ? null : isoDay(d) }),
+    onSlot: x => setSlot({ id: x.id, title: x.title, userId: x.userId || '', skillId: x.skillId || '', startsAt: localInput(x.startsAt), endsAt: localInput(x.endsAt), weekly: x.weekly, until: x.until ? String(x.until).slice(0, 10) : '' }),
   };
+  const range = view === 'jour' ? fmt(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    : view === 'mois' ? fmt(date, { month: 'long', year: 'numeric' })
+      : `${fmt(days[0], { day: 'numeric', month: 'short' })} – ${fmt(days[6], { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const STEP = { jour: ['Jour précédent', 'Jour suivant'], semaine: ['Semaine précédente', 'Semaine suivante'], mois: ['Mois précédent', 'Mois suivant'] }[view];
+  const covered = Array.isArray(data?.coverage) ? days.map(d => data.coverage.find(c => isoDay(new Date(c.day)) === isoDay(d))) : null;
   const makeIcal = async () => { try { setIcal((await api.post('/planning/ical')).data.url); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
   const dropIcal = async () => { await api.delete('/planning/ical').catch(() => null); setIcal(null); toast.success('Lien iCal retiré'); };
   return (
     <div className="p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2 mr-auto"><CalendarDays size={20} className="text-primary-light" /> Planning</h1>
-        <select value={scope} onChange={e => setScope(e.target.value)} aria-label="Planning de" className="bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs">
+        <select value={scope} onChange={e => patch({ de: e.target.value === 'me' ? null : e.target.value })} aria-label="Planning de" className={`${SLOT_INPUT} max-w-full`}>
           <option value="me">Mon planning</option>
-          {teams.map(t => <option key={t.id} value={`team:${t.id}`}>{`Équipe : ${t.name}`}</option>)}
-          {shared.map(p => <option key={`s${p.id}`} value={`shared:${p.id}`}>{`Planning commun : ${p.name}`}</option>)}
-          {skills.skills.map(k => <option key={`k${k.id}`} value={`skill:${k.id}`}>{`Compétence : ${k.name}`}</option>)}
-          {skills.languages.map(l => <option key={`l${l}`} value={`lang:${l}`}>{`Langue : ${LANG_NAMES[l] || l}`}</option>)}
-          {staff.filter(s => s.user_id !== user?.id).map(s => <option key={s.user_id} value={`user:${s.user_id}`}>{s.username}</option>)}
+          {staff.some(s => s.user_id !== user?.id) && <optgroup label="Personnes">{staff.filter(s => s.user_id !== user?.id).map(s => <option key={s.user_id} value={`user:${s.user_id}`} translate="no">{s.username}</option>)}</optgroup>}
+          {teams.length > 0 && <optgroup label="Équipes">{teams.map(t => <option key={t.id} value={`team:${t.id}`} translate="no">{t.name}</option>)}</optgroup>}
+          {shared.length > 0 && <optgroup label="Plannings communs">{shared.map(p => <option key={`s${p.id}`} value={`shared:${p.id}`} translate="no">{p.name}</option>)}</optgroup>}
+          {skills.skills.length > 0 && <optgroup label="Compétences">{skills.skills.map(k => <option key={`k${k.id}`} value={`skill:${k.id}`} translate="no">{k.name}</option>)}</optgroup>}
+          {skills.languages.length > 0 && <optgroup label="Langues">{skills.languages.map(l => <option key={`l${l}`} value={`lang:${l}`}>{LANG_NAMES[l] || l}</option>)}</optgroup>}
         </select>
-        <button type="button" onClick={() => setWeek(w => new Date(w.getTime() - 7 * 864e5))} aria-label="Semaine précédente" className="p-1.5 rounded-lg border border-overlay/8 text-ink-2"><ChevronLeft size={14} /></button>
-        <button type="button" onClick={() => setWeek(startOfWeek(new Date()))} className="px-2.5 py-1.5 rounded-lg border border-overlay/8 text-xs text-ink-2">Cette semaine</button>
-        <button type="button" onClick={() => setWeek(w => new Date(w.getTime() + 7 * 864e5))} aria-label="Semaine suivante" className="p-1.5 rounded-lg border border-overlay/8 text-ink-2"><ChevronRight size={14} /></button>
       </div>
-      {data?.coverage && (
-        <div className="grid gap-2 grid-cols-1 sm:grid-cols-7" aria-label="Couverture">
-          {data.coverage.map(c => (
-            <p key={c.day} title={c.absent.length ? `Absents : ${c.absent.join(', ')}` : undefined}
-              className={`text-[11px] rounded-lg px-2 py-1 border ${c.present === 0 ? 'border-red-500/40 bg-red-500/10 text-red-300' : 'border-overlay/6 text-ink-3'}`}>
-              {`${new Date(c.day).toLocaleDateString(uiLocale(), { weekday: 'short' })} · ${c.present}/${c.total} présent(s)`}
-            </p>
-          ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => goTo(new Date())} className="px-3 py-1.5 rounded-lg border border-overlay/8 text-xs font-medium text-ink-2 hover:text-ink-1">Aujourd'hui</button>
+        <button type="button" onClick={() => step(-1)} aria-label={STEP[0]} title={STEP[0]} className="p-1.5 rounded-lg border border-overlay/8 text-ink-2 hover:text-ink-1"><ChevronLeft size={14} /></button>
+        <button type="button" onClick={() => step(1)} aria-label={STEP[1]} title={STEP[1]} className="p-1.5 rounded-lg border border-overlay/8 text-ink-2 hover:text-ink-1"><ChevronRight size={14} /></button>
+        <h2 className="text-sm font-semibold text-ink-1 mr-auto first-letter:uppercase" aria-live="polite">{range}</h2>
+        <div className="flex gap-1 rounded-xl border border-overlay/6 bg-surface-card p-1" role="group" aria-label="Affichage">
+          {VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => patch({ vue: id === 'semaine' ? null : id })} className={`px-3 py-1 rounded-lg text-xs font-medium ${view === id ? 'bg-primary/15 text-primary-light' : 'text-ink-3 hover:text-ink-1'}`}>{label}</button>)}
         </div>
-      )}
-      {!data ? <Loader2 size={16} className="animate-spin text-ink-4" /> : (
-        <div className="grid gap-2 grid-cols-1 sm:grid-cols-7" role="region" aria-label="Semaine" tabIndex={0}>
-          {days.map(day => {
-            const today = sameDay(day, new Date());
-            const tasks = data.tasks.filter(k => sameDay(new Date(k.dueAt), day));
-            const deadlines = data.deadlines.filter(d => sameDay(new Date(d.dueAt), day));
-            const changes = (data.changes || []).filter(c => new Date(c.startsAt) < new Date(day.getTime() + 864e5) && new Date(c.endsAt || c.startsAt) >= day);
-            const blocked = (data.blackouts || []).filter(b => new Date(b.startsAt) < new Date(day.getTime() + 864e5) && new Date(b.endsAt) > day); // v14.2
-            const absent = data.absences.filter(a => new Date(a.startsAt) < new Date(day.getTime() + 864e5) && new Date(a.endsAt) > day);
-            const daySlots = (data.slots || []).filter(x => new Date(x.startsAt) < new Date(day.getTime() + 864e5) && new Date(x.endsAt) > day);
-            return (
-              <div key={day.toISOString()} onDragOver={e => e.preventDefault()} onDrop={e => drop(e, day)}
-                className={`min-h-32 rounded-xl border p-2 space-y-1.5 ${today ? 'border-primary/40 bg-primary/5' : 'border-overlay/6 bg-surface-card'}`}>
-                <p className={`text-[11px] font-semibold ${today ? 'text-primary-light' : 'text-ink-3'}`}>{day.toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-                {blocked.map(b => <p key={`b${b.id}`} className="text-[11px] rounded-md bg-red-500/10 text-red-300 px-1.5 py-0.5">{`Changements bloqués : ${b.title}`}</p>)}
-                {absent.map(a => <p key={a.id} className="text-[11px] rounded-md bg-amber-500/10 text-amber-300 px-1.5 py-0.5">{`Absence${a.username ? ` · ${a.username}` : ''}`}</p>)}
-                {daySlots.map(x => (
-                  <button key={`${x.key}-${day.getDate()}`} type="button" disabled={!sharedId}
-                    onClick={() => setSlot({ id: x.id, title: x.title, userId: x.userId || '', skillId: x.skillId || '', startsAt: localInput(x.startsAt), endsAt: localInput(x.endsAt), weekly: x.weekly, until: x.until ? String(x.until).slice(0, 10) : '' })}
-                    className="block w-full text-left text-[11px] rounded-md bg-violet-500/10 text-violet-300 px-1.5 py-0.5 enabled:hover:underline">
-                    {`${time(x.startsAt)}–${time(x.endsAt)} · ${x.title}${x.username ? ` · ${x.username}` : ' · à pourvoir'}${sharedId ? '' : ` (${x.planning})`}`}
-                  </button>
-                ))}
-                {sharedId && <button type="button" onClick={() => newSlot(day)} aria-label={`Ajouter un créneau le ${day.toLocaleDateString(uiLocale())}`} className="text-[11px] text-ink-4 hover:text-ink-1">+ créneau</button>}
-                {tasks.map(k => (
-                  <div key={k.id} draggable={k.state === 'todo'} onDragStart={e => { e.dataTransfer.setData('text/task', String(k.id)); e.dataTransfer.setData('text/ticket', String(k.ticketId)); }}
-                    className={`text-[11px] rounded-md border border-overlay/8 px-1.5 py-1 ${k.state === 'todo' ? 'cursor-grab bg-surface' : 'opacity-60 line-through'}`}>
-                    <p className="text-ink-1">{`${time(k.dueAt)} · ${k.title}`}</p>
-                    <div className="flex items-center gap-1">
-                      <Link to={`/tickets/${k.ticketId}`} className="text-ink-4 hover:underline">{`#${k.ticketId}${k.assigneeName && scope !== 'me' ? ` · ${k.assigneeName}` : ''}`}</Link>
-                      {k.state === 'todo' && (
-                        <span className="ml-auto flex items-center">
-                          <button type="button" onClick={() => shiftTask(k, -1)} aria-label={`Décaler « ${k.title} » au jour précédent`} title="Jour précédent" className="tap rounded-sm text-ink-4 hover:text-ink-1 hover:bg-overlay/8"><ChevronLeft size={12} /></button>
-                          <button type="button" onClick={() => shiftTask(k, 1)} aria-label={`Décaler « ${k.title} » au jour suivant`} title="Jour suivant" className="tap rounded-sm text-ink-4 hover:text-ink-1 hover:bg-overlay/8"><ChevronRight size={12} /></button>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {changes.map(c => <Link key={`c${c.id}`} to={`/changements/${c.id}`} className="block text-[11px] rounded-md bg-sky-500/10 text-sky-300 px-1.5 py-0.5 hover:underline">{`${time(c.startsAt)} · changement : ${c.title}`}</Link>)}
-                {deadlines.map(d => (
-                  <Link key={`d${d.ticketId}`} to={`/tickets/${d.ticketId}`} className="block text-[11px] rounded-md bg-red-500/10 text-red-300 px-1.5 py-0.5 hover:underline">{`${time(d.dueAt)} · échéance #${d.ticketId}`}</Link>
-                ))}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      </div>
+      {!data ? <Loader2 size={16} className="animate-spin text-ink-4" />
+        : view === 'mois' ? <MonthGrid days={days} month={date.getMonth()} entries={entries} tasks={data.tasks} coverage={covered} ctx={ctx} small={narrow} />
+          : view === 'semaine' && narrow ? <DayList days={days} entries={entries} coverage={covered} ctx={ctx} />
+            : <HourGrid days={days} entries={entries} tasks={data.tasks} coverage={covered} ctx={ctx} />}
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-3">
+        {LEGEND.map(([k, l]) => <span key={k} className="inline-flex items-center gap-1.5"><span className={`w-3 h-3 rounded-sm border ${TONES[k]}`} aria-hidden="true" /><span>{l}</span></span>)}
+      </div>
+      <p className="text-xs text-ink-3">Glisse une tâche sur un autre jour ou une autre heure pour la replanifier, ou clique dessus pour écrire sa date.</p>
+      {task && <TaskDialog task={task} onClose={() => setTask(null)} onMove={moveTask} />}
       {slot && (
-        <section className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-2" aria-label="Créneau">
-          <h2 className="text-sm font-semibold text-ink-2">{slot.id ? 'Modifier le créneau' : 'Nouveau créneau'}</h2>
-          <div className="flex flex-wrap gap-2 items-center">
-            <input value={slot.title} onChange={e => setSlot(x => ({ ...x, title: e.target.value }))} placeholder="Intitulé (Astreinte, Accueil…)" aria-label="Intitulé du créneau" className={SLOT_INPUT} />
-            <select value={slot.userId} onChange={e => setSlot(x => ({ ...x, userId: e.target.value }))} aria-label="Personne" className={SLOT_INPUT}>
-              <option value="">À pourvoir</option>
-              {members.map(s => <option key={s.user_id} value={s.user_id}>{s.username}</option>)}
-            </select>
-            <select value={slot.skillId} onChange={e => setSlot(x => ({ ...x, skillId: e.target.value }))} aria-label="Compétence demandée" className={SLOT_INPUT}>
-              <option value="">Aucune compétence demandée</option>
-              {skills.skills.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
-            </select>
-            <input type="datetime-local" value={slot.startsAt} onChange={e => setSlot(x => ({ ...x, startsAt: e.target.value }))} aria-label="Début du créneau" className={SLOT_INPUT} />
-            <input type="datetime-local" value={slot.endsAt} onChange={e => setSlot(x => ({ ...x, endsAt: e.target.value }))} aria-label="Fin du créneau" className={SLOT_INPUT} />
-            <label className="inline-flex items-center gap-1 text-xs text-ink-2"><input type="checkbox" checked={slot.weekly} onChange={e => setSlot(x => ({ ...x, weekly: e.target.checked }))} className="accent-primary" />Chaque semaine</label>
-            {slot.weekly && <input type="date" value={slot.until} onChange={e => setSlot(x => ({ ...x, until: e.target.value }))} aria-label="Répéter jusqu'au" className={SLOT_INPUT} />}
+        <Dialog title={slot.id ? 'Modifier le créneau' : 'Nouveau créneau'} onClose={() => setSlot(null)}>
+          <Field label="Intitulé du créneau"><input value={slot.title} onChange={e => setSlot(x => ({ ...x, title: e.target.value }))} placeholder="Astreinte, Accueil…" className={`${SLOT_INPUT} w-full`} /></Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Début du créneau"><input type="datetime-local" value={slot.startsAt} onChange={e => setSlot(x => ({ ...x, startsAt: e.target.value }))} className={`${SLOT_INPUT} w-full`} /></Field>
+            <Field label="Fin du créneau"><input type="datetime-local" value={slot.endsAt} onChange={e => setSlot(x => ({ ...x, endsAt: e.target.value }))} className={`${SLOT_INPUT} w-full`} /></Field>
+            <Field label="Personne">
+              <select value={slot.userId} onChange={e => setSlot(x => ({ ...x, userId: e.target.value }))} className={`${SLOT_INPUT} w-full`}>
+                <option value="">À pourvoir</option>
+                {members.map(s => <option key={s.user_id} value={s.user_id} translate="no">{s.username}</option>)}
+              </select>
+            </Field>
+            <Field label="Compétence demandée">
+              <select value={slot.skillId} onChange={e => setSlot(x => ({ ...x, skillId: e.target.value }))} className={`${SLOT_INPUT} w-full`}>
+                <option value="">Aucune compétence demandée</option>
+                {skills.skills.map(k => <option key={k.id} value={k.id} translate="no">{k.name}</option>)}
+              </select>
+            </Field>
           </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={saveSlot} disabled={!slot.title.trim()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Enregistrer le créneau</button>
-            {slot.id && <button type="button" onClick={deleteSlot} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-red-400">Supprimer le créneau</button>}
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={slot.weekly} onChange={e => setSlot(x => ({ ...x, weekly: e.target.checked }))} className="accent-primary" />Chaque semaine</label>
+            {slot.weekly && <label className="inline-flex items-center gap-1.5 text-xs text-ink-3"><span>Répéter jusqu'au</span><input type="date" value={slot.until} onChange={e => setSlot(x => ({ ...x, until: e.target.value }))} className={SLOT_INPUT} /></label>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={saveSlot} disabled={!slot.title.trim() || !slot.startsAt || !slot.endsAt} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Enregistrer le créneau</button>
             <button type="button" onClick={() => setSlot(null)} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-3">Annuler</button>
+            {slot.id && <button type="button" onClick={deleteSlot} className="ml-auto px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-red-400">Supprimer le créneau</button>}
           </div>
-        </section>
+        </Dialog>
       )}
-      <p className="text-xs text-ink-4">Glisse une tâche sur un autre jour pour la replanifier (même heure). En rouge : l'échéance de résolution d'un ticket attribué ; en violet : les créneaux des plannings communs.</p>
       {isFounder && <SharedPlannings plannings={shared} staff={staff} teams={teams} onChange={loadShared} />}
       <section className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-2">
         <h2 className="text-sm font-semibold text-ink-2 flex items-center gap-2"><Link2 size={14} aria-hidden="true" /> Dans mon agenda (iCal)</h2>
