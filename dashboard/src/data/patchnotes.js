@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v17.0.0',
-    date: 'à venir',
+    date: '23 décembre 2026',
     title: 'Kanban à glisser et messages programmés modifiables',
     titleEn: 'Drag-and-drop Kanban and editable scheduled messages',
     changes: [
