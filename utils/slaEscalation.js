@@ -5,18 +5,20 @@
 //   per ticket (sla_escalation_fired).
 // - OLA: a team has its own resolution time, counted from when the ticket came to it, in business
 //   hours of its calendar, paused like the resolution while waiting for the requester.
-// Levels of an SLA objective use tto / ttr, levels of a team use ola.
+// Levels of an SLA objective use tto / ttr / nrt, levels of a team use ola.
+// - Next response (v16): counted from the oldest unanswered message of the requester, like its deadline
+//   (no pause). A new exchange starts its levels and its « breached » notice again (onNextResponse).
 const { parseJsonField } = require('./jsonField');
 const cal = require('./calendars');
 const { recordEvent } = require('./audit');
 const { CONFIDENTIAL } = require('./gradePermissions');
 
-const OBJECTIVES = ['tto', 'ttr', 'ola'];
+const OBJECTIVES = ['tto', 'ttr', 'nrt', 'ola'];
 const MAX_LEVELS = 6;
 const MAX_MINUTES = 365 * 24 * 60;
 const ACTOR = { id: 'system', tag: 'Escalade SLA', username: 'Escalade SLA', source: 'system' };
 const UP = { low: 'normal', normal: 'urgent' };
-const LABEL = { tto: 'prise en charge', ttr: 'résolution', ola: 'objectif interne' };
+const LABEL = { tto: 'prise en charge', ttr: 'résolution', nrt: 'prochaine réponse', ola: 'objectif interne' };
 
 const shape = r => {
   const a = parseJsonField(r.actions, {}) || {};
@@ -106,6 +108,11 @@ async function onTeamChange(db, ticketId) {
 async function refreshTeamTickets(db, teamId) {
   for (const { id } of await db("SELECT id FROM tickets WHERE status = 'open' AND team_id = ? LIMIT 5000", [teamId])) await refreshOla(db, id).catch(() => null);
 }
+// A cycle of the next response starts or ends: what fired in the previous one may fire again
+async function onNextResponse(db, ticketId) {
+  await db("DELETE f FROM sla_escalation_fired f JOIN sla_escalations e ON e.id = f.escalation_id WHERE f.ticket_id = ? AND e.objective = 'nrt'", [ticketId]);
+  await db('DELETE FROM sla_escalation_fired WHERE ticket_id = ? AND escalation_id = -4', [ticketId]);
+}
 // Leaving « waiting »: the business time spent waiting while at the team moves the OLA
 async function onResume(db, t) {
   if (!t.ola_due_at || !t.team_since || !t.sla_paused_at) return;
@@ -122,6 +129,10 @@ async function fireAt(db, t, l, policy, team, addFor) {
   if (l.objective === 'tto') {
     if (t.first_response_at || !policy?.tto_minutes) return null;
     return addFor.policy(new Date(t.created_at).getTime(), Math.round(policy.tto_minutes * l.percent / 100));
+  }
+  if (l.objective === 'nrt') {
+    if (!policy?.nrt_minutes || !t.nrt_since) return null;
+    return addFor.policy(new Date(t.nrt_since).getTime(), Math.round(policy.nrt_minutes * l.percent / 100));
   }
   if (t.sla_paused_at) return null;
   if (l.objective === 'ttr') {
@@ -180,8 +191,8 @@ async function fire(ctx, t, l) {
 }
 
 // « Objective breached » notification (utils/notifications.js): once per ticket and objective.
-// Marked in sla_escalation_fired with the negative ids -1 (tto), -2 (ttr), -3 (ola): not levels.
-const BREACH = [['tto', -1, t => !t.first_response_at && t.tto_due_at, 'prise en charge'], ['ttr', -2, t => !t.sla_paused_at && t.ttr_due_at, 'résolution'], ['ola', -3, t => !t.sla_paused_at && t.ola_due_at, 'objectif interne']];
+// Marked in sla_escalation_fired with the negative ids -1 (tto), -2 (ttr), -3 (ola), -4 (nrt): not levels.
+const BREACH = [['tto', -1, t => !t.first_response_at && t.tto_due_at, 'prise en charge'], ['ttr', -2, t => !t.sla_paused_at && t.ttr_due_at, 'résolution'], ['ola', -3, t => !t.sla_paused_at && t.ola_due_at, 'objectif interne'], ['nrt', -4, t => t.nrt_since && t.nrt_due_at, 'prochaine réponse']];
 async function breachNotice(ctx, t, now) {
   for (const [, id, dueOf, label] of BREACH) {
     const due = dueOf(t);
@@ -200,7 +211,7 @@ async function runForGuild(ctx, now = Date.now()) {
   if (!levels.length && !tellBreach) return 0;
   const tickets = await db(`SELECT * FROM tickets WHERE status = 'open' AND resolved_at IS NULL AND (sla_policy_id IS NOT NULL OR ola_due_at IS NOT NULL) ORDER BY id DESC LIMIT 5000`);
   const fired = new Set((await db('SELECT ticket_id, escalation_id FROM sla_escalation_fired')).map(r => `${r.ticket_id}:${r.escalation_id}`));
-  const policies = Object.fromEntries((await db('SELECT id, tto_minutes, ttr_minutes, business_hours FROM sla_policies WHERE active = 1')).map(p => [p.id, p]));
+  const policies = Object.fromEntries((await db('SELECT id, tto_minutes, ttr_minutes, nrt_minutes, business_hours FROM sla_policies WHERE active = 1')).map(p => [p.id, p]));
   const teams = Object.fromEntries((await db('SELECT id, ola_minutes FROM teams')).map(x => [x.id, x]));
   let n = 0;
   for (const t of tickets) {
@@ -232,4 +243,4 @@ async function runSlaEscalation(client) {
   }
 }
 
-module.exports = { OBJECTIVES, MAX_LEVELS, levelsOf, cleanLevels, saveLevels, dropLevels, cleanOla, refreshOla, onTeamChange, refreshTeamTickets, onResume, runForGuild, runSlaEscalation };
+module.exports = { OBJECTIVES, MAX_LEVELS, levelsOf, cleanLevels, saveLevels, dropLevels, cleanOla, refreshOla, onTeamChange, onNextResponse, refreshTeamTickets, onResume, runForGuild, runSlaEscalation };

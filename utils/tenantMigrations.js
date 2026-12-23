@@ -2971,6 +2971,15 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 161,
+    name: 'Règles : brouillon et échecs (v16.0)', // utils/ruleEngine.js
+    statements: [
+      'ALTER TABLE ticket_rules ADD COLUMN IF NOT EXISTS draft MEDIUMTEXT DEFAULT NULL',
+      'ALTER TABLE ticket_rules ADD COLUMN IF NOT EXISTS failures INT NOT NULL DEFAULT 0',
+      'ALTER TABLE ticket_rules ADD COLUMN IF NOT EXISTS last_failure TEXT DEFAULT NULL',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

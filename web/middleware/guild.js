@@ -97,6 +97,7 @@ module.exports = async function guildMiddleware(req, res, next) {
     // IP allowlist check (fondateur is always exempt)
     if (await ipRefused(req, req.guildDb)) return res.status(403).json({ error: 'Accès refusé depuis cette adresse IP' });
     req.guild = guild;
+    require('../routes/auth').helpers.touchSession(req);
 
     // Update last_activity_at only on write operations to reduce DB noise on polling/SSE reads
     if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {

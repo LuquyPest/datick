@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster, ToastBar } from 'react-hot-toast';
+import IdentityDialog from './components/IdentityDialog';
 import App from './App';
 import './index.css';
 import { purgeOldDrafts } from './hooks/useDraft';
@@ -25,6 +26,7 @@ startTranslation();
 ReactDOM.createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <App />
+    <IdentityDialog />
     <Toaster
       position="bottom-right"
       toastOptions={{

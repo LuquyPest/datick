@@ -88,7 +88,7 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 - **To do now**, at the top of the home page: your tickets late or soon to be, the replies waiting for you, the unassigned tickets of your teams, the approvals asked of you (tickets, changes, board, articles), your tasks and reminders of the day. Each line leads to the right place; an empty group is not shown. The **statistics** come next.
 - **Availability** (available, busy, away) under one's name in the menu, **holiday mode** and **planned absences** (Profile for oneself, Team for others).
 - **My activity**: one's figures over 7, 30 or 90 days compared with the team.
-- **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), [report builder](#the-report-builder), [NOC mode](#noc-mode), CSV exports and a monthly PDF report.
+- **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), [report builder](#the-report-builder), [NOC mode](#noc-mode), CSV exports and a monthly PDF report. The ten analyses are in four groups (**Activity**, **Deadlines and quality**, **Team**, **Reports**). The **period** is chosen once, at the top (today, this week, this month, 7, 30 or 90 days, 12 months, custom dates of a year at most): it applies to all of them, except the forecast and the current state of open tickets, and stays in the page's address.
 
 ## Dashboards
 
@@ -100,7 +100,7 @@ A board is **personal**, **shared with a team** you belong to, or (founders) **w
 
 ![Reports: volume, times, satisfaction by team](/images/rapports.png)
 
-**Analytics → Reports** groups the tickets opened over the period (7, 30, 90 or 365 days, or a **custom period** from … to …):
+**Analytics → Reports** groups the tickets opened over the period chosen at the top of the page:
 
 | Group | |
 |---|---|

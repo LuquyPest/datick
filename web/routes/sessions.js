@@ -2,6 +2,7 @@ const express = require('express');
 const router  = express.Router();
 const { globalQuery } = require('../../utils/globalDb');
 const { getRedis, SESSION_PREFIX } = require('../../utils/redis');
+const { deviceOf } = require('../../utils/deviceAlert');
 
 const destroyStoredSession = sid => getRedis().del(SESSION_PREFIX + sid);
 
@@ -15,10 +16,13 @@ router.get('/', async (req, res) => {
       [req.session.user.id]
     );
     const currentSid = req.session.id;
-    res.json(sessions.map(s => ({
+    // Expired ones are no longer sessions: not shown
+    const alive = await Promise.all(sessions.map(s => s.session_id === currentSid || getRedis().exists(SESSION_PREFIX + s.session_id).catch(() => 1)));
+    res.json(sessions.filter((s, i) => alive[i]).map(s => ({
       sessionId:   s.session_id,
       ip:          s.ip,
       userAgent:   s.user_agent,
+      device:      deviceOf(s.user_agent),
       createdAt:   s.created_at,
       lastSeenAt:  s.last_seen_at,
       isCurrent:   s.session_id === currentSid,

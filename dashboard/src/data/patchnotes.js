@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v16.0.0',
+    date: 'à venir',
+    title: 'Règles, délais, analytiques et planning refaits',
+    titleEn: 'Rules, time limits, analytics and schedule redone',
+    changes: [
+      { type: 'impr', text: 'Règles : chaque règle a sa page et se lit comme une phrase (Quand, Si, Alors). La liste montre le dernier passage, les exécutions et les échecs.', en: 'Rules: each rule has its own page and reads like a sentence (When, If, Then). The list shows the last run, runs and failures.' },
+      { type: 'new', text: 'Prépare une règle en brouillon, essaie-la sur un ticket sans rien modifier, puis publie-la.', en: 'Prepare a rule as a draft, try it on a ticket without changing anything, then publish it.' },
+      { type: 'impr', text: 'SLA : les délais se règlent dans un tableau par priorité, et l\'escalade existe aussi pour la prochaine réponse.', en: 'SLA: set time limits in one table by priority, and escalate on the next reply too.' },
+      { type: 'impr', text: 'Analytiques : quatre groupes au lieu de dix onglets, et une seule période pour toute la page.', en: 'Analytics: four groups instead of ten tabs, and one period for the whole page.' },
+      { type: 'impr', text: 'Planning : vues jour, semaine et mois avec les heures. Glisse une tâche ou écris sa date.', en: 'Schedule: day, week and month views with hours. Drag a task or type its date.' },
+      { type: 'new', text: 'Sécurité : vois tes appareils connectés, révoque-en un ou tous les autres. Ton identité est redemandée avant les réglages les plus sensibles.', en: 'Security: see your signed-in devices, revoke one or all the others. Your identity is checked again before the most sensitive settings.' },
+    ],
+  },
+  {
     version: 'v15.5.0',
     date: '23 décembre 2026',
     title: 'Base de connaissances et espace client',

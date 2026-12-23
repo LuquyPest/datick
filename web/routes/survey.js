@@ -44,7 +44,7 @@ staff.put('/settings', async (req, res, next) => {
 staff.get('/stats', async (req, res, next) => {
   try {
     const days = Math.min(Math.max(parseInt(req.query.days) || 30, 1), 365);
-    res.json(await S.stats(req.guildDb, { days, vis: await visibilityFilter(req, 't.visibility_grade_id') }));
+    res.json(await S.stats(req.guildDb, { days, ...require('./analytics').freePeriod(req.query), vis: await visibilityFilter(req, 't.visibility_grade_id') }));
   } catch (err) { next(err); }
 });
 

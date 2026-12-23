@@ -161,6 +161,8 @@ app.use((req, res, next) => {
 
 // Demo sessions: mutations that could leave the sandbox are refused (before every route)
 app.use(require('../utils/demo').demoGuard);
+// The most sensitive settings ask the person to confirm who they are (v16, utils/identityCheck.js)
+app.use(require('../utils/identityCheck').guard);
 
 // Ready to receive traffic (v7, utils/leader.js): the active container only — a reverse proxy with
 // several containers sends to the one answering 200 here; a standby answers 503
@@ -225,6 +227,7 @@ app.use('/api/auth',     require('./routes/invitationAccept')); // invitation li
 app.use('/api/auth',     require('./routes/passkeyAuth'));      // passkeys (v11)
 app.use('/api/installation', require('./routes/installation')); // first owner without Discord (v4)
 app.use('/api/sessions', require('./routes/sessions'));
+app.use('/api/identity', require('./routes/identity')); // v16
 app.use('/api/push',     require('./routes/push'));
 app.use('/api/profile',  require('./routes/profile'));
 app.use('/api/member',   require('./routes/memberPortal')); // member web space (own tickets only)

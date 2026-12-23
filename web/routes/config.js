@@ -299,6 +299,13 @@ async function applyConfigUpdates(req, updates, { source = 'settings', restoredF
   const setClauses = [];
   const params = [];
 
+  // v16: who gets in — the person confirms who they are first (utils/identityCheck.js)
+  const identity = require('../../utils/identityCheck');
+  if (source !== 'import' && identity.touchesAccess(await snapshot(req.guildDb), updates)) {
+    const no = await identity.refusal(req);
+    if (no) return { status: 403, ...no };
+  }
+
   // Requiring 2FA: the founder setting it must have it, or they would lock themselves out
   if (updates.require2fa && updates.require2fa !== 'none'
       && !(await require('../../utils/twoFactorPolicy').hasTotp(req.session.user.id))) {
@@ -432,7 +439,7 @@ router.patch('/', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
     const r = await applyConfigUpdates(req, req.body || {});
-    if (r.error) return res.status(r.status).json({ error: r.error });
+    if (r.error) return res.status(r.status).json({ error: r.error, ...(r.code ? { code: r.code, methods: r.methods } : {}) });
     res.json({ ok: true });
   } catch (err) {
     console.error(err);
@@ -495,6 +502,7 @@ router.post('/history/:id/restore', async (req, res) => {
     const updates = Object.fromEntries(Object.entries(plan.updates).filter(([k, v]) => k in FIELD_MAP && (!only || only.includes(k)) && JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null)));
     if (!Object.keys(updates).length) return res.json({ ok: true, restored: [], skipped: plan.skipped, message: 'Les paramètres sont déjà dans cet état' });
     const r = await applyConfigUpdates(req, updates, { source: 'restore', restoredFrom: id });
+    if (r.code) return res.status(r.status).json({ error: r.error, code: r.code, methods: r.methods });
     if (r.error) return res.status(r.status).json({ error: `Restauration impossible : ${r.error}` });
     res.json({ ok: true, restored: Object.keys(updates), skipped: plan.skipped });
   } catch (err) {

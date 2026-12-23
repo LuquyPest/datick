@@ -35,6 +35,16 @@ function trackSession(req, userId) {
      ON DUPLICATE KEY UPDATE last_seen_at = NOW()`,
     [userId, sid, ip, ua]
   ).catch(() => null);
+  if (req.session) req.session.seenAt = Date.now();
+}
+
+// v16: « last activity » of the session list, at most every 5 minutes; also lists a session that
+// was not tracked yet
+const SEEN_EVERY = 5 * 60 * 1000;
+function touchSession(req) {
+  const { user } = req.session || {};
+  if (!user || user.demo || Number(req.session.seenAt) > Date.now() - SEEN_EVERY) return;
+  trackSession(req, user.id);
 }
 
 // Sign-in from a device the account never used: DM through the bot (utils/deviceAlert.js).
@@ -261,7 +271,8 @@ router.post('/select-guild', async (req, res) => {
     });
     const userData     = { ...req.session.user, role: dbUser.role };
     const accessToken  = req.session.discordAccessToken;
-    const authMethod   = req.session.authMethod;
+    const { authMethod, identityAt } = req.session;
+    const oldSid       = req.session.id;
 
     // Regenerate session ID after privilege change (prevents session fixation)
     req.session.regenerate(regenErr => {
@@ -269,7 +280,11 @@ router.post('/select-guild', async (req, res) => {
       req.session.user               = userData;
       req.session.discordAccessToken = accessToken;
       if (authMethod) req.session.authMethod = authMethod;
+      if (identityAt) req.session.identityAt = identityAt;
       req.session.currentGuildId     = guildId;
+      // The list of sessions follows the new ID
+      globalQuery('DELETE FROM user_sessions WHERE session_id = ?', [oldSid]).catch(() => null);
+      trackSession(req, userData.id);
       res.json({ ok: true, guildId, role: dbUser.role });
     });
     return;
@@ -468,6 +483,7 @@ router.post('/totp-verify-login', async (req, res) => {
       };
       req.session.discordAccessToken = pending.discordAccessToken;
       if (pending.method) req.session.authMethod = pending.method; // password, oidc
+      req.session.identityAt = Date.now(); // a 2FA code was just given (utils/identityCheck.js)
       req.session.lastActivityAt = Date.now();
       req.session.save(() => trackSession(req, pending.userId));
       res.json({ ok: true, redirect: '/select-guild' });
@@ -496,4 +512,4 @@ router.post('/logout', async (req, res) => {
 
 module.exports = router;
 // Shared with the e-mail and password sign-in (routes/passwordAuth.js)
-module.exports.helpers = { getClientIp, logLogin, trackSession, checkNewDeviceAlert };
+module.exports.helpers = { getClientIp, logLogin, trackSession, touchSession, checkNewDeviceAlert };

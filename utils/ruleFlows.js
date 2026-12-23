@@ -111,6 +111,7 @@ async function advance(env, n) {
       if (r) env.done.push(r);
     } catch (err) {
       logger.error('Règle : étape', { guildId: env.base.guildId, ticketId: env.ticketId, rule: env.rule.id, action: a.type, err: err.message });
+      await require('./ruleEngine').noteFailure(env.db, env.rule.id, { action: a.type, ticketId: env.ticketId });
     }
   }
   return 'done';

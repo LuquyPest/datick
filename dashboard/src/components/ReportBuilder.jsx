@@ -38,15 +38,13 @@ const field = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 p
 const card = 'bg-surface-card border border-overlay/6 rounded-2xl p-5';
 
 // The builder's choice from the address, with the defaults
-function fromUrl() {
-  const q = new URLSearchParams(window.location.search);
+function fromUrl(q) {
   const rows = DIM_IDS.includes(q.get('rows')) ? q.get('rows') : 'team';
   const cols = DIM_IDS.includes(q.get('cols')) && q.get('cols') !== rows ? q.get('cols') : '';
   const measures = (q.get('measures') || '').split(',').filter(m => MEASURE[m]);
-  const days = [7, 30, 90, 365, 0].includes(Number(q.get('days'))) && q.get('days') !== null ? Number(q.get('days')) : 30;
   return {
     rows, cols, measures: measures.length ? measures : ['opened', 'firstResponseMedianMin', 'firstResponseP90Min', 'resolutionMedianHours', 'resolutionP90Hours'],
-    days, from: q.get('from') || '', to: q.get('to') || '', compare: q.get('compare') === '1',
+    compare: q.get('compare') === '1',
   };
 }
 
@@ -68,8 +66,9 @@ function Delta({ m, cur, prev }) {
   );
 }
 
-export default function ReportBuilder() {
-  const [opts, setOpts] = useState(fromUrl);
+// `period` is the one of the page; `onQuery` writes in the address
+export default function ReportBuilder({ period, query, onQuery }) {
+  const [opts, setOpts] = useState(() => fromUrl(query));
   const [data, setData] = useState(null);
   const set = patch => setOpts(o => {
     const next = { ...o, ...patch };
@@ -77,24 +76,18 @@ export default function ReportBuilder() {
     if (next.cols && next.measures.length > 1) next.measures = next.measures.slice(0, 1);
     return next;
   });
-  const custom = opts.days === 0;
   const params = useMemo(() => {
-    const p = { rows: opts.rows, measures: opts.measures.join(',') };
+    const p = { rows: opts.rows, measures: opts.measures.join(','), ...period.params };
     if (opts.cols) p.cols = opts.cols;
-    if (custom) { if (opts.from && opts.to) { p.from = opts.from; p.to = opts.to; } else p.days = 30; } else p.days = opts.days;
     if (opts.compare) p.compare = '1';
     return p;
-  }, [opts, custom]);
+  }, [opts, period.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const qs = new URLSearchParams(params).toString();
 
   // Keep the address in step: the link reopens the same report
   useEffect(() => {
-    const q = new URLSearchParams({ tab: 'builder', rows: opts.rows, measures: opts.measures.join(','), days: String(opts.days) });
-    if (opts.cols) q.set('cols', opts.cols);
-    if (custom && opts.from && opts.to) { q.set('from', opts.from); q.set('to', opts.to); }
-    if (opts.compare) q.set('compare', '1');
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}?${q}`);
-  }, [opts, custom]);
+    onQuery({ tab: 'builder', rows: opts.rows, measures: opts.measures.join(','), cols: opts.cols || null, compare: opts.compare ? '1' : null });
+  }, [opts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let live = true;
@@ -138,17 +131,6 @@ export default function ReportBuilder() {
               {DIMENSIONS.filter(([id]) => id !== opts.rows).map(([id, l]) => <option key={id} value={id}>{l}</option>)}
             </select>
           </label>
-          <label className="text-xs text-ink-3 space-y-1">
-            <span className="block">Période</span>
-            <select value={opts.days} onChange={e => set({ days: Number(e.target.value) })} className={field}>
-              {[7, 30, 90, 365].map(d => <option key={d} value={d}>{`${d} jours`}</option>)}
-              <option value={0}>Période libre</option>
-            </select>
-          </label>
-          {custom && <>
-            <input type="date" value={opts.from} onChange={e => set({ from: e.target.value })} aria-label="Du" className={field} />
-            <input type="date" value={opts.to} onChange={e => set({ to: e.target.value })} aria-label="Au" className={field} />
-          </>}
           <label className="flex items-center gap-2 text-xs text-ink-2 pb-1.5">
             <input type="checkbox" checked={opts.compare} onChange={e => set({ compare: e.target.checked })} className="accent-primary" />
             Comparer à la période précédente

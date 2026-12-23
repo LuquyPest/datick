@@ -224,11 +224,12 @@ The space picks its calendar; a **team** can have its own (**Team → Teams → 
 
 ## SLA objectives
 
-**Settings → Hours → SLA objectives**: two deadlines per ticket, counted in business hours of its team's calendar (else the space's) or in full hours.
+**Settings → Hours → SLA objectives**: three deadlines per ticket, counted in business hours of its team's calendar (else the space's) or in full hours.
 
 | Objective | |
 |---|---|
 | **First response** | Until the staff's first reply |
+| **Next response** (optional) | At each new message from the requester, until the staff's reply |
 | **Resolution** | Until closing (or the proposed solution); **paused** while the ticket waits for the requester (« Waiting » stage) |
 
 An objective applies to the tickets that meet **all** its criteria: priorities, types, subjects (a category covers its sub-categories), channels (Discord, e-mail, web); an empty criterion takes them all. When several fit, the **most precise** wins, then the first in the list (arrows for the order). Changing the priority, subject, type, team or a calendar recomputes the deadlines of open tickets.
@@ -247,7 +248,7 @@ Each objective has up to 6 **escalation levels**, at a share of its deadline (50
 | **Watcher** | Adds staff members to the ticket's followers |
 | **Escalation channel** | An alert in the Discord escalation channel (without the subject of a confidential ticket) |
 
-The check runs every 5 minutes; each level plays **only once** per ticket, and it is noted in its journal. A paused resolution does not escalate. Teams also have their **internal objective** (OLA), with its own levels: see [Team](./team#teams-and-their-queues).
+The check runs every 5 minutes; each level plays **only once** per ticket (for the next response, once per wait of the requester), and it is noted in its journal. A paused resolution does not escalate. Teams also have their **internal objective** (OLA), with its own levels: see [Team](./team#teams-and-their-queues).
 
 ## Statuses
 
@@ -351,11 +352,11 @@ The **time spent** goes to a task: the stopwatch of a task, or time added by han
 
 ![The week's planning: tasks, deadlines and absences](/images/planning.png)
 
-**Planning** menu: the week of a person or a team: the **planned tasks**, the **resolution deadline** of assigned tickets (in red), the **absences**. You see your own planning and your teams' (a founder sees everyone), always through what you are allowed to see. **Dragging a task** onto another day reschedules it, at the same time.
+**Planning** menu: the **day**, the **week** or the **month** of a person or a team, with the hours: the **planned tasks**, the **resolution deadline** of assigned tickets (in red), the **absences**. You see your own planning and your teams' (a founder sees everyone), always through what you are allowed to see. **Dragging a task** onto another day or hour reschedules it; clicking it lets you type its date, and its arrows move it by a day. The view, the date and the person chosen are in the page's address. On a phone, the week is shown as a list.
 
-**Skills and languages**: the « Skill: … » or « Language: … » choice shows the week of all the staff who have that skill or speak that language, with a **coverage** line: how many of them are there each day (an absence removes them); a day at zero is red. Founders also see their tasks and deadlines there; the others, the coverage and the slots. The coverage also shows for a team.
+**Skills and languages**: choosing a skill or a language, in the same list, shows the week of all the staff who have that skill or speak that language, with a **coverage** line: how many of them are there each day (an absence removes them); a day at zero is red. Founders also see their tasks and deadlines there; the others, the coverage and the slots. The coverage also shows for a team.
 
-**Shared plannings**: a founder creates a shared planning (« On call », « L1 desk »…) and chooses its members, people and teams. Its members put **slots** in it (« + slot » on a day): title, start and end, the person (or « unfilled »), the skill asked for, **every week** until a date or not. A slot is edited with one click. Everyone finds their slots, in purple, in their own planning and their iCal feed; the shared planning also shows its members' coverage.
+**Shared plannings**: a founder creates a shared planning (« On call », « L1 desk »…) and chooses its members, people and teams. Its members put **slots** in it (« slot » at the top of a day): title, start and end, the person (or « unfilled »), the skill asked for, **every week** until a date or not. A slot is edited with one click. Everyone finds their slots, in purple, in their own planning and their iCal feed; the shared planning also shows its members' coverage.
 
 **In my calendar (iCal)** gives a secret link to add to Google Calendar, Outlook or Calendar: your planned tasks, your tickets' deadlines and your absences (30 days back, 90 ahead). The link is kept hashed; creating a new one, or removing it, cuts the old one.
 
@@ -552,7 +553,7 @@ When a ticket is closed, the requester gets the **satisfaction survey** (**Setti
 | **When** | At the closing (as before), or 1 h, 4 h, 1 day, 3 days, 1 week after |
 | **Which one** | Datick's own: a single-use link to a page (`/enquete`) with the rating out of 5, a comment and up to **5 questions** (rating out of 5, yes / no, text, **NPS** from 0 to 10, **CES** from 1 to 7), which works for a Discord, e-mail or web requester; on Discord, the rating buttons stay. Or **a link to your tool** (the ticket number is added to the link) |
 
-The link works once and expires after 30 days; the page only shows the ticket's subject and the questions. **Analytics → Reports** gives the **response rate** and the answers to the questions over 30 days. The **NPS** (« would you recommend…? », one question per survey) gives the share of **promoters** (9 or 10), of **detractors** (0 to 6) and the **score** (promoters minus detractors, from −100 to 100); the **CES** (« it was easy to… », from 1 to 7) gives the average effort. Their standard wording is offered when the type is picked.
+The link works once and expires after 30 days; the page only shows the ticket's subject and the questions. **Analytics → Reports** gives the **response rate** and the answers to the questions over the chosen period. The **NPS** (« would you recommend…? », one question per survey) gives the share of **promoters** (9 or 10), of **detractors** (0 to 6) and the **score** (promoters minus detractors, from −100 to 100); the **CES** (« it was easy to… », from 1 to 7) gives the average effort. Their standard wording is offered when the type is picked.
 
 ## Organisations
 

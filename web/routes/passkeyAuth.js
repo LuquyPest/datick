@@ -51,6 +51,7 @@ router.post('/passkey/verify', async (req, res) => {
       req.session.user = { id: user.id, username: user.username, avatar: user.avatar, role: null };
       if (user.discordAccessToken) req.session.discordAccessToken = user.discordAccessToken;
       req.session.authMethod = user.method || 'passkey';
+      req.session.identityAt = Date.now(); // utils/identityCheck.js
       req.session.lastActivityAt = Date.now();
       req.session.save(() => trackSession(req, account.id));
       res.json({ ok: true, redirect: '/select-guild' });

@@ -6,7 +6,7 @@ import Absences from '../components/Absences';
 import {
   Save, RefreshCw, ShieldCheck, ShieldOff, Loader2, Eye, EyeOff,
   Check, Star, Clock, Trophy, Ticket, Palmtree, Link, X,
-  Bell, BellOff, Monitor, Trash2, BellRing } from 'lucide-react';
+  Bell, BellOff, Monitor, BellRing } from 'lucide-react';
 import { useAuth } from '../App';
 import OfflinePrefs from '../components/OfflinePrefs';
 import { offlineAllowed } from '../utils/offlineTickets';
@@ -156,7 +156,7 @@ export default function Profile() {
 
   const loadSessions = useCallback(() => {
     setSessionsL(true);
-    api.get('/sessions').then(r => setSessions(r.data)).catch(() => {}).finally(() => setSessionsL(false));
+    api.get('/sessions').then(r => setSessions(Array.isArray(r.data) ? r.data : [])).catch(() => {}).finally(() => setSessionsL(false));
   }, []);
 
   const revokeSession = async (sessionId) => {
@@ -785,6 +785,7 @@ export default function Profile() {
       {/* ── Sessions actives ──────────────────────────────────────────────── */}
       <Section title="Sessions actives">
         <div className="space-y-2">
+          <p className="text-xs text-ink-3">Les appareils connectés à ton compte. Révoque ceux que tu ne reconnais pas, puis change ton mot de passe.</p>
           {sessionsLoading && (
             <div className="flex justify-center py-4"><Loader2 size={18} className="animate-spin text-primary-light" /></div>
           )}
@@ -794,29 +795,27 @@ export default function Profile() {
               <Monitor size={15} className="text-ink-4 shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="text-xs font-medium text-ink-1 truncate">
-                    {s.userAgent?.split(' ').slice(-1)[0]?.replace(/\/.*/, '') || 'Navigateur inconnu'}
-                  </p>
+                  <p className="text-xs font-medium text-ink-1 truncate">{(s.device || 'Navigateur inconnu').split(' sur ').map((x, i) => <React.Fragment key={x}>{i > 0 && ' · '}<span>{x}</span></React.Fragment>)}</p>
                   {s.isCurrent && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
-                      Actuelle
+                    <span className="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
+                      Session actuelle
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] text-ink-4 mt-0.5">{s.ip} · {fmtDate(s.lastSeenAt)}</p>
+                <p className="text-[11px] text-ink-3 mt-0.5"><span>Dernière activité</span> <span>{fmtDate(s.lastSeenAt)}</span> · <span>{s.ip}</span></p>
               </div>
               {!s.isCurrent && (
-                <button aria-label="Fermer cette session" onClick={() => revokeSession(s.sessionId)}
-                  className="text-ink-4 hover:text-red-400 transition-colors shrink-0">
-                  <Trash2 size={13} />
+                <button type="button" onClick={() => revokeSession(s.sessionId)}
+                  className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:text-red-400 hover:border-red-500/30 transition-colors">
+                  <span>Révoquer</span><span className="sr-only">{` ${(s.device || 'Navigateur inconnu').replace(' sur ', ' · ')}`}</span>
                 </button>
               )}
             </div>
           ))}
           {!sessionsLoading && sessions.filter(s => !s.isCurrent).length > 0 && (
             <button onClick={revokeAll} disabled={revokingAll}
-              className="w-full py-2 text-xs text-red-400 hover:text-red-400 transition-colors disabled:opacity-50">
-              {revokingAll ? 'Révocation…' : 'Révoquer toutes les autres sessions'}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50">
+              {revokingAll ? 'Révocation…' : 'Révoquer toutes les autres'}
             </button>
           )}
         </div>

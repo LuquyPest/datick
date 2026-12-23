@@ -59,7 +59,7 @@ async function savePolicy(db, id, input) {
   if (r.error) return r;
   const v = r.value;
   const E = require('./slaEscalation');
-  const esc = await E.cleanLevels(db, input.escalations, ['tto', 'ttr']);
+  const esc = await E.cleanLevels(db, input.escalations, ['tto', 'ttr', 'nrt']);
   if (esc.error) return esc;
   const vals = [v.name, v.ttoMinutes, v.ttrMinutes, v.nrtMinutes, JSON.stringify(v.conditions), v.businessHours ? 1 : 0, v.active ? 1 : 0];
   if (id) {
@@ -185,6 +185,7 @@ async function onRequesterMessage(db, ticketId, { restart = false } = {}) {
   const [t] = await db('SELECT id, status, first_response_at, nrt_since, sla_policy_id FROM tickets WHERE id = ?', [ticketId]);
   if (!t || t.status !== 'open' || !t.first_response_at || (t.nrt_since && !restart)) return;
   await db('UPDATE tickets SET nrt_since = NOW(), nrt_due_at = NULL WHERE id = ?', [t.id]);
+  await require('./slaEscalation').onNextResponse(db, t.id);
   if (t.sla_policy_id) await refreshQuietly(db, t.id);
 }
 // The staff replies: the cycle ends, met or missed (written in the history)
@@ -196,6 +197,7 @@ async function onStaffReply(db, ticketId) {
     await events().record(db, t.id, late ? 'breach' : 'met', { objective: 'nrt', key: events().nrtKey(t.nrt_since), at: late ? due : null, dueAt: due, policyId: t.sla_policy_id, teamId: t.team_id });
   }
   await db('UPDATE tickets SET nrt_since = NULL, nrt_due_at = NULL WHERE id = ?', [t.id]);
+  await require('./slaEscalation').onNextResponse(db, t.id);
 }
 
 // After a change of the objectives: every open ticket gets its deadlines again

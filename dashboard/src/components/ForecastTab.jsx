@@ -84,9 +84,9 @@ export default function ForecastTab() {
           <section className="bg-surface-card border border-overlay/6 rounded-2xl p-5" aria-label="Tickets reçus et attendus">
             <h3 className="text-sm font-semibold text-ink-2">Tickets reçus et attendus, par jour</h3>
             <p className="mt-1 mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-3">
-              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-[#3b82f6]" aria-hidden="true" />Reçus</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0.5 bg-[#f59e0b]" aria-hidden="true" />Attendus</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-[#f59e0b]/25" aria-hidden="true" />8 jours sur 10</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-[var(--viz-1)]" aria-hidden="true" />Reçus</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-4 h-0.5 bg-[var(--viz-2)]" aria-hidden="true" />Attendus</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-[var(--viz-2)]/25" aria-hidden="true" />8 jours sur 10</span>
             </p>
             <ResponsiveContainer width="100%" height={260}>
               <ComposedChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
@@ -94,9 +94,9 @@ export default function ForecastTab() {
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} interval="preserveStartEnd" minTickGap={24} tickLine={false} axisLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
                 <Tooltip content={<Tip />} />
-                <Bar dataKey="count" name="Reçus" fill="#3b82f6" radius={[3, 3, 0, 0]} maxBarSize={18} />
-                <Area dataKey="range" name="8 jours sur 10" fill="#f59e0b" fillOpacity={0.22} stroke="none" type="monotone" />
-                <Line dataKey="expected" name="Attendus" stroke="#f59e0b" strokeWidth={2} dot={false} type="monotone" />
+                <Bar dataKey="count" name="Reçus" fill="var(--viz-1)" radius={[3, 3, 0, 0]} maxBarSize={18} />
+                <Area dataKey="range" name="8 jours sur 10" fill="var(--viz-2)" fillOpacity={0.22} stroke="none" type="monotone" />
+                <Line dataKey="expected" name="Attendus" stroke="var(--viz-2)" strokeWidth={2} dot={false} type="monotone" />
               </ComposedChart>
             </ResponsiveContainer>
             <ChartData label="Prévision par jour" data={data.next} x={['Jour', n => day(n.date)]} series={[['Attendus', n => num(n.expected)], ['Au moins', 'low'], ['Au plus', 'high'], ['Ouverts', 'open'], ['Présents', 'present']]} />

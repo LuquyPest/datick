@@ -16,6 +16,8 @@ An SLA, here, means **deadlines met or not** on each ticket: first response, nex
 | Incident | Incident type | 4 h | 3 days |
 | Standard | none (all the others) | 1 day | 5 days |
 
+The **Time limits by priority** table gives the three times of each priority, saved in one go; an empty line follows « All the others ». The objectives that depend on a type, a channel, a subject or an organisation are below, in **Objectives with criteria**.
+
 **Next response** (optional): once the first response is given, each time the requester writes and waits, the staff has this long to answer. It counts from their oldest unanswered message (a second message does not push the deadline back) and stops at the staff's reply. It is also the **communication frequency** objective: a requester who follows up never waits longer than this.
 
 A ticket takes the **most precise** objective that fits it (most criteria met, then the order of the list). Resolution stops while the ticket waits for the requester. For a special customer, a [rule](./automations) can choose the objective: « if the organisation is *Gold Customer*, then SLA objective *Gold contract* ».
@@ -34,7 +36,7 @@ The ticket view (**SLA objectives**) says which objective applies and which cont
 
 ## 3. Escalation
 
-In each objective, add **escalation levels**: at 75 % of the deadline, notify the team; at 100 %, raise the priority and add a manager as a watcher; at 150 %, hand the ticket to another team. An **OLA** does the same for a team's internal deadline.
+In each objective, add **escalation levels**: at 75 % of the deadline, notify the team; at 100 %, raise the priority and add a manager as a watcher; at 150 %, hand the ticket to another team. Each level follows the first response, the **next response** or the resolution; for the next response, it starts again with each new message from the requester. An **OLA** does the same for a team's internal deadline.
 
 ## 4. Follow up
 
@@ -43,5 +45,5 @@ In each objective, add **escalation levels**: at 75 % of the deadline, notify th
 - **Justified exception**: a breach the team could not help (a supplier outage, a requester out of reach) is marked **Justify** in the history, with a reason. It takes the « Settings » permission; the justification goes to the journal and can be removed.
 - **Analytics → SLA view → SLA compliance**: over the chosen period (and per objective, team or contract), the objectives met, breached and justified. Compliance = met ÷ (met + breached − justified): a justified breach does not count against the team. The **By contract** table splits the tickets by the contract that gave their objective (« No contract » for the others); the team's internal objective (OLA) is not counted there.
 - **Boards**: an « SLA objectives met » widget per team or organisation.
-- **Statistics → Reports**: rate met per subject, team, organisation, over the period of your choice, in XLSX or PDF, and scheduled every week by e-mail.
+- **Analytics → Reports**: rate met per subject, team, organisation, over the period of your choice, in XLSX or PDF, and scheduled every week by e-mail.
 - The [public report](./member-space) can show the share of tickets handled on time.

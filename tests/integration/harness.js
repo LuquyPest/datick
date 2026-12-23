@@ -130,7 +130,7 @@ async function main() {
   const sessions = {};
   const mk = async (name, data) => {
     const sid = crypto.randomBytes(16).toString('hex');
-    await redis.set('sess:' + sid, JSON.stringify({ cookie: { originalMaxAge: 86400000, httpOnly: true, path: '/' }, ...data }), 'EX', 3600);
+    await redis.set('sess:' + sid, JSON.stringify({ cookie: { originalMaxAge: 86400000, httpOnly: true, path: '/' }, identityAt: Date.now() + 864e5, ...data }), 'EX', 3600);
     sessions[name] = sid;
   };
   for (const k of ['F', 'S1', 'S2', 'S3']) await mk(k, { user: { id: U[k], username: k, role: null }, currentGuildId: G });
@@ -11407,7 +11407,8 @@ async function main() {
     check('liens v7: avancement 2 / 2', r.body.children?.closed === 2 && r.body.closeChildrenWithParent === true, JSON.stringify(r.body.children));
     await req('PATCH', '/api/config', { sid: sessions.FV, body: { closeChildrenWithParent: false } });
     // API v3
-    const kr = await req('POST', '/api/api-keys', { sid: sessions.FK3, body: { name: 'liens', permissions: ['read_tickets', 'update_tickets'] } });
+    await mk('FK4', { user: { id: U.F, username: 'F', role: null }, currentGuildId: G }); // « révoquer mes autres sessions » (above) closed the founder's others
+    const kr = await req('POST', '/api/api-keys', { sid: sessions.FK4, body: { name: 'liens', permissions: ['read_tickets', 'update_tickets'] } });
     const kL = { Authorization: `Bearer ${kr.body.key}` };
     const conf = await mkT('confidentiel', app('./utils/gradePermissions').CONFIDENTIAL);
     r = await req('POST', `/api/v3/tickets/${blk}/links`, { headers: kL, body: { ticket_id: dup, relation: 'blocks' } });
@@ -11863,13 +11864,13 @@ async function main() {
     r = await req('GET', '/api/assets/export.csv', { sid: sessions.S1 });
     check('parc: export CSV', r.status === 200 && /PC-COMPTA-12/.test(typeof r.body === 'string' ? r.body : JSON.stringify(r.body)), String(r.body).slice(0, 120));
     // API v3
-    const ka = await req('POST', '/api/api-keys', { sid: sessions.FK3, body: { name: 'inventaire', permissions: ['read_assets', 'write_assets'] } });
+    const ka = await req('POST', '/api/api-keys', { sid: sessions.FK4, body: { name: 'inventaire', permissions: ['read_assets', 'write_assets'] } });
     const kA = { Authorization: `Bearer ${ka.body.key}` };
     r = await req('PUT', '/api/v3/assets', { headers: kA, body: { type: 'Poste v7b', name: 'PC-AGENT-1', serial: 'SN-AGENT-1', fields: { systeme: 'Windows 11' } } });
     const r2 = await req('PUT', '/api/v3/assets', { headers: kA, body: { type: 'Poste v7b', name: 'PC-AGENT-1 renommé', serial: 'SN-AGENT-1', status: 'maintenance' } });
     check('parc: API v3, inventaire par numéro de série (création puis mise à jour)', ka.body.permissions?.includes('write_assets') && r.status === 200 && r.body.created === true && r2.body.created === false && r2.body.asset.name === 'PC-AGENT-1 renommé' && r2.body.asset.status === 'maintenance', JSON.stringify([r.body, r2.body]));
     r = await req('GET', '/api/v3/assets', { headers: kA, query: { serial: 'SN-AGENT-1' } });
-    const kt = await req('POST', '/api/api-keys', { sid: sessions.FK3, body: { name: 'tickets seuls', permissions: ['read_tickets'] } });
+    const kt = await req('POST', '/api/api-keys', { sid: sessions.FK4, body: { name: 'tickets seuls', permissions: ['read_tickets'] } });
     const rk = await req('GET', '/api/v3/assets', { headers: { Authorization: `Bearer ${kt.body.key}` } });
     check('parc: API v3, lecture ; une clé sans read_assets refusée', r.status === 200 && r.body.total === 1 && rk.status === 403, `${r.status} ${rk.status}`);
     await db("UPDATE tickets SET status = 'closed' WHERE channel_id LIKE 'al7-%'");
@@ -14272,6 +14273,7 @@ async function main() {
   await require('./todo').testTodo({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./inventoryLists').testInventoryLists({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./changesPages').testChangesPages({ check, req, app, db, G, sessions, mkSession: mk });
+  await require('./rulesSlaSecurity').testRulesSlaSecurity({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./knowledgePortal').testKnowledgePortal({ check, req, app, db, G, sessions, redis, mkSession: mk });

@@ -12,7 +12,7 @@ const MAX = 200;
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const text = v => (typeof v === 'string' ? v.slice(0, 300) : null);
 
-async function ticketsBehind(db, vis, q, { period, days, me, full }) {
+async function ticketsBehind(db, vis, q, { period, compared, span, within, me, full }) {
   const where = (sql, params) => db(`SELECT t.id FROM tickets t WHERE ${sql} AND ${vis.sql}`, [...params, ...vis.params]).then(rows => rows.map(r => r.id));
   let ids;
   switch (q.kind) {
@@ -30,14 +30,17 @@ async function ticketsBehind(db, vis, q, { period, days, me, full }) {
     case 'hour': {
       const hour = Number(q.hour);
       if (!Number.isInteger(hour) || hour < 0 || hour > 23) return { error: 'Heure invalide' };
-      ids = await where('t.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY) AND HOUR(t.created_at) = ?', [Math.min(days, 180), hour]);
+      const p = within('t.created_at');
+      ids = await where(`${p.sql} AND HOUR(t.created_at) = ?`, [...p.params, hour]);
       break;
     }
-    case 'subject':
-      ids = await where("t.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY) AND COALESCE(t.subject, '(sans sujet)') = ?", [Math.min(days, 180), text(q.key) ?? '']);
+    case 'subject': {
+      const p = within('t.created_at');
+      ids = await where(`${p.sql} AND COALESCE(t.subject, '(sans sujet)') = ?`, [...p.params, text(q.key) ?? '']);
       break;
+    }
     case 'compare': {
-      const { from, to } = teamStats.periodRanges(['month', 'week', '30d', '90d'].includes(q.period) ? q.period : 'month').current;
+      const { from, to } = teamStats.periodRanges(compared).current;
       if (q.event === 'opened') ids = await where('t.created_at >= ? AND t.created_at < ?', [from, to]);
       else if (q.event === 'closed') ids = await where('t.closed_at >= ? AND t.closed_at < ? AND t.merged_into IS NULL', [from, to]);
       else if (q.event === 'reopened') ids = await where("EXISTS (SELECT 1 FROM audit_log a WHERE a.ticket_id = t.id AND a.action = 'ticket_reopen' AND a.created_at >= ? AND a.created_at < ?)", [from, to]);
@@ -49,7 +52,7 @@ async function ticketsBehind(db, vis, q, { period, days, me, full }) {
       // The closures of the others: like the table itself (web/routes/analytics.js)
       if (q.by === 'agent' && !full && q.key !== me) return { error: 'Permission insuffisante', status: 403 };
       const found = new Set();
-      await teamStats.reopenRates(db, vis, days, c => { if (c[q.by] === q.key && (q.event === 'closures' || c.reopened)) found.add(c.ticketId); });
+      await teamStats.reopenRates(db, vis, span, c => { if (c[q.by] === q.key && (q.event === 'closures' || c.reopened)) found.add(c.ticketId); });
       ids = [...found];
       break;
     }

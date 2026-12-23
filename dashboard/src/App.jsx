@@ -23,6 +23,7 @@ import { tabPage } from './settings/registry';
 
 const InstanceApp = lazy(() => import('./pages/instance/InstanceApp'));
 const SettingsHub = lazy(() => import('./pages/SettingsHub'));
+const RulePage = lazy(() => import('./pages/RulePage'));
 const Login       = lazy(() => import('./pages/Login'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Invitation = lazy(() => import('./pages/Invitation'));
@@ -351,6 +352,9 @@ export default function App() {
                         <Route path="kanban"     element={<ErrorBoundary><Kanban /></ErrorBoundary>} />
                         <Route path="profile" element={<LegacySettings to="profil" />} />
                         <Route path="reglages" element={<ErrorBoundary><SettingsHub /></ErrorBoundary>} />
+                        <Route path="reglages/regles/:ruleId" element={
+                          <RequireRole role="fondateur" perm="manage_rules"><ErrorBoundary><RulePage /></ErrorBoundary></RequireRole>
+                        } />
                         <Route path="reglages/:pageId" element={<ErrorBoundary><SettingsHub /></ErrorBoundary>} />
                         <Route path="analytics"  element={
                           <RequireRole role={['support','fondateur']}><ErrorBoundary><Analytics /></ErrorBoundary></RequireRole>
