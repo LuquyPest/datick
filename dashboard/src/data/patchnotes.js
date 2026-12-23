@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v15.4.0',
+    date: 'à venir',
+    title: 'Changements et incidents, étape par étape',
+    titleEn: 'Changes and incidents, step by step',
+    changes: [
+      { type: 'impr', text: 'Changements : une liste avec filtres, et un calendrier au mois ou à la semaine qui montre les périodes bloquées et les changements prévus en même temps.', en: 'Changes: a list with filters, and a monthly or weekly calendar showing blocked periods and changes planned at the same time.' },
+      { type: 'new', text: 'La fiche d\'un changement montre son circuit étape par étape. Cinq questions proposent un niveau de risque, que tu peux changer.', en: 'The page of a change shows its flow step by step. Five questions suggest a risk level, which you can change.' },
+      { type: 'impr', text: 'Mises en production et comité : même présentation, en liste et en fiche. Le comité commence par ce qui attend ton avis.', en: 'Releases and the change advisory board: the same layout, list and page. The board starts with what is waiting for your opinion.' },
+      { type: 'new', text: 'Incidents : ceux en cours d\'abord, une fiche avec des rôles nommés, une seule chronologie, et une mise à jour diffusée en un geste.', en: 'Incidents: those in progress first, a page with named roles, a single timeline, and an update sent in one step.' },
+      { type: 'fix', text: 'Le document à signer d\'un changement affiche son niveau de risque et sa raison.', en: 'The document to sign for a change shows its risk level and its reason.' },
+    ],
+  },
+  {
     version: 'v15.3.0',
     date: '23 décembre 2026',
     title: 'Parc, objets et contacts plus simples',

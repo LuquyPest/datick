@@ -28,7 +28,7 @@ function Actions({ inc, d, canManage, staff, act }) {
   if (!d.actions.length && !canManage) return null;
   return (
     <div className="space-y-2">
-      <h5 className="text-xs font-semibold text-ink-2">Pour que ça n'arrive plus</h5>
+      <h3 className="text-xs font-semibold text-ink-2">Pour que ça n'arrive plus</h3>
       <ul className="space-y-1">
         {d.actions.map(x => (
           <li key={x.id} className="flex items-start gap-2 text-xs min-h-7">
@@ -53,7 +53,7 @@ function Actions({ inc, d, canManage, staff, act }) {
   );
 }
 
-export default function IncidentReview({ inc, canManage }) {
+export default function IncidentReview({ inc, canManage, onChange }) {
   const [d, setD] = useState(null);
   const [f, setF] = useState(null); // the texts being written
   const [staff, setStaff] = useState([]);
@@ -67,15 +67,15 @@ export default function IncidentReview({ inc, canManage }) {
   }, [inc.id, canManage]);
   if (d === null) return <div className="h-16 rounded-xl bg-overlay/2.5 animate-pulse" />;
   if (!d) return null;
-  const act = async (call, ok) => { setBusy(true); try { setD((await call).data); if (ok) toast.success(ok); return true; } catch (err) { fail(err); return false; } finally { setBusy(false); } };
+  const act = async (call, ok) => { setBusy(true); try { setD((await call).data); onChange?.(); if (ok) toast.success(ok); return true; } catch (err) { fail(err); return false; } finally { setBusy(false); } };
   const start = () => setF({ ...Object.fromEntries(TEXTS.map(([k]) => [k, d[k] || ''])), problemId: d.problem?.id || '' });
   const save = published => act(api.put(`/incidents/${inc.id}/review`, { ...f, problemId: f.problemId || null, published }), published ? 'Revue publiée' : 'Brouillon enregistré').then(ok => ok && setF(null));
   const written = TEXTS.some(([k]) => d[k]);
   return (
     <section aria-label="Revue de l'incident" className="space-y-3">
-      <h4 className="text-xs font-semibold text-ink-2 flex flex-wrap items-center gap-1.5"><ClipboardCheck size={12} aria-hidden="true" /> Revue de l'incident
+      <h2 className="text-xs font-semibold text-ink-2 flex flex-wrap items-center gap-1.5"><ClipboardCheck size={12} aria-hidden="true" /> Revue de l'incident
         {written && <span className={`px-1.5 py-0.5 rounded-md text-[11px] ${d.published ? 'bg-emerald-500/10 text-emerald-400' : 'bg-overlay/5 text-ink-3'}`}>{d.published ? 'Publiée' : 'Brouillon'}</span>}
-        {d.updatedAt && <span className="font-normal text-ink-3" translate="no">{`${d.updatedBy || ''} · ${fmtDate(d.updatedAt)}`}</span>}</h4>
+        {d.updatedAt && <span className="font-normal text-ink-3" translate="no">{`${d.updatedBy || ''} · ${fmtDate(d.updatedAt)}`}</span>}</h2>
       <Figures f={d.figures} />
       {f ? (
         <div className="space-y-2">
@@ -90,7 +90,7 @@ export default function IncidentReview({ inc, canManage }) {
       ) : (
         <>
           {!written && !canManage && <p className="text-xs text-ink-4">Pas encore de revue publiée.</p>}
-          {TEXTS.filter(([k]) => d[k]).map(([k, l]) => <div key={k} className="text-xs"><h5 className="font-semibold text-ink-2">{l}</h5><p className="text-ink-2 whitespace-pre-wrap" translate="no">{d[k]}</p></div>)}
+          {TEXTS.filter(([k]) => d[k]).map(([k, l]) => <div key={k} className="text-xs"><h3 className="font-semibold text-ink-2">{l}</h3><p className="text-ink-2 whitespace-pre-wrap" translate="no">{d[k]}</p></div>)}
           {d.problem && <p className="text-xs"><span className="text-ink-3">Problème lié</span> <Link to={`/problemes/${d.problem.id}`} className="text-primary-light hover:underline" translate="no">{`#${d.problem.id} ${d.problem.title}`}</Link></p>}
           {canManage && <button type="button" onClick={start} className={BTN}>{written ? 'Modifier la revue' : 'Écrire la revue'}</button>}
         </>

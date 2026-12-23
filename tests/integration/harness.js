@@ -14271,6 +14271,7 @@ async function main() {
   await require('./records').testRecords({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./todo').testTodo({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./inventoryLists').testInventoryLists({ check, req, app, db, G, sessions, mkSession: mk });
+  await require('./changesPages').testChangesPages({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./serviceForms').testServiceForms({ check, req, app, db, G, sessions, redis, mkSession: mk });

@@ -88,7 +88,7 @@ router.get('/of-ticket/:ticketId', async (req, res, next) => {
 router.get('/:id', async (req, res, next) => {
   try {
     if (!canView(req)) return res.status(403).json({ error: 'Permission insuffisante' });
-    const inc = await I.getIncident(req.guildDb, parseInt(req.params.id) || 0, await vis(req));
+    const inc = await I.getIncident(req.guildDb, parseInt(req.params.id) || 0, await vis(req), { canManage: canManage(req) });
     if (!inc) return res.status(404).json({ error: 'Incident introuvable' });
     res.json(inc);
   } catch (err) { next(err); }
@@ -154,6 +154,20 @@ router.post('/:id/updates', async (req, res, next) => {
     if (r.error) return res.status(400).json({ error: r.error });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'incident_post', targetType: 'incident', targetId: inc.id, details: { state: r.state, tickets: r.tickets, members: r.members, subscribers: r.subscribers } });
     res.json(r);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/incidents/:id/roles/:role { userId } — who leads it, repairs, writes to people, takes notes (v15.4)
+router.put('/:id/roles/:role', async (req, res, next) => {
+  try {
+    if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+    const inc = await getInc(req, res);
+    if (!inc) return;
+    if (inc.resolved_at) return res.status(400).json({ error: 'Incident déjà résolu' });
+    const r = await I.setRole(req.guildDb, req.guildId, inc, req.params.role, req.body?.userId || null, req.session.user);
+    if (r.error) return res.status(400).json({ error: r.error });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'incident_update', targetType: 'incident', targetId: inc.id, details: { role: req.params.role, userId: req.body?.userId || null } });
+    res.json({ ok: true });
   } catch (err) { next(err); }
 });
 

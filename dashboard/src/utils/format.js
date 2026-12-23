@@ -85,3 +85,9 @@ export function fmtDuration(s) {
   if (s < 3600) return `${Math.round(s / 60)}min`;
   return `${(s / 3600).toFixed(1)}h`;
 }
+// v15.4: how long, in the words of the language: « 45 min », « 3 h », « 2 j »
+export function fmtSpan(ms) {
+  const m = Math.max(0, Math.round(ms / 60000));
+  const [n, unit] = m < 60 ? [m, 'minute'] : m < 2880 ? [Math.round(m / 60), 'hour'] : [Math.round(m / 1440), 'day'];
+  return new Intl.NumberFormat(uiLocale(), { style: 'unit', unit, unitDisplay: 'short' }).format(n);
+}

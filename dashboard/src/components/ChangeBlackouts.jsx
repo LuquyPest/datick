@@ -10,12 +10,12 @@ const local = d => (d ? new Date(new Date(d).getTime() - new Date(d).getTimezone
 const when = d => fmtDate(d, { dateStyle: 'short', timeStyle: 'short' });
 const EMPTY = { title: '', reason: '', startsAt: '', endsAt: '' };
 
-export default function ChangeBlackouts({ canEdit }) {
+export default function ChangeBlackouts({ canEdit, onChange }) {
   const [list, setList] = useState([]);
   const [form, setForm] = useState(null);
   useEffect(() => { api.get('/changes/blackouts').then(r => setList(r.data.blackouts || [])).catch(() => {}); }, []);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const act = async (call, ok) => { try { setList((await call).data.blackouts); setForm(null); toast.success(ok); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
+  const act = async (call, ok) => { try { setList((await call).data.blackouts); setForm(null); toast.success(ok); onChange?.(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
   const save = () => {
     const body = { title: form.title, reason: form.reason, startsAt: new Date(form.startsAt).toISOString(), endsAt: new Date(form.endsAt).toISOString() };
     act(form.id ? api.put(`/changes/blackouts/${form.id}`, body) : api.post('/changes/blackouts', body), 'Période enregistrée');
@@ -23,7 +23,7 @@ export default function ChangeBlackouts({ canEdit }) {
   if (!list.length && !canEdit) return null;
   const now = Date.now();
   return (
-    <section className="rounded-xl border border-overlay/8 p-3 space-y-2" aria-label="Périodes bloquées">
+    <section className="rounded-2xl border border-overlay/6 bg-surface-card p-4 space-y-2 max-w-2xl" aria-label="Périodes bloquées">
       <h2 className="text-xs font-semibold text-ink-2 flex items-center gap-1.5"><Ban size={13} aria-hidden="true" /> Périodes bloquées</h2>
       {!list.length && <p className="text-[11px] text-ink-4">Aucune. Pendant une période bloquée, un changement ne part que si son exception est expliquée.</p>}
       <ul className="space-y-1.5">

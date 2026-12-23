@@ -14,9 +14,10 @@ const MAX_TEXT = 5000, MAX_STEPS = 60, MAX_CHANGES = 50;
 const shape = r => ({
   id: r.id, title: r.title, description: r.description || '', status: r.status, rollbackPlan: r.rollback_plan || '', review: r.review || '',
   assigneeId: r.assignee_id || null, assigneeName: r.assignee_name || null, startsAt: r.starts_at || null, endsAt: r.ends_at || null,
-  changes: Number(r.changes || 0), createdAt: r.created_at, finishedAt: r.finished_at || null,
+  changes: Number(r.changes || 0), steps: { total: Number(r.steps || 0), done: Number(r.steps_done || 0) }, createdAt: r.created_at, finishedAt: r.finished_at || null,
 });
-const SELECT = `SELECT r.*, u.username AS assignee_name, (SELECT COUNT(*) FROM release_changes rc WHERE rc.release_id = r.id) AS changes
+const SELECT = `SELECT r.*, u.username AS assignee_name, (SELECT COUNT(*) FROM release_changes rc WHERE rc.release_id = r.id) AS changes,
+  (SELECT COUNT(*) FROM release_steps s WHERE s.release_id = r.id) AS steps, (SELECT COUNT(*) FROM release_steps s WHERE s.release_id = r.id AND s.done = 1) AS steps_done
   FROM releases r LEFT JOIN dashboard_users u ON u.user_id = r.assignee_id`;
 
 async function listReleases(db) {
