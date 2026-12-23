@@ -342,6 +342,7 @@ app.use('/api/gdpr-register', withGuild(['fondateur']),          require('./rout
 app.use('/api/eco-watch',   withGuild(['support', 'fondateur']), require('./routes/ecoWatch')); // OVH Eco stock watch
 app.use('/api/fields',      withGuild(['support', 'fondateur']), require('./routes/fields'));
 app.use('/api/subject-rules', withGuild(['support', 'fondateur']), require('./routes/subjectRules'));
+app.use('/api/automations',   withGuild(['fondateur']),            require('./routes/automations')); // what happens on its own, in one list (v18)
 app.use('/api/rules',         withGuild(['support', 'fondateur']), require('./routes/rules')); // business rules (v5.2)
 app.use('/api/workflow',      withGuild(['support', 'fondateur']), require('./routes/workflow')); // allowed status changes (v12)
 app.use('/api/notifications', withGuild(['support', 'fondateur']), require('./routes/notifications')); // notifications (v5.2)

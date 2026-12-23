@@ -24,9 +24,13 @@ Every scheduled job goes through **BullMQ** (Redis): each one runs only once, an
 | **Backup monitoring** | Every hour: a backup, check or off-site copy that failed or is late → DM to the owner |
 | **New versions** | Every day: DM to the owner when a new version is published ([details](./updates)) |
 
+## Overview
+
+**Settings → Automations** (founders) gathers everything the space does on its own, sorted by when it happens: when a ticket opens, while it is handled, as time passes, after closing, on a schedule. It lists the rules, SLA escalations, reminders, automatic closing, the survey, retention, recurring tickets, monitoring alerts and scheduled reports. Each line gives its last run and the tickets touched in 7 days (« Not counted » when Datick does not keep that figure), and leads to its settings. Failing rules and drafts to publish come first.
+
 ## Automatic rules
 
-**Settings → Rules** (founders, or a grade's **Manage automatic rules** permission): *when* something happens to a ticket, *if* its conditions are met, *then* the rule acts.
+**Settings → Automations → Rules** (founders, or a grade's **Manage automatic rules** permission): *when* something happens to a ticket, *if* its conditions are met, *then* the rule acts.
 
 | | |
 |---|---|

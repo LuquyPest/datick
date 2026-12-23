@@ -283,6 +283,8 @@ const PAGES = [
   ['reglages-fonctions', '/reglages/fonctions', 'Fonctions facultatives'],
   ['reglages-tickets', '/reglages/tickets', 'Statuts et délais'],
   ['reglages-catalogue', '/reglages/catalogue', 'Catalogue de services'],
+  ['reglages-automatisations', '/reglages/automatisations', 'À l\'ouverture d\'un ticket'], // v18.0
+  ['reglages-automatisations-arretees', '/reglages/automatisations?vue=arretees', 'Rappel à la personne en charge'],
   ['reglages-regles', '/reglages/regles', 'Règles'],
   ['reglages-formulaires', '/reglages/formulaires', 'Signaler un problème'],
   ['reglages-formulaire', '/reglages/formulaires/1', 'Utilisé par'], // v16.2: one page per form, service and panel

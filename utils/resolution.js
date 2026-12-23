@@ -122,4 +122,4 @@ async function runResolutionAutoClose(client) {
   return closed;
 }
 
-module.exports = { SOLUTION_MAX, resolutionSettings, resolveTicket, acceptResolution, reopenResolution, findByToken, runResolutionAutoClose, closeResolved };
+module.exports = { SOLUTION_MAX, AUTO_CLOSER, resolutionSettings, resolveTicket, acceptResolution, reopenResolution, findByToken, runResolutionAutoClose, closeResolved };

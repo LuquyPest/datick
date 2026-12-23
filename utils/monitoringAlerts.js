@@ -159,4 +159,4 @@ async function testSource({ db, client, guildId, id }) {
   return { ok: true, ticketId: fired.ticketIds[0], closed: !!Number(src.auto_close) && ended.resolved > 0 };
 }
 
-module.exports = { KINDS, KIND_LABELS, listSources, saveSource, deleteSource, parse, receive, testSource };
+module.exports = { KINDS, KIND_LABELS, ownerOf, listSources, saveSource, deleteSource, parse, receive, testSource };
