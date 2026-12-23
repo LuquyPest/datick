@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v15.2.0',
-    date: 'à venir',
+    date: '23 décembre 2026',
     title: 'Traiter ses tickets à la suite',
     titleEn: 'Handle your tickets one by one',
     changes: [
