@@ -11,6 +11,9 @@ const path = require('path');
 const router = express.Router();
 const kb = require('../../utils/knowledgeBase');
 const { escapeHtml, markdownToHtml, markdownToText } = require('../../utils/emailFormat');
+const { withLang } = require('../../utils/i18n');
+// An article in its own language: the names of its alert blocks too
+const inLang = (a, fn) => withLang(a.lang || 'fr', () => fn(a.answer));
 
 const INDEX = path.join(__dirname, '../../dashboard/dist/index.html');
 let shell = null, shellAt = 0;
@@ -73,7 +76,7 @@ router.get('/aide/:guildId', async (req, res, next) => {
     for (const a of articles) { const k = a.category || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(a); }
     const body = `<h1>${escapeHtml(space.name)} · Aide</h1>${[...groups.entries()].map(([c, list]) => `${c ? `<h2>${escapeHtml(c)}</h2>` : ''}<ul>${list.map(a => `<li><a href="/aide/${encodeURIComponent(space.id)}/${a.id}">${escapeHtml(a.question)}</a></li>`).join('')}</ul>`).join('')}`;
     send(res, page({ favicon: space.favicon, title: `${space.name} · Aide`, description: `Les réponses aux questions fréquentes de ${space.name} : ${articles.slice(0, 5).map(a => a.question).join(' · ')}`, canonical: url, lang: lang || 'fr', body,
-      ld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: articles.slice(0, 50).map(a => ({ '@type': 'Question', name: a.question, acceptedAnswer: { '@type': 'Answer', text: markdownToText(a.answer).slice(0, 1000) } })) } }), next);
+      ld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: articles.slice(0, 50).map(a => ({ '@type': 'Question', name: a.question, acceptedAnswer: { '@type': 'Answer', text: inLang(a, markdownToText).slice(0, 1000) } })) } }), next);
   } catch (err) { next(err); }
 });
 
@@ -86,8 +89,8 @@ router.get('/aide/:guildId/:articleId', async (req, res, next) => {
     const a = space ? await kb.publicArticle(space.db, id, { lang }) : null;
     if (!a) return send(res, page({ title: 'Article introuvable', description: '', body: '<h1>Article introuvable</h1>', status: 404 }), next);
     const url = `${base()}/aide/${encodeURIComponent(space.id)}/${a.id}`;
-    const body = `<p><a href="/aide/${encodeURIComponent(space.id)}">${escapeHtml(space.name)} · Aide</a></p>${a.category ? `<p>${escapeHtml(a.category)}</p>` : ''}<h1>${escapeHtml(a.question)}</h1>${markdownToHtml(a.answer)}`;
-    send(res, page({ favicon: space.favicon, title: `${a.question} · ${space.name}`, description: markdownToText(a.answer).replace(/\s+/g, ' '), canonical: url, lang: a.lang || 'fr', body,
+    const body = `<p><a href="/aide/${encodeURIComponent(space.id)}">${escapeHtml(space.name)} · Aide</a></p>${a.category ? `<p>${escapeHtml(a.category)}</p>` : ''}<h1>${escapeHtml(a.question)}</h1>${inLang(a, md => markdownToHtml(md, { article: true }))}`;
+    send(res, page({ favicon: space.favicon, title: `${a.question} · ${space.name}`, description: inLang(a, markdownToText).replace(/\s+/g, ' '), canonical: url, lang: a.lang || 'fr', body,
       alternates: (a.translations || []).filter(t => t.lang).map(t => ({ lang: t.lang, href: `${base()}/aide/${encodeURIComponent(space.id)}/${t.id}` })),
       ld: { '@context': 'https://schema.org', '@type': 'Article', headline: a.question.slice(0, 110), dateModified: new Date(a.updated_at || a.created_at).toISOString(), datePublished: new Date(a.created_at).toISOString(), inLanguage: a.lang || 'fr', mainEntityOfPage: url } }), next);
   } catch (err) { next(err); }

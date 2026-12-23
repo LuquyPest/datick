@@ -10,6 +10,7 @@ import PortalHome from '../components/PortalHome';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 import { Shell } from './portal/shell';
 import { StatusBadge, TicketView } from './portal/ticket';
+import Todo from './portal/Todo';
 import { TicketList } from './portal/TicketList';
 import api from '../api';
 import { keepScan, readForm, readScan, setFormToOpen } from './portal/kept';
@@ -27,14 +28,15 @@ function HomePage({ guild, home, picker }) {
     let gone = false;
     const get = (path, pick) => api.get(path).then(r => pick(r.data) || []).catch(() => []);
     setData(null);
-    Promise.all([get(`/member/guilds/${guild.id}/catalog`, d => d?.services), get(`/member/guilds/${guild.id}/faq`, d => (Array.isArray(d) ? d : [])), get('/member/tickets', d => (Array.isArray(d) ? d.find(x => x.guild.id === guild.id)?.tickets : []))])
-      .then(([services, articles, tickets]) => { if (!gone) setData({ services, articles, tickets }); });
+    Promise.all([get(`/member/guilds/${guild.id}/catalog`, d => d?.services), get(`/member/guilds/${guild.id}/faq`, d => (Array.isArray(d) ? d : [])), get('/member/tickets', d => (Array.isArray(d) ? d : []))])
+      .then(([services, articles, groups]) => { if (!gone) setData({ services, articles, groups, tickets: groups.find(x => x.guild.id === guild.id)?.tickets || [] }); });
     return () => { gone = true; };
   }, [guild.id]);
   if (!data) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
   return (
     <div className="space-y-6">
       {picker}
+      <Todo groups={data.groups} />
       <PortalHome page={home.page} ctx={{ guildId: guild.id, color: guild.color, status: home.status || null, badge: t => <StatusBadge ticket={t} />, ...data }} />
       <PortalLegal guild={guild} className="pt-2 border-t border-overlay/6" />
     </div>

@@ -174,6 +174,26 @@ router.get('/tickets', requireMember, async (req, res) => {
   }
 });
 
+// GET /api/member/approvals — the agreements asked from this person, by e-mail, not answered yet (v15.5)
+// POST /api/member/guilds/:guildId/approvals/:id/decide { decision, comment } — the answer, once
+router.get('/approvals', requireMember, async (req, res) => {
+  try { res.json(await require('../../utils/memberTodo').approvalsOf(req.member)); }
+  catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+router.post('/guilds/:guildId/approvals/:id/decide', requireMember, async (req, res) => {
+  try {
+    if (!(await allowBurst(`memberappr:${req.member.id}`, 20, 60 * 1000))) return res.status(429).json({ error: tr(req, 'portal.tooManyMessages') });
+    const found = await require('../../utils/memberTodo').approvalFor(req.member, req.params.guildId, req.params.id);
+    if (!found) return res.status(404).json({ error: tr(req, 'portal.ticketNotFound') });
+    const client = req.app.locals.client, guildId = req.params.guildId, { db, approval } = found;
+    await require('../../utils/approvals').decide({ db, client, guildId, approval, decision: req.body?.decision, comment: req.body?.comment, decider: { tag: approval.approver_name }, tm: createManager(db, client, guildId) });
+    res.json({ ok: true });
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') });
+  }
+});
+
 async function loadOwn(req, res, { allowOrg = false } = {}) {
   const data = await memberTicket(req.member, req.params.guildId, parseInt(req.params.ticketId), req.app.locals.client, { allowOrg });
   if (!data) res.status(404).json({ error: tr(req, 'portal.ticketNotFound') });

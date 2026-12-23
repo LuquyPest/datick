@@ -34,8 +34,43 @@ function inline(escaped) {
   return s.replace(/\u0000(\d+)\u0000/g, (m, i) => slots[Number(i)]);
 }
 
-// A block of markdown → HTML (paragraphs, lists, quotes, code blocks)
-function markdownToHtml(md) {
+// The blocks only articles have (v15.5, dashboard/src/utils/markdownDoc.js): real titles, tables, alert
+// blocks and rules. Each part goes through the same escaping: nothing is written here from the text itself.
+const ALERTS = { NOTE: '#0ea5e9', TIP: '#10b981', WARNING: '#f59e0b', CAUTION: '#ef4444' };
+const ROW = /^\s*\|.*\|\s*$/, RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const cellsOf = l => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+function articleToHtml(md) {
+  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n'), out = [];
+  let plain = [], code = false;
+  const flush = () => { if (plain.length) out.push(markdownToHtml(plain.join('\n'))); plain = []; };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^```/.test(l)) code = !code;
+    if (code || /^```/.test(l)) { plain.push(l); continue; }
+    const title = /^(#{1,3})\s+(.+)$/.exec(l), alert = /^>\s?\[!(\w+)\]\s*$/.exec(l), color = alert && ALERTS[alert[1].toUpperCase()];
+    if (title) { flush(); const h = `h${title[1].length + 1}`; out.push(`<${h}>${inline(escapeHtml(title[2]))}</${h}>`); }
+    else if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { flush(); out.push('<hr>'); }
+    else if (color) {
+      flush();
+      const inner = [];
+      while (/^>/.test(lines[i + 1] || '')) inner.push(lines[++i].replace(/^>\s?/, ''));
+      out.push(`<div role="note" style="margin:0 0 12px;padding:8px 12px;border-left:4px solid ${color}"><strong>${require('./i18n').t(`alert.${alert[1].toLowerCase()}`)}</strong>${markdownToHtml(inner.join('\n'))}</div>`);
+    } else if (ROW.test(l) && ROW.test(lines[i + 1] || '') && RULE.test(lines[i + 1])) {
+      flush();
+      const head = cellsOf(l), rows = [];
+      i++;
+      while (ROW.test(lines[i + 1] || '')) rows.push(cellsOf(lines[++i]));
+      const row = (cells, tag) => `<tr>${head.map((_, c) => `<${tag} style="border:1px solid #d6d9e0;padding:4px 8px;text-align:left">${inline(escapeHtml(cells[c] || ''))}</${tag}>`).join('')}</tr>`;
+      out.push(`<table style="border-collapse:collapse;margin:0 0 12px"><thead>${row(head, 'th')}</thead><tbody>${rows.map(r => row(r, 'td')).join('')}</tbody></table>`);
+    } else plain.push(l);
+  }
+  flush();
+  return out.join('');
+}
+
+// A block of markdown → HTML (paragraphs, lists, quotes, code blocks); « article »: articleToHtml above
+function markdownToHtml(md, { article = false } = {}) {
+  if (article) return articleToHtml(md);
   const text = String(md || '').replace(/\r\n/g, '\n');
   const out = [];
   const parts = text.split(/```/);

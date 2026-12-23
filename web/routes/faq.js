@@ -399,18 +399,36 @@ router.post('/from-ticket', async (req, res, next) => {
 });
 
 // ── v5.6: revisions, readers' feedback, searches without results ──
+// Only about the articles this person reads: a title alone can already say too much (v15.5)
 router.get('/insights', async (req, res) => {
+  const f = await teamFilter(req);
+  const mine = `SELECT id FROM faq_entries WHERE ${f.sql}`;
   const feedback = await req.guildDb(`SELECT f.id, f.faq_id, e.question, f.helpful, f.comment, f.created_at FROM faq_feedback f JOIN faq_entries e ON e.id = f.faq_id
-    WHERE f.comment IS NOT NULL ORDER BY f.id DESC LIMIT 50`);
-  const useful = await req.guildDb(`SELECT id, question, helpful_yes, helpful_no, view_count FROM faq_entries WHERE helpful_yes + helpful_no > 0 ORDER BY helpful_yes DESC, view_count DESC LIMIT 10`);
+    WHERE f.comment IS NOT NULL AND e.id IN (${mine}) ORDER BY f.id DESC LIMIT 50`, f.params);
+  const useful = await req.guildDb(`SELECT id, question, helpful_yes, helpful_no, view_count FROM faq_entries WHERE helpful_yes + helpful_no > 0 AND id IN (${mine}) ORDER BY helpful_yes DESC, view_count DESC LIMIT 10`, f.params);
   const misses = await req.guildDb('SELECT query, misses, last_at FROM kb_searches ORDER BY misses DESC, last_at DESC LIMIT 30');
-  const review = await req.guildDb("SELECT id, question, review_at, expires_at FROM faq_entries WHERE (review_at IS NOT NULL AND review_at <= CURDATE()) OR (expires_at IS NOT NULL AND expires_at <= CURDATE() + INTERVAL 14 DAY) ORDER BY COALESCE(review_at, expires_at) LIMIT 30");
+  const review = await req.guildDb(`SELECT id, question, review_at, expires_at FROM faq_entries WHERE ((review_at IS NOT NULL AND review_at <= CURDATE()) OR (expires_at IS NOT NULL AND expires_at <= CURDATE() + INTERVAL 14 DAY)) AND id IN (${mine}) ORDER BY COALESCE(review_at, expires_at) LIMIT 30`, f.params);
   res.json({ feedback, useful, misses, review });
 });
 router.delete('/insights/searches', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   await req.guildDb('DELETE FROM kb_searches');
   res.json({ ok: true });
+});
+// GET /api/faq/:id/feedback — the readers' comments on one article; /:id/activity — its journal (who, what, when) (v15.5)
+router.get('/:id/feedback', async (req, res, next) => {
+  try {
+    const entry = await entryFor(req, parseInt(req.params.id) || 0);
+    if (!entry) return res.status(404).json({ error: 'Entrée introuvable' });
+    res.json(await req.guildDb('SELECT id, helpful, comment, created_at FROM faq_feedback WHERE faq_id = ? AND comment IS NOT NULL ORDER BY id DESC LIMIT 200', [entry.id]));
+  } catch (err) { next(err); }
+});
+router.get('/:id/activity', async (req, res, next) => {
+  try {
+    const entry = await entryFor(req, parseInt(req.params.id) || 0);
+    if (!entry) return res.status(404).json({ error: 'Entrée introuvable' });
+    res.json(await require('../../utils/recordActivity').recordActivity(req.guildDb, 'faq', entry.id));
+  } catch (err) { next(err); }
 });
 router.get('/:id/revisions', async (req, res) => {
   if (!(await entryFor(req, parseInt(req.params.id) || 0))) return res.status(404).json({ error: 'Entrée introuvable' });
@@ -441,7 +459,7 @@ const imageUpload = (req, res, next) => require('multer')({ storage: require('mu
   .single('file')(req, res, err => (err ? res.status(413).json({ error: 'Image trop lourde (5 Mo au plus)' }) : next()));
 router.post('/:id/images', (req, res, next) => (canManage(req) ? next() : res.status(403).json({ error: 'Permission insuffisante' })), imageUpload, async (req, res, next) => {
   try {
-    const [entry] = await req.guildDb('SELECT id FROM faq_entries WHERE id = ?', [parseInt(req.params.id) || 0]);
+    const entry = await entryFor(req, parseInt(req.params.id) || 0);
     if (!entry) return res.status(404).json({ error: 'Entrée introuvable' });
     const r = await require('../../utils/kbImages').store(req.guildDb, req.guildId, entry.id, req.file);
     if (r.error) return res.status(r.status || 400).json({ error: r.error });

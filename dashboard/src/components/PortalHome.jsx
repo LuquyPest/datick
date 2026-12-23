@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink, HelpCircle, Search } from 'lucide-react';
 import MessageContent from './MessageContent';
+import ArticleContent from './kb/ArticleContent';
 import { readableText } from '../utils/color';
 import { STR } from '../i18n/member';
 
@@ -39,12 +40,18 @@ export function FaqList({ entries, query = '' }) {
               <HelpCircle size={14} className="text-primary-light shrink-0" />{e.question}
               {e.category && <span className="ml-auto text-[11px] font-normal text-ink-3">{e.category}</span>}
             </summary>
-            <p className="text-sm text-ink-2 mt-2 whitespace-pre-wrap"><MessageContent text={e.answer} /></p>
+            <ArticleContent text={e.answer} heading={4} labels={STR.article} className="text-sm text-ink-2 mt-2 leading-relaxed" />
           </details>
         </li>
       ))}
     </ul>
   );
+}
+
+// Articles sharing distinctive words with what is being written: maybe no request is needed
+export function suggestArticles(articles, text) {
+  const words = norm(text).split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 4);
+  return words.length ? articles.filter(e => words.filter(w => norm(`${e.question} ${e.answer}`).includes(w)).length >= Math.min(2, words.length)).slice(0, 3) : [];
 }
 
 const Tile = ({ icon, label, description }) => (
@@ -58,12 +65,31 @@ const Tile = ({ icon, label, description }) => (
 );
 const TILE = `${CARD} block h-full p-4 hover:border-primary/40 transition-colors`;
 
-function ServiceTiles({ services, guildId, columns = 3 }) {
+// onPick: the page opens the form itself (pages/portal/NewTicket.jsx); otherwise a link to it
+function ServiceTiles({ services, guildId, columns = 3, onPick }) {
+  const tile = s => <Tile icon={s.icon} label={s.name} description={s.description} />;
   return (
     <ul className={`grid gap-3 ${COLUMNS[columns]}`}>
-      {services.map(s => <li key={s.id}><Go to={`service:${s.id}`} guildId={guildId} className={TILE}><Tile icon={s.icon} label={s.name} description={s.description} /></Go></li>)}
+      {services.map(s => <li key={s.id}>{onPick ? <button type="button" onClick={() => onPick(s)} className={`${TILE} w-full text-left`}>{tile(s)}</button> : <Go to={`service:${s.id}`} guildId={guildId} className={TILE}>{tile(s)}</Go>}</li>)}
     </ul>
   );
+}
+
+// The services by category (v15.5): past a screenful, each category folds, the first one open
+const MANY = 7;
+export function ServiceGroups({ services, guildId, columns, onPick, heading: Heading = 'h2' }) {
+  const groups = [...new Set(services.map(s => s.category || ''))].map(c => [c, services.filter(s => (s.category || '') === c)]);
+  const fold = services.length > MANY && groups.length > 1;
+  return groups.map(([c, list], i) => {
+    const tiles = <ServiceTiles services={list} guildId={guildId} columns={columns} onPick={onPick} />;
+    if (!fold) return <div key={c} className="space-y-2">{c && <Heading className="text-xs font-semibold text-ink-3">{c}</Heading>}{tiles}</div>;
+    return (
+      <details key={c} open={i === 0} className={`${CARD} px-4 py-3`}>
+        <summary className="cursor-pointer text-sm font-semibold text-ink-1"><Heading className="inline">{c || STR.find.others}</Heading> <span className="font-normal text-ink-3">({list.length})</span></summary>
+        <div className="mt-3">{tiles}</div>
+      </details>
+    );
+  });
 }
 
 function Banner({ b, ctx }) {
@@ -83,40 +109,40 @@ function Banner({ b, ctx }) {
   );
 }
 
-function SearchBox({ b, ctx }) {
+// One search for the services and the articles (v15.5), on every page of the member space that has some.
+// onFocus: the page loads them then; onQuery: it hides its own list meanwhile
+export function PortalSearch({ services: allServices, articles: allArticles, guildId, label = STR.find.label, onPick, onFocus, onQuery, loading = false }) {
   const [query, setQuery] = useState('');
   const words = norm(query).split(/\s+/).filter(w => w.length > 1);
-  const services = words.length ? ctx.services.filter(s => matches(words, `${s.name} ${s.description || ''} ${s.category || ''}`)).slice(0, 6) : [];
-  const articles = words.length ? ctx.articles.filter(e => matches(words, `${e.question} ${e.answer || ''}`)).slice(0, 6) : [];
-  const label = b.hint || T.search;
+  const services = words.length ? allServices.filter(s => matches(words, `${s.name} ${s.description || ''} ${s.category || ''}`)).slice(0, 6) : [];
+  const articles = words.length ? allArticles.filter(e => matches(words, `${e.question} ${e.answer || ''} ${e.category || ''}`)).slice(0, 6) : [];
+  const several = [...services, ...articles].some(x => x.space);
+  const change = v => { setQuery(v); onQuery?.(norm(v).split(/\s+/).some(w => w.length > 1)); };
   return (
     <div className="space-y-3">
       <div className="relative">
         <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-4 pointer-events-none" aria-hidden="true" />
-        <input type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label={label} placeholder={label}
+        <input type="search" value={query} onFocus={onFocus} onChange={e => change(e.target.value)} aria-label={label} placeholder={label}
           className={`${CARD} w-full pl-11 pr-4 py-3.5 text-[1rem] text-ink-1 placeholder-ink-4 focus:outline-hidden focus:border-primary/50`} />
       </div>
-      <div role="status" className={words.length && !services.length && !articles.length ? 'text-sm text-ink-3' : 'sr-only'}>
-        {words.length ? (services.length || articles.length ? T.found.replace('{n}', services.length + articles.length) : <>{STR.faqNone} <Go to="new" guildId={ctx.guildId} className="text-primary-light underline">{STR.tabs.new}</Go></>) : null}
+      <div role="status" className={words.length && !loading && !services.length && !articles.length ? 'text-sm text-ink-3' : 'sr-only'}>
+        {words.length && !loading ? (services.length || articles.length ? T.found.replace('{n}', services.length + articles.length) : <>{STR.faqNone} {guildId && !onPick && <Go to="new" guildId={guildId} className="text-primary-light underline">{STR.tabs.new}</Go>}</>) : null}
       </div>
-      {services.length > 0 && <ServiceTiles services={services} guildId={ctx.guildId} />}
-      {articles.length > 0 && <FaqList entries={articles} />}
+      {services.length > 0 && <div className="space-y-2"><p className="text-xs font-semibold text-ink-3">{STR.find.services}</p>
+        {several ? <ul className="space-y-2">{services.map(s => <li key={`${s.space.id}-${s.id}`}><Go to={`service:${s.id}`} guildId={s.space.id} className={TILE}><Tile icon={s.icon} label={s.name} description={s.space.name} /></Go></li>)}</ul>
+          : <ServiceTiles services={services} guildId={guildId} onPick={onPick} />}</div>}
+      {articles.length > 0 && <div className="space-y-2"><p className="text-xs font-semibold text-ink-3">{STR.find.articles}</p><FaqList entries={articles.map(a => (a.space ? { ...a, id: `${a.space.id}-${a.id}`, category: a.space.name } : a))} /></div>}
     </div>
   );
 }
+const SearchBox = ({ b, ctx }) => <PortalSearch services={ctx.services} articles={ctx.articles} guildId={ctx.guildId} label={b.hint || T.search} />;
 
 function Services({ b, ctx }) {
   const list = b.ids.length ? b.ids.map(id => ctx.services.find(s => s.id === id)).filter(Boolean) : ctx.services;
-  const groups = b.grouped ? [...new Set(list.map(s => s.category || ''))].map(c => [c, list.filter(s => (s.category || '') === c)]) : [['', list]];
   const Sub = b.title ? 'h3' : 'h2';
   return (
     <div className="space-y-4">
-      {groups.map(([c, services]) => services.length > 0 && (
-        <div key={c} className="space-y-2">
-          {c && <Sub className="text-xs font-semibold text-ink-3">{c}</Sub>}
-          <ServiceTiles services={services} guildId={ctx.guildId} columns={b.columns} />
-        </div>
-      ))}
+      {b.grouped ? <ServiceGroups services={list} guildId={ctx.guildId} columns={b.columns} heading={Sub} /> : <ServiceTiles services={list} guildId={ctx.guildId} columns={b.columns} />}
       {(b.other || !list.length) && <Go to="new" guildId={ctx.guildId} className="tap inline-block text-sm text-primary-light underline">{list.length ? STR.otherRequest : STR.tabs.new}</Go>}
     </div>
   );

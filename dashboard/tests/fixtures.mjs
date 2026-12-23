@@ -390,8 +390,13 @@ export const MOCK = {
     // v12 (ROADMAP 3.1): an article in review, a change waiting, an article for some grades with its owner and review
     { id: 7, question: 'Réinitialiser la double authentification', answer: 'Écris au support avec une pièce d\'identité.', keywords: '', category: '', visibility: 'grades', view_grade_ids: [1], active: true, status: 'review', submitted_by_tag: 'Léa', owner_tag: 'Léa', review_at: '2020-01-01', shown_count: 0, solved_count: 0, view_count: 0 },
     { id: 9, question: 'Horaires du support', answer: 'De 9 h à 18 h.', keywords: 'horaires', category: '', visibility: 'members', active: true, status: 'published', pending_changes: { answer: 'De 8 h à 19 h, samedi compris.', by: 'Marc', byId: '2', at: iso(30) }, source_ticket_id: 8, shown_count: 0, solved_count: 0, view_count: 0 },
-    { id: 3, question: 'Comment suivre ma livraison ?', answer: 'Le lien de suivi arrive par e-mail.', keywords: 'livraison, colis', category: 'Commandes', visibility: 'public', active: true, shown_count: 12, solved_count: 5, view_count: 40 },
+    { id: 3, question: 'Comment suivre ma livraison ?', answer: '## Le lien de suivi\nIl arrive **par e-mail**, dès l\'envoi du colis.\n\n1. Ouvre l\'e-mail\n2. Clique sur le lien\n\n> [!WARNING]\n> Le lien expire au bout de 30 jours.\n\n| Transporteur | Délai |\n| --- | --- |\n| Colissimo | 2 jours |\n| Chronopost | 24 h |', keywords: 'livraison, colis', category: 'Livraison › Suivi du colis', visibility: 'public', active: true, status: 'published', lang: 'fr', created_by_tag: 'Léa', owner_id: '1', owner_tag: 'Daryu', created_at: iso(9000), updated_at: iso(600), helpful_yes: 6, helpful_no: 2, shown_count: 12, solved_count: 5, view_count: 40 },
     { id: 5, question: 'Code promo des membres', answer: 'Code interne.', keywords: 'promo', category: '', visibility: 'members', active: true, shown_count: 2, solved_count: 1, view_count: 0 }] },
+  // v15.5: the versions of an article, what its readers said, its translations
+  '/api/faq/3/revisions': [{ id: 12, question: 'Suivre ma livraison', answer: '## Le lien de suivi\nIl arrive par courrier, dès l\'envoi du colis.\n\n1. Ouvre l\'e-mail\n2. Clique sur le lien\n3. Attends', category: 'Livraison', created_at: iso(600) },
+    { id: 11, question: 'Suivre ma livraison', answer: 'Le lien arrive par courrier.', category: 'Livraison', created_at: iso(3000) }],
+  '/api/faq/3/feedback': [{ id: 1, helpful: 0, comment: 'Il manque le lien vers le transporteur', created_at: iso(60) }],
+  '/api/faq/3/activity': [{ id: 1, actor: 'Léa', action: 'faq_update', label: 'Article modifié', at: iso(600) }],
   // v14: a home page of the member space; the smoke test serves it only to the addresses that name the space
   '/api/member/guilds/123456789012345678/home': { home: HOME },
   '/api/portal-home': { home: { enabled: true, page: HOME.page, updatedAt: iso(60), updatedBy: 'Daryu' }, starter: HOME.page, shared: null, pages: [{ organizationId: 0, enabled: true }, { organizationId: 1, enabled: false }], portalEnabled: true, color: '#e67e22',
@@ -509,9 +514,10 @@ export const MOCK = {
   '/api/member/me': { id: '9', username: 'membre9', avatar: null },
   '/api/member/login-options': { discord: true, email: true },
   '/api/member/tickets': [{ guild: { id: '123456789012345678', name: 'Sunset FA', icon: null }, tickets: [
-    { id: 1, subject: 'Problème de paiement', status: 'open', stage: 'waiting', created_at: iso(120), closed_at: null, assigned: true, participant: false },
+    { id: 1, subject: 'Problème de paiement', status: 'open', stage: 'waiting', todo: 'reply', created_at: iso(120), closed_at: null, assigned: true, participant: false },
     { id: 2, subject: 'Ancienne commande', status: 'closed', stage: 'open', created_at: iso(9000), closed_at: iso(8000), assigned: true, participant: false, rating: 5 },
   ], orgTickets: [{ id: 7, subject: 'Imprimante du 2e étage', status: 'open', stage: 'in_progress', created_at: iso(300), closed_at: null, assigned: true, requester: 'Bruno' }] }],
+  '/api/member/approvals': [{ id: 4, guild: { id: '123456789012345678', name: 'Sunset FA' }, ticketId: 12, subject: 'Nouveau poste', requester: 'Julie', reason: 'Achat d\'un portable à 900 €', by: 'Lina', createdAt: iso(90) }],
   '/api/member/tickets/123456789012345678/1': { tasks: [{ title: 'Vérifier le paiement chez Stripe', state: 'done', dueAt: null }, { title: 'Rembourser la commande', state: 'todo', dueAt: null }], files: [{ id: 3, filename: 'facture-1287.pdf', size: 48213, created_at: new Date(Date.now() - 3600000).toISOString() }], upload: { enabled: true, maxMb: 10, maxFiles: 5, blocked: ['exe'] }, guild: { id: '123456789012345678', name: 'Sunset FA', icon: null, color: '#e67e22', welcome: 'Bienvenue sur le support Sunset, réponse sous 24 h.', links: [{ label: 'Statut du service', url: 'https://status.example.com' }], terms: { text: 'Le support répond du lundi au vendredi.', url: null }, privacy: { text: null, url: 'https://example.com/confidentialite' } },
     ticket: { id: 1, subject: 'Problème de paiement', status: 'open', stage: 'waiting', created_at: iso(120), assigned: true, participant: false, resolved_at: iso(30), resolution: 'Paiement validé de notre côté, réessaie maintenant.' },
     messages: [

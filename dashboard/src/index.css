@@ -719,6 +719,22 @@ html[data-ui="pro"] :focus-visible { outline-color: var(--color-primary); border
 .visual-editor code { font-family: ui-monospace, monospace; font-size: .9em; padding: 0 .25rem; border-radius: .25rem; background: rgba(127, 127, 127, .18); }
 .visual-editor pre { padding: .5rem .75rem; border-radius: .5rem; background: rgba(127, 127, 127, .14); white-space: pre-wrap; }
 .visual-editor pre code { padding: 0; background: none; }
+/* v15.5: the blocks of the articles (components/kb/editorNodes.js); the name of an alert is written, not only its colour */
+.article-editor img { max-width: 100%; height: auto; border-radius: .5rem; margin: .5rem 0; }
+.article-editor .ProseMirror-selectednode { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.article-editor hr { border-color: rgba(127, 127, 127, .35); margin: .75rem 0; }
+.article-editor h1 { font-size: 1.35rem; }
+.article-editor h2 { font-size: 1.15rem; }
+.article-editor h3 { font-size: 1rem; }
+.article-editor [data-alert] { border-left: 4px solid #0ea5e9; background: rgba(14, 165, 233, .08); border-radius: .5rem; padding: .5rem .75rem; margin: .25rem 0; }
+.article-editor [data-alert]::before { content: attr(data-name); display: block; font-size: .75rem; font-weight: 600; opacity: .85; }
+.article-editor [data-alert="TIP"] { border-color: #10b981; background: rgba(16, 185, 129, .08); }
+.article-editor [data-alert="WARNING"] { border-color: #f59e0b; background: rgba(245, 158, 11, .08); }
+.article-editor [data-alert="CAUTION"] { border-color: #ef4444; background: rgba(239, 68, 68, .08); }
+.article-editor table { border-collapse: collapse; margin: .5rem 0; table-layout: fixed; width: 100%; }
+.article-editor :is(td, th) { border: 1px solid rgba(127, 127, 127, .35); padding: .35rem .6rem; text-align: left; vertical-align: top; position: relative; }
+.article-editor th { background: rgba(127, 127, 127, .12); font-weight: 600; }
+.article-editor .selectedCell { background: rgba(127, 127, 127, .25); }
 
 /* v13: forced colours (Windows contrast themes). Backgrounds and shadows go: what only they showed
    gets an edge, or one of the colours the person chose. */

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Download, FileText, Loader2, Paperclip, Send, Star, X } from 'lucide-react';
+import { ArrowLeft, Check, Download, FileText, Loader2, Paperclip, Send, Star, X } from 'lucide-react';
 import { GuildBanner, accent, fmt } from './shell';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MEMBER_LANG, STR } from '../../i18n/member';
@@ -75,6 +75,40 @@ export function ResolutionBanner({ guildId, ticketId, solution, onDone }) {
   );
 }
 
+// Where a request stands (v15.5), in the words of the requester: from the kind of the status only
+// (utils/memberPortal.js), never the name the space gives it
+export function stepsOf(t) {
+  if (t.merged_into) return null;
+  const closed = t.status === 'closed', resolved = !!t.resolved_at, waiting = !closed && !resolved && t.stage === 'waiting';
+  const taken = closed || resolved || waiting || t.assigned || t.stage === 'in_progress';
+  const wait = t.todo === null ? 'hold' : 'waiting';
+  const steps = ['received', 'taken', ...(waiting ? [wait] : []), closed && !resolved ? 'closed' : 'resolved'];
+  const now = closed || resolved ? steps.length - 1 : waiting ? 2 : taken ? 1 : 0;
+  // Told only while there is something to add; « confirm it » is for who may
+  const hint = closed || (resolved && t.todo === null) ? null : steps[now];
+  return { steps, now, over: closed, hint };
+}
+export function Progress({ ticket }) {
+  const p = stepsOf(ticket);
+  if (!p) return null;
+  return (
+    <section aria-label={STR.track.title} className="space-y-2">
+      <ol className="flex flex-col sm:flex-row gap-2">
+        {p.steps.map((k, i) => {
+          const done = i < p.now || p.over, now = i === p.now;
+          return (
+            <li key={k} aria-current={now ? 'step' : undefined} className={`flex flex-1 items-center gap-2 rounded-lg border-l-4 sm:border-l-0 sm:border-t-4 bg-overlay/3 px-3 py-2 text-xs ${now ? 'border-primary font-semibold text-ink-1' : done ? 'border-emerald-600 text-ink-2' : 'border-overlay/15 text-ink-3'}`}>
+              {done ? <Check size={13} className="text-emerald-400 shrink-0" aria-hidden="true" /> : <span className={`w-2 h-2 rounded-full shrink-0 ${now ? 'bg-primary' : 'border border-ink-4'}`} aria-hidden="true" />}
+              {STR.track[k]}{done && !now && <span className="sr-only"> ({STR.track.done})</span>}
+            </li>
+          );
+        })}
+      </ol>
+      {p.hint && <p className="text-sm text-ink-2">{STR.track.hint[p.hint]}</p>}
+    </section>
+  );
+}
+
 // followed: opened by the link of a form, without signing in (v14.9, pages/FollowTicket.jsx)
 export function TicketView({ guildId, ticketId, me, followed = false }) {
   const navigate = useNavigate();
@@ -130,6 +164,7 @@ export function TicketView({ guildId, ticketId, me, followed = false }) {
           </div>
           <StatusBadge ticket={t} />
         </div>
+        <Progress ticket={t} />
         <div className="flex flex-wrap items-center gap-3">
           {t.rating && (
             <span className="inline-flex items-center gap-1 text-xs text-ink-2" aria-label={`${STR.rating} : ${t.rating}/5`}>
@@ -217,8 +252,9 @@ export function TicketView({ guildId, ticketId, me, followed = false }) {
 export function statusOf(t) {
   if (t.merged_into) return { label: STR.status.merged, cls: 'bg-overlay/6 text-ink-2 border-overlay/10' };
   if (t.status === 'closed') return { label: STR.status.closed, cls: 'bg-overlay/6 text-ink-2 border-overlay/10' };
-  if (t.resolved_at) return { label: STR.resolvedStatus, cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25' };
-  if (t.stage === 'waiting') return { label: STR.status.waiting, cls: 'bg-amber-500/10 text-amber-400 border-amber-500/25' };
+  // todo === null: the support waits for something else than this person
+  if (t.resolved_at) return { label: t.todo === null ? STR.list.resolved : STR.resolvedStatus, cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25' };
+  if (t.stage === 'waiting') return { label: t.todo === null ? STR.list.hold : STR.status.waiting, cls: 'bg-amber-500/10 text-amber-400 border-amber-500/25' };
   if (t.stage === 'in_progress') return { label: STR.status.in_progress, cls: 'bg-sky-500/10 text-sky-400 border-sky-500/25' };
   if (t.assigned) return { label: STR.status.assigned, cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25' };
   return { label: STR.status.received, cls: 'bg-primary/10 text-primary-light border-primary/25' };

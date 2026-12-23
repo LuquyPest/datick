@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, FileText, Loader2, Search, LifeBuoy } from 'lucide-react';
 import api from '../api';
-import MessageContent from '../components/MessageContent';
+import ArticleContent from '../components/kb/ArticleContent';
 import { STR, MEMBER_LANG, memberLocale } from '../i18n/member';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 
@@ -115,7 +115,7 @@ function Article({ space, article }) {
       <Link to={`/aide/${space.id}`} className="inline-flex items-center gap-1.5 text-xs text-ink-3 hover:text-ink-1"><ArrowLeft size={13} /> {STR.kbBack}</Link>
       {article.category && <p className="text-xs font-semibold uppercase tracking-wide text-ink-3">{article.category}</p>}
       <h1 className="text-xl font-bold text-ink-1">{article.question}</h1>
-      <div className="text-sm text-ink-2 whitespace-pre-wrap leading-relaxed"><MessageContent text={article.answer} /></div>
+      <ArticleContent text={article.answer} labels={STR.article} />
       <p className="text-xs text-ink-4">{STR.kbUpdated} {new Date(article.updated_at || article.created_at).toLocaleDateString(memberLocale, { dateStyle: 'long' })}</p>
       {article.translations?.length > 0 && (
         <p className="text-xs text-ink-3">{STR.kbOtherLangs} {article.translations.map((t, i) => <React.Fragment key={t.id}>{i ? ' · ' : ''}<Link to={`/aide/${space.id}/${t.id}`} className="text-primary-light underline" lang={t.lang}>{LANG_NAMES[t.lang] || STR.kbOriginal}</Link></React.Fragment>)}</p>

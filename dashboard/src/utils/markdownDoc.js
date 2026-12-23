@@ -24,7 +24,60 @@ function inline(text, marks = []) {
 }
 const para = text => { const content = inline(text); return { type: 'paragraph', ...(content.length ? { content } : {}) }; };
 
-export function markdownToDoc(md) {
+// ── Articles of the knowledge base only (v15.5): images of the space, tables, alert blocks, rules and
+// nested lists. The replies to tickets keep the short list above: nothing changes for them.
+//   > [!NOTE]        | Colonne | Colonne |
+//   > Le texte       | --- | --- |
+export const ALERTS = ['NOTE', 'TIP', 'WARNING', 'CAUTION'];
+export const KB_IMAGE = /^!\[([^\]\n]{0,200})\]\((\/api\/kb\/\d{17,20}\/images\/[0-9a-f]{32})\)\s*$/;
+const LIST = /^(\s*)(?:[-*•]|(\d+)[.)])\s+(.*)$/;
+const SEPARATOR = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const isRow = l => /^\s*\|.*\|\s*$/.test(l || '');
+const cellsOf = l => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+
+// The list starting at « from »: [node, index of the line after it]
+function listAt(lines, from) {
+  const [, pad, number] = LIST.exec(lines[from]);
+  const depth = pad.length, items = [];
+  let i = from;
+  while (i < lines.length) {
+    const m = LIST.exec(lines[i]);
+    if (!m) {
+      // A line set back under an item belongs to it
+      if (!lines[i].trim() || !/^\s{2,}/.test(lines[i]) || depth >= /^\s*/.exec(lines[i])[0].length) break;
+      items.at(-1).content.push(para(lines[i].trim())); i++;
+    } else if (m[1].length > depth) { const [inner, next] = listAt(lines, i); items.at(-1).content.push(inner); i = next; }
+    else if (m[1].length < depth || !m[2] !== !number) break;
+    else { items.push({ type: 'listItem', content: [para(m[3])] }); i++; }
+  }
+  return [{ type: number ? 'orderedList' : 'bulletList', ...(number ? { attrs: { start: parseInt(number) || 1 } } : {}), content: items }, i];
+}
+// One of these blocks at line « i », or null
+function articleBlock(lines, i, inside) {
+  const line = lines[i];
+  if (LIST.test(line)) return listAt(lines, i);
+  if (inside) return null;
+  if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) return [{ type: 'horizontalRule' }, i + 1];
+  const img = KB_IMAGE.exec(line);
+  if (img) return [{ type: 'image', attrs: { src: img[2], alt: img[1] } }, i + 1];
+  const alert = /^>\s?\[!(\w+)\]\s*$/.exec(line);
+  if (alert && ALERTS.includes(alert[1].toUpperCase())) {
+    let end = i + 1;
+    while (/^>/.test(lines[end] || '')) end++;
+    const inner = lines.slice(i + 1, end).map(l => l.replace(/^>\s?/, '')), content = [];
+    for (let j = 0; j < inner.length;) { const b = articleBlock(inner, j, true) || [para(inner[j]), j + 1]; content.push(b[0]); j = b[1]; }
+    return [{ type: 'alert', attrs: { kind: alert[1].toUpperCase() }, content: content.length ? content : [{ type: 'paragraph' }] }, end];
+  }
+  if (isRow(line) && isRow(lines[i + 1]) && SEPARATOR.test(lines[i + 1])) {
+    let end = i + 2;
+    while (isRow(lines[end])) end++;
+    const rows = [line, ...lines.slice(i + 2, end)].map(cellsOf), width = rows[0].length;
+    return [{ type: 'table', content: rows.map((r, n) => ({ type: 'tableRow', content: Array.from({ length: width }, (_, c) => ({ type: n ? 'tableCell' : 'tableHeader', content: [para(r[c] || '')] })) })) }, end];
+  }
+  return null;
+}
+
+export function markdownToDoc(md, { article = false } = {}) {
   const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
   const content = [];
   for (let i = 0; i < lines.length; i++) {
@@ -38,6 +91,8 @@ export function markdownToDoc(md) {
         continue;
       }
     }
+    const block = article && articleBlock(lines, i, false);
+    if (block) { content.push(block[0]); i = block[1] - 1; continue; }
     const kind = l => (/^[-*•]\s+/.test(l) ? 'bulletList' : /^\d+[.)]\s+/.test(l) ? 'orderedList' : /^>\s?/.test(l) ? 'blockquote' : null);
     const k = kind(line);
     if (k) {
@@ -101,6 +156,13 @@ function blockLines(node, depth = 0) {
       });
     }
     case 'horizontalRule': return ['---'];
+    case 'alert': return [`> [!${node.attrs?.kind || 'NOTE'}]`, ...(node.content || []).flatMap(c => blockLines(c)).map(l => `> ${l}`)];
+    case 'image': return [`![${String(node.attrs?.alt || '').replace(/[[\]\n]/g, ' ')}](${node.attrs?.src})`];
+    case 'table': {
+      const rows = (node.content || []).map(r => (r.content || []).map(c => (c.content || []).map(p => inlineToMd(p.content)).join(' ').replace(/\n/g, ' ').replace(/(?<!\\)\|/g, '\\|').trim()));
+      const width = Math.max(1, ...rows.map(r => r.length)), row = r => `| ${Array.from({ length: width }, (_, i) => r[i] || '').join(' | ')} |`;
+      return rows.length ? [row(rows[0]), row(Array(width).fill('---')), ...rows.slice(1).map(row)] : [];
+    }
     default: return inlineToMd(node.content).split('\n');
   }
 }

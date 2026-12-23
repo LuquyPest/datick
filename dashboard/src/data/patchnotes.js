@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v15.5.0',
+    date: 'à venir',
+    title: 'Base de connaissances et espace client',
+    titleEn: 'Knowledge base and client space',
+    changes: [
+      { type: 'impr', text: 'Base de connaissances : une liste avec catégories, filtres et actions sur plusieurs articles. Chaque article a sa page.', en: 'Knowledge base: a list with categories, filters and bulk actions. Each article has its own page.' },
+      { type: 'new', text: 'Écriture en pleine page : tape « / » pour insérer un titre, une image, un tableau ou un bloc d\'alerte. Ton brouillon est gardé.', en: 'Full-page writing: type "/" to insert a heading, an image, a table or an alert block. Your draft is kept.' },
+      { type: 'impr', text: 'Les versions d\'un article se comparent côte à côte, ajouts et retraits marqués.', en: 'Versions of an article are compared side by side, with additions and removals marked.' },
+      { type: 'impr', text: 'Espace client : ce que tu as à faire en tête, les étapes de ta demande, et une seule recherche pour les services et les réponses.', en: 'Client space: what you have to do comes first, the steps of your request, and one search for services and answers.' },
+      { type: 'new', text: 'Un accord demandé par e-mail peut se donner depuis l\'espace client.', en: 'An agreement asked by e-mail can be given from the client space.' },
+      { type: 'new', text: 'Le formulaire public propose des articles pendant l\'écriture.', en: 'The public form suggests articles while you write.' },
+    ],
+  },
+  {
     version: 'v15.4.0',
     date: '23 décembre 2026',
     title: 'Changements et incidents, étape par étape',

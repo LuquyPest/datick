@@ -25,6 +25,12 @@ export function setMemberLang(next) {
 }
 
 const fr = {
+  // v15.5: steps of a request, what is left to do, one search
+  track: { title: "Où en est ta demande", received: "Reçue", taken: "Prise en charge", waiting: "En attente de toi", hold: "En attente", resolved: "Résolue", closed: "Fermée", done: "étape passée", hint: { received: "Ta demande est bien arrivée. Quelqu'un du support va s'en occuper.", taken: "Quelqu'un du support s'en occupe. Tu n'as rien à faire pour l'instant.", waiting: "Le support attend ta réponse pour continuer.", hold: "La demande est en pause en attendant un élément. Tu n'as rien à faire pour l'instant.", resolved: "Une solution est proposée : confirme-la, ou dis ce qui ne va pas encore." } },
+  todo: { title: "À faire de ton côté", reply: "Répondre", replyHint: "Le support attend ta réponse", confirm: "Confirmer la solution", confirmHint: "Une solution est proposée", asks: "{by} demande ton accord sur la demande #{id} de {name}", approve: "Donner mon accord", refuse: "Refuser", comment: "Commentaire (facultatif)", thanks: "Merci, ta réponse est transmise." },
+  find: { label: "Chercher un service ou une réponse", services: "Demandes possibles", articles: "Réponses", others: "Autres services" },
+  list: { open: "En cours ({n})", closed: "Terminées ({n})", hold: "En attente", resolved: "Résolu" },
+  article: { NOTE: "À savoir", TIP: "Astuce", WARNING: "Attention", CAUTION: "Important", table: "Tableau" },
   orgFor: 'Connexion pour', orgContinue: 'Continuer avec le compte de mon organisation',
   orgLogin: 'Continuer avec l\'adresse de mon organisation', orgEmail: 'Adresse e-mail professionnelle', orgSubmit: 'Continuer', orgNone: 'Aucune connexion d\'organisation pour cette adresse : reçois plutôt un lien par e-mail.', orgChoose: 'Choisis le fournisseur de ton organisation :',
   ssoError: { sso_domain: 'Le fournisseur de ton organisation a renvoyé une adresse qu\'il ne couvre pas : connexion refusée.', saml_invalid: 'La réponse du fournisseur de ton organisation a été refusée, réessaie.', oidc_invalid: 'La réponse du fournisseur de ton organisation a été refusée, réessaie.', provider_off: 'Ce moyen de connexion n\'est pas activé.', too_many: 'Trop d\'essais, réessaie dans quelques minutes.' },
@@ -66,6 +72,11 @@ const fr = {
 };
 
 const en = {
+  track: { title: "Where your request stands", received: "Received", taken: "Being handled", waiting: "Waiting for you", hold: "On hold", resolved: "Resolved", closed: "Closed", done: "step done", hint: { received: "Your request has arrived. Someone from support will look at it.", taken: "Someone from support is working on it. Nothing for you to do for now.", waiting: "Support needs your reply to continue.", hold: "The request is paused until something arrives. Nothing for you to do for now.", resolved: "A solution is proposed: confirm it, or say what is still wrong." } },
+  todo: { title: "Waiting for you", reply: "Reply", replyHint: "Support is waiting for your reply", confirm: "Confirm the solution", confirmHint: "A solution is proposed", asks: "{by} asks for your agreement on request #{id} from {name}", approve: "Agree", refuse: "Refuse", comment: "Comment (optional)", thanks: "Thank you, your answer has been passed on." },
+  find: { label: "Search for a service or an answer", services: "Requests you can make", articles: "Answers", others: "Other services" },
+  list: { open: "In progress ({n})", closed: "Finished ({n})", hold: "On hold", resolved: "Resolved" },
+  article: { NOTE: "Good to know", TIP: "Tip", WARNING: "Warning", CAUTION: "Important", table: "Table" },
   orgFor: 'Sign-in for', orgContinue: 'Continue with my organisation\'s account',
   orgLogin: 'Continue with my organisation\'s address', orgEmail: 'Work e-mail address', orgSubmit: 'Continue', orgNone: 'No organisation sign-in for this address: get a link by e-mail instead.', orgChoose: 'Choose your organisation\'s provider:',
   ssoError: { sso_domain: 'Your organisation\'s provider sent back an address it does not cover: sign-in refused.', saml_invalid: 'Your organisation\'s provider answer was refused, please try again.', oidc_invalid: 'Your organisation\'s provider answer was refused, please try again.', provider_off: 'This sign-in method is not turned on.', too_many: 'Too many attempts, try again in a few minutes.' },
@@ -107,6 +118,11 @@ const en = {
 };
 
 const es = {
+  track: { title: "Cómo va tu solicitud", received: "Recibida", taken: "En curso", waiting: "Pendiente de ti", hold: "En espera", resolved: "Resuelta", closed: "Cerrada", done: "paso completado", hint: { received: "Tu solicitud ha llegado. Alguien del soporte se ocupará de ella.", taken: "Alguien del soporte se está ocupando. Por ahora no tienes que hacer nada.", waiting: "El soporte espera tu respuesta para continuar.", hold: "La solicitud está en pausa a la espera de algo. Por ahora no tienes que hacer nada.", resolved: "Hay una solución propuesta: confírmala o di qué falla todavía." } },
+  todo: { title: "Pendiente por tu parte", reply: "Responder", replyHint: "El soporte espera tu respuesta", confirm: "Confirmar la solución", confirmHint: "Hay una solución propuesta", asks: "{by} pide tu acuerdo sobre la solicitud #{id} de {name}", approve: "Dar mi acuerdo", refuse: "Rechazar", comment: "Comentario (opcional)", thanks: "Gracias, tu respuesta se ha transmitido." },
+  find: { label: "Buscar un servicio o una respuesta", services: "Solicitudes posibles", articles: "Respuestas", others: "Otros servicios" },
+  list: { open: "En curso ({n})", closed: "Terminadas ({n})", hold: "En espera", resolved: "Resuelto" },
+  article: { NOTE: "Conviene saber", TIP: "Consejo", WARNING: "Atención", CAUTION: "Importante", table: "Tabla" },
   orgFor: 'Inicio de sesión para', orgContinue: 'Continuar con la cuenta de mi organización',
   orgLogin: 'Continuar con la dirección de mi organización', orgEmail: 'Dirección de correo profesional', orgSubmit: 'Continuar', orgNone: 'No hay inicio de sesión de organización para esta dirección: recibe mejor un enlace por correo.', orgChoose: 'Elige el proveedor de tu organización:',
   ssoError: { sso_domain: 'El proveedor de tu organización devolvió una dirección que no cubre: inicio de sesión rechazado.', saml_invalid: 'Se rechazó la respuesta del proveedor de tu organización, inténtalo de nuevo.', oidc_invalid: 'Se rechazó la respuesta del proveedor de tu organización, inténtalo de nuevo.', provider_off: 'Este método de inicio de sesión no está activado.', too_many: 'Demasiados intentos, vuelve a intentarlo en unos minutos.' },
@@ -148,6 +164,11 @@ const es = {
 };
 
 const de = {
+  track: { title: "Stand deiner Anfrage", received: "Eingegangen", taken: "In Bearbeitung", waiting: "Wartet auf dich", hold: "Wartet", resolved: "Gelöst", closed: "Geschlossen", done: "Schritt erledigt", hint: { received: "Deine Anfrage ist angekommen. Jemand vom Support kümmert sich darum.", taken: "Jemand vom Support arbeitet daran. Du musst im Moment nichts tun.", waiting: "Der Support wartet auf deine Antwort, um weiterzumachen.", hold: "Die Anfrage pausiert, bis etwas eintrifft. Du musst im Moment nichts tun.", resolved: "Eine Lösung wurde vorgeschlagen: bestätige sie oder sag, was noch nicht stimmt." } },
+  todo: { title: "Das musst du tun", reply: "Antworten", replyHint: "Der Support wartet auf deine Antwort", confirm: "Lösung bestätigen", confirmHint: "Eine Lösung wurde vorgeschlagen", asks: "{by} bittet um deine Zustimmung zur Anfrage #{id} von {name}", approve: "Zustimmen", refuse: "Ablehnen", comment: "Kommentar (optional)", thanks: "Danke, deine Antwort wurde weitergegeben." },
+  find: { label: "Einen Service oder eine Antwort suchen", services: "Mögliche Anfragen", articles: "Antworten", others: "Weitere Services" },
+  list: { open: "Offen ({n})", closed: "Abgeschlossen ({n})", hold: "Wartet", resolved: "Gelöst" },
+  article: { NOTE: "Gut zu wissen", TIP: "Tipp", WARNING: "Achtung", CAUTION: "Wichtig", table: "Tabelle" },
   orgFor: 'Anmeldung für', orgContinue: 'Mit dem Konto meiner Organisation fortfahren',
   orgLogin: 'Mit der Adresse meiner Organisation fortfahren', orgEmail: 'Geschäftliche E-Mail-Adresse', orgSubmit: 'Weiter', orgNone: 'Für diese Adresse gibt es keine Anmeldung der Organisation: Lass dir stattdessen einen Link per E-Mail schicken.', orgChoose: 'Wähle den Anbieter deiner Organisation:',
   ssoError: { sso_domain: 'Der Anbieter deiner Organisation hat eine Adresse geliefert, die er nicht abdeckt: Anmeldung abgelehnt.', saml_invalid: 'Die Antwort des Anbieters deiner Organisation wurde abgelehnt, versuch es erneut.', oidc_invalid: 'Die Antwort des Anbieters deiner Organisation wurde abgelehnt, versuch es erneut.', provider_off: 'Diese Anmeldemethode ist nicht aktiviert.', too_many: 'Zu viele Versuche, versuch es in ein paar Minuten erneut.' },
@@ -189,6 +210,11 @@ const de = {
 };
 
 const it = {
+  track: { title: "A che punto è la tua richiesta", received: "Ricevuta", taken: "Presa in carico", waiting: "In attesa di te", hold: "In attesa", resolved: "Risolta", closed: "Chiusa", done: "passaggio completato", hint: { received: "La tua richiesta è arrivata. Qualcuno del supporto se ne occuperà.", taken: "Qualcuno del supporto se ne sta occupando. Per ora non devi fare nulla.", waiting: "Il supporto aspetta la tua risposta per continuare.", hold: "La richiesta è in pausa in attesa di un elemento. Per ora non devi fare nulla.", resolved: "È stata proposta una soluzione: confermala o di' cosa non va ancora." } },
+  todo: { title: "Da fare da parte tua", reply: "Rispondere", replyHint: "Il supporto aspetta la tua risposta", confirm: "Confermare la soluzione", confirmHint: "È stata proposta una soluzione", asks: "{by} chiede il tuo consenso sulla richiesta #{id} di {name}", approve: "Dare il consenso", refuse: "Rifiutare", comment: "Commento (facoltativo)", thanks: "Grazie, la tua risposta è stata inoltrata." },
+  find: { label: "Cercare un servizio o una risposta", services: "Richieste possibili", articles: "Risposte", others: "Altri servizi" },
+  list: { open: "In corso ({n})", closed: "Concluse ({n})", hold: "In attesa", resolved: "Risolto" },
+  article: { NOTE: "Da sapere", TIP: "Suggerimento", WARNING: "Attenzione", CAUTION: "Importante", table: "Tabella" },
   orgFor: 'Accesso per', orgContinue: 'Continua con l\'account della mia organizzazione',
   orgLogin: 'Continua con l\'indirizzo della mia organizzazione', orgEmail: 'Indirizzo e-mail di lavoro', orgSubmit: 'Continua', orgNone: 'Nessun accesso dell\'organizzazione per questo indirizzo: ricevi invece un link via e-mail.', orgChoose: 'Scegli il fornitore della tua organizzazione:',
   ssoError: { sso_domain: 'Il fornitore della tua organizzazione ha restituito un indirizzo che non copre: accesso rifiutato.', saml_invalid: 'La risposta del fornitore della tua organizzazione è stata rifiutata, riprova.', oidc_invalid: 'La risposta del fornitore della tua organizzazione è stata rifiutata, riprova.', provider_off: 'Questo metodo di accesso non è attivo.', too_many: 'Troppi tentativi, riprova tra qualche minuto.' },
@@ -230,6 +256,11 @@ const it = {
 };
 
 const pt = {
+  track: { title: "Como está o seu pedido", received: "Recebido", taken: "Em atendimento", waiting: "Aguardando você", hold: "Em espera", resolved: "Resolvido", closed: "Fechado", done: "etapa concluída", hint: { received: "Seu pedido chegou. Alguém do suporte vai cuidar dele.", taken: "Alguém do suporte está cuidando disso. Por enquanto você não precisa fazer nada.", waiting: "O suporte aguarda sua resposta para continuar.", hold: "O pedido está em pausa à espera de algo. Por enquanto você não precisa fazer nada.", resolved: "Uma solução foi proposta: confirme ou diga o que ainda não está certo." } },
+  todo: { title: "Para você fazer", reply: "Responder", replyHint: "O suporte aguarda sua resposta", confirm: "Confirmar a solução", confirmHint: "Uma solução foi proposta", asks: "{by} pede sua aprovação para o pedido #{id} de {name}", approve: "Aprovar", refuse: "Recusar", comment: "Comentário (opcional)", thanks: "Obrigado, sua resposta foi enviada." },
+  find: { label: "Buscar um serviço ou uma resposta", services: "Pedidos possíveis", articles: "Respostas", others: "Outros serviços" },
+  list: { open: "Em andamento ({n})", closed: "Concluídos ({n})", hold: "Em espera", resolved: "Resolvido" },
+  article: { NOTE: "Bom saber", TIP: "Dica", WARNING: "Atenção", CAUTION: "Importante", table: "Tabela" },
   orgFor: 'Login para', orgContinue: 'Continuar com a conta da minha organização',
   orgLogin: 'Continuar com o endereço da minha organização', orgEmail: 'Endereço de e-mail profissional', orgSubmit: 'Continuar', orgNone: 'Não há login de organização para este endereço: receba um link por e-mail.', orgChoose: 'Escolha o provedor da sua organização:',
   ssoError: { sso_domain: 'O provedor da sua organização devolveu um endereço que não cobre: login recusado.', saml_invalid: 'A resposta do provedor da sua organização foi recusada, tente de novo.', oidc_invalid: 'A resposta do provedor da sua organização foi recusada, tente de novo.', provider_off: 'Este método de login não está ativado.', too_many: 'Tentativas demais, tente de novo em alguns minutos.' },

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Send } from 'lucide-react';
-import { FaqList } from '../../components/PortalHome';
+import { FaqList, PortalSearch, ServiceGroups, suggestArticles } from '../../components/PortalHome';
 import { FilePicker, sendFiles } from './ticket';
 import { GuildBanner, INPUT, accent } from './shell';
 import { GuildPicker, useGuilds } from './guilds';
@@ -11,28 +11,16 @@ import ServiceForm, { useScreens } from '../../components/ServiceForm';
 import api from '../../api';
 import { defaultsOf, shownField } from '../../utils/serviceForm';
 import { dropScan, readScan } from './kept';
-import { normTxt } from './HelpPage';
 
 // Opening a ticket: the space, the service, its form (pages/MemberPortal.jsx)
 
-export function ServicePicker({ services, onPick }) {
-  const cats = [...new Set(services.map(s => s.category || ''))];
+export function ServicePicker({ services, articles = [], onPick }) {
+  const [searching, setSearching] = useState(false);
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 @container">
       <p className="text-sm text-ink-2 font-medium">{STR.catalogTitle}</p>
-      {cats.map(c => (
-        <section key={c} className="space-y-2">
-          {c && <h2 className="text-xs font-semibold text-ink-3 uppercase tracking-wider">{c}</h2>}
-          <div className="grid gap-2 sm:grid-cols-2">
-            {services.filter(s => (s.category || '') === c).map(s => (
-              <button key={s.id} type="button" onClick={() => onPick(s)} className="text-left bg-surface-card border border-overlay/6 rounded-2xl p-4 hover:border-primary/40 transition-colors">
-                <p className="text-sm font-semibold text-ink-1">{s.icon ? <span className="mr-1.5" aria-hidden="true">{s.icon}</span> : null}{s.name}</p>
-                {s.description && <p className="text-xs text-ink-3 mt-1">{s.description}</p>}
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
+      <PortalSearch services={services} articles={articles} onPick={onPick} onQuery={setSearching} />
+      {!searching && <ServiceGroups services={services} columns={2} onPick={onPick} />}
       <button type="button" onClick={() => onPick('other')} className="text-sm text-primary-light underline">{STR.otherRequest}</button>
     </div>
   );
@@ -91,8 +79,7 @@ export function NewTicket({ me }) {
   }, [guildId, subject, subjects]);
 
   // FAQ entries sharing distinctive words with the request: maybe no ticket is needed
-  const words = normTxt(`${subject} ${content}`).split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 4);
-  const suggestions = words.length ? faq.filter(e => words.filter(w => normTxt(`${e.question} ${e.answer}`).includes(w)).length >= Math.min(2, words.length)).slice(0, 3) : [];
+  const suggestions = suggestArticles(faq, `${subject} ${content}`);
 
   // Their own open tickets about the same thing (v7): answer there rather than open another one
   const [already, setAlready] = useState([]);
@@ -150,7 +137,7 @@ export function NewTicket({ me }) {
         </div>
       )}
       {formGone && !service && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-sm text-ink-1">{STR.publicForm.notForYou}</p>}
-      {picking && <ServicePicker services={services} onPick={s => pick(s)} />}
+      {picking && <ServicePicker services={services} articles={faq} onPick={s => pick(s)} />}
       {!picking && <>
       {service && (
         <div className="flex items-center gap-2 text-sm">

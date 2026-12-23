@@ -36,7 +36,7 @@ A grade is a set of permissions. Every action of the dashboard and of the Discor
 | `view_transcripts` | Reading transcripts |
 | `manage_users` | Giving grades (not to oneself, nor a grade more powerful than one's own), inviting to the support role |
 | `manage_grades` | Creating and editing grades, restricting who can see a ticket |
-| `manage_settings` | Tags, FAQ, fields, checklists, incidents, server health |
+| `manage_settings` | Tags, FAQ (all staff can read it), fields, checklists, incidents, server health |
 | `view_audit` | Reading the log |
 
 A grade can have a **parent**: members of the parent also see what the child grades see. A ticket **restricted to a grade** is only visible to that grade, its parents and the founders — on Discord too, where its channel is closed to the others.

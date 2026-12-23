@@ -68,6 +68,14 @@ export function hasDraft(prefix) {
   return false;
 }
 
+// Something else than a reply (the article being written, pages/kb/KbEditor.jsx): kept the same way, so
+// that it expires and leaves with the others at sign-out. → { value, at } or null
+export function readObjectDraft(key) {
+  const { text, at } = readEntry(key);
+  try { const value = text ? JSON.parse(text) : null; return value && typeof value === 'object' ? { value, at } : null; } catch { return null; }
+}
+export const writeObjectDraft = (key, value) => write(key, value ? JSON.stringify(value) : '');
+
 // [text, setText, restored]: restored is true while the text is a draft left on a previous visit
 export default function useDraft(key, sync = null) {
   const load = k => { const text = k ? read(k) : ''; return { key: k, text, restored: !!text }; };

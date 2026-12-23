@@ -2,8 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleCheck, Loader2, Send } from 'lucide-react';
 import api from '../api';
-import { STR } from '../i18n/member';
+import { MEMBER_LANG, STR } from '../i18n/member';
 import ServiceForm, { useScreens } from '../components/ServiceForm';
+import { FaqList, suggestArticles } from '../components/PortalHome';
 import { defaultsOf, shownField } from '../utils/serviceForm';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 import { GuildBanner, INPUT, Shell, accent } from './portal/shell';
@@ -46,7 +47,14 @@ export default function PublicForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(null);
+  const [help, setHelp] = useState(null); // the public articles, once something is written
   const top = useRef(null);
+  const typed = content.trim().length > 7;
+  useEffect(() => {
+    if (!form?.kb || !typed || help) return;
+    setHelp([]);
+    api.get(`/kb/${guildId}`, { params: { lang: MEMBER_LANG } }).then(r => setHelp(Array.isArray(r.data?.articles) ? r.data.articles : [])).catch(() => {});
+  }, [form, typed, help, guildId]);
 
   useEffect(() => {
     let gone = false;
@@ -103,6 +111,7 @@ export default function PublicForm() {
     setBusy(false);
   };
 
+  const suggestions = suggestArticles(help || [], content);
   const input = (key, label, props) => (
     <label className="block">
       <span className="text-sm text-ink-2 font-medium block mb-1">{label}</span>
@@ -132,6 +141,11 @@ export default function PublicForm() {
                 <span className="text-sm text-ink-2 font-medium block mb-1">{STR.message}</span>
                 <textarea value={content} onChange={e => setContent(e.target.value)} rows={5} maxLength={2000} placeholder={STR.messagePh} className={INPUT} />
               </label>}
+              {suggestions.length > 0 && (
+                <div role="region" aria-label={STR.maybe} className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-2">
+                  <p className="text-xs font-semibold text-primary-light">{STR.maybe}</p><FaqList entries={suggestions} />
+                </div>
+              )}
               {!asksFiles && <FilePicker files={others} setFiles={setOthers} rules={form.upload} />}
               <fieldset className="rounded-xl border border-overlay/8 p-3 space-y-3">
                 <legend className="text-sm font-semibold text-ink-2 px-1">{P.you}</legend>

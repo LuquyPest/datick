@@ -339,8 +339,8 @@ export default function App() {
                         <Route path="veille-ovh" element={<RequireDiscord><ErrorBoundary><EcoWatch /></ErrorBoundary></RequireDiscord>} />
                         <Route path="fields" element={<LegacySettings to="champs" />} />
                         <Route path="members" element={<LegacySettings to="membres" />} />
-                        <Route path="faq"        element={
-                          <RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Faq /></ErrorBoundary></RequireRole>
+                        <Route path="faq/*"      element={
+                          <RequireRole role={['support','fondateur']}><ErrorBoundary><Faq /></ErrorBoundary></RequireRole>
                         } />
                         <Route path="tags" element={<LegacySettings to="tags" />} />
                         <Route path="grades" element={<LegacySettings to="grades" />} />

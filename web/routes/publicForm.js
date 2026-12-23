@@ -53,6 +53,8 @@ router.get('/:guildId/:address', load, async (req, res) => {
       space: await require('../../utils/memberPortal').guildView(db, { id: guildId, name }, []), // the space's look, never an organisation's
       service: { id, name: title, description, icon, fields, askMessage, followLink: service.followLink },
       upload: { ...(await require('../../utils/requesterFiles').uploadRules(db)), maxFiles: MAX_FILES },
+      // v15.5: the public articles may answer while the request is being written (web/routes/kb.js)
+      kb: !!(await require('../../utils/knowledgeBase').publicSpace(guildId)),
       t: stamp(guildId),
     });
   } catch (err) { console.error('form:', err.message); res.status(500).json({ error: tr(req, 'portal.serverError') }); }

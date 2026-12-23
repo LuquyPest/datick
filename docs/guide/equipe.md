@@ -36,7 +36,7 @@ Un grade est un ensemble de permissions. Chaque action du dashboard et des comma
 | `view_transcripts` | Consulter les transcripts |
 | `manage_users` | Attribuer des grades (pas à soi-même, ni un grade plus puissant que les siens), inviter au rôle support |
 | `manage_grades` | Créer et modifier des grades, restreindre la visibilité d'un ticket |
-| `manage_settings` | Tags, FAQ, champs, procédures, incidents, santé du serveur |
+| `manage_settings` | Tags, FAQ (la lire est ouvert à tout le staff), champs, procédures, incidents, santé du serveur |
 | `view_audit` | Consulter le journal |
 
 Un grade peut avoir un **parent** : les membres du parent voient aussi ce que voient les grades enfants. Un ticket **restreint à un grade** n'est visible que de ce grade, de ses parents et des fondateurs — sur Discord aussi, où son salon est fermé aux autres.

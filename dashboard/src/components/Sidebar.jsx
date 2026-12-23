@@ -65,7 +65,7 @@ const NAV_GROUPS = [
   ] },
   // v10: the settings live in Réglages (pages/SettingsHub.jsx); what is used day to day stays here
   { id: 'contenu', label: 'Contenu', items: [
-    { to: '/faq',         label: 'FAQ',          icon: HelpCircle,      roles: ['fondateur'], perm: 'manage_settings' },
+    { to: '/faq',         label: 'FAQ',          icon: HelpCircle,      roles: ['support','fondateur'] },
     { to: '/procedures',  label: 'Procédures',   icon: ListChecks,      roles: ['fondateur'], perm: 'manage_settings' },
   ] },
   { id: 'admin', label: 'Administration', items: [
