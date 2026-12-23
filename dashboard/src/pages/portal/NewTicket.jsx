@@ -43,9 +43,9 @@ export function NewTicket({ me }) {
   const pick = s => { setService(s); setCatalogAnswers(s && s !== 'other' ? defaultsOf(s.fields) : {}); setFormFiles({}); setScreen(0); };
   const [subjects, setSubjects] = useState(null);
   const [subject, setSubject] = useState('');
-  const [form, setForm] = useState({ fields: [], questions: [] });
+  const [form, setForm] = useState({ fields: [], intake: [] });
   const [fields, setFields] = useState({});
-  const [answers, setAnswers] = useState([]);
+  const [answers, setAnswers] = useState({});
   const [content, setContent] = useState('');
   const [confidential, setConfidential] = useState(false);
   const [myAssets, setMyAssets] = useState([]);
@@ -74,8 +74,8 @@ export function NewTicket({ me }) {
     setAssetId(''); api.get(`/member/guilds/${guildId}/assets`).then(r => setMyAssets(Array.isArray(r.data?.assets) ? r.data.assets : [])).catch(() => setMyAssets([]));
   }, [guildId]);
   useEffect(() => {
-    if (!guildId || subjects === null || (subjects.length && !subject)) { setForm({ fields: [], questions: [] }); return; }
-    api.get(`/member/guilds/${guildId}/form`, { params: { subject } }).then(r => { setForm(r.data); setFields({}); setAnswers([]); }).catch(() => {});
+    if (!guildId || subjects === null || (subjects.length && !subject)) { setForm({ fields: [], intake: [] }); return; }
+    api.get(`/member/guilds/${guildId}/form`, { params: { subject } }).then(r => { setForm(r.data); setFields({}); setAnswers({}); setFormFiles({}); }).catch(() => {});
   }, [guildId, subject, subjects]);
 
   // FAQ entries sharing distinctive words with the request: maybe no ticket is needed
@@ -97,6 +97,9 @@ export function NewTicket({ me }) {
   // An answer « file » is dropped where the space takes no file
   const formOf = usingService ? { ...service, fields: service.fields.filter(f => f.type !== 'file' || uploadRules?.enabled) } : null;
   const { screens, at, last, screenReady, allReady } = useScreens(formOf, catalogAnswers, screen);
+  // The questions of the opening form (v16.2: with their types, as in the catalogue)
+  const intake = usingService ? [] : (form.intake || []).filter(f => f.type !== 'file' || uploadRules?.enabled);
+  const intakeScreens = useScreens({ fields: intake }, answers, 0);
   const goTo = n => { setScreen(n); setError(''); requestAnimationFrame(() => { formRef.current?.focus(); formRef.current?.scrollIntoView({ block: 'start' }); }); };
 
   const submit = async () => {
@@ -104,13 +107,14 @@ export function NewTicket({ me }) {
     try {
       const body = service && service !== 'other'
         ? { serviceId: service.id, catalog: Object.fromEntries(Object.entries(catalogAnswers).filter(([k]) => { const f = service.fields.find(x => x.key === k); return f && shownField(f, catalogAnswers, service.fields); })), content: content.trim(), confidential, assetId: assetId || undefined, element: scanned?.code }
-        : { subject, fields, answers, content: content.trim(), confidential, assetId: assetId || undefined, element: scanned?.code };
+        : { subject, fields, answers: { ...answers, ...Object.fromEntries(intake.filter(f => f.type === 'file').map(f => [f.key, (formFiles[f.key] || []).map(x => x.name)])) }, content: content.trim(), confidential, assetId: assetId || undefined, element: scanned?.code };
       const { data } = await api.post(`/member/guilds/${guildId}/tickets`, body);
       dropScan();
       // The files follow the opening, as a second message
       let filesFailed = false;
       const send = (label, list) => sendFiles(data.guildId, data.ticketId, label, list).catch(() => { filesFailed = true; });
       if (usingService) for (const f of service.fields.filter(x => x.type === 'file' && formFiles[x.key]?.length && shownField(x, catalogAnswers, service.fields))) await send(f.label, formFiles[f.key]);
+      for (const f of intake.filter(x => x.type === 'file' && formFiles[x.key]?.length)) await send(f.label, formFiles[f.key]);
       if (newFiles.length) await send('', newFiles);
       navigate(`/espace/${data.guildId}/${data.ticketId}`, { state: { filesFailed, extra: data.extra } });
     } catch (err) { setError(err.response?.data?.error || STR.error2); }
@@ -122,7 +126,7 @@ export function NewTicket({ me }) {
   const serviceReady = usingService && allReady;
   const finalScreen = !usingService || last;
   const asksMessage = !usingService || service.askMessage !== false;
-  const ready = (!asksMessage || content.trim()) && (usingService ? serviceReady : (!subjects?.length || subject) && form.questions.every((_, i) => answers[i]?.trim()) && form.fields.every(f => !f.required || String(fields[f.id] || '').trim()));
+  const ready = (!asksMessage || content.trim()) && (usingService ? serviceReady : (!subjects?.length || subject) && intakeScreens.allReady && form.fields.every(f => !f.required || String(fields[f.id] || '').trim()));
   const picking = services.length > 0 && !service;
 
   return (
@@ -191,16 +195,11 @@ export function NewTicket({ me }) {
           <p className="text-xs text-ink-3">{STR.alreadyOpenHint}</p>
         </div>
       )}
-      {!usingService && form.questions.length > 0 && (
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold text-ink-2 mb-1">{STR.form}</legend>
-          {form.questions.map((q, i) => (
-            <label key={i} className="block">
-              <span className="text-sm text-ink-2 block mb-1">{q}</span>
-              <input value={answers[i] || ''} onChange={e => setAnswers(a => { const n = [...a]; n[i] = e.target.value; return n; })} maxLength={500} className={INPUT} />
-            </label>
-          ))}
-        </fieldset>
+      {intake.length > 0 && (
+        <section aria-label={STR.form} className="space-y-3">
+          <h2 className="text-sm font-semibold text-ink-2">{STR.form}</h2>
+          <ServiceForm screens={intakeScreens.screens} at={0} answers={answers} setAnswers={setAnswers} idPrefix="intake" ctx={{ assets: [], people: [], files: formFiles, setFiles: setFormFiles, rules: uploadRules }} />
+        </section>
       )}
       {finalScreen && <>
       {!(usingService && service.fields.some(f => f.type === 'file')) && <FilePicker files={newFiles} setFiles={setNewFiles} rules={uploadRules} />}

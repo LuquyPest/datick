@@ -198,8 +198,8 @@ export const MOCK = {
   '/api/grades': [
     { id: 1, name: 'Responsable', color: '#6366f1', parent_id: null, is_default: 0, permissions: ['view_tickets', 'claim_ticket', 'reply_ticket', 'close_ticket', 'manage_users'], user_count: 2 },
     { id: 2, name: 'Support', color: '#22c55e', parent_id: 1, is_default: 1, permissions: ['view_tickets', 'claim_ticket', 'reply_ticket'], user_count: 5 }],
-  '/api/forms': [{ id: 1, name: 'Signaler un problème', description: '', active: 1, fields: [{ id: 1, label: 'Pseudo', style: 'short', placeholder: '', required: 1 }, { id: 2, label: 'Que se passe-t-il ?', style: 'paragraph', placeholder: '', required: 1 }] }],
-  '/api/panels': [{ id: 1, name: 'Accueil', title: 'Besoin d\'aide ?', description: 'Choisis un sujet.', color: '#6366f1', image_url: '', footer_text: '', channel_id: '10', message_id: '20',
+  '/api/forms': [{ id: 1, name: 'Signaler un problème', subject: 'Paiement', active: 1, usedBy: [{ panelId: 1, panel: 'Accueil', button: 'Paiement', subject: 'Paiement', published: true }], fields: [{ id: 1, key: 'q1', label: 'Pseudo', type: 'text', choices: [], help: '', placeholder: 'Ton nom en jeu', required: true, min_length: null, max_length: 32 }, { id: 2, key: 'q2', label: 'Moyen de paiement', type: 'radio', choices: ['Carte', 'PayPal'], help: 'Celui de la commande', placeholder: '', required: true, min_length: null, max_length: null }, { id: 3, key: 'q3', label: 'Capture', type: 'file', choices: [], help: '', placeholder: '', required: false, min_length: null, max_length: null }] }, { id: 2, name: 'Recrutement', subject: null, active: 0, usedBy: [], fields: [] }],
+  '/api/panels': [{ id: 1, name: 'Accueil', title: 'Besoin d\'aide ?', description: 'Choisis un sujet.', color: '#6366f1', image_url: '', footer_text: '', channel_id: '10', message_id: '20', display: 'buttons', placeholder: '', outdated: true,
     buttons: [{ id: 1, label: 'Paiement', emoji: '💳', style: 'primary', subject: 'Paiement', form_id: 1 }, { id: 2, label: 'Autre', emoji: '', style: 'secondary', subject: '', form_id: null }] }],
   '/api/stages': [
     { key: 'open', label: 'Ouvert', color: 'sky', kind: 'open', builtin: true, categoryId: '1', slaHours: 4 },
@@ -420,7 +420,7 @@ export const MOCK = {
   '/api/member/guilds/123456789012345678/faq': [
     { id: 1, question: 'Comment changer mon mot de passe ?', answer: 'Va dans Réglages > Sécurité.' },
     { id: 2, question: 'Mon paiement est refusé', answer: 'Vérifie que ta carte autorise les paiements en ligne.' }],
-  '/api/member/guilds/123456789012345678/form': { subjects: ['Paiement', 'Compte'], fields: [{ id: 1, label: 'N° de commande', type: 'number', required: true }], questions: ['Moyen de paiement ?'] },
+  '/api/member/guilds/123456789012345678/form': { subjects: ['Paiement', 'Compte'], fields: [{ id: 1, label: 'N° de commande', type: 'number', required: true }], questions: ['Moyen de paiement ?'], intake: [{ key: 'q2', label: 'Moyen de paiement ?', type: 'radio', choices: ['Carte', 'PayPal'], help: '', placeholder: '', required: true, showIf: null, default: '' }] },
   '/api/v1/openapi.json': { openapi: '3.0.3', info: { title: 'API', version: '1', description: 'Accès aux tickets avec une clé `Authorization: Bearer`.' },
     servers: [{ url: 'https://ticket.example/api/v1' }],
     paths: { '/tickets/{id}': { get: { summary: 'Détail d’un ticket', description: 'Le ticket et ses messages.\n\nPermission', 'x-permission': 'read_tickets',

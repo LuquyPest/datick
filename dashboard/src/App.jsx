@@ -24,6 +24,9 @@ import { tabPage } from './settings/registry';
 const InstanceApp = lazy(() => import('./pages/instance/InstanceApp'));
 const SettingsHub = lazy(() => import('./pages/SettingsHub'));
 const RulePage = lazy(() => import('./pages/RulePage'));
+const FormPage    = lazy(() => import('./pages/FormPage'));
+const PanelPage   = lazy(() => import('./pages/PanelPage'));
+const ServicePage = lazy(() => import('./pages/ServicePage'));
 const Login       = lazy(() => import('./pages/Login'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Invitation = lazy(() => import('./pages/Invitation'));
@@ -355,6 +358,9 @@ export default function App() {
                         <Route path="reglages/regles/:ruleId" element={
                           <RequireRole role="fondateur" perm="manage_rules"><ErrorBoundary><RulePage /></ErrorBoundary></RequireRole>
                         } />
+                        <Route path="reglages/formulaires/:formId" element={<RequireRole role="fondateur"><ErrorBoundary><FormPage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/catalogue/:serviceId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><ServicePage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/panels/:panelId" element={<RequireRole role="fondateur"><RequireDiscord><ErrorBoundary><PanelPage /></ErrorBoundary></RequireDiscord></RequireRole>} />
                         <Route path="reglages/:pageId" element={<ErrorBoundary><SettingsHub /></ErrorBoundary>} />
                         <Route path="analytics"  element={
                           <RequireRole role={['support','fondateur']}><ErrorBoundary><Analytics /></ErrorBoundary></RequireRole>

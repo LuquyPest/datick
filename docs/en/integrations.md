@@ -2,7 +2,24 @@
 
 ## Discord panels
 
-**Panels** (founders): post a message with **buttons** in a channel to open a ticket without going through DMs. Customisable embed (title, description, colour, image), up to 25 buttons with label, emoji, style and subject, and an optional form opened on click. Editing the panel updates the message; deleting it removes the message.
+**Panels** (founders): post a message with **buttons** or a **drop-down list** (v16.2) in a channel to open a ticket without going through DMs. Customisable embed (title, description, colour, image), up to 25 choices with label, emoji, style and subject, and an optional form opened on click.
+
+![The page of a panel, with its preview](/images/panel.png)
+
+The list of panels says which ones are published, in which channel, and which were **changed since they were published**. Each panel has its page: settings on the left, preview on the right, and under each button what a click does, with a link to its form. **Save** updates the message already published; if that is impossible (message deleted, bot permissions), Datick says so. **Copy** creates the same panel, not published. Deleting the panel removes the message.
+
+## Opening forms
+
+**Settings → Forms**: the questions asked before a ticket is opened, by a panel button, in direct messages and in the member space.
+
+![The page of a form, tried in the Discord window](/images/formulaire.png)
+
+- **Types of questions** (v16.2): short or long text, number, date, e-mail address, phone, checkbox, list, one or several choices, file, explanation text. A form has 5 fields at most: that is what a Discord window holds. The types Discord does not have stay visible in the list, with the reason, but cannot be picked.
+- **Linked subject**: the form is asked to whoever picks that subject, or for all the subjects that have none. **Used by** lists the panel buttons that open it.
+- **Try**: fill in the preview, as on Discord or in the member space. Datick checks the answers and shows the start of the ticket, without opening or sending anything.
+- On Discord, a refused answer (number, date, address…) is explained and the window opens again with what was already written.
+
+For a longer form, with steps and conditions, use the [service catalogue](./member-space#the-service-catalogue) on the site.
 
 ## Public API
 

@@ -87,19 +87,20 @@ function relayedToTicketEmbed(guildName, ticket) {
     .setDescription(t('relayed', { id: ticket.id, subject: subjectSuffix(ticket), guild: guildName }));
 }
 
-function intakeFormStartEmbed(firstQuestion, step, total) {
+// before: an explanation above the question; after: its help, its choices
+function intakeFormStartEmbed(firstQuestion, step, total, { before = '', after = '' } = {}) {
   return new EmbedBuilder()
     .setColor(C.primary)
     .setAuthor({ name: t('intake.title', { step, total }) })
-    .setDescription(t('intake.start', { question: firstQuestion }))
+    .setDescription([before, t('intake.start', { question: firstQuestion }), after].filter(Boolean).join('\n').slice(0, 4096))
     .setFooter({ text: t('intake.footer') });
 }
 
-function intakeFormStepEmbed(question, step, total) {
+function intakeFormStepEmbed(question, step, total, { before = '', after = '' } = {}) {
   return new EmbedBuilder()
     .setColor(C.primary)
     .setAuthor({ name: t('intake.title', { step, total }) })
-    .setDescription(`**${question}**`)
+    .setDescription([before, `**${question}**`, after].filter(Boolean).join('\n').slice(0, 4096))
     .setFooter({ text: t('intake.footer') });
 }
 

@@ -24,9 +24,10 @@ const {
 //   subjectText  { guildId, content, attachments }                   free-text subject
 //   guildSelect  { content, attachments, guilds: [{ guildId, name }] } server for a new ticket
 //   route        { content, attachments, tickets: [{ guildId, ticketId }] } which ticket to write in
-//   intake       { guildId, content, attachments, subject, questions: [label], step, answers }
+//   intake       { guildId, content, attachments, subject, fields: [question], step, answers: { key: value } }
 const store = require('../utils/pendingStore');
 const { t, inMemberLang } = require('../utils/i18n');
+const intake = require('../utils/intakeForms');
 
 const PENDING_TTL_MS = 10 * 60 * 1000;
 const INTAKE_TTL_MS = 15 * 60 * 1000;
@@ -52,37 +53,29 @@ async function openTicketInGuild(user, content, attachments, guildId, client, su
 const DM_MAX = 8;
 const DM_WINDOW_MS = 30 * 1000;
 
+// One question of the form; an explanation (« info ») is written above the question that follows it
+const asked = fields => fields.filter(f => f.type !== 'info');
+async function askQuestion(user, fields, step, first = false) {
+  const list = asked(fields), f = list[step], at = fields.indexOf(f);
+  const before = fields.slice(step ? fields.indexOf(list[step - 1]) + 1 : 0, at).map(i => [`**${i.label}**`, i.help].filter(Boolean).join('\n')).join('\n\n');
+  await user.send({ embeds: [(first ? intakeFormStartEmbed : intakeFormStepEmbed)(f.label, step + 1, list.length, { before, after: intake.questionText(f, t) })] }).catch(() => null);
+}
+
 // Starts intake form questioning sequence, returns true if form was triggered
 async function checkIntakeForm(user, content, attachments, guildEntry, client, subject, fieldValues = null, confidential = false) {
   const { db, config } = guildEntry;
   if (!config.intake_form_enabled) return false;
 
-  let forms;
-  try {
-    forms = await db(
-      // The sub-category's form, else its category's, else the general one (utils/subjectTree.js)
-      'SELECT * FROM intake_forms WHERE active = 1 AND (subject IN (?) OR subject IS NULL) ORDER BY subject IS NULL ASC, subject = ? DESC LIMIT 1',
-      [require('../utils/subjectTree').lineage(subject).length ? require('../utils/subjectTree').lineage(subject) : [''], subject || '']
-    );
-  } catch { return false; }
-  if (!forms.length) return false;
-
-  const form = forms[0];
-  let questions;
-  try {
-    questions = await db(
-      'SELECT * FROM intake_form_fields WHERE form_id = ? ORDER BY position ASC',
-      [form.id]
-    );
-  } catch { return false; }
-  if (!questions.length) return false;
+  const form = await intake.formFor(db, subject).catch(() => null);
+  const questions = form?.fields || [];
+  if (!questions.some(q => q.type !== 'info')) return false;
 
   await store.setPending('intake', user.id, {
     guildId: guildEntry.guildId, content, attachments, subject, fieldValues, confidential,
-    questions: questions.map(q => q.label), step: 0, answers: [],
+    fields: questions.map(({ key, label, type, choices, required, help, placeholder, min_length, max_length }) => ({ key, label, type, choices, required, help, placeholder, min_length, max_length })), step: 0, answers: {},
   }, INTAKE_TTL_MS);
 
-  await user.send({ embeds: [intakeFormStartEmbed(questions[0].label, 1, questions.length)] }).catch(() => null);
+  await askQuestion(user, questions, 0, true);
   return true;
 }
 
@@ -329,21 +322,27 @@ async function handleDm(client, user, data) {
   }
 
   // Taken then stored back: two quick answers never count for the same question
-  const intake = await store.takePending('intake', user.id);
-  if (intake) {
-    intake.answers.push(content);
-    intake.step += 1;
-
-    if (intake.step < intake.questions.length) {
-      const { expiresAt, ...rest } = intake;
+  const state = await store.takePending('intake', user.id);
+  if (state?.fields) {
+    const { expiresAt, ...rest } = state;
+    const list = asked(state.fields), field = list[state.step];
+    const answers = { ...state.answers, [field.key]: intake.readMessage(field, content, attachments, t) };
+    const checked = intake.check([field], answers);
+    if (checked.error) { // the same question again, with what is wrong
       await store.setPending('intake', user.id, rest, INTAKE_TTL_MS);
-      await user.send({ embeds: [intakeFormStepEmbed(intake.questions[intake.step], intake.step + 1, intake.questions.length)] }).catch(() => null);
+      await user.send(`${t(intake.REASONS[checked.error.reason], { label: field.label, ...checked.error.params })}\n${intake.questionText(field, t)}`.trim().slice(0, 2000)).catch(() => null);
+      return;
+    }
+    const next = { ...rest, answers, step: state.step + 1, attachments: [...(state.attachments || []), ...attachments] };
+    if (next.step < list.length) {
+      await store.setPending('intake', user.id, next, INTAKE_TTL_MS);
+      await askQuestion(user, state.fields, next.step);
     } else {
       // All questions answered — build intake summary and open ticket
-      const summary = intake.questions.map((label, i) => `**${label}** : ${intake.answers[i] || '—'}`).join('\n');
-      const enrichedContent = `${intake.content || ''}\n\n📋 **Formulaire d'intake :**\n${summary}`.trim();
-      await openTicketInGuild(user, enrichedContent, intake.attachments, intake.guildId, client, intake.subject ?? '',
-        { skipFaq: true, fieldsDone: true, intakeDone: true, fieldValues: intake.fieldValues || null, confidential: !!intake.confidential });
+      const summary = intake.linesOf(state.fields, intake.check(state.fields, answers).value || []);
+      const enrichedContent = `${state.content || ''}\n\n📋 **Formulaire d'intake :**\n${summary}`.trim();
+      await openTicketInGuild(user, enrichedContent, next.attachments, state.guildId, client, state.subject ?? '',
+        { skipFaq: true, fieldsDone: true, intakeDone: true, fieldValues: state.fieldValues || null, confidential: !!state.confidential });
     }
     return;
   }

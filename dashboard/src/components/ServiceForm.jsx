@@ -57,8 +57,8 @@ function Field({ f, id, value, set, ctx }) {
     <div>
       <label htmlFor={id} className="text-sm text-ink-2 font-medium block mb-1"><Name f={f} /></label><Help id={help} f={f} />
       {options ? <select {...common}><option value="">—</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-        : f.type === 'textarea' ? <textarea {...common} rows={3} maxLength={2000} />
-          : <input {...common} type={HTML[f.type] || 'text'} inputMode={f.type === 'number' ? 'decimal' : undefined} maxLength={300} placeholder={hint || undefined} />}
+        : f.type === 'textarea' ? <textarea {...common} rows={3} maxLength={f.max_length || 2000} placeholder={f.placeholder || undefined} />
+          : <input {...common} type={HTML[f.type] || 'text'} inputMode={f.type === 'number' ? 'decimal' : undefined} maxLength={f.max_length || 300} placeholder={hint || f.placeholder || undefined} />}
     </div>
   );
 }

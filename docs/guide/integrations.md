@@ -2,7 +2,24 @@
 
 ## Panels Discord
 
-**Panels** (fondateurs) : publie dans un salon un message avec des **boutons** pour ouvrir un ticket sans passer par les MP. Embed personnalisable (titre, description, couleur, image), jusqu'à 25 boutons avec libellé, emoji, style et sujet, et un formulaire facultatif ouvert au clic. Modifier le panel met à jour le message ; le supprimer retire le message.
+**Panels** (fondateurs) : publie dans un salon un message avec des **boutons** ou une **liste déroulante** (v16.2) pour ouvrir un ticket sans passer par les MP. Embed personnalisable (titre, description, couleur, image), jusqu'à 25 choix avec libellé, emoji, style et sujet, et un formulaire facultatif ouvert au clic.
+
+![La page d'un panel, avec son aperçu](/images/panel.png)
+
+La liste des panels dit lesquels sont publiés, dans quel salon, et lesquels ont été **modifiés depuis la publication**. Chaque panel a sa page : réglages à gauche, aperçu à droite, et sous chaque bouton ce que fait un clic, avec un lien vers son formulaire. **Enregistrer** met à jour le message déjà publié ; si c'est impossible (message supprimé, droits du bot), Datick le dit. **Copier** crée un panel identique, non publié. Supprimer le panel retire le message.
+
+## Formulaires d'ouverture
+
+**Réglages → Formulaires** : les questions posées avant l'ouverture d'un ticket, par un bouton de panel, en message privé et dans l'espace membre.
+
+![La page d'un formulaire, essayé dans la fenêtre Discord](/images/formulaire.png)
+
+- **Types de questions** (v16.2) : texte court ou long, nombre, date, adresse e-mail, téléphone, case à cocher, liste, un ou plusieurs choix, fichier, texte d'explication. Un formulaire a 5 champs au plus : c'est ce que contient une fenêtre Discord. Les types que Discord n'a pas restent visibles dans la liste, avec la raison, sans pouvoir être choisis.
+- **Sujet associé** : le formulaire est posé à qui choisit ce sujet, ou pour tous les sujets qui n'en ont pas. **Utilisé par** liste les boutons de panel qui l'ouvrent.
+- **Essayer** : remplis l'aperçu, comme sur Discord ou dans l'espace membre. Datick vérifie les réponses et montre le début du ticket, sans rien ouvrir ni envoyer.
+- Sur Discord, une réponse refusée (nombre, date, adresse…) est expliquée et la fenêtre se rouvre avec ce qui était déjà écrit.
+
+Pour un formulaire plus long, avec des étapes et des conditions, utilise le [catalogue de services](./espace-membre#le-catalogue-de-services) sur le site.
 
 ## API publique
 

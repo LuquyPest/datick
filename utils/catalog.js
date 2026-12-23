@@ -193,7 +193,8 @@ function shown(field, answers, fields) {
 }
 // The answers checked against the form: { value: [{ key, label, text }] } or { error: { label, reason } }.
 // own: { assets: [{ id, name }], people: [{ id, name }], files: false when the space takes no file, typed:
-// true without signing in: the equipment and the colleague are written, never picked nor looked up }
+// true without signing in: the equipment and the colleague are written, never picked nor looked up,
+// long: true for the opening forms, whose questions set their own length }
 const REASONS = { required: 'portal.fieldRequired', number: 'portal.fieldNumber', date: 'portal.fieldDate', choice: 'portal.fieldChoice', email: 'portal.fieldEmail', phone: 'portal.fieldPhone' }; // the text of each refusal
 function checkAnswers(service, raw = {}, own = {}) {
   const answers = raw && typeof raw === 'object' ? raw : {};
@@ -218,7 +219,7 @@ function checkAnswers(service, raw = {}, own = {}) {
       out.push({ key: f.key, label: f.label, text: (f.type === 'file' ? list.slice(0, MAX_FILES) : f.choices.filter(c => list.includes(c))).join(', ') });
       continue;
     }
-    v = (typeof v === 'object' ? '' : String(v ?? '')).trim().slice(0, f.type === 'textarea' ? 2000 : 300);
+    v = (typeof v === 'object' ? '' : String(v ?? '')).trim().slice(0, own.long ? 4000 : f.type === 'textarea' ? 2000 : 300);
     if (!v) { if (f.required) return refuse('required'); continue; }
     if (f.type === 'number' && !NUMBER_RE.test(v)) return refuse('number');
     if (f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return refuse('date');

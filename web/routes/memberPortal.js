@@ -461,7 +461,7 @@ router.post('/guilds/:guildId/duplicate-check', requireMember, async (req, res) 
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });
 
-// POST /api/member/guilds/:guildId/tickets { subject, fields: { id: value }, answers: [], content }
+// POST /api/member/guilds/:guildId/tickets { subject, fields: { id: value }, answers: { key: value }, content }
 // Opens the ticket exactly like the DM flow (welcome DM, channel, rules, incidents…)
 router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
   try {
@@ -494,7 +494,7 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     const form = await openingForm(guildId);
     const subject = service ? (service.template.subject || service.name).slice(0, 100) : typeof req.body?.subject === 'string' ? req.body.subject.trim().slice(0, 100) : '';
     if (!service && form.subjects.length && !form.subjects.includes(subject)) return res.status(400).json({ error: tr(req, 'portal.pickSubject') });
-    const { fields, questions } = service ? { fields: [], questions: [] } : await openingForm(guildId, subject);
+    const { fields, intake } = service ? { fields: [], intake: [] } : await openingForm(guildId, subject);
     const { parseFieldAnswer } = require('../../utils/ticketFields');
     const fieldValues = {};
     for (const f of fields) {
@@ -503,8 +503,12 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
       if (r.error && (f.required || String(raw ?? '').trim())) return res.status(400).json({ error: tr(req, r.error === 'number' ? 'portal.fieldNumber' : 'portal.fieldRequired', { label: f.label }) });
       if (r.value) fieldValues[f.id] = r.value;
     }
-    const answers = Array.isArray(req.body?.answers) ? req.body.answers.map(a => String(a ?? '').trim().slice(0, 500)) : [];
-    if (questions.some((q, i) => !answers[i])) return res.status(400).json({ error: tr(req, 'portal.answerAll') });
+    // v16.2: { question: answer }; before, the answers in the order of the questions
+    const forms = require('../../utils/intakeForms');
+    const given = Array.isArray(req.body?.answers) ? Object.fromEntries(intake.filter(f => f.type !== 'info').map((f, i) => [f.key, req.body.answers[i]])) : req.body?.answers;
+    const replied = forms.check(intake, given, { files: !intake.some(f => f.type === 'file') || (await require('../../utils/requesterFiles').uploadRules(db)).enabled });
+    if (replied.error?.reason === 'required' && !(req.body?.answers && !Array.isArray(req.body.answers))) return res.status(400).json({ error: tr(req, 'portal.answerAll') });
+    if (replied.error) return res.status(400).json({ error: tr(req, forms.REASONS[replied.error.reason], { label: replied.error.label, ...replied.error.params }) });
 
     const [cfg] = await db('SELECT max_tickets_per_day FROM guild_config WHERE id = 1');
     const tm = createManager(db, client, guildId);
@@ -516,8 +520,8 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     if (req.member.email && !(await allowBurst(`webnew:${guildId}`, 60, 3600 * 1000))) return res.status(429).json({ error: tr(req, 'portal.tooManyTickets') });
     const user = await requesterFor(req, guildId);
     if (!user) return res.status(409).json({ error: tr(req, 'portal.noAccount') });
-    const summary = questions.map((label, i) => `**${label}** : ${answers[i]}`).join('\n');
-    let enriched = questions.length ? `${content}\n\n📋 **Formulaire d'intake :**\n${summary}` : content;
+    const summary = forms.linesOf(intake, replied.value);
+    let enriched = summary ? `${content}\n\n📋 **Formulaire d'intake :**\n${summary}` : content;
     if (service) enriched = [content, catalog.summaryOf(service, serviceRows)].filter(Boolean).join('\n\n');
     const startedAt = new Date(Date.now() - 1000);
     await require('../../events/messageCreate').openTicketInGuild(user, enriched, [], guildId, client, subject,
