@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v16.0.0',
-    date: 'à venir',
+    date: '23 décembre 2026',
     title: 'Règles, délais, analytiques et planning refaits',
     titleEn: 'Rules, time limits, analytics and schedule redone',
     changes: [
