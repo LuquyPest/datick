@@ -39,22 +39,22 @@ Toutes les tâches planifiées passent par **BullMQ** (Redis) : chacune ne s'ex�
 | **Alors** | Priorité · urgence et impact · type · sujet · équipe · attribuer à une personne · ajouter ou retirer un tag · statut · restreindre à un grade · observateurs · prévenir des membres du staff · réponse automatique au demandeur · note interne · modèle de tâches · **objectif SLA** (gardé par le ticket au lieu du choix automatique) · **e-mail à un [tiers](./tickets#ecrire-a-un-tiers)** (`{id}` et `{subject}` sont remplacés ; le demandeur ne le voit pas ; jamais sur un ticket confidentiel) · **demander une validation** à quelqu'un du staff · webhook · fermer · **attendre** et **en parallèle** (ci-dessous) |
 | **Sinon** | Les mêmes actions, quand les conditions ne sont **pas** remplies (une règle avec « Sinon » a au moins une condition) |
 
-La liste montre chaque règle en une phrase (« Quand… Si… Alors… »), son état, son dernier passage, ses exécutions et ses **échecs**. Chaque règle a sa page : l'éditeur, l'**essai**, les **versions**.
+La liste montre chaque règle en une phrase (« Quand… Si… Alors… »), son état, son dernier passage, ses exécutions et ses **échecs**. Chaque règle a sa page : le schéma à gauche, une seule carte ouverte à droite avec l'**essai** dessous, et les **versions**. Clique une carte (*Quand*, *Si*, une étape, *Limites*) pour la régler ; « À compléter » signale une étape à laquelle il manque quelque chose. L'adresse garde la carte ouverte.
 
 **Brouillon** : **Enregistrer le brouillon** garde ton travail sans rien appliquer. Sur une règle active, la version publiée continue ; **Publier** la remplace, **Abandonner le brouillon** y revient. Une règle neuve ne fait rien avant **Activer**.
 
-Les règles passent **dans l'ordre** de la liste (flèches) ; **« arrêter après cette règle »** empêche les suivantes. Chaque règle appliquée est notée au **journal du ticket** (« règle *Clients VIP* appliquée : priorité urgente, tag VIP »). L'onglet **Essai** montre, sur un ticket existant, quelles conditions (et quels groupes) sont remplies et ce que la règle ferait (« Alors » ou « Sinon »), sans rien changer. **Simuler sur les 50 derniers tickets** compte, sans rien modifier, combien prendraient « Alors », « Sinon » ou rien (sans message ni événement : les conditions sur les mots du message, le tag de l'événement ou l'objectif SLA ne sont pas remplies dans la simulation).
+Les règles passent **dans l'ordre** de la liste (flèches) ; **« arrêter après cette règle »** empêche les suivantes. Chaque règle appliquée est notée au **journal du ticket** (« règle *Clients VIP* appliquée : priorité urgente, tag VIP »). **Essayer** montre, sur un ticket existant, quelles conditions (et quels groupes) sont remplies, et marque sur le schéma les étapes qui se feraient (« Alors » ou « Sinon »), sans rien changer. **Simuler sur les 50 derniers tickets** compte, sans rien modifier, combien prendraient « Alors », « Sinon » ou rien (sans message ni événement : les conditions sur les mots du message, le tag de l'événement ou l'objectif SLA ne sont pas remplies dans la simulation).
 
 Exemple de groupes : « Si **priorité urgente** et (**tag VIP** ou **organisation Acme**) : attribuer à Léa ; **sinon** : équipe N1 ».
 
 ### Attendre, et avancer en parallèle
 
-Les actions sont des **blocs** : glisse un bloc par sa poignée, ou utilise ses flèches, pour changer l'ordre ou le passer d'« Alors » à « Sinon » ou dans une branche.
+Les étapes sont des **cartes** : glisse une carte par sa poignée pour changer l'ordre, la passer d'« Alors » à « Sinon » ou dans une branche. Sans souris : **Monter**, **Descendre** et **Déplacer vers**, dans le réglage de l'étape.
 
 - **Attendre** : un délai (en heures ouvrées ou pleines), la **réponse du demandeur**, la **fin des tâches**, la **validation** ou la **réponse du tiers**. Sauf pour un délai, une durée « au plus » dit quand ne plus attendre, puis si la règle **continue** ou **s'arrête**.
 - **En parallèle** : de 2 à 5 branches qui avancent chacune de leur côté. **La suite commence quand toutes sont finies.** Un bloc en parallèle n'en contient pas d'autre.
 
-![Une règle par blocs : deux branches en parallèle, une attente, puis une réponse](/images/regles-blocs.png)
+![Une règle en schéma : deux branches en parallèle, une attente, puis une réponse ; à droite, l'étape ouverte et l'essai](/images/regles-blocs.png)
 
 La règle attend ce qu'elle a elle-même demandé : les tâches de son modèle, sa validation, la réponse à son e-mail. Si elle n'a rien demandé, elle attend celles du ticket. Une validation refusée ou annulée **arrête** la règle ; une validation jamais demandée n'est jamais tenue pour accordée.
 

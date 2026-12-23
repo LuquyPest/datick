@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Plus, Trash2, Copy, RefreshCw } from 'lucide-react';
+import { Clock, Loader2, Plus, Trash2, Copy, Filter, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import api from '../../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../../utils/format';
 import { CHOICES, Chips, INPUT } from './shared';
 import { valuesOf } from '../TicketField';
-import StepList, { flat, moveStep, numeric } from './RuleSteps';
+import StepCards, { CARD, StepPanel, addStep, cardLine, changeStep, flat, moveStep, numeric, placesOf, split, stepAt } from './RuleSteps';
+import { Conditions, When } from './RulePhrase';
 import { ask } from '../../utils/ask';
 
 // The form of a rule (v5.2, utils/ruleEngine.js): WHEN · IF · THEN, on its own page since v16 (pages/RulePage.jsx)
@@ -136,35 +137,69 @@ export function Versions({ rule, busy, onRestore }) {
   );
 }
 
-// WHEN, IF, THEN and ELSE, linked as they follow one another (v14.7)
-const LINK = <span className="block h-4 ml-6 w-px bg-overlay/20" aria-hidden="true" />;
-function Block({ title, hint, color, children }) {
+export const hasActions = r => !!(r.actions.length || (r.conditions.length && (r.elseActions || []).length));
+
+// v18.1: what is opened beside the rule: « quand », « si », « limites » or a step (« actions:0 »)
+export const PARTS = { quand: 'Quand la règle se lance', si: 'À quelles conditions', limites: 'Limites' };
+export const opened = (rule, key) => ((key && Object.hasOwn(PARTS, key)) || (key && stepAt(rule, key)) ? key : 'quand');
+
+const LINK = <span className="block h-4 ml-6 w-px bg-overlay/25" aria-hidden="true" />;
+function Part({ id, kind, icon: Icon, open, onOpen, badge, children }) {
   return (
-    <section className={`rounded-xl border border-overlay/10 border-l-2 ${color} p-3 space-y-2 min-w-0`}>
-      <p className="text-xs font-semibold text-ink-2 flex flex-wrap items-center gap-2"><span>{title}</span>{hint}</p>
-      {children}
-    </section>
+    <button type="button" onClick={() => onOpen(id)} aria-pressed={open === id} className={`${CARD} ${cardLine(open === id)}`}>
+      <Icon size={17} className="shrink-0 text-primary-light" aria-hidden="true" />
+      <span className="min-w-0 flex-1"><span className="block text-[11px] text-ink-3">{kind}</span><span className="block text-sm text-ink-2 line-clamp-3 wrap-anywhere">{children}</span></span>
+      {badge}
+    </button>
+  );
+}
+const Lane = ({ title, hint, children }) => <section aria-label={title} className="rounded-2xl border border-overlay/10 p-3 min-w-0"><h2 className="text-xs font-semibold text-ink-2">{title}</h2>{hint && <p className="text-xs text-ink-3">{hint}</p>}{children}</section>;
+
+// The rule as a diagram. test: the result of the last try-out, or null
+export function RuleFlow({ rule: r, ctx, open, test, onOpen, onChange }) {
+  const [drag, setDrag] = useState(null);
+  const apply = m => { if (m) { onChange({ ...r, ...m.value }); onOpen(m.key); } };
+  const move = (from, i, to, j) => apply(moveStep(r, from, i, to, j));
+  const dnd = { drag, start: setDrag, end: () => setDrag(null), drop: (to, j) => { if (drag) move(drag.path, drag.i, to, j); setDrag(null); } };
+  const shared = { ctx, dnd, open, onOpen, onAdd: (path, step) => { const m = addStep(r, path, step); if (m) { onChange({ ...r, ...m.value }); onOpen(m.key, true); } } };
+  const said = branch => (test ? (test.matched === (branch === 'then') ? 'yes' : 'no') : null);
+  return (
+    <div>
+      <Part id="quand" kind="Quand" icon={Clock} open={open} onOpen={onOpen}><When rule={r} /></Part>
+      {LINK}
+      <Part id="si" kind="Si" icon={Filter} open={open} onOpen={onOpen} badge={test && r.conditions.length > 0 && <span className={`shrink-0 text-[11px] font-medium ${test.matched ? 'text-emerald-400' : 'text-red-400'}`}>{test.matched ? 'Remplies' : 'Non remplies'}</span>}>
+        {r.conditions.length ? <Conditions list={r.conditions} match={r.match} ctx={ctx} /> : 'Tous les tickets, sans condition'}
+      </Part>
+      {LINK}
+      <div className={r.conditions.length ? 'grid gap-3 xl:grid-cols-2 items-start' : ''}>
+        <Lane title="Alors"><StepCards {...shared} list={r.actions} path="actions" room={20 - flat(r.actions).length} said={said('then')} empty={r.conditions.length ? 'Rien (seulement « Sinon »)' : 'Ajoute au moins une étape'} /></Lane>
+        {r.conditions.length > 0 && <Lane title="Sinon" hint="Quand les conditions ne sont pas remplies"><StepCards {...shared} list={r.elseActions || []} path="elseActions" room={20 - flat(r.elseActions || []).length} said={said('else')} empty="Rien" /></Lane>}
+      </div>
+      {LINK}
+      <Part id="limites" kind="Limites" icon={SlidersHorizontal} open={open} onOpen={onOpen}>
+        <span>{r.stop ? 'Les règles suivantes ne s\'appliquent pas' : 'Les règles suivantes s\'appliquent aussi'}</span>{r.maxRuns > 0 && <>{' · '}<span>{`${r.maxRuns} fois au plus par ticket`}</span></>}
+      </Part>
+    </div>
   );
 }
 
-export const hasActions = r => !!(r.actions.length || (r.conditions.length && (r.elseActions || []).length));
+const MOMENTS = [['Le ticket', ['created', 'stage', 'priority', 'tag_added', 'tag_removed']], ['Les personnes', ['member_reply', 'staff_reply', 'assigned', 'unassigned']], ['Sans intervention', ['sla_warning', 'time', 'webhook']]];
 
-// rule: what is being written · saved: the rule as it is on the server (its webhook address), or null
-export default function RuleForm({ rule: r, saved, ctx, busy, onChange, onSecret }) {
+// What is opened, alone. saved: the rule as it is on the server (its webhook address), or null
+export function RulePanel({ rule: r, saved, ctx, open, busy, onOpen, onChange, onSecret }) {
   const set = (k, v) => onChange({ ...r, [k]: v });
-  const full = { leaves: leaves(r.conditions) >= 20, groups: groups(r.conditions) >= 10 };
-  // Blocks moved by hand or with their arrows, from a list to another (RuleSteps.jsx)
-  const [drag, setDrag] = useState(null);
-  const move = (from, i, to, j) => { const m = moveStep(r, from, i, to, j); if (m) onChange({ ...r, ...m }); };
-  const dnd = { drag, start: setDrag, end: () => setDrag(null), move, drop: (to, j) => { if (drag) move(drag.path, drag.i, to, j); setDrag(null); } };
-  const room = 20 - flat(r.actions).length, roomElse = 20 - flat(r.elseActions || []).length;
-  return (
-    <div className="space-y-3">
-      <div>
-      <Block title="Quand" color="border-l-primary">
-        {/* « Le temps passe » and the incoming webhook are triggers of their own */}
-        <Chips options={TRIGGERS} value={r.triggers} label="Déclencheurs"
-          onChange={v => { const added = v.find(x => !r.triggers.includes(x)); set('triggers', ALONE.includes(added) ? [added] : v.filter(x => !ALONE.includes(x))); }} />
+  const apply = m => { if (m) { onChange({ ...r, ...m.value }); onOpen(m.key); } };
+  if (open === 'quand') {
+    // « Le temps passe » and the incoming webhook are triggers of their own
+    const toggle = t => set('triggers', r.triggers.includes(t) ? r.triggers.filter(x => x !== t) : ALONE.includes(t) ? [t] : [...r.triggers.filter(x => !ALONE.includes(x)), t]);
+    return (
+      <div className="space-y-3">
+        {MOMENTS.map(([title, list]) => (
+          <fieldset key={title} className="space-y-0.5"><legend className="text-[11px] font-semibold text-ink-3 mb-1">{title}</legend>
+            {list.map(t => <label key={t} className="flex items-center gap-2 py-1 text-sm text-ink-2"><input type="checkbox" checked={r.triggers.includes(t)} onChange={() => toggle(t)} className="accent-primary" />{TRIGGERS.find(x => x[0] === t)[1]}</label>)}
+          </fieldset>
+        ))}
+        <p className="text-xs text-ink-3">« Le temps passe » et « Appel du webhook entrant » se choisissent seuls.</p>
         {r.triggers.includes('time') && <TimerFields timer={r.timer || TIMER} onChange={v => set('timer', v)} />}
         {r.triggers.includes('sla_warning') && <p className="text-[11px] text-ink-4">Dans le dernier quart du temps d'un objectif (prise en charge, résolution, prochaine réponse), une fois par échéance. Vérifié toutes les 5 minutes.</p>}
         {r.triggers.includes('webhook') && (
@@ -179,35 +214,33 @@ export default function RuleForm({ rule: r, saved, ctx, busy, onChange, onSecret
             </>) : <p>L'adresse du webhook apparaît une fois la règle enregistrée.</p>}
           </div>
         )}
-      </Block>
-      {LINK}
-      <Block title="Si" color="border-l-sky-500" hint={<>
-        <select value={r.match} onChange={e => set('match', e.target.value)} aria-label="Toutes ou au moins une condition" className={`${INPUT} font-normal`}>
-          <option value="all">toutes les conditions</option><option value="any">au moins une condition</option>
-        </select>
-        {!r.conditions.length && <span className="font-normal text-ink-4">(sans condition : tous les tickets)</span>}
-      </>}>
-        <ConditionList list={r.conditions} ctx={ctx} depth={1} full={full} onChange={v => set('conditions', v)} />
-      </Block>
-      {LINK}
-      <div className={r.conditions.length ? 'grid gap-3 xl:grid-cols-2 items-start' : ''}>
-        <Block title="Alors" color="border-l-emerald-500">
-          <StepList list={r.actions} path="actions" ctx={ctx} dnd={dnd} room={room} onChange={v => set('actions', v)} empty={r.conditions.length ? 'Rien (seulement « Sinon »)' : null} />
-        </Block>
-        {r.conditions.length > 0 && (
-          <Block title="Sinon" color="border-l-amber-500" hint={<span className="font-normal text-ink-4">(quand les conditions ne sont pas remplies)</span>}>
-            <StepList list={r.elseActions || []} path="elseActions" ctx={ctx} dnd={dnd} room={roomElse} onChange={v => set('elseActions', v)} empty="Rien" />
-          </Block>
-        )}
       </div>
+    );
+  }
+  if (open === 'si') {
+    return (
+      <div className="space-y-3">
+        <label className="block space-y-1"><span className="block text-xs text-ink-3">Il faut remplir</span>
+          <select value={r.match} onChange={e => set('match', e.target.value)} aria-label="Toutes ou au moins une condition" className={`${INPUT} w-full py-2`}>
+            <option value="all">toutes les conditions</option><option value="any">au moins une condition</option>
+          </select></label>
+        <ConditionList list={r.conditions} ctx={ctx} depth={1} full={{ leaves: leaves(r.conditions) >= 20, groups: groups(r.conditions) >= 10 }} onChange={v => set('conditions', v)} />
+        {!r.conditions.length && <p className="text-xs text-ink-3">Sans condition, la règle vaut pour tous les tickets.</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={r.stop} onChange={e => set('stop', e.target.checked)} className="accent-primary" />Arrêter après cette règle (les suivantes ne s'appliquent pas)</label>
-        <label className="flex items-center gap-1.5 text-xs text-ink-2">Au plus
+    );
+  }
+  if (open === 'limites') {
+    return (
+      <div className="space-y-3">
+        <label className="flex items-start gap-2 text-sm text-ink-2"><input type="checkbox" checked={r.stop} onChange={e => set('stop', e.target.checked)} className="accent-primary mt-1" />Arrêter après cette règle (les suivantes ne s'appliquent pas)</label>
+        <label className="flex flex-wrap items-center gap-1.5 text-sm text-ink-2">Au plus
           <input type="number" min={1} max={1000} value={r.maxRuns ?? ''} onChange={e => set('maxRuns', e.target.value ? Number(e.target.value) : null)} placeholder="∞" aria-label="Nombre maximal d'exécutions par ticket" className={`${INPUT} w-20`} />
           fois par ticket (vide : sans limite)</label>
+        <p className="text-xs text-ink-3">Une règle ne s'applique pas plus de 20 fois en une heure au même ticket (protection contre les boucles).</p>
       </div>
-      <p className="text-[11px] text-ink-4">Une règle ne s'applique pas plus de 20 fois en une heure au même ticket (protection contre les boucles).</p>
-    </div>
-  );
+    );
+  }
+  const a = stepAt(r, open), [path, i] = split(open), root = path.split('/')[0], parts = path.split('/');
+  const siblings = parts.length > 1 ? r[root][parts[1]].value.branches[parts[2]].actions : r[root] || [];
+  return <StepPanel key={open} a={a} step={open} n={siblings.length} ctx={ctx} places={placesOf(r, a)} onSend={to => apply(moveStep(r, path, i, to, Infinity))} room={20 - flat(r[root]).length} onChange={v => apply(changeStep(r, open, v))} onMove={j => apply(moveStep(r, path, i, path, j))} onRemove={() => apply(changeStep(r, open, null))} />;
 }

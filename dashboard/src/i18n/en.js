@@ -4391,6 +4391,31 @@ export const ENTRIES = [
   ["Prochain :", "Next:"],
   ["Chercher une automatisation", "Search for an automation"],
   ["Tout ce que Datick fait tout seul, au même endroit.", "Everything Datick does on its own, in one place."],
+  // v12 : règle en schéma
+  ["La règle s'appliquerait.", "The rule would apply."],
+  ["Réglage et essai", "Settings and test"],
+  ["Quand la règle se lance", "When the rule runs"],
+  ["À quelles conditions", "On which conditions"],
+  ["Remplies", "Met"],
+  ["Non remplies", "Not met"],
+  ["Tous les tickets, sans condition", "All tickets, no condition"],
+  ["Ajoute au moins une étape", "Add at least one step"],
+  ["Quand les conditions ne sont pas remplies", "When the conditions are not met"],
+  ["Les règles suivantes ne s'appliquent pas", "The following rules do not apply"],
+  ["Les règles suivantes s'appliquent aussi", "The following rules apply too"],
+  ["Les personnes", "People"],
+  ["Les messages", "Messages"],
+  ["Autre", "Other"],
+  ["Sans intervention", "Without anyone acting"],
+  ["« Le temps passe » et « Appel du webhook entrant » se choisissent seuls.", "“Time passes” and “Call of the incoming webhook” are chosen on their own."],
+  ["Il faut remplir", "Must be met"],
+  ["Sans condition, la règle vaut pour tous les tickets.", "Without a condition, the rule applies to every ticket."],
+  ["Choisir une étape", "Choose a step"],
+  ["La suite", "What comes next"],
+  ["À compléter", "To complete"],
+  ["Se ferait", "Would run"],
+  ["Pas concernée", "Not concerned"],
+  ["Pour enregistrer ou essayer la règle : un nom, un déclencheur et au moins une étape, toutes complètes.", "To save or test the rule: a name, a trigger and at least one step, all of them complete."],
 ];
 
 export const TEMPLATES = [
@@ -5380,4 +5405,6 @@ export const TEMPLATES = [
   ["Supprimés après {} mois", "Deleted after {1} month(s)"],
   ["Rendus anonymes après {} mois", "Made anonymous after {1} month(s)"],
   ["{} automatisation(s)", "{1} automation(s)"],
+  // v12 : règle en schéma
+  ["{} fois au plus par ticket", "{1} time(s) at most per ticket"],
 ];

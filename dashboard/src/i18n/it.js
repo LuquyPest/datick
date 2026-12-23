@@ -6001,6 +6001,31 @@ export const ENTRIES = [
   ["Prochain :", "Prossimo:"],
   ["Chercher une automatisation", "Cerca un'automazione"],
   ["Tout ce que Datick fait tout seul, au même endroit.", "Tutto ciò che Datick fa da solo, in un unico posto."],
+  // v12 : règle en schéma
+  ["La règle s'appliquerait.", "La regola si applicherebbe."],
+  ["Réglage et essai", "Impostazione e prova"],
+  ["Quand la règle se lance", "Quando parte la regola"],
+  ["À quelles conditions", "A quali condizioni"],
+  ["Remplies", "Soddisfatte"],
+  ["Non remplies", "Non soddisfatte"],
+  ["Tous les tickets, sans condition", "Tutti i ticket, senza condizioni"],
+  ["Ajoute au moins une étape", "Aggiungi almeno un passaggio"],
+  ["Quand les conditions ne sont pas remplies", "Quando le condizioni non sono soddisfatte"],
+  ["Les règles suivantes ne s'appliquent pas", "Le regole successive non si applicano"],
+  ["Les règles suivantes s'appliquent aussi", "Si applicano anche le regole successive"],
+  ["Les personnes", "Le persone"],
+  ["Les messages", "I messaggi"],
+  ["Autre", "Altro"],
+  ["Sans intervention", "Senza intervento"],
+  ["« Le temps passe » et « Appel du webhook entrant » se choisissent seuls.", "«Passa il tempo» e «Chiamata del webhook in entrata» si scelgono da soli."],
+  ["Il faut remplir", "Vanno soddisfatte"],
+  ["Sans condition, la règle vaut pour tous les tickets.", "Senza condizioni, la regola vale per tutti i ticket."],
+  ["Choisir une étape", "Scegli un passaggio"],
+  ["La suite", "Il seguito"],
+  ["À compléter", "Da completare"],
+  ["Se ferait", "Verrebbe eseguita"],
+  ["Pas concernée", "Non interessata"],
+  ["Pour enregistrer ou essayer la règle : un nom, un déclencheur et au moins une étape, toutes complètes.", "Per salvare o provare la regola: un nome, un evento e almeno un passaggio, tutti completi."],
 ];
 
 export const TEMPLATES = [
@@ -7755,4 +7780,6 @@ export const TEMPLATES = [
   ["Supprimés après {} mois", "Eliminati dopo {1} mese/i"],
   ["Rendus anonymes après {} mois", "Resi anonimi dopo {1} mese/i"],
   ["{} automatisation(s)", "{1} automazione/i"],
+  // v12 : règle en schéma
+  ["{} fois au plus par ticket", "al massimo {1} volte per ticket"],
 ];

@@ -6001,6 +6001,31 @@ export const ENTRIES = [
   ["Prochain :", "Próximo:"],
   ["Chercher une automatisation", "Procurar uma automatização"],
   ["Tout ce que Datick fait tout seul, au même endroit.", "Tudo o que o Datick faz sozinho, num só lugar."],
+  // v12 : règle en schéma
+  ["La règle s'appliquerait.", "A regra seria aplicada."],
+  ["Réglage et essai", "Definição e teste"],
+  ["Quand la règle se lance", "Quando a regra é executada"],
+  ["À quelles conditions", "Em que condições"],
+  ["Remplies", "Cumpridas"],
+  ["Non remplies", "Não cumpridas"],
+  ["Tous les tickets, sans condition", "Todos os tickets, sem condição"],
+  ["Ajoute au moins une étape", "Adiciona pelo menos um passo"],
+  ["Quand les conditions ne sont pas remplies", "Quando as condições não são cumpridas"],
+  ["Les règles suivantes ne s'appliquent pas", "As regras seguintes não se aplicam"],
+  ["Les règles suivantes s'appliquent aussi", "As regras seguintes também se aplicam"],
+  ["Les personnes", "As pessoas"],
+  ["Les messages", "As mensagens"],
+  ["Autre", "Outro"],
+  ["Sans intervention", "Sem intervenção"],
+  ["« Le temps passe » et « Appel du webhook entrant » se choisissent seuls.", "«O tempo passa» e «Chamada do webhook de entrada» escolhem-se sozinhos."],
+  ["Il faut remplir", "É preciso cumprir"],
+  ["Sans condition, la règle vaut pour tous les tickets.", "Sem condição, a regra vale para todos os tickets."],
+  ["Choisir une étape", "Escolher um passo"],
+  ["La suite", "A sequência"],
+  ["À compléter", "Por completar"],
+  ["Se ferait", "Seria feita"],
+  ["Pas concernée", "Não abrangida"],
+  ["Pour enregistrer ou essayer la règle : un nom, un déclencheur et au moins une étape, toutes complètes.", "Para guardar ou testar a regra: um nome, um acionador e pelo menos um passo, todos completos."],
 ];
 
 export const TEMPLATES = [
@@ -7755,4 +7780,6 @@ export const TEMPLATES = [
   ["Supprimés après {} mois", "Eliminados após {1} mês(es)"],
   ["Rendus anonymes après {} mois", "Tornados anónimos após {1} mês(es)"],
   ["{} automatisation(s)", "{1} automatização(ões)"],
+  // v12 : règle en schéma
+  ["{} fois au plus par ticket", "no máximo {1} vezes por ticket"],
 ];

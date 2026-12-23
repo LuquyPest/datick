@@ -1,11 +1,16 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, GitFork, GripVertical, Hourglass, Plus, Trash2, Zap } from 'lucide-react';
 import AddressList from '../AddressList';
-import { ACTIONS, CHOICES, Chips, INPUT } from './shared';
+import { Popover } from '../FilterChips';
+import { SECONDARY } from '../RecordPage';
+import { translateText } from '../../i18n';
+import { ACTION_GROUPS, CHOICES, Chips, INPUT } from './shared';
+import { Action } from './RulePhrase';
 
-// The steps of a rule as blocks (v14.7): actions, « Attendre » and « En parallèle », in order. A block
-// is moved with its handle, or with its arrows. A list is named by its path: « actions », « elseActions »,
-// or « actions/2/1 » for the second branch of the third step (moveStep).
+// The steps of a rule (v14.7): actions, « Attendre » and « En parallèle », in order. A list is named by
+// its path: « actions », « elseActions », or « actions/2/1 » for the second branch of the third step.
+// v18.1: each step is read on a card (StepCards) and opened alone beside the rule (StepPanel); a card is
+// moved with its handle, or with the buttons of its panel. A step is named « path:index ».
 const MAX_BRANCHES = 5;
 export const WAITS = [['delay', 'un délai'], ['reply', 'la réponse du demandeur'], ['tasks', 'la fin des tâches'], ['approval', 'la validation'], ['side', 'la réponse du tiers']];
 const UNITS = [[1, 'minutes'], [60, 'heures'], [1440, 'jours']];
@@ -16,16 +21,50 @@ const NUMERIC = ['urgency', 'impact', 'team', 'tagAdd', 'tagRemove', 'grade', 't
 export const numeric = list => list.map(a => (a.type === 'parallel' ? { ...a, value: { branches: a.value.branches.map(b => ({ ...b, actions: numeric(b.actions) })) } }
   : NUMERIC.includes(a.type) && a.value !== '' ? { ...a, value: Number(a.value) } : a));
 
-// { actions, elseActions } with one step taken from a list to a place of another; null when it cannot go there
+const listAt = (copy, path) => { const [root, step, branch] = path.split('/'); return step === undefined ? copy[root] : copy[root]?.[step]?.value?.branches?.[branch]?.actions; };
+const copyOf = rule => structuredClone({ actions: rule.actions, elseActions: rule.elseActions || [] });
+export const split = key => { const at = key.lastIndexOf(':'); return [key.slice(0, at), Number(key.slice(at + 1))]; };
+export const stepAt = (rule, key) => { if (!key.includes(':')) return null; const [path, i] = split(key); return listAt({ actions: rule.actions, elseActions: rule.elseActions || [] }, path)?.[i] || null; };
+// Where a step is, after others moved around it
+function keyOf(copy, step) {
+  for (const root of ['actions', 'elseActions']) for (const [i, a] of copy[root].entries()) {
+    if (a === step) return `${root}:${i}`;
+    if (a.type === 'parallel') for (const [b, x] of a.value.branches.entries()) { const j = x.actions.indexOf(step); if (j >= 0) return `${root}/${i}/${b}:${j}`; }
+  }
+  return null;
+}
+// Each returns { value: { actions, elseActions }, key: the step to open }, or null when it cannot be done
 export function moveStep(rule, from, i, to, j) {
-  const copy = structuredClone({ actions: rule.actions, elseActions: rule.elseActions || [] });
-  const at = path => { const [root, step, branch] = path.split('/'); return step === undefined ? copy[root] : copy[root][step]?.value.branches[branch]?.actions; };
-  const src = at(from), dst = at(to), step = src?.[i];
+  const copy = copyOf(rule), src = listAt(copy, from), dst = listAt(copy, to), step = src?.[i];
   if (!step || !dst || (step.type === 'parallel' && to.includes('/'))) return null;
   src.splice(i, 1);
   dst.splice(src === dst && j > i ? j - 1 : j, 0, step);
-  return copy;
+  return { value: copy, key: keyOf(copy, step) };
 }
+export function changeStep(rule, key, step) {
+  const copy = copyOf(rule), [path, i] = split(key), list = listAt(copy, path);
+  if (!list?.[i]) return null;
+  if (step) list[i] = step; else list.splice(i, 1);
+  return { value: copy, key: step ? key : list.length ? `${path}:${Math.max(0, i - 1)}` : 'quand' };
+}
+export function addStep(rule, path, step) {
+  const copy = copyOf(rule), list = listAt(copy, path);
+  if (!list) return null;
+  list.push(step);
+  return { value: copy, key: `${path}:${list.length - 1}` };
+}
+// The lists a step can be in, with what to call them: what dragging does, without a mouse
+export function placesOf(rule, step) {
+  const out = [];
+  for (const [root, name] of [['actions', 'Alors'], ...(rule.conditions.length ? [['elseActions', 'Sinon']] : [])]) {
+    out.push([root, name]);
+    if (step.type !== 'parallel') (rule[root] || []).forEach((a, i) => { if (a.type === 'parallel') a.value.branches.forEach((b, k) => out.push([`${root}/${i}/${k}`, name, `Étape ${i + 1}`, b.name, `Branche ${k + 1}`])); });
+  }
+  return out;
+}
+// Still to be filled in: the server would refuse it
+export const missing = a => (a.type === 'approval' ? !a.value?.approverId || !a.value?.reason : a.type === 'sideMail' ? !a.value?.address || !a.value?.subject || !a.value?.text : a.type === 'channelPost' ? !a.value?.text
+  : a.type === 'wait' ? false : a.type === 'parallel' ? a.value.branches.some(b => !b.actions.length) : a.value === '' || a.value === null || a.value === undefined || (Array.isArray(a.value) && !a.value.length));
 
 // The value of an action, by its type
 function ActionFields({ a, ctx, onChange }) {
@@ -130,80 +169,109 @@ function Gap({ path, at, dnd }) {
 }
 
 const LOOK = { wait: [Hourglass, 'text-amber-400'], parallel: [GitFork, 'text-sky-400'] };
-function Step({ a, i, n, path, ctx, dnd, room, onChange, onRemove }) {
-  const [Icon, color] = LOOK[a.type] || [Zap, 'text-primary-light'];
-  const branches = a.type === 'parallel' ? a.value.branches : [];
-  const setBranch = (b, v) => onChange({ ...a, value: { branches: branches.map((x, j) => (j === b ? v : x)) } });
+const BRANCH = () => ({ name: '', actions: [{ type: 'note', value: '' }] });
+export const CARD = 'w-full flex items-center gap-3 text-left rounded-xl border bg-surface-card px-3.5 py-2.5 transition-colors';
+export const cardLine = on => (on ? 'border-primary ring-1 ring-primary/40' : 'border-overlay/10 hover:border-overlay/25');
+
+// What a step can be, by what it touches; « En parallèle » only at the first level
+function AddStep({ path, room, onAdd }) {
+  const item = (label, step, close, Icon) => <button key={label} type="button" onClick={() => { close(); onAdd(path, step); }} className="w-full text-left px-2 py-1.5 rounded-lg text-xs text-ink-2 hover:text-ink-1 hover:bg-overlay/6 inline-flex items-center gap-1.5">{Icon && <Icon size={12} className="shrink-0 text-ink-3" aria-hidden="true" />}{label}</button>;
   return (
-    <div className={`rounded-xl border border-overlay/10 bg-overlay/2.5 p-2 ${dnd.drag?.path === path && dnd.drag.i === i ? 'opacity-50' : ''}`}>
-      <div className="flex items-start gap-1.5">
-        <span className="shrink-0 inline-flex items-center gap-1.5 min-h-7">
-          <span draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); dnd.start({ path, i, parallel: a.type === 'parallel' }); }} onDragEnd={dnd.end}
-            className="cursor-grab text-ink-4 hover:text-ink-2" title="Glisser pour déplacer"><GripVertical size={14} aria-hidden="true" /></span>
-          <Icon size={14} className={`shrink-0 ${color}`} aria-hidden="true" />
-        </span>
-        <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2 min-h-7">
-        {a.type === 'wait' ? <><span className="text-xs font-semibold text-ink-2">Attendre</span><WaitFields value={a.value} onChange={v => onChange({ ...a, value: v })} /></>
-          : a.type === 'parallel' ? <span className="text-xs font-semibold text-ink-2">En parallèle</span>
-            : (<>
-              <select value={a.type} onChange={e => onChange({ type: e.target.value, value: newValue(e.target.value) })} aria-label="Action" className={`${INPUT} max-w-full`}>
-                {ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-              <ActionFields a={a} ctx={ctx} onChange={onChange} />
-            </>)}
-        </div>
-        <span className="shrink-0 inline-flex items-center">
-          {i > 0 && <button type="button" onClick={() => dnd.move(path, i, path, i - 1)} aria-label={`Monter l'étape ${i + 1}`} className="p-1.5 text-ink-4 hover:text-ink-1"><ArrowUp size={12} /></button>}
-          {i < n - 1 && <button type="button" onClick={() => dnd.move(path, i, path, i + 2)} aria-label={`Descendre l'étape ${i + 1}`} className="p-1.5 text-ink-4 hover:text-ink-1"><ArrowDown size={12} /></button>}
-          <button type="button" onClick={onRemove} aria-label="Retirer l'action" className="p-1.5 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>
-        </span>
-      </div>
-      {a.type === 'parallel' && (
-        <div className="mt-2 space-y-2">
-          <div className="grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))]">
-            {branches.map((b, k) => (
-              <div key={k} role="group" aria-label={b.name || `Branche ${k + 1}`} className="rounded-lg border border-overlay/10 bg-surface-card p-2 min-w-0">
-                <p className="flex items-center gap-1">
-                  <input value={b.name} onChange={e => setBranch(k, { ...b, name: e.target.value })} maxLength={60} placeholder={`Branche ${k + 1}`} aria-label={`Nom de la branche ${k + 1}`} className={`${INPUT} flex-1 min-w-0`} />
-                  {branches.length > 2 && <button type="button" onClick={() => onChange({ ...a, value: { branches: branches.filter((_, j) => j !== k) } })} aria-label={`Retirer la branche ${k + 1}`} className="p-1.5 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>}
-                </p>
-                <StepList list={b.actions} path={`${path}/${i}/${k}`} ctx={ctx} dnd={dnd} room={room} onChange={v => setBranch(k, { ...b, actions: v })} empty="Une branche demande au moins une action" />
-              </div>
-            ))}
+    <Popover label="Choisir une étape" className={SECONDARY} button={<><Plus size={12} aria-hidden="true" />Ajouter une étape</>}>
+      {close => (
+        <div className="max-h-80 overflow-y-auto p-1 w-64 max-w-full space-y-2">
+          {ACTION_GROUPS.map(([title, list]) => <div key={title} role="group" aria-label={title}><p className="px-2 py-1 text-[11px] font-semibold text-ink-3">{title}</p>{list.map(([type, label]) => item(label, { type, value: newValue(type) }, close))}</div>)}
+          <div role="group" aria-label="La suite"><p className="px-2 py-1 text-[11px] font-semibold text-ink-3">La suite</p>
+            {item('Attendre', { type: 'wait', value: { for: 'delay', minutes: 60, businessHours: false, then: 'continue' } }, close, Hourglass)}
+            {!path.includes('/') && room > 2 && item('En parallèle', { type: 'parallel', value: { branches: [BRANCH(), BRANCH()] } }, close, GitFork)}
           </div>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-3">
-            {branches.length < MAX_BRANCHES && room > 0 && <button type="button" onClick={() => onChange({ ...a, value: { branches: [...branches, { name: '', actions: [{ type: 'note', value: '' }] }] } })} className="hover:text-ink-1 inline-flex items-center gap-1 min-h-6"><Plus size={11} /> Ajouter une branche</button>}
-            <span>La suite commence quand toutes les branches sont finies.</span>
-          </p>
         </div>
       )}
+    </Popover>
+  );
+}
+
+// The steps of a list, one card each. said: what the last try-out says of this list ('yes', 'no', or null)
+// room: how many steps the rule can still take (20 in all, those of the branches included)
+export default function StepCards({ list, path, ctx, dnd, room, open, onOpen, onAdd, said, empty }) {
+  return (
+    <div>
+      <ol>
+        {list.map((a, i) => {
+          const key = `${path}:${i}`, [Icon, color] = LOOK[a.type] || [Zap, 'text-primary-light'], dragged = dnd.drag?.path === path && dnd.drag.i === i;
+          return (
+            <li key={i}>
+              <Gap path={path} at={i} dnd={dnd} />
+              <div className={`flex items-center gap-1 ${dragged ? 'opacity-50' : ''}`}>
+                <span draggable onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); dnd.start({ path, i, parallel: a.type === 'parallel' }); }} onDragEnd={dnd.end}
+                  className="shrink-0 cursor-grab text-ink-4 hover:text-ink-2" title="Glisser pour déplacer"><GripVertical size={14} aria-hidden="true" /></span>
+                <button type="button" onClick={() => onOpen(key)} aria-pressed={open === key} className={`${CARD} ${cardLine(open === key)}`}>
+                  <Icon size={17} className={`shrink-0 ${color}`} aria-hidden="true" />
+                  <span className="min-w-0 flex-1"><span className="block text-[11px] text-ink-3">{`Étape ${i + 1}`}</span>
+                    <span className="block text-sm text-ink-2 line-clamp-2 wrap-anywhere">{a.type === 'parallel' ? 'En parallèle' : <Action a={a} ctx={ctx} />}</span></span>
+                  {missing(a) ? <span className="shrink-0 text-[11px] font-medium text-amber-400">À compléter</span>
+                    : said && <span className={`shrink-0 text-[11px] font-medium ${said === 'yes' ? 'text-emerald-400' : 'text-ink-3'}`}>{said === 'yes' ? 'Se ferait' : 'Pas concernée'}</span>}
+                </button>
+              </div>
+              {a.type === 'parallel' && (
+                <div className="mt-2 ml-5 grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))]">
+                  {a.value.branches.map((b, k) => (
+                    <div key={k} role="group" aria-label={b.name || `Branche ${k + 1}`} className="rounded-xl border border-dashed border-overlay/15 p-2 min-w-0">
+                      <p className="text-xs font-semibold text-ink-2 px-1" translate={b.name ? 'no' : undefined}>{b.name || `Branche ${k + 1}`}</p>
+                      <StepCards list={b.actions} path={`${path}/${i}/${k}`} ctx={ctx} dnd={dnd} room={room} open={open} onOpen={onOpen} onAdd={onAdd} said={said} empty="Une branche demande au moins une action" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <Gap path={path} at={list.length} dnd={dnd} />
+      {!list.length && empty && <p className="text-xs text-ink-3 pb-2">{empty}</p>}
+      {room > 0 && <div className="ml-5"><AddStep path={path} room={room} onAdd={onAdd} /></div>}
     </div>
   );
 }
 
-// room: how many steps the rule can still take (20 in all, those of the branches included)
-export default function StepList({ list, path, ctx, dnd, room, onChange, empty }) {
-  const add = step => onChange([...list, step]);
-  const btn = 'text-[11px] text-ink-3 hover:text-ink-1 inline-flex items-center gap-1 min-h-6';
+// One step, opened: what it does, its place, its removal. n: how many steps its list has
+export function StepPanel({ a, step, n, ctx, room, places, onChange, onMove, onSend, onRemove }) {
+  const [path, i] = split(step), branches = a.type === 'parallel' ? a.value.branches : [];
+  const setBranches = list => onChange({ ...a, value: { branches: list } });
   return (
-    <div>
-      <ol>
-        {list.map((a, i) => (
-          <li key={i}>
-            <Gap path={path} at={i} dnd={dnd} />
-            <Step a={a} i={i} n={list.length} path={path} ctx={ctx} dnd={dnd} room={room} onChange={v => onChange(list.map((x, j) => (j === i ? v : x)))} onRemove={() => onChange(list.filter((_, j) => j !== i))} />
-          </li>
-        ))}
-      </ol>
-      <Gap path={path} at={list.length} dnd={dnd} />
-      {!list.length && empty && <p className="text-[11px] text-ink-4 py-1">{empty}</p>}
-      {room > 0 && (
-        <p className="flex flex-wrap gap-x-3">
-          <button type="button" onClick={() => add({ type: 'priority', value: '' })} className={btn}><Plus size={11} /> Ajouter une action</button>
-          <button type="button" onClick={() => add({ type: 'wait', value: { for: 'delay', minutes: 60, businessHours: false, then: 'continue' } })} className={btn}><Hourglass size={11} /> Attendre</button>
-          {!path.includes('/') && room > 2 && <button type="button" onClick={() => add({ type: 'parallel', value: { branches: [{ name: '', actions: [{ type: 'note', value: '' }] }, { name: '', actions: [{ type: 'note', value: '' }] }] } })} className={btn}><GitFork size={11} /> En parallèle</button>}
-        </p>
+    <div className="space-y-3">
+      {a.type === 'wait' ? <div className="flex flex-wrap items-center gap-2"><WaitFields value={a.value} onChange={v => onChange({ ...a, value: v })} /></div>
+        : a.type === 'parallel' ? (
+          <div className="space-y-2">
+            {branches.map((b, k) => (
+              <p key={k} className="flex items-center gap-1">
+                <input value={b.name} onChange={e => setBranches(branches.map((x, j) => (j === k ? { ...b, name: e.target.value } : x)))} maxLength={60} placeholder={`Branche ${k + 1}`} aria-label={`Nom de la branche ${k + 1}`} className={`${INPUT} flex-1 min-w-0`} />
+                {branches.length > 2 && <button type="button" onClick={() => setBranches(branches.filter((_, j) => j !== k))} aria-label={`Retirer la branche ${k + 1}`} className="p-1.5 text-ink-3 hover:text-red-400"><Trash2 size={13} /></button>}
+              </p>
+            ))}
+            {branches.length < MAX_BRANCHES && room > 0 && <button type="button" onClick={() => setBranches([...branches, BRANCH()])} className={SECONDARY}><Plus size={12} aria-hidden="true" />Ajouter une branche</button>}
+            <p className="text-xs text-ink-3">La suite commence quand toutes les branches sont finies.</p>
+          </div>
+        ) : (<>
+          <label className="block space-y-1"><span className="block text-xs text-ink-3">Action</span>
+            <select value={a.type} onChange={e => onChange({ type: e.target.value, value: newValue(e.target.value) })} aria-label="Action" className={`${INPUT} w-full py-2`}>
+              {ACTION_GROUPS.map(([title, list]) => <optgroup key={title} label={title}>{list.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</optgroup>)}
+            </select>
+          </label>
+          <div className="flex flex-wrap items-center gap-2"><ActionFields a={a} ctx={ctx} onChange={onChange} /></div>
+        </>)}
+      {places.length > 1 && (
+        <label className="block space-y-1 pt-3 border-t border-overlay/6"><span className="block text-xs text-ink-3">Déplacer vers</span>
+          <select value={path} onChange={e => onSend(e.target.value)} aria-label="Déplacer vers" translate="no" className={`${INPUT} w-full py-2`}>
+            {places.map(([to, root, at, name, branch]) => <option key={to} value={to}>{[translateText(root), at && translateText(at), branch && (name || translateText(branch))].filter(Boolean).join(' · ')}</option>)}
+          </select>
+        </label>
       )}
+      <div className="flex flex-wrap gap-2 pt-3 border-t border-overlay/6">
+        {i > 0 && <button type="button" onClick={() => onMove(i - 1)} className={SECONDARY}><ArrowUp size={12} aria-hidden="true" />Monter</button>}
+        {i < n - 1 && <button type="button" onClick={() => onMove(i + 2)} className={SECONDARY}><ArrowDown size={12} aria-hidden="true" />Descendre</button>}
+        <button type="button" onClick={onRemove} className={`${SECONDARY} hover:text-red-400`}><Trash2 size={12} aria-hidden="true" />Retirer l'étape</button>
+      </div>
     </div>
   );
 }

@@ -39,22 +39,22 @@ Every scheduled job goes through **BullMQ** (Redis): each one runs only once, an
 | **Then** | Priority · urgency and impact · type · subject · team · assign to someone · add or remove a tag · status · restrict to a grade · watchers · notify staff members · automatic reply to the requester · internal note · task template · **SLA objective** (kept by the ticket instead of the automatic choice) · **e-mail to a [third party](./tickets#writing-to-a-third-party)** (`{id}` and `{subject}` are replaced; the requester does not see it; never on a confidential ticket) · **ask for an approval** from someone of the staff · webhook · close · **wait** and **in parallel** (below) |
 | **Otherwise** | The same actions, when the conditions are **not** met (a rule with « Otherwise » has at least one condition) |
 
-The list shows each rule as a sentence (« When… If… Then… »), its state, its last run, its runs and its **failures**. Each rule has its own page: the editor, the **trial**, the **versions**.
+The list shows each rule as a sentence (« When… If… Then… »), its state, its last run, its runs and its **failures**. Each rule has its own page: the diagram on the left, a single card opened on the right with the **trial** below it, and the **versions**. Click a card (*When*, *If*, a step, *Limits*) to set it; « To complete » marks a step that lacks something. The address keeps the card that is open.
 
 **Draft**: **Save the draft** keeps your work without applying anything. On an active rule, the published version goes on; **Publish** replaces it, **Discard the draft** goes back to it. A new rule does nothing before **Turn on**.
 
-Rules run **in the order** of the list (arrows); **« stop after this rule »** prevents the next ones. Each rule applied is noted in the **ticket's journal** (« rule *VIP customers* applied: priority urgent, tag VIP »). The **Trial** tab shows, on an existing ticket, which conditions (and which groups) are met and what the rule would do (« Then » or « Otherwise »), without changing anything. **Simulate on the last 50 tickets** counts, without changing anything, how many would take « Then », « Otherwise » or nothing (without a message or an event: the conditions on the words of the message, the event's tag or the SLA objective are not met in the simulation).
+Rules run **in the order** of the list (arrows); **« stop after this rule »** prevents the next ones. Each rule applied is noted in the **ticket's journal** (« rule *VIP customers* applied: priority urgent, tag VIP »). **Try** shows, on an existing ticket, which conditions (and which groups) are met, and marks on the diagram the steps that would run (« Then » or « Otherwise »), without changing anything. **Simulate on the last 50 tickets** counts, without changing anything, how many would take « Then », « Otherwise » or nothing (without a message or an event: the conditions on the words of the message, the event's tag or the SLA objective are not met in the simulation).
 
 Example of groups: « If **urgent priority** and (**VIP tag** or **Acme organisation**): assign to Lea; **otherwise**: team L1 ».
 
 ### Waiting, and going on in parallel
 
-Actions are **blocks**: drag a block by its handle, or use its arrows, to change the order or to move it from « Then » to « Otherwise » or into a branch.
+Steps are **cards**: drag a card by its handle to change the order, or to move it from « Then » to « Otherwise » or into a branch. Without a mouse: **Move up**, **Move down** and **Move to**, in the settings of the step.
 
 - **Wait**: a delay (in business or full hours), the **requester's reply**, the **end of the tasks**, the **approval** or the **third party's reply**. Except for a delay, an « at most » duration says when to stop waiting, then whether the rule **goes on** or **stops**.
 - **In parallel**: 2 to 5 branches that each go on by themselves. **What follows starts when all of them are done.** A parallel block does not contain another one.
 
-![A rule made of blocks: two branches in parallel, a wait, then a reply](/images/regles-blocs.png)
+![A rule as a diagram: two branches in parallel, a wait, then a reply; on the right, the open step and the trial](/images/regles-blocs.png)
 
 The rule waits for what it asked for itself: the tasks of its template, its approval, the answer to its e-mail. When it asked for nothing, it waits for those of the ticket. An approval refused or cancelled **stops** the rule; an approval never asked for is never taken as granted.
 
