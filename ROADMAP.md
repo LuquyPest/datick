@@ -2,6 +2,7 @@
 
 > Suivi de la mission du 9 décembre 2026. Ce qui a été publié, version par version : [`dashboard/src/data/patchnotes.js`](dashboard/src/data/patchnotes.js).
 > Les grandes évolutions restent décrites dans `conception/` avant d'être codées (règle du dépôt) ; cette roadmap en est l'index d'avancement.
+> Dernier plan terminé : [`conception/v16.md`](conception/v16.md), l'ergonomie de chaque fonction (v15.1 à v16.0, 23 décembre 2026).
 
 États : EXISTING · PARTIAL · MISSING · IN_PROGRESS · IMPLEMENTED · TESTED · BLOCKED.
 Une ligne passe à **TESTED** seulement quand le code, l'interface si besoin, les traductions, les tests d'intégration et la documentation sont faits et que la suite passe.
