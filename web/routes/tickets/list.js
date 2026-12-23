@@ -63,7 +63,7 @@ async function ticketListWhere(req, q) {
   const fieldId = parseInt(str('field')) || null, fieldValue = str('fieldValue').slice(0, 100);
   if (status   && !VALID_STATUS.has(status))    return { error: 'Statut invalide' };
   if (priority && !VALID_PRIORITY.has(priority)) return { error: 'Priorité invalide' };
-  if (stage    && !STAGE_RE.test(stage))         return { error: 'Étape invalide' };
+  if (stage    && !STAGE_RE.test(stage))         return { error: 'Statut invalide' };
   if (assignee && !SNOWFLAKE_RE.test(assignee))  return { error: 'Assigné invalide' };
   if ((dateFrom && !DATE_RE.test(dateFrom)) || (dateTo && !DATE_RE.test(dateTo))) return { error: 'Date invalide' };
 

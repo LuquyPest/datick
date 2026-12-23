@@ -81,7 +81,7 @@ router.get('/board', async (req, res) => {
       const names = new Map(gone.length ? (await req.guildDb('SELECT user_id, username FROM dashboard_users WHERE user_id IN (?)', [gone])).map(u => [u.user_id, u.username]) : []);
       shape.columns.push(...gone.map(k => ({ key: k, label: names.get(k) || k, gone: true })));
     }
-    if (only && !shape.columns.some(c => c.key === only)) return res.status(400).json({ error: 'Étape invalide' });
+    if (only && !shape.columns.some(c => c.key === only)) return res.status(400).json({ error: 'Statut invalide' });
     const offset = only ? Math.max(0, parseInt(req.query.offset) || 0) : 0;
     // A limit is held against every ticket of the column the person may see, whatever the filters
     const limits = (await limitsOf(req.guildDb))[group] || {};

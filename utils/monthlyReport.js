@@ -126,7 +126,7 @@ function renderReportPdf(stats, guildName) {
     const fr = stats.firstResponse;
     para(`Première réponse : médiane ${fmtMin(fr.medianMinutes)}, moyenne ${fmtMin(fr.avgMinutes)}, ${fr.within1h ?? '—'} % en moins d'une heure, ${fr.unanswered} ticket(s) sans réponse.`);
     doc.moveDown(0.5);
-    row(['Étape', 'Délai', 'Passages', 'Durée médiane', 'Hors délai', 'Respect'], [90, 60, 70, 100, 80, 100], true);
+    row(['Statut', 'Délai', 'Passages', 'Durée médiane', 'Hors délai', 'Respect'], [90, 60, 70, 100, 80, 100], true);
     for (const s of stats.stages) {
       row([STAGE_NAME[s.stage] || s.label, s.slaHours ? `${s.slaHours} h` : 'aucun', s.measured, fmtMin(s.medianMinutes), s.slaHours ? s.breached : '—', s.compliance != null ? `${s.compliance} %` : '—'], [90, 60, 70, 100, 80, 100]);
     }

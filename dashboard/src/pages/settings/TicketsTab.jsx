@@ -1,5 +1,8 @@
 import React from 'react';
-import StagesEditor from '../../components/StagesEditor';
+import { Link } from 'react-router-dom';
+import { useStages } from '../../hooks/useStages';
+import { SECONDARY } from '../../components/RecordPage';
+import { StatusName } from '../../components/workflow/StatusPanel';
 import SurveySettings from '../../components/SurveySettings';
 import RetentionSettings from '../../components/RetentionSettings';
 import AiSettings from '../../components/AiSettings';
@@ -16,6 +19,7 @@ const SECRET_HINT = {
 export default function TicketsTab(props) {
   const show = part => !props.parts || props.parts.includes(part);
   const { user, cfg, channels, categories, discordLoading, discord, panel, set } = props;
+  const stages = useStages();
   return (
     <div {...panel('tickets')} className="space-y-5">
   {show('enquete') && <Section title="Enquête de satisfaction" description="Ce que le demandeur reçoit quand son ticket est fermé : quand, et quelles questions.">
@@ -69,23 +73,12 @@ export default function TicketsTab(props) {
       ))}
     </div>
   </Section>}
-  {show('delais') && <Section title="Délais par étape" description="Combien de temps chaque étape d'un ticket peut durer.">
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-      {[
-        ['slaOpenHours', 'Délai « Ouvert » (heures)'],
-        ['slaWaitingHours', 'Délai « En attente » (heures)'],
-        ['slaInProgressHours', 'Délai « En cours » (heures)'],
-      ].map(([key, label]) => (
-        <Field key={key} label={label} hint="Temps maximal dans l'étape avant d'être signalé hors délai — 0 = aucun">
-          <input type="number" min={0} max={720} value={cfg[key] ?? 0}
-            onChange={e => set(key, Math.max(0, Math.min(720, parseInt(e.target.value) || 0)))} className={NUM_INPUT} />
-        </Field>
-      ))}
-    </div>
-  </Section>}
   {user?.role === 'fondateur' && show('statuts') && (
-    <Section title="Statuts" description="Des statuts propres à l'espace, en plus de Ouvert, En attente et En cours. Enregistrés à part.">
-      <StagesEditor discord={discord} categories={categories} />
+    <Section title="Statuts" description="Le nom de chaque statut, le temps permis, l'escalade et les changements permis se règlent ensemble, sur une seule page.">
+      <ul className="flex flex-wrap gap-2" aria-label="Statuts">
+        {stages.map(s => <li key={s.key}><Link to={`/reglages/workflow?statut=${s.key}`} className="inline-flex items-center gap-2 rounded-lg border border-overlay/8 px-2.5 py-1.5 text-xs text-ink-3 hover:border-primary/40"><StatusName s={s} /><span>{s.slaHours ? `Délai ${s.slaHours} h` : 'Sans délai'}</span></Link></li>)}
+      </ul>
+      <Link to="/reglages/workflow" className={SECONDARY}>Ouvrir « Statuts et workflow »</Link>
     </Section>
   )}
   {show('limites') && <Section title="Limites et délais">

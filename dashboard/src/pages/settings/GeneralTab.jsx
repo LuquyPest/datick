@@ -142,7 +142,7 @@ export default function GeneralTab(props) {
 
   {/* Subjects */}
   {show('sujets') && (<Section title="Sujets de ticket">
-    <Field label="Catégories et sous-catégories" hint="Proposées avant la création du ticket (sur Discord : la catégorie, puis la sous-catégorie). Une sous-catégorie hérite des règles, champs, formulaire, procédures, équipe et délai de sa catégorie. Le délai remplace celui de chaque étape qui en a un. Laisse vide pour ne rien proposer.">
+    <Field label="Catégories et sous-catégories" hint="Proposées avant la création du ticket (sur Discord : la catégorie, puis la sous-catégorie). Une sous-catégorie hérite des règles, champs, formulaire, procédures, équipe et délai de sa catégorie. Le délai remplace celui de chaque statut qui en a un. Laisse vide pour ne rien proposer.">
       <SubjectTreeEditor subjects={cfg.ticketSubjects || []} sla={cfg.subjectSla || {}}
         onChange={(list, slaMap) => setCfg(c => ({ ...c, ticketSubjects: list, subjectSla: slaMap }))} />
     </Field>

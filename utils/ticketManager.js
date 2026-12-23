@@ -784,7 +784,7 @@ function createManager(db, client, guildId) {
   // Returns { ok, error?, label }. Moves the Discord channel into the stage's category.
   async function moveToStage(ticketId, stage, byUser) {
     const stageInfo = await require('./stages').stageOf(db, stage);
-    if (!stageInfo) return { ok: false, error: 'Étape invalide' };
+    if (!stageInfo) return { ok: false, error: 'Statut invalide' };
     const [ticket] = await db('SELECT id, channel_id, status FROM tickets WHERE id = ?', [ticketId]);
     if (!ticket || ticket.status !== 'open') return { ok: false, error: 'Ticket fermé ou introuvable' };
     const cfg = await getGuildConfig(db);

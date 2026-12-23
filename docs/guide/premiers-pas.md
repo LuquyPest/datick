@@ -20,7 +20,7 @@ Depuis la v11 : **Réglages → Mise en route** montre ce qui est réglé et ce 
 
 **Réglages → Salons et catégories** :
 
-- **Catégories des étapes** : une catégorie Discord par étape (*Ouvert*, *En attente*, *En cours*). Changer l'étape d'un ticket déplace son salon.
+- **Catégories des statuts** : une catégorie Discord par statut (*Ouvert*, *En attente*, *En cours*). Changer le statut d'un ticket déplace son salon.
 - **Format des tickets sur Discord** : un salon par ticket (par défaut, avec des fils privés au-delà de 500 salons), salons uniquement, ou fils privés uniquement.
 
 ::: warning Permissions du bot

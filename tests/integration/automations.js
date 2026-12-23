@@ -87,7 +87,7 @@ module.exports.testAutomations = async function testAutomations({ check, req, ap
     check(P + 'journal : réservé aux fondateurs', (await req('GET', '/api/automations/runs', { sid: sessions.V18S })).status === 403);
 
     // v18.2: each template, its blanks filled in, is a rule the server accepts, and refuses before that
-    const { TEMPLATES } = await import('../../dashboard/src/components/rules/templates.js');
+    const { TEMPLATES, templateOf } = await import('../../dashboard/src/components/rules/templates.js');
     const team = (await db("INSERT INTO teams (name) VALUES ('V18 équipe')")).insertId, tag = (await db("INSERT INTO ticket_tags (name, color) VALUES ('V18 tag', '#6366f1')")).insertId, tasks = (await db("INSERT INTO task_templates (name, tasks) VALUES ('V18 tâches', '[]')")).insertId;
     extra.push(['teams', team], ['ticket_tags', tag], ['task_templates', tasks]);
     const fillStep = a => (a.type === 'parallel' ? { ...a, value: { branches: a.value.branches.map(b => ({ ...b, actions: b.actions.map(fillStep) })) } }
@@ -100,6 +100,14 @@ module.exports.testAutomations = async function testAutomations({ check, req, ap
       if (!saved.ok || saved.value.active || J(saved.value.actions) !== J(full.actions) || (!refused.error && x.id !== 'relance')) wrong.push([x.id, saved.error, refused.error]);
     }
     check(P + 'modèles : chacun donne une règle acceptée une fois complétée, éteinte', rules.length === 7 && TEMPLATES.length === 9 && !wrong.length, J(wrong));
+
+    // v18.4: the escalation of a status, from the page « Statuts et workflow »
+    const query = (statut, heures) => new URLSearchParams({ statut, heures }), up = templateOf('statut').make(v => v, query('in_progress', '8')), odd = templateOf('statut').make(v => v, query("x' OR 1", '99999'));
+    const lasts = await E.saveRule(db, null, { ...up, actions: up.actions.map(fillStep) }, { canGrade: true }); if (lasts.id) made.push(lasts.id);
+    check(P + 'escalade d un statut : règle acceptée une fois complétée, adresse fantaisiste ignorée', lasts.ok && !lasts.value.active && lasts.value.timer.basis === 'stage' && lasts.value.timer.minutes === 480 && J(lasts.value.conditions[0].values) === '["in_progress"]'
+      && odd.conditions[0].values[0] === 'waiting' && odd.timer.minutes === 43200, J([lasts, odd]));
+    const wf = await req('GET', '/api/workflow', { sid: sessions.V18F });
+    check(P + 'workflow : chaque statut avec sa couleur, son délai et ce que voit le demandeur', wf.status === 200 && wf.body.stages.length >= 3 && wf.body.stages.every(x => x.color && x.kind && Number.isInteger(x.slaHours)), J(wf.body.stages));
 
     const s = await get('V18S');
     check(P + 'réservé aux fondateurs', s.status === 403, String(s.status));

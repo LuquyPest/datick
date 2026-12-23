@@ -262,7 +262,7 @@ router.patch('/:id/move', async (req, res) => {
     if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
 
     const { stage } = req.body;
-    if (!(await isStage(req.guildDb, stage))) return res.status(400).json({ error: 'Étape invalide' });
+    if (!(await isStage(req.guildDb, stage))) return res.status(400).json({ error: 'Statut invalide' });
     // v12: the workflow of the space (allowed transitions and their conditions)
     const wf = await require('../../../utils/workflow').check(req.guildDb, ticket, stage, p => hasPerm(req, p));
     if (!wf.ok) return res.status(wf.status).json({ error: wf.error, workflow: true });

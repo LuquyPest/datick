@@ -26,7 +26,7 @@ export default function StateGroup({
       {/* ÉTAPE */}
       {ticket.status === 'open' && can('reply_ticket') && (
         <div className={panelCard}>
-          <SectionTitle>Étape</SectionTitle>
+          <SectionTitle>Statut</SectionTitle>
           <div id="stage-buttons" className="grid grid-cols-3 gap-1.5">
             {STAGES.map(st => {
               const active = (ticket.stage || 'open') === st.value;
@@ -47,7 +47,7 @@ export default function StateGroup({
           </div>
           {ticket.stage_changed_at && (
             <p className="text-[10px] text-ink-4 mt-2">
-              Dans cette étape depuis {fmtMinutes(Math.max(0, Math.floor((Date.now() - new Date(ticket.stage_changed_at).getTime()) / 60000)))}
+              Dans ce statut depuis {fmtMinutes(Math.max(0, Math.floor((Date.now() - new Date(ticket.stage_changed_at).getTime()) / 60000)))}
               {ticket.sla ? ` · délai ${ticket.sla.hours} h` : ''}
             </p>
           )}

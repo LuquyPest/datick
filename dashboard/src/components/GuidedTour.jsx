@@ -8,8 +8,8 @@ const TOUR_VERSION = 'v1';
 const STEPS = [
   [null, 'Bienvenue dans l\'équipe', 'Cette courte visite te montre où trouver l\'essentiel. Tu peux la quitter à tout moment et la revoir depuis ton profil.'],
   ['[data-tour="nav-/queue"]', 'Ma file', 'Tes tickets du plus urgent au moins urgent, avec la raison (hors délai, membre qui attend…), et l\'onglet « Non attribués » pour en prendre un.'],
-  ['[data-tour="nav-/tickets"]', 'Tickets', 'Tous les tickets avec des vues prêtes (Ouverts, Mes tickets, Suivis…) et une recherche qui comprend tag:, de:, étape:… Le bouton ?: de la recherche les explique.'],
-  ['[data-tour="nav-/kanban"]', 'Kanban', 'Les tickets ouverts par étape : glisse une carte pour la faire avancer.'],
+  ['[data-tour="nav-/tickets"]', 'Tickets', 'Tous les tickets avec des vues prêtes (Ouverts, Mes tickets, Suivis…) et une recherche qui comprend tag:, de:, statut:… Le bouton ?: de la recherche les explique.'],
+  ['[data-tour="nav-/kanban"]', 'Kanban', 'Les tickets ouverts par statut : glisse une carte pour la faire avancer.'],
   ['[data-tour="nav-/activite"]', 'Mon activité', 'Tes chiffres sur 7, 30 ou 90 jours comparés à l\'équipe : réponses, fermetures, délai de première réponse, notes reçues.'],
   ['[data-tour="nav-/profils"]', 'Contacts', 'Une fiche par personne, quel que soit le canal (Discord, e-mail, web) : ses tickets, ses étiquettes (VIP, à surveiller…) et les échanges du staff à son sujet.'],
   ['[data-tour="notifications"]', 'Notifications', 'Attributions, mentions (@toi ou @ton grade), rappels et tickets que tu suis arrivent ici en direct.'],

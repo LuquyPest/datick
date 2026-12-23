@@ -22,7 +22,7 @@ Au moment du sujet, le membre peut demander un ticket **confidentiel** (signalem
 
 Les sujets se rangent en **catégories** et **sous-catégories** (**Réglages → Sujets et priorités → Sujets de ticket**) : « Facturation », puis « Facturation › Remboursement », « Facturation › Changement d'offre »… Deux niveaux, jusqu'à 60 sujets ; les sujets déjà en place sont des catégories. Sur Discord, le membre choisit la catégorie, puis la sous-catégorie (ou « autre demande » dans la catégorie) ; l'espace membre et le widget les listent avec leur chemin.
 
-Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règles par sujet, champs personnalisés, formulaire d'ouverture, procédures, modèles suggérés, incidents, équipe. Ce qui est réglé sur la sous-catégorie ne s'applique qu'à elle. Chaque sujet peut avoir un **délai** : il remplace celui de chaque étape qui en a un (une étape sans délai reste sans), la sous-catégorie prenant celui de sa catégorie si elle n'a pas le sien.
+Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règles par sujet, champs personnalisés, formulaire d'ouverture, procédures, modèles suggérés, incidents, équipe. Ce qui est réglé sur la sous-catégorie ne s'applique qu'à elle. Chaque sujet peut avoir un **délai** : il remplace celui de chaque statut qui en a un (un statut sans délai reste sans), la sous-catégorie prenant celui de sa catégorie si elle n'a pas le sien.
 
 ## Côté staff
 
@@ -43,21 +43,21 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 - **En haut** : le fil (« Tickets › #12 »), l'état, la priorité, le type, le délai restant, et les actions : **Répondre**, **Ajouter une note**, **Fermer le ticket** (ou **Réouvrir**), épingler, suivre, historique du demandeur, salon vocal, PDF.
 - **Le titre**, puis qui a ouvert le ticket, quand et par quel canal (Discord, e-mail ou web).
 - **Trois onglets** : *Conversation* (chaque message dans sa carte : par défaut le demandeur sur fond teinté, les réponses du staff sur fond neutre, les notes internes en orange ; voir [les couleurs des messages](#les-couleurs-des-messages)), *Tâches et temps* (temps passé, procédures, tâches, coût, validations) et *Liens* (tickets liés, problèmes, incidents majeurs, changements, parc, issues Jira, GitHub ou GitLab). L'onglet ouvert est dans l'adresse (`?onglet=liens`) : un lien mène directement au bon onglet.
-- **À droite**, un résumé toujours en tête (état, étape, délai SLA, demandeur, attribution, date d'ouverture), puis cinq groupes repliables : *État* (étape, objectifs SLA, résolution, mise en attente, satisfaction), *Demandeur* (informations, fiche contact, organisation, participants, copies, CRM), *Propriétés* (priorité, équipe, attribution, tags, champs, compétences, visibilité), *Aide* (résumé par l'IA, articles suggérés, tickets similaires, extensions) et *Plus d'actions* (rappels, fusion, découpage, secrets, signature, spam, corbeille, transcript). Un groupe replié le reste sur ce navigateur ; un groupe vide n'est pas affiché.
+- **À droite**, un résumé toujours en tête (état, statut, délai SLA, demandeur, attribution, date d'ouverture), puis cinq groupes repliables : *État* (statut, objectifs SLA, résolution, mise en attente, satisfaction), *Demandeur* (informations, fiche contact, organisation, participants, copies, CRM), *Propriétés* (priorité, équipe, attribution, tags, champs, compétences, visibilité), *Aide* (résumé par l'IA, articles suggérés, tickets similaires, extensions) et *Plus d'actions* (rappels, fusion, découpage, secrets, signature, spam, corbeille, transcript). Un groupe replié le reste sur ce navigateur ; un groupe vide n'est pas affiché.
 
 La fiche tient dans l'écran : seule la conversation défile, la zone de réponse reste visible. Sur un téléphone, la zone de réponse est repliée en une barre **Répondre** / **Note interne** pour laisser la place à la conversation ; **Réduire** la replie tant qu'elle est vide (sur tous les écrans).
 
 | | |
 |---|---|
-| **Temps réel** | Nouveaux messages sans recharger ; collègues qui regardent le ticket ou écrivent une réponse affichés en direct ; confirmation si quelqu'un a répondu pendant que tu écrivais, vérifiée aussi par le serveur (même si une mise à jour en direct a été manquée) ; **pas d'écrasement** : si un collègue (ou une règle) a changé la priorité, l'étape, l'équipe, le type ou le titre pendant que tu regardais, ta modification est refusée, la fiche se met à jour et dit qui l'a changé |
+| **Temps réel** | Nouveaux messages sans recharger ; collègues qui regardent le ticket ou écrivent une réponse affichés en direct ; confirmation si quelqu'un a répondu pendant que tu écrivais, vérifiée aussi par le serveur (même si une mise à jour en direct a été manquée) ; **pas d'écrasement** : si un collègue (ou une règle) a changé la priorité, le statut, l'équipe, le type ou le titre pendant que tu regardais, ta modification est refusée, la fiche se met à jour et dit qui l'a changé |
 | **Réponses** | Mode *Répondre* ou *Note interne*, anonyme ou signé, aperçu du rendu Discord, brouillons gardés si tu changes de page et retrouvés sur tes autres appareils (effacés à l'envoi, oubliés après 30 jours), **onglets** des tickets ouverts au-dessus de la fiche (12 au plus, suivis d'un appareil à l'autre), correction ou retrait d'une réponse déjà envoyée ; capture d'écran, vidéo de l'écran ou message vocal enregistrés depuis le navigateur et joints à la réponse |
-| **Modèles et macros** | Réponses prêtes avec variables (`{{username}}`, `{{ticket_id}}`, champs personnalisés…), suggérées selon le sujet ; pour toi, pour le staff du serveur, ou — propriétaire de l'instance — pour **tous tes serveurs** à la fois ; une macro applique en plus des actions (s'attribuer, priorité, tag, étape, fermer)  ; un modèle peut être **réservé à une organisation** (case « Réservé aux tickets de … » à l'enregistrement) : il passe en tête sur ses tickets et n'apparaît pas sur ceux des autres organisations |
-| **Organisation** | Attribution à plusieurs personnes, priorité, étape, tags, titre (le salon Discord suit), participants, tickets liés, fusion de deux tickets du même membre, [découpage](#decouper-un-ticket) d'un ticket en deux |
+| **Modèles et macros** | Réponses prêtes avec variables (`{{username}}`, `{{ticket_id}}`, champs personnalisés…), suggérées selon le sujet ; pour toi, pour le staff du serveur, ou — propriétaire de l'instance — pour **tous tes serveurs** à la fois ; une macro applique en plus des actions (s'attribuer, priorité, tag, statut, fermer)  ; un modèle peut être **réservé à une organisation** (case « Réservé aux tickets de … » à l'enregistrement) : il passe en tête sur ses tickets et n'apparaît pas sur ceux des autres organisations |
+| **Organisation** | Attribution à plusieurs personnes, priorité, statut, tags, titre (le salon Discord suit), participants, tickets liés, fusion de deux tickets du même membre, [découpage](#decouper-un-ticket) d'un ticket en deux |
 | **Suivi** | Suivre un ticket sans en être chargé, rappels personnels (« Me le rappeler »), mentions `@pseudo`, `@grade` ou `@équipe` dans les notes ([mentions](#les-mentions)), notes épinglées |
 | **Aide** | Tickets similaires déjà résolus avec leur réponse, procédures à cocher par sujet, [fiche contact](#les-contacts) du demandeur (étiquettes, historique, fil du staff) |
 | **Contexte du demandeur** | Dans le groupe *Demandeur*, à droite : son contact et ses **tickets récents** (sujet, statut, date), quel que soit le canal d'où il a écrit. Un clic montre les derniers messages sur place ; **Ouvrir à côté** garde les deux tickets. Seuls les tickets que tu as le droit de voir y sont |
 | **Articles suggérés** | Les articles de la base de connaissances dont les mots correspondent au sujet et au premier message (recherche de mots ; aussi [par le sens](./aide-ia#la-recherche-par-le-sens) si un fondateur l'a autorisée) ; **Insérer** met le lien (article public) ou le texte dans la réponse |
-| **Temps** | Chronomètre par ticket et temps ajouté à la main, délai par étape (SLA) avec temps restant et alerte « Hors délai » |
+| **Temps** | Chronomètre par ticket et temps ajouté à la main, délai par statut (SLA) avec temps restant et alerte « Hors délai » |
 
 ### Plusieurs tickets à la fois
 
@@ -253,11 +253,11 @@ L'espace choisit son calendrier ; une **équipe** peut avoir le sien (**Équipe 
 |---|---|
 | **Prise en charge** | Jusqu'à la première réponse du staff |
 | **Prochaine réponse** (facultatif) | À chaque nouveau message du demandeur, jusqu'à la réponse du staff |
-| **Résolution** | Jusqu'à la fermeture (ou la solution proposée) ; en **pause** tant que le ticket attend le demandeur (étape « En attente ») |
+| **Résolution** | Jusqu'à la fermeture (ou la solution proposée) ; en **pause** tant que le ticket attend le demandeur (statut « En attente ») |
 
 Un objectif s'applique aux tickets qui remplissent **tous** ses critères : priorités, types, sujets (une catégorie couvre ses sous-catégories), canaux (Discord, e-mail, web) ; un critère vide les prend tous. Quand plusieurs conviennent, le **plus précis** l'emporte, puis le premier de la liste (flèches pour l'ordre). Changer la priorité, le sujet, le type, l'équipe ou un calendrier recalcule les échéances des tickets ouverts.
 
-La fiche montre les deux échéances (dans les temps, bientôt dépassé, dépassé, tenu, manqué, en pause) ; la liste signale un objectif dépassé et le filtre **SLA dépassé** le trouve ; les rapports par sujet, équipe ou type donnent le **taux d'objectifs tenus** (et l'export CSV). Les délais par étape (**Réglages → Statuts et délais**) restent à part.
+La fiche montre les deux échéances (dans les temps, bientôt dépassé, dépassé, tenu, manqué, en pause) ; la liste signale un objectif dépassé et le filtre **SLA dépassé** le trouve ; les rapports par sujet, équipe ou type donnent le **taux d'objectifs tenus** (et l'export CSV). Le délai de chaque statut (**Réglages → Automatisations → Statuts et workflow**) reste à part.
 
 ### L'escalade
 
@@ -275,20 +275,24 @@ La vérification tourne toutes les 5 minutes ; chaque niveau ne joue **qu'une fo
 
 ## Les statuts
 
-Un ticket ouvert est dans un **statut** : **Ouvert**, **En attente** ou **En cours** par défaut. Dans **Réglages → Statuts et délais → Statuts**, un fondateur en ajoute d'autres, propres à l'espace (« Attente fournisseur », « À valider »…), jusqu'à 20 :
+Un ticket ouvert est dans un **statut** : **Ouvert**, **En attente** ou **En cours** par défaut. **Réglages → Automatisations → Statuts et workflow** les réunit : clique un statut pour ouvrir sa fiche, avec son délai, son **escalade** et ses **transitions**. Un fondateur en ajoute d'autres, propres à l'espace (« Attente fournisseur », « À valider »…), jusqu'à 20 :
 
 | Réglage | |
 |---|---|
 | **Nom et couleur** | Affichés partout : fiche ticket, Kanban (une colonne par statut), liste et filtres, file, journal, analytiques |
-| **Pour le demandeur** | Le statut de base qu'il voit à la place (Ouvert, En attente ou En cours) : dans l'espace membre, `/mestickets` et le MP de changement d'étape. Le nom interne ne lui est jamais montré |
+| **Pour le demandeur** | Le statut de base qu'il voit à la place (Ouvert, En attente ou En cours) : dans l'espace membre, `/mestickets` et le MP de changement de statut. Le nom interne ne lui est jamais montré |
 | **Catégorie Discord** | Le salon du ticket y est déplacé (comme pour les statuts de base) ; sans catégorie, seuls les fils et les tickets sans salon peuvent y passer |
 | **Délai (SLA)** | Temps maximal dans ce statut avant « Hors délai », 0 = aucun ; compté dans les analytiques et le rapport mensuel |
 
-On change de statut depuis la fiche, en masse depuis la liste, par une macro, ou sur Discord avec `/moveticket` (les statuts de l'espace sont proposés). L'ordre se règle avec les flèches. **Supprimer** un statut remet ses tickets dans son statut de base, sans déplacer leur salon. Chaque changement est au journal.
+On change de statut depuis la fiche, en masse depuis la liste, par une macro, ou sur Discord avec `/moveticket` (les statuts de l'espace sont proposés). L'ordre se règle avec les flèches de la fiche. **Supprimer** un statut remet ses tickets dans son statut de base, sans déplacer leur salon. Chaque changement est au journal.
+
+**L'escalade d'un statut** : la fiche liste les règles « quand le temps passe » qui visent ce statut. **Ajouter une escalade** en ouvre une déjà écrite (ce statut, son délai) : il reste à choisir qui prévenir ou quoi changer, puis à l'activer.
+
+Un statut est enregistré **tout de suite** ; les transitions, elles, passent par le brouillon ci-dessous. La permission « Paramètres » permet de régler les transitions ; les statuts, eux, restent aux fondateurs.
 
 ### Workflow
 
-Dans **Réglages → Workflow**, un fondateur (ou la permission « Paramètres ») choisit **par quels chemins** un ticket change de statut. Désactivé (par défaut), tout changement est permis. Activé, un ticket ne passe d'un statut à un autre que par une **transition** déclarée : **depuis** un statut (ou **N'importe quel statut**) **vers** un autre, avec au choix :
+Sur la même page, un fondateur (ou la permission « Paramètres ») choisit **par quels chemins** un ticket change de statut. Désactivé (par défaut), tout changement est permis. Activé, un ticket ne passe d'un statut à un autre que par une **transition** déclarée : **depuis** un statut (ou **N'importe quel statut**) **vers** un autre, avec au choix :
 
 | Condition | |
 |---|---|
@@ -296,9 +300,9 @@ Dans **Réglages → Workflow**, un fondateur (ou la permission « Paramètres �
 | **Quelqu'un d'assigné** | Le ticket doit avoir au moins une personne assignée |
 | **Champs à remplir** | Ces champs personnalisés doivent avoir une valeur ; une case à cocher doit être cochée |
 
-![Le workflow : le schéma, et la transition choisie à côté](/images/workflow.png)
+![Statuts et workflow : la liste, le schéma, et la fiche du statut choisi à côté](/images/workflow.png)
 
-Le **schéma** au-dessus de la liste montre les statuts et les transitions : clique un statut, puis un autre, pour ajouter une transition ; clique une flèche, ou une ligne de la liste, pour la régler dans le panneau d'à côté.
+Le **schéma** au-dessus de la liste montre les statuts et les transitions : clique un statut pour ouvrir sa fiche, puis un autre pour ajouter une transition ; clique une flèche, ou une ligne de la liste, pour la régler dans le panneau d'à côté.
 
 **Rattachement** : une transition peut être réservée à certains tickets (types, sujets, services du catalogue, équipes, organisations). Un sujet vaut aussi pour ses sous-sujets, une organisation pour ses sous-organisations. Rien de coché : elle vaut pour tous les tickets. Quand plusieurs transitions conviennent à un ticket, la plus précise est suivie (depuis le statut exact plutôt que « N'importe quel statut », puis celle qui a le plus de conditions de rattachement). Tu peux ainsi avoir un circuit pour les incidents et un autre pour les demandes.
 
@@ -631,12 +635,12 @@ Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît 
 
 - **Vues** : Ouverts, Mes tickets, Non attribués, Suivis, En attente, En cours, Urgents, Hors délai, Fermés, Tous — et tes propres vues enregistrées.
 - **Filtres** : ceux qui servent s'affichent en pastilles à côté de la recherche (« Statut Ouvert », « Priorité Urgent »), y compris ceux d'une vue ; un clic change la valeur, la croix retire le filtre. Les autres sont derrière **Filtrer**.
-- **Sans ouvrir le ticket** : l'étape et la priorité se changent depuis la ligne (permission **Répondre**). Avec la matrice de priorité, la priorité est calculée : elle ne se change pas ici.
-- **Recherche** dans les sujets avec opérateurs combinables : `tag:VIP`, `de:pseudo`, `avant:2026-10-01`, `après:01/10/2026`, `étape:attente`, `priorité:urgente`, `statut:fermé`, `assigné:moi`, `sujet:"mot de passe"`, `org:Acme` (avec ses sous-organisations ; `org:aucune`), `équipe:N2` (`équipe:aucune`), `sla:dépassé`, `type:incident` ou `type:demande`, `champ:"Pays=France"` (champ personnalisé, valeur contenue). **OU** : plusieurs valeurs séparées par des virgules (`tag:VIP,Gold`, `priorité:urgente,normale`). **SAUF** : un `-` devant un opérateur ou un mot (`-tag:VIP`, `-équipe:N2`, `remboursement -carte`). Bascule sur **Messages** pour chercher dans tout le texte des échanges.
+- **Sans ouvrir le ticket** : le statut et la priorité se changent depuis la ligne (permission **Répondre**). Avec la matrice de priorité, la priorité est calculée : elle ne se change pas ici.
+- **Recherche** dans les sujets avec opérateurs combinables : `tag:VIP`, `de:pseudo`, `avant:2026-10-01`, `après:01/10/2026`, `statut:attente` (ou `statut:cours`), `priorité:urgente`, `état:fermé`, `assigné:moi`, `sujet:"mot de passe"`, `org:Acme` (avec ses sous-organisations ; `org:aucune`), `équipe:N2` (`équipe:aucune`), `sla:dépassé`, `type:incident` ou `type:demande`, `champ:"Pays=France"` (champ personnalisé, valeur contenue). **OU** : plusieurs valeurs séparées par des virgules (`tag:VIP,Gold`, `priorité:urgente,normale`). **SAUF** : un `-` devant un opérateur ou un mot (`-tag:VIP`, `-équipe:N2`, `remboursement -carte`). Bascule sur **Messages** pour chercher dans tout le texte des échanges.
 - **Fautes de frappe** : quand rien ne correspond, la recherche reprend avec les mots connus les plus proches et le dit (« Rien pour « imprimnate ». Résultats pour « imprimante ». »). Seuls les mots des tickets que tu peux voir servent.
 - **Trier** : un clic sur un titre de colonne trie, un deuxième inverse, un troisième retire le tri ; **Maj + clic** ajoute une colonne, trois au plus. **Largeur** : tire le bord droit d'un titre (ou les flèches du clavier une fois dessus) ; un double clic rend les largeurs d'origine. Les deux suivent ton compte.
 - **Recherche globale** : la palette (`⌘K` / `Ctrl+K`) trouve aussi un ticket par son numéro (`#42`), son sujet ou son demandeur, les articles de la base de connaissances (pour qui les gère), les organisations et le parc (nom, numéro de série, emplacement), toujours avec tes droits.
-- **Actions en masse** : priorité, étape, tags, attribution, modèle, fermeture — chacune selon tes permissions.
+- **Actions en masse** : priorité, statut, tags, attribution, modèle, fermeture — chacune selon tes permissions.
 - **Vue fractionnée** (Profil → Affichage) : la liste à gauche, le ticket à droite, sur un écran d'au moins 1 280 px. La barre entre les deux se tire à la souris ou au doigt, ou se déplace au clavier (flèches ; Début et Fin pour le minimum et le maximum ; Entrée ou un double clic pour revenir à la largeur par défaut). Le panneau de droite de la fiche ticket se redimensionne de la même façon.
 - **Dates et heures** (Profil → Affichage) : le fuseau horaire (celui de l'appareil par défaut), l'ordre des dates (celui de la langue, jour / mois / année, mois / jour / année ou année-mois-jour) et l'heure sur 24 ou 12 heures. Une date sans heure (échéance d'un contrat, jour d'un graphique) reste le même jour dans tous les fuseaux. L'espace membre garde la langue et le fuseau de l'appareil du demandeur.
 - **Préférences synchronisées** : ces réglages, le thème, l'interface, la vue fractionnée, les sections ouvertes du menu et la largeur des panneaux suivent le compte d'un appareil à l'autre.

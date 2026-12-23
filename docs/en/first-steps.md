@@ -20,7 +20,7 @@ Since v11: **Settings → Getting started** shows what is set and what is left (
 
 **Settings → Channels and categories**:
 
-- **Stage categories**: one Discord category per stage (*Open*, *Waiting*, *In progress*). Changing the stage of a ticket moves its channel.
+- **Status categories**: one Discord category per status (*Open*, *Waiting*, *In progress*). Changing the status of a ticket moves its channel.
 - **Ticket format on Discord**: one channel per ticket (default, with private threads beyond 500 channels), channels only, or private threads only.
 
 ::: warning Bot permissions

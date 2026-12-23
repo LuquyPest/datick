@@ -66,7 +66,8 @@ const PAGES = [
   ['probleme-activite', '/problemes/1?onglet=activite', 'Problème modifié'],
   ['reglages-modules', '/reglages/fonctions', 'Appliqué tout de suite'],
   ['settings-catalogue', '/settings?tab=catalogue', 'Demander du matériel'], // its form: checked once open, in « dark »
-  ['settings-workflow', '/reglages/workflow', 'Choisis une transition pour voir et changer ses conditions.'],
+  ['settings-workflow', '/reglages/workflow', 'Choisis un statut ou une transition pour voir ses réglages et les changer.'],
+  ['settings-workflow-statut', '/reglages/workflow?statut=s_1', 'Vu par le demandeur comme'], // v18.4
   ['settings-workflow-brouillon', '/reglages/workflow', 'Abandonner le brouillon'],
   ['settings-workflow-simulation', '/reglages/workflow', 'Simuler sur un ticket'],
   ['settings-recurrents', '/reglages/catalogue?vue=recurrents', 'Prochaine ouverture'],
@@ -281,7 +282,7 @@ const PAGES = [
   ['reglages-horaires', '/reglages/horaires', 'Horaires'],
   ['reglages-notifications', '/reglages/notifications', 'Notifications'],
   ['reglages-fonctions', '/reglages/fonctions', 'Fonctions facultatives'],
-  ['reglages-tickets', '/reglages/tickets', 'Statuts et délais'],
+  ['reglages-tickets', '/reglages/tickets', 'Inactivité et limites'],
   ['reglages-catalogue', '/reglages/catalogue', 'Catalogue de services'],
   ['reglages-automatisations', '/reglages/automatisations', 'À l\'ouverture d\'un ticket'], // v18.0
   ['reglages-automatisations-arretees', '/reglages/automatisations?vue=arretees', 'Rappel à la personne en charge'],
@@ -1291,9 +1292,28 @@ async function pass(spec) {
     await step('transition choisie dans la liste, réglée dans son panneau, montrée dans la liste', async () => {
       const line = page.getByRole('list', { name: 'Transitions' }).getByRole('button').nth(1); await line.click();
       const panel = page.getByRole('region', { name: 'Réglage de la transition' });
-      const focus = await panel.evaluate(e => e === document.activeElement);
+      const focus = await panel.evaluate(async e => { for (let i = 0; i < 80 && e !== document.activeElement; i++) await new Promise(r => setTimeout(r, 50)); return e === document.activeElement; });
       await panel.getByLabel('Permission demandée').selectOption('close_ticket');
       return focus && await panel.getByLabel('Vers').inputValue() === 'waiting' && (await line.textContent()).includes('Fermer') && await line.getAttribute('aria-pressed') === 'true';
+    });
+    await step('statut ouvert : délai enregistré tout de suite, sans toucher aux transitions', async () => {
+      const line = page.getByRole('list', { name: 'Statuts', exact: true }).getByRole('button', { name: /^Attente fournisseur/ }); await line.click();
+      const panel = page.getByRole('region', { name: 'Fiche du statut' });
+      const focus = await panel.evaluate(async e => { for (let i = 0; i < 80 && e !== document.activeElement; i++) await new Promise(r => setTimeout(r, 50)); return e === document.activeElement; });
+      await panel.getByLabel(/^Délai dans ce statut/).fill('72'); const waits = (await line.textContent()).includes('À enregistrer');
+      await panel.getByRole('button', { name: 'Enregistrer le statut' }).click(); await page.waitForTimeout(300);
+      const sent = calls.find(c => c[0] === 'PUT' && c[1] === '/api/stages/1')?.[2];
+      return focus && waits && sent?.slaHours === 72 && sent.label === 'Attente fournisseur' && !calls.some(c => c[1].startsWith('/api/workflow') && c[0] === 'PUT');
+    });
+    await step('statut de base : son délai seul, par les réglages de l\'espace', async () => {
+      await page.getByRole('list', { name: 'Statuts', exact: true }).getByRole('button', { name: /^En cours/ }).click();
+      const panel = page.getByRole('region', { name: 'Fiche du statut' });
+      await panel.getByLabel(/^Délai dans ce statut/).fill('10'); await panel.getByRole('button', { name: 'Enregistrer le statut' }).click(); await page.waitForTimeout(300);
+      return !await panel.getByLabel('Nom du statut').count() && JSON.stringify(calls.find(c => c[0] === 'PATCH' && c[1] === '/api/config')?.[2]) === '{"slaInProgressHours":10}';
+    });
+    await step('transition ouverte depuis la fiche d\'un statut', async () => {
+      await page.getByRole('region', { name: 'Fiche du statut' }).getByRole('button', { name: /^En attente/ }).first().click();
+      return page.getByRole('region', { name: 'Réglage de la transition' }).getByLabel('Vers').inputValue().then(v => v === 'waiting');
     });
     await step('essai : ticket trouvé par son sujet', async () => {
       await page.route('**/api/search?*', r => r.fulfill(json({ tickets: [{ id: 7, subject: 'Commande perdue', owner_tag: 'membre1' }] })));
@@ -1648,7 +1668,9 @@ async function pass(spec) {
       const roles = await page.getByText('Rôles d\'accès').count();
       await page.goto(base + '/settings?tab=tickets', { waitUntil: 'networkidle' });
       await page.waitForTimeout(500);
-      const sla = await page.getByText('Délai « Ouvert » (heures)', { exact: false }).count();
+      // v18.4: the time limit of a status is set on its page, reached from here
+      await page.locator('a[href="/reglages/workflow?statut=open"]').click({ timeout: SLOW }).catch(() => {});
+      const sla = await page.getByLabel(/^Délai dans ce statut/).waitFor({ timeout: SLOW }).then(() => 1, () => 0);
       await page.goto(base + '/panels', { waitUntil: 'networkidle' });
       await page.waitForTimeout(500);
       const notice = new URL(page.url()).pathname === '/reglages/panels' ? 0 : 1; // without Discord: led elsewhere

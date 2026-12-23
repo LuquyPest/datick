@@ -26,7 +26,7 @@ export default function SlaBadge({ sla, bar = false }) {
   const Icon = sla.state === 'breached' ? AlertTriangle : Timer;
   return (
     <span className={`inline-flex flex-col gap-1 ${bar ? 'w-full' : ''}`}
-      title={`Délai de l'étape : ${sla.hours} h — dans l'étape depuis ${fmtMinutes(sla.elapsedMinutes)}`}>
+      title={`Délai du statut : ${sla.hours} h — dans ce statut depuis ${fmtMinutes(sla.elapsedMinutes)}`}>
       <span className={`inline-flex items-center gap-1 text-[10px] font-semibold ${STATE_CLS[sla.state]}`}>
         <Icon size={10} aria-hidden="true" /> {label}
       </span>

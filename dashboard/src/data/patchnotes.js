@@ -18,6 +18,18 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v18.4.0',
+    date: 'à venir',
+    title: 'Les statuts et leurs passages, au même endroit',
+    titleEn: 'Statuses and their transitions, in one place',
+    changes: [
+      { type: 'new', text: 'Réglages → Automatisations → Statuts et workflow : chaque statut s\'ouvre avec son nom, sa couleur, son délai, son escalade et les changements permis. Avant, il fallait trois pages.', en: 'Settings → Automations → Statuses and workflow: each status opens with its name, color, time limit, escalation and allowed changes. This used to take three pages.' },
+      { type: 'new', text: '« Ajouter une escalade » ouvre une règle déjà écrite pour ce statut et son délai : il reste à choisir qui prévenir.', en: '« Add an escalation » opens a rule already written for this status and its time limit: just choose whom to notify.' },
+      { type: 'impr', text: 'Un seul mot : « statut » remplace « étape » partout où il s\'agit d\'un ticket. La recherche comprend statut:attente et statut:cours ; étape: marche toujours.', en: 'One word: « status » replaces « stage » wherever a ticket is concerned. The search understands status:waiting; stage: still works.' },
+      { type: 'impr', text: 'La page « Statuts et délais » devient « Inactivité et limites », à la même adresse, avec un lien vers chaque statut. Des transitions non enregistrées ne se perdent plus en quittant la page sans prévenir.', en: 'The « Statuses and time limits » page becomes « Inactivity and limits », at the same address, with a link to each status. Unsaved transitions are no longer lost without warning when leaving the page.' },
+    ],
+  },
+  {
     version: 'v18.3.0',
     date: '23 décembre 2026',
     title: 'Le journal des automatisations',

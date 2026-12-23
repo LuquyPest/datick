@@ -224,8 +224,8 @@ export default function Rows({ allSelected, canBulk, canReply, colCount, data, e
                     <div className="flex items-center gap-1.5">
                       <Badge label={t.status} variant={t.status} />
                       {t.status === 'open' && (canReply ? (
-                        <RowSelect label={`Étape du ticket #${t.id}`} value={t.stage || 'open'} options={Object.entries(STAGE_LABELS)} onChange={v => editRow(t, 'stage', v)}>
-                          <span className={`text-[10px] font-medium ${t.stage && t.stage !== 'open' ? STAGE_CLS[t.stage] : 'text-ink-4'}`}>{t.stage && t.stage !== 'open' ? STAGE_LABELS[t.stage] : 'Étape'}</span>
+                        <RowSelect label={`Statut du ticket #${t.id}`} value={t.stage || 'open'} options={Object.entries(STAGE_LABELS)} onChange={v => editRow(t, 'stage', v)}>
+                          <span className={`text-[10px] font-medium ${t.stage && t.stage !== 'open' ? STAGE_CLS[t.stage] : 'text-ink-4'}`}>{t.stage && t.stage !== 'open' ? STAGE_LABELS[t.stage] : 'Statut'}</span>
                         </RowSelect>
                       ) : t.stage && t.stage !== 'open' && (
                         <span className={`text-[10px] font-medium ${STAGE_CLS[t.stage]}`}>{STAGE_LABELS[t.stage]}</span>

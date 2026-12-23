@@ -39,7 +39,7 @@ export default function SubjectTreeEditor({ subjects, sla, onChange }) {
   };
   const slaInput = (s, inherited) => (
     <input type="number" min={0} max={720} value={sla?.[s] || ''} onChange={e => setSla(s, Math.max(0, Math.min(720, parseInt(e.target.value) || 0)))}
-      placeholder={inherited ? `${inherited} h (catégorie)` : 'Délai de l\'étape'} aria-label={`Délai de « ${s} » (heures)`} title="Délai en heures dans chaque étape qui en a un — vide : celui de l'étape (ou de la catégorie)"
+      placeholder={inherited ? `${inherited} h (catégorie)` : 'Délai du statut'} aria-label={`Délai de « ${s} » (heures)`} title="Délai en heures dans chaque statut qui en a un — vide : celui du statut (ou de la catégorie)"
       className={`${INPUT} w-36 text-xs`} />
   );
   const row = (s, child) => (

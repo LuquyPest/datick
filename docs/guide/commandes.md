@@ -11,7 +11,7 @@ Les **réponses du bot au staff** (commandes, boutons, `/setup`) et ses messages
 Pour les **fondateurs** (et le propriétaire de l'instance), visible des membres qui ont *Gérer le serveur*. Un assistant en trois étapes, en message visible de toi seul :
 
 1. **Rôles du staff** : rôles support et, au choix, chef support ;
-2. **Catégories** : une par étape (*Ouvert*, *En attente*, *En cours*), existantes ou **créées par le bot**, masquées à tout le monde sauf au staff ;
+2. **Catégories** : une par statut (*Ouvert*, *En attente*, *En cours*), existantes ou **créées par le bot**, masquées à tout le monde sauf au staff ;
 3. **Panel** : un message avec un bouton « Ouvrir un ticket » dans le salon choisi, ou rien.
 
 Les réglages passent par les mêmes contrôles que le dashboard et apparaissent dans **Réglages → Historique des modifications** (source « Assistant /setup »). La suite — sujets, messages, grades, FAQ — se règle sur le dashboard.
@@ -26,7 +26,7 @@ Les réglages passent par les mêmes contrôles que le dashboard et apparaissent
 | `/note` | `reply_ticket` | Ajoute une note interne, jamais envoyée au membre |
 | `/claim` · `/unclaim` | `claim_ticket` | S'ajoute aux personnes attribuées, ou s'en retire |
 | `/priority` | `reply_ticket` | Faible, Normal ou Urgent |
-| `/moveticket` | `reply_ticket` | Change l'étape : Ouvert, En attente, En cours (le salon change de catégorie) |
+| `/moveticket` | `reply_ticket` | Change le statut : Ouvert, En attente, En cours (le salon change de catégorie) |
 | `/rename` | `reply_ticket` | Change le titre — le salon porte toujours le même nom |
 | `/adduser` · `/removeuser` | `manage_participants` | Ajoute ou retire un participant, prévenu en MP |
 | `/vocal` | `reply_ticket` | Ouvre (ou ferme) le salon vocal temporaire du ticket |

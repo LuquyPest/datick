@@ -40,7 +40,7 @@ export default function FonctionsTab(props) {
       checked={cfg.intakeFormEnabled} onChange={v => set('intakeFormEnabled', v)}
     />
     <FeatureToggle
-      label="Prévenir le membre des changements d'étape"
+      label="Prévenir le membre des changements de statut"
       hint="MP au membre quand son ticket passe en « En cours », « En attente » ou revient en « Ouvert »"
       checked={!!cfg.notifyMemberStage} onChange={v => set('notifyMemberStage', v)}
     />

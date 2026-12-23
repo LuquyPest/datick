@@ -40,7 +40,7 @@ Un grade est un ensemble de permissions. Chaque action du dashboard et des comma
 | Permission | Autorise |
 |---|---|
 | `view_tickets` | Voir les tickets, notes, historique, recherche, notifications |
-| `reply_ticket` | Répondre, noter, programmer, renommer, changer la priorité, l'étape ou le sujet, tags |
+| `reply_ticket` | Répondre, noter, programmer, renommer, changer la priorité, le statut ou le sujet, tags |
 | `claim_ticket` | Prendre en charge ou libérer un ticket, l'attribuer, le confier à une équipe, l'escalader |
 | `close_ticket` | Fermer ou rouvrir un ticket |
 | `manage_participants` | Ajouter ou retirer des participants |

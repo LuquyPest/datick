@@ -11,7 +11,7 @@ The **replies of the bot to the staff** (commands, buttons, `/setup`) and its me
 For **founders** (and the owner of the instance), visible to members who have *Manage Server*. A three-step wizard, in a message only you can see:
 
 1. **Staff roles**: support roles and, optionally, chief support;
-2. **Categories**: one per stage (*Open*, *Waiting*, *In progress*), existing ones or **created by the bot**, hidden from everyone but the staff;
+2. **Categories**: one per status (*Open*, *Waiting*, *In progress*), existing ones or **created by the bot**, hidden from everyone but the staff;
 3. **Panel**: a message with an « Open a ticket » button in the chosen channel, or nothing.
 
 The settings go through the same checks as the dashboard and show up in **Settings → Change history** (source « /setup wizard »). The rest — subjects, messages, grades, FAQ — is set in the dashboard.
@@ -26,7 +26,7 @@ The settings go through the same checks as the dashboard and show up in **Settin
 | `/note` | `reply_ticket` | Adds an internal note, never sent to the member |
 | `/claim` · `/unclaim` | `claim_ticket` | Adds yourself to the assignees, or removes yourself |
 | `/priority` | `reply_ticket` | Low, Normal or Urgent |
-| `/moveticket` | `reply_ticket` | Changes the stage: Open, Waiting, In progress (the channel changes category) |
+| `/moveticket` | `reply_ticket` | Changes the status: Open, Waiting, In progress (the channel changes category) |
 | `/rename` | `reply_ticket` | Changes the title — the channel always carries the same name |
 | `/adduser` · `/removeuser` | `manage_participants` | Adds or removes a participant, told by DM |
 | `/vocal` | `reply_ticket` | Opens (or closes) the ticket's temporary voice channel |

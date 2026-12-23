@@ -224,7 +224,7 @@ export default function SlaPoliciesEditor() {
   return (
     <div className="space-y-4 max-w-4xl">
       <p className="text-sm text-ink-3 flex items-start gap-2"><Timer size={16} className="shrink-0 mt-0.5 text-primary-light" aria-hidden="true" />
-        <span>Le temps que tu te donnes pour répondre et pour résoudre. La résolution est en pause quand le ticket attend le demandeur. Les délais par étape (Paramètres → Tickets) restent à part.</span>
+        <span>Le temps que tu te donnes pour répondre et pour résoudre. La résolution est en pause quand le ticket attend le demandeur. Le délai de chaque statut (Statuts et workflow) reste à part.</span>
       </p>
       <p className="text-xs text-ink-3">Prochaine réponse (facultative) : une fois la première réponse donnée, le délai pour répondre à chaque nouveau message du demandeur, compté depuis son plus ancien message sans réponse.</p>
       <PriorityTable key={`t-${key}`} byRow={byRow} busy={busy} onSave={saveTable} openId={openId} onEdit={setOpenId}>{editor}</PriorityTable>

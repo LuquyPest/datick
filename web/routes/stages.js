@@ -1,5 +1,5 @@
 // Ticket statuses (utils/stages.js): GET / for the whole staff (Kanban, lists, ticket view),
-// changes for the founders (Paramètres → Tickets → Statuts), each one in the space's journal.
+// changes for the founders (Réglages → Automatisations → Statuts et workflow), each one in the space's journal.
 const express = require('express');
 const router = express.Router();
 const stages = require('../../utils/stages');
