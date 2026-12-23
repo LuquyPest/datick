@@ -45,18 +45,18 @@ const PAGES = [
   ['settings-matrice', '/reglages/sujets', 'Calculer la priorité'],
   ['settings-horaires', '/settings?tab=horaires', 'Ajouter les jours fériés'],
   ['settings-sla-tableau', '/settings?tab=horaires', 'Délais par priorité'], // v16.0; « Monter la priorité » : états sla-critere et sla-escalade
-  ['settings-regles', '/reglages/regles/1', 'Arrêter après cette règle'],
+  ['settings-regles', '/reglages/regles/1?etape=limites', 'Arrêter après cette règle'],
   ['regles-liste', '/settings?tab=regles', 'Brouillon à publier'], // v16.0: the list, one page per rule
   ['regle-statut', '/reglages/regles/2', 'En attente'], // the statuses of the space, in the sentence and the form
   ['regle-nouvelle', '/reglages/regles/nouvelle', 'Nouvelle règle'],
   ['regle-essai', '/reglages/regles/1?onglet=essai', 'Simuler sur les 50 derniers tickets'],
   ['regle-versions', '/reglages/regles/1?onglet=versions', 'Versions publiées'],
   ['settings-regles-temps', '/reglages/regles/2', 'en heures ouvrées'],
-  ['settings-regles-groupes', '/reglages/regles/1', 'Ajouter un groupe'],
+  ['settings-regles-groupes', '/reglages/regles/1?etape=si', 'Ajouter un groupe'],
   ['settings-regles-sinon', '/reglages/regles/1', 'Pas VIP : file habituelle'],
   ['settings-regles-webhook', '/reglages/regles/3', 'Nouvelle adresse'],
-  ['settings-regles-parallele', '/reglages/regles/4', 'La suite commence quand toutes les branches sont finies.'], // v14.7
-  ['settings-regles-tiers', '/reglages/regles/3', 'Le demandeur ne voit pas cet e-mail'], // v14.4
+  ['settings-regles-parallele', '/reglages/regles/4?etape=actions:0', 'La suite commence quand toutes les branches sont finies.'], // v14.7
+  ['settings-regles-tiers', '/reglages/regles/3?etape=actions:1', 'Le demandeur ne voit pas cet e-mail'], // v14.4
   ['settings-notifications', '/settings?tab=notifications', 'Messages envoyés au demandeur'],
   ['settings-slack-teams', '/reglages/messageries', 'Interactivity → Request URL'],
   ['organisations', '/organisations/1', 'Domaines d\'adresse e-mail'],
@@ -840,6 +840,69 @@ async function pass(spec) {
     if (wrong.length) failures.push(`[${theme}] kanban : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${engine || theme} kanban : glisser, clavier, regroupements, limites, messages programmés`);
   }
+  // v18.0-18.1: the automations in one view, then a rule as a diagram: one part opened beside it (kept
+  // in the address), steps moved, added and removed, the try-out written on the cards
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('schema')))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], sent = [];
+    const step = async (what, fn) => { if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v18-${theme}-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = p => page.goto(base + p, { waitUntil: 'networkidle' });
+    const press = name => page.getByRole('button', { name, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    const card = name => page.getByRole('button', { name }).locator('visible=true').first();
+    const chosen = l => l.getAttribute('aria-pressed').then(v => v === 'true');
+    const lane = page.getByRole('region', { name: 'Alors', exact: true });
+    const steps = () => lane.getByRole('button', { name: /^Étape \d/ }).allInnerTexts().then(l => l.map(t => t.split('\n').slice(1).join(' ')));
+    const RULES = u => /^\/api\/rules(\/|$)/.test(u.pathname);
+    const answers = r => {
+      const q = r.request(), p = new URL(q.url()).pathname;
+      if (q.method() === 'GET') return r.fallback();
+      sent.push([q.method(), p, q.postDataJSON()]);
+      if (p === '/api/rules/test') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ matched: true, conditions: [{ field: 'channel', ok: true }], actions: [] }) });
+      return r.fallback();
+    };
+    await page.route(RULES, answers);
+    await go('/reglages/automatisations');
+    await step('vue d\'ensemble : une règle mène à sa page', async () => { await page.getByRole('link', { name: 'Relance du demandeur' }).locator('visible=true').first().click({ timeout: 4000 }); await page.waitForURL(/\/reglages\/regles\/2$/, { timeout: 4000 }); return true; });
+    await go('/reglages/regles/1');
+    await step('une carte ouvre son réglage, gardé dans l\'adresse', async () => {
+      await card(/^Étape 3 Note interne/).click({ timeout: 4000 }); await page.waitForURL(/etape=actions%3A2$/, { timeout: 4000 });
+      await page.reload({ waitUntil: 'networkidle' });
+      return await chosen(card(/^Étape 3 Note interne/)) && await page.getByRole('heading', { name: 'Étape 3', exact: true }).isVisible() && !await page.getByText('Un ticket est ouvert', { exact: true }).locator('xpath=ancestor::label').count();
+    });
+    await step('une étape montée reste ouverte', async () => {
+      await press('Monter'); await page.waitForURL(/etape=actions%3A1$/, { timeout: 4000 });
+      const list = await steps();
+      return list[1].startsWith('Note interne') && list[2].startsWith('Ajouter le tag') && await page.evaluate(() => document.activeElement?.id === 'partie');
+    });
+    await step('une étape ajoutée s\'ouvre, à compléter', async () => {
+      await lane.getByRole('button', { name: 'Ajouter une étape' }).click(); await page.getByRole('button', { name: 'Réponse automatique', exact: true }).click({ timeout: 4000 });
+      await page.waitForURL(/etape=actions%3A4$/, { timeout: 4000 });
+      return await card(/^Étape 5 .*À compléter$/).isVisible() && await page.getByRole('button', { name: 'Publier', exact: true }).isDisabled();
+    });
+    await step('une étape retirée', async () => { await press('Retirer l\'étape'); await page.waitForURL(/etape=actions%3A3$/, { timeout: 4000 }); return (await steps()).length === 4 && await page.getByRole('button', { name: 'Publier', exact: true }).isEnabled(); });
+    await step('une étape envoyée de « Alors » à « Sinon », et retour', async () => {
+      const place = page.getByLabel('Déplacer vers', { exact: true });
+      await place.selectOption('elseActions'); await page.waitForURL(/etape=elseActions%3A1$/, { timeout: 4000 });
+      const three = (await steps()).length;
+      await place.selectOption('actions'); await page.waitForURL(/etape=actions%3A3$/, { timeout: 4000 });
+      return three === 3 && (await steps()).length === 4;
+    });
+    await step('conditions ouvertes au clavier', async () => { await card(/^Si /).focus(); await page.keyboard.press('Enter'); await page.waitForURL(/etape=si$/, { timeout: 4000 }); await page.getByLabel('Toutes ou au moins une condition', { exact: true }).waitFor({ timeout: 4000 }); return true; });
+    await step('essai écrit sur le schéma, effacé dès que la règle change', async () => {
+      await page.getByLabel('Ticket sur lequel essayer').fill('commande'); await page.getByRole('button', { name: /^#8 Commande 1287/ }).click({ timeout: 4000 }); await press('Essayer');
+      await page.getByText('La règle s\'appliquerait.').waitFor({ timeout: 4000 });
+      const then = await lane.getByText('Se ferait').count(), other = await page.getByRole('region', { name: 'Sinon', exact: true }).getByText('Pas concernée').count(), met = await card(/^Si .*Remplies$/).isVisible();
+      await page.getByLabel('Nom de la règle').scrollIntoViewIfNeeded(); await axe(page, `[${theme}] règle essayée`); await page.screenshot({ path: path.join(OUT, `${theme}-regle-essayee.png`) });
+      await page.getByLabel('Nom de la règle').fill('Clients VIP du soir'); await page.waitForTimeout(200);
+      return sent.find(c => c[1] === '/api/rules/test')?.[2].rule.actions[1].type === 'note' && then === 4 && other === 1 && met && !await lane.getByText('Se ferait').count();
+    });
+    await step('adresse d\'étape inconnue : le déclencheur', async () => { await go('/reglages/regles/1?etape=foo/1/2:0'); return chosen(card(/^Quand /)); });
+    await step('nouvelle règle : vide, titre traduit', async () => { await go('/reglages/regles/nouvelle'); return await page.getByText('Ajoute au moins une étape').isVisible() && await page.getByRole('heading', { name: 'Nouvelle règle', exact: true }).getAttribute('translate') === null && await page.getByRole('button', { name: 'Activer', exact: true }).isDisabled(); });
+    await page.unroute(RULES, answers);
+    if (wrong.length) failures.push(`[${theme}] automatisations et règle en schéma : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} automatisations et règle en schéma`);
+  }
+
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }
 
   // v13 (WCAG 4.1.3): what happens is said to a screen reader — the message sits in a live region,

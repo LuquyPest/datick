@@ -6001,6 +6001,31 @@ export const ENTRIES = [
   ["Prochain :", "Nächstes Mal:"],
   ["Chercher une automatisation", "Automatisierung suchen"],
   ["Tout ce que Datick fait tout seul, au même endroit.", "Alles, was Datick von selbst erledigt, an einem Ort."],
+  // v12 : règle en schéma
+  ["La règle s'appliquerait.", "Die Regel würde greifen."],
+  ["Réglage et essai", "Einstellung und Test"],
+  ["Quand la règle se lance", "Wann die Regel startet"],
+  ["À quelles conditions", "Unter welchen Bedingungen"],
+  ["Remplies", "Erfüllt"],
+  ["Non remplies", "Nicht erfüllt"],
+  ["Tous les tickets, sans condition", "Alle Tickets, ohne Bedingung"],
+  ["Ajoute au moins une étape", "Füge mindestens einen Schritt hinzu"],
+  ["Quand les conditions ne sont pas remplies", "Wenn die Bedingungen nicht erfüllt sind"],
+  ["Les règles suivantes ne s'appliquent pas", "Die folgenden Regeln greifen nicht"],
+  ["Les règles suivantes s'appliquent aussi", "Die folgenden Regeln greifen auch"],
+  ["Les personnes", "Personen"],
+  ["Les messages", "Nachrichten"],
+  ["Autre", "Sonstiges"],
+  ["Sans intervention", "Ohne Zutun"],
+  ["« Le temps passe » et « Appel du webhook entrant » se choisissent seuls.", "„Zeit vergeht“ und „Aufruf des eingehenden Webhooks“ werden jeweils allein gewählt."],
+  ["Il faut remplir", "Erfüllt sein müssen"],
+  ["Sans condition, la règle vaut pour tous les tickets.", "Ohne Bedingung gilt die Regel für alle Tickets."],
+  ["Choisir une étape", "Schritt wählen"],
+  ["La suite", "Ablauf"],
+  ["À compléter", "Unvollständig"],
+  ["Se ferait", "Würde ausgeführt"],
+  ["Pas concernée", "Nicht betroffen"],
+  ["Pour enregistrer ou essayer la règle : un nom, un déclencheur et au moins une étape, toutes complètes.", "Zum Speichern oder Testen der Regel: ein Name, ein Auslöser und mindestens ein Schritt, alle vollständig."],
 ];
 
 export const TEMPLATES = [
@@ -7755,4 +7780,6 @@ export const TEMPLATES = [
   ["Supprimés après {} mois", "Nach {1} Monat(en) gelöscht"],
   ["Rendus anonymes après {} mois", "Nach {1} Monat(en) anonymisiert"],
   ["{} automatisation(s)", "{1} Automatisierung(en)"],
+  // v12 : règle en schéma
+  ["{} fois au plus par ticket", "höchstens {1}-mal pro Ticket"],
 ];

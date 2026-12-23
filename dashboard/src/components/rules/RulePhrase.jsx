@@ -33,9 +33,9 @@ function Condition({ c, ctx }) {
     </>
   );
 }
-const Conditions = ({ list, match, ctx }) => <Join items={list.map((c, i) => <Condition key={i} c={c} ctx={ctx} />)} word={match === 'any' ? 'ou' : 'et'} />;
+export const Conditions = ({ list, match, ctx }) => <Join items={list.map((c, i) => <Condition key={i} c={c} ctx={ctx} />)} word={match === 'any' ? 'ou' : 'et'} />;
 
-function Action({ a, ctx }) {
+export function Action({ a, ctx }) {
   const v = a.value;
   if (a.type === 'wait') return <><span>Attendre</span> {v.for === 'delay' ? <Said>{duration(v.minutes || 0)}</Said> : <Said>{label(WAITS, v.for)}</Said>}</>;
   if (a.type === 'parallel') return <><span>En parallèle</span> ({v.branches.map((b, i) => <Fragment key={i}>{i > 0 && ' | '}<Actions list={b.actions} ctx={ctx} /></Fragment>)})</>;
@@ -51,15 +51,18 @@ function Action({ a, ctx }) {
 }
 export const Actions = ({ list, ctx }) => <Join items={list.map((a, i) => <Action key={i} a={a} ctx={ctx} />)} word="puis" />;
 
+export function When({ rule: r }) {
+  const timer = r.timer || TIMER;
+  if (!r.triggers.length) return '…';
+  return r.triggers.includes('time')
+    ? <><Said>{duration(timer.minutes)}</Said> <span className="text-ink-3">{timer.direction === 'before' ? 'avant' : 'après'}</span> <Said>{label(BASES, timer.basis)}</Said></>
+    : <Join items={r.triggers.map(t => <Said key={t}>{label(TRIGGERS, t)}</Said>)} word="ou" />;
+}
 const Key = ({ children, color }) => <strong className={`font-semibold ${color}`}>{children}</strong>;
 export default function RulePhrase({ rule: r, ctx, className = '' }) {
-  const timer = r.timer || TIMER;
   return (
     <p className={`text-ink-2 wrap-anywhere ${className}`}>
-      <Key color="text-primary-light">Quand</Key>{' '}
-      {!r.triggers.length ? '…' : r.triggers.includes('time')
-        ? <><Said>{duration(timer.minutes)}</Said> <span className="text-ink-3">{timer.direction === 'before' ? 'avant' : 'après'}</span> <Said>{label(BASES, timer.basis)}</Said></>
-        : <Join items={r.triggers.map(t => <Said key={t}>{label(TRIGGERS, t)}</Said>)} word="ou" />}
+      <Key color="text-primary-light">Quand</Key>{' '}<When rule={r} />
       {r.conditions.length > 0 && <>{' · '}<Key color="text-sky-400">Si</Key> <Conditions list={r.conditions} match={r.match} ctx={ctx} /></>}
       {r.actions.length > 0 && <>{' · '}<Key color="text-emerald-400">Alors</Key> <Actions list={r.actions} ctx={ctx} /></>}
       {r.conditions.length > 0 && r.elseActions?.length > 0 && <>{' · '}<Key color="text-amber-400">Sinon</Key> <Actions list={r.elseActions} ctx={ctx} /></>}

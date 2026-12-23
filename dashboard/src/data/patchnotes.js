@@ -18,6 +18,18 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v18.1.0',
+    date: 'à venir',
+    title: 'Une règle se lit et s\'écrit comme un schéma',
+    titleEn: 'A rule reads and is written as a diagram',
+    changes: [
+      { type: 'new', text: 'La page d\'une règle est un schéma : quand, si, alors, sinon, limites. Une seule carte est ouverte à la fois, à droite, et l\'adresse la garde.', en: 'The page of a rule is a diagram: when, if, then, otherwise, limits. A single card is open at a time, on the right, and the address keeps it.' },
+      { type: 'new', text: 'L\'essai est à côté de la règle : après « Essayer », chaque carte dit si ses conditions sont remplies et si l\'étape se ferait.', en: 'The trial is beside the rule: after “Try”, each card says whether its conditions are met and whether the step would run.' },
+      { type: 'new', text: '« Déplacer vers » envoie une étape dans « Alors », « Sinon » ou une branche, sans souris.', en: '“Move to” sends a step to “Then”, “Otherwise” or a branch, without a mouse.' },
+      { type: 'impr', text: 'Les étapes et les déclencheurs sont rangés par famille, et une étape incomplète est signalée avant l\'enregistrement.', en: 'Steps and triggers are sorted by family, and an incomplete step is pointed out before saving.' },
+    ],
+  },
+  {
     version: 'v18.0.0',
     date: '23 décembre 2026',
     title: 'Toutes les automatisations au même endroit',
