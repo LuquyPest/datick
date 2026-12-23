@@ -7,9 +7,14 @@ export const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 place
 // What can be chosen by typing a name: contacts, or the custom objects of a type (v13)
 export const searchContacts = q => api.get('/profiles', { params: { q } }).then(r => (r.data?.members || []).filter(m => m.contact_id).slice(0, 8).map(m => ({ id: m.contact_id, name: m.tag, detail: m.email })));
 export const searchObjects = typeId => q => api.get('/objects', { params: { q, type: typeId || undefined, limit: 8 } }).then(r => (r.data?.objects || []).map(o => ({ id: o.id, name: o.name, detail: o.typeName })));
+// v15.3: elements of the inventory; people to hand one over to (contacts, with or without tickets, and the
+// staff when « staff » is true)
+export const searchAssets = except => q => api.get('/assets', { params: { q, limit: 9 } }).then(r => (r.data?.assets || []).filter(a => String(a.id) !== String(except)).slice(0, 8).map(a => ({ id: a.id, name: a.name, detail: [a.typeName, a.serial].filter(Boolean).join(' · ') })));
+export const searchPeople = staff => q => api.get('/assets/loans/people', { params: { q } }).then(r => (r.data?.people || []).filter(p => staff || p.contactId).map(p => ({ id: p.contactId ? `c${p.contactId}` : `s${p.staffId}`, contactId: p.contactId, staffId: p.staffId, name: p.name, detail: p.detail })));
+export const searchTickets = q => api.get('/search', { params: { q } }).then(r => (r.data?.tickets || []).map(t => ({ id: t.id, name: `#${t.id} ${t.subject || ''}`, detail: t.owner_tag })));
 
 // value: { id, name } or null · onPick(null) empties it. Without « value », a box that only adds.
-export default function ObjectPicker({ value = null, onPick, search, label, placeholder, small = false }) {
+export default function ObjectPicker({ value = null, onPick, search, label, placeholder, small = false, autoFocus = false }) {
   const [q, setQ] = useState('');
   const [found, setFound] = useState(null);
   useEffect(() => {
@@ -31,7 +36,7 @@ export default function ObjectPicker({ value = null, onPick, search, label, plac
       // Inside a form, Enter in the box takes the first result instead of sending the form
       if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (found?.[0]) pick(found[0]); }
     }}>
-      <input value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} aria-label={label} className={INPUT} />
+      <input autoFocus={autoFocus} value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} aria-label={label} className={INPUT} />
       {found && (
         <ul className="absolute z-10 mt-1 w-full rounded-xl border border-overlay/8 bg-surface-elevated shadow-card max-h-48 overflow-y-auto">
           {found.length === 0 && <li className="px-2.5 py-1.5 text-xs text-ink-4">Aucun résultat.</li>}

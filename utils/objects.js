@@ -102,18 +102,35 @@ async function named(db, list, types) {
   return Object.fromEntries(rows.map(r => [r.id, { id: r.id, name: r.name }]));
 }
 
-async function list(db, types, { typeId = null, q = '', contactId = null, organizationId = null, ticketId = null, limit = 50, offset = 0 } = {}) {
+// v15.3: what the list of a type can be ordered by — « f_ » and the key of a field for its values
+const SORTS = { name: 'o.name', contact: 'c.display_name', organization: 'g.name', created: 'o.created_at', updated: 'o.updated_at', number: 'o.id' };
+const pathOf = f => `$."${f.key}"`; // a key only holds letters, numbers and _
+const fieldOf = (type, id) => type?.fields.find(f => `f_${f.key}`.slice(0, 40) === id);
+
+// values (v15.3): { field key: value } — the choice, or « oui » / « non » of a checkbox; one type only
+async function list(db, types, { typeId = null, q = '', contactId = null, organizationId = null, ticketId = null, limit = 50, offset = 0, sort = 'name', dir = 'asc', values = {} } = {}) {
   const seen = types.filter(t => !typeId || t.id === Number(typeId)).map(t => t.id);
+  const type = typeId ? types.find(t => t.id === Number(typeId)) : null;
   if (!seen.length) return { total: 0, objects: [], names: {} };
   const where = ['o.type_id IN (?)'], params = [seen];
-  if (contactId) { where.push('o.contact_id = ?'); params.push(Number(contactId) || 0); }
-  if (organizationId) { where.push('o.organization_id = ?'); params.push(Number(organizationId) || 0); }
+  if (contactId === 'aucun') where.push('o.contact_id IS NULL');
+  else if (contactId) { where.push('o.contact_id = ?'); params.push(Number(contactId) || 0); }
+  if (organizationId === 'aucune') where.push('o.organization_id IS NULL');
+  else if (organizationId) { where.push('o.organization_id = ?'); params.push(Number(organizationId) || 0); }
   if (ticketId) { where.push('o.id IN (SELECT object_id FROM object_tickets WHERE ticket_id = ?)'); params.push(Number(ticketId) || 0); }
   const term = str(q, 100);
   if (term) { where.push('(o.name LIKE ? OR o.search LIKE ?)'); params.push(likeOf(term), likeOf(term)); }
+  for (const f of type?.fields || []) {
+    const v = Object.hasOwn(values, f.key) ? values[f.key] : null;
+    if (!v || !['choice', 'checkbox'].includes(f.type)) continue;
+    if (f.type === 'choice') { where.push('JSON_VALUE(o.fields, ?) = ?'); params.push(pathOf(f), String(v)); }
+    else { where.push(`COALESCE(JSON_VALUE(o.fields, ?), '0') ${v === 'oui' ? '' : 'NOT '}IN ('1', 'true')`); params.push(pathOf(f)); }
+  }
   const w = where.join(' AND ');
+  const field = fieldOf(type, sort), by = field ? (field.type === 'number' ? 'CAST(JSON_VALUE(o.fields, ?) AS DOUBLE)' : 'JSON_VALUE(o.fields, ?)') : Object.hasOwn(SORTS, sort) ? SORTS[sort] : SORTS.name;
+  const at = field ? [pathOf(field), pathOf(field)] : [];
   const [{ total }] = await db(`SELECT COUNT(*) AS total FROM custom_objects o WHERE ${w}`, params);
-  const rows = await db(`${SELECT} WHERE ${w} ORDER BY o.name, o.id LIMIT ? OFFSET ?`, [...params, Math.min(500, Math.max(1, Number(limit) || 50)), Math.max(0, Number(offset) || 0)]);
+  const rows = await db(`${SELECT} WHERE ${w} ORDER BY ${by} IS NULL, ${by} ${dir === 'desc' ? 'DESC' : 'ASC'}, o.name, o.id LIMIT ? OFFSET ?`, [...params, ...at, Math.min(500, Math.max(1, Number(limit) || 50)), Math.max(0, Number(offset) || 0)]);
   const objects = rows.map(o => shape(o, types.find(t => t.id === o.type_id)));
   return { total: Number(total), objects, names: await named(db, objects, types) };
 }
@@ -123,7 +140,9 @@ async function get(db, types, id) {
   const o = shape(row, types.find(t => t.id === row.type_id));
   const from = await db('SELECT DISTINCT o.id, o.name, o.type_id FROM object_refs r JOIN custom_objects o ON o.id = r.from_id WHERE r.to_id = ? AND o.type_id IN (?) ORDER BY o.name LIMIT 200', [o.id, types.map(t => t.id)]);
   const history = await db('SELECT actor_tag, changes, created_at FROM object_history WHERE object_id = ? ORDER BY id DESC LIMIT 100', [o.id]);
-  return { ...o, names: await named(db, [o], types), usedBy: from.map(x => ({ id: x.id, name: x.name, typeName: types.find(t => t.id === x.type_id)?.name })),
+  // v15.3: where the page of its contact is
+  const [who] = o.contactId ? await db('SELECT COALESCE(MAX(CASE WHEN ci.value = c.seed THEN ci.value END), MIN(ci.value)) AS value FROM contacts c JOIN contact_identities ci ON ci.contact_id = c.id WHERE c.id = ?', [o.contactId]) : [];
+  return { ...o, contactIdentity: who?.value || null, names: await named(db, [o], types), usedBy: from.map(x => ({ id: x.id, name: x.name, typeName: types.find(t => t.id === x.type_id)?.name })),
     history: history.map(h => ({ by: h.actor_tag, changes: parseJsonField(h.changes, {}), at: h.created_at })) };
 }
 

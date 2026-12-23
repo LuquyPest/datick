@@ -24,7 +24,7 @@ async function profile(db, ids, vis, primary = ids[0], hiddenFields = []) {
   const [tickets, [rating], [bl], [time], fieldRows, labels, [{ n: notes }]] = await Promise.all([
     db(`SELECT id, subject, status, stage, priority, created_at, closed_at, owner_tag, owner_id FROM tickets t WHERE t.owner_id IN (?) AND ${vis.sql} ORDER BY id DESC LIMIT 100`, [ids, ...vis.params]),
     db(`SELECT AVG(r.rating) AS avg, COUNT(*) AS n FROM ticket_ratings r JOIN tickets t ON t.id = r.ticket_id WHERE r.owner_id IN (?) AND ${vis.sql}`, [ids, ...vis.params]),
-    db('SELECT reason, expires_at, added_at FROM blacklist WHERE user_id IN (?) AND (expires_at IS NULL OR expires_at > NOW())', [ids]),
+    db('SELECT user_id, reason, expires_at, added_at FROM blacklist WHERE user_id IN (?) AND (expires_at IS NULL OR expires_at > NOW())', [ids]),
     db(`SELECT COALESCE(SUM(COALESCE(tt.seconds, LEAST(TIMESTAMPDIFF(SECOND, tt.started_at, NOW()), 28800))), 0) AS s
         FROM ticket_time tt JOIN tickets t ON t.id = tt.ticket_id WHERE t.owner_id IN (?) AND ${vis.sql}`, [ids, ...vis.params]).catch(() => [{ s: 0 }]),
     // Latest value of each custom field across the member's tickets (order number, in-game name…)

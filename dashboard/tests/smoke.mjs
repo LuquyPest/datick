@@ -96,13 +96,16 @@ const PAGES = [
   ['kanban-statuts', '/kanban', 'Attente fournisseur'],
   ['equipes', '/equipe?tab=equipes', 'Reçoit les tickets des sujets'],
   ['competences', '/equipe?tab=competences', "Compétences de l'espace"],
-  ['parc', '/parc/1', 'Historique'],
+  ['parc', '/parc/1?onglet=activite', 'Création'], // v15.3: the history is a tab
+  ['parc-relations', '/parc/1?onglet=relations', 'BASE-PAIE'],
+  ['parc-tickets', '/parc/1?onglet=tickets', 'Écran noir au démarrage'],
+  ['parc-vue-csv', '/parc?vue=csv', 'Exporter le parc (CSV)'],
   ['ticket-tiers', '/tickets/1?onglet=tiers', 'Le demandeur ne voit rien de ces échanges.'], // v14.3
   ['analytics-prevision', '/analytics?tab=forecast', 'Jour le plus chargé'],
   ['parc-releve', '/parc/1', 'Latitude 5450'], // v14.8
-  ['parc-pret', '/parc/1', 'Chargeur et sacoche'], // v14.2
+  ['parc-pret', '/parc/1?onglet=prets', 'Chargeur et sacoche'], // v14.2
   ['changement-periode', '/changements/1', 'Créneau dans une période bloquée : Clôture comptable'],
-  ['parc-licence', '/parc/1', '2 utilisé(s) sur 5'],
+  ['parc-licence', '/parc/1?onglet=garantie', '2 utilisé(s) sur 5'],
   ['parc-echeances', '/parc', '3/2 sièges'],
   ['mises-en-production', '/mises-en-production/1', 'Points à vérifier, par étape'],
   ['comite', '/comite/1', 'Décision du comité :'],
@@ -111,6 +114,9 @@ const PAGES = [
   ['settings-import-outil', '/reglages/import', 'Importer depuis un autre outil'],
   ['settings-sauvegarde-espace', '/settings?tab=sauvegarde', 'Télécharger la sauvegarde'],
   ['objets', '/objets/1', 'CMD-1042'], // v13
+  ['objets-liste', '/objets', 'CMD-1043'], // v15.3
+  ['objets-activite', '/objets/1?onglet=activite', 'Création'],
+  ['objets-cite', '/objets/1?onglet=lies', 'CMD-1043'],
   ['settings-objets', '/reglages/objets', 'Réservé à'],
   ['settings-accueil-clients', '/reglages/accueil-clients', 'Ajouter un bloc'], // v14
   ['appels', '/appels', '+33611110003'], // v13
@@ -152,6 +158,11 @@ const PAGES = [
   ['invite', '/invite', 'Litige commande', true],
   ['profils', '/profils', 'Une fiche par personne'],
   ['profil', '/profils/200000000000000005', 'Déjà remboursé deux fois'],
+  ['profil-discussion', '/profils/200000000000000005?onglet=discussion', 'Noté, merci.'], // v15.3
+  ['profil-tickets', '/profils/200000000000000005?onglet=tickets', 'Facture introuvable'],
+  ['profil-materiel', '/profils/200000000000000005?onglet=materiel', 'PC-COMPTA-07'],
+  ['profil-objets', '/profils/200000000000000005?onglet=objets', 'CMD-1042'],
+  ['profil-activite', '/profils/200000000000000005?onglet=activite', 'Contact modifié'],
   ['procedures', '/procedures', 'Vérifier sur le tableau Stripe'],
   ['patchnotes', '/patchnotes', 'Patchnotes'],
   ['profile', '/profile', 'Dernière utilisation'],
@@ -284,7 +295,10 @@ const PAGES = [
 
 // v13: what opens over a page, or inside it, checked by axe like a page.
 //   [name, path, what opens it, what must then be there]
-const button = (name, exact = false) => p => p.getByRole('button', { name, exact }).locator('visible=true').first().click({ timeout: 4000 });
+// The first click waits for the page to be there: Firefox and WebKit start slowly on a busy machine
+const SLOW = 10000;
+const button = (name, exact = false) => p => p.getByRole('button', { name, exact }).locator('visible=true').first().click({ timeout: SLOW });
+const link = name => p => p.getByRole('link', { name, exact: true }).locator('visible=true').first().click({ timeout: SLOW });
 const dialog = p => p.locator('[role="dialog"]').locator('visible=true').last();
 const STATES = [
   ['evenements-webhook', '/reglages/extensions', p => p.getByRole('switch', { name: /^Webhooks sortants/ }).click({ timeout: 4000 }), p => p.getByText('Changement qui avance')], // v14.6
@@ -319,17 +333,22 @@ const STATES = [
   ['organisations-colonnes', '/organisations', button('Colonnes', true), p => p.getByRole('checkbox', { name: 'Horaires' })],
   ['tiers-fil', '/tickets/1?onglet=tiers', button(/Retour de l'écran/), p => p.getByText('Voici le bon de retour')], // v14.3
   ['tiers-nouveau', '/tickets/1?onglet=tiers', button('Écrire à un tiers'), p => p.getByLabel('Objet de l\'e-mail')],
-  ['parc-prets', '/parc', button('Prêts', true), p => p.getByText('Libre sur une période', { exact: true })], // v14.2
-  ['parc-sources', '/parc', button('Sources', true), p => p.getByText('Lire maintenant')], // v14.8
-  ['parc-source-nouvelle', '/parc', async p => { await button('Sources', true)(p); await button('Ajouter une source')(p); }, p => p.getByLabel('Secret de l\'application')],
-  ['parc-consommables', '/parc', async p => { await button('Consommables', true)(p); await button(/^Toner noir/)(p); }, p => p.getByText('Imprimante de l’accueil', { exact: true })],
+  ['parc-prets', '/parc', link('Prêts'), p => p.getByText('Libre sur une période', { exact: true })], // v14.2
+  ['parc-sources', '/parc', link('Sources'), p => p.getByText('Lire maintenant')], // v14.8
+  ['parc-source-nouvelle', '/parc', async p => { await link('Sources')(p); await button('Ajouter une source')(p); }, p => p.getByLabel('Secret de l\'application')],
+  ['parc-consommables', '/parc', async p => { await link('Consommables')(p); await button(/^Toner noir/)(p); }, p => p.getByText('Imprimante de l’accueil', { exact: true })],
   ['modele-whatsapp', '/tickets/9', async p => { await button('Envoyer un modèle WhatsApp')(p); await p.getByLabel('Modèle approuvé').selectOption({ index: 1 }); }, p => p.getByText('Meta facture les modèles envoyés.')], // v14.9
   ['revue-incident', '/incidents?incident=2', button('Modifier la revue'), p => p.getByLabel('Ce qui a manqué')],
-  ['preter', '/parc/1', button('Prêter ou réserver'), p => p.getByLabel('Personne qui emprunte')],
+  ['preter', '/parc/1?onglet=prets', button('Prêter ou réserver'), p => p.getByLabel('Personne qui emprunte')],
   ['periode-bloquee', '/changements', button('Bloquer une période'), p => p.getByLabel('Nom de la période')],
   ['element', '/parc', button('Nouvel élément'), p => p.locator('main input').nth(1)],
   ['objet', '/objets', button('Nouvel objet'), p => p.getByRole('button', { name: 'Créer', exact: true })],
-  ['type-element', '/parc', async p => { await button('Types', true)(p); await button('Nouveau type')(p); }, p => p.getByLabel('Nom du type')],
+  ['remettre', '/parc/2', button('Remettre', true), p => p.getByLabel('À qui le remettre')], // v15.3
+  ['proprietaire', '/parc/1', button('Modifier : Propriétaire'), p => p.getByLabel('Propriétaire', { exact: true })],
+  ['parc-selection', '/parc', async p => { await p.getByRole('checkbox', { name: 'Tout sélectionner' }).check({ timeout: 4000 }); await button('Changer le lieu')(p); }, p => p.getByLabel('Nouveau lieu')],
+  ['bloquer', '/profils/200000000000000005', button('Bloquer', true), p => p.getByLabel('Durée du blocage')],
+  ['objet-csv', '/objets', button('Importer', true), p => p.getByRole('button', { name: 'Choisir un fichier' })],
+  ['type-element', '/parc', async p => { await link('Types')(p); await button('Nouveau type')(p); }, p => p.getByLabel('Nom du type')],
   ['audit-analytique', '/audit', button('Analytique', true), p => p.locator('.recharts-bar-rectangle').first()],
   ['appel-ticket', '/appels', button('Ticket…', true), p => p.getByLabel('Sujet de l\'appel')],
   // The call comes by the live stream: one event, once the page listens
@@ -605,7 +624,7 @@ async function pass(spec) {
         const [name, p, open, opened] = states.shift();
         w.state.anonymous = false; w.state.me = null;
         await w.page.goto(base + p, { waitUntil: 'networkidle' });
-        const ok = await open(w.page).then(() => opened(w.page).waitFor({ timeout: 4000 })).then(() => true, () => false);
+        const ok = await open(w.page).then(() => opened(w.page).waitFor({ timeout: SLOW })).then(() => true, () => false);
         if (!ok) failures.push(`[${theme}] état ouvert ${name} : non atteint`);
         await w.page.waitForTimeout(100);
         await w.page.screenshot({ path: path.join(OUT, `${theme}-etat-${name}.png`) });
@@ -669,6 +688,61 @@ async function pass(spec) {
     if (bad.length) { failures.push(`[${theme}] messages d'état : ${bad.map(([k, v]) => `${k} ${v}`).join(', ')}`); await page.screenshot({ path: path.join(OUT, 'echec-annonces.png') }); }
     console.log(`${bad.length ? 'FAIL' : 'PASS'}  ${theme} messages d'état annoncés : ${Object.keys(results).join(', ')}`);
   }
+  // v15.3: the lists cut by the server (what is asked of it), handing over and giving back, an owner
+  // found by name, one value at a time on an element, an object and a contact
+  if (theme === 'dark' && (!SOME.length || SOME.some(x => 'gestes-parc'.startsWith(x)))) {
+    state.anonymous = false;
+    const wrong = [], calls = [];
+    const step = async (name, fn) => { try { if (await fn() === false) wrong.push(name); } catch (e) { wrong.push(`${name} (${e.message.split('\n')[0]})`); } };
+    const spy = async r => {
+      const m = r.request().method(), u = new URL(r.request().url());
+      calls.push({ m, path: u.pathname, query: Object.fromEntries(u.searchParams), body: m === 'GET' ? null : r.request().postDataJSON() });
+      if (m === 'GET') return u.pathname === '/api/assets' && !u.searchParams.has('contact') ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK['/api/assets'], total: 120 }) }) : r.fallback();
+      const back = u.pathname === '/api/assets/bulk' ? { done: 2, errors: [] } : MOCK[u.pathname.replace(/\/(hand-over|take-back|contact)$/, '')] || { ok: true };
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(back) });
+    };
+    await page.route('**/api/**', spy);
+    const asked = (m, p, test) => calls.some(c => c.m === m && c.path === p && test(c));
+    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), wait = () => page.waitForTimeout(500);
+    const press = (name, o = {}) => page.getByRole('button', { name, exact: true, ...o }).first().click({ timeout: 4000 });
+    const go = async p => { calls.length = 0; await page.goto(base + p, { waitUntil: 'networkidle' }); };
+    await go('/parc');
+    await step('le serveur coupe la liste', async () => asked('GET', '/api/assets', c => c.query.limit === '50' && c.query.offset === '0' && c.query.sort === 'name') && await page.getByText('120 résultat(s)').isVisible());
+    await step('page suivante', async () => { await press('Page suivante'); await wait(); return asked('GET', '/api/assets', c => c.query.offset === '50'); });
+    await step('recherche et filtre envoyés au serveur', async () => { await page.getByLabel('Nom, n° de série, lieu, personne…').fill('compta'); await press('Filtrer'); await press('Statut'); await page.getByRole('dialog').getByRole('button', { name: 'En stock', exact: true }).click({ timeout: 4000 }); await wait(); return asked('GET', '/api/assets', c => c.query.q === 'compta' && c.query.status === 'in_stock' && c.query.offset === '0'); });
+    await step('tri par le serveur', async () => { await page.getByRole('columnheader', { name: 'Lieu' }).getByRole('button').click(); await wait(); return asked('GET', '/api/assets', c => c.query.sort === 'location' && c.query.dir === 'asc'); });
+    await go('/parc');
+    await step('plusieurs éléments remis à une personne', async () => {
+      await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check(); await press('Remettre à'); await page.getByLabel('À qui les remettre').fill('nadia'); await page.getByRole('button', { name: /^Nadia Benali/ }).click({ timeout: 4000 }); await wait();
+      return asked('POST', '/api/assets/bulk', c => same(c.body, { ids: [1, 2], action: 'person', value: 3 }));
+    });
+    await step('plusieurs éléments rendus', async () => { await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check(); await press('Rendre'); await wait(); return asked('POST', '/api/assets/bulk', c => same(c.body, { ids: [1, 2], action: 'return' })); });
+    await go('/parc/1');
+    await step('le propriétaire se cherche par son nom', async () => { await press('Modifier : Propriétaire'); await page.getByLabel('Propriétaire', { exact: true }).fill('nadia'); await page.getByRole('button', { name: /^Nadia Benali/ }).click({ timeout: 4000 }); await wait(); return asked('PATCH', '/api/assets/1', c => same(c.body, { ownerContactId: 3 })); });
+    await step('un seul champ du type envoyé', async () => { await page.getByLabel('Système', { exact: true }).selectOption('macOS'); await wait(); return asked('PATCH', '/api/assets/1', c => same(c.body, { fields: { systeme: 'macOS' } })); });
+    await step('rendre en un geste', async () => { await press('Rendre'); await wait(); return asked('POST', '/api/assets/1/take-back', () => true); });
+    await go('/parc/2');
+    await step('remettre en prêt', async () => { await press('Remettre'); await page.getByLabel('À qui le remettre').fill('ali'); await page.getByRole('button', { name: /^Alice/ }).click({ timeout: 4000 }); await press('Remettre maintenant'); await wait(); return asked('POST', '/api/assets/2/hand-over', c => c.body.staffId === '2' && /^\d{4}-\d{2}-\d{2}$/.test(c.body.dueOn)); });
+    await go('/objets');
+    await step('colonnes du type', async () => await page.getByRole('columnheader', { name: 'Montant' }).isVisible() && await page.getByRole('columnheader', { name: 'État de la commande' }).isVisible());
+    await step('filtre sur un champ du type', async () => { await press('Filtrer'); await press('État de la commande'); await page.getByRole('dialog').getByRole('button', { name: 'Payée', exact: true }).click({ timeout: 4000 }); await wait(); return asked('GET', '/api/objects', c => c.query.f_etat === 'Payée' && c.query.type === '1'); });
+    await go('/objets/1');
+    await step('un champ de l\'objet', async () => { await page.getByRole('checkbox', { name: 'Urgent' }).click(); await wait(); return asked('PUT', '/api/objects/1', c => same(c.body, { fields: { urgent: false } })); });
+    await go('/profils/200000000000000005');
+    await step('une valeur du contact', async () => { await press('Modifier : E-mail membre1@example.com'); await page.getByRole('textbox', { name: 'E-mail', exact: true }).fill('nouveau@example.com'); await page.getByRole('textbox', { name: 'E-mail', exact: true }).press('Enter'); await wait(); return asked('PATCH', '/api/profiles/200000000000000005/contact', c => same(c.body, { email: 'nouveau@example.com' })); });
+    await go('/profils');
+    const csv = () => page.getByRole('button', { name: 'CSV', exact: true }).count();
+    await step('export des contacts pour qui gère l\'espace', async () => await csv() === 1);
+    state.me = { role: 'support', isOwner: false, permissions: ['view_tickets', 'reply_ticket'] };
+    await go('/profils');
+    await step('pas d\'export des contacts sans ce droit', async () => await page.getByRole('heading', { name: 'Contacts', level: 1 }).isVisible() && await csv() === 0);
+    state.me = null;
+    await page.unroute('**/api/**', spy);
+    await page.evaluate(() => localStorage.removeItem('displayPrefs'));
+    if (wrong.length) failures.push(`[${theme}] parc, objets, contacts : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} parc, objets, contacts`);
+  }
+
   if (SOME.length) { await page.close(); return; }
 
   // v14: the home page of the clients is composed on the left and shown on the right; a request

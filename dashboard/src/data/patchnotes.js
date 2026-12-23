@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v15.3.0',
+    date: 'à venir',
+    title: 'Parc, objets et contacts plus simples',
+    titleEn: 'Simpler inventory, objects and contacts',
+    changes: [
+      { type: 'impr', text: 'Parc : une liste à trier et filtrer, avec des actions sur plusieurs éléments à la fois, et une fiche à onglets où chaque valeur se modifie d\'un clic.', en: 'Inventory: a list you can sort and filter, with actions on several elements at once, and a page with tabs where each value changes with a click.' },
+      { type: 'new', text: 'Remettre et rendre : confie un élément à quelqu\'un, en prêt ou pour de bon, en le cherchant par son nom ou son e-mail ; un clic suffit pour le retour.', en: 'Hand over and take back: give an element to someone, on loan or for good, by searching for their name or e-mail; one click takes it back.' },
+      { type: 'new', text: 'Carte des relations : vois ce dont un élément a besoin, et ce qui a besoin de lui.', en: 'Relations map: see what an element needs, and what needs it.' },
+      { type: 'impr', text: 'Objets : une liste par type, avec ses champs en colonnes, et la même fiche à onglets.', en: 'Objects: one list per type, with its fields as columns, and the same page with tabs.' },
+      { type: 'impr', text: 'Contacts : organisation, tickets ouverts et dernière activité dans la liste ; tickets, matériel, objets et activité sur la fiche. L\'export CSV est réservé à qui gère l\'espace.', en: 'Contacts: organisation, open tickets and last activity in the list; tickets, equipment, objects and activity on the page. The CSV export is for those who manage the space.' },
+    ],
+  },
+  {
     version: 'v15.2.0',
     date: '23 décembre 2026',
     title: 'Traiter ses tickets à la suite',

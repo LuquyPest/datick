@@ -315,7 +315,9 @@ Sur un **changement**, une **mise en production** ou un **ticket** (une livraiso
 
 **Contacts** (menu Support) : une fiche par personne, quel que soit le canal. Chaque fiche regroupe ses **identités** : son compte Discord, son adresse pour les [tickets par e-mail](./integrations#tickets-par-e-mail), plus tard le portail web. Les fiches se créent d'elles-mêmes à partir des tickets, rien à saisir.
 
-- **La fiche** : tous les tickets de ses identités, la note moyenne qu'elle donne, le temps passé, les champs personnalisés, la liste noire, les étiquettes (*VIP*, *à surveiller*…) et la discussion du staff à son sujet. Un nom, une adresse et des notes libres (société, téléphone, contexte) se modifient sur la fiche.
+- **La liste** : nom, e-mail, organisation, tickets ouverts, tickets en tout et dernière activité. Elle se cherche, se trie par colonne et se filtre (organisation, canal, avec ou sans ticket ouvert). Coche plusieurs contacts pour changer leur organisation d'un coup ; **CSV** (fondateurs et permission **Paramètres**) exporte ce qui est affiché.
+- **La fiche** : un clic sur une valeur la modifie (nom, e-mail, organisation, notes). Ses onglets montrent l'**aperçu** (note moyenne, temps passé, derniers champs remplis, identités), les **tickets**, la **discussion de l'équipe**, le **matériel**, les **objets** et l'**activité** (qui a changé quoi, et quand). Les étiquettes (*VIP*, *à surveiller*…) sont à droite.
+- **Bloquer** un contact Discord, ou le débloquer, se fait en haut de sa fiche (fondateurs).
 - **Fusionner** : quand `@pseudo` sur Discord et `marie@exemple.fr` sont la même personne, cherche l'autre contact depuis la fiche puis fusionne. Les identités, la discussion et les étiquettes rejoignent la fiche gardée ; les tickets ne bougent pas.
 - **Détacher** une identité, pour corriger une fusion par erreur : elle retrouve une fiche à elle. L'identité principale (celle d'origine de la fiche) reste.
 - **Confidentialité** : une fiche ne montre à chacun que les tickets qu'il a le droit de voir, chiffres compris ; un ticket restreint à un grade ou confidentiel n'y apparaît pas pour les autres.
@@ -431,16 +433,24 @@ Menu **Mises en production** (avec les changements, permission **Répondre** pou
 
 ![Un élément du parc : champs, relations et historique](/images/parc.png)
 
-Menu **Parc** : l'inventaire de l'espace (CMDB) — ordinateurs, serveurs, logiciels, licences, services… Coupé tant qu'un fondateur ne l'active pas.
+Menu **Parc** : l'inventaire de l'espace (CMDB) — ordinateurs, serveurs, logiciels, licences, services… Coupé tant qu'un fondateur ne l'active pas ; il se coupe dans **Réglages → Fonctions facultatives**.
 
 | | |
 |---|---|
-| **Types** | Définis par l'espace (**Types**, fondateurs et permission **Paramètres**), chacun avec ses champs : texte, nombre, date ou choix dans une liste. Un type encore utilisé ne se supprime pas |
+| **Types** | Définis par l'espace (**Parc → Types**, fondateurs et permission **Paramètres**), chacun avec ses champs : texte, nombre, date ou choix dans une liste. Un type encore utilisé ne se supprime pas |
 | **Éléments** | Un type, un nom, un **statut** (en service, en stock, en maintenance, retiré), un numéro de série, un lieu, un propriétaire (organisation et/ou fiche contact), les champs de son type et des notes (permission **Répondre**) |
 | **Relations** | *Dépend de*, *installé sur*, *fait partie de*, vues des deux côtés (« héberge », « comprend ») ; pas de boucle d'*installé sur* ni de *fait partie de* |
-| **Historique** | Chaque création, modification et relation, avec qui et quand |
+| **Activité** | Chaque création, modification et relation, avec qui et quand |
 
-La liste se cherche par nom, numéro de série ou lieu, et se filtre par type, statut et organisation (sous-organisations comprises). Supprimer une organisation ou une fiche contact laisse ses éléments, sans propriétaire.
+En haut de la page : **Éléments**, **Prêts**, **Consommables**, **Sources**, **Types** et **Importer, exporter**.
+
+**La liste** se cherche par nom, numéro, numéro de série, lieu, personne ou organisation. Elle se trie par colonne et se filtre par type, statut, organisation (sous-organisations comprises) et échéance, ou sur les éléments sans propriétaire. **Colonnes** choisit ce qui s'affiche, **CSV** exporte ces lignes. Coche plusieurs éléments (500 au plus) pour les **remettre à** quelqu'un, les **rendre**, changer leur statut ou leur lieu, ou imprimer leurs étiquettes ; ceux qui sont refusés sont nommés, avec la raison.
+
+**La fiche** s'ouvre en lecture : un clic sur une valeur la modifie, elle seule. Ses onglets : aperçu, tickets, relations, prêts, garantie et contrats, activité. L'onglet **Relations** dessine une carte : à gauche ce qui a besoin de l'élément, à droite ce dont il a besoin, sur deux niveaux ; un clic ouvre l'élément voisin.
+
+**Remettre et rendre** : **Remettre**, en haut de la fiche, demande à qui (par son nom ou son adresse e-mail), puis *un prêt, à rendre* avec une date, ou *pour de bon* : la personne en devient propriétaire et l'élément passe *en service*. **Rendre** fait l'inverse en un clic : le prêt se termine, ou le propriétaire est retiré, et l'élément repasse *en stock*. L'ancien propriétaire reste dans l'activité.
+
+Supprimer une organisation ou une fiche contact laisse ses éléments, sans propriétaire.
 
 - **Liés aux tickets, problèmes et changements** : **Éléments du parc** sur leur fiche (permission **Répondre**) ; la fiche d'un élément montre ce qui le concerne. Chaque lien est au journal du ticket.
 - **Le demandeur choisit** l'un de ses éléments (ceux de sa fiche contact) en ouvrant un ticket dans l'[espace membre](./espace-membre) (« Concerne »).
@@ -487,7 +497,7 @@ Avec **Alerter à partir de**, les fondateurs sont prévenus quand le seuil est 
 
 ![Un élément prêté : personne, dates et retour](/images/prets.png)
 
-Coche **Se prête** sur la fiche d'un élément (un portable, un vidéoprojecteur) : **Prêter ou réserver** l'attribue à une personne, contact ou membre de l'équipe, d'une date à une autre (permission **Répondre**).
+Coche **Se prête** sur la fiche d'un élément (un portable, un vidéoprojecteur) : **Prêter ou réserver**, dans l'onglet **Prêts**, l'attribue à une personne, contact ou membre de l'équipe, d'une date à une autre (permission **Répondre**).
 
 - **Réserver**, **remettre**, puis **rendu** : l'élément passe *en service* quand il part et *en stock* quand il revient, ou *en maintenance* s'il est à réparer. L'état au retour se note.
 - Deux prêts du même élément ne couvrent **jamais le même jour**, et un élément non rendu reste pris. La date de retour se change tant que personne d'autre ne l'a réservé.
@@ -496,7 +506,7 @@ Coche **Se prête** sur la fiche d'un élément (un portable, un vidéoprojecteu
 
 ### Étiquettes à QR code
 
-**Imprimer l'étiquette** sur la fiche d'un élément, ou **Imprimer les étiquettes** au-dessus de la liste (200 au plus, selon la recherche et les filtres). Chaque étiquette porte un QR code, le nom, le type et le numéro de série de l'élément. Une fois scannée :
+**Étiquette** sur la fiche d'un élément, ou **Étiquettes** au-dessus de la liste (200 au plus, selon la recherche et les filtres) ; pour quelques éléments seulement, coche-les puis **Imprimer les étiquettes**. Chaque étiquette porte un QR code, le nom, le type et le numéro de série de l'élément. Une fois scannée :
 
 - **l'équipe**, connectée à cet espace, arrive sur la fiche de l'élément ;
 - **les autres** voient **Signaler un problème** : ils se connectent à l'[espace membre](./espace-membre), et le ticket qu'ils ouvrent est relié à l'élément, même s'il n'est pas à eux. Avant la connexion, la page ne dit rien de l'élément. Sans espace membre, elle invite à contacter le support.
@@ -505,9 +515,9 @@ Le code d'un élément ne change pas : une étiquette déjà collée reste valab
 
 ### Licences et garanties
 
-Chaque élément peut avoir une **fin de garantie**, une **fin du support éditeur** et un **coût**. Un élément qui a un **nombre de sièges** est une **licence** : il a aussi une **échéance**, et on lui **attribue des sièges** (un contact par son numéro de fiche, un membre du staff par son identifiant, ou un autre élément, un poste par exemple). La fiche montre les sièges utilisés et libres, en rouge quand il y en a plus que la licence n'en compte ; chaque attribution est à l'historique.
+Chaque élément peut avoir une **fin de garantie**, une **fin du support éditeur** et un **coût**. Un élément qui a un **nombre de sièges** est une **licence** : il a aussi une **échéance**, et on lui **attribue des sièges** (un contact ou un membre de l'équipe, cherché par son nom ou son adresse, ou un autre élément, un poste par exemple). La fiche montre les sièges utilisés et libres, en rouge quand il y en a plus que la licence n'en compte ; chaque attribution est à l'historique.
 
-Le filtre **Expire bientôt** montre ce qui finit dans les 30 jours (ou est déjà fini) et les licences dépassées. Chaque matin, une tâche prévient les fondateurs (notification dans le dashboard, et e-mail si l'e-mail de l'instance est réglé) **30 jours puis 7 jours** avant la fin d'une garantie, d'un support ou d'une licence, une seule fois par échéance.
+Le filtre **Échéances → Expire bientôt** montre ce qui finit dans les 30 jours (ou est déjà fini) et les licences dépassées. Chaque matin, une tâche prévient les fondateurs (notification dans le dashboard, et e-mail si l'e-mail de l'instance est réglé) **30 jours puis 7 jours** avant la fin d'une garantie, d'un support ou d'une licence, une seule fois par échéance.
 
 ## Les objets personnalisés
 
@@ -515,7 +525,7 @@ Le filtre **Expire bientôt** montre ce qui finit dans les 30 jours (ou est déj
 
 **1. Définir un type** — **Réglages → Objets personnalisés** (permission **Paramètres**) : un nom, une icône, et ses champs. Un champ est un texte, un texte long, un nombre, une date, une case à cocher, un choix, un lien ou **un autre objet** (une commande nomme son véhicule, par exemple). Tu peux réserver un type à certains grades : pour les autres, ses objets n'existent pas, ni dans la liste, ni dans la recherche, ni sur un ticket. Un type qui a encore des objets ne se supprime pas.
 
-**2. Créer les objets** — la page **Objets** apparaît dans le menu dès qu'un type existe. Chaque objet a un nom, les champs de son type et, si tu veux, un contact et une organisation. Sa fiche montre ses tickets, les objets qui le nomment et son historique (qui a changé quoi, avant et après). Écrire demande la permission **Répondre**.
+**2. Créer les objets** — la page **Objets** apparaît dans le menu dès qu'un type existe. Chaque objet a un nom, les champs de son type et, si tu veux, un contact et une organisation. Chaque type a sa liste, dont les colonnes sont ses champs : elle se cherche, se trie, se filtre (choix et cases à cocher compris) et s'exporte ; coche plusieurs objets pour changer leur contact ou leur organisation. Sur la fiche, un clic sur une valeur la modifie ; ses onglets montrent ses tickets, les objets qui le citent et son activité (qui a changé quoi, avant et après). Écrire demande la permission **Répondre**.
 
 **3. Les lier aux tickets** — sur un ticket, onglet **Liens**, **Objets** propose d'abord ceux du demandeur ou de son organisation.
 

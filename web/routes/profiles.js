@@ -29,7 +29,11 @@ router.get('/', async (req, res, next) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
     const page = Math.max(1, Math.min(200, parseInt(req.query.page) || 1));
-    res.json(await contacts.directory(req.guildDb, { q, page, key: req.guildId, vis: await visibilityFilter(req, 't.visibility_grade_id') }));
+    // v15.3: the list of the dashboard asks for its lines, its order and its filters
+    const s = k => (typeof req.query[k] === 'string' && req.query[k] ? req.query[k].slice(0, 100) : null);
+    const paged = s('limit') ? { limit: Math.min(500, Math.max(1, parseInt(s('limit')) || 30)), offset: Math.max(0, parseInt(s('offset')) || 0) } : {};
+    res.json(await contacts.directory(req.guildDb, { q, page, ...paged, key: req.guildId, vis: await visibilityFilter(req, 't.visibility_grade_id'),
+      sort: s('sort') || 'last', dir: s('dir') || 'desc', organizationId: s('organization'), kind: s('kind'), open: s('open') }));
   } catch (err) { next(err); }
 });
 
@@ -85,6 +89,15 @@ router.put('/:memberId/organization', async (req, res, next) => {
 
 router.get('/:memberId/summary', async (req, res, next) => {
   try { res.json(await mp.summary(req.guildDb, req.card.primary)); } catch (err) { next(err); }
+});
+
+// v15.3: « Activité » — who did what on the card and when, without the details (utils/recordActivity.js).
+// Under « user », the journal also names tickets and absences: only the blocks are shown
+router.get('/:memberId/activity', async (req, res, next) => {
+  try {
+    const ids = req.card.identities.map(i => i.value);
+    res.json(await require('../../utils/recordActivity').recordActivity(req.guildDb, [...(req.card.contact ? [['contact', req.card.contact.id]] : []), ...ids.flatMap(v => [['member', v], ['user', v, ['blacklist_add', 'blacklist_remove']]])]));
+  } catch (err) { next(err); }
 });
 
 router.get('/:memberId/posts', async (req, res, next) => {

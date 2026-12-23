@@ -106,10 +106,17 @@ router.post('/import', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// The filters of the list, the same for its labels
+const Hands = require('../../utils/assetHands');
+const one = v => (typeof v === 'string' ? v : null);
+const filtersOf = q => ({ typeId: one(q.type), status: one(q.status), orgId: one(q.organization), contactId: one(q.contact), q: one(q.q) || '', expiring: q.expiring === '1', unseen: q.unseen === '1', people: true, sort: one(q.sort) || 'name', dir: one(q.dir) });
 router.get('/', async (req, res, next) => {
   try {
     const q = req.query;
-    res.json(await A.listAssets(req.guildDb, { typeId: q.type, status: q.status, orgId: q.organization, contactId: q.contact, q: typeof q.q === 'string' ? q.q : '', limit: q.limit, offset: q.offset, expiring: q.expiring === '1', unseen: q.unseen === '1' }));
+    const r = await A.listAssets(req.guildDb, { ...filtersOf(q), limit: q.limit, offset: q.offset });
+    // v15.3: who has each of them for now
+    const loans = await Hands.loansOf(req.guildDb, r.assets.map(a => a.id));
+    res.json({ ...r, assets: r.assets.map(a => ({ ...a, loan: loans[a.id] || null })) });
   } catch (err) { next(err); }
 });
 // GET /api/assets/labels?ids=1,2 (or the filters of the list) &lang= — labels to print, with the QR
@@ -123,7 +130,7 @@ router.get('/labels', async (req, res, next) => {
       const ids = [...new Set(q.ids.split(',').map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, Q.MAX_LABELS);
       assets = (await Promise.all(ids.map(n => A.getAsset(req.guildDb, n)))).filter(Boolean);
     } else {
-      assets = (await A.listAssets(req.guildDb, { typeId: q.type, status: q.status, q: typeof q.q === 'string' ? q.q : '', expiring: q.expiring === '1', unseen: q.unseen === '1', limit: Q.MAX_LABELS })).assets;
+      assets = (await A.listAssets(req.guildDb, { ...filtersOf(q), limit: Q.MAX_LABELS })).assets;
     }
     if (!assets.length) return res.status(404).json({ error: 'Élément introuvable' });
     const html = await Q.sheet(req.guildDb, req.guildId, assets, { spaceName: req.guild?.guild_name || '', texts: TEXTS[lang], lang });
@@ -169,7 +176,14 @@ router.get('/:id', async (req, res, next) => {
   try {
     const a = await A.getAsset(req.guildDb, id(req));
     if (!a) return res.status(404).json({ error: 'Élément introuvable' });
-    res.json({ ...a, linked: await L.ofAsset(req.guildDb, a.id, await visibilityFilter(req, 't.visibility_grade_id')) });
+    res.json({ ...a, loan: (await Hands.loansOf(req.guildDb, [a.id]))[a.id] || null, linked: await L.ofAsset(req.guildDb, a.id, await visibilityFilter(req, 't.visibility_grade_id')) });
+  } catch (err) { next(err); }
+});
+// v15.3: its map — what it rests on and what rests on it
+router.get('/:id/map', async (req, res, next) => {
+  try {
+    if (!(await req.guildDb('SELECT 1 FROM assets WHERE id = ?', [id(req)])).length) return res.status(404).json({ error: 'Élément introuvable' });
+    res.json(await A.mapOf(req.guildDb, id(req)));
   } catch (err) { next(err); }
 });
 // Writes: the reply_ticket permission
@@ -186,6 +200,30 @@ router.put('/:id', async (req, res, next) => {
     send(res, r, async () => res.json(await A.getAsset(req.guildDb, id(req))));
   } catch (err) { next(err); }
 });
+// v15.3: one value of its page. Of the fields of its type, only those given change
+const whole = async (req, assetId) => ({ ...(await A.getAsset(req.guildDb, assetId)), loan: (await Hands.loansOf(req.guildDb, [assetId]))[assetId] || null, linked: await L.ofAsset(req.guildDb, assetId, await visibilityFilter(req, 't.visibility_grade_id')) });
+const journal = (req, action, details, targetId = null) => recordEvent(req.guildDb, { actor: dashboardActor(req), action, ...(targetId ? { targetType: 'asset', targetId } : {}), details });
+router.patch('/:id', async (req, res, next) => {
+  try {
+    const r = await A.updateAsset(req.guildDb, id(req), req.body || {}, dashboardActor(req), { merge: true });
+    send(res, r, async () => { if (r.changed) await journal(req, 'asset_update', { fields: Object.keys(req.body || {}).slice(0, 30) }, id(req)); res.json(await whole(req, id(req))); });
+  } catch (err) { next(err); }
+});
+// v15.3: several elements at once, handing over and giving back (utils/assetHands.js)
+router.post('/bulk', async (req, res, next) => {
+  try {
+    const r = await Hands.bulk(req.guildDb, req.body || {}, dashboardActor(req));
+    send(res, r, async () => { if (r.done) await journal(req, 'asset_bulk', { action: req.body.action, done: r.done, errors: r.errors.length }); res.json(r); });
+  } catch (err) { next(err); }
+});
+for (const [path, act, event] of [['hand-over', Hands.handOver, 'asset_hand_over'], ['take-back', Hands.takeBack, 'asset_take_back']]) {
+  router.post(`/:id/${path}`, async (req, res, next) => {
+    try {
+      const r = await act(req.guildDb, id(req), req.body || {}, dashboardActor(req));
+      send(res, r, async () => { await journal(req, event, {}, id(req)); res.json(await whole(req, id(req))); });
+    } catch (err) { next(err); }
+  });
+}
 router.delete('/:id', async (req, res, next) => {
   try {
     const [a] = await req.guildDb('SELECT name FROM assets WHERE id = ?', [id(req)]);

@@ -33,22 +33,32 @@ async function resolve(db, value) {
 }
 
 // Directory: contacts with tickets visible to this staff member, most recent activity first
-async function directory(db, { q = '', page = 1, limit = 30, vis, key = null }) {
+// v15.3: ordered by a column; organisation (« aucune » : without one), way of writing, open tickets
+// MariaDB refuses the alias of a sum or a maximum inside an expression: « empty last » only for the texts
+const DIRECTORY_SORTS = { name: 'c.display_name', email: 'c.email', organization: 'org_name', tickets: 'tickets', open: 'open', last: 'last_at' };
+async function directory(db, { q = '', page = 1, limit = 30, offset = null, vis, key = null, sort = 'last', dir = 'desc', organizationId = null, kind = null, open = null }) {
   await sync(db, { key });
   const like = `%${String(q).replace(/[%_\\]/g, '\\$&')}%`;
   const search = q ? `AND (c.display_name LIKE ? OR c.email LIKE ? OR c.id IN (SELECT contact_id FROM contact_identities WHERE label LIKE ? OR value = ?))` : '';
   const params = q ? [like, like, like, q] : [];
-  const from = `FROM contacts c JOIN contact_identities ci ON ci.contact_id = c.id JOIN tickets t ON t.owner_id = ci.value WHERE ${vis.sql} ${search}`;
+  let only = '';
+  if (organizationId === 'aucune') only += ' AND c.organization_id IS NULL';
+  else if (organizationId) { only += ' AND c.organization_id = ?'; params.push(Number(organizationId) || 0); }
+  if (kind) { only += ' AND c.id IN (SELECT contact_id FROM contact_identities WHERE kind = ?)'; params.push(String(kind)); }
+  const having = open === 'oui' ? "HAVING SUM(t.status = 'open') > 0" : open === 'non' ? "HAVING SUM(t.status = 'open') = 0" : '';
+  const by = Object.hasOwn(DIRECTORY_SORTS, sort) ? DIRECTORY_SORTS[sort] : DIRECTORY_SORTS.last;
+  const emptyLast = ['name', 'email', 'organization'].includes(sort) ? `${by} IS NULL, ` : '';
+  const from = `FROM contacts c JOIN contact_identities ci ON ci.contact_id = c.id JOIN tickets t ON t.owner_id = ci.value WHERE ${vis.sql} ${search}${only}`;
   const rows = await db(
-    `SELECT c.id AS contact_id, c.display_name AS tag, c.email,
+    `SELECT c.id AS contact_id, c.display_name AS tag, c.email, c.organization_id AS org_id, (SELECT g.name FROM organizations g WHERE g.id = c.organization_id) AS org_name,
             COALESCE(MAX(CASE WHEN ci.value = c.seed THEN ci.value END), MIN(ci.value)) AS member_id,
             GROUP_CONCAT(DISTINCT ci.kind ORDER BY ci.kind) AS kinds,
             COUNT(DISTINCT t.id) AS tickets, COUNT(DISTINCT CASE WHEN t.status = 'open' THEN t.id END) AS open,
             MAX(COALESCE(t.last_message_at, t.created_at)) AS last_at
-     ${from} GROUP BY c.id ORDER BY last_at DESC LIMIT ? OFFSET ?`,
-    [...vis.params, ...params, limit, (page - 1) * limit]
+     ${from} GROUP BY c.id ${having} ORDER BY ${emptyLast}${by} ${dir === 'asc' ? 'ASC' : 'DESC'}, c.id LIMIT ? OFFSET ?`,
+    [...vis.params, ...params, limit, offset ?? (page - 1) * limit]
   );
-  const [{ total }] = await db(`SELECT COUNT(DISTINCT c.id) AS total ${from}`, [...vis.params, ...params]);
+  const [{ total }] = await db(having ? `SELECT COUNT(*) AS total FROM (SELECT c.id ${from} GROUP BY c.id ${having}) x` : `SELECT COUNT(DISTINCT c.id) AS total ${from}`, [...vis.params, ...params]);
   const ids = rows.map(r => r.member_id);
   const [notes, labels] = ids.length ? await Promise.all([
     db('SELECT member_id, COUNT(*) AS n FROM member_notes WHERE member_id IN (?) GROUP BY member_id', [ids]),

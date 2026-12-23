@@ -125,7 +125,7 @@ const SHOTS = [
   ['probleme', '/problemes/1', PRO],
   ['competences', '/equipe?tab=competences', PRO],
   ['parc', '/parc/1', PRO],
-  ['prets', '/parc/1', { ...PRO, viewport: { width: 1280, height: 1000 }, after: async page => { await page.getByRole('button', { name: 'Prêts', exact: true }).click(); await page.getByRole('button', { name: 'Prêter ou réserver' }).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); } }], // v14.2
+  ['prets', '/parc/1?onglet=prets', { ...PRO, after: page => page.getByRole('button', { name: 'Prêter ou réserver' }).waitFor() }], // v14.2, a tab since v15.3
   ['tiers', '/tickets/1?onglet=tiers', { ...PRO, after: async page => { await page.getByRole('button', { name: /Retour de l'écran/ }).click(); await page.getByText('Voici le bon de retour').waitFor(); } }],
   ['prevision', '/analytics?tab=forecast', { ...PRO, viewport: { width: 1280, height: 1000 }, after: page => page.waitForTimeout(1800) }],
   ['changements', '/changements/1', PRO],
@@ -134,8 +134,8 @@ const SHOTS = [
   ['rapports', '/analytics?tab=reports', PRO],
   // v14.7 to v15.0
   ['regles-blocs', '/reglages/regles', { ...PRO, viewport: { width: 1300, height: 1000 }, top: 'text=La suite commence quand toutes les branches sont finies.' }],
-  ['parc-sources', '/parc/1', { ...PRO, after: async page => { await page.getByRole('button', { name: 'Sources', exact: true }).click(); await page.getByText('Lire maintenant').first().waitFor(); } }],
-  ['consommables', '/parc/1', { ...PRO, after: async page => { await page.getByRole('button', { name: 'Consommables', exact: true }).click(); await page.getByRole('button', { name: /^Toner noir/ }).click(); } }],
+  ['parc-sources', '/parc?vue=sources', { ...PRO, after: page => page.getByText('Lire maintenant').first().waitFor() }],
+  ['consommables', '/parc?vue=consommables', { ...PRO, after: async page => { await page.getByRole('button', { name: /^Toner noir/ }).click(); } }],
   ['revue-incident', '/incidents?incident=2', { ...PRO, viewport: { width: 1300, height: 1000 }, top: 'text=Aucun matériel de secours sur place.' }],
   ['modele-whatsapp', '/tickets/9', { ...PRO, viewport: { width: 1440, height: 1200 }, after: async page => { await page.getByRole('button', { name: 'Envoyer un modèle WhatsApp' }).first().click(); await page.getByLabel('Modèle approuvé').selectOption({ index: 1 }); await page.getByLabel(/À la place de.*1/).fill('Marc'); await page.getByLabel(/À la place de.*2/).fill('ta livraison'); } }],
   ['suivi-lien', '/suivi/123456789012345678/1', { ...PRO, anonymous: true, viewport: { width: 1100, height: 800 } }],
@@ -156,7 +156,7 @@ const SHOTS = [
 ];
 
 // The people of the fixtures under the names of this script, and no date before the incident it follows
-const shown = body => JSON.stringify(body).replaceAll('Daryu', 'Alex').replaceAll('"dueOn":"2026-01-15"', `"dueOn":"${new Date(now + 20 * 864e5).toISOString().slice(0, 10)}"`).replaceAll('"late":true}', '"late":false}');
+const shown = body => JSON.stringify(body).replaceAll('Daryu', 'Alex').replaceAll('"dueOn":"2026-01-15"', `"dueOn":"${new Date(now + 20 * 864e5).toISOString().slice(0, 10)}"`).replaceAll('"doneAt":null,"late":true}', '"doneAt":null,"late":false}');
 // The container has no bold for « system-ui »: a font close to what a computer shows
 const FONT = 'html, body, button, input, select, textarea { font-family: Inter, "Liberation Sans", Arial, sans-serif !important; }';
 

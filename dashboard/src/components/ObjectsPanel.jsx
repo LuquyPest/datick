@@ -37,16 +37,3 @@ export default function ObjectsPanel({ ticketId, panelCard, canEdit }) {
     </div>
   );
 }
-
-// Those of a contact, on their card
-export function ContactObjects({ contactId }) {
-  const [list, setList] = useState([]);
-  useEffect(() => { api.get('/objects', { params: { contact: contactId, limit: 50 } }).then(r => setList(r.data?.objects || [])).catch(() => setList([])); }, [contactId]);
-  if (!list.length) return null;
-  return (
-    <div>
-      <h3 className="text-xs text-ink-4 mb-1.5">Objets</h3>
-      <ul className="space-y-1 text-sm">{list.map(o => <li key={o.id} translate="no"><Link to={`/objets/${o.id}`} className="text-ink-1 hover:underline">{o.name}</Link> <span className="text-xs text-ink-4">{`· ${o.typeName}`}</span></li>)}</ul>
-    </div>
-  );
-}

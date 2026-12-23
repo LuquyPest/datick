@@ -202,7 +202,7 @@ const DISPLAY = {
   colWidths: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, n]) => /^[a-zA-Z]{1,20}$/.test(k) && Number.isInteger(n) && n >= 60 && n <= 900),
   sidebarGroups: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, b]) => /^[a-z]{1,20}$/.test(k) && typeof b === 'boolean'),
   // v15.1: columns and order of each list (dashboard/src/components/DataList.jsx)
-  lists: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 30 && Object.entries(v).every(([k, l]) => /^[a-zA-Z]{1,20}$/.test(k) && !!l && typeof l === 'object' && !Array.isArray(l)
+  lists: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 60 && Object.entries(v).every(([k, l]) => /^[a-zA-Z]{1,20}$/.test(k) && !!l && typeof l === 'object' && !Array.isArray(l)
     && Object.keys(l).every(x => ['cols', 'sort'].includes(x)) && (l.cols === undefined || (Array.isArray(l.cols) && l.cols.length <= 40 && l.cols.every(c => /^[a-zA-Z0-9_-]{1,40}$/.test(c))))
     && (l.sort === undefined || /^([a-zA-Z0-9_-]{1,40}:(asc|desc))?$/.test(l.sort))),
   panels: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, n]) => PANELS[k] && Number.isFinite(n) && n >= PANELS[k][0] && n <= PANELS[k][1]),
