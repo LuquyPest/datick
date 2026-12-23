@@ -4,6 +4,7 @@ import { X, Plus, Columns2, Search, LayoutGrid, Trash2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { panesOf, panesUrl, placeNextTo, announceDrag, TICKET_DRAG_TYPE } from '../utils/ticketPanes';
+import { leftBehind } from '../utils/playQueue';
 import { isUnread } from '../utils/ticketSeen';
 import { fmtDate } from '../utils/format';
 
@@ -190,7 +191,9 @@ export default function TicketTabs() {
     api.get('/profile/ui-prefs').then(async r => {
       const stored = Array.isArray(r.data?.ticketTabs) ? r.data.ticketTabs.filter(n => Number.isInteger(n) && n > 0) : [];
       if (live) setLayouts(Array.isArray(r.data?.ticketLayouts) ? r.data.ticketLayouts : []);
-      const ids = [...stored, ...shown.filter(n => !stored.includes(n))];
+      const gone = leftBehind(); // v15.2: a list handled one after the other does not push out the tabs
+      const open = stored.filter(n => shown.includes(n) || !gone.includes(n));
+      const ids = [...open, ...shown.filter(n => !open.includes(n))];
       while (ids.length > MAX_TABS) ids.splice(ids.findIndex(n => !shown.includes(n)), 1); // the oldest tab not on screen
       const { data } = await api.get('/tickets/brief', { params: { ids: ids.join(',') } });
       const seen = Array.isArray(data) ? data : [];

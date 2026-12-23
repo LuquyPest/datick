@@ -25,12 +25,15 @@ const PAGES = [
   ['installation', '/installation', 'Créer le compte du propriétaire', true],
   ['invitation', '/invitation?token=x', 'Rejoindre l\'équipe', true],
   ['dashboard', '/', 'Nouveautés depuis ta dernière visite'],
+  ['accueil-a-faire', '/', 'À faire maintenant'], // v15.2
+  ['accueil-accords', '/', 'On me demande mon accord'],
   ['tickets', '/tickets', 'Problème de paiement 1'],
   ['ticket', '/tickets/1', 'Voici la capture'],
   ['ticket-taches', '/tickets/1?onglet=travail', 'Rembourser la commande en double', false, true],
   // side panel of the ticket view: on a phone it is a drawer behind the « Infos du ticket » button
   ['ticket-enchainements', '/tickets/1?onglet=travail', 'Attendre la fin des tâches', false, true], // v14.7
   ['ticket-validation', '/tickets/1?onglet=travail', 'Rembourser 120 € hors délai', false, true],
+  ['ticket-demandeur', '/tickets/1', 'lea.martin@acme.example', false, true], // v15.2; on a phone: behind « Infos » (checked below)
   ['ticket-copies', '/tickets/8', 'adjoint@ext.test', false, true],
   ['ticket-copie-cachee', '/tickets/8', 'Copie cachée (Cci)', false, true], // v12.3
   ['ticket-non-remis', '/tickets/8', 'Ta dernière réponse n\'est pas arrivée à client@ext.test'], // v12.3
@@ -294,6 +297,8 @@ const STATES = [
   ['menu-ia', '/tickets/1', button('IA', true), p => p.getByRole('menu')],
   ['historique-membre', '/tickets/1', button('membre1', true), dialog],
   ['corbeille', '/tickets', button('Corbeille'), dialog],
+  ['traiter-a-la-suite', '/tickets', button('Traiter à la suite', true), p => p.getByRole('region', { name: 'Traitement à la suite' }).getByText('2 sur 3')], // v15.2
+  ['traiter-ma-file', '/queue', button('Traiter à la suite', true), p => p.getByRole('region', { name: 'Traitement à la suite' }).getByText('Mes tickets')],
   ['chiffres', '/analytics', async p => { await p.locator('.recharts-bar-rectangle').first().waitFor({ timeout: 4000 }); await p.locator('summary').first().click({ timeout: 4000 }); }, p => p.locator('details[open] table').first()],
   ['chiffre-tickets', '/analytics?tab=builder', async p => { await p.locator('button[title="Voir les tickets"]').first().click({ timeout: 4000 }); }, p => p.getByRole('dialog', { name: 'Les tickets de ce chiffre' }).getByRole('listitem').first()], // v14.5
   ['tag', '/reglages/tags', button('Nouveau tag'), dialog],
@@ -1148,6 +1153,70 @@ async function pass(spec) {
     await page.unroute('**/api/**', patches);
     if (wrong.length) failures.push(`[${theme}] listes et fiches : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} listes et fiches`);
+  }
+
+  // v15.2: a list handled one ticket after the other, the signs « :: » and « ?? » in both editors, the
+  // requester's other tickets read in place, the home page's lines
+  if (theme === 'dark') {
+    state.anonymous = false;
+    const wrong = [], sent = [];
+    const step = async (name, fn) => { try { if (await fn() === false) wrong.push(name); } catch (e) { wrong.push(`${name} (${e.message.split('\n')[0]})`); } };
+    const bar = page.getByRole('region', { name: 'Traitement à la suite' });
+    // The page has moved, and shows that ticket
+    const at = n => page.waitForURL(new RegExp(`/tickets/${n}$`), { timeout: 4000 }).then(() => page.getByRole('heading', { name: { 2: 'Facture introuvable', 8: 'Accès au partage' }[n] }).first().waitFor({ timeout: 4000 })).then(() => true, () => false);
+    const seen = l => l.waitFor({ timeout: 4000 }).then(() => true, () => false);
+    const answers = async r => { sent.push(new URL(r.request().url()).pathname); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":99,"ok":true}' }); };
+    await page.route(u => /\/tickets\/\d+\/(reply|status)$/.test(u.pathname), answers);
+    await page.goto(base + '/tickets', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /^Hors délai/ }).click();
+    await page.getByRole('button', { name: 'Traiter à la suite', exact: true }).click();
+    await step('le ticket ouvert par un collègue est passé, et c\'est dit', async () => await at(2) && await seen(page.getByText('#1 passé : ouvert par Collègue')));
+    await step('position et nom de la liste', async () => (await bar.innerText()).includes('2 sur 3') && (await bar.innerText()).includes('Hors délai'));
+    await step('un autre ticket : en pause, puis reprise', async () => { await page.getByRole('navigation', { name: 'Onglets de tickets' }).getByRole('link').filter({ hasText: '#8' }).click(); if (!await seen(bar.getByText('en pause'))) return false; await bar.getByRole('button', { name: 'Reprendre au ticket #2' }).click(); return at(2); });
+    await step('réponse envoyée : ticket suivant', async () => { await page.locator('textarea').first().fill('Voici la facture.'); await page.locator('textarea').first().press('Control+Enter'); if (await at(8) && sent.join() === '/api/tickets/2/reply' && await seen(bar.getByText('3 sur 3'))) return true; throw new Error(`${page.url()} ${sent.join()} ${await bar.innerText()}`); });
+    await step('gardé au rechargement', async () => { await page.reload({ waitUntil: 'networkidle' }); return bar.getByText('3 sur 3').isVisible(); });
+    await step('retour au précédent', async () => { await bar.getByRole('button', { name: 'Précédent' }).click(); return await at(2) && await seen(bar.getByRole('button', { name: 'Suivant', exact: true })); });
+    await step('touche . : le suivant de la liste', async () => { await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press('.'); return at(8); });
+    await step('suivant automatique coupé : on reste', async () => { await bar.getByLabel('Suivant automatique').uncheck(); await page.getByRole('button', { name: /^(Fermer le ticket)$/ }).first().click(); await page.getByRole('button', { name: 'Confirmer' }).click({ timeout: 4000 }); await page.waitForTimeout(500); return page.url().endsWith('/tickets/8') && sent.at(-1) === '/api/tickets/8/status' && await bar.getByRole('button', { name: 'Suivant', exact: true }).isVisible(); });
+    await step('fin de liste : le compte', async () => { await bar.getByLabel('Suivant automatique').check(); await bar.getByRole('button', { name: 'Suivant', exact: true }).click(); return await seen(bar.getByText('2 traité(s), 1 passé(s)')) && await bar.getByRole('button', { name: 'Reprendre les 1 passé(s)' }).isVisible(); });
+    await page.screenshot({ path: path.join(OUT, 'suite-fin.png') });
+    await step('retour à la même vue', async () => { await bar.getByRole('button', { name: 'Revenir à la liste' }).click(); await page.waitForURL(/\/tickets$/, { timeout: 4000 }); return await seen(page.locator('[data-filter="sla"]')) && await bar.count() === 0; });
+    // « :: » and « ?? », in the text area then in the visual editor
+    const list = page.getByRole('listbox', { name: /à insérer$/ });
+    for (const visual of [false, true]) {
+      const name = visual ? 'éditeur visuel' : 'éditeur simple';
+      if (visual) await page.route('**/api/profile/prefs', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ splitView: false, tourDone: 'v99', uiSkin: null, display: { editor: 'visual', undoSend: 0 } }) }));
+      await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/draft|displayPrefs/.test(k)) localStorage.removeItem(k); });
+      await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+      const box = page.getByRole('textbox', { name: 'Répondre au demandeur' });
+      const text = () => (visual ? box.innerText() : box.inputValue());
+      await box.click({ timeout: 4000 }).catch(() => wrong.push(`${name} : zone absente`));
+      await step(`${name} : « :: » filtre les modèles`, async () => { await page.keyboard.type('Merci. ::rembour'); return await seen(list) && await list.getByRole('option').count() === 1 && await box.getAttribute('aria-activedescendant') === await list.getByRole('option').first().getAttribute('id'); });
+      if (visual) await page.screenshot({ path: path.join(OUT, 'inserer-modele.png') });
+      await axe(page, `[${theme}] ${name}, liste des modèles`);
+      await step(`${name} : Échap ferme sans quitter`, async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(150); return await list.count() === 0 && (await text()).includes('::rembour') && page.url().endsWith('/tickets/1'); });
+      await step(`${name} : Entrée insère à la place des signes`, async () => { for (let i = 0; i < 9; i++) await page.keyboard.press('Backspace'); await page.keyboard.type('::rem'); if (!await seen(list)) return false; await page.keyboard.press('Enter'); await page.waitForTimeout(200); const t = (await text()).trim(); if (t !== 'Merci. Bonjour membre1') throw new Error(t); });
+      await step(`${name} : « ?? » propose les articles`, async () => { await page.keyboard.press('Enter'); await page.keyboard.type('??'); if (!await seen(list) || await list.getByRole('option').count() !== 2) return false; await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter'); await page.waitForTimeout(200); return visual ? await box.locator('a[href="https://ticket.example/aide/123456789012345678/3"]').count() === 1 : (await text()).endsWith('[Comment suivre ma livraison ?](https://ticket.example/aide/123456789012345678/3)'); });
+      await step(`${name} : « quoi ?? » reste une ponctuation`, async () => { await page.keyboard.type(' Pourquoi ??'); await seen(list); const chosen = await list.locator('[aria-selected="true"]').count(); await page.keyboard.press('Enter'); await page.waitForTimeout(150); return chosen === 0 && (await text()).includes('Pourquoi ??') && await list.count() === 0; });
+      if (visual) await page.unroute('**/api/profile/prefs');
+    }
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/draft|displayPrefs/.test(k)) localStorage.removeItem(k); });
+    // The requester's other tickets
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    const others = page.locator('[data-requester-tickets]');
+    await step('tickets du demandeur : lus sur place', async () => { await others.getByRole('button', { name: /Facture introuvable/ }).click(); return await seen(others.getByText('Je ne trouve plus la facture de novembre.')) && page.url().endsWith('/tickets/1'); });
+    await others.scrollIntoViewIfNeeded().catch(() => {});
+    await page.screenshot({ path: path.join(OUT, 'demandeur.png') });
+    await step('tickets du demandeur : ouvrir à côté', async () => { await others.getByRole('button', { name: 'Ouvrir à côté' }).click(); await page.waitForURL(/\/tickets\/1\?avec=2$/, { timeout: 4000 }); return true; });
+    // The home page
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    const free = page.locator('[data-todo="unassigned"]');
+    await step('accueil : à faire avant les statistiques', async () => { const [a, b] = await Promise.all(['À faire maintenant', 'Statistiques'].map(n => page.getByRole('heading', { name: n, exact: true }).boundingBox())); return a.y < b.y && await page.locator('[data-todo]').count() === 6; });
+    await step('accueil : le reste d\'un groupe', async () => { if (await free.getByRole('listitem').count() !== 5) return false; await free.getByRole('button', { name: 'Afficher 2 de plus' }).click(); return await free.getByRole('listitem').count() === 7; });
+    await step('accueil : une ligne mène au changement à valider', async () => { await page.getByRole('link', { name: /Migration de la base/ }).click(); await page.waitForURL(/\/changements\/1$/, { timeout: 4000 }); return true; });
+    await page.unroute(u => /\/tickets\/\d+\/(reply|status)$/.test(u.pathname), answers);
+    if (wrong.length) { failures.push(`[${theme}] traiter : ${wrong.join(' ; ')}`); await page.screenshot({ path: path.join(OUT, 'echec-traiter.png') }); }
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} traiter : à la suite, :: et ??, demandeur, à faire maintenant`);
   }
 
   // v12 (ROADMAP 3.8): keyboard checks axe cannot make — skip link (WCAG 2.4.1); on the first 30

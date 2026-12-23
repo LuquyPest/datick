@@ -10,6 +10,7 @@ import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useAuth } from '../App';
 import { useSSE } from '../hooks/useSSE';
 import toast from 'react-hot-toast';
+import PlayButton from '../components/PlayButton';
 import ContactMember from '../components/ContactMember';
 import PinnedTickets from '../components/PinnedTickets';
 import TicketTrash from '../components/TicketTrash';
@@ -31,9 +32,10 @@ export default function Tickets() {
   syncStages(useStages());
 
   const [data, setData]   = useState({ tickets: [], total: 0, pages: 1 });
-  const [page, setPage]   = useState(1);
+  const back = useLocation().state?.list; // v15.2: back from « Traiter à la suite », the list as it was left
+  const [page, setPage]   = useState(back?.page || 1);
   // ?organization=<id> (Organisations page): its tickets, sub-organisations included
-  const [filters, setFilters] = useState(() => ({ ...EMPTY_FILTERS, status: 'open', organization: new URLSearchParams(window.location.search).get('organization') || '' }));
+  const [filters, setFilters] = useState(() => (back ? { ...EMPTY_FILTERS, ...back.filters } : { ...EMPTY_FILTERS, status: 'open', organization: new URLSearchParams(window.location.search).get('organization') || '' }));
   // v12: an organisation chosen in the palette while this page is already open
   const location = useLocation();
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function Tickets() {
   }, []);
   const [showKeys, setShowKeys] = useState(false);
   useEffect(() => { api.get('/organizations').then(r => setOrgList(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
-  const [activeView, setActiveView] = useState('open'); // built-in id or `saved:<id>`
+  const [activeView, setActiveView] = useState(back ? back.view : 'open'); // built-in id or `saved:<id>`
   const [savedViews, setSavedViews] = useState([]);
   const [quickView, setQuickView] = useState(null);
   const [loading,     setLoading]     = useState(true);
@@ -157,7 +159,7 @@ export default function Tickets() {
     api.get('/ticket-views').then(r => {
       setSavedViews(r.data);
       const def = r.data.find(v => v.is_default);
-      if (def) applyView(`saved:${def.id}`, def.filters);
+      if (def && !back) applyView(`saved:${def.id}`, def.filters);
     }).catch(() => {});
     api.get('/tags').then(r => setTagList(r.data)).catch(() => {});
     api.get('/templates').then(r => setTemplates(r.data)).catch(() => {});
@@ -277,6 +279,9 @@ export default function Tickets() {
   }, [viewParam, savedViews]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
+  const activeFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
+  const viewLabel = BUILTIN_VIEWS.find(v => v.id === activeView) || savedViews.find(v => `saved:${v.id}` === activeView);
+
   const allIds      = data.tickets.map(t => t.id);
   const allSelected = allIds.length > 0 && allIds.every(id => selected.has(id));
   const someSelected = selected.size > 0;
@@ -369,6 +374,12 @@ export default function Tickets() {
           <p>{messageSearch ? "Recherche dans les messages" : `${data.total} ticket(s) trouvé(s)`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+        {!messageSearch && <PlayButton quiet disabled={!data.total} openOnly={filters.status === 'open'} label={viewLabel?.name || viewLabel?.label || 'Liste filtrée'} custom={!!viewLabel?.name}
+          back={{ path: '/tickets', state: { list: { filters: activeFilters, view: activeView, page } } }}
+          load={() => api.get('/tickets/ids', { params: { ...activeFilters, ...(sortKey ? { sort: sortKey } : {}) } }).then(r => {
+            if (r.data.total > r.data.ids.length) toast(`Les ${r.data.ids.length} premiers tickets de la liste`, { icon: 'ℹ️' });
+            return r.data.ids;
+          }).catch(err => { toast.error(err.response?.data?.error || 'Erreur'); throw err; })} />}
         {(user?.role === 'fondateur' || user?.permissions?.includes('create_ticket')) && !user?.demo && <ContactMember />}
         {(user?.role === 'fondateur' || user?.permissions?.includes('close_ticket')) && <TicketTrash isFounder={user?.role === 'fondateur'} onChange={load} />}
         {user?.role === 'fondateur' && (

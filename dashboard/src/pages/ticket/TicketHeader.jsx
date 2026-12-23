@@ -115,7 +115,8 @@ export default function TicketHeader({
           className={`${embedded ? '' : 'lg:hidden '}${headerBtn}`}>
           <PanelRight size={13} /> <span className={pane ? 'sr-only' : 'sr-only sm:not-sr-only'}>Infos</span>
         </button>
-        {!embedded && (
+        {/* v15.2: while a list is handled, its bar has the same button */}
+        {!embedded && neighbour && (
           <button onClick={() => neighbour(1)} title="Ticket ouvert suivant (touche .)" className={headerBtn}>
             <span className="sr-only xl:not-sr-only">Ticket suivant</span> <ChevronsRight size={14} aria-hidden="true" />
           </button>

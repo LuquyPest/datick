@@ -119,7 +119,24 @@ export const MOCK = {
       { type: 'wait', state: 'todo', for: 'delay', minutes: 1440, then: 'continue', until: null }, { type: 'reply', state: 'todo' }] },
     { id: 5, rule: 'Relance du demandeur', status: 'stopped', reason: 'validation refusée ou annulée', startedAt: new Date(Date.now() - 2592e5).toISOString(), endedAt: new Date(Date.now() - 864e5).toISOString(), steps: [] }] },
   '/api/tickets/1/approvals': [{ id: 1, ticketId: 1, status: 'pending', reason: 'Rembourser 120 € hors délai', nextStage: 'in_progress', approver: { id: '2', email: null, name: 'Lina' }, requestedBy: 'Daryu', requestedById: '1', remindCount: 0, createdAt: new Date().toISOString() }],
-  '/api/tickets/queue': { tickets: [] },
+  '/api/tickets/queue': { tickets: [ticket(1, { reasons: [{ type: 'breached', minutes: 45 }, { type: 'member_waiting', minutes: 190 }] }), ticket(2, { reasons: [{ type: 'warning', minutes: 20 }] }), ticket(8, { subject: 'Accès au partage', owner_tag: 'claire@ext.test', reasons: [] })] },
+  // v15.2: « Traiter à la suite » — ticket 1 is open by a colleague (/api/tickets/presence): it is passed over
+  '/api/tickets/ids': { ids: [1, 2, 8], total: 3 },
+  '/api/tickets/2': { ...ticket(2), subject: 'Facture introuvable dans mon espace', owner_tag: 'compta@ext.test', participants: [], stages: { open: true, waiting: true, in_progress: true }, transcript: null },
+  '/api/tickets/1/requester': { memberId: '200000000000000005', total: 11, open: 1, contact: { name: 'Léa Martin', email: 'lea.martin@acme.example', since: iso(90000), kinds: ['discord', 'email'], organization: { id: 1, name: 'Acme' } }, tickets: [
+    { id: 2, subject: 'Facture introuvable dans mon espace', status: 'open', stage: 'in_progress', priority: 'normal', created_at: iso(1500), closed_at: null, last_message_at: iso(40) },
+    { id: 7, subject: 'Changer l\'adresse de livraison d\'une commande déjà partie', status: 'closed', stage: 'open', priority: 'normal', created_at: iso(30000), closed_at: iso(29000), last_message_at: iso(29000) }] },
+  '/api/tickets/2/notes': [{ id: 21, author_id: '9', author_tag: 'compta@ext.test', content: 'Je ne trouve plus la facture de novembre.', source: 'user', created_at: iso(1500), hidden: [], secret_types: [] }],
+  '/api/tickets/1/kb-search': [
+    { id: 3, question: 'Comment suivre ma livraison ?', answer: 'Un lien de suivi part par e-mail **dès l\'envoi du colis**.', visibility: 'public', url: 'https://ticket.example/aide/123456789012345678/3' },
+    { id: 5, question: 'Code promo des membres', answer: 'Le code est dans ton espace.', visibility: 'members', url: null }],
+  '/api/dashboard/todo': { groups: [
+    { key: 'late', total: 2, ids: [1, 2], items: [{ id: 1, subject: 'Problème de paiement 1', owner: 'membre1', reasons: [{ type: 'breached', minutes: 45 }, { type: 'member_waiting', minutes: 190 }] }, { id: 2, subject: 'Facture introuvable dans mon espace', owner: 'compta@ext.test', reasons: [{ type: 'warning', minutes: 20 }] }] },
+    { key: 'waiting', total: 1, ids: [8], items: [{ id: 8, subject: 'Accès au partage', owner: 'claire@ext.test', reasons: [{ type: 'member_waiting', minutes: 65 }] }] },
+    { key: 'unassigned', total: 7, teams: true, ids: [11, 12, 13, 14, 15, 16, 17], items: [11, 12, 13, 14, 15, 16, 17].map(i => ({ id: i, subject: `Imprimante en panne, bureau ${i}`, owner: `membre${i}`, reasons: i === 11 ? [{ type: 'urgent' }] : [] })) },
+    { key: 'approvals', total: 3, items: [{ id: 'ticket-1', kind: 'ticket', title: 'Rembourser 120 € hors délai', by: 'Lina', at: iso(300), path: '/tickets/1?onglet=travail' }, { id: 'change-1', kind: 'change', title: 'Migration de la base de données', by: null, at: iso(2000), path: '/changements/1' }, { id: 'cab-1', kind: 'cab', title: 'Comité du jeudi', by: null, count: 2, at: iso(-3000), path: '/comite/1' }] },
+    { key: 'tasks', total: 1, items: [{ id: 1, title: 'Rembourser la commande en double', dueAt: iso(1600), late: true, ticketId: 1, subject: 'Problème de paiement 1' }] },
+    { key: 'reminders', total: 1, items: [{ id: 1, title: 'Rappeler la comptabilité', dueAt: iso(-30), ticketId: 8, subject: 'Accès au partage' }] }] },
   '/api/tickets/staff': [{ user_id: '1', username: 'Daryu', avatar: null, role: 'fondateur', availability: 'available', vacation_mode: 0 }, { user_id: '2', username: 'Lina', avatar: null, role: 'support', availability: 'available', vacation_mode: 0 }],
   '/api/teams': [{ id: 1, name: 'Paiements', color: 'amber', assignMode: 'round_robin', maxOpen: 5, subjects: ['Paiement'], tagIds: [1], members: [{ userId: '1', username: 'Daryu', open: 2 }], olaMinutes: 240, escalations: [{ id: 3, objective: 'ola', percent: 100, notify: true, raisePriority: false, alertChannel: false, teamId: null, followerIds: [] }] }],
   '/api/assets/settings': { enabled: true },

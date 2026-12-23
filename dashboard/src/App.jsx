@@ -11,6 +11,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { clearAllDrafts } from './hooks/useDraft';
 import { checkOffline, eraseOffline } from './utils/offlineTickets';
 import TicketTabs from './components/TicketTabs';
+import PlayBar from './components/PlayBar';
 import { SSEProvider } from './context/SSEContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -297,7 +298,7 @@ export default function App() {
                         <Route index element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
                         <Route path="tickets"    element={<ErrorBoundary><Tickets /></ErrorBoundary>} />
                         {/* v12.2: fits the screen; below lg it keeps 80 % of it when something sits above (the « Nouveautés » banner): the page scrolls instead of crushing the ticket */}
-                        <Route path="tickets/:id" element={<ErrorBoundary><div data-fill-screen className="flex flex-col flex-1 min-h-[80dvh] lg:min-h-0 min-w-0"><TicketTabs /><TicketWorkspace /></div></ErrorBoundary>} />
+                        <Route path="tickets/:id" element={<ErrorBoundary><div data-fill-screen className="flex flex-col flex-1 min-h-[80dvh] lg:min-h-0 min-w-0"><TicketTabs /><PlayBar /><TicketWorkspace /></div></ErrorBoundary>} />
                         <Route path="staff"      element={<ErrorBoundary><Staff /></ErrorBoundary>} />
                         <Route path="blacklist" element={<LegacySettings to="blacklist" />} />
                         <Route path="transcripts" element={
