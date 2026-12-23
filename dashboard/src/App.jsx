@@ -64,6 +64,10 @@ const Incidents   = lazy(() => import('./pages/Incidents'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const ApiDocs     = lazy(() => import('./pages/ApiDocs'));
 const Procedures  = lazy(() => import('./pages/Procedures'));
+const ProcedurePage = lazy(() => import('./pages/ProcedurePage'));
+const FieldPage   = lazy(() => import('./pages/FieldPage'));
+const RecurringPage = lazy(() => import('./pages/RecurringPage'));
+const TaskTemplatePage = lazy(() => import('./pages/TaskTemplatePage'));
 const Profiles    = lazy(() => import('./pages/Profiles'));
 const Organizations = lazy(() => import('./pages/Organizations'));
 const Planning    = lazy(() => import('./pages/Planning'));
@@ -339,6 +343,7 @@ export default function App() {
                         <Route path="tableaux" element={<ErrorBoundary><Boards /></ErrorBoundary>} />
                         <Route path="changements/:id" element={<ErrorBoundary><Changes /></ErrorBoundary>} />
                         <Route path="procedures" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Procedures /></ErrorBoundary></RequireRole>} />
+                        <Route path="procedures/:procedureId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><ProcedurePage /></ErrorBoundary></RequireRole>} />
                         <Route path="notifications" element={<ErrorBoundary><Notifications /></ErrorBoundary>} />
                         <Route path="incidents"  element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Incidents /></ErrorBoundary></RequireRole>} />
                         <Route path="incidents/:id" element={<ErrorBoundary><Incidents /></ErrorBoundary>} />
@@ -363,6 +368,9 @@ export default function App() {
                         <Route path="reglages/equipe/:userId" element={<RequireRole role="fondateur" perm="manage_users"><ErrorBoundary><PersonPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/grades/:gradeId" element={<RequireRole role="fondateur" perm="manage_grades"><ErrorBoundary><GradePage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/formulaires/:formId" element={<RequireRole role="fondateur"><ErrorBoundary><FormPage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/champs/:fieldId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><FieldPage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/recurrents/:recurringId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><RecurringPage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/modeles-taches/:templateId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><TaskTemplatePage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/catalogue/:serviceId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><ServicePage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/panels/:panelId" element={<RequireRole role="fondateur"><RequireDiscord><ErrorBoundary><PanelPage /></ErrorBoundary></RequireDiscord></RequireRole>} />
                         <Route path="reglages/:pageId" element={<ErrorBoundary><SettingsHub /></ErrorBoundary>} />

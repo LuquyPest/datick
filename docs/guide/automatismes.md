@@ -113,7 +113,7 @@ Les **règles par sujet et par mots-clés** d'avant (**Réglages → Sujets et p
 | **Quoi** | Le premier message du ticket, un sujet ; un **service du catalogue** (son gabarit : type, priorité, équipe) ou son propre type, priorité et équipe |
 | **Attendre le précédent** | Par défaut, rien de nouveau n'est ouvert tant que le ticket précédent de la même récurrence est encore ouvert |
 
-La vérification tourne chaque minute ; chaque échéance n'ouvre qu'un ticket. Ces tickets viennent de « Ticket récurrent · *nom* » : personne n'est prévenu par message, ils suivent les règles, le SLA et les notifications comme les autres, et chaque ouverture est au journal. **Ouvrir maintenant** en crée un pour essayer, sans changer la prochaine échéance.
+La vérification tourne chaque minute ; chaque échéance n'ouvre qu'un ticket. Ces tickets viennent de « Ticket récurrent · *nom* » : personne n'est prévenu par message, ils suivent les règles, le SLA et les notifications comme les autres, et chaque ouverture est au journal. **Ouvrir maintenant** en crée un pour essayer, sans changer la prochaine échéance. La page d'une récurrence montre ses **cinq prochaines ouvertures** avant même de l'enregistrer.
 
 ## Les notifications
 

@@ -2988,6 +2988,11 @@ const MIGRATIONS = [
       "ALTER TABLE ticket_panels ADD COLUMN IF NOT EXISTS display VARCHAR(10) NOT NULL DEFAULT 'buttons', ADD COLUMN IF NOT EXISTS placeholder VARCHAR(150) DEFAULT NULL, ADD COLUMN IF NOT EXISTS published_hash VARCHAR(64) DEFAULT NULL",
     ],
   },
+  {
+    version: 163,
+    name: 'Champs des tickets : liste, choix multiple, date, case (v16.4)', // utils/ticketFields.js
+    statements: ["ALTER TABLE ticket_fields MODIFY COLUMN type VARCHAR(20) NOT NULL DEFAULT 'text', ADD COLUMN IF NOT EXISTS choices TEXT DEFAULT NULL"],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

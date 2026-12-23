@@ -125,11 +125,34 @@ The **Third parties** tab of a ticket is for writing by e-mail to somebody outsi
 - A refused or undelivered e-mail is shown in the thread, with the reason.
 - The conversations follow the ticket when it is merged, and disappear when it is anonymised or deleted. What was exchanged with a person is part of the export and the erasure of their [personal data](#retention-archives-and-personal-data).
 
+### Custom fields
+
+![A field: its choices, and what the team and the requester see](/images/champ.png)
+
+**Settings → Custom fields** (permission to manage the settings): the information added to tickets, 20 fields at most. The bot or the member space asks for them when a ticket opens, the team keeps them up to date on the ticket.
+
+| Type | |
+|---|---|
+| **Text** | 200 characters at most |
+| **Number** | Refused if it is not one |
+| **Date** | Picked in a calendar; on Discord, `31/01/2027` or `2027-01-31` |
+| **List** | One choice among 2 to 50; on Discord, its number or its name |
+| **Multiple-choice list** | Several choices; a choice cannot contain a comma |
+| **Checkbox** | Yes or no |
+
+- The **order** is set with the mouse (the handle) or the arrows, and applies to the ticket page and to the questions asked.
+- Changing the type or removing a choice does not touch tickets: an old value stays there, marked « no longer exists ».
+- In the ticket list, the filter offers the choices of a list instead of a text to type; so do the [rules](./automations#automatic-rules).
+
+### Procedures
+
+**Procedures** (permission to manage the settings): steps to tick on a ticket, for every ticket or for one subject. Each procedure has its page, with the list as the team will see it; its steps can be put in another order without losing the boxes already ticked.
+
 ### Restricted fields and attachments
 
 By default, all the staff who see a ticket see its custom fields and attachments, as before. Two settings restrict them:
 
-- **A custom field** (**Fields** page, **Access** button, permission to manage the settings): **who sees it** and **who can change it** (among those who see it), either **all staff**, **some grades** or **founders only**. « Some grades » follows the grade hierarchy, like ticket visibility: the chosen grades and those above them. Founders see and change everything. For those who do not see it, the field appears nowhere: ticket page, list of fields, list filter, `field:` search operator (a hidden field neither finds nor excludes any ticket), contact card, reply template variables (they stay empty, in the dashboard as with `/template` on Discord), opening message posted in the ticket channel, workflow message (« restricted field »). Changing a field without the right is refused (403), nothing is written. A field can only be given an access you have yourself; a hidden field cannot be set by someone who does not see it. The member still answers the fields when opening: they are the one giving the information.
+- **A custom field** (its page in **Settings → Custom fields**, **Who sees it, who changes it** part): **who sees it** and **who can change it** (among those who see it), either **all staff**, **some grades** or **founders only**. « Some grades » follows the grade hierarchy, like ticket visibility: the chosen grades and those above them. Founders see and change everything. For those who do not see it, the field appears nowhere: ticket page, list of fields, list filter, `field:` search operator (a hidden field neither finds nor excludes any ticket), contact card, reply template variables (they stay empty, in the dashboard as with `/template` on Discord), opening message posted in the ticket channel, workflow message (« restricted field »). Changing a field without the right is refused (403), nothing is written. A field can only be given an access you have yourself; a hidden field cannot be set by someone who does not see it. The member still answers the fields when opening: they are the one giving the information.
 - **A kept attachment** (files of e-mails and of the member space): the button next to the file, under its message (permission to reply), chooses **who can open it**: **staff and requester** (default), **staff only**, **some grades** or **founders only**. The check is done by the server, on download as on preview; for the others, the file is only marked « Restricted attachment », without name or size (the name stays in the text of the message). Once restricted, the requester no longer sees it in their space. Each change is in the log (« Attachment access changed »); splitting a ticket keeps the restriction on the copy. Files sent by the staff go through Discord and are not concerned.
 
 **API**: a key sees what staff without a grade sees (fields open to all staff, « staff and requester » or « staff only » attachments). The key permission **Restricted fields and attachments** (`read_restricted`) gives it full access; without it, writing a restricted field through API v3 answers 403.
@@ -271,15 +294,17 @@ In **Settings → Workflow**, a founder (or the « Settings » permission) choos
 |---|---|
 | **Permission required** | The grade permission needed (« Take charge », « Close »…); founders hold them all |
 | **Someone assigned** | The ticket must have at least one assignee |
-| **Fields to fill in** | These custom fields must have a value |
+| **Fields to fill in** | These custom fields must have a value; a checkbox must be ticked |
 
-The **diagram** above the list shows the statuses and transitions: click a status, then another, to add a transition; click an arrow to find it in the list.
+![The workflow: the diagram, and the chosen transition beside it](/images/workflow.png)
+
+The **diagram** above the list shows the statuses and transitions: click a status, then another, to add a transition; click an arrow, or a line of the list, to set it in the panel beside.
 
 **Scope**: a transition can be kept for some tickets (types, subjects, catalogue services, teams, organisations). A subject also covers its sub-subjects, an organisation its sub-organisations. Nothing ticked: it holds for every ticket. When several transitions fit a ticket, the most specific one is followed (from the exact status rather than « Any status », then the one with the most scope conditions). You can have one path for incidents and another for requests.
 
 **Draft, publishing, versions**: **Save the draft** keeps your changes on the server without applying them (you find them again on another device); **Publish** applies them and creates a **version**. The last 50 versions are listed: **Load into the draft** takes you back to one of them after a look (a version naming a team or status deleted since is refused, with the reason).
 
-**Simulate on a ticket**: the editor's transitions (even unpublished) applied to a real ticket, as yourself, a grade or the API, without changing anything. For each status: allowed (and through which transition) or refused (and why).
+**Simulate on a ticket** (found by its number, subject or requester): the editor's transitions (even unpublished) applied to a real ticket, as yourself, a grade or the API, without changing anything. For each status: allowed (and through which transition) or refused (and why).
 
 It is checked from the ticket view (refused statuses are greyed out, the reason shows on hover), the bulk action (refused tickets are reported), macros, `/moveticket` and API v3. Automatic rules, snoozing and approvals are **never** held back. A workflow cannot be turned on without a transition leaving **Open**; the page points out the statuses no transition reaches. Every change is in the audit log.
 

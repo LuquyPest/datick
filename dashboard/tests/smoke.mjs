@@ -63,11 +63,14 @@ const PAGES = [
   ['probleme-activite', '/problemes/1?onglet=activite', 'Problème modifié'],
   ['reglages-modules', '/reglages/fonctions', 'Appliqué tout de suite'],
   ['settings-catalogue', '/settings?tab=catalogue', 'Demander du matériel'], // its form: checked once open, in « dark »
-  ['settings-workflow', '/reglages/workflow', 'Ajouter une transition'],
+  ['settings-workflow', '/reglages/workflow', 'Choisis une transition pour voir et changer ses conditions.'],
   ['settings-workflow-brouillon', '/reglages/workflow', 'Abandonner le brouillon'],
   ['settings-workflow-simulation', '/reglages/workflow', 'Simuler sur un ticket'],
-  ['settings-recurrents', '/settings?tab=catalogue', 'Attendre que le précédent soit fermé'],
-  ['settings-modeles-taches', '/settings?tab=catalogue', 'Nouveau modèle de tâches'],
+  ['settings-recurrents', '/reglages/catalogue?vue=recurrents', 'Prochaine ouverture'],
+  ['recurrent', '/reglages/recurrents/1', 'Attendre que le précédent soit fermé'], // v16.4
+  ['recurrent-nouveau', '/reglages/recurrents/nouveau', 'Créer la récurrence'],
+  ['settings-modeles-taches', '/reglages/catalogue?vue=taches', 'Nouveau modèle de tâches'],
+  ['modele-taches', '/reglages/modeles-taches/1', 'À faire sous (jours)'], // v16.4
   ['planning', '/planning', 'Préparer le poste de Léa'],
   ['planning-commun', '/planning', 'Astreinte du soir'],
   ['planning-jour', '/planning?vue=jour', 'Préparer le poste de Léa'], // v16.0
@@ -81,7 +84,7 @@ const PAGES = [
   ['ticket-probleme', '/tickets/1?onglet=liens', 'Se reconnecter sur vpn2.example.com', false, true],
   ['ticket-cout', '/tickets/1?onglet=travail', 'Remboursement des frais de port', false, true],
   ['ticket-pj-restreinte', '/tickets/1', 'Pièce jointe restreinte', false, true],
-  ['champs-acces', '/reglages/champs', 'Fondateurs seulement'],
+  ['champs-acces', '/reglages/champs/2', 'Qui peut le modifier (parmi ceux qui le voient)'],
   ['ticket-sla', '/tickets/1', 'Historique SLA', false, true], // v12 (ROADMAP 2.3)
   ['tickets-colonnes', '/tickets', 'Organisation', false, true],
   ['espace-taches', '/espace/123456789012345678/1', 'Rembourser la commande'],
@@ -188,7 +191,8 @@ const PAGES = [
   ['profil-materiel', '/profils/200000000000000005?onglet=materiel', 'PC-COMPTA-07'],
   ['profil-objets', '/profils/200000000000000005?onglet=objets', 'CMD-1042'],
   ['profil-activite', '/profils/200000000000000005?onglet=activite', 'Contact modifié'],
-  ['procedures', '/procedures', 'Vérifier sur le tableau Stripe'],
+  ['procedures', '/procedures', 'Nouvelle procédure'],
+  ['procedure', '/procedures/1', 'Procédure active'], // v16.4
   ['patchnotes', '/patchnotes', 'Patchnotes'],
   ['profile', '/profile', 'Dernière utilisation'],
   ['profil-dates', '/profile', 'Dates et heures'], // v12 (ROADMAP 3.6)
@@ -279,7 +283,9 @@ const PAGES = [
   ['reglages-formulaire', '/reglages/formulaires/1', 'Utilisé par'], // v16.2: one page per form, service and panel
   ['reglages-service', '/reglages/catalogue/1', 'Autres tickets ouverts par la même demande'],
   ['reglages-panel', '/reglages/panels/1', 'Le panel a changé depuis sa publication'],
-  ['reglages-champs', '/reglages/champs', 'Champs personnalisés'],
+  ['reglages-champs', '/reglages/champs', 'Nouveau champ'],
+  ['champ', '/reglages/champs/3', 'Nom dans les modèles de réponse'], // v16.4
+  ['champ-nouveau', '/reglages/champs/nouveau', 'Créer le champ'],
   ['reglages-tags', '/reglages/tags', 'Tags'],
   ['reglages-salons', '/reglages/salons', 'Salons et catégories'],
   ['reglages-roles', '/reglages/roles', 'Accès par tag'],
@@ -1016,6 +1022,78 @@ async function pass(spec) {
     for (const p of ['forms/try', 'forms/1/copy', 'panels/1']) await page.unroute(`**/api/${p}`);
     if (wrong.length) failures.push(`[${theme}] formulaires et panels : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} formulaires et panels : essai, limites de Discord, copie, liste déroulante`);
+  }
+
+  // v16.4: the types of the fields and their order, the steps put in order with the keyboard, the panel of a
+  // transition, the ticket of a simulation found by its subject
+  if (theme === 'dark' && wants('parcours')) {
+    state.anonymous = false;
+    const calls = [], wrong = [];
+    const step = async (what, fn) => { calls.length = 0; if (!await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; })) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v164-${wrong.length}.png`) }).catch(() => {}); } };
+    const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const record = r => { const q = r.request(), p = new URL(q.url()).pathname; if (q.method() === 'GET' || p.endsWith('/presence')) return r.fallback(); calls.push([q.method(), p, q.postDataJSON()]); return r.fallback(); };
+    const accept = d => d.accept().catch(() => {});
+    await page.route('**/api/**', record); page.on('dialog', accept);
+    const patched = r => (r.request().method() === 'PATCH' ? calls.push(['PATCH', '/api/fields/3', r.request().postDataJSON()]) && r.fulfill(json({ ...MOCK['/api/fields'][2], ...r.request().postDataJSON() })) : r.fallback());
+    await page.route('**/api/fields/3', patched);
+    await page.goto(base + '/reglages/champs', { waitUntil: 'networkidle' });
+    await step('ordre des champs au clavier : la flèche garde le focus, l\'ordre entier est envoyé', async () => {
+      await page.getByRole('button', { name: 'Monter : Site' }).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+      const kept = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+      await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+      return kept === 'Monter : Site' && calls.map(c => c[2].ids.join()).join('|') === '1,3,2,4|3,1,2,4' && calls[0][1] === '/api/fields/order' && await page.getByText('Site : place 1 sur 4').count() === 1;
+    });
+    await step('ordre des champs à la souris', async () => {
+      await page.goto(base + '/reglages/champs', { waitUntil: 'networkidle' });
+      const lines = page.getByRole('list', { name: 'Champs personnalisés' }).getByRole('listitem');
+      await lines.nth(0).locator('[draggable]').dragTo(lines.nth(2)); await page.waitForTimeout(150);
+      return calls.at(-1)?.[2].ids.join() === '2,3,1,4';
+    });
+    await page.goto(base + '/reglages/champs/3', { waitUntil: 'networkidle' });
+    await step('aperçu d\'une liste, choix retiré annoncé, enregistrement', async () => {
+      const preview = page.getByRole('complementary', { name: 'Aperçu' });
+      const three = await preview.getByRole('combobox').first().locator('option').count() === 4;
+      await page.getByLabel('Choix (un par ligne)').fill('Paris\nLyon'); await page.getByText('12 ticket(s) ont déjà une valeur').waitFor({ timeout: 3000 });
+      await page.getByRole('button', { name: 'Enregistrer', exact: true }).click(); await page.getByText('Modifications non enregistrées').waitFor({ state: 'detached', timeout: 4000 });
+      return three && calls[0]?.[2].choices.join() === 'Paris,Lyon';
+    });
+    await step('liste avec un seul choix : dite avant d\'enregistrer', async () => {
+      await page.getByLabel('Choix (un par ligne)').fill('Paris');
+      return await page.getByText('Il faut au moins deux choix.').isVisible() && await page.getByRole('button', { name: 'Enregistrer', exact: true }).isDisabled();
+    });
+    await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
+    await step('fiche du ticket : ancienne valeur montrée, choix multiple, case', async () => {
+      const site = page.getByRole('combobox', { name: 'Site' });
+      const old = (await site.locator('option:checked').textContent()).includes("Marseille (n'existe plus)");
+      await site.selectOption('Lyon'); await page.getByRole('group', { name: 'Matériel remis' }).getByRole('checkbox', { name: 'Casque' }).check(); await page.getByRole('checkbox', { name: 'Vérifié' }).check();
+      await page.locator('div', { has: page.getByRole('combobox', { name: 'Site' }) }).getByRole('button', { name: 'Enregistrer', exact: true }).last().click(); await page.waitForTimeout(300);
+      const sent = calls.find(c => c[1] === '/api/tickets/1/fields')?.[2];
+      return old && JSON.stringify(sent?.values) === JSON.stringify({ 3: 'Lyon', 4: 'Portable, Casque', 6: 'oui' }) && sent.expected[3] === 'Marseille';
+    });
+    await page.goto(base + '/procedures/1', { waitUntil: 'networkidle' });
+    await step('étapes d\'une procédure remises en ordre, numéros gardés', async () => {
+      await page.getByRole('button', { name: /^Descendre : Demander la capture/ }).click();
+      await page.getByRole('button', { name: 'Enregistrer', exact: true }).click(); await page.waitForTimeout(300);
+      return calls.find(c => c[0] === 'PATCH')?.[2].steps.map(s => s.id).join() === 'b2c3d4e5,a1b2c3d4';
+    });
+    await page.goto(base + '/reglages/workflow', { waitUntil: 'networkidle' });
+    await step('transition choisie dans la liste, réglée dans son panneau, montrée dans la liste', async () => {
+      const line = page.getByRole('list', { name: 'Transitions' }).getByRole('button').nth(1); await line.click();
+      const panel = page.getByRole('region', { name: 'Réglage de la transition' });
+      const focus = await panel.evaluate(e => e === document.activeElement);
+      await panel.getByLabel('Permission demandée').selectOption('close_ticket');
+      return focus && await panel.getByLabel('Vers').inputValue() === 'waiting' && (await line.textContent()).includes('Fermer') && await line.getAttribute('aria-pressed') === 'true';
+    });
+    await step('essai : ticket trouvé par son sujet', async () => {
+      await page.route('**/api/search?*', r => r.fulfill(json({ tickets: [{ id: 7, subject: 'Commande perdue', owner_tag: 'membre1' }] })));
+      await page.getByLabel("Ticket de l'essai").fill('commande'); await page.getByRole('button', { name: /#7 Commande perdue/ }).click({ timeout: 4000 });
+      await page.getByRole('button', { name: 'Simuler', exact: true }).click(); await page.waitForTimeout(300);
+      await page.unroute('**/api/search?*');
+      return calls.find(c => c[1] === '/api/workflow/simulate')?.[2].ticketId === 7;
+    });
+    await page.unroute('**/api/fields/3', patched); await page.unroute('**/api/**', record); page.off('dialog', accept);
+    if (wrong.length) failures.push(`[${theme}] parcours du ticket : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} parcours du ticket : champs, ordre, procédures, workflow`);
   }
 
   // v16.1: a grade edited without being a founder, the real totals of the Kanban, a published panel whose

@@ -108,7 +108,7 @@ function fieldQuestionEmbed(field, step, total) {
   return new EmbedBuilder()
     .setColor(C.primary)
     .setAuthor({ name: t('fields.title', { step, total }) })
-    .setDescription(`**${field.label}**${field.required ? '' : `\n${t('fields.optional')}`}${field.type === 'number' ? `\n${t('fields.number')}` : ''}`)
+    .setDescription(`**${field.label}**\n${require('./ticketFields').questionHelp(field, t)}`.trim().slice(0, 4000))
     .setFooter({ text: t('intake.footer') });
 }
 

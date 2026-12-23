@@ -1,13 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2, Loader2, AlertTriangle, History, FlaskConical, ChevronDown, ChevronRight } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Plus, Trash2, Loader2, AlertTriangle, History, FlaskConical } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api';
 import { fmtDate } from '../../utils/format';
+import ObjectPicker, { searchTickets } from '../../components/ObjectPicker';
 
 // Workflow of the space (v12, ROADMAP 2.1 and 2.2): the status changes allowed, and their conditions.
 // Off: every change is allowed (as before). Automatic moves (rules, snooze, approvals) are never held.
 // 2.2: a diagram (click a status, then another, to add a transition), scope of a transition (types,
 // subjects, services, teams, organisations), draft kept on the server, versions, simulation on a ticket.
+// v16.4: the transition picked, on the diagram or in the list, is changed in a panel beside them; the
+// ticket of a simulation is found by its number, its subject or its requester.
 const PERM_LABELS = {
   view_tickets: 'Voir les tickets', claim_ticket: 'Prendre en charge', reply_ticket: 'Répondre', create_ticket: 'Créer des tickets',
   close_ticket: 'Fermer', manage_participants: 'Gérer les participants', view_transcripts: 'Voir les transcripts', manage_users: 'Gérer les membres',
@@ -83,7 +86,7 @@ function Diagram({ stages, rows, label, onAdd, onPick, picked }) {
           );
         })}
       </svg>
-      <p className="text-xs text-ink-3 mt-1">Une flèche en pointillés est rattachée à certains tickets. Clique une flèche pour la retrouver dans la liste.</p>
+      <p className="text-xs text-ink-3 mt-1">Une flèche en pointillés est rattachée à certains tickets. Clique une flèche, ou une ligne de la liste, pour régler la transition.</p>
     </div>
   );
 }
@@ -110,9 +113,9 @@ export default function Workflow() {
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState(null);
-  const [openScope, setOpenScope] = useState({});
   const [versions, setVersions] = useState(null);
-  const [sim, setSim] = useState({ ticketId: '', as: 'me', result: null, busy: false });
+  const panel = useRef(null);
+  const [sim, setSim] = useState({ ticket: null, as: 'me', result: null, busy: false });
 
   const load = (d, { fromDraft = true } = {}) => {
     setData(d);
@@ -135,10 +138,14 @@ export default function Workflow() {
   const label = k => (k === '*' ? 'N\'importe quel statut' : stages.find(s => s.key === k)?.label || k);
   const set = (key, patch) => setRows(l => l.map(r => (r.key === key ? { ...r, ...patch } : r)));
   const setScope = (key, k, v) => setRows(l => l.map(r => (r.key === key ? { ...r, scope: { ...r.scope, [k]: v } } : r)));
+  const current = rows.find(r => r.key === picked) || null;
+  // Below the diagram on a phone: the panel comes to the person who picked
+  const show = () => requestAnimationFrame(() => { panel.current?.scrollIntoView({ block: 'nearest' }); panel.current?.focus({ preventScroll: true }); });
+  const pick = key => { setPicked(key); show(); };
   const addRow = (from = 'open', to = null) => {
     const key = `${Date.now()}-n`;
     setRows(l => [...l, { key, from, to: to || stages.find(s => s.key !== from)?.key || 'open', permission: null, requireAssignee: false, requiredFields: [], scope: { ...EMPTY_SCOPE } }]);
-    setPicked(key);
+    pick(key);
   };
   const body = () => ({ enabled, transitions: rows.map(({ key, ...t }) => t) });
   const run = async (fn, ok) => {
@@ -155,7 +162,7 @@ export default function Workflow() {
   const simulate = async () => {
     setSim(s => ({ ...s, busy: true, result: null }));
     try {
-      const { data: d } = await api.post('/workflow/simulate', { ...body(), ticketId: Number(sim.ticketId), as: sim.as });
+      const { data: d } = await api.post('/workflow/simulate', { ...body(), ticketId: sim.ticket.id, as: sim.as });
       setSim(s => ({ ...s, busy: false, result: d }));
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); setSim(s => ({ ...s, busy: false })); }
   };
@@ -170,7 +177,7 @@ export default function Workflow() {
   const SCOPE_TITLES = { types: 'Types :', subjects: 'Sujets :', services: 'Services :', teams: 'Équipes :', orgs: 'Organisations :' };
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 max-w-4xl">
+    <div className="p-4 sm:p-6 space-y-4 max-w-6xl">
       <div>
         <h1 className="text-xl font-bold text-ink-1">Workflow</h1>
         <p className="text-sm text-ink-3 mt-1">Les changements de statut permis et leurs conditions. Désactivé, tout changement est permis. Activé, un ticket ne passe d'un statut à un autre que par une transition déclarée ici, faite par le staff, une macro, la commande /moveticket ou l'API. Les règles automatiques, la mise en attente et les validations ne sont jamais bloquées.</p>
@@ -196,54 +203,66 @@ export default function Workflow() {
         </p>
       )}
 
-      <Diagram stages={stages} rows={rows} label={label} picked={picked} onAdd={(f, t) => addRow(f, t)}
-        onPick={key => { setPicked(key); document.getElementById(`wf-row-${key}`)?.scrollIntoView({ block: 'nearest' }); }} />
-
-      <div className="space-y-2">
-        {rows.length === 0 && <p className="text-sm text-ink-3">Aucune transition.</p>}
-        {rows.map((r, idx) => (
-          <fieldset key={r.key} id={`wf-row-${r.key}`} className={`bg-surface-card border rounded-xl p-3 space-y-2 ${picked === r.key ? 'border-primary/60' : 'border-overlay/6'}`}>
-            <legend className="sr-only">{`Transition ${label(r.from)} vers ${label(r.to)}`}</legend>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-ink-3 tabular-nums" aria-hidden="true">{`#${idx + 1}`}</span>
-              <select value={r.from} onChange={e => set(r.key, { from: e.target.value })} aria-label="Depuis" className={field}>
-                <option value="*">N'importe quel statut</option>
-                {stages.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-              </select>
-              <span className="text-ink-3 text-xs" aria-hidden="true">→</span>
-              <select value={r.to} onChange={e => set(r.key, { to: e.target.value })} aria-label="Vers" className={field}>
-                {stages.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-              </select>
-              <select value={r.permission || ''} onChange={e => set(r.key, { permission: e.target.value || null })} aria-label="Permission demandée" className={field}>
-                <option value="">Aucune permission en plus</option>
-                {perms.map(p => <option key={p} value={p}>{`Permission : ${PERM_LABELS[p] || p}`}</option>)}
-              </select>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] items-start">
+        <div className="space-y-3 min-w-0">
+          <Diagram stages={stages} rows={rows} label={label} picked={picked} onAdd={(f, t) => addRow(f, t)} onPick={pick} />
+          {rows.length === 0 ? <p className="text-sm text-ink-3">Aucune transition.</p> : (
+            <ol aria-label="Transitions" className="rounded-xl border border-overlay/6 bg-surface-card divide-y divide-overlay/5 overflow-hidden">
+              {rows.map((r, idx) => (
+                <li key={r.key}>
+                  <button type="button" onClick={() => pick(r.key)} aria-pressed={picked === r.key} className={`w-full text-left px-3 py-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs ${picked === r.key ? 'bg-primary/10' : 'hover:bg-overlay/3'}`}>
+                    <span className="text-ink-3 tabular-nums">{`#${idx + 1}`}</span>
+                    <span className="font-medium text-ink-1">{label(r.from)}</span><span className="text-ink-3" aria-hidden="true">→</span><span className="sr-only">vers</span><span className="font-medium text-ink-1">{label(r.to)}</span>
+                    <span className="text-ink-3">{[r.permission && (PERM_LABELS[r.permission] || r.permission), r.requireAssignee && 'Quelqu\'un d\'assigné', (r.requiredFields || []).length > 0 && `${r.requiredFields.length} champ(s) à remplir`, scopeCount(r.scope) > 0 && 'Certains tickets'].filter(Boolean).map((x, i) => <React.Fragment key={x}>{i > 0 && ' · '}<span>{x}</span></React.Fragment>)}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+        <section ref={panel} tabIndex={-1} aria-label="Réglage de la transition" className="rounded-xl border border-overlay/6 bg-surface-card p-3 space-y-3 xl:sticky xl:top-4 focus:outline-hidden">
+          {!current ? <p className="text-sm text-ink-3">Choisis une transition pour voir et changer ses conditions.</p> : (
+            <>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-ink-1 flex-1">{`Transition #${rows.indexOf(current) + 1}`}</h2>
+                <button type="button" onClick={() => { setRows(l => l.filter(x => x.key !== current.key)); setPicked(null); }} className={`${btn} hover:text-red-400`}><Trash2 size={12} aria-hidden="true" /> Retirer</button>
+              </div>
+              <label className="block space-y-1 text-xs text-ink-3"><span className="block">Depuis</span>
+                <select value={current.from} onChange={e => set(current.key, { from: e.target.value })} className={`${field} w-full`}>
+                  <option value="*">N'importe quel statut</option>
+                  {stages.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+                </select>
+              </label>
+              <label className="block space-y-1 text-xs text-ink-3"><span className="block">Vers</span>
+                <select value={current.to} onChange={e => set(current.key, { to: e.target.value })} className={`${field} w-full`}>{stages.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}</select>
+              </label>
+              <label className="block space-y-1 text-xs text-ink-3"><span className="block">Permission demandée</span>
+                <select value={current.permission || ''} onChange={e => set(current.key, { permission: e.target.value || null })} className={`${field} w-full`}>
+                  <option value="">Aucune permission en plus</option>
+                  {perms.map(p => <option key={p} value={p}>{PERM_LABELS[p] || p}</option>)}
+                </select>
+              </label>
               <label className="flex items-center gap-1.5 text-xs text-ink-2">
-                <input type="checkbox" checked={!!r.requireAssignee} onChange={e => set(r.key, { requireAssignee: e.target.checked })} className="accent-primary" />
+                <input type="checkbox" checked={!!current.requireAssignee} onChange={e => set(current.key, { requireAssignee: e.target.checked })} className="accent-primary" />
                 Quelqu'un d'assigné
               </label>
-              <button type="button" onClick={() => setRows(l => l.filter(x => x.key !== r.key))} aria-label="Retirer la transition"
-                className="ml-auto p-1.5 rounded-lg text-ink-3 hover:text-red-300 hover:bg-overlay/4"><Trash2 size={13} /></button>
-            </div>
-            {fields.length > 0 && (
-              <Checks title="Champs à remplir :" items={fields.map(f => ({ value: f.id, label: f.label, raw: true }))} value={r.requiredFields || []}
-                onChange={v => set(r.key, { requiredFields: v })} />
-            )}
-            <button type="button" onClick={() => setOpenScope(o => ({ ...o, [r.key]: !o[r.key] }))} aria-expanded={!!openScope[r.key]}
-              className="inline-flex items-center gap-1 text-xs text-ink-2 hover:text-ink-1">
-              {openScope[r.key] ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
-              {scopeCount(r.scope) ? `Rattachement : ${scopeCount(r.scope)} condition(s)` : 'Rattachement : tous les tickets'}
-            </button>
-            {openScope[r.key] && (
-              <div className="space-y-1.5 pl-4">
+              {fields.length > 0 && (
+                <div className="space-y-1">
+                  <Checks title="Champs à remplir :" items={fields.map(f => ({ value: f.id, label: f.label, raw: true }))} value={current.requiredFields || []} onChange={v => set(current.key, { requiredFields: v })} />
+                  <p className="text-xs text-ink-3">Une case à cocher demandée ici doit être cochée.</p>
+                </div>
+              )}
+              <fieldset className="space-y-1.5 border-t border-overlay/6 pt-3">
+                <legend className="sr-only">Tickets concernés</legend>
+                <p className="text-xs font-medium text-ink-2">{scopeCount(current.scope) ? `Rattachement : ${scopeCount(current.scope)} condition(s)` : 'Rattachement : tous les tickets'}</p>
                 <p className="text-xs text-ink-3">Coche pour réserver la transition à certains tickets ; rien de coché, elle vaut pour tous. Quand plusieurs transitions conviennent, la plus précise est suivie.</p>
                 {Object.keys(SCOPE_TITLES).map(k => (
-                  <Checks key={k} title={SCOPE_TITLES[k]} items={scopeItems[k]} value={r.scope[k] || []} onChange={v => setScope(r.key, k, v)} />
+                  <Checks key={k} title={SCOPE_TITLES[k]} items={scopeItems[k]} value={current.scope[k] || []} onChange={v => setScope(current.key, k, v)} />
                 ))}
-              </div>
-            )}
-          </fieldset>
-        ))}
+              </fieldset>
+            </>
+          )}
+        </section>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => addRow()} className={btn}><Plus size={13} /> Ajouter une transition</button>
@@ -255,13 +274,13 @@ export default function Workflow() {
         <h2 id="wf-sim" className="text-sm font-semibold text-ink-1 inline-flex items-center gap-1.5"><FlaskConical size={14} aria-hidden="true" /> Simuler sur un ticket</h2>
         <p className="text-xs text-ink-3">Les transitions ci-dessus (même non publiées) appliquées à un ticket réel, sans rien changer.</p>
         <div className="flex flex-wrap items-center gap-2">
-          <input type="number" min="1" value={sim.ticketId} onChange={e => setSim(s => ({ ...s, ticketId: e.target.value }))} aria-label="Numéro du ticket" placeholder="N° du ticket" className={`${field} w-28`} />
+          <div className="flex-1 min-w-56 max-w-md"><ObjectPicker value={sim.ticket} onPick={t => setSim(s => ({ ...s, ticket: t, result: null }))} search={searchTickets} label="Ticket de l'essai" placeholder="Numéro, sujet ou demandeur" /></div>
           <select value={sim.as} onChange={e => setSim(s => ({ ...s, as: e.target.value }))} aria-label="Simuler en tant que" className={field}>
             <option value="me">En tant que moi</option>
             {grades.map(g => <option key={g.id} value={`grade:${g.id}`}>{`Grade : ${g.name}`}</option>)}
             <option value="api">L'API</option>
           </select>
-          <button type="button" onClick={simulate} disabled={sim.busy || !Number(sim.ticketId)} className={btn}>Simuler</button>
+          <button type="button" onClick={simulate} disabled={sim.busy || !sim.ticket} className={btn}>Simuler</button>
         </div>
         {sim.result && (
           <div className="text-xs space-y-1">

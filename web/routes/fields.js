@@ -4,12 +4,12 @@
 const express = require('express');
 const router = express.Router();
 const { recordEvent, dashboardActor } = require('../../utils/audit');
-const { TYPES, fieldVar, VAR_RE, RESERVED_VARS } = require('../../utils/ticketFields');
+const { TYPES, WITH_CHOICES, choicesOf, cleanChoices, fieldVar, VAR_RE, RESERVED_VARS } = require('../../utils/ticketFields');
 const FA = require('../../utils/fieldAccess');
 
 const out = f => {
   const { view_grade_ids, edit_grade_ids, ...rest } = f;
-  return { ...rest, ...FA.fieldAccessOut(f), required: !!f.required, active: !!f.active, variable: fieldVar(f) };
+  return { ...rest, choices: choicesOf(f), ...FA.fieldAccessOut(f), required: !!f.required, active: !!f.active, variable: fieldVar(f) };
 };
 
 // The access rules of the body: checked, and kept within what the person meets themselves
@@ -59,7 +59,23 @@ function clean(body, partial = false) {
 router.get('/', async (req, res) => {
   const rows = await req.guildDb('SELECT * FROM ticket_fields ORDER BY position ASC, id ASC');
   const viewer = await FA.viewerOfReq(req);
-  res.json(rows.filter(f => FA.canSeeField(f, viewer)).map(f => ({ ...out(f), editable: FA.canEditField(f, viewer) })));
+  // v16.4: on how many tickets each one is filled, for the settings
+  const filled = req.query.counts ? new Map((await req.guildDb('SELECT field_id, COUNT(*) AS n FROM ticket_field_values GROUP BY field_id')).map(r => [r.field_id, Number(r.n)])) : null;
+  res.json(rows.filter(f => FA.canSeeField(f, viewer)).map(f => ({ ...out(f), editable: FA.canEditField(f, viewer), ...(filled ? { tickets: filled.get(f.id) || 0 } : {}) })));
+});
+
+// PUT /api/fields/order { ids } — the whole order at once. The fields the person does not see keep their place
+router.put('/order', async (req, res) => {
+  if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  const viewer = await FA.viewerOfReq(req);
+  const rows = await req.guildDb('SELECT * FROM ticket_fields ORDER BY position ASC, id ASC');
+  const seen = rows.filter(f => FA.canSeeField(f, viewer)).map(f => f.id);
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(Number) : [];
+  if (ids.length !== seen.length || new Set(ids).size !== ids.length || ids.some(id => !seen.includes(id))) return res.status(409).json({ error: 'La liste des champs a changé entre-temps : recharge la page' });
+  const next = [...ids], order = rows.map(f => (seen.includes(f.id) ? next.shift() : f.id));
+  for (const [i, id] of order.entries()) if (rows.find(f => f.id === id).position !== i) await req.guildDb('UPDATE ticket_fields SET position = ? WHERE id = ?', [i, id]);
+  await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'field_update', targetType: 'field', details: { fields: ['position'] } });
+  res.json({ ok: true });
 });
 
 // A field the person may see and change, or null (the response is sent)
@@ -85,6 +101,9 @@ router.post('/', async (req, res) => {
   if (error) return res.status(400).json({ error });
   const conflict = await varConflict(req, fields);
   if (conflict) return res.status(400).json({ error: conflict });
+  const choices = cleanChoices(fields.type, req.body.choices);
+  if (choices.error) return res.status(400).json({ error: choices.error });
+  if (choices.value) fields.choices = JSON.stringify(choices.value);
   const access = await accessOf(req, req.body);
   if (access.error) return res.status(access.status || 400).json({ error: access.error });
   Object.assign(fields, access.value);
@@ -103,6 +122,12 @@ router.patch('/:id', async (req, res) => {
   if (error) return res.status(400).json({ error });
   const current = await ownField(req, res);
   if (!current) return;
+  if (fields.type !== undefined || req.body.choices !== undefined) {
+    const type = fields.type ?? current.type;
+    const choices = cleanChoices(type, req.body.choices ?? choicesOf(current));
+    if (choices.error) return res.status(400).json({ error: choices.error });
+    if (WITH_CHOICES.includes(type) || current.choices) fields.choices = choices.value ? JSON.stringify(choices.value) : null;
+  }
   const access = await accessOf(req, req.body, current);
   if (access.error) return res.status(access.status || 400).json({ error: access.error });
   Object.assign(fields, access.value);

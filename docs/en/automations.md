@@ -113,7 +113,7 @@ The former **rules by subject and by keywords** (**Settings → Subjects and pri
 | **What** | The ticket's first message, a subject; a **catalogue service** (its template: type, priority, team) or its own type, priority and team |
 | **Wait for the previous one** | By default, nothing new opens while the previous ticket of the same recurrence is still open |
 
-The check runs every minute; each due time opens one ticket only. These tickets come from « Recurring ticket · *name* »: nobody is messaged, they follow the rules, the SLA and the notifications like the others, and each opening is in the journal. **Open now** creates one to try it, without moving the next due time.
+The check runs every minute; each due time opens one ticket only. These tickets come from « Recurring ticket · *name* »: nobody is messaged, they follow the rules, the SLA and the notifications like the others, and each opening is in the journal. **Open now** creates one to try it, without moving the next due time. The page of a recurrence shows its **next five openings** before it is even saved.
 
 ## Notifications
 

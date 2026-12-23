@@ -305,7 +305,7 @@ async function handleDm(client, user, data) {
     if (parsed.error) {
       const { expiresAt, ...rest } = fstate;
       await store.setPending('fields', user.id, rest, INTAKE_TTL_MS);
-      await user.send(t(parsed.error === 'number' ? 'fields.number' : 'fields.empty')).catch(() => null);
+      await user.send(['number', 'empty'].includes(parsed.error) ? t(parsed.error === 'number' ? 'fields.number' : 'fields.empty') : { embeds: [fieldQuestionEmbed(field, fstate.step + 1, fstate.fields.length)] }).catch(() => null);
       return;
     }
     fstate.values[field.id] = parsed.value;

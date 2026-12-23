@@ -114,8 +114,9 @@ async function ticketListWhere(req, q) {
   params.push(...ops.params);
   if (fieldId && fieldValue && rights.hidden.includes(fieldId)) where.push('1 = 0');
   else if (fieldId && fieldValue) {
-    where.push('EXISTS (SELECT 1 FROM ticket_field_values fv WHERE fv.ticket_id = tickets.id AND fv.field_id = ? AND fv.value LIKE ?)');
-    params.push(fieldId, `%${fieldValue.replace(/[%_\\]/g, '\\$&')}%`);
+    const { FILTER_SQL, filterParams } = require('../../../utils/ticketFields');
+    where.push(`EXISTS (SELECT 1 FROM ticket_field_values fv JOIN ticket_fields f ON f.id = fv.field_id WHERE fv.ticket_id = tickets.id AND fv.field_id = ? AND ${FILTER_SQL})`);
+    params.push(fieldId, ...filterParams(fieldValue));
   }
 
   const whereClause = where.length ? 'WHERE ' + where.join(' AND ') : '';

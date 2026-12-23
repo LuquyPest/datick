@@ -142,4 +142,4 @@ async function runRecurring(client) {
   }
 }
 
-module.exports = { FREQUENCIES, ownerOf, nextRun, list, save, remove, openNow, runForGuild, runRecurring };
+module.exports = { FREQUENCIES, ownerOf, nextRun, clean, list, save, remove, openNow, runForGuild, runRecurring };

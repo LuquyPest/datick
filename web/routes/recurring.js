@@ -9,6 +9,16 @@ router.use((req, res, next) => (req.userIsFondateur || req.userPermissions?.has(
 const list = async req => ({ recurring: await rec.list(req.guildDb) });
 
 router.get('/', async (req, res, next) => { try { res.json(await list(req)); } catch (err) { next(err); } });
+// v16.4: the next openings of what is on the screen, without saving it
+router.post('/preview', async (req, res, next) => {
+  try {
+    const r = await rec.clean(req.guildDb, { ...req.body, name: req.body?.name || '…', content: req.body?.content || '…' });
+    if (r.error) return res.status(400).json({ error: r.error });
+    const dates = [];
+    while (dates.length < 5) { const d = rec.nextRun(r.value, dates.at(-1)?.getTime()); if (!d) break; dates.push(d); }
+    res.json({ dates });
+  } catch (err) { next(err); }
+});
 router.post('/', async (req, res, next) => {
   try {
     const r = await rec.save(req.guildDb, null, req.body || {});
