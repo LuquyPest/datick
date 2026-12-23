@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v19.4.0',
+    date: 'à venir',
+    title: 'Le parc : ce qui attend, et la vie d\'un élément',
+    titleEn: 'Inventory: what is waiting, and the life of an element',
+    changes: [
+      { type: 'new', text: 'Parc → À traiter : prêts en retard, réparations qui traînent, garanties, licences et contrats qui finissent, stocks bas, matériel sans propriétaire ou plus vu… Chaque ligne se règle sur place, ou se met de côté.', en: 'Inventory → To handle: late loans, repairs taking too long, warranties, licences and contracts ending, low stock, equipment without an owner or no longer seen… Each line is settled on the spot, or set aside.' },
+      { type: 'new', text: 'Mettre en réparation : la panne, qui répare, la date de retour, puis le résultat et le coût. La personne qui a l\'élément le garde.', en: 'Send for repair: what is broken, who repairs it, the return date, then the outcome and the cost. The person who has the element keeps it.' },
+      { type: 'new', text: 'Sortir du parc : le motif et la date. La page dit avant ce qui va changer, libère les licences et garde la fiche.', en: 'Retire: the reason and the date. The page first says what will change, frees the licences and keeps the record.' },
+      { type: 'impr', text: 'L\'aperçu d\'un élément montre qui l\'a et depuis quand, ses échéances, ses tickets ouverts, ses liens et ses derniers événements. L\'historique donne la valeur d\'avant et celle d\'après.', en: 'The overview of an element shows who has it and since when, its end dates, its open tickets, its links and its latest events. The history gives the value before and after.' },
+      { type: 'impr', text: 'En lot : mettre en réparation, sortir du parc, changer l\'organisation ou la garantie.', en: 'For several elements: send for repair, retire, change the organisation or the warranty.' },
+    ],
+  },
+  {
     version: 'v19.3.0',
     date: '24 décembre 2026',
     title: 'La base de connaissances dit ce qu\'il lui manque',

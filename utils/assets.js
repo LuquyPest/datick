@@ -5,11 +5,14 @@
 // - Relations between elements: « depends on », « installed on », « part of » (no element related
 //   to itself; « part of » and « installed on » without loops). Seen from both sides.
 // The map of an element (v15.3): what it rests on, and what rests on it, a few steps away.
+// v19.4: its repairs and its way out (utils/assetLife.js), what waits for someone (utils/assetAttention.js).
 // Links to tickets, problems and changes, the requester's choice and impact: utils/assetLinks.js.
 const { parseJsonField } = require('./jsonField');
 
 const STATUSES = ['in_use', 'in_stock', 'maintenance', 'retired'];
 const FIELD_TYPES = ['text', 'number', 'date', 'choice'];
+// v19.4: who should have an element of a type, to say when nobody does
+const OWNER_RULES = ['any', 'person', 'none'];
 const RELATIONS = ['depends_on', 'installed_on', 'part_of'];
 const MAX_TYPES = 50, MAX_FIELDS = 30, MAX_ASSETS = 100000, MAX_RELATIONS = 200;
 
@@ -22,7 +25,7 @@ async function enabled(db) {
 }
 
 // ── Types ──
-const shapeType = t => ({ id: t.id, name: t.name, icon: t.icon || '', fields: parseJsonField(t.fields, []) || [], count: Number(t.count || 0) });
+const shapeType = t => ({ id: t.id, name: t.name, icon: t.icon || '', fields: parseJsonField(t.fields, []) || [], ownerRule: OWNER_RULES.includes(t.owner_rule) ? t.owner_rule : 'any', count: Number(t.count || 0) });
 async function listTypes(db) {
   return (await db('SELECT t.*, (SELECT COUNT(*) FROM assets a WHERE a.type_id = t.id) AS count FROM asset_types t ORDER BY t.position, t.name').catch(() => [])).map(shapeType);
 }
@@ -46,14 +49,15 @@ async function saveType(db, id, input = {}) {
   const f = cleanFields(input.fields);
   if (f.error) return f;
   const icon = str(input.icon, 8);
+  if (input.ownerRule !== undefined && !OWNER_RULES.includes(input.ownerRule)) return { error: 'Propriétaire attendu invalide' };
   if ((await db('SELECT 1 FROM asset_types WHERE name = ? AND id <> ?', [name, id || 0])).length) return { error: 'Ce type existe déjà' };
   if (id) {
-    const r = await db('UPDATE asset_types SET name = ?, icon = ?, fields = ? WHERE id = ?', [name, icon || null, JSON.stringify(f.value), id]);
+    const r = await db('UPDATE asset_types SET name = ?, icon = ?, fields = ?, owner_rule = COALESCE(?, owner_rule) WHERE id = ?', [name, icon || null, JSON.stringify(f.value), input.ownerRule ?? null, id]);
     return r.affectedRows ? { ok: true, id } : { error: 'Type introuvable', status: 404 };
   }
   const [{ n }] = await db('SELECT COUNT(*) AS n FROM asset_types');
   if (Number(n) >= MAX_TYPES) return { error: `${MAX_TYPES} types au plus` };
-  return { ok: true, id: (await db('INSERT INTO asset_types (name, icon, fields, position) VALUES (?, ?, ?, ?)', [name, icon || null, JSON.stringify(f.value), Number(n)])).insertId };
+  return { ok: true, id: (await db('INSERT INTO asset_types (name, icon, fields, position, owner_rule) VALUES (?, ?, ?, ?, ?)', [name, icon || null, JSON.stringify(f.value), Number(n), input.ownerRule || 'any'])).insertId };
 }
 async function deleteType(db, id) {
   const [{ n }] = await db('SELECT COUNT(*) AS n FROM assets WHERE type_id = ?', [id]);
@@ -71,6 +75,7 @@ const shape = a => ({
   warrantyEndsOn: ymdOf(a.warranty_ends_on), supportEndsOn: ymdOf(a.support_ends_on), licenceExpiresOn: ymdOf(a.licence_expires_on),
   seats: a.seats == null ? null : Number(a.seats), cost: a.cost == null ? null : Number(a.cost), seatsUsed: a.seats_used == null ? null : Number(a.seats_used),
   loanable: !!Number(a.loanable), // v14.2
+  statusSince: a.status_since || null, retiredOn: ymdOf(a.retired_on), retiredReason: a.retired_reason || null, retiredNote: a.retired_note || '', // v19.4
 });
 function ymdOf(d) { return d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : d ? String(d).slice(0, 10) : null; }
 const SELECT = `SELECT a.*, t.name AS type_name, t.icon AS type_icon, c.display_name AS owner_contact_name, o.name AS owner_org_name,
@@ -109,26 +114,32 @@ async function listAssets(db, { typeId = null, status = null, orgId = null, cont
 // The history keeps the numbers of the people and organisations (an erased contact must not stay named
 // there): their names are read when it is shown
 async function readable(db, entries) {
+  const sides = entries.flatMap(h => [h.changes, h.before].filter(Boolean)); // v19.4: what it was, too
   for (const [key, sql] of [['contact', 'SELECT id, display_name AS name FROM contacts WHERE id IN (?)'], ['contact avant', 'SELECT id, display_name AS name FROM contacts WHERE id IN (?)'], ['organisation', 'SELECT id, name FROM organizations WHERE id IN (?)'], ['type', 'SELECT id, name FROM asset_types WHERE id IN (?)']]) {
-    const ids = [...new Set(entries.map(h => h.changes[key]).filter(v => Number.isInteger(v)))];
+    const ids = [...new Set(sides.map(h => h[key]).filter(v => Number.isInteger(v)))];
     if (!ids.length) continue;
     const names = new Map((await db(sql, [ids])).map(r => [r.id, r.name]));
-    for (const h of entries) if (Number.isInteger(h.changes[key])) h.changes[key] = names.get(h.changes[key]) || `#${h.changes[key]}`;
+    for (const h of sides) if (Number.isInteger(h[key])) h[key] = names.get(h[key]) || `#${h[key]}`;
   }
   return entries;
+}
+// v19.4: a page of the history (the page of the element, then « Voir plus »)
+async function historyOf(db, id, { limit = 100, offset = 0 } = {}) {
+  const rows = await db('SELECT actor_tag, changes, previous, created_at FROM asset_history WHERE asset_id = ? ORDER BY id DESC LIMIT ? OFFSET ?', [id, limit, offset]);
+  return readable(db, rows.map(h => ({ by: h.actor_tag, changes: parseJsonField(h.changes, {}) || {}, before: parseJsonField(h.previous, null), at: h.created_at })));
 }
 async function getAsset(db, id) {
   const [a] = await db(`${SELECT} WHERE a.id = ?`, [id]);
   if (!a) return null;
   const out = await db(`SELECT r.kind, r.to_id AS id, b.name, t.name AS type_name, b.status FROM asset_relations r JOIN assets b ON b.id = r.to_id JOIN asset_types t ON t.id = b.type_id WHERE r.from_id = ? ORDER BY b.name`, [id]);
   const inc = await db(`SELECT r.kind, r.from_id AS id, b.name, t.name AS type_name, b.status FROM asset_relations r JOIN assets b ON b.id = r.from_id JOIN asset_types t ON t.id = b.type_id WHERE r.to_id = ? ORDER BY b.name`, [id]);
-  const history = await db('SELECT actor_tag, changes, created_at FROM asset_history WHERE asset_id = ? ORDER BY id DESC LIMIT 100', [id]);
   // v15.3: where the page of its owner is
   const [own] = a.owner_contact_id ? await db('SELECT COALESCE(MAX(CASE WHEN ci.value = c.seed THEN ci.value END), MIN(ci.value)) AS value FROM contacts c JOIN contact_identities ci ON ci.contact_id = c.id WHERE c.id = ?', [a.owner_contact_id]) : [];
   return {
     ...shape(a), ownerIdentity: own?.value || null,
     relations: [...out.map(r => ({ ...r, direction: 'out' })), ...inc.map(r => ({ ...r, direction: 'in' }))].map(r => ({ id: r.id, name: r.name, typeName: r.type_name, status: r.status, kind: r.kind, direction: r.direction })),
-    history: await readable(db, history.map(h => ({ by: h.actor_tag, changes: parseJsonField(h.changes, {}) || {}, at: h.created_at }))),
+    history: await historyOf(db, id),
+    ...(await require('./assetLife').ofAsset(db, a)), // v19.4: repairs, licences it uses, since when its owner has it
     sightings: await require('./assetSources').ofAsset(db, id), // v14.8
     assignments: a.seats == null ? [] : await require('./assetLifecycle').assignmentsOf(db, id), // v8: licence seats
   };
@@ -177,8 +188,8 @@ async function clean(db, input, cur = null) {
 }
 const LABELS = { type_id: 'type', name: 'nom', status: 'statut', serial: 'n° de série', location: 'lieu', notes: 'notes', owner_contact_id: 'contact', owner_org_id: 'organisation', fields: 'champs',
   warranty_ends_on: 'fin de garantie', support_ends_on: 'fin du support', seats: 'sièges', licence_expires_on: 'échéance de licence', cost: 'coût', loanable: 'prêt possible' };
-async function history(db, assetId, actor, changes) {
-  await db('INSERT INTO asset_history (asset_id, actor_tag, changes) VALUES (?, ?, ?)', [assetId, String(actor?.username || actor?.tag || 'Système').slice(0, 100), JSON.stringify(changes)]);
+async function history(db, assetId, actor, changes, previous = null) {
+  await db('INSERT INTO asset_history (asset_id, actor_tag, changes, previous) VALUES (?, ?, ?, ?)', [assetId, String(actor?.username || actor?.tag || 'Système').slice(0, 100), JSON.stringify(changes), previous && Object.keys(previous).length ? JSON.stringify(previous) : null]);
 }
 
 async function createAsset(db, input = {}, actor) {
@@ -188,14 +199,15 @@ async function createAsset(db, input = {}, actor) {
   if (r.error) return r;
   const v = { status: 'in_use', fields: '{}', ...r.value };
   const cols = Object.keys(v);
-  const id = (await db(`INSERT INTO assets (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map(c => v[c]))).insertId;
+  const id = (await db(`INSERT INTO assets (${cols.join(', ')}, status_since, retired_on) VALUES (${cols.map(() => '?').join(', ')}, NOW(), ${v.status === 'retired' ? 'CURDATE()' : 'NULL'})`, cols.map(c => v[c]))).insertId;
   await history(db, id, actor, { created: v.name });
   return { ok: true, id };
 }
 // The value of a column, as it is compared: a date read from the base and « 2027-03-31 » are the same
 const flat = v => (v instanceof Date ? ymdOf(v) : v === null || v === undefined ? '' : typeof v !== 'boolean' && /^-?\d+\.\d+$/.test(String(v)) ? String(Number(v)) : String(v));
 // merge (v15.3): only the fields of the type that are given change, the others stay
-async function updateAsset(db, id, input = {}, actor, { merge = false } = {}) {
+// note (v19.4): what the history says besides the values; « before »: the values as they were
+async function updateAsset(db, id, input = {}, actor, { merge = false, note = {} } = {}) {
   const [cur] = await db('SELECT * FROM assets WHERE id = ?', [id]);
   if (!cur) return { error: 'Élément introuvable', status: 404 };
   const old = parseJsonField(cur.fields, {}) || {};
@@ -204,11 +216,25 @@ async function updateAsset(db, id, input = {}, actor, { merge = false } = {}) {
   if (r.error) return r;
   const changed = Object.entries(r.value).filter(([k, val]) => flat(val) !== flat(k === 'fields' ? JSON.stringify(old) : cur[k]));
   if (!changed.length) return { ok: true, changed: false };
-  await db(`UPDATE assets SET ${changed.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`, [...changed.map(([, val]) => val), id]);
+  const moved = changed.some(([k]) => k === 'status');
+  await db(`UPDATE assets SET ${changed.map(([k]) => `${k} = ?`).join(', ')}${moved ? `, status_since = NOW(), retired_on = ${r.value.status === 'retired' ? 'CURDATE()' : 'NULL'}, retired_reason = NULL, retired_note = NULL` : ''} WHERE id = ?`, [...changed.map(([, val]) => val), id]);
+  // Out of maintenance by whatever way: its repair is over
+  if (moved && cur.status === 'maintenance') await db("UPDATE asset_repairs SET returned_on = CURDATE(), outcome = 'closed' WHERE asset_id = ? AND returned_on IS NULL", [id]);
   // Who had it before is kept too: giving it back takes the name off the page
   const before = cur.owner_contact_id && changed.some(([k]) => k === 'owner_contact_id') ? { 'contact avant': cur.owner_contact_id } : {};
-  await history(db, id, actor, Object.assign(Object.fromEntries(changed.map(([k, val]) => [LABELS[k] || k, k === 'fields' ? 'modifiés' : k === 'notes' ? 'modifiées' : (val ?? '—')])), before));
+  await history(db, id, actor, Object.assign(Object.fromEntries(changed.map(([k, val]) => [LABELS[k] || k, k === 'fields' ? 'modifiés' : k === 'notes' ? 'modifiées' : (val ?? '—')])), before, note), previousOf(changed, cur, old, parseJsonField((await db('SELECT fields FROM asset_types WHERE id = ?', [r.value.type_id]))[0]?.fields, []) || []));
   return { ok: true, changed: true };
+}
+// What the values were. A text field and the notes: only their name, never what was written there
+function previousOf(changed, cur, old, defs) {
+  const out = {};
+  for (const [k, val] of changed) {
+    if (k === 'notes' || k === 'owner_contact_id') continue; // the owner before is in « contact avant »
+    if (k !== 'fields') { out[LABELS[k] || k] = cur[k] instanceof Date ? ymdOf(cur[k]) : cur[k] ?? null; continue; }
+    const now = parseJsonField(val, {}) || {};
+    out.champs = defs.filter(f => flat(now[f.key]) !== flat(old[f.key])).map(f => ({ label: f.label, ...(f.type === 'text' ? {} : { from: old[f.key] ?? null, to: now[f.key] ?? null }) }));
+  }
+  return out;
 }
 async function deleteAsset(db, id) {
   const r = await db('DELETE FROM assets WHERE id = ?', [id]);
@@ -278,4 +304,4 @@ async function mapOf(db, id, { depth = 2, max = 60 } = {}) {
   return { nodes: rows.map(a => ({ id: a.id, name: a.name, typeName: a.type_name, typeIcon: a.type_icon || '', status: a.status, level: level.get(a.id) })), edges: [...edges.values()], more };
 }
 
-module.exports = { mapOf, STATUSES, FIELD_TYPES, RELATIONS, enabled, listTypes, saveType, deleteType, listAssets, getAsset, createAsset, updateAsset, deleteAsset, relate, unrelate, loops };
+module.exports = { mapOf, STATUSES, FIELD_TYPES, RELATIONS, OWNER_RULES, historyOf, history, enabled, listTypes, saveType, deleteType, listAssets, getAsset, createAsset, updateAsset, deleteAsset, relate, unrelate, loops };

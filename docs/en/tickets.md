@@ -488,18 +488,22 @@ A change's view shows the board's decisions and the count of opinions. A meeting
 
 | | |
 |---|---|
-| **Types** | Defined by the space (**Inventory → Types**, founders and the **Settings** permission), each with its fields: text, number, date or a choice in a list. A type still in use cannot be deleted |
+| **Types** | Defined by the space (**Inventory → Types**, founders and the **Settings** permission), each with its fields: text, number, date or a choice in a list, and **who should have it**: a person or an organisation, always a person (a laptop), or nobody in particular (a server). A type still in use cannot be deleted |
 | **Elements** | A type, a name, a **status** (in use, in stock, in maintenance, retired), a serial number, a location, an owner (organisation and/or contact card), the fields of its type and notes (**Reply** permission) |
 | **Relations** | *Depends on*, *installed on*, *part of*, seen from both sides (« hosts », « includes »); no loop of *installed on* or *part of* |
-| **Activity** | Each creation, change and relation, with who and when |
+| **Activity** | Each creation, change and relation, with who and when, and the value before. For a free text field or a note, only its name is written |
 
-At the top of the page: **Elements**, **Loans**, **Consumables**, **Sources**, **Types** and **Import, export**.
+At the top of the page: **Elements**, **To handle**, **Loans**, **Consumables**, **Sources**, **Types** and **Import, export**.
 
-**The list** is searched by name, number, serial number, location, person or organisation. It is sorted by column and filtered by type, status, organisation (sub-organisations included) and end date, or on the elements without an owner. **Columns** picks what is shown, **CSV** exports those rows. Tick several elements (500 at most) to **hand them over to** someone, **take them back**, change their status or location, or print their labels; those refused are named, with the reason.
+**The list** is searched by name, number, serial number, location, person or organisation. It is sorted by column and filtered by type, status, organisation (sub-organisations included) and end date, or on the elements without an owner. **Columns** picks what is shown, **CSV** exports those rows. Tick several elements (500 at most) to **hand them over to** someone, **take them back**, **send them for repair**, **retire** them, change their status, location, organisation or warranty, or print their labels; those refused are named, with the reason.
 
-**The record** opens for reading: a click on a value changes it, and nothing else. Its tabs: overview, tickets, relations, loans, warranty and contracts, activity. The **Relations** tab draws a map: on the left what needs the element, on the right what it needs, two levels deep; a click opens the neighbour.
+**The record** opens for reading: a click on a value changes it, and nothing else. The overview answers at a glance: who has it and since when, its end dates, its open tickets, its links and its latest events. Its tabs: overview, tickets, relations, loans, warranty and contracts, activity. The **Relations** tab draws a map: on the left what needs the element, on the right what it needs, two levels deep; a click opens the neighbour.
 
 **Handing over and taking back**: **Hand over**, at the top of the record, asks to whom (by name or e-mail address), then *a loan, to give back* with a date, or *for good*: the person becomes its owner and the element goes *in use*. **Take back** does the reverse in one click: the loan ends, or the owner is removed, and the element goes back *in stock*. The previous owner stays in the activity.
+
+**Send for repair** asks what is broken and, if you like, who repairs it, the expected return date, a case number and the ticket. The element goes *in maintenance*, and the person who has it keeps it. **Back from repair** records the outcome, the cost and what was done: the element goes back *in use* with that person, otherwise *in stock*. Past repairs are in the **Warranty and contracts** tab.
+
+**Retire**, under **Other actions**, asks why (sold, recycled, lost…) and when. Before you confirm, the page says what will change: owner removed, bookings cancelled, licences freed, elements still linked. The record and its history stay; **Put back in the inventory** undoes it. An element on loan must be returned first.
 
 Deleting an organisation or a contact card leaves its elements, without an owner.
 
@@ -508,6 +512,25 @@ Deleting an organisation or a contact card leaves its elements, without an owner
 - **Impact of a change**: on its view, the elements touched, those that depend on them (following *depends on*, *installed on*, *part of* backwards, six levels at most) and their open tickets.
 - **CSV import and export**: columns `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (e-mail address), the type's fields by their name, `notes`. An element with the same serial number, else the same type and name, is updated; each faulty line is reported.
 - **Automatic inventory**: by [Microsoft Intune or the GLPI agent](#inventory-sources), or by any other tool with the [API v3](./integrations#public-api) (`PUT /assets`, by serial number).
+
+### What needs action
+
+**Inventory → To handle** gathers what needs someone; a banner sums it up above the list. Each line is settled on the spot.
+
+| Subject | When | On the spot |
+|---|---|---|
+| **Late loans**, **loans to hand over** | The return date has passed; the day of a booking has come | Returned, hand over |
+| **Repairs taking too long** | The expected return has passed, or in maintenance for more than 14 days with no date | **Back from repair** |
+| **Licences**, **warranties**, **support** ending | Within 30 days, or already ended | New date |
+| **Seats exceeded** | More seats assigned than the licence has | |
+| **Contracts to review** | They are ending, or almost used up | |
+| **Low stock** | The threshold of the consumable is reached | Add to stock |
+| **Without an owner** | In use, without the person or organisation its type asks for | Hand over to someone |
+| **No longer seen** | No source has seen it for 30 days | **Retire** |
+| **Same serial number** | Two elements carry the same number | |
+| **Failing sources** | The last reading failed (**Settings** permission) | |
+
+**Set aside** hides a line for 30 days, or as long as nothing changes: it comes back as soon as its value changes (another date, one more seat). The set-aside view shows who did it, and lets you report it again. The whole team sees the page; acting needs the **Reply** permission.
 
 ### Inventory sources
 

@@ -4,6 +4,7 @@ import api from '../../api';
 import toast from 'react-hot-toast';
 import { INPUT } from '../../components/ObjectPicker';
 import { ask } from '../../utils/ask';
+import { OWNER_RULES } from '../../utils/assets';
 
 // The types of the inventory and their fields (founders and the « Paramètres » permission)
 const FIELD_TYPES = { text: 'Texte', number: 'Nombre', date: 'Date', choice: 'Choix' };
@@ -12,7 +13,7 @@ export default function TypesEditor({ types, onChange }) {
   const [editing, setEditing] = useState(null);
   const save = async t => {
     try {
-      const body = { name: t.name, icon: t.icon, fields: t.fields.map(f => ({ ...f, options: f.type === 'choice' ? String(f.optionsText ?? (f.options || []).join(', ')) : undefined })) };
+      const body = { name: t.name, icon: t.icon, ownerRule: t.ownerRule, fields: t.fields.map(f => ({ ...f, options: f.type === 'choice' ? String(f.optionsText ?? (f.options || []).join(', ')) : undefined })) };
       const r = t.id ? await api.put(`/assets/types/${t.id}`, body) : await api.post('/assets/types', body);
       onChange(r.data.types); setEditing(null); toast.success('Type enregistré');
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
@@ -39,6 +40,9 @@ export default function TypesEditor({ types, onChange }) {
             <input value={e.icon || ''} onChange={x => setE('icon', x.target.value)} maxLength={8} placeholder="💻" aria-label="Icône du type" className={`${INPUT} w-14!`} />
             <input value={e.name} onChange={x => setE('name', x.target.value)} maxLength={60} placeholder="Ordinateur portable" aria-label="Nom du type" className={INPUT} />
           </div>
+          <label className="block text-[11px] text-ink-3">Qui doit l'avoir, pour le signaler sinon
+            <select value={e.ownerRule || 'any'} onChange={x => setE('ownerRule', x.target.value)} className={`${INPUT} mt-0.5`}>{Object.entries(OWNER_RULES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          </label>
           {e.fields.map((f, i) => (
             <div key={i} className="flex flex-wrap gap-1.5">
               <input value={f.label} onChange={x => setF(i, 'label', x.target.value)} maxLength={60} placeholder="Processeur" aria-label="Nom du champ" className={`${INPUT} w-40!`} />

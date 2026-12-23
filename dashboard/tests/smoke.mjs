@@ -113,6 +113,11 @@ const PAGES = [
   ['equipes', '/equipe?tab=equipes', 'Reçoit les tickets des sujets'],
   ['competences', '/equipe?tab=competences', "Compétences de l'espace"],
   ['parc', '/parc/1?onglet=activite', 'Création'], // v15.3: the history is a tab
+  ['parc-a-traiter', '/parc?vue=a-traiter', 'Réparations qui traînent'], // v19.4
+  ['parc-a-traiter-sujet', '/parc?vue=a-traiter&quoi=warranty', 'Voir la suite'],
+  ['parc-mis-de-cote', '/parc?vue=a-traiter&quoi=cote', 'Signaler de nouveau'],
+  ['parc-reparation', '/parc/3', 'Retour de réparation'],
+  ['parc-sorti', '/parc/4', 'Remettre dans le parc'],
   ['parc-relations', '/parc/1?onglet=relations', 'BASE-PAIE'],
   ['parc-tickets', '/parc/1?onglet=tickets', 'Écran noir au démarrage'],
   ['parc-vue-csv', '/parc?vue=csv', 'Exporter le parc (CSV)'],
@@ -468,6 +473,10 @@ const STATES = [
   ['element', '/parc', button('Nouvel élément'), p => p.locator('main input').nth(1)],
   ['objet', '/objets', button('Nouvel objet'), p => p.getByRole('button', { name: 'Créer', exact: true })],
   ['remettre', '/parc/2', button('Remettre', true), p => p.getByLabel('À qui le remettre')], // v15.3
+  ['parc-reparer', '/parc/2', button('Mettre en réparation', true), p => p.getByLabel('Ce qui est en panne')], // v19.4
+  ['parc-retour-reparation', '/parc/3', button('Retour de réparation', true), p => p.getByLabel('Coût de la réparation')],
+  ['parc-sortir', '/parc/3', async p => { await button('Autres actions', true)(p); await button('Sortir du parc', true)(p); }, p => p.getByText('Licences libérées :')],
+  ['parc-regler', '/parc?vue=a-traiter', button(/^Remettre à quelqu'un :/), p => p.getByLabel('À qui le remettre')],
   ['proprietaire', '/parc/1', button('Modifier : Propriétaire'), p => p.getByLabel('Propriétaire', { exact: true })],
   ['parc-selection', '/parc', async p => { await p.getByRole('checkbox', { name: 'Tout sélectionner' }).check({ timeout: 4000 }); await button('Changer le lieu')(p); }, p => p.getByLabel('Nouveau lieu')],
   ['bloquer', '/profils/200000000000000005', button('Bloquer', true), p => p.getByLabel('Durée du blocage')],
@@ -1294,7 +1303,7 @@ async function pass(spec) {
       const m = r.request().method(), u = new URL(r.request().url());
       calls.push({ m, path: u.pathname, query: Object.fromEntries(u.searchParams), body: m === 'GET' ? null : r.request().postDataJSON() });
       if (m === 'GET') return u.pathname === '/api/assets' && !u.searchParams.has('contact') ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK['/api/assets'], total: 120 }) }) : r.fallback();
-      const back = u.pathname === '/api/assets/bulk' ? { done: 2, errors: [] } : MOCK[u.pathname.replace(/\/(hand-over|take-back|contact)$/, '')] || { ok: true };
+      const back = u.pathname === '/api/assets/bulk' ? { done: 2, errors: [] } : MOCK[u.pathname.replace(/\/(hand-over|take-back|contact|repair|repaired|retire)$/, '')] || { ok: true };
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(back) });
     };
     await page.route(API, spy);
@@ -1319,6 +1328,18 @@ async function pass(spec) {
     await step('rendre en un geste', async () => { await press('Rendre'); await wait(); return asked('POST', '/api/assets/1/take-back', () => true); });
     await go('/parc/2');
     await step('remettre en prêt', async () => { await press('Remettre'); await page.getByLabel('À qui le remettre').fill('ali'); await page.getByRole('button', { name: /^Alice/ }).click({ timeout: 4000 }); await press('Remettre maintenant'); await wait(); return asked('POST', '/api/assets/2/hand-over', c => c.body.staffId === '2' && /^\d{4}-\d{2}-\d{2}$/.test(c.body.dueOn)); });
+    // v19.4: what waits is settled on the spot, repairs, leaving the inventory
+    await go('/parc');
+    await step('le bandeau mène au sujet', async () => { await page.getByRole('region', { name: 'À traiter' }).getByRole('link', { name: /^Garanties qui finissent/ }).click({ timeout: 4000 }); await wait(); return new URL(page.url()).search === '?vue=a-traiter&quoi=warranty' && asked('GET', '/api/assets/attention/warranty', () => true); });
+    await step('nouvelle date sur place', async () => { await press('Nouvelle date : PC-ACCUEIL'); await page.getByLabel('Nouvelle date de fin').fill('2030-01-31'); await press('Enregistrer la date'); await wait(); return asked('PATCH', '/api/assets/5', c => same(c.body, { warrantyEndsOn: '2030-01-31' })); });
+    await step('mettre de côté', async () => { await press('Mettre de côté : PC-ACCUEIL'); await press('Me le redire dans 30 jours'); await wait(); return asked('POST', '/api/assets/attention/warranty/5/aside', c => same(c.body, { days: 30 })); });
+    await go('/parc/2');
+    await step('mettre en réparation', async () => { await press('Mettre en réparation'); await page.getByLabel('Ce qui est en panne').fill('Lampe'); await page.locator('form').getByRole('button', { name: 'Mettre en réparation' }).click(); await wait(); return asked('POST', '/api/assets/2/repair', c => c.body.reason === 'Lampe' && c.body.ticketId === null) && !(await page.getByLabel('Ce qui est en panne').count()); });
+    await go('/parc/3');
+    await step('irréparable, sorti du parc en une fois', async () => { await press('Retour de réparation'); await page.getByRole('radio', { name: 'Non réparé' }).check(); await page.getByLabel('Irréparable : le sortir du parc').check(); await press('Enregistrer le retour'); await wait(); return asked('POST', '/api/assets/3/repaired', c => c.body.outcome === 'unfixed' && c.body.retire === true && c.body.cost === null); });
+    await step('sortir du parc demande pourquoi', async () => { await page.getByLabel('Statut', { exact: true }).selectOption('retired'); await page.getByLabel('Pourquoi').selectOption('lost'); await page.locator('form').getByRole('button', { name: 'Sortir du parc' }).click(); await wait(); return asked('POST', '/api/assets/3/retire', c => c.body.reason === 'lost') && !asked('PATCH', '/api/assets/3', () => true); });
+    await go('/parc');
+    await step('plusieurs éléments sortis du parc', async () => { await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check(); await press('Sortir du parc'); await page.getByRole('dialog').getByLabel('Pourquoi').selectOption('recycled'); await page.getByRole('dialog').getByRole('button', { name: 'Sortir du parc' }).click(); await wait(); return asked('POST', '/api/assets/bulk', c => same(c.body, { ids: [1, 2], action: 'retire', value: { reason: 'recycled', note: '' } })); });
     await go('/objets');
     await step('colonnes du type', async () => await page.getByRole('columnheader', { name: 'Montant' }).isVisible() && await page.getByRole('columnheader', { name: 'État de la commande' }).isVisible());
     await step('filtre sur un champ du type', async () => { await press('Filtrer'); await press('État de la commande'); await page.getByRole('dialog').getByRole('button', { name: 'Payée', exact: true }).click({ timeout: 4000 }); await wait(); return asked('GET', '/api/objects', c => c.query.f_etat === 'Payée' && c.query.type === '1'); });

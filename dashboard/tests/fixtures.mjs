@@ -247,8 +247,10 @@ export const MOCK = {
   '/api/changes/blackouts': { blackouts: [{ id: 1, title: 'Clôture comptable', reason: 'Aucune coupure de la paie', startsAt: new Date(Date.now() - 864e5).toISOString(), endsAt: new Date(Date.now() + 5 * 864e5).toISOString() }] },
   '/api/assets/1': { sightings: [{ source: 'Intune', kind: 'intune', seenAt: iso(200), data: { name: 'PC-COMPTA-07', serial: 'SN-123', maker: 'Dell', model: 'Latitude 5450', os: 'Windows', osVersion: '10.0.26100', memory: 17179869184, disk: 512000000000, user: 'Nadia Benali', compliance: 'noncompliant', ownership: 'company', enrolledAt: '2026-03-02T08:00:00Z' } }], loanable: true, id: 1, typeId: 1, typeName: 'Portable', typeIcon: '💻', name: 'PC-COMPTA-07', status: 'in_use', serial: 'SN-123', location: 'Bât. A', ownerContactId: null, ownerOrgId: 1, ownerOrgName: 'Acme', fields: { systeme: 'Windows' }, notes: '', updatedAt: '2026-11-20T10:00:00Z',
     warrantyEndsOn: '2027-03-31', seats: 5, licenceExpiresOn: '2027-01-15', cost: 120, assignments: [{ id: 1, kind: 'contact', ref: '1', label: 'Paul Martin' }, { id: 2, kind: 'staff', ref: '1', label: 'Daryu' }],
-    loan: { person: 'Nadia Benali', dueOn: '2026-12-15', late: true }, linked: { tickets: [{ id: 1, subject: 'Écran noir au démarrage', status: 'open' }], problems: [{ id: 1, title: 'Impression bloquée', status: 'open' }], changes: [] },
-    relations: [{ id: 2, name: 'APP-PAIE', typeName: 'Logiciel', status: 'in_use', kind: 'depends_on', direction: 'out' }, { id: 5, name: 'Poste d’accueil', typeName: 'Service', status: 'in_use', kind: 'part_of', direction: 'in' }], history: [{ by: 'Daryu', changes: { statut: 'in_use', contact: 'Nadia Benali', 'fin de garantie': '2027-03-31' }, at: '2026-12-01T10:00:00Z' }, { by: 'Daryu', changes: { relation: 'depends_on APP-PAIE' }, at: '2026-11-21T10:00:00Z' }, { by: 'Daryu', changes: { created: 'PC-COMPTA-07' }, at: '2026-11-20T10:00:00Z' }] },
+    loan: { person: 'Nadia Benali', dueOn: '2026-12-15', late: true }, linked: { tickets: [{ id: 1, subject: 'Écran noir au démarrage', status: 'open', linkedAt: '2026-12-02T10:00:00Z' }], problems: [{ id: 1, title: 'Impression bloquée', status: 'open' }], changes: [] },
+    relations: [{ id: 2, name: 'APP-PAIE', typeName: 'Logiciel', status: 'in_use', kind: 'depends_on', direction: 'out' }, { id: 5, name: 'Poste d’accueil', typeName: 'Service', status: 'in_use', kind: 'part_of', direction: 'in' }], createdAt: '2026-11-20T10:00:00Z', statusSince: '2026-12-01T10:00:00Z', repair: null, licences: [{ id: 2, name: 'Suite bureautique', seatId: 4, expiresOn: '2027-01-15' }],
+    repairs: [{ id: 1, reason: 'Charnière cassée', provider: 'SAV Dell', reference: 'RMA-88', ticketId: 1, sentOn: '2026-11-22', expectedOn: '2026-11-29', returnedOn: '2026-11-30', outcome: 'fixed', cost: 89.5, note: 'Charnière et capot changés', by: 'Daryu', late: false }],
+    history: [{ by: 'Daryu', changes: { statut: 'in_use', contact: 'Nadia Benali', 'fin de garantie': '2027-03-31', champs: 'modifiés' }, before: { statut: 'in_stock', 'fin de garantie': null, champs: [{ label: 'Système', from: 'macOS', to: 'Windows' }] }, at: '2026-12-01T10:00:00Z' }, { by: 'Daryu', changes: { statut: 'in_stock', réparation: 'fixed' }, before: { statut: 'maintenance' }, at: '2026-11-30T10:00:00Z' }, { by: 'Daryu', changes: { statut: 'maintenance', réparation: 'Charnière cassée' }, before: { statut: 'in_stock' }, at: '2026-11-22T10:00:00Z' }, { by: 'Daryu', changes: { relation: 'depends_on APP-PAIE' }, at: '2026-11-21T10:00:00Z' }, { by: 'Daryu', changes: { created: 'PC-COMPTA-07' }, at: '2026-11-20T10:00:00Z' }] },
   '/api/assets/1/map': { more: true, nodes: [{ id: 1, name: 'PC-COMPTA-07', typeName: 'Portable', typeIcon: '💻', status: 'in_use', level: 0 }, { id: 2, name: 'APP-PAIE', typeName: 'Logiciel', typeIcon: '', status: 'in_use', level: 1 }, { id: 3, name: 'SRV-01', typeName: 'Serveur', typeIcon: '🖥️', status: 'maintenance', level: 2 },
     { id: 4, name: 'BASE-PAIE', typeName: 'Base de données', typeIcon: '', status: 'in_use', level: 2 }, { id: 5, name: 'Poste d’accueil', typeName: 'Service', typeIcon: '', status: 'in_use', level: -1 }],
     edges: [{ from: 1, to: 2, kind: 'depends_on' }, { from: 2, to: 3, kind: 'installed_on' }, { from: 2, to: 4, kind: 'depends_on' }, { from: 5, to: 1, kind: 'part_of' }] },
@@ -821,4 +823,29 @@ MOCK['/api/tags/1/usage'] = { ...MOCK['/api/tags'][0], usage: { rules: [], macro
 
 // 1×1 image served for attachment previews
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-
+// v19.4: what waits in the inventory, an element in repair, another one out of the inventory
+{
+  const due = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), base = { typeId: 1, icon: '💻', detail: 'Portable', person: null, value: '', on: null, since: null, note: '', provider: '', orgId: null, quota: false, used: null, limit: null };
+  const line = (kind, ref, name, more) => ({ ...base, kind, ref, assetId: ref, name, ...more });
+  const groups = [
+    { kind: 'loan_late', total: 1, items: [line('loan_late', 4, 'PC-COMPTA-07', { assetId: 1, person: 'Nadia Benali', on: due(-8) })] },
+    { kind: 'repair', total: 1, items: [line('repair', 3, 'PC-ATELIER-02', { note: 'Ne démarre plus', provider: 'SAV Dell', on: due(-3), since: '2026-12-01T10:00:00Z' })] },
+    { kind: 'seats', total: 1, items: [line('seats', 2, 'Suite bureautique', { icon: '', detail: 'Logiciel', used: 3, limit: 2 })] },
+    { kind: 'warranty', total: 7, items: [line('warranty', 1, 'PC-COMPTA-07', { person: 'Nadia Benali', on: due(-12) }), line('warranty', 5, 'PC-ACCUEIL', { on: due(6) })] },
+    { kind: 'contract', total: 1, items: [line('contract', 1, 'Support Or 2027', { assetId: null, icon: '', detail: 'Acme', on: due(9), orgId: 1, quota: true })] },
+    { kind: 'stock', total: 1, items: [line('stock', 1, 'Toner noir', { assetId: null, icon: '', detail: 'TN-2420', used: 1, limit: 2 })] },
+    { kind: 'owner', total: 2, items: [line('owner', 2, 'PC-RESERVE-11', { since: '2026-11-02T10:00:00Z' })] },
+    { kind: 'unseen', total: 1, items: [line('unseen', 3, 'PC-ATELIER-02', { since: '2026-10-28T10:00:00Z' })] },
+    { kind: 'serial', total: 2, items: [line('serial', 1, 'PC-COMPTA-07', { note: 'SN-123' }), line('serial', 5, 'PC-ACCUEIL', { note: 'SN-123' })] },
+    { kind: 'source', total: 1, items: [line('source', 2, 'Ateliers', { assetId: null, icon: '', detail: 'glpi', note: 'Plusieurs éléments ont le n° de série SN-9' })] }];
+  MOCK['/api/assets/attention'] = { groups, total: 18, aside: 1 };
+  for (const g of groups) MOCK[`/api/assets/attention/${g.kind}`] = g;
+  MOCK['/api/assets/attention/aside'] = { items: [line('support', 5, 'PC-ACCUEIL', { on: due(-40), until: due(20), by: 'Daryu', asideAt: '2026-12-13T10:00:00Z' })] };
+  const plain = { ...MOCK['/api/assets/2'], typeId: 1, typeName: 'Portable', typeIcon: '💻', seats: null, licenceExpiresOn: null, fields: { systeme: 'Windows' }, loanable: false, licences: [], createdAt: '2026-03-02T10:00:00Z' };
+  MOCK['/api/assets/5'] = { ...plain, id: 5, name: 'PC-ACCUEIL', status: 'in_use', serial: 'SN-123' };
+  MOCK['/api/assets/3'] = { ...plain, id: 3, name: 'PC-ATELIER-02', status: 'maintenance', statusSince: '2026-12-01T10:00:00Z', ownerContactId: 3, ownerContactName: 'Nadia Benali', ownerSince: '2026-04-01T10:00:00Z',
+    repair: { id: 3, reason: 'Ne démarre plus', provider: 'SAV Dell', reference: 'RMA-91', ticketId: 1, sentOn: '2026-12-01', expectedOn: due(-3), returnedOn: null, outcome: null, cost: null, note: '', by: 'Daryu', late: true } };
+  MOCK['/api/assets/3'].repairs = [MOCK['/api/assets/3'].repair];
+  MOCK['/api/assets/4'] = { ...plain, id: 4, name: 'PC-VENDU-01', status: 'retired', retiredOn: '2026-12-10', retiredReason: 'sold', retiredNote: 'Repris par le vendeur', repair: null, repairs: [] };
+  MOCK['/api/assets/1/retire'] = MOCK['/api/assets/2/retire'] = MOCK['/api/assets/3/retire'] = { loan: false, booked: 1, licences: [{ id: 2, name: 'Suite bureautique' }], dependents: [{ id: 5, name: 'Poste d’accueil' }] };
+}

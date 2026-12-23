@@ -488,18 +488,22 @@ Menu **Parc** : l'inventaire de l'espace (CMDB) — ordinateurs, serveurs, logic
 
 | | |
 |---|---|
-| **Types** | Définis par l'espace (**Parc → Types**, fondateurs et permission **Paramètres**), chacun avec ses champs : texte, nombre, date ou choix dans une liste. Un type encore utilisé ne se supprime pas |
+| **Types** | Définis par l'espace (**Parc → Types**, fondateurs et permission **Paramètres**), chacun avec ses champs : texte, nombre, date ou choix dans une liste, et **qui doit l'avoir** : une personne ou une organisation, toujours une personne (un portable), ou personne en particulier (un serveur). Un type encore utilisé ne se supprime pas |
 | **Éléments** | Un type, un nom, un **statut** (en service, en stock, en maintenance, retiré), un numéro de série, un lieu, un propriétaire (organisation et/ou fiche contact), les champs de son type et des notes (permission **Répondre**) |
 | **Relations** | *Dépend de*, *installé sur*, *fait partie de*, vues des deux côtés (« héberge », « comprend ») ; pas de boucle d'*installé sur* ni de *fait partie de* |
-| **Activité** | Chaque création, modification et relation, avec qui et quand |
+| **Activité** | Chaque création, modification et relation, avec qui et quand, et la valeur d'avant. Pour un champ libre ou une note, seul son nom est écrit |
 
-En haut de la page : **Éléments**, **Prêts**, **Consommables**, **Sources**, **Types** et **Importer, exporter**.
+En haut de la page : **Éléments**, **À traiter**, **Prêts**, **Consommables**, **Sources**, **Types** et **Importer, exporter**.
 
-**La liste** se cherche par nom, numéro, numéro de série, lieu, personne ou organisation. Elle se trie par colonne et se filtre par type, statut, organisation (sous-organisations comprises) et échéance, ou sur les éléments sans propriétaire. **Colonnes** choisit ce qui s'affiche, **CSV** exporte ces lignes. Coche plusieurs éléments (500 au plus) pour les **remettre à** quelqu'un, les **rendre**, changer leur statut ou leur lieu, ou imprimer leurs étiquettes ; ceux qui sont refusés sont nommés, avec la raison.
+**La liste** se cherche par nom, numéro, numéro de série, lieu, personne ou organisation. Elle se trie par colonne et se filtre par type, statut, organisation (sous-organisations comprises) et échéance, ou sur les éléments sans propriétaire. **Colonnes** choisit ce qui s'affiche, **CSV** exporte ces lignes. Coche plusieurs éléments (500 au plus) pour les **remettre à** quelqu'un, les **rendre**, les **mettre en réparation**, les **sortir du parc**, changer leur statut, leur lieu, leur organisation ou leur garantie, ou imprimer leurs étiquettes ; ceux qui sont refusés sont nommés, avec la raison.
 
-**La fiche** s'ouvre en lecture : un clic sur une valeur la modifie, elle seule. Ses onglets : aperçu, tickets, relations, prêts, garantie et contrats, activité. L'onglet **Relations** dessine une carte : à gauche ce qui a besoin de l'élément, à droite ce dont il a besoin, sur deux niveaux ; un clic ouvre l'élément voisin.
+**La fiche** s'ouvre en lecture : un clic sur une valeur la modifie, elle seule. L'aperçu répond d'un coup : qui l'a et depuis quand, ses échéances, ses tickets ouverts, ses liens et ses derniers événements. Ses onglets : aperçu, tickets, relations, prêts, garantie et contrats, activité. L'onglet **Relations** dessine une carte : à gauche ce qui a besoin de l'élément, à droite ce dont il a besoin, sur deux niveaux ; un clic ouvre l'élément voisin.
 
 **Remettre et rendre** : **Remettre**, en haut de la fiche, demande à qui (par son nom ou son adresse e-mail), puis *un prêt, à rendre* avec une date, ou *pour de bon* : la personne en devient propriétaire et l'élément passe *en service*. **Rendre** fait l'inverse en un clic : le prêt se termine, ou le propriétaire est retiré, et l'élément repasse *en stock*. L'ancien propriétaire reste dans l'activité.
+
+**Mettre en réparation** demande ce qui est en panne et, si tu veux, qui répare, la date de retour prévue, un numéro de dossier et le ticket. L'élément passe *en maintenance*, et la personne qui l'a le garde. **Retour de réparation** note le résultat, le coût et ce qui a été fait : l'élément repasse *en service* chez cette personne, sinon *en stock*. Les réparations passées sont dans l'onglet **Garantie et contrats**.
+
+**Sortir du parc**, dans **Autres actions**, demande pourquoi (vendu, recyclé, perdu…) et quand. Avant de confirmer, la page dit ce qui va changer : propriétaire retiré, réservations annulées, licences libérées, éléments encore reliés. La fiche et son historique restent ; **Remettre dans le parc** revient en arrière. Un élément prêté doit d'abord être rendu.
 
 Supprimer une organisation ou une fiche contact laisse ses éléments, sans propriétaire.
 
@@ -508,6 +512,25 @@ Supprimer une organisation ou une fiche contact laisse ses éléments, sans prop
 - **Impact d'un changement** : sur sa fiche, les éléments touchés, ceux qui en dépendent (en suivant *dépend de*, *installé sur*, *fait partie de* à rebours, six niveaux au plus) et leurs tickets ouverts.
 - **Import et export CSV** : colonnes `type ; nom ; statut ; numero_de_serie ; lieu ; organisation ; contact` (adresse e-mail), les champs du type par leur nom, `notes`. Un élément de même numéro de série, sinon de même type et nom, est mis à jour ; chaque ligne fautive est signalée.
 - **Inventaire automatique** : par [Microsoft Intune ou l'agent GLPI](#sources-du-parc), ou par tout autre outil avec l'[API v3](./integrations#api-publique) (`PUT /assets`, par numéro de série).
+
+### Ce qui attend une action
+
+**Parc → À traiter** rassemble ce qui demande quelqu'un ; un bandeau le résume au-dessus de la liste. Chaque ligne se règle sur place.
+
+| Sujet | Quand | Sur place |
+|---|---|---|
+| **Prêts en retard**, **à remettre** | La date de retour est passée ; le jour d'une réservation est arrivé | **Rendu**, **Remettre** |
+| **Réparations qui traînent** | Le retour prévu est passé, ou l'élément est en maintenance depuis plus de 14 jours, sans date prévue | **Retour de réparation** |
+| **Licences**, **garanties**, **supports** qui finissent | Dans les 30 jours, ou déjà finis | **Nouvelle date** |
+| **Sièges dépassés** | Plus de sièges attribués que la licence n'en compte | |
+| **Contrats à revoir** | Ils finissent, ou sont presque consommés | |
+| **Stocks bas** | Le seuil du consommable est atteint | **Ajouter au stock** |
+| **Sans propriétaire** | En service, sans la personne ou l'organisation que son type demande | **Remettre à quelqu'un** |
+| **Plus vus** | Aucune source ne l'a vu depuis 30 jours | **Sortir du parc** |
+| **Même n° de série** | Deux éléments portent le même numéro | |
+| **Sources en panne** | La dernière lecture a échoué (permission **Paramètres**) | |
+
+**Mettre de côté** cache une ligne pendant 30 jours, ou tant que rien ne change : elle revient dès que sa valeur change (une autre date, un siège de plus). **Mis de côté** montre qui l'a fait, et permet de la signaler de nouveau. Tout le monde dans l'équipe voit la page ; agir demande la permission **Répondre**.
 
 ### Sources du parc
 

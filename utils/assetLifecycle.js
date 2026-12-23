@@ -70,8 +70,10 @@ async function assign(db, licenceId, { kind, ref }, actor) {
   const used = Number((await db('SELECT COUNT(*) AS n FROM asset_assignments WHERE licence_id = ?', [licenceId]))[0].n);
   return { ok: true, over: used > Number(l.seats), used };
 }
-async function unassign(db, licenceId, assignmentId) {
+async function unassign(db, licenceId, assignmentId, actor) {
+  const [x] = await db('SELECT kind, ref FROM asset_assignments WHERE id = ? AND licence_id = ?', [assignmentId, licenceId]);
   const r = await db('DELETE FROM asset_assignments WHERE id = ? AND licence_id = ?', [assignmentId, licenceId]);
+  if (r.affectedRows && x) await require('./assets').history(db, licenceId, actor, { unassigned: `${x.kind}:${x.ref}` }); // v19.4
   return r.affectedRows ? { ok: true } : { error: 'Attribution introuvable', status: 404 };
 }
 

@@ -34,9 +34,9 @@ async function ofTarget(db, type, targetId) {
 }
 // What an element is linked to (tickets through the reader's visibility)
 async function ofAsset(db, assetId, vis) {
-  const tickets = await db(`SELECT t.id, t.subject, t.status FROM asset_links l JOIN tickets t ON t.id = l.target_id WHERE l.asset_id = ? AND l.target_type = 'ticket' AND ${vis.sql} ORDER BY t.id DESC LIMIT 100`, [assetId, ...vis.params]).catch(() => []);
-  const problems = await db("SELECT p.id, p.title, p.status FROM asset_links l JOIN problems p ON p.id = l.target_id WHERE l.asset_id = ? AND l.target_type = 'problem' ORDER BY p.id DESC", [assetId]).catch(() => []);
-  const changes = await db("SELECT c.id, c.title, c.status FROM asset_links l JOIN changes c ON c.id = l.target_id WHERE l.asset_id = ? AND l.target_type = 'change' ORDER BY c.id DESC", [assetId]).catch(() => []);
+  const tickets = await db(`SELECT t.id, t.subject, t.status, l.created_at AS linkedAt FROM asset_links l JOIN tickets t ON t.id = l.target_id WHERE l.asset_id = ? AND l.target_type = 'ticket' AND ${vis.sql} ORDER BY t.id DESC LIMIT 100`, [assetId, ...vis.params]).catch(() => []);
+  const problems = await db("SELECT p.id, p.title, p.status, l.created_at AS linkedAt FROM asset_links l JOIN problems p ON p.id = l.target_id WHERE l.asset_id = ? AND l.target_type = 'problem' ORDER BY p.id DESC", [assetId]).catch(() => []);
+  const changes = await db("SELECT c.id, c.title, c.status, l.created_at AS linkedAt FROM asset_links l JOIN changes c ON c.id = l.target_id WHERE l.asset_id = ? AND l.target_type = 'change' ORDER BY c.id DESC", [assetId]).catch(() => []);
   return { tickets, problems, changes };
 }
 

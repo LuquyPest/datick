@@ -5,7 +5,7 @@
 // so the data is what a real space would hold; a step that fails on an older schema is skipped.
 const TABLES = ['portal_homes', 'cab_votes', 'cab_agenda', 'cab_meetings', 'cab_members', 'release_steps', 'release_changes', 'releases', 'change_blackouts', 'change_links', 'change_tasks', 'change_approvals', 'changes',
   'consumable_moves', 'consumables', 'asset_sightings', 'asset_sources', 'incident_roles', 'incident_actions', 'incident_reviews',
-  'asset_links', 'asset_relations', 'asset_history', 'assets', 'asset_types', 'contracts', 'organization_domains', 'organizations',
+  'asset_repairs', 'asset_set_aside', 'asset_links', 'asset_relations', 'asset_history', 'assets', 'asset_types', 'contracts', 'organization_domains', 'organizations',
   'ticket_skills', 'subject_skills', 'staff_skills', 'skills', 'team_members', 'teams', 'status_component_events', 'status_components', 'status_subscribers', 'monitoring_alerts', 'monitoring_sources', 'extensions'];
 
 const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);

@@ -14273,6 +14273,7 @@ async function main() {
   await require('./records').testRecords({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./todo').testTodo({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./inventoryLists').testInventoryLists({ check, req, app, db, G, sessions, mkSession: mk });
+  await require('./assetLife').testAssetLife({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./changesPages').testChangesPages({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./automations').testAutomations({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./slaBoard').testSlaBoard({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
