@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v15.5.0',
-    date: 'à venir',
+    date: '23 décembre 2026',
     title: 'Base de connaissances et espace client',
     titleEn: 'Knowledge base and client space',
     changes: [
