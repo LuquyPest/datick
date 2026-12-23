@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import api from '../api';
 import { fmtDate } from '../utils/format';
 import { ACTIONS } from './rules/shared';
+import { ask } from '../utils/ask';
 
 // « Tâches et temps »: the rules that wait on this ticket, step by step (v14.7, utils/ruleFlows.js)
 const WAITING = { delay: 'Attendre un délai', reply: 'Attendre la réponse du demandeur', tasks: 'Attendre la fin des tâches', approval: 'Attendre la validation', side: 'Attendre la réponse du tiers' };
@@ -41,7 +42,7 @@ export default function FlowsPanel({ ticketId, canStop, panelCard, SectionTitle 
   useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 60000); return () => clearInterval(t); }, [load]);
   if (!flows.length) return null;
   const stop = async f => {
-    if (!window.confirm(`Arrêter la règle « ${f.rule} » sur ce ticket ? Les étapes à venir ne seront pas faites.`)) return;
+    if (!await ask(`Arrêter la règle « ${f.rule} » sur ce ticket ? Les étapes à venir ne seront pas faites.`)) return;
     try { setFlows((await api.post(`/tickets/${ticketId}/flows/${f.id}/stop`)).data.flows); toast.success('Règle arrêtée sur ce ticket'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
   return (

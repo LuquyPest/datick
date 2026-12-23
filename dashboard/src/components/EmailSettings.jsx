@@ -9,6 +9,7 @@ import EmailQuarantine from './EmailQuarantine';
 import EmailDiagnostics from './EmailDiagnostics';
 import EmailOutbox from './EmailOutbox';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Reception by webhook (utils/inboundEmail.js): where to paste the address at each provider
 const INBOUND = {
@@ -44,7 +45,7 @@ export default function EmailSettings() {
   const att = s.attachments || {};
   const setAtt = (k, v) => setS(x => ({ ...x, attachments: { ...x.attachments, [k]: v } }));
   const purge = async all => {
-    if (!window.confirm(all ? 'Supprimer les pièces jointes de tous les tickets fermés ?' : `Supprimer maintenant les pièces jointes des tickets fermés depuis plus de ${att.retentionDays} jours ?`)) return;
+    if (!await ask(all ? 'Supprimer les pièces jointes de tous les tickets fermés ?' : `Supprimer maintenant les pièces jointes des tickets fermés depuis plus de ${att.retentionDays} jours ?`)) return;
     setBusy(true);
     try {
       const r = await api.post('/email/attachments/purge', { all });
@@ -70,7 +71,7 @@ export default function EmailSettings() {
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); setBusy(false); }
   };
   const disconnect = async () => {
-    if (!window.confirm('Déconnecter la boîte ? Elle ne sera plus lue tant qu\'elle n\'est pas reconnectée.')) return;
+    if (!await ask('Déconnecter la boîte ? Elle ne sera plus lue tant qu\'elle n\'est pas reconnectée.')) return;
     setBusy(true);
     try { setS((await api.post('/email/oauth/disconnect')).data); toast.success('Boîte déconnectée'); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
@@ -85,7 +86,7 @@ export default function EmailSettings() {
     setBusy(false);
   };
   const newInboundUrl = async () => {
-    if (!window.confirm('Créer une nouvelle adresse de réception ? L\'adresse collée chez le fournisseur cessera aussitôt de marcher.')) return;
+    if (!await ask('Créer une nouvelle adresse de réception ? L\'adresse collée chez le fournisseur cessera aussitôt de marcher.')) return;
     setBusy(true);
     try { setS((await api.post('/email/inbound/token')).data); toast.success('Nouvelle adresse créée : colle-la chez le fournisseur'); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }

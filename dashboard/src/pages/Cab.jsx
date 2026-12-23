@@ -13,6 +13,7 @@ import { useStaff } from '../hooks/useStaff';
 import { CAB_DECISION, CHANGE_STATUS, RISK, TONES, fromLocal, options, toLocal } from '../utils/changeLabels';
 import { searchChanges } from '../utils/searchChanges';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Comité des changements (v7, utils/cab.js): members, meetings, agenda, opinions and decisions.
 // v15.4: first what awaits the opinion of the person, then the meetings; a page for each
@@ -43,7 +44,7 @@ function Decide({ item, onDecide }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-overlay/6">
       <span className="text-xs text-ink-3">Décision du comité :</span>
-      {Object.entries(CAB_DECISION).map(([k, l]) => <button key={k} type="button" onClick={() => window.confirm(`${l} : changement #${item.changeId} ?`) && onDecide(k, note)} className={SECONDARY}>{l}</button>)}
+      {Object.entries(CAB_DECISION).map(([k, l]) => <button key={k} type="button" onClick={async () => await ask(`${l} : changement #${item.changeId} ?`) && onDecide(k, note)} className={SECONDARY}>{l}</button>)}
       <input value={note} onChange={e => setNote(e.target.value)} maxLength={2000} placeholder="Note de la décision (facultatif)" aria-label={`Note de la décision sur « ${item.title} »`} className={`${INPUT} flex-1 min-w-48 w-auto!`} />
     </div>
   );
@@ -71,7 +72,7 @@ function Meeting({ id, me, founder }) {
   const url = `/cab/meetings/${id}`, canRun = founder || board.member;
   const act = async (call, ok) => { try { const r = await call; setM(r.data); setSeen(n => n + 1); if (ok) toast.success(ok); return r.data; } catch (err) { return failed(err); } };
   const set = canRun ? k => v => act(api.patch(url, { [k]: v }), 'Enregistré') : () => undefined;
-  const del = async () => { if (!window.confirm(`Supprimer la réunion « ${m.title} » ?`)) return; try { await api.delete(url); navigate('/comite'); } catch (err) { failed(err); } };
+  const del = async () => { if (!await ask(`Supprimer la réunion « ${m.title} » ?`)) return; try { await api.delete(url); navigate('/comite'); } catch (err) { failed(err); } };
   const decided = m.agenda.filter(a => a.decision).length;
   const agenda = (
     <>

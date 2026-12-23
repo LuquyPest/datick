@@ -355,6 +355,18 @@ const PAGES = [
 //   [name, path, what opens it, what must then be there]
 // The first click waits for the page to be there: Firefox and WebKit start slowly on a busy machine
 const SLOW = 10000;
+// The questions asked before an action (src/utils/ask.jsx), answered as they come: reply(message) → yes or no
+function answering(page, reply = () => true) {
+  let on = true;
+  (async () => {
+    while (on) {
+      const box = page.locator('form[aria-labelledby="ask-message"]').last();
+      try { if (await box.count()) await (reply(await box.locator('#ask-message').innerText()) ? box.locator('button[type="submit"]') : box.getByRole('button', { name: 'Annuler' })).click({ timeout: 1000 }); } catch { /* gone, or the page changes */ }
+      await new Promise(r => setTimeout(r, 40));
+    }
+  })();
+  return () => { on = false; };
+}
 const button = (name, exact = false) => p => p.getByRole('button', { name, exact }).locator('visible=true').first().click({ timeout: SLOW });
 const link = name => p => p.getByRole('link', { name, exact: true }).locator('visible=true').first().click({ timeout: SLOW });
 const dialog = p => p.locator('[role="dialog"]').locator('visible=true').last();
@@ -635,6 +647,15 @@ async function pass(spec) {
       if (missing.length || left.length) failures.push(`[en] ${name}: manquant ${JSON.stringify(missing)}, encore en français ${JSON.stringify(left)}`);
       await page.screenshot({ path: path.join(OUT, `en-${name}.png`) });
       console.log(`${missing.length || left.length ? 'FAIL' : 'PASS'}  en ${name}`);
+    }
+    // v17.1: the question before an action is translated, with the name it carries (the grey window never was)
+    {
+      await page.goto(base + '/reglages/champs/3', { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
+      let said = '';
+      try { await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).first().click({ timeout: 4000 }); await page.waitForTimeout(300); said = await page.locator('#ask-message').innerText({ timeout: 3000 }); await page.keyboard.press('Escape'); } catch (e) { console.log(`      ${e.message.split('\n')[0]}`); }
+      const good = /^Delete the field/.test(said) && !said.includes('{');
+      if (!good) failures.push(`[en] question avant une suppression : ${JSON.stringify(said)}`);
+      console.log(`${good ? 'PASS' : 'FAIL'}  en question avant une action`);
     }
     // The other languages load their own dictionary the same way: one page each is enough here
     // (tests/i18n-check.mjs checks that they cover every text of en.js)
@@ -1040,7 +1061,7 @@ async function pass(spec) {
     const step = async (what, fn) => { calls.length = 0; asked.length = 0; if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v163-${wrong.length}.png`) }).catch(() => {}); } };
     const record = r => { const q = r.request(); if (q.method() !== 'GET') calls.push([q.method(), new URL(q.url()).pathname, q.postDataJSON()]); return r.fallback(); };
     let yes = false;
-    const answer = d => { if (d.type() === 'beforeunload') return d.accept(); asked.push(d.message()); return yes ? d.accept() : d.dismiss(); };
+    const answer = d => d.accept(), quiet = answering(page, m => { asked.push(m); return yes; });
     await page.route(API, record); page.on('dialog', answer);
     await page.goto(base + '/reglages/grades/2', { waitUntil: 'networkidle' });
     await step('grade : qui gagne et qui perd quoi, avant d\'enregistrer', async () => {
@@ -1051,7 +1072,7 @@ async function pass(spec) {
       return /Perd[^]*Répondre aux utilisateurs/.test(text) && !q[2].permissions.includes('reply_ticket') && !calls.some(c => c[0] === 'PUT');
     });
     await step('modèle de départ et copie', async () => {
-      yes = true; await page.getByRole('link', { name: 'Grades', exact: true }).first().click({ timeout: 4000 }); yes = false;
+      yes = true; await page.getByRole('link', { name: 'Grades', exact: true }).first().click({ timeout: 4000 }); await page.waitForURL(u => u.pathname === '/reglages/grades', { timeout: 4000 }); yes = false;
       await page.getByRole('link', { name: 'Nouveau grade' }).click({ timeout: 4000 });
       await page.getByRole('button', { name: /^Lecture seule/ }).click({ timeout: 4000 });
       return await page.getByLabel('Nom du grade').inputValue() === 'Lecture seule' && await page.getByLabel('Voir les transcripts').isChecked() && !await page.getByLabel('Fermer les tickets').isChecked();
@@ -1073,7 +1094,7 @@ async function pass(spec) {
       const row = page.getByRole('row', { name: /Collègue/ });
       return page.url().includes('/reglages/equipe?tab=stats') && (await row.textContent()).includes('avant : 9') && await page.getByText('Comparé aux mêmes jours du mois d\'avant.').isVisible();
     });
-    page.off('dialog', answer); await page.unroute(API, record);
+    quiet(); page.off('dialog', answer); await page.unroute(API, record);
     if (wrong.length) failures.push(`[${theme}] équipe et droits : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} équipe et droits : conséquences d'un grade, fondateur confirmé, droits réels, mois d'avant`);
   }
@@ -1132,7 +1153,7 @@ async function pass(spec) {
     const step = async (what, fn) => { calls.length = 0; if (!await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; })) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v164-${wrong.length}.png`) }).catch(() => {}); } };
     const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     const record = r => { const q = r.request(), p = new URL(q.url()).pathname; if (q.method() === 'GET' || p.endsWith('/presence')) return r.fallback(); calls.push([q.method(), p, q.postDataJSON()]); return r.fallback(); };
-    const accept = d => d.accept().catch(() => {});
+    const accept = d => d.accept().catch(() => {}), quiet = answering(page);
     await page.route(API, record); page.on('dialog', accept);
     const patched = r => (r.request().method() === 'PATCH' ? calls.push(['PATCH', '/api/fields/3', r.request().postDataJSON()]) && r.fulfill(json({ ...MOCK['/api/fields'][2], ...r.request().postDataJSON() })) : r.fallback());
     await page.route('**/api/fields/3', patched);
@@ -1191,7 +1212,7 @@ async function pass(spec) {
       await page.unroute('**/api/search?*');
       return calls.find(c => c[1] === '/api/workflow/simulate')?.[2].ticketId === 7;
     });
-    await page.unroute('**/api/fields/3', patched); await page.unroute(API, record); page.off('dialog', accept);
+    await page.unroute('**/api/fields/3', patched); await page.unroute(API, record); quiet(); page.off('dialog', accept);
     if (wrong.length) failures.push(`[${theme}] parcours du ticket : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} parcours du ticket : champs, ordre, procédures, workflow`);
   }
@@ -1270,6 +1291,38 @@ async function pass(spec) {
     await page.unroute(API, record); page.off('dialog', accept);
     if (wrong.length) failures.push(`[${theme}] administration : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} administration : journal, clés, tags, blacklist, données`);
+  }
+
+  // v17.1: the questions before an action, in a window of Datick: Escape gives up, the focus comes back, the
+  // changes not saved are kept or left, a name is typed
+  if (theme === 'dark' && wants('questions')) {
+    state.anonymous = false;
+    const calls = [], wrong = [], box = page.locator('form[aria-labelledby="ask-message"]');
+    const record = r => { const q = r.request(), p = new URL(q.url()).pathname; if (q.method() !== 'GET' && !p.endsWith('/presence') && !p.endsWith('/counts')) calls.push([q.method(), p, q.postDataJSON()]); return r.fallback(); };
+    const accept = d => { wrong.push(`fenêtre du navigateur : ${d.type()}`); return d.accept().catch(() => {}); };
+    const step = async (what, fn) => { calls.length = 0; if (!await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; })) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v171-${wrong.length}.png`) }).catch(() => {}); } };
+    await page.route(API, record);
+    await page.goto(base + '/reglages/champs/3', { waitUntil: 'networkidle' }); page.on('dialog', accept);
+    const remove = page.getByRole('button', { name: 'Supprimer', exact: true }).first();
+    await step('suppression : Échap renonce et rend le focus', async () => {
+      await remove.click({ timeout: 4000 }); await box.waitFor({ timeout: 4000 }); await axe(page, `[${theme}] question avant une action`);
+      if (!await box.getByRole('button', { name: 'Annuler' }).evaluate(b => b === document.activeElement)) return false;
+      await page.keyboard.press('Escape'); await box.waitFor({ state: 'detached', timeout: 4000 });
+      return !calls.length && await remove.evaluate(b => b === document.activeElement);
+    });
+    await step('suppression confirmée', async () => { await remove.click(); await box.getByRole('button', { name: 'Supprimer' }).click({ timeout: 4000 }); await page.waitForTimeout(300); return calls.some(c => c[0] === 'DELETE' && c[1] === '/api/fields/3'); });
+    page.off('dialog', accept); await page.goto(base + '/reglages/grades/2', { waitUntil: 'networkidle' }); page.on('dialog', accept);
+    await step('modifications non enregistrées : rester, puis partir', async () => {
+      await page.getByLabel('Nom du grade').fill('Autre nom'); const back = page.getByRole('main').getByRole('link', { name: 'Grades', exact: true }).first();
+      await back.click({ timeout: 4000 }); await box.getByRole('button', { name: 'Annuler' }).click({ timeout: 4000 });
+      if (!page.url().endsWith('/reglages/grades/2') || await page.getByLabel('Nom du grade').inputValue() !== 'Autre nom') return false;
+      await back.click(); await box.getByRole('button', { name: 'Abandonner' }).click({ timeout: 4000 }); await page.waitForURL(u => u.pathname === '/reglages/grades', { timeout: 4000 }); return true;
+    });
+    await page.goto(base + '/tickets?priority=urgent', { waitUntil: 'networkidle' });
+    await step('nom d\'une vue', async () => { await page.getByRole('button', { name: 'Enregistrer la vue' }).click({ timeout: 4000 }); await box.getByLabel('Nom de la vue').fill('Mes urgences'); await page.keyboard.press('Enter'); await page.waitForTimeout(300); return calls.find(c => c[1] === '/api/ticket-views')?.[2].name === 'Mes urgences'; });
+    page.off('dialog', accept); await page.unroute(API, record);
+    if (wrong.length) failures.push(`[${theme}] questions : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} questions avant une action`);
   }
 
   // v16.1: a grade edited without being a founder, the real totals of the Kanban, a published panel whose

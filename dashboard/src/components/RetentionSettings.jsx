@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 
 // Paramètres → Tickets → Rétention et archives (utils/ticketRetention.js, v5.7), founders
 const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -13,14 +14,14 @@ export default function RetentionSettings() {
   if (!s) return null;
   const set = (k, v) => setS(x => ({ ...x, [k]: v }));
   const save = async () => {
-    if (s.mode === 'delete' && !window.confirm(`Les tickets clos depuis plus de ${s.months} mois seront supprimés définitivement chaque nuit, avec leurs messages et pièces jointes. Continuer ?`)) return;
+    if (s.mode === 'delete' && !await ask(`Les tickets clos depuis plus de ${s.months} mois seront supprimés définitivement chaque nuit, avec leurs messages et pièces jointes. Continuer ?`)) return;
     setBusy(true);
     try { setS((await api.put('/ticket-retention', { mode: s.mode, months: s.months, archiveMonths: s.archiveMonths })).data); toast.success('Rétention enregistrée'); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setBusy(false);
   };
   const applyNow = async () => {
-    if (!window.confirm(s.mode === 'delete' ? `Supprimer définitivement maintenant les ${s.due} ticket(s) concerné(s), avec leurs messages et pièces jointes ?` : `Anonymiser maintenant les ${s.due} ticket(s) concerné(s) ?`)) return;
+    if (!await ask(s.mode === 'delete' ? `Supprimer définitivement maintenant les ${s.due} ticket(s) concerné(s), avec leurs messages et pièces jointes ?` : `Anonymiser maintenant les ${s.due} ticket(s) concerné(s) ?`)) return;
     setBusy(true);
     try {
       const { data } = await api.post('/ticket-retention/apply', { confirm: true });

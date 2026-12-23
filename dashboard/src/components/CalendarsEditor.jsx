@@ -3,6 +3,7 @@ import { CalendarClock, Loader2, Plus, Trash2, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Paramètres → Horaires (v5.1): the calendars of the space — opening hours per day, time zone,
 // closed days (public holidays of a country, closing periods), the message sent outside the hours.
@@ -124,7 +125,7 @@ export default function CalendarsEditor() {
       </label>
       {data.calendars.map(c => (
         <CalendarForm key={`${c.id}-${key}`} initial={c} busy={busy} onSave={v => run(() => api.put(`/calendars/${c.id}`, body(v)), 'Calendrier enregistré')}
-          onDelete={() => window.confirm(`Supprimer le calendrier « ${c.name} » ?`) && run(() => api.delete(`/calendars/${c.id}`), 'Calendrier supprimé')} />
+          onDelete={async () => await ask(`Supprimer le calendrier « ${c.name} » ?`) && run(() => api.delete(`/calendars/${c.id}`), 'Calendrier supprimé')} />
       ))}
       {adding ? <CalendarForm key={`new-${key}`} initial={NEW()} busy={busy} onSave={v => run(() => api.post('/calendars', body(v)), 'Calendrier créé')} onDelete={() => setAdding(false)} />
         : <button onClick={() => setAdding(true)} className="px-3 py-2 rounded-lg text-xs font-semibold border border-overlay/8 text-ink-2 hover:text-ink-1 inline-flex items-center gap-1.5"><Plus size={13} /> Nouveau calendrier</button>}

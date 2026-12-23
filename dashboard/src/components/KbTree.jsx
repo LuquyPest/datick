@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, GripVertical, Pencil, Trash2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { ask, askText } from '../utils/ask';
 
 // Base de connaissances → Arborescence (v8, utils/kbTree.js): categories on three levels, the
 // order of categories and articles set by drag and drop — drop on a category to put inside it, on
@@ -28,9 +29,9 @@ export default function KbTree({ canEdit, onOpenArticle, onChange }) {
   const all = flatten(data.categories);
   const articlesOf = cid => data.articles.filter(a => (a.categoryId || null) === cid);
   const siblingsOf = c => (c.parentId ? all.find(x => x.id === c.parentId)?.children || [] : data.categories);
-  const add = parentId => { const n = parentId ? window.prompt('Nom de la sous-catégorie') : name; if (!n?.trim()) return; call(api.post('/faq/categories', { name: n, parentId })); if (!parentId) setName(''); };
-  const rename = c => { const n = window.prompt('Nouveau nom', c.name); if (n?.trim() && n !== c.name) call(api.patch(`/faq/categories/${c.id}`, { name: n })); };
-  const remove = c => { if (window.confirm(`Supprimer la catégorie « ${c.name} » ? Ses articles et sous-catégories remontent d'un niveau.`)) call(api.delete(`/faq/categories/${c.id}`)); };
+  const add = async parentId => { const n = parentId ? await askText('Nom de la sous-catégorie') : name; if (!n?.trim()) return; call(api.post('/faq/categories', { name: n, parentId })); if (!parentId) setName(''); };
+  const rename = async c => { const n = await askText('Nouveau nom', c.name); if (n?.trim() && n !== c.name) call(api.patch(`/faq/categories/${c.id}`, { name: n })); };
+  const remove = async c => { if (await ask(`Supprimer la catégorie « ${c.name} » ? Ses articles et sous-catégories remontent d'un niveau.`)) call(api.delete(`/faq/categories/${c.id}`)); };
   const dragProps = (kind, id) => canEdit ? { draggable: true, onDragStart: e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', `${kind}:${id}`); setDrag({ kind, id }); }, onDragEnd: () => { setDrag(null); setOver(null); } } : {};
   // Drop zone: inside a category (parentId), or before an item (parentId + index)
   const dropProps = (key, parentId, index = null) => canEdit ? {

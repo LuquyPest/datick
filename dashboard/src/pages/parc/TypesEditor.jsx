@@ -3,6 +3,7 @@ import { Plus, Trash2, X } from 'lucide-react';
 import api from '../../api';
 import toast from 'react-hot-toast';
 import { INPUT } from '../../components/ObjectPicker';
+import { ask } from '../../utils/ask';
 
 // The types of the inventory and their fields (founders and the « Paramètres » permission)
 const FIELD_TYPES = { text: 'Texte', number: 'Nombre', date: 'Date', choice: 'Choix' };
@@ -16,7 +17,7 @@ export default function TypesEditor({ types, onChange }) {
       onChange(r.data.types); setEditing(null); toast.success('Type enregistré');
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
-  const del = async t => { if (!window.confirm(`Supprimer le type « ${t.name} » ?`)) return; try { onChange((await api.delete(`/assets/types/${t.id}`)).data.types); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
+  const del = async t => { if (!await ask(`Supprimer le type « ${t.name} » ?`)) return; try { onChange((await api.delete(`/assets/types/${t.id}`)).data.types); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
   const e = editing;
   const setE = (k, v) => setEditing(x => ({ ...x, [k]: v }));
   const setF = (i, k, v) => setEditing(x => ({ ...x, fields: x.fields.map((f, j) => (j === i ? { ...f, [k]: v } : f)) }));

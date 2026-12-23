@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FileText, Plus, Trash2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 
 // Organisations → Contrats (v7, utils/contracts.js): blocks of hours, numbers of tickets or
 // unlimited support, with their dates, SLA objective, alerts and renewal; consumption computed.
@@ -87,7 +88,7 @@ export default function ContractsPanel({ orgId }) {
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setEditing(c.id)} className="font-medium text-ink-1 hover:underline">{c.name}</button>
               <span className="text-ink-4">{`${KIND_LABELS[c.kind]} · ${STATE_LABELS[c.state]} · ${c.startsOn}${c.endsOn ? ` → ${c.endsOn}` : ''}${c.autoRenew ? ' · renouvelé' : ''}`}</span>
-              <button type="button" onClick={() => window.confirm(`Supprimer le contrat « ${c.name} » ?`) && act(api.delete(`/organizations/${orgId}/contracts/${c.id}`))} aria-label={`Supprimer le contrat « ${c.name} »`} className="ml-auto text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
+              <button type="button" onClick={async () => await ask(`Supprimer le contrat « ${c.name} » ?`) && act(api.delete(`/organizations/${orgId}/contracts/${c.id}`))} aria-label={`Supprimer le contrat « ${c.name} »`} className="ml-auto text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
             </div>
             {c.slaPolicyId && <p className="mt-1 text-[11px] text-ink-3">{`Objectif SLA : ${policies.find(p => p.id === c.slaPolicyId)?.name || `#${c.slaPolicyId}`}`}</p>}
             {c.quota !== null && (

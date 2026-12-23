@@ -10,6 +10,7 @@ import { INPUT } from '../components/ObjectPicker';
 import PortalBranding, { PLAIN_KEYS, cleanLinks } from '../components/PortalBranding';
 import RecordPage, { ActivityTab, EditableText, PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Organisations (v5.3, utils/organizations.js): contacts grouped by e-mail domain or by hand,
 // with their own hours, SLA (Paramètres → Horaires → objectifs), team and account manager.
@@ -138,7 +139,7 @@ function Detail({ id, orgs, ctx, setOrgs, canManage }) {
   };
   const num = k => v => set(k)(v ? Number(v) : null);
   const remove = async () => {
-    if (!window.confirm(`Supprimer l'organisation « ${o.name} » ? Ses contacts restent, sans organisation.`)) return;
+    if (!await ask(`Supprimer l'organisation « ${o.name} » ? Ses contacts restent, sans organisation.`)) return;
     try { const r = await api.delete(`/organizations/${o.id}`); setOrgs(r.data.organizations); toast.success('Organisation supprimée'); navigate('/organisations'); } catch (err) { failed(err); }
   };
   const children = orgs.filter(x => x.parentId === o.id), parent = orgs.find(x => x.id === o.parentId);

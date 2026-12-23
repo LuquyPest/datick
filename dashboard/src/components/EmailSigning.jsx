@@ -3,6 +3,7 @@ import { BadgeCheck, Copy, KeyRound, Loader2, Trash2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 const BTN = 'px-2.5 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:text-ink-1 disabled:opacity-50 inline-flex items-center gap-1.5';
 const MAIN = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50';
@@ -65,7 +66,7 @@ export default function EmailSigning() {
                 {(!k.active || k.dnsOk === false) && <DnsLine label="Valeur" value={k.record.value} />}
                 <div className="flex flex-wrap items-center gap-2">
                   {(!k.active || k.dnsOk === false) && <button type="button" disabled={busy} onClick={() => run(() => api.post(`/email/signing/dkim/${k.id}/activate`), 'Signature DKIM active')} className={MAIN}>Vérifier et activer</button>}
-                  <button type="button" disabled={busy} onClick={() => window.confirm(k.active ? 'Arrêter de signer les e-mails de ce domaine ?' : 'Abandonner cette clé ?') && run(() => api.delete(`/email/signing/${k.id}`), 'Clé retirée')} className={BTN}><Trash2 size={12} />Retirer</button>
+                  <button type="button" disabled={busy} onClick={async () => await ask(k.active ? 'Arrêter de signer les e-mails de ce domaine ?' : 'Abandonner cette clé ?') && run(() => api.delete(`/email/signing/${k.id}`), 'Clé retirée')} className={BTN}><Trash2 size={12} />Retirer</button>
                 </div>
               </div>
             ))}
@@ -85,7 +86,7 @@ export default function EmailSigning() {
                 : <span className="text-ink-4">Pas de certificat</span>}
               <span className="ml-auto flex gap-1.5">
                 {a.used && form?.address !== a.address && <button type="button" disabled={busy} onClick={() => setForm({ address: a.address, file: null, password: '' })} className={BTN}>{a.certificate ? 'Remplacer' : 'Ajouter un certificat'}</button>}
-                {a.certificate && <button type="button" disabled={busy} onClick={() => window.confirm('Retirer ce certificat ? Les messages partiront sans signature S/MIME.') && run(() => api.delete(`/email/signing/${a.certificate.id}`), 'Certificat retiré')} aria-label={`Retirer le certificat de ${a.address}`} title="Retirer" className={BTN}><Trash2 size={12} /></button>}
+                {a.certificate && <button type="button" disabled={busy} onClick={async () => await ask('Retirer ce certificat ? Les messages partiront sans signature S/MIME.') && run(() => api.delete(`/email/signing/${a.certificate.id}`), 'Certificat retiré')} aria-label={`Retirer le certificat de ${a.address}`} title="Retirer" className={BTN}><Trash2 size={12} /></button>}
               </span>
             </div>
             {a.certificate && <p className="text-ink-4"><span translate="no">{a.certificate.name}</span> · <span>délivré par</span> <span translate="no">{a.certificate.issuer}</span></p>}

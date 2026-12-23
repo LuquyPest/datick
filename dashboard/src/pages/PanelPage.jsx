@@ -8,6 +8,7 @@ import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import useDialog from '../hooks/useDialog';
 import useLeaveGuard from '../hooks/useLeaveGuard';
 import { PanelState } from './Panels';
+import { ask } from '../utils/ask';
 
 // Réglages → Panels → one panel (v16.2): its message and its buttons on the left, what Discord shows on
 // the right. Saving a published panel changes its message as well (web/routes/panels.js)
@@ -153,7 +154,7 @@ function PublishModal({ panel, channels, onDone, onClose }) {
   };
 
   const unpublish = async () => {
-    if (!confirm('Retirer le message Discord ?')) return;
+    if (!await ask('Retirer le message Discord ?')) return;
     setLoading(true);
     try {
       await api.delete(`/panels/${panel.id}/publish`);
@@ -243,7 +244,7 @@ export default function PanelPage() {
     if (isNew) navigate(`${LIST}/${x.id}`, { replace: true });
   });
   const copy = () => act(() => api.post(`/panels/${p.id}/copy`), x => { toast.success('Panel copié : la copie n\'est pas publiée'); navigate(`${LIST}/${x.id}`); });
-  const remove = () => window.confirm(`Supprimer le panel « ${saved.name} » ? Le message Discord sera aussi supprimé.`) && act(() => api.delete(`/panels/${p.id}`), () => { toast.success('Panel supprimé'); setP(saved); navigate(LIST); });
+  const remove = async () => await ask(`Supprimer le panel « ${saved.name} » ? Le message Discord sera aussi supprimé.`) && act(() => api.delete(`/panels/${p.id}`), () => { toast.success('Panel supprimé'); setP(saved); navigate(LIST); });
   const ready = p.name.trim() && buttons.every(b => b.label.trim());
   return (
     <>

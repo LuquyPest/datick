@@ -3,6 +3,7 @@ import { Copy, Loader2, MonitorCog, Pencil, Plus, RefreshCw, Trash2 } from 'luci
 import toast from 'react-hot-toast';
 import api from '../api';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Inventory filled by itself (v14.8, utils/assetSources.js): the sources of the space, and what they
 // say of one element
@@ -79,9 +80,9 @@ export function AssetSources({ types, onChanged }) {
               {s.lastError && <p className="text-red-400" role="status">{s.lastError}</p>}
               <div className="flex flex-wrap gap-1.5">
                 {s.kind === 'intune' && <button type="button" onClick={() => read(s)} disabled={busy || s.running} className={BTN}>{s.running ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} {s.running ? 'Lecture en cours…' : 'Lire maintenant'}</button>}
-                {s.kind === 'glpi' && <button type="button" disabled={busy} onClick={() => window.confirm('Créer une nouvelle adresse ? Les agents réglés sur l\'ancienne n\'enverront plus rien.') && act(() => api.put(`/asset-sources/${s.id}`, { ...payload(s), newSecret: true }), 'Nouvelle adresse créée')} className={BTN}><RefreshCw size={12} /> Nouvelle adresse</button>}
+                {s.kind === 'glpi' && <button type="button" disabled={busy} onClick={async () => await ask('Créer une nouvelle adresse ? Les agents réglés sur l\'ancienne n\'enverront plus rien.') && act(() => api.put(`/asset-sources/${s.id}`, { ...payload(s), newSecret: true }), 'Nouvelle adresse créée')} className={BTN}><RefreshCw size={12} /> Nouvelle adresse</button>}
                 <button type="button" onClick={() => setEdit(s)} className={BTN}><Pencil size={12} /> Modifier</button>
-                <button type="button" disabled={busy} onClick={() => window.confirm(`Supprimer la source « ${s.name} » ? Les éléments restent dans le parc.`) && act(() => api.delete(`/asset-sources/${s.id}`), 'Source supprimée')} aria-label={`Supprimer la source « ${s.name} »`} className={BTN}><Trash2 size={12} /></button>
+                <button type="button" disabled={busy} onClick={async () => await ask(`Supprimer la source « ${s.name} » ? Les éléments restent dans le parc.`) && act(() => api.delete(`/asset-sources/${s.id}`), 'Source supprimée')} aria-label={`Supprimer la source « ${s.name} »`} className={BTN}><Trash2 size={12} /></button>
               </div>
             </>}
           </li>

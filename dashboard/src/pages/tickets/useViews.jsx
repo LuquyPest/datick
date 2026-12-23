@@ -4,6 +4,7 @@ import api from '../../api';
 import { useViewCounts } from '../../hooks/useViewCounts';
 import { confirmToast } from '../../utils/confirmToast';
 import { BUILTIN_VIEWS } from './shared';
+import { askText } from '../../utils/ask';
 
 // What the ticket list and the Kanban board (v17) share: the choices of the filters, and the saved views
 const list = r => (Array.isArray(r.data) ? r.data : []);
@@ -42,7 +43,7 @@ export default function useViews({ filters, start = 'open', keep = false, asked 
   }, [asked, savedViews]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveCurrentView = async () => {
-    const name = window.prompt('Nom de la vue :');
+    const name = await askText('Nom de la vue :');
     if (!name?.trim()) return;
     const viewFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
     try {

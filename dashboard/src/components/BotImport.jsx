@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Search, Download, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 
 // Taking over the open tickets of another bot (Paramètres → Sauvegarde): scan a category, pick the
 // channels, adopt them as tickets of this bot (utils/botImport.js)
@@ -24,7 +25,7 @@ export default function BotImport({ categories }) {
   };
   const toggle = id => setChosen(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const adopt = async () => {
-    if (!window.confirm(`Reprendre ${chosen.size} ticket(s) ? Les salons restent en place ; ce bot les gère désormais.`)) return;
+    if (!await ask(`Reprendre ${chosen.size} ticket(s) ? Les salons restent en place ; ce bot les gère désormais.`)) return;
     setBusy(true);
     try {
       const { data } = await api.post('/bot-import/adopt', { categoryId, items: [...chosen].map(channelId => ({ channelId })), ...opts });

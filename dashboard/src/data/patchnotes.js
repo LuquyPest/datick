@@ -18,6 +18,18 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v17.1.0',
+    date: 'à venir',
+    title: 'Des questions claires avant chaque action',
+    titleEn: 'Clear questions before each action',
+    changes: [
+      { type: 'impr', text: 'Les confirmations et les noms à saisir s\'affichent dans une fenêtre de Datick, au lieu de la fenêtre grise du navigateur : elle suit le thème, dit ce qui va se passer et se ferme avec Échap. Avant une suppression, « Annuler » est choisi d\'avance.', en: 'Confirmations and names to type now appear in a Datick window instead of the grey browser one: it follows the theme, says what will happen and closes with Escape. Before a deletion, “Cancel” is preselected.' },
+      { type: 'fix', text: 'Ces questions sont enfin traduites dans les six langues.', en: 'These questions are now translated in the six languages.' },
+      { type: 'fix', text: 'Quelques phrases traduites affichaient « {} » à la place d\'un nom ou d\'un nombre, et une vingtaine de textes avaient deux traductions différentes : c\'est corrigé, et vérifié à chaque modification.', en: 'Some translated sentences showed “{}” instead of a name or a number, and about twenty texts had two different translations: fixed, and now checked on every change.' },
+      { type: 'tech', text: 'Contrôles renforcés sur les actions groupées de l\'inventaire et sur l\'enregistrement des panels.', en: 'Stricter checks on the inventory bulk actions and on saving panels.' },
+    ],
+  },
+  {
     version: 'v17.0.1',
     date: '23 décembre 2026',
     title: 'Objectifs SLA nommés dans ta langue',

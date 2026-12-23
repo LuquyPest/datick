@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { fmtDate } from '../utils/format';
 import useDialog from '../hooks/useDialog';
 import { useSSE } from '../hooks/useSSE';
+import { ask } from '../utils/ask';
 
 // Secrets of a ticket (v12, utils/ticketSecrets.js): those masked in the messages, the values given or
 // asked through a link that works once. A value read stays on screen 60 seconds at most.
@@ -142,7 +143,7 @@ export default function TicketSecrets({ ticketId, onInsert = null }) {
     setBusy(false);
   };
   const erase = async s => {
-    if (!window.confirm(s.state === 'waiting' ? 'Annuler ce lien ? Il ne s\'ouvrira plus.' : 'Effacer ce secret ? Plus personne ne pourra le lire.')) return;
+    if (!await ask(s.state === 'waiting' ? 'Annuler ce lien ? Il ne s\'ouvrira plus.' : 'Effacer ce secret ? Plus personne ne pourra le lire.')) return;
     try { await api.delete(`/tickets/${ticketId}/secrets/${s.id}`); load(); } catch (err) { errorOf(err); }
   };
   const insert = () => { onInsert(link.label ? `${link.label} : ${link.url}` : link.url); setLink(null); toast.success('Lien ajouté à la réponse'); };

@@ -9,6 +9,7 @@ import FormFields, { Conditions, INPUT, SMALL, tidy } from '../components/forms/
 import SitePreview from '../components/forms/SitePreview';
 import useLeaveGuard from '../hooks/useLeaveGuard';
 import { SILENT } from '../utils/serviceForm';
+import { ask } from '../utils/ask';
 
 // Réglages → Catalogue → one service (v16.2): its form and what the ticket becomes on the left, what the
 // requester sees on the right
@@ -110,7 +111,7 @@ export default function ServicePage() {
     setBusy(false);
   };
   const remove = async () => {
-    if (!window.confirm(`Supprimer le service « ${initial.name} » ?`)) return;
+    if (!await ask(`Supprimer le service « ${initial.name} » ?`)) return;
     setBusy(true);
     try { await api.delete(`/catalog/${s.id}`); toast.success('Service supprimé'); setS(initial); navigate(LIST); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); setBusy(false); }
   };

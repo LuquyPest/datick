@@ -4,6 +4,7 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { STAGE_CLS, STAGE_COLOR_NAMES } from '../hooks/useStages';
 import EscalationLevels from './EscalationLevels';
+import { ask } from '../utils/ask';
 
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const MODES = [['none', 'Aucune (file seulement)'], ['round_robin', 'Tour à tour'], ['load', 'Selon la charge']];
@@ -118,7 +119,7 @@ export default function TeamsEditor() {
         <TeamForm key={`${t.id}-${key}`} busy={busy} {...ctx} teams={teams}
           initial={{ id: t.id, name: t.name, color: t.color, level: t.level || null, assignMode: t.assignMode, maxOpen: t.maxOpen, subjects: t.subjects, tagIds: t.tagIds, members: t.members.map(m => m.userId), calendarId: t.calendarId || null, olaMinutes: t.olaMinutes || null, escalations: t.escalations || [] }}
           onSave={v => run(() => api.put(`/teams/${t.id}`, body(v)), 'Équipe enregistrée')}
-          onDelete={() => window.confirm(`Supprimer l'équipe « ${t.name} » ? Ses tickets restent, sans équipe.`) && run(() => api.delete(`/teams/${t.id}`), 'Équipe supprimée')} />
+          onDelete={async () => await ask(`Supprimer l'équipe « ${t.name} » ? Ses tickets restent, sans équipe.`) && run(() => api.delete(`/teams/${t.id}`), 'Équipe supprimée')} />
       ))}
       <TeamForm key={`new-${key}`} busy={busy} {...ctx} teams={teams} initial={EMPTY} onSave={v => run(() => api.post('/teams', body(v)), 'Équipe créée')} />
     </div>

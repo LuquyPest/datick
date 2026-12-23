@@ -7,6 +7,7 @@ import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import SortableList, { moved } from '../components/SortableList';
 import useEditor from '../hooks/useEditor';
 import { fmtDay } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Catalogue → Modèles de tâches → one of them (v16.4), with what it adds to a ticket today
 const LIST = '/reglages/catalogue?vue=taches', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
@@ -51,7 +52,7 @@ export default function TaskTemplatePage() {
   const tasks = l => set({ tasks: l }), put = (i, patch) => tasks(form.tasks.map((k, j) => (j === i ? { ...k, ...patch } : k)));
   const number = v => (v === '' ? null : Math.max(0, parseInt(v) || 0));
   const save = () => act(() => (isNew ? api.post('/task-templates', bodyOf(form)) : api.put(`/task-templates/${form.id}`, bodyOf(form))), isNew ? 'Modèle créé' : 'Modèle enregistré', d => { open(find(d, isNew ? d.id : form.id)); if (isNew) navigate(`/reglages/modeles-taches/${d.id}`, { replace: true }); });
-  const remove = () => window.confirm(`Supprimer le modèle « ${saved.name} » ?`) && act(() => api.delete(`/task-templates/${form.id}`), 'Modèle supprimé', () => { open(saved); navigate(LIST); });
+  const remove = async () => await ask(`Supprimer le modèle « ${saved.name} » ?`) && act(() => api.delete(`/task-templates/${form.id}`), 'Modèle supprimé', () => { open(saved); navigate(LIST); });
   return (
     <EditorPage list={LIST} listLabel="Modèles de tâches" title={form.name || 'Nouveau modèle'} dirty={dirty} preview={<Preview form={form} teams={teams} />} previewLabel="Ajouté à un ticket aujourd'hui"
       actions={<>

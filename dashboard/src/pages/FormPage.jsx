@@ -10,6 +10,7 @@ import DiscordWindow from '../components/forms/DiscordWindow';
 import FormFields, { CHOICES, DISCORD_MAX } from '../components/forms/FormFields';
 import SitePreview from '../components/forms/SitePreview';
 import useLeaveGuard from '../hooks/useLeaveGuard';
+import { ask } from '../utils/ask';
 
 // Réglages → Formulaires → one form (v16.2): its questions on the left; on the right the window of
 // Discord or the page of the member space, which can be filled in to try it — no ticket is opened
@@ -99,7 +100,7 @@ export default function FormPage() {
   const act = async (fn, ok, then) => { setBusy(true); try { const r = await fn(); toast.success(ok); then(r.data); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } setBusy(false); };
   const save = () => act(() => (isNew ? api.post('/forms', bodyOf(form)) : api.patch(`/forms/${form.id}`, bodyOf(form))), isNew ? 'Formulaire créé !' : 'Formulaire mis à jour !', f => { open(f); if (isNew) navigate(`${LIST}/${f.id}`, { replace: true }); });
   const copy = () => act(() => api.post(`/forms/${form.id}/copy`), 'Formulaire copié : la copie est inactive', f => navigate(`${LIST}/${f.id}`));
-  const remove = () => window.confirm(form.usedBy.length ? `Supprimer le formulaire « ${saved.name} » ? ${form.usedBy.length} bouton(s) de panel ne poseront plus de question.` : `Supprimer le formulaire « ${saved.name} » ?`)
+  const remove = async () => await ask(form.usedBy.length ? `Supprimer le formulaire « ${saved.name} » ? ${form.usedBy.length} bouton(s) de panel ne poseront plus de question.` : `Supprimer le formulaire « ${saved.name} » ?`)
     && act(() => api.delete(`/forms/${form.id}`), 'Formulaire supprimé', () => { setForm(saved); navigate(LIST); });
   const unknown = form.subject && !ctx.subjects.includes(form.subject);
   return (

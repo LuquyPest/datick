@@ -30,6 +30,7 @@ export default [
     files: ['dashboard/src/**/*.{js,jsx}'],
     plugins: { react, 'react-hooks': reactHooks },
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } }, globals: { ...globals.browser } },
-    rules: { ...BUGS, 'react/jsx-no-undef': 'error', 'react/jsx-uses-vars': 'error', 'react/jsx-uses-react': 'error', 'react/jsx-key': 'error', 'react-hooks/rules-of-hooks': 'error' },
+    // no-alert (v17.1): the grey windows of the browser are neither translated nor themed: utils/ask.jsx instead
+    rules: { ...BUGS, 'no-alert': 'error', 'react/jsx-no-undef': 'error', 'react/jsx-uses-vars': 'error', 'react/jsx-uses-react': 'error', 'react/jsx-key': 'error', 'react-hooks/rules-of-hooks': 'error' },
   },
 ];
