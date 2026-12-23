@@ -104,9 +104,9 @@ export function EditableText({ value, onSave, label, max = 5000, multiline = fal
 }
 
 // A paragraph of the record with its title
-export function TextBlock({ title, hint, ...text }) {
+export function TextBlock({ title, hint, id, ...text }) {
   return (
-    <section className="rounded-2xl border border-overlay/6 bg-surface-card p-4">
+    <section id={id} className="rounded-2xl border border-overlay/6 bg-surface-card p-4">
       <h2 className="text-sm font-semibold text-ink-1">{title}</h2>
       {hint && <p className="text-xs text-ink-3 mt-0.5">{hint}</p>}
       <div className="mt-2 text-sm text-ink-2"><EditableText multiline label={title} {...text} /></div>
@@ -116,12 +116,12 @@ export function TextBlock({ title, hint, ...text }) {
 
 // One line of the properties: a choice is changed on the spot, anything else is shown as given
 // (v15.3 « own »: the label was written by the space, it is not translated)
-export function Property({ label, value, options, onChange, own = false, children }) {
+export function Property({ id, label, value, options, onChange, own = false, children }) {
   return (
     <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2 text-xs">
       <span className="text-ink-3 wrap-anywhere" translate={own ? 'no' : undefined}>{label}</span>
       {options && onChange ? (
-        <select value={value ?? ''} onChange={e => onChange(e.target.value)} aria-label={label}
+        <select id={id} value={value ?? ''} onChange={e => onChange(e.target.value)} aria-label={label}
           className="min-w-0 w-full -ml-2 px-2 py-1.5 rounded-lg bg-transparent border border-transparent text-ink-1 hover:border-overlay/12 hover:bg-surface focus:border-primary focus:bg-surface cursor-pointer">
           {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>

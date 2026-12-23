@@ -6,11 +6,14 @@ import api from '../api';
 import { useAuth } from '../App';
 import DataList from '../components/DataList';
 import ObjectPicker, { INPUT } from '../components/ObjectPicker';
-import RecordPage, { ActivityTab, PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
-import { Pill } from '../components/StageTrack';
+import RecordPage, { PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import { HistoryTab } from '../components/services/History';
+import NextStep, { openField } from '../components/services/NextStep';
+import RecordLinks from '../components/services/RecordLinks';
+import StageTrack, { Pill } from '../components/StageTrack';
 import { windowText } from '../components/WindowField';
 import { useStaff } from '../hooks/useStaff';
-import { CAB_DECISION, CHANGE_STATUS, RISK, TONES, fromLocal, options, toLocal } from '../utils/changeLabels';
+import { CAB_DECISION, CHANGE_STATUS, MEETING_STATUS, RISK, TONES, fromLocal, options, toLocal } from '../utils/changeLabels';
 import { searchChanges } from '../utils/searchChanges';
 import { fmtDate } from '../utils/format';
 import { ask } from '../utils/ask';
@@ -19,7 +22,9 @@ import { ask } from '../utils/ask';
 // v15.4: first what awaits the opinion of the person, then the meetings; a page for each
 const VOTE = { for: 'Pour', against: 'Contre', reserve: 'Réserve' };
 const VOTE_TONE = { for: TONES.approved, against: TONES.refused, reserve: TONES.pending };
-const MEETING_STATUS = { planned: 'Prévue', held: 'Tenue', cancelled: 'Annulée' };
+// v19.5: its way, read from its agenda — nothing more is stored
+const STEPS = [{ id: 'agenda', label: 'Ordre du jour' }, { id: 'votes', label: 'Avis' }, { id: 'decide', label: 'Décisions' }, { id: 'notes', label: 'Compte rendu' }];
+const AT = { meeting_agenda: 'agenda', meeting_votes: 'votes', meeting_decide: 'decide', meeting_hold: 'decide', meeting_notes: 'notes' };
 const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
 const fmt = d => fmtDate(d, { dateStyle: 'medium', timeStyle: 'short' });
 const failed = err => { toast.error(err.response?.data?.error || 'Erreur'); return false; };
@@ -74,9 +79,13 @@ function Meeting({ id, me, founder }) {
   const set = canRun ? k => v => act(api.patch(url, { [k]: v }), 'Enregistré') : () => undefined;
   const del = async () => { if (!await ask(`Supprimer la réunion « ${m.title} » ?`)) return; try { await api.delete(url); navigate('/comite'); } catch (err) { failed(err); } };
   const decided = m.agenda.filter(a => a.decision).length;
+  const next = {
+    ...(canRun ? { meeting_agenda: ['Ajouter un changement', () => openField('ordre', 'reunion-ajouter')], meeting_hold: ['Marquer comme tenue', () => set('status')('held')], meeting_notes: ['Écrire', () => openField('compte-rendu', 'reunion-notes')] } : {}),
+    ...(canRun ? { meeting_decide: ['Voir l\'ordre du jour', () => openField('ordre')] } : {}), ...(board.member ? { meeting_votes: ['Voir l\'ordre du jour', () => openField('ordre')] } : {}),
+  };
   const agenda = (
     <>
-      {canRun && m.status === 'planned' && <div className="max-w-md"><ObjectPicker search={searchChanges(c => !['in_progress', 'done', 'cancelled'].includes(c.status) && !m.agenda.some(a => a.changeId === c.id))} label="Ajouter un changement à l'ordre du jour" placeholder="Ajouter un changement à l'ordre du jour : titre ou numéro" onPick={c => c && act(api.post(`${url}/agenda`, { changeId: c.id }), 'Ajouté à l\'ordre du jour')} /></div>}
+      {canRun && m.status === 'planned' && <div id="reunion-ajouter" className="max-w-md"><ObjectPicker search={searchChanges(c => !['in_progress', 'done', 'cancelled'].includes(c.status) && !m.agenda.some(a => a.changeId === c.id))} label="Ajouter un changement à l'ordre du jour" placeholder="Ajouter un changement à l'ordre du jour : titre ou numéro" onPick={c => c && act(api.post(`${url}/agenda`, { changeId: c.id }), 'Ajouté à l\'ordre du jour')} /></div>}
       {m.agenda.length === 0 && <p className="text-sm text-ink-3">Aucun changement à l'ordre du jour.</p>}
       {m.agenda.map(a => {
         const mine = a.votes.find(v => String(v.userId) === String(me));
@@ -101,20 +110,22 @@ function Meeting({ id, me, founder }) {
     <RecordPage list="/comite" listLabel="Comité des changements" icon={Gavel} title={m.title} onTitle={set('title')} maxTitle={150} badge={<Pill tone={TONES[m.status]}>{MEETING_STATUS[m.status]}</Pill>}
       subtitle={fmt(m.startsAt)}
       actions={canRun && <>
-        {m.status === 'planned' && <button type="button" onClick={() => set('status')('held')} className={PRIMARY}>Marquer comme tenue</button>}
+        {m.status === 'planned' && m.next?.code !== 'meeting_hold' && <button type="button" onClick={() => set('status')('held')} className={SECONDARY}>Marquer comme tenue</button>}
         {m.status === 'planned' && <button type="button" onClick={() => set('status')('cancelled')} className={SECONDARY}>Annuler la réunion</button>}
         <button type="button" onClick={del} aria-label="Supprimer la réunion" title="Supprimer" className={`${SECONDARY} hover:text-red-400!`}><Trash2 size={13} aria-hidden="true" /></button>
       </>}
+      banner={<><StageTrack steps={STEPS} current={AT[m.next?.code]} done={!m.next && m.status !== 'cancelled'} stopped={m.status === 'cancelled' ? MEETING_STATUS.cancelled : null} /><NextStep next={m.next} actions={next} /></>}
       tabs={[
         { id: 'ordre', label: 'Ordre du jour', count: m.agenda.length, content: agenda },
-        { id: 'compte-rendu', label: 'Compte rendu', content: <TextBlock title="Compte rendu" max={10000} value={m.notes} onSave={set('notes')} placeholder="Pas encore écrit." /> },
-        { id: 'activite', label: 'Activité', content: <ActivityTab key={seen} url={`${url}/activity`} /> },
+        { id: 'compte-rendu', label: 'Compte rendu', content: <TextBlock id="reunion-notes" title="Compte rendu" max={10000} value={m.notes} onSave={set('notes')} placeholder="Pas encore écrit." /> },
+        { id: 'activite', label: 'Activité', content: <HistoryTab type="meeting" id={id} seen={seen} /> },
       ]}
       side={<>
         <DateField value={m.startsAt} onSave={set('startsAt')} />
         <Property label="Statut" value={m.status} options={options(MEETING_STATUS)} onChange={set('status')} />
         <Property label="Décisions">{`${decided} sur ${m.agenda.length}`}</Property>
         <Property label="Membres"><span translate="no">{board.members.map(x => x.username).join(', ') || '—'}</span></Property>
+        <RecordLinks type="meeting" id={m.id} seen={seen} />
       </>} />
   );
 }

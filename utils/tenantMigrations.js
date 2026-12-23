@@ -3213,6 +3213,45 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 182,
+    name: 'Incidents reliés aux problèmes et aux changements (v19.5)', // utils/serviceLinks.js
+    statements: [
+      // kind: problem (its cause) | cause (a change that made it) | fix (a change that repairs it)
+      `CREATE TABLE IF NOT EXISTS incident_links (
+        incident_id INT NOT NULL,
+        kind        VARCHAR(8) NOT NULL,
+        target_id   INT NOT NULL,
+        linked_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (incident_id, kind, target_id),
+        INDEX idx_il_target (kind, target_id),
+        CONSTRAINT fk_il_incident FOREIGN KEY (incident_id) REFERENCES incidents(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
+  {
+    version: 183,
+    name: 'Services : délais après lesquels un incident ou un problème attend une action (v19.5)', // utils/serviceOverview.js
+    statements: [
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS incident_silence_minutes INT NOT NULL DEFAULT 60',
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS problem_cause_days INT NOT NULL DEFAULT 7',
+    ],
+  },
+  {
+    version: 184,
+    name: 'Services : modèles de l\'espace pour les incidents, problèmes, changements et mises en production (v19.5)', // utils/serviceTemplates.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS service_templates (
+        id             INT AUTO_INCREMENT PRIMARY KEY,
+        kind           VARCHAR(8) NOT NULL,
+        name           VARCHAR(120) NOT NULL,
+        data           JSON NOT NULL,
+        created_by_tag VARCHAR(100) DEFAULT NULL,
+        created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_st_kind (kind)
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

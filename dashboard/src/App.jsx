@@ -80,6 +80,7 @@ const Inbox       = lazy(() => import('./pages/Inbox'));
 const AllSpaces   = lazy(() => import('./pages/AllSpaces'));
 const Costs       = lazy(() => import('./pages/Costs'));
 const Problems    = lazy(() => import('./pages/Problems'));
+const Services    = lazy(() => import('./pages/Services'));
 const Assets      = lazy(() => import('./pages/Assets'));
 const Calls       = lazy(() => import('./pages/Calls'));
 const Objects     = lazy(() => import('./pages/Objects'));
@@ -333,6 +334,7 @@ export default function App() {
                         <Route path="boite" element={<ErrorBoundary><Inbox /></ErrorBoundary>} />
                         <Route path="tous-mes-espaces" element={<ErrorBoundary><AllSpaces /></ErrorBoundary>} />
                         <Route path="couts" element={<ErrorBoundary><Costs /></ErrorBoundary>} />
+                        <Route path="services" element={<ErrorBoundary><Services /></ErrorBoundary>} />
                         <Route path="problemes" element={<ErrorBoundary><Problems /></ErrorBoundary>} />
                         <Route path="problemes/:id" element={<ErrorBoundary><Problems /></ErrorBoundary>} />
                         <Route path="comite" element={<ErrorBoundary><Cab /></ErrorBoundary>} />

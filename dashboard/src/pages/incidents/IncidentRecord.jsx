@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, CheckCircle2, ClipboardCheck, Link2, Loader2, Megaphone, Pencil, Send, Unlink, UserRound, X } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, ClipboardCheck, Eye, Link2, Loader2, Megaphone, Pencil, Send, Unlink, UserRound, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api';
 import IncidentReview from '../../components/IncidentReview';
 import ObjectPicker, { INPUT } from '../../components/ObjectPicker';
 import RecordPage, { PRIMARY, Property, SECONDARY, TextBlock } from '../../components/RecordPage';
+import AnnouncePreview from '../../components/services/AnnouncePreview';
+import { HistoryTab } from '../../components/services/History';
+import NextStep, { openField } from '../../components/services/NextStep';
+import RecordLinks from '../../components/services/RecordLinks';
+import { KeepAsTemplate } from '../../components/services/TemplatePicker';
 import StageTrack, { Pill } from '../../components/StageTrack';
 import { staffOptions, useStaff } from '../../hooks/useStaff';
 import { INCIDENT_ROLES, INCIDENT_STATE, TONES, options } from '../../utils/changeLabels';
@@ -13,13 +18,15 @@ import { fmtDate, fmtSpan } from '../../utils/format';
 import ScopeFields, { useScopeOptions } from './IncidentScope';
 
 // v15.4: the page of an incident — an update given at once, one timeline for everything, named roles
+// v19.5: what to do next, the message read before it leaves, the problem and the changes it is linked to
 const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
 const OPEN_STATES = ['investigating', 'identified', 'monitoring'];
 const STEPS = options(INCIDENT_STATE).map(o => ({ id: o.value, label: o.label }));
 const failed = err => { toast.error(err.response?.data?.error || 'Erreur'); return false; };
 const searchTickets = q => api.get('/search', { params: { q } }).then(r => (r.data?.tickets || []).map(t => ({ id: t.id, name: `#${t.id} ${t.subject || ''}`, detail: t.owner_tag })));
 
-const ICONS = { opened: Megaphone, update: Send, state: ArrowRight, edited: Pencil, linked: Link2, unlinked: Unlink, resolved: CheckCircle2, role: UserRound, action: ClipboardCheck, action_done: Check };
+const ICONS = { opened: Megaphone, update: Send, state: ArrowRight, edited: Pencil, linked: Link2, unlinked: Unlink, resolved: CheckCircle2, role: UserRound, action: ClipboardCheck, action_done: Check, record_linked: Link2, record_unlinked: Unlink };
+const RELATION = { problem: 'Problème à l\'origine', cause: 'Changement qui l\'a causé', fix: 'Changement qui le corrige' };
 const ICON_TONE = { opened: TONES.investigating, update: TONES.in_progress, resolved: TONES.resolved, action_done: TONES.resolved, state: TONES.identified };
 function What({ u }) {
   const p = u.propagated || {};
@@ -31,6 +38,8 @@ function What({ u }) {
     case 'unlinked': return `Ticket #${u.ticketId} retiré`;
     case 'resolved': return `Incident résolu · ${p.members || 0} membre(s) prévenu(s)`;
     case 'role': return <><span>{INCIDENT_ROLES[p.role] || p.role}</span> : {p.name ? <span translate="no">{p.name}</span> : <span>Non attribué</span>}</>;
+    case 'record_linked': return <><span>{RELATION[p.relation]}</span> : <Link to={`${p.type === 'problem' ? '/problemes' : '/changements'}/${p.id}`} className="hover:text-primary-light" translate="no">{u.message}</Link></>;
+    case 'record_unlinked': return <><span>Lien retiré</span> : <span translate="no">{u.message || `#${p.id}`}</span></>;
     case 'action': return <span>Action décidée</span>;
     case 'action_done': return <span>Action faite</span>;
     default: return `Mise à jour · ${p.tickets || 0} ticket(s), ${p.members || 0} demandeur(s)${u.public ? `, page de statut (${p.subscribers || 0} abonné(s))` : ''}`;
@@ -46,7 +55,7 @@ function Timeline({ updates }) {
         <button type="button" aria-pressed={short} onClick={() => setShort(s => !s)} className={`px-2.5 py-1.5 rounded-lg border text-xs ${short ? 'border-primary/40 bg-primary/10 text-ink-1' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>L'essentiel seulement</button></div>
       <ol>
         {list.map((u, i) => {
-          const Icon = ICONS[u.kind] || Send, told = u.message && !['linked', 'edited'].includes(u.kind);
+          const Icon = ICONS[u.kind] || Send, told = u.message && !['linked', 'edited', 'record_linked', 'record_unlinked'].includes(u.kind);
           return (
             <li key={u.id} className="relative flex gap-3 pb-4 last:pb-0 text-sm">
               {i < list.length - 1 && <span aria-hidden="true" className="absolute left-3 top-6 bottom-0 w-px bg-overlay/10" />}
@@ -64,15 +73,32 @@ function Timeline({ updates }) {
   );
 }
 
-// One click sends it everywhere it can go; what is ticked can be taken off
+// v19.5: the text is read as people will receive it before it leaves; it is asked again once changed
+function usePreview(url) {
+  const [seen, setSeen] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const show = async body => { setBusy(true); try { setSeen((await api.post(url, body)).data); } catch (err) { failed(err); } finally { setBusy(false); } };
+  const send = async call => { setBusy(true); try { return await call(); } finally { setBusy(false); } };
+  return { seen, busy, show, send, close: () => setSeen(null) };
+}
+
+// Everywhere it can go; what is ticked can be taken off
 function Composer({ d, onPost }) {
   const [f, setF] = useState({ message: '', state: d.state, toTickets: true, toStatusPage: !!d.public });
-  const [busy, setBusy] = useState(false);
-  const post = async () => { if (!f.message.trim() || busy) return; setBusy(true); try { if (await onPost({ ...f, toStatusPage: f.toStatusPage && !!d.public })) setF(x => ({ ...x, message: '' })); } finally { setBusy(false); } };
+  const p = usePreview(`/incidents/${d.id}/preview`);
+  const body = { ...f, toStatusPage: f.toStatusPage && !!d.public };
+  const show = () => { if (f.message.trim() && !p.busy) p.show({ kind: 'update', ...body }); };
+  const post = () => p.send(async () => { if (await onPost(body)) { p.close(); setF(x => ({ ...x, message: '' })); } });
+  if (p.seen) return (
+    <AnnouncePreview p={p.seen}>
+      <button type="button" autoFocus onClick={post} disabled={p.busy} className={PRIMARY}>{p.busy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} aria-hidden="true" />}Diffuser</button>
+      <button type="button" onClick={p.close} disabled={p.busy} className={SECONDARY}><Pencil size={12} aria-hidden="true" />Modifier le texte</button>
+    </AnnouncePreview>
+  );
   return (
     <section aria-label="Diffuser une mise à jour" className={`${CARD} border-primary/25! space-y-3`}>
       <h2 className="text-sm font-semibold text-ink-1">Diffuser une mise à jour</h2>
-      <textarea value={f.message} onChange={e => setF(x => ({ ...x, message: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); post(); } }} maxLength={1500} rows={3} aria-label="Texte de la mise à jour"
+      <textarea id="incident-mise-a-jour" value={f.message} onChange={e => setF(x => ({ ...x, message: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); show(); } }} maxLength={1500} rows={3} aria-label="Texte de la mise à jour"
         placeholder="Ce qui a changé, ce que les demandeurs peuvent faire en attendant" className={`${INPUT} text-sm!`} />
       <fieldset className="flex flex-wrap items-center gap-1.5">
         <legend className="sr-only">État de l'incident</legend>
@@ -88,7 +114,7 @@ function Composer({ d, onPost }) {
           {d.public ? <label className="flex items-start gap-1.5 py-1"><input type="checkbox" checked={f.toStatusPage} onChange={e => setF(x => ({ ...x, toStatusPage: e.target.checked }))} className="accent-primary shrink-0 mt-0.5" /><span>Publier sur la page de statut (ses abonnés sont prévenus)</span></label>
             : <p className="text-ink-3">Non publié sur la page de statut</p>}
         </div>
-        <button type="button" onClick={post} disabled={busy || !f.message.trim()} title="Ctrl + Entrée" className={PRIMARY}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} aria-hidden="true" />}Diffuser</button>
+        <button type="button" onClick={show} disabled={p.busy || !f.message.trim()} title="Ctrl + Entrée" className={PRIMARY}>{p.busy ? <Loader2 size={13} className="animate-spin" /> : <Eye size={13} aria-hidden="true" />}Voir l'aperçu</button>
       </div>
     </section>
   );
@@ -96,13 +122,19 @@ function Composer({ d, onPost }) {
 
 function Resolve({ d, onResolve, onCancel }) {
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const p = usePreview(`/incidents/${d.id}/preview`);
+  if (p.seen) return (
+    <AnnouncePreview p={p.seen}>
+      <button type="button" autoFocus disabled={p.busy} onClick={() => p.send(() => onResolve(message))} className={PRIMARY}><Check size={13} aria-hidden="true" />Marquer comme résolu</button>
+      <button type="button" onClick={p.close} disabled={p.busy} className={SECONDARY}><Pencil size={12} aria-hidden="true" />Modifier le texte</button>
+    </AnnouncePreview>
+  );
   return (
     <section aria-label="Résoudre l'incident" className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-2">
       <h2 className="text-sm font-semibold text-emerald-300">Résoudre l'incident</h2>
       <p className="text-xs text-ink-2">{d.notify_on_resolve ? `Les ${d.members} membre(s) touché(s) seront prévenus.` : 'Les membres ne seront pas prévenus'}</p>
       <textarea autoFocus value={message} onChange={e => setMessage(e.target.value)} rows={2} maxLength={1500} aria-label="Message de résolution" placeholder="Message de résolution (optionnel)" className={INPUT} />
-      <div className="flex gap-1.5"><button type="button" disabled={busy} onClick={async () => { setBusy(true); if (!await onResolve(message)) setBusy(false); }} className={PRIMARY}><Check size={13} aria-hidden="true" />Marquer comme résolu</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
+      <div className="flex gap-1.5"><button type="button" disabled={p.busy} onClick={() => p.show({ kind: 'resolve', message })} className={PRIMARY}><Eye size={13} aria-hidden="true" />Voir l'aperçu</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
     </section>
   );
 }
@@ -138,7 +170,8 @@ export default function IncidentRecord({ id, canManage }) {
   const staff = useStaff();
   const [d, setD] = useState(null);
   const [resolving, setResolving] = useState(false);
-  const load = () => api.get(`/incidents/${id}`).then(r => setD(r.data)).catch(() => setD(false));
+  const [seen, setSeen] = useState(0); // the history and the links are read again after a change
+  const load = () => api.get(`/incidents/${id}`).then(r => { setD(r.data); setSeen(n => n + 1); }).catch(() => setD(false));
   useEffect(() => { setD(null); load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (d === null) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
   if (!d) return <div className="p-6 space-y-2"><p className="text-sm text-ink-3">Incident introuvable.</p><Link to="/incidents" className="text-xs text-primary-light underline">Retour à la liste</Link></div>;
@@ -147,6 +180,12 @@ export default function IncidentRecord({ id, canManage }) {
   const patch = body => run(api.patch(url, body), 'Enregistré');
   const resolve = async message => { const ok = await run(api.post(`${url}/resolve`, { message }), r => `Incident résolu${r.notified ? ` · ${r.notified} membre(s) prévenu(s)` : ''}`); if (ok) setResolving(false); return ok; };
   const roles = d.roles || {};
+  const write = () => openField('suivi', 'incident-mise-a-jour');
+  const next = canManage ? {
+    incident_silent: ['Écrire une mise à jour', write], incident_lead: ['Choisir', () => openField(null, 'incident-pilote')], incident_identify: ['Écrire une mise à jour', write], incident_monitor: ['Écrire une mise à jour', write],
+    incident_resolve: ['Vérifié, résoudre', () => setResolving(true)], incident_review: ['Ouvrir la revue', () => openField('revue')], incident_actions: ['Voir les actions', () => openField('revue')],
+  } : {};
+  const LINKS = [['Créer un problème', `/problemes?nouveau=1&incident=${id}`], ['Préparer un changement', `/changements?nouveau=1&incident=${id}`]];
   const follow = (
     <>
       {edit && <Composer key={d.state} d={d} onPost={body => run(api.post(`${url}/updates`, body), r => `Mise à jour diffusée · ${r.tickets} ticket(s), ${r.members} demandeur(s)`)} />}
@@ -180,18 +219,19 @@ export default function IncidentRecord({ id, canManage }) {
     <RecordPage list="/incidents" listLabel="Incidents" icon={Megaphone} title={d.title} onTitle={edit ? v => patch({ title: v }) : undefined} maxTitle={120} badge={<Pill tone={TONES[state]}>{INCIDENT_STATE[state]}</Pill>}
       subtitle={open ? `Ouvert depuis ${fmtSpan(Date.now() - new Date(d.created_at))}` : `Résolu en ${fmtSpan(new Date(d.resolved_at) - new Date(d.created_at))}`}
       actions={edit && !resolving && <button type="button" onClick={() => setResolving(true)} className={PRIMARY}><Check size={13} aria-hidden="true" />Résoudre</button>}
-      banner={<><StageTrack steps={STEPS} current={state} done={!open} />{resolving && <Resolve d={d} onResolve={resolve} onCancel={() => setResolving(false)} />}</>}
+      banner={<><StageTrack steps={STEPS} current={state} done={!open} />{!resolving && <NextStep next={d.next} actions={next} />}{resolving && <Resolve d={d} onResolve={resolve} onCancel={() => setResolving(false)} />}</>}
       tabs={[
         ...(open ? [] : [{ id: 'revue', label: 'Revue', content: <div className={CARD}><IncidentReview inc={d} canManage={canManage} onChange={load} /></div> }]),
         { id: 'suivi', label: 'Mises à jour', content: follow },
         { id: 'tickets', label: 'Tickets touchés', count: d.tickets, content: tickets },
         { id: 'annonce', label: 'Annonce', content: <Announce d={d} edit={edit} patch={patch} /> },
+        { id: 'activite', label: 'Activité', content: <HistoryTab type="incident" id={id} seen={seen} /> },
       ]}
       side={<>
         <Property label="État" value={state} options={options(INCIDENT_STATE).filter(o => open === (o.value !== 'resolved'))} onChange={edit ? v => patch({ state: v }) : undefined} />
         <div role="group" aria-label="Rôles" className="space-y-3 py-3 border-y border-overlay/6">
           {Object.entries(INCIDENT_ROLES).map(([k, l]) => (edit
-            ? <Property key={k} label={l} value={roles[k]?.userId} options={staffOptions(staff, 'Non attribué')} onChange={v => run(api.put(`${url}/roles/${k}`, { userId: v || null }), 'Enregistré')} />
+            ? <Property key={k} id={k === 'lead' ? 'incident-pilote' : undefined} label={l} value={roles[k]?.userId} options={staffOptions(staff, 'Non attribué')} onChange={v => run(api.put(`${url}/roles/${k}`, { userId: v || null }), 'Enregistré')} />
             : <Property key={k} label={l}>{roles[k] ? <span translate="no">{roles[k].name}</span> : '—'}</Property>))}
         </div>
         <Property label="Membres touchés">{String(d.members)}</Property>
@@ -200,6 +240,8 @@ export default function IncidentRecord({ id, canManage }) {
         <Property label="Ouvert le">{fmtDate(d.created_at)}</Property>
         {!open && <Property label="Résolu le">{fmtDate(d.resolved_at)}</Property>}
         <Property label="Page de statut">{d.public ? 'Publié' : 'Non publié'}</Property>
+        <RecordLinks type="incident" id={d.id} seen={seen} canLink={canManage} create={canManage ? LINKS : []} onChange={load} />
+        {canManage && <KeepAsTemplate kind="incident" id={id} name={d.title} />}
       </>} />
   );
 }

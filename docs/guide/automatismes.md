@@ -190,7 +190,9 @@ Les mêmes données existent en JSON : `/api/public/status/<identifiant de l'esp
 
 ## Annoncer un problème connu
 
-**Incidents** (`manage_settings`) : pour une panne connue, un incident a un titre, un message et éventuellement des sujets. Tant qu'il est ouvert, chaque nouveau ticket concerné reçoit ce message en MP juste après l'accueil, et un bandeau le rappelle au staff. À la résolution, les membres touchés peuvent être prévenus.
+**Incidents** (`manage_settings`) : pour une panne connue, un incident a un titre, un message et éventuellement des sujets. Tant qu'il est ouvert, chaque nouveau ticket concerné reçoit ce message en MP juste après l'accueil, et un bandeau le rappelle au staff. À la résolution, les membres touchés peuvent être prévenus. Un incident peut partir d'un [modèle](./tickets#les-services-ensemble), avec les mots entre crochets à compléter, et un **pilote** nommé dès l'ouverture.
+
+**L'aperçu.** Ouvrir un incident, diffuser une mise à jour ou le résoudre passe toujours par un aperçu : le texte exact que liront les membres, ce qu'affichera la page de statut, l'e-mail aux abonnés, et combien de personnes le recevront. Rien ne part avant le second bouton ; **Modifier le texte** revient en arrière sans rien perdre.
 
 La page montre les incidents **en cours** d'abord, avec leur état, leur pilote et leur dernière mise à jour, puis les incidents **résolus** en liste (recherche, tri, revue à écrire ou publiée). La fiche d'un incident s'ouvre aussi depuis un ticket touché, pour toute l'équipe.
 
@@ -200,9 +202,9 @@ Un incident a un **état** tant qu'il est ouvert : **recherche en cours**, **cau
 
 **Rôles** : sur la fiche, qui est **pilote**, qui s'occupe de la **technique**, de la **communication** et du **suivi écrit**. La personne nommée est prévenue. Les rôles ne changent plus une fois l'incident résolu.
 
-La fiche d'un incident a trois onglets, **Mises à jour**, **Tickets touchés** et **Annonce** (le message aux membres et le périmètre), et un quatrième, **Revue**, une fois résolu :
+La fiche d'un incident a quatre onglets, **Mises à jour**, **Tickets touchés**, **Annonce** (le message aux membres et le périmètre) et **Activité**, et un cinquième, **Revue**, une fois résolu :
 
-- **Diffuser une mise à jour**, en haut de la fiche : un texte (**Ctrl + Entrée** l'envoie), l'état qui va avec, et où l'envoyer. **Répondre sur les tickets ouverts liés** ajoute une réponse à chacun et l'envoie à ses demandeurs sur leur canal (Discord, e-mail, espace web), une seule fois par personne même si elle a plusieurs tickets. **Publier sur la page de statut** (incident publié seulement) l'y affiche et prévient ses abonnés par e-mail.
+- **Diffuser une mise à jour**, en haut de la fiche : un texte (**Ctrl + Entrée** ouvre l'aperçu), l'état qui va avec, et où l'envoyer. **Répondre sur les tickets ouverts liés** ajoute une réponse à chacun et l'envoie à ses demandeurs sur leur canal (Discord, e-mail, espace web), une seule fois par personne même si elle a plusieurs tickets. **Publier sur la page de statut** (incident publié seulement) l'y affiche et prévient ses abonnés par e-mail.
 - **Tickets touchés** : ceux annoncés à leur ouverture, ceux liés à la main (cherchés par numéro, sujet ou personne, ou **Lier à un incident en cours** depuis la fiche ticket), et **Lier les tickets ouverts concernés**, qui lie d'un coup les tickets ouverts du périmètre (500 au plus ; refusé sans périmètre, qui toucherait tous les tickets). Un ticket se retire de l'incident sans être modifié.
 - **Chronologie**, la plus récente en haut : ouverture, changements d'état, rôles, modifications, tickets liés et retirés, actions décidées et faites après coup, chaque mise à jour avec le nombre de tickets, de demandeurs et d'abonnés prévenus, et la résolution, avec qui l'a fait. **L'essentiel seulement** cache les détails.
 

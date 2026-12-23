@@ -68,7 +68,7 @@ async function notifyNewTicket({ db, client, guildId, ticketId, ownerId, subject
       const { affectedRows } = await db("INSERT IGNORE INTO incident_tickets (incident_id, ticket_id, owner_id, source) VALUES (?, ?, ?, 'auto')", [inc.id, ticketId, ownerId]);
       if (!affectedRows) continue;
       await sendToMember(client, ownerId, guildId, () => ({
-        embeds: [new EmbedBuilder().setColor(0xf59e0b).setTitle(t('incident.title')).setDescription(`**${inc.title}**\n${inc.message}`).setFooter({ text: t('incident.footer') })],
+        embeds: [(e => new EmbedBuilder().setColor(0xf59e0b).setTitle(e.title).setDescription(e.description).setFooter({ text: e.footer }))(announced(inc))],
       }), { ticketId: ticketId });
       await systemNote(db, guildId, ticketId, `📢 Incident « ${inc.title} » communiqué au membre`);
     } catch (err) {
@@ -185,6 +185,57 @@ async function linkMatching(db, incident, vis, actor) {
   return { ok: true, linked: match.length };
 }
 
+// ── What people read, built once for the sending and for its preview (v19.5) ──
+const announced = inc => ({ title: t('incident.title'), description: `**${inc.title}**\n${inc.message}`, footer: t('incident.footer') });
+const updateReply = (inc, state, text) => `📢 ${inc.title} — ${t(`incident.state.${state}`)}\n${text}`;
+const updateNotice = (inc, state, text) => ({ title: t('incident.update'), description: `**${inc.title}** — ${t(`incident.state.${state}`)}\n\n${text}` });
+const resolvedNotice = (inc, message) => ({ title: t('incident.resolved'), description: `**${inc.title}**${message ? `\n${message}` : ''}` });
+// The open linked tickets, each with the people it tells: a person on several of them is told once
+async function recipients({ db, client, guildId, incident }) {
+  const open = await db("SELECT t.* FROM incident_tickets it JOIN tickets t ON t.id = it.ticket_id WHERE it.incident_id = ? AND t.status = 'open' AND t.deleted_at IS NULL ORDER BY t.id", [incident.id]);
+  const tm = require('./ticketManager').createManager(db, client, guildId), told = new Set(), out = [];
+  for (const ticket of open) {
+    const all = await tm.getAllLinkedUserIds(ticket.id).catch(() => [String(ticket.owner_id)]);
+    out.push({ ticket, people: [...new Set(all.map(String))].filter(u => !told.has(u) && told.add(u)) });
+  }
+  return out;
+}
+
+// What would be sent, and to how many people: nothing is written nor sent. kind: open (incident: what is
+// being typed) | update | resolve
+const PREVIEWS = ['open', 'update', 'resolve'];
+async function preview({ db, client, guildId, incident, kind, message, state, toTickets, toStatusPage, vis }) {
+  if (!PREVIEWS.includes(kind)) return { error: 'Aperçu inconnu' };
+  const text = typeof message === 'string' ? message.trim() : '';
+  if (kind !== 'resolve' && !text) return { error: 'Écris d\'abord le message' };
+  if (text.length > MAX_UPDATE) return { error: `${MAX_UPDATE} caractères au plus` };
+  if (state != null && !STATES.includes(state)) return { error: 'État invalide' };
+  const S = require('./statusPage'), i18n = require('./i18n');
+  const st = kind === 'resolve' ? 'resolved' : state || incident.state || 'investigating', onPage = !!Number(incident.public) && (kind !== 'update' || !!toStatusPage);
+  // In the language of the space, with its own texts; each person then receives it in theirs
+  return i18n.inMemberLang(null, guildId, client, async () => {
+    const out = { kind, state: st, tickets: 0, people: 0, notice: null, page: null };
+    if (kind === 'open') {
+      out.notice = announced({ ...incident, message: text });
+      // Nothing goes to the tickets already open: they are counted, to link them right after
+      const rows = await db(`SELECT t.subject, t.organization_id, t.catalog_service_id, o.parent_id AS org_parent FROM tickets t LEFT JOIN organizations o ON o.id = t.organization_id WHERE t.status = 'open' AND t.spam_at IS NULL AND ${vis.sql} ORDER BY t.id DESC LIMIT 5000`, vis.params);
+      out.matching = hasScope(incident) ? rows.filter(r => inScope(incident, r, r.org_parent)).length : null;
+    } else if (kind === 'update' && toTickets) {
+      const list = await recipients({ db, client, guildId, incident });
+      Object.assign(out, { tickets: list.length, people: list.reduce((n, x) => n + x.people.length, 0), notice: updateNotice(incident, st, text) });
+    } else if (kind === 'resolve' && Number(incident.notify_on_resolve)) {
+      const [n] = await db('SELECT COUNT(DISTINCT owner_id) AS n FROM incident_tickets WHERE incident_id = ?', [incident.id]);
+      Object.assign(out, { people: Number(n.n), notice: resolvedNotice(incident, text) });
+    }
+    if (onPage) {
+      const on = (await S.settings(db)).enabled;
+      const mail = on ? await S.mailOf(db, guildId, { title: incident.title, message: kind === 'resolve' ? incident.message : text, resolved_message: text }, { open: 'opened', update: 'updated', resolve: 'resolved' }[kind], i18n.lang()) : null;
+      out.page = { online: on, title: incident.title, stateLabel: t(`incident.state.${st}`), message: text, subscribers: on ? (await S.subscriberCount(db)).confirmed : 0, mail };
+    }
+    return out;
+  });
+}
+
 // ── An update, propagated ──
 // toTickets: a reply on each open linked ticket, sent to its requesters (once per person);
 // toStatusPage: on the public page and to its subscribers (a published incident only)
@@ -199,22 +250,14 @@ async function postUpdate({ db, client, guildId, incident, message, state, toTic
   const st = newState || incident.state || 'investigating';
   let tickets = 0, members = 0, subscribers = 0;
   if (toTickets) {
-    const open = await db("SELECT t.* FROM incident_tickets it JOIN tickets t ON t.id = it.ticket_id WHERE it.incident_id = ? AND t.status = 'open' AND t.deleted_at IS NULL ORDER BY t.id", [incident.id]);
     const { ticketNoticeDmEmbed } = require('./dmEmbeds');
-    const tm = require('./ticketManager').createManager(db, client, guildId);
-    const told = new Set();
-    const by = String(actor.username || 'Le staff').slice(0, 100);
-    for (const tk of open) {
-      const content = `📢 ${incident.title} — ${t(`incident.state.${st}`)}\n${text}`;
+    const by = String(actor.username || 'Le staff').slice(0, 100), content = updateReply(incident, st, text);
+    for (const { ticket: tk, people } of await recipients({ db, client, guildId, incident })) {
       const nr = await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, 'reply')", [tk.id, String(actor.id), by, content]);
       broadcast('note', { ticketId: tk.id, note: { id: nr.insertId, ticket_id: tk.id, author_id: String(actor.id), author_tag: by, content, source: 'reply', created_at: new Date() } }, guildId);
       tickets++;
-      for (const uid of await tm.getAllLinkedUserIds(tk.id).catch(() => [String(tk.owner_id)])) {
-        if (told.has(String(uid))) continue;
-        told.add(String(uid));
-        const ok = await sendToMember(client, uid, guildId, () => ({
-          embeds: [ticketNoticeDmEmbed(client, guildId, tk, { title: t('incident.update'), color: 'warning', description: `**${incident.title}** — ${t(`incident.state.${st}`)}\n\n${text}` })],
-        }), { ticketId: tk.id, sender: { id: actor.id } }).catch(() => null);
+      for (const uid of people) {
+        const ok = await sendToMember(client, uid, guildId, () => ({ embeds: [ticketNoticeDmEmbed(client, guildId, tk, { color: 'warning', ...updateNotice(incident, st, text) })] }), { ticketId: tk.id, sender: { id: actor.id } }).catch(() => null);
         if (ok) members++;
       }
     }
@@ -233,7 +276,7 @@ async function resolveIncident({ db, client, guildId, incident, message, actor }
     const owners = await db('SELECT DISTINCT owner_id FROM incident_tickets WHERE incident_id = ?', [incident.id]);
     for (const { owner_id } of owners) {
       const ok = await sendToMember(client, owner_id, guildId, () => ({
-        embeds: [new EmbedBuilder().setColor(0x10b981).setTitle(t('incident.resolved')).setDescription(`**${incident.title}**${message ? `\n${message}` : ''}`)],
+        embeds: [(e => new EmbedBuilder().setColor(0x10b981).setTitle(e.title).setDescription(e.description))(resolvedNotice(incident, message))],
       }));
       if (ok) sent++;
     }
@@ -245,4 +288,4 @@ async function resolveIncident({ db, client, guildId, incident, message, actor }
   return sent;
 }
 
-module.exports = { STATES, ROLES, setRole, MAX_SCOPE, notifyNewTicket, listIncidents, getIncident, ofTicket, resolveIncident, applies, inScope, hasScope, addEvent, linkTicket, unlinkTicket, linkMatching, postUpdate };
+module.exports = { STATES, ROLES, setRole, MAX_SCOPE, notifyNewTicket, listIncidents, getIncident, ofTicket, resolveIncident, applies, inScope, hasScope, addEvent, linkTicket, unlinkTicket, linkMatching, postUpdate, preview };

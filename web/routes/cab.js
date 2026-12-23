@@ -14,7 +14,7 @@ const id = req => parseInt(req.params.id) || 0;
 const meeting = async (req, res, r, mid = id(req)) => {
   if (r?.error) return res.status(r.status || 400).json({ error: r.error });
   const m = await B.getMeeting(req.guildDb, mid);
-  return m ? res.json(m) : res.status(404).json({ error: 'Réunion introuvable' });
+  return m ? res.json({ ...m, next: require('../../utils/serviceNext').ofMeeting(m, { members: (await B.members(req.guildDb)).length }) }) : res.status(404).json({ error: 'Réunion introuvable' });
 };
 
 router.get('/', async (req, res, next) => {

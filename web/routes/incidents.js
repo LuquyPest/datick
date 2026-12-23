@@ -90,9 +90,55 @@ router.get('/:id', async (req, res, next) => {
     if (!canView(req)) return res.status(403).json({ error: 'Permission insuffisante' });
     const inc = await I.getIncident(req.guildDb, parseInt(req.params.id) || 0, await vis(req), { canManage: canManage(req) });
     if (!inc) return res.status(404).json({ error: 'Incident introuvable' });
-    res.json(inc);
+    // v19.5: what to do next (utils/serviceNext.js)
+    const last = inc.updates.find(u => u.kind === 'update'), actions = inc.updates.filter(u => u.kind === 'action').length - inc.updates.filter(u => u.kind === 'action_done').length;
+    const [rev] = await req.guildDb('SELECT published_at FROM incident_reviews WHERE incident_id = ?', [inc.id]);
+    const { silence } = await require('../../utils/serviceOverview').settings(req.guildDb);
+    res.json({ ...inc, next: require('../../utils/serviceNext').ofIncident({ ...inc, lastUpdate: last ? { at: last.createdAt } : null, reviewed: !!rev?.published_at }, { silence, actions }) });
   } catch (err) { next(err); }
 });
+
+// v19.5: POST /api/incidents/preview { title, message, public, scope } · POST /api/incidents/:id/preview { kind:
+// update | resolve, message, state, toTickets, toStatusPage } — what people will read, and how many; nothing is sent
+const showPreview = async (req, res, incident, kind) => {
+  const b = req.body || {};
+  const r = await I.preview({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, incident, kind, message: b.message, state: b.state ?? null, toTickets: !!b.toTickets, toStatusPage: !!b.toStatusPage, vis: await vis(req) });
+  return r.error ? res.status(400).json({ error: r.error }) : res.json(r);
+};
+router.post('/preview', async (req, res, next) => {
+  try {
+    if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+    const b = await parseBody(req.guildDb, req.body || {});
+    if (b.error) return res.status(400).json({ error: b.error });
+    await showPreview(req, res, { ...b, state: b.state || 'investigating' }, 'open');
+  } catch (err) { next(err); }
+});
+router.post('/:id/preview', async (req, res, next) => {
+  try {
+    if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+    const inc = await getInc(req, res);
+    if (!inc) return;
+    if (inc.resolved_at) return res.status(400).json({ error: 'Incident déjà résolu' });
+    await showPreview(req, res, inc, req.body?.kind === 'resolve' ? 'resolve' : 'update');
+  } catch (err) { next(err); }
+});
+// v19.5: POST /api/incidents/:id/links { relation: problem | cause | fix, targetId } · DELETE …/links/:relation/:targetId
+// (resolved or not: the cause is often known afterwards)
+const L = require('../../utils/serviceLinks');
+const changeLink = run => async (req, res, next) => {
+  try {
+    if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+    const inc = await getInc(req, res);
+    if (!inc) return;
+    const relation = req.params.relation || req.body?.relation, who = await L.reader(req);
+    if (!L.reads(who, relation === 'problem' ? 'problem' : 'change')) return res.status(404).json({ error: 'Fiche introuvable' });
+    const r = await run(req.guildDb, inc.id, relation, parseInt(req.params.targetId || req.body?.targetId) || 0, req.session.user);
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(await L.related(req.guildDb, 'incident', inc.id, who));
+  } catch (err) { next(err); }
+};
+router.post('/:id/links', changeLink(L.linkIncident));
+router.delete('/:id/links/:relation/:targetId', changeLink(L.unlinkIncident));
 
 router.post('/', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
@@ -110,6 +156,8 @@ router.post('/', async (req, res) => {
     if (b.public) require('../../utils/statusPage').notify(req.guildDb, req.guildId, { title: b.title, message: b.message }, 'opened').catch(() => null);
     await I.addEvent(req.guildDb, insertId, { kind: 'opened', state: b.state || 'investigating', message: b.message, isPublic: !!b.public, actor: req.session.user });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'incident_open', targetType: 'incident', targetId: insertId, details: { title: b.title } });
+    // v19.5: who leads it, named from the start
+    if (req.body?.leadId) await I.setRole(req.guildDb, req.guildId, { id: insertId, title: b.title }, 'lead', req.body.leadId, req.session.user);
     res.json((await I.listIncidents(req.guildDb)).find(i => i.id === insertId));
   } catch (err) {
     console.error(err);

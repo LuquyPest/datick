@@ -421,6 +421,23 @@ Menu **Coûts** (fondateurs et permission **Voir et gérer les coûts** d'un gra
 
 La fiche ticket montre son coût ; le rapport regroupe par **organisation**, **ticket**, **personne** ou **équipe** sur une période libre (le temps compte à sa date, les frais à la leur, le forfait au jour d'ouverture), et s'exporte en **CSV**. Il ne compte que les tickets que la personne voit.
 
+## Les services, ensemble
+
+Menu **Services → Vue d'ensemble** : incidents, problèmes, changements, comité et mises en production au même endroit. Chacun n'y voit que ce que ses permissions et les modules activés lui montrent déjà ailleurs.
+
+- **En ce moment** : les incidents ouverts, les changements et les mises en production en cours, une période bloquée.
+- **Ce qui attend une action** : un incident sans nouvelle ou sans pilote, une revue à écrire, un problème sans cause, un changement à valider, un créneau dépassé ou qui en chevauche un autre, un avis ou une décision du comité, une mise en production bloquée, avec la raison. L'urgent est en haut ; **Pour moi** ne garde que ce qui t'attend. Chaque ligne ouvre la fiche où l'action se fait.
+- **Les 7 prochains jours** : changements, réunions et périodes bloquées.
+- **Régler les délais d'alerte** (permission **Paramètres**) : après combien de minutes un incident est « sans nouvelle » (60 par défaut), après combien de jours un problème est « sans cause » (7 par défaut).
+
+**La prochaine action.** Sur chaque fiche, sous les étapes, Datick dit quoi faire maintenant, pourquoi, et donne le bouton. Pour une mise en production, il dit ce qui la bloque avant que tu cliques.
+
+**Les modèles.** Chaque formulaire de création propose des points de départ : *incident majeur*, *panne d'un prestataire*, *analyse des causes*, *changement standard*, *correctif urgent*, *nouvelle version*… Tous sont réunis dans l'onglet **Modèles**. Rien n'est créé avant que tu valides. Sur une fiche, **En faire un modèle** (permission **Paramètres**) la garde comme départ pour tout l'espace : ses textes, ses tâches et ses points, jamais les personnes, les dates ni les tickets.
+
+**Les fiches reliées.** À côté de chaque fiche : l'incident, le problème à l'origine, le changement qui le corrige, la mise en production qui l'emporte, même reliés de proche en proche. **Créer un problème**, **Préparer un changement** et **Créer une mise en production** ouvrent un formulaire déjà relié. Un incident se relie aussi à un problème ou à un changement existant (celui qui l'a causé, ou qui le corrige), même après sa résolution. Un problème créé depuis un incident reprend ses tickets.
+
+**L'historique.** L'onglet **Activité** d'une fiche dit, jour par jour, qui a fait quoi ; **Avec les fiches reliées** y ajoute les autres. L'onglet **Historique** de la vue d'ensemble réunit tout l'espace. Les tickets et leurs demandeurs n'y figurent pas.
+
 ## Les problèmes
 
 ![La fiche d'un problème](/images/probleme.png)
@@ -429,7 +446,7 @@ Menu **Problèmes** (coupé par défaut ; un fondateur l'active dans **Réglages
 
 La page est une liste (recherche, filtres, tri, colonnes, export CSV, statut ou responsable de plusieurs problèmes à la fois). La fiche range tout en onglets : **Analyse**, **Tickets**, **Tâches**, **Activité**.
 
-Les tickets s'y relient depuis le problème, **en cherchant** par numéro, sujet ou personne, ou depuis leur fiche (permission **Répondre**), seulement ceux qu'on voit ; la croix d'un ticket le détache. Sur la fiche d'un ticket relié, le contournement est **proposé** : **Insérer dans la réponse** le met dans la zone de réponse. **Résoudre** enregistre sa solution et peut la **proposer sur tous ses tickets ouverts** d'un coup (comme la [résolution](#la-resolution-et-la-cloture) d'un ticket, le demandeur confirme). Chaque création, lien et résolution est au journal.
+Les tickets s'y relient depuis le problème, **en cherchant** par numéro, sujet ou personne, ou depuis leur fiche (permission **Répondre**), qui sait aussi **créer un problème depuis ce ticket**, seulement ceux qu'on voit ; la croix d'un ticket le détache. Sur la fiche d'un ticket relié, le contournement est **proposé** : **Insérer dans la réponse** le met dans la zone de réponse. **Résoudre** enregistre sa solution et peut la **proposer sur tous ses tickets ouverts** d'un coup (comme la [résolution](#la-resolution-et-la-cloture) d'un ticket, le demandeur confirme). Chaque création, lien et résolution est au journal.
 
 ## Les changements
 

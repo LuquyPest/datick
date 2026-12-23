@@ -6,10 +6,15 @@ import api from '../api';
 import { useAuth } from '../App';
 import DataList, { eachRow } from '../components/DataList';
 import ObjectPicker, { INPUT } from '../components/ObjectPicker';
-import RecordPage, { ActivityTab, PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import RecordPage, { PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import { HistoryTab } from '../components/services/History';
+import NextStep, { openField } from '../components/services/NextStep';
+import RecordLinks from '../components/services/RecordLinks';
+import TemplatePicker, { KeepAsTemplate, TemplateContent } from '../components/services/TemplatePicker';
 import SignaturesPanel from '../components/SignaturesPanel';
 import StageTrack, { Pill } from '../components/StageTrack';
 import WindowField, { windowBody, WindowInputs, windowText } from '../components/WindowField';
+import useCreateFrom from '../hooks/useCreateFrom';
 import { staffOptions, useStaff } from '../hooks/useStaff';
 import { CHANGE_STATUS, RELEASE_STATUS, RISK, TONES, options } from '../utils/changeLabels';
 import { searchChanges } from '../utils/searchChanges';
@@ -61,7 +66,7 @@ function Checklist({ r, canEdit, act, url }) {
   );
 }
 
-function Detail({ id, canEdit }) {
+function Detail({ id, canEdit, canManage }) {
   const navigate = useNavigate();
   const staff = useStaff();
   const [r, setR] = useState(null);
@@ -81,9 +86,16 @@ function Detail({ id, canEdit }) {
   const end = async () => { if (await act(api.patch(url, { review })) && await move(ending)) { setEnding(null); setReview(''); } };
   const del = async () => { if (!await ask(`Supprimer « ${r.title} » ?`)) return; try { await api.delete(url); navigate('/mises-en-production'); } catch (err) { failed(err); } };
   const open = ['preparation', 'test'].includes(r.status);
+  // v19.5: the button of the next action is under the steps; what blocks it, said before one clicks
+  const to = canEdit && ['release_move', 'release_review'].includes(r.next?.code) ? r.next.to : null, stuck = r.next?.blockers?.[0]?.changes?.[0]?.id;
+  const nextActions = canEdit ? {
+    ...(to ? { [r.next.code]: [ACTION[to], () => next(to)] } : {}),
+    release_points: ['Voir les points', () => openField('points')], release_empty: ['Ajouter', () => openField('changements', 'mep-ajouter')],
+    release_unapproved: ['Voir le changement', `/changements/${stuck}`], release_blackout: ['Voir le changement', `/changements/${stuck}`],
+  } : {};
   const changes = (
     <section className={`${CARD} space-y-3`}>
-      {canEdit && open && <div className="max-w-md"><ObjectPicker search={searchChanges(c => !['done', 'cancelled'].includes(c.status) && !r.changes.some(x => x.id === c.id))} label="Ajouter un changement" placeholder="Ajouter un changement : titre ou numéro" onPick={c => c && act(api.post(`${url}/changes`, { changeId: c.id }), 'Changement ajouté')} /></div>}
+      {canEdit && open && <div id="mep-ajouter" className="max-w-md"><ObjectPicker search={searchChanges(c => !['done', 'cancelled'].includes(c.status) && !r.changes.some(x => x.id === c.id))} label="Ajouter un changement" placeholder="Ajouter un changement : titre ou numéro" onPick={c => c && act(api.post(`${url}/changes`, { changeId: c.id }), 'Changement ajouté')} /></div>}
       {r.changes.length === 0 && <p className="text-sm text-ink-3">Aucun changement. Il en faut au moins un pour déployer.</p>}
       <ul className="divide-y divide-overlay/5">
         {r.changes.map(c => (
@@ -108,11 +120,12 @@ function Detail({ id, canEdit }) {
     <RecordPage list="/mises-en-production" listLabel="Mises en production" icon={Rocket} title={r.title} onTitle={edit('title')} badge={<Pill tone={TONES[r.status]}>{RELEASE_STATUS[r.status]}</Pill>}
       subtitle={`Mise en production #${r.id} · créée le ${fmtDate(r.createdAt)}`}
       actions={canEdit && <>
-        {NEXT[r.status].map(s => <button key={s} type="button" onClick={() => next(s)} className={FORWARD.includes(s) ? PRIMARY : SECONDARY}>{ACTION[s]}</button>)}
+        {NEXT[r.status].filter(s => s !== to).map(s => <button key={s} type="button" onClick={() => next(s)} className={FORWARD.includes(s) ? PRIMARY : SECONDARY}>{ACTION[s]}</button>)}
         {!['deployment', 'verification'].includes(r.status) && <button type="button" onClick={del} aria-label="Supprimer la mise en production" title="Supprimer" className={`${SECONDARY} hover:text-red-400!`}><Trash2 size={13} aria-hidden="true" /></button>}
       </>}
       banner={<>
         <StageTrack steps={STEPS} current={r.status} done={r.status === 'done'} stopped={['rolled_back', 'cancelled'].includes(r.status) ? RELEASE_STATUS[r.status] : null} />
+        {!ending && <NextStep next={r.next} actions={nextActions} />}
         {ending && (
           <section aria-label="Bilan à écrire" className="rounded-2xl border border-primary/30 bg-primary/5 p-4 space-y-2">
             <h2 className="text-sm font-semibold text-ink-1">{ending === 'done' ? 'Le bilan, avant de terminer' : 'Le bilan, avant de revenir en arrière'}</h2>
@@ -125,27 +138,34 @@ function Detail({ id, canEdit }) {
         { id: 'points', label: 'Points à vérifier', count: r.steps.filter(k => !k.done).length, content: <Checklist key={r.status} r={r} canEdit={canEdit} act={act} url={url} /> },
         { id: 'changements', label: 'Changements', count: r.changes.length, content: changes },
         { id: 'plan', label: 'Plan et bilan', content: plan },
-        { id: 'activite', label: 'Activité', content: <ActivityTab key={seen} url={`${url}/activity`} /> },
+        { id: 'activite', label: 'Activité', content: <HistoryTab type="release" id={id} seen={seen} /> },
       ]}
       side={<>
         <WindowField startsAt={r.startsAt} endsAt={r.endsAt} onSave={canEdit ? v => act(api.patch(url, v), 'Enregistré') : undefined} />
         <Property label="Responsable" value={r.assigneeId} options={staffOptions(staff, 'Non attribué')} onChange={canEdit ? v => set('assigneeId')(v || null) : undefined} />
         <Property label="Changements prêts">{`${r.changes.filter(c => ['approved', 'in_progress', 'done'].includes(c.status)).length} sur ${r.changes.length}`}</Property>
         {r.finishedAt && <Property label="Finie le">{fmtDate(r.finishedAt)}</Property>}
+        <RecordLinks type="release" id={r.id} seen={seen} />
+        {canManage && <KeepAsTemplate kind="release" id={id} name={r.title} />}
       </>} />
   );
 }
 
-function NewRelease({ onCreated, onCancel }) {
+function NewRelease({ from, onCreated }) {
   const [f, setF] = useState({ title: '', startsAt: '', endsAt: '' });
+  const [start, setStart] = useState({});
   const [busy, setBusy] = useState(false);
-  const create = async e => { e.preventDefault(); setBusy(true); try { onCreated((await api.post('/releases', { title: f.title, ...windowBody(f) })).data.id); } catch (err) { failed(err); setBusy(false); } };
+  const pick = v => { setStart(v); setF(x => ({ ...x, title: v.title || x.title })); };
+  const create = async e => { e.preventDefault(); setBusy(true); try { onCreated((await api.post('/releases', { ...start, title: f.title, ...from.body, ...windowBody(f) })).data.id); } catch (err) { failed(err); setBusy(false); } };
   return (
-    <form onSubmit={create} className={`${CARD} space-y-2 max-w-2xl`}>
+    <form onSubmit={create} className={`${CARD} space-y-3 max-w-3xl`}>
       <h2 className="text-sm font-semibold text-ink-1">Nouvelle mise en production</h2>
+      {from.note && <p className="text-xs text-ink-2">{from.note}</p>}
+      <TemplatePicker kind="release" onPick={pick} />
       <input autoFocus value={f.title} onChange={e => setF(x => ({ ...x, title: e.target.value }))} maxLength={200} placeholder="Version 4.2" aria-label="Titre de la nouvelle mise en production" className={INPUT} />
       <div className="grid gap-2 sm:grid-cols-2"><WindowInputs value={f} onChange={setF} /></div>
-      <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim()} className={PRIMARY}>Créer la mise en production</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
+      <TemplateContent values={start} />
+      <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim()} className={PRIMARY}>Créer la mise en production</button><button type="button" onClick={from.stop} className={SECONDARY}>Annuler</button></div>
     </form>
   );
 }
@@ -155,7 +175,7 @@ function List({ canEdit }) {
   const staff = useStaff();
   const [rows, setRows] = useState(null);
   const [off, setOff] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const from = useCreateFrom();
   const load = () => api.get('/releases').then(r => setRows(r.data.releases || [])).catch(err => { if (err.response?.status === 404) setOff(true); setRows([]); });
   useEffect(() => { load(); }, []);
   const columns = useMemo(() => [
@@ -183,9 +203,9 @@ function List({ canEdit }) {
     <div className="p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold text-ink-1">Mises en production</h1>
-        {canEdit && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouvelle mise en production</button>}
+        {canEdit && !from.adding && <button type="button" onClick={from.start} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouvelle mise en production</button>}
       </div>
-      {adding && <NewRelease onCreated={id => navigate(`/mises-en-production/${id}`)} onCancel={() => setAdding(false)} />}
+      {canEdit && from.adding && <NewRelease from={from} onCreated={id => navigate(`/mises-en-production/${id}`)} />}
       <DataList id="releases" label="Mises en production" rows={rows} columns={columns} filters={filters} actions={actions} href={r => `/mises-en-production/${r.id}`} searchLabel="Chercher une mise en production" defaultSort="status:asc"
         empty="Aucune mise en production. Elle regroupe des changements validés et les mène ensemble, étape par étape." />
     </div>
@@ -195,6 +215,6 @@ function List({ canEdit }) {
 export default function Releases() {
   const { id } = useParams();
   const { user } = useAuth();
-  const canEdit = user?.role === 'fondateur' || !!user?.permissions?.includes('reply_ticket');
-  return id ? <Detail key={id} id={id} canEdit={canEdit} /> : <List canEdit={canEdit} />;
+  const can = x => user?.role === 'fondateur' || !!user?.permissions?.includes(x), canEdit = can('reply_ticket');
+  return id ? <Detail key={id} id={id} canEdit={canEdit} canManage={can('manage_settings')} /> : <List canEdit={canEdit} />;
 }

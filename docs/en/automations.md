@@ -190,7 +190,9 @@ The same data exists in JSON: `/api/public/status/<space ID>`. No ticket, reques
 
 ## Announcing a known problem
 
-**Incidents** (`manage_settings`): for a known outage, an incident has a title, a message and possibly subjects. While it is open, each new ticket concerned gets this message by DM right after the welcome, and a banner reminds the staff. When it is resolved, the members affected can be told.
+**Incidents** (`manage_settings`): for a known outage, an incident has a title, a message and possibly subjects. While it is open, each new ticket concerned gets this message by DM right after the welcome, and a banner reminds the staff. When it is resolved, the members affected can be told. An incident can start from a [template](./tickets#services-together), with the words between brackets to complete, and a **lead** named as soon as it opens.
+
+**The preview.** Opening an incident, sending an update or resolving it always goes through a preview: the exact text members will read, what the status page will show, the e-mail to the subscribers, and how many people will receive it. Nothing is sent before the second button; **Change the text** goes back without losing anything.
 
 The page shows the incidents **in progress** first, with their state, their lead and their last update, then the **resolved** ones as a list (search, sorting, review to write or published). The page of an incident also opens from an affected ticket, for the whole team.
 
@@ -200,9 +202,9 @@ While it is open, an incident has a **state**: **investigating**, **cause identi
 
 **Roles**: on its page, who is the **lead**, who handles the **technical** side, the **communication** and the **note-taking**. The person named is told. The roles no longer change once the incident is resolved.
 
-The page of an incident has three tabs, **Updates**, **Tickets affected** and **Announcement** (the message to members and the scope), and a fourth, **Review**, once resolved:
+The page of an incident has four tabs, **Updates**, **Tickets affected**, **Announcement** (the message to members and the scope) and **Activity**, and a fifth, **Review**, once resolved:
 
-- **Send an update**, at the top of the page: a text (**Ctrl + Enter** sends it), the state that goes with it, and where to send it. **Reply on the open linked tickets** adds a reply to each and sends it to its requesters on their channel (Discord, e-mail, web space), once per person even if they have several tickets. **Publish on the status page** (published incident only) shows it there and tells its subscribers by e-mail.
+- **Send an update**, at the top of the page: a text (**Ctrl + Enter** opens the preview), the state that goes with it, and where to send it. **Reply on the open linked tickets** adds a reply to each and sends it to its requesters on their channel (Discord, e-mail, web space), once per person even if they have several tickets. **Publish on the status page** (published incident only) shows it there and tells its subscribers by e-mail.
 - **Tickets affected**: those announced when they opened, those linked by hand (searched by number, subject or person, or **Link to an incident in progress** from the ticket view), and **Link the open tickets concerned**, which links the open tickets of the scope at once (500 at most; refused without a scope, which would touch every ticket). A ticket is removed from the incident without being changed.
 - **Timeline**, latest first: opening, state changes, roles, edits, tickets linked and removed, actions decided and done afterwards, each update with the number of tickets, requesters and subscribers told, and the resolution, with who did it. **Essentials only** hides the details.
 

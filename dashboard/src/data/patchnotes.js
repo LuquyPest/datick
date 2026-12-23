@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v19.5.0',
+    date: 'à venir',
+    title: 'Incidents, problèmes, changements et mises en production, ensemble',
+    titleEn: 'Incidents, problems, changes and releases, together',
+    changes: [
+      { type: 'new', text: 'Services → Vue d\'ensemble : ce qui se passe en ce moment, ce qui attend une action (tout, ou seulement pour toi) et les 7 prochains jours. Incident sans nouvelle, problème sans cause, changement à valider, créneaux qui se chevauchent, mise en production bloquée : chaque ligne ouvre la bonne fiche.', en: 'Services → Overview: what is going on right now, what awaits an action (everything, or only for you) and the next 7 days. Incident without news, problem without a cause, change to approve, overlapping windows, blocked release: each line opens the right record.' },
+      { type: 'new', text: 'Chaque fiche dit la prochaine action, pourquoi, et donne le bouton. Une mise en production dit ce qui la bloque avant que tu cliques.', en: 'Each record says the next action, why, and gives the button. A release says what blocks it before you click.' },
+      { type: 'new', text: 'Des modèles de départ : incident majeur, analyse des causes, changement standard, correctif urgent, nouvelle version… « En faire un modèle » garde une de tes fiches pour toute l\'équipe.', en: 'Templates to start from: major incident, root cause analysis, standard change, urgent fix, new version… “Make it a template” keeps one of your records for the whole team.' },
+      { type: 'new', text: 'Un aperçu avant d\'ouvrir un incident, de diffuser une mise à jour ou de résoudre : le texte exact, la page de statut, l\'e-mail, et combien de personnes le recevront.', en: 'A preview before opening an incident, sending an update or resolving: the exact text, the status page, the e-mail, and how many people will receive it.' },
+      { type: 'new', text: 'Tickets, incident, problème, changement et mise en production se relient dans les deux sens, et la suite se crée depuis la fiche, déjà reliée.', en: 'Tickets, incident, problem, change and release are linked both ways, and the next one is created from the record, already linked.' },
+      { type: 'impr', text: 'L\'onglet Activité dit ce qui a changé, jour par jour, avec les fiches reliées si tu veux. L\'historique de tout l\'espace est dans la vue d\'ensemble.', en: 'The Activity tab says what changed, day by day, with the linked records if you want. The history of the whole space is in the overview.' },
+    ],
+  },
+  {
     version: 'v19.4.0',
     date: '24 décembre 2026',
     title: 'Le parc : ce qui attend, la vie d\'un élément, un import sûr',
