@@ -4,6 +4,7 @@
 //   a serial number, the values of their type's fields and notes; every change is in their history.
 // - Relations between elements: « depends on », « installed on », « part of » (no element related
 //   to itself; « part of » and « installed on » without loops). Seen from both sides.
+// The map of an element (v15.3): what it rests on, and what rests on it, a few steps away.
 // Links to tickets, problems and changes, the requester's choice and impact: utils/assetLinks.js.
 const { parseJsonField } = require('./jsonField');
 
@@ -76,7 +77,12 @@ const SELECT = `SELECT a.*, t.name AS type_name, t.icon AS type_icon, c.display_
     (SELECT COUNT(*) FROM asset_assignments x WHERE x.licence_id = a.id) AS seats_used
   FROM assets a JOIN asset_types t ON t.id = a.type_id LEFT JOIN contacts c ON c.id = a.owner_contact_id LEFT JOIN organizations o ON o.id = a.owner_org_id`;
 
-async function listAssets(db, { typeId = null, status = null, orgId = null, contactId = null, q = '', limit = 200, offset = 0, expiring = false, unseen = false } = {}) {
+// v15.3: what the list can be ordered by. Rows without a value stay last, whatever the order
+const NEXT_END = "NULLIF(LEAST(COALESCE(a.warranty_ends_on, '9999-12-31'), COALESCE(a.support_ends_on, '9999-12-31'), COALESCE(a.licence_expires_on, '9999-12-31')), '9999-12-31')";
+const SORTS = { name: 'a.name', type: 't.name', status: "FIELD(a.status, 'in_use', 'in_stock', 'maintenance', 'retired')", serial: 'a.serial', location: 'a.location', owner: 'c.display_name', organization: 'o.name', ends: NEXT_END, cost: 'a.cost', updated: 'a.updated_at', number: 'a.id' };
+
+// people: the search also looks at the owner, the organisation and the number (dashboard)
+async function listAssets(db, { typeId = null, status = null, orgId = null, contactId = null, q = '', limit = 200, offset = 0, expiring = false, unseen = false, people = false, sort = 'name', dir = 'asc' } = {}) {
   const where = [], params = [];
   // v8: « expire bientôt » — warranty, support or licence ending within 30 days (or over)
   if (expiring) { const until = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); where.push("a.status <> 'retired' AND (a.warranty_ends_on <= ? OR a.support_ends_on <= ? OR a.licence_expires_on <= ? OR a.seats < (SELECT COUNT(*) FROM asset_assignments x WHERE x.licence_id = a.id))"); params.push(until, until, until); }
@@ -84,14 +90,32 @@ async function listAssets(db, { typeId = null, status = null, orgId = null, cont
   if (unseen) where.push("a.status <> 'retired' AND (SELECT MAX(x.seen_at) FROM asset_sightings x WHERE x.asset_id = a.id) < NOW() - INTERVAL 30 DAY");
   if (typeId) { where.push('a.type_id = ?'); params.push(Number(typeId)); }
   if (STATUSES.includes(status)) { where.push('a.status = ?'); params.push(status); }
-  if (orgId) { where.push('(a.owner_org_id = ? OR a.owner_org_id IN (SELECT id FROM organizations WHERE parent_id = ?))'); params.push(Number(orgId), Number(orgId)); }
-  if (contactId) { where.push('a.owner_contact_id = ?'); params.push(Number(contactId)); }
+  if (orgId === 'aucune') where.push('a.owner_org_id IS NULL');
+  else if (orgId) { where.push('(a.owner_org_id = ? OR a.owner_org_id IN (SELECT id FROM organizations WHERE parent_id = ?))'); params.push(Number(orgId), Number(orgId)); }
+  if (contactId === 'aucun') where.push('a.owner_contact_id IS NULL');
+  else if (contactId) { where.push('a.owner_contact_id = ?'); params.push(Number(contactId)); }
   const term = str(q, 100);
-  if (term) { where.push('(a.name LIKE ? OR a.serial LIKE ? OR a.location LIKE ?)'); params.push(...Array(3).fill(`%${term.replace(/[\\%_]/g, m => `\\${m}`)}%`)); }
+  if (term) {
+    const like = `%${term.replace(/[\\%_]/g, m => `\\${m}`)}%`;
+    where.push(`(a.name LIKE ? OR a.serial LIKE ? OR a.location LIKE ?${people ? ' OR a.owner_contact_id IN (SELECT id FROM contacts WHERE display_name LIKE ? OR email LIKE ?) OR a.owner_org_id IN (SELECT id FROM organizations WHERE name LIKE ?) OR a.id = ?' : ''})`);
+    params.push(...Array(people ? 6 : 3).fill(like), ...(people ? [Number(/^#?(\d{1,9})$/.exec(term)?.[1]) || 0] : []));
+  }
   const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const [{ total }] = await db(`SELECT COUNT(*) AS total FROM assets a ${w}`, params);
-  const rows = await db(`${SELECT} ${w} ORDER BY a.name, a.id LIMIT ? OFFSET ?`, [...params, Math.min(500, Math.max(1, Number(limit) || 200)), Math.max(0, Number(offset) || 0)]);
+  const by = Object.hasOwn(SORTS, sort) ? SORTS[sort] : SORTS.name;
+  const rows = await db(`${SELECT} ${w} ORDER BY ${by} IS NULL, ${by} ${dir === 'desc' ? 'DESC' : 'ASC'}, a.name, a.id LIMIT ? OFFSET ?`, [...params, Math.min(500, Math.max(1, Number(limit) || 200)), Math.max(0, Number(offset) || 0)]);
   return { total: Number(total), assets: rows.map(shape) };
+}
+// The history keeps the numbers of the people and organisations (an erased contact must not stay named
+// there): their names are read when it is shown
+async function readable(db, entries) {
+  for (const [key, sql] of [['contact', 'SELECT id, display_name AS name FROM contacts WHERE id IN (?)'], ['contact avant', 'SELECT id, display_name AS name FROM contacts WHERE id IN (?)'], ['organisation', 'SELECT id, name FROM organizations WHERE id IN (?)'], ['type', 'SELECT id, name FROM asset_types WHERE id IN (?)']]) {
+    const ids = [...new Set(entries.map(h => h.changes[key]).filter(v => Number.isInteger(v)))];
+    if (!ids.length) continue;
+    const names = new Map((await db(sql, [ids])).map(r => [r.id, r.name]));
+    for (const h of entries) if (Number.isInteger(h.changes[key])) h.changes[key] = names.get(h.changes[key]) || `#${h.changes[key]}`;
+  }
+  return entries;
 }
 async function getAsset(db, id) {
   const [a] = await db(`${SELECT} WHERE a.id = ?`, [id]);
@@ -99,10 +123,12 @@ async function getAsset(db, id) {
   const out = await db(`SELECT r.kind, r.to_id AS id, b.name, t.name AS type_name, b.status FROM asset_relations r JOIN assets b ON b.id = r.to_id JOIN asset_types t ON t.id = b.type_id WHERE r.from_id = ? ORDER BY b.name`, [id]);
   const inc = await db(`SELECT r.kind, r.from_id AS id, b.name, t.name AS type_name, b.status FROM asset_relations r JOIN assets b ON b.id = r.from_id JOIN asset_types t ON t.id = b.type_id WHERE r.to_id = ? ORDER BY b.name`, [id]);
   const history = await db('SELECT actor_tag, changes, created_at FROM asset_history WHERE asset_id = ? ORDER BY id DESC LIMIT 100', [id]);
+  // v15.3: where the page of its owner is
+  const [own] = a.owner_contact_id ? await db('SELECT COALESCE(MAX(CASE WHEN ci.value = c.seed THEN ci.value END), MIN(ci.value)) AS value FROM contacts c JOIN contact_identities ci ON ci.contact_id = c.id WHERE c.id = ?', [a.owner_contact_id]) : [];
   return {
-    ...shape(a),
+    ...shape(a), ownerIdentity: own?.value || null,
     relations: [...out.map(r => ({ ...r, direction: 'out' })), ...inc.map(r => ({ ...r, direction: 'in' }))].map(r => ({ id: r.id, name: r.name, typeName: r.type_name, status: r.status, kind: r.kind, direction: r.direction })),
-    history: history.map(h => ({ by: h.actor_tag, changes: parseJsonField(h.changes, {}), at: h.created_at })),
+    history: await readable(db, history.map(h => ({ by: h.actor_tag, changes: parseJsonField(h.changes, {}) || {}, at: h.created_at }))),
     sightings: await require('./assetSources').ofAsset(db, id), // v14.8
     assignments: a.seats == null ? [] : await require('./assetLifecycle').assignmentsOf(db, id), // v8: licence seats
   };
@@ -166,16 +192,23 @@ async function createAsset(db, input = {}, actor) {
   await history(db, id, actor, { created: v.name });
   return { ok: true, id };
 }
-async function updateAsset(db, id, input = {}, actor) {
+// The value of a column, as it is compared: a date read from the base and « 2027-03-31 » are the same
+const flat = v => (v instanceof Date ? ymdOf(v) : v === null || v === undefined ? '' : typeof v !== 'boolean' && /^-?\d+\.\d+$/.test(String(v)) ? String(Number(v)) : String(v));
+// merge (v15.3): only the fields of the type that are given change, the others stay
+async function updateAsset(db, id, input = {}, actor, { merge = false } = {}) {
   const [cur] = await db('SELECT * FROM assets WHERE id = ?', [id]);
   if (!cur) return { error: 'Élément introuvable', status: 404 };
+  const old = parseJsonField(cur.fields, {}) || {};
+  if (merge && input.fields && typeof input.fields === 'object' && !Array.isArray(input.fields)) input = { ...input, fields: { ...old, ...input.fields } };
   const r = await clean(db, input, cur);
   if (r.error) return r;
-  const changed = Object.entries(r.value).filter(([k, val]) => String(val ?? '') !== String((k === 'fields' ? JSON.stringify(parseJsonField(cur.fields, {}) || {}) : cur[k]) ?? ''));
-  if (!changed.length) return { ok: true };
+  const changed = Object.entries(r.value).filter(([k, val]) => flat(val) !== flat(k === 'fields' ? JSON.stringify(old) : cur[k]));
+  if (!changed.length) return { ok: true, changed: false };
   await db(`UPDATE assets SET ${changed.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`, [...changed.map(([, val]) => val), id]);
-  await history(db, id, actor, Object.fromEntries(changed.map(([k, val]) => [LABELS[k] || k, k === 'fields' ? 'modifiés' : k === 'notes' ? 'modifiées' : (val ?? '—')])));
-  return { ok: true };
+  // Who had it before is kept too: giving it back takes the name off the page
+  const before = cur.owner_contact_id && changed.some(([k]) => k === 'owner_contact_id') ? { 'contact avant': cur.owner_contact_id } : {};
+  await history(db, id, actor, Object.assign(Object.fromEntries(changed.map(([k, val]) => [LABELS[k] || k, k === 'fields' ? 'modifiés' : k === 'notes' ? 'modifiées' : (val ?? '—')])), before));
+  return { ok: true, changed: true };
 }
 async function deleteAsset(db, id) {
   const r = await db('DELETE FROM assets WHERE id = ?', [id]);
@@ -219,4 +252,30 @@ async function unrelate(db, from, to, kind, actor) {
   return { ok: true };
 }
 
-module.exports = { STATUSES, FIELD_TYPES, RELATIONS, enabled, listTypes, saveType, deleteType, listAssets, getAsset, createAsset, updateAsset, deleteAsset, relate, unrelate, loops };
+// v15.3: the map of an element. Level 0: itself; 1, 2…: what it rests on; -1, -2…: what rests on it.
+// → { nodes: [{ id, name, typeName, typeIcon, status, level }], edges: [{ from, to, kind }], more }
+async function mapOf(db, id, { depth = 2, max = 60 } = {}) {
+  const level = new Map([[Number(id), 0]]), edges = new Map();
+  let more = false;
+  for (const [near, far, step] of [['from_id', 'to_id', 1], ['to_id', 'from_id', -1]]) {
+    let frontier = [Number(id)];
+    for (let d = 1; frontier.length && d <= depth; d++) {
+      const rows = await db(`SELECT from_id, to_id, kind FROM asset_relations WHERE ${near} IN (?) ORDER BY ${far} LIMIT 500`, [frontier]);
+      const next = [];
+      for (const r of rows) {
+        if (!level.has(r[far])) {
+          if (level.size >= max) { more = true; continue; }
+          level.set(r[far], d * step); next.push(r[far]);
+        }
+        edges.set(`${r.from_id}-${r.to_id}-${r.kind}`, { from: r.from_id, to: r.to_id, kind: r.kind });
+      }
+      frontier = next;
+    }
+    // Something further away than what is drawn
+    if (frontier.length && (await db(`SELECT 1 FROM asset_relations WHERE ${near} IN (?) AND ${far} NOT IN (?) LIMIT 1`, [frontier, [...level.keys()]])).length) more = true;
+  }
+  const rows = await db('SELECT a.id, a.name, a.status, t.name AS type_name, t.icon AS type_icon FROM assets a JOIN asset_types t ON t.id = a.type_id WHERE a.id IN (?) ORDER BY a.name, a.id', [[...level.keys()]]);
+  return { nodes: rows.map(a => ({ id: a.id, name: a.name, typeName: a.type_name, typeIcon: a.type_icon || '', status: a.status, level: level.get(a.id) })), edges: [...edges.values()], more };
+}
+
+module.exports = { mapOf, STATUSES, FIELD_TYPES, RELATIONS, enabled, listTypes, saveType, deleteType, listAssets, getAsset, createAsset, updateAsset, deleteAsset, relate, unrelate, loops };

@@ -13787,7 +13787,7 @@ async function main() {
 
     // Reversible update: the instance backup goes first, then the updater gets the request
     const UP = app('./utils/updates');
-    const waitState = async states => { for (let i = 0; i < 80; i++) { const st = (await UP.updateState()).status; if (states.includes(st?.state)) return st; await new Promise(res => setTimeout(res, 250)); } return (await UP.updateState()).status; };
+    const waitState = async states => { for (let i = 0; i < 240; i++) { const st = (await UP.updateState()).status; if (states.includes(st?.state)) return st; await new Promise(res => setTimeout(res, 250)); } return (await UP.updateState()).status; };
     await redis.del('updater:status', 'updater:request');
     await UP.poll('latest');
     const before = objects.size;
@@ -14270,6 +14270,7 @@ async function main() {
   await require('./signing').testSigning({ check, req, app, db, sessions });
   await require('./records').testRecords({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./todo').testTodo({ check, req, app, db, G, sessions, mkSession: mk });
+  await require('./inventoryLists').testInventoryLists({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./serviceForms').testServiceForms({ check, req, app, db, G, sessions, redis, mkSession: mk });

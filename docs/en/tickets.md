@@ -315,7 +315,9 @@ On a **change**, a **release** or a **ticket** (a delivery), **Signatures → As
 
 **Contacts** (Support menu): one card per person, whatever the channel. Each card gathers their **identities**: their Discord account, their address for [tickets by e-mail](./integrations#tickets-by-e-mail), later the web portal. Cards are created on their own from the tickets, nothing to type in.
 
-- **The card**: every ticket of its identities, the average rating they give, the time spent, the custom fields, the blacklist, the labels (*VIP*, *to watch*…) and the staff's discussion about them. A name, an address and free notes (company, phone, context) are edited on the card.
+- **The list**: name, e-mail, organisation, open tickets, all tickets and last activity. It can be searched, sorted by column and filtered (organisation, channel, with or without an open ticket). Tick several contacts to change their organisation at once; **CSV** (founders and the **Settings** permission) exports what is shown.
+- **The card**: a click on a value changes it (name, e-mail, organisation, notes). Its tabs show the **overview** (average rating, time spent, last fields filled in, identities), the **tickets**, the **team discussion**, the **equipment**, the **objects** and the **activity** (who changed what, and when). The labels (*VIP*, *to watch*…) are on the right.
+- **Block** a Discord contact, or unblock them, at the top of their card (founders).
 - **Merging**: when `@username` on Discord and `marie@example.com` are the same person, look for the other contact from the card then merge. The identities, the discussion and the labels join the card that is kept; the tickets do not move.
 - **Detaching** an identity, to undo a merge by mistake: it gets a card of its own again. The primary identity (the one the card was created for) stays.
 - **Confidentiality**: a card shows each person only the tickets they may see, figures included; a ticket restricted to a grade or confidential does not show for the others.
@@ -431,16 +433,24 @@ A change's view shows the board's decisions and the count of opinions. A meeting
 
 ![An inventory element: fields, relations and history](/images/parc.png)
 
-**Inventory** menu: the space's inventory (CMDB) — computers, servers, software, licences, services… Off until a founder turns it on.
+**Inventory** menu: the space's inventory (CMDB) — computers, servers, software, licences, services… Off until a founder turns it on; it is turned off in **Settings → Optional features**.
 
 | | |
 |---|---|
-| **Types** | Defined by the space (**Types**, founders and the **Settings** permission), each with its fields: text, number, date or a choice in a list. A type still in use cannot be deleted |
+| **Types** | Defined by the space (**Inventory → Types**, founders and the **Settings** permission), each with its fields: text, number, date or a choice in a list. A type still in use cannot be deleted |
 | **Elements** | A type, a name, a **status** (in use, in stock, in maintenance, retired), a serial number, a location, an owner (organisation and/or contact card), the fields of its type and notes (**Reply** permission) |
 | **Relations** | *Depends on*, *installed on*, *part of*, seen from both sides (« hosts », « includes »); no loop of *installed on* or *part of* |
-| **History** | Each creation, change and relation, with who and when |
+| **Activity** | Each creation, change and relation, with who and when |
 
-The list is searched by name, serial number or location, and filtered by type, status and organisation (sub-organisations included). Deleting an organisation or a contact card leaves its elements, without an owner.
+At the top of the page: **Elements**, **Loans**, **Consumables**, **Sources**, **Types** and **Import, export**.
+
+**The list** is searched by name, number, serial number, location, person or organisation. It is sorted by column and filtered by type, status, organisation (sub-organisations included) and end date, or on the elements without an owner. **Columns** picks what is shown, **CSV** exports those rows. Tick several elements (500 at most) to **hand them over to** someone, **take them back**, change their status or location, or print their labels; those refused are named, with the reason.
+
+**The record** opens for reading: a click on a value changes it, and nothing else. Its tabs: overview, tickets, relations, loans, warranty and contracts, activity. The **Relations** tab draws a map: on the left what needs the element, on the right what it needs, two levels deep; a click opens the neighbour.
+
+**Handing over and taking back**: **Hand over**, at the top of the record, asks to whom (by name or e-mail address), then *a loan, to give back* with a date, or *for good*: the person becomes its owner and the element goes *in use*. **Take back** does the reverse in one click: the loan ends, or the owner is removed, and the element goes back *in stock*. The previous owner stays in the activity.
+
+Deleting an organisation or a contact card leaves its elements, without an owner.
 
 - **Linked to tickets, problems and changes**: **Inventory elements** on their view (**Reply** permission); an element's view shows what concerns it. Each link is in the ticket's log.
 - **The requester picks** one of their elements (those of their contact card) when opening a ticket on the [member space](./member-space) (« About »).
@@ -487,7 +497,7 @@ With **Alert from**, the founders are told when the threshold is reached (dashbo
 
 ![An element on loan: person, dates and return](/images/prets.png)
 
-Tick **Can be lent** on an element's view (a laptop, a projector): **Lend or book** gives it to a person, a contact or a team member, from one date to another (**Reply** permission).
+Tick **Can be lent** on an element's view (a laptop, a projector): **Lend or book**, in the **Loans** tab, gives it to a person, a contact or a team member, from one date to another (**Reply** permission).
 
 - **Book**, **hand over**, then **returned**: the element goes *in use* when it leaves and *in stock* when it comes back, or *in maintenance* if it needs repair. The condition on return can be noted.
 - Two loans of the same element **never cover the same day**, and an element that has not come back stays taken. The return date can change as long as nobody else has booked it.
@@ -496,7 +506,7 @@ Tick **Can be lent** on an element's view (a laptop, a projector): **Lend or boo
 
 ### QR code labels
 
-**Print the label** on the record of an element, or **Print the labels** above the list (200 at most, following the search and the filters). Each label carries a QR code, and the name, type and serial number of the element. Once scanned:
+**Label** on the record of an element, or **Labels** above the list (200 at most, following the search and the filters); for a few elements only, tick them then **Print the labels**. Each label carries a QR code, and the name, type and serial number of the element. Once scanned:
 
 - **the staff**, signed in to this space, land on the record of the element;
 - **everyone else** sees **Report a problem**: they sign in to the [member space](./member-space), and the ticket they open is linked to the element, even when it is not theirs. Before the sign-in, the page says nothing about the element. Without a member space, it invites them to contact the support.
@@ -505,9 +515,9 @@ The code of an element never changes: a label already in place stays valid. The 
 
 ### Licences and warranties
 
-Each element can have an **end of warranty**, an **end of vendor support** and a **cost**. An element with a **number of seats** is a **licence**: it also has an **expiry date**, and **seats are assigned** to it (a contact by their card number, a staff member by their ID, or another element, a computer for instance). The view shows the seats used and free, in red when there are more than the licence has; each assignment is in the history.
+Each element can have an **end of warranty**, an **end of vendor support** and a **cost**. An element with a **number of seats** is a **licence**: it also has an **expiry date**, and **seats are assigned** to it (a contact or a team member, found by name or address, or another element, a computer for instance). The view shows the seats used and free, in red when there are more than the licence has; each assignment is in the history.
 
-The **Expiring soon** filter shows what ends within 30 days (or has already ended) and the exceeded licences. Every morning, a job warns the founders (dashboard notification, and e-mail when the instance e-mail is set) **30 days then 7 days** before a warranty, a support or a licence ends, once per date.
+The **End dates → Expiring soon** filter shows what ends within 30 days (or has already ended) and the exceeded licences. Every morning, a job warns the founders (dashboard notification, and e-mail when the instance e-mail is set) **30 days then 7 days** before a warranty, a support or a licence ends, once per date.
 
 ## Custom objects
 
@@ -515,7 +525,7 @@ The **Expiring soon** filter shows what ends within 30 days (or has already ende
 
 **1. Define a type** — **Settings → Custom objects** (**Settings** permission): a name, an icon, and its fields. A field is a text, a long text, a number, a date, a checkbox, a choice, a link or **another object** (an order names its vehicle, for example). A type can be kept to some grades: for the others its objects do not exist, neither in the list, nor in the search, nor on a ticket. A type that still has objects cannot be deleted.
 
-**2. Create the objects** — the **Objects** page appears in the menu as soon as a type exists. Each object has a name, the fields of its type and, if you like, a contact and an organisation. Its page shows its tickets, the objects that name it and its history (who changed what, before and after). Writing needs the **Reply** permission.
+**2. Create the objects** — the **Objects** page appears in the menu as soon as a type exists. Each object has a name, the fields of its type and, if you like, a contact and an organisation. Each type has its list, whose columns are its fields: it can be searched, sorted, filtered (choices and checkboxes included) and exported; tick several objects to change their contact or organisation. On the record, a click on a value changes it; its tabs show its tickets, the objects that name it and its activity (who changed what, before and after). Writing needs the **Reply** permission.
 
 **3. Link them to tickets** — on a ticket, **Links** tab, **Objects** first offers those of the requester or of their organisation.
 

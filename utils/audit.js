@@ -228,6 +228,10 @@ const ACTIONS = {
   extension_remove:         ['Extension supprimée', 'config'],
   assets_toggle:            ['Parc activé ou coupé', 'config'],
   asset_type_save:          ['Type d\'élément du parc enregistré', 'config'],
+  asset_update:             ['Élément du parc modifié', 'config'], // v15.3
+  asset_bulk:               ['Éléments du parc modifiés ensemble', 'config'],
+  asset_hand_over:          ['Élément du parc remis', 'config'],
+  asset_take_back:          ['Élément du parc rendu', 'config'],
   asset_delete:             ['Élément du parc supprimé', 'config'],
   asset_import:             ['Import du parc', 'config'],
   object_type_save:         ['Type d\'objet enregistré', 'config'],

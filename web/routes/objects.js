@@ -95,7 +95,9 @@ router.delete('/ticket/:ticketId/:id', needs('reply_ticket'), handle(async req =
 // ── Objects ──
 router.get('/', handle(req => {
   const q = req.query, s = k => (typeof q[k] === 'string' ? q[k] : null);
-  return O.list(req.guildDb, req.objectTypes, { typeId: s('type'), q: s('q') || '', contactId: s('contact'), organizationId: s('organization'), limit: s('limit'), offset: s('offset') });
+  return O.list(req.guildDb, req.objectTypes, { typeId: s('type'), q: s('q') || '', contactId: s('contact'), organizationId: s('organization'), limit: s('limit'), offset: s('offset'),
+    // v15.3: « f_<key>=value » filters on a field of the type
+    sort: s('sort') || 'name', dir: s('dir'), values: Object.fromEntries(Object.keys(q).filter(k => k.startsWith('f_') && s(k)).map(k => [k.slice(2), s(k)])) });
 }));
 const view = async (req, id) => {
   const o = await O.get(req.guildDb, req.objectTypes, id);

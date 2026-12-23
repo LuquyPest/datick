@@ -16,7 +16,15 @@ import { isTyping } from '../utils/typing';
 //             the first one names the record: always shown, it is the link
 //   filters   [{ id, label, options, match: (row, value) => bool }]
 //   actions   [{ id, label, options?, run: (rows, value) => Promise }] on the rows ticked
-const PER_PAGE = 50;
+//             v15.3: « render: (go, close) => node » asks for the value in a small panel (a person, a text);
+//             go(value) then runs the action
+// v15.3, for the lists too long to be read whole (inventory, objects, contacts):
+//   remote    { load: ({ q, filters: { id: value }, sort: 'col:dir', limit, offset }) => Promise<{ rows, total }>, key }
+//             the server searches, filters, orders and cuts; « rows » and « match » are not used, a
+//             column with « sort: false » cannot be ordered, and another « key » reads again
+//   tools     ({ q, filters, sort, total }) => node, beside « Colonnes »
+//   csv       false: no CSV button
+const PER_PAGE = 50, CSV_STEP = 500, CSV_MAX = 10000;
 const plain = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const CELL = 'px-3 py-2.5 text-xs text-ink-2 align-middle';
 const TOOL = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-overlay/8 text-xs text-ink-3 hover:text-ink-1';
@@ -39,25 +47,26 @@ export async function eachRow(rows, change) {
   if (done) toast.success(`${done} modifié(s)`);
 }
 
-export default function DataList({ id, label, rows, columns, filters = [], actions = [], href, defaultSort = '', empty, searchLabel = 'Rechercher' }) {
+export default function DataList({ id, label, rows, columns, filters = [], actions = [], href, defaultSort = '', empty, searchLabel = 'Rechercher', remote = null, tools = null, csv = true }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const saved = useDisplayPrefs().lists?.[id] || {};
   const save = patch => updateDisplayPrefs({ lists: { [id]: { ...saved, ...patch } } }).catch(() => {});
-  const [picked, setPicked] = useState(() => new Set());
+  const [picked, setPicked] = useState(() => new Map()); // id → row
+  const [got, setGot] = useState(null), [tick, setTick] = useState(0), [reading, setReading] = useState(false); // remote
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(1);
   const [at, setAt] = useState(-1);
   const box = useRef(null), body = useRef(null);
   const q = params.get('q') || '';
-  const setParam = (k, v) => { setParams(p => { const n = new URLSearchParams(p); if (v === '' || v === null) n.delete(k); else n.set(k, v); return n; }, { replace: true }); setPage(1); setAt(-1); };
+  const setParam = (k, v) => { setParams(p => { const n = new URLSearchParams(p); if (v === '' || v === null) n.delete(k); else n.set(k, v); return n; }, { replace: true }); setPage(1); setAt(-1); if (remote) setPicked(new Map()); };
 
   const shown = columns.filter((c, i) => i === 0 || (saved.cols ? saved.cols.includes(c.id) : !c.off));
   const sortText = saved.sort || defaultSort;
   const [sortCol, sortDir] = sortText.split(':');
   const query = params.toString();
   const found = useMemo(() => {
-    if (!rows) return [];
+    if (!rows || remote) return [];
     const words = plain(q).split(/\s+/).filter(Boolean);
     const active = filters.map(f => [f, params.get(f.id) || '']).filter(([, v]) => v);
     const out = rows.filter(r => active.every(([f, v]) => f.match(r, v)) && (!words.length || (t => words.every(w => t.includes(w)))(plain(columns.map(c => c.text(r)).join(' ')))));
@@ -71,10 +80,30 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
       return dir * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }));
     });
   }, [rows, query, sortCol, sortDir, columns, filters]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pages = Math.max(1, Math.ceil(found.length / PER_PAGE)), current = Math.min(page, pages);
-  const visible = found.slice((current - 1) * PER_PAGE, current * PER_PAGE);
-  // Only what is still in the list counts: a row filtered out is never changed unseen
-  const chosen = found.filter(r => picked.has(r.id));
+  const values = Object.fromEntries(filters.map(f => [f.id, params.get(f.id) || '']).filter(([, v]) => v));
+  const view = { q: q.trim(), filters: values, sort: sortText }, asked = JSON.stringify([view, page]), typed = useRef(q);
+  useEffect(() => {
+    if (!remote) return undefined;
+    let live = true;
+    const t = setTimeout(async () => {
+      setReading(true);
+      try {
+        const r = await remote.load({ ...view, limit: PER_PAGE, offset: (page - 1) * PER_PAGE });
+        if (!live) return;
+        const last = Math.max(1, Math.ceil(r.total / PER_PAGE));
+        if (page > last) setPage(last); else setGot(r); // the last rows of the last page have gone
+      } catch { if (live) setGot({ rows: [], total: 0, failed: true }); }
+      if (live) setReading(false);
+    }, typed.current === q ? 0 : 250);
+    typed.current = q;
+    return () => { live = false; clearTimeout(t); };
+  }, [asked, remote?.key, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const total = remote ? got?.total || 0 : found.length;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE)), current = Math.min(page, pages);
+  const visible = remote ? got?.rows || [] : found.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  // Only what is still in the list counts: a row filtered out is never changed unseen (remote: the
+  // selection is dropped with each search or filter, and kept from one page to the next)
+  const chosen = remote ? [...picked.values()].map(r => visible.find(x => x.id === r.id) || r) : found.filter(r => picked.has(r.id));
   const all = visible.length > 0 && visible.every(r => picked.has(r.id));
 
   useEffect(() => {
@@ -90,13 +119,24 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
   useEffect(() => { if (at >= 0) body.current?.children[at]?.querySelector('a')?.focus(); }, [at]);
 
   const order = c => save({ sort: sortCol !== c.id ? `${c.id}:asc` : sortDir === 'desc' ? defaultSort : `${c.id}:desc` });
-  const toggle = rid => setPicked(p => { const n = new Set(p); if (!n.delete(rid)) n.add(rid); return n; });
-  const run = async (a, value) => { setBusy(true); try { await a.run(chosen, value); setPicked(new Set()); } finally { setBusy(false); } };
+  const toggle = r => setPicked(p => { const n = new Map(p); if (!n.delete(r.id)) n.set(r.id, r); return n; });
+  const run = async (a, value) => { setBusy(true); try { await a.run(chosen, value); setPicked(new Map()); if (remote) setTick(n => n + 1); } finally { setBusy(false); } };
+  const exportCsv = async () => {
+    if (!remote) { downloadCsv(id, shown, found); return; }
+    setBusy(true);
+    try {
+      const all = [];
+      for (let more = true; more && all.length < CSV_MAX;) { const r = await remote.load({ ...view, limit: CSV_STEP, offset: all.length }); all.push(...r.rows); more = r.rows.length > 0 && all.length < r.total; }
+      downloadCsv(id, shown, all);
+      if (all.length < total) toast.error(`Les ${CSV_MAX} premières lignes seulement`);
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } finally { setBusy(false); }
+  };
   const chips = filters.map(f => ({ ...f, value: params.get(f.id) || '', onChange: v => setParam(f.id, v), clear: () => setParam(f.id, '') }));
-  const clearAll = () => { setParams(p => { const n = new URLSearchParams(p); n.delete('q'); for (const f of filters) n.delete(f.id); return n; }, { replace: true }); setPage(1); };
+  const clearAll = () => { setParams(p => { const n = new URLSearchParams(p); n.delete('q'); for (const f of filters) n.delete(f.id); return n; }, { replace: true }); setPage(1); if (remote) setPicked(new Map()); };
 
-  if (!rows) return <div className="py-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
-  if (!rows.length) return <div className="rounded-2xl border border-dashed border-overlay/12 px-6 py-12 text-center text-sm text-ink-3">{empty}</div>;
+  if (remote ? !got : !rows) return <div className="py-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
+  if (got?.failed) return <p role="alert" className="rounded-2xl border border-overlay/6 bg-surface-card px-6 py-10 text-center text-sm text-ink-3">La liste ne répond pas. <button type="button" onClick={() => setTick(n => n + 1)} className="text-primary-light underline">Réessayer</button></p>;
+  if (remote ? !total && !view.q && !Object.keys(values).length && !reading : !rows.length) return <div className="rounded-2xl border border-dashed border-overlay/12 px-6 py-12 text-center text-sm text-ink-3">{empty}</div>;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -108,7 +148,8 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
         </div>
         {chips.length > 0 && <FilterChips filters={chips} onClear={clearAll} />}
         <div className="ml-auto flex items-center gap-1.5">
-          <span role="status" className="text-xs text-ink-3 tabular-nums mr-1">{`${found.length} sur ${rows.length}`}</span>
+          <span role="status" className="text-xs text-ink-3 tabular-nums mr-1">{remote ? `${total} résultat(s)` : `${found.length} sur ${rows.length}`}</span>
+          {tools?.({ ...view, total })}
           <Popover label="Colonnes de la liste" className={TOOL} button={<><Columns3 size={12} aria-hidden="true" />Colonnes</>}>
             {() => (
               <div className="p-1 space-y-0.5">
@@ -121,39 +162,41 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
               </div>
             )}
           </Popover>
-          <button type="button" onClick={() => downloadCsv(id, shown, found)} className={TOOL}><Download size={12} aria-hidden="true" />CSV</button>
+          {csv && <button type="button" onClick={exportCsv} disabled={busy} className={TOOL}><Download size={12} aria-hidden="true" />CSV</button>}
         </div>
       </div>
 
       {chosen.length > 0 && (
         <div role="region" aria-label="Actions sur la sélection" className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-primary/8 px-3 py-2 text-xs">
           <span className="font-semibold text-ink-1">{`${chosen.length} sélectionné(s)`}</span>
-          {actions.map(a => (a.options ? (
+          {actions.map(a => (a.render ? (
+            <Popover key={a.id} label={a.label} className={TOOL} button={a.label}>{close => <div className="p-1.5">{a.render(v => { close(); run(a, v); }, close)}</div>}</Popover>
+          ) : a.options ? (
             <select key={a.id} value="" disabled={busy} aria-label={a.label} onChange={e => e.target.value && run(a, e.target.value)}
               className="bg-surface border border-overlay/10 text-ink-2 rounded-lg px-2 py-1.5 text-xs">
               <option value="">{a.label}</option>{a.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           ) : <button key={a.id} type="button" disabled={busy} onClick={() => run(a)} className={TOOL}>{a.label}</button>))}
           {busy && <Loader2 size={13} className="animate-spin text-ink-3" />}
-          <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-ink-3 hover:text-ink-1 underline">Annuler la sélection</button>
+          <button type="button" onClick={() => setPicked(new Map())} className="ml-auto text-ink-3 hover:text-ink-1 underline">Annuler la sélection</button>
         </div>
       )}
 
-      {found.length === 0 ? (
+      {total === 0 ? (
         <div className="rounded-2xl border border-overlay/6 bg-surface-card px-6 py-10 text-center text-sm text-ink-3">
           <p>Rien ne correspond.</p><button type="button" onClick={clearAll} className="mt-2 text-xs text-primary-light underline">Effacer la recherche et les filtres</button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-overlay/6 bg-surface-card sm:overflow-x-auto" tabIndex={0} role="region" aria-label={label}>
+        <div className="rounded-2xl border border-overlay/6 bg-surface-card sm:overflow-x-auto" tabIndex={0} role="region" aria-label={label} aria-busy={reading || undefined}>
           <table className="block sm:table w-full">
             <thead className="hidden sm:table-header-group">
               <tr className="border-b border-overlay/6">
-                {actions.length > 0 && <th className="w-9 p-0 pl-3 text-left"><input type="checkbox" checked={all} onChange={() => setPicked(p => { const n = new Set(p); for (const r of visible) if (all) n.delete(r.id); else n.add(r.id); return n; })} aria-label="Tout sélectionner" className="accent-primary" /></th>}
+                {actions.length > 0 && <th className="w-9 p-0 pl-3 text-left"><input type="checkbox" checked={all} onChange={() => setPicked(p => { const n = new Map(p); for (const r of visible) if (all) n.delete(r.id); else n.set(r.id, r); return n; })} aria-label="Tout sélectionner" className="accent-primary" /></th>}
                 {shown.map(c => (
                   <th key={c.id} aria-sort={sortCol === c.id ? (sortDir === 'desc' ? 'descending' : 'ascending') : undefined} className="px-3 py-1 text-left">
-                    <button type="button" onClick={() => order(c)} className={`inline-flex items-center gap-1 py-1.5 text-[11px] font-semibold whitespace-nowrap hover:text-ink-1 ${sortCol === c.id ? 'text-ink-1' : 'text-ink-3'}`}>
+                    {c.sort === false ? <span className="text-[11px] font-semibold whitespace-nowrap text-ink-3">{c.label}</span> : <button type="button" onClick={() => order(c)} className={`inline-flex items-center gap-1 py-1.5 text-[11px] font-semibold whitespace-nowrap hover:text-ink-1 ${sortCol === c.id ? 'text-ink-1' : 'text-ink-3'}`}>
                       {c.label}{sortCol === c.id && (sortDir === 'desc' ? <ArrowDown size={11} aria-hidden="true" /> : <ArrowUp size={11} aria-hidden="true" />)}
-                    </button>
+                    </button>}
                   </th>
                 ))}
               </tr>
@@ -163,7 +206,7 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
                 // A click anywhere on the row opens the record; the name is the real link (keyboard, new tab)
                 <tr key={r.id} onClick={e => { if (!e.target.closest('a, button, input, select, label')) navigate(href(r)); }}
                   className={`block sm:table-row py-2 sm:py-0 cursor-pointer hover:bg-overlay/3 focus-within:bg-overlay/4 ${picked.has(r.id) ? 'bg-primary/5' : ''}`}>
-                  {actions.length > 0 && <td className="hidden sm:table-cell w-9 p-0 pl-3 align-middle"><input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Sélectionner « ${columns[0].text(r)} »`} className="accent-primary" /></td>}
+                  {actions.length > 0 && <td className="hidden sm:table-cell w-9 p-0 pl-3 align-middle"><input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r)} aria-label={`Sélectionner « ${columns[0].text(r)} »`} className="accent-primary" /></td>}
                   {shown.map((c, i) => (i === 0 ? (
                     <td key={c.id} className="block sm:table-cell px-3 py-1.5 sm:py-2.5 align-middle">
                       <Link to={href(r)} className="text-sm font-medium text-ink-1 hover:text-primary-light wrap-anywhere">{c.render ? c.render(r) : c.text(r)}</Link>

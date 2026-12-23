@@ -27,7 +27,7 @@ export default function RecordPage({ list, listLabel, icon: Icon, title, onTitle
         <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-sm min-w-0">
           <Link to={list} className="font-medium text-primary-light hover:underline">{listLabel}</Link>
           <ChevronRight size={14} className="text-ink-4 shrink-0" aria-hidden="true" />
-          <span aria-current="page" className="font-semibold text-ink-1 truncate max-w-48">{title}</span>
+          <span aria-current="page" translate="no" className="font-semibold text-ink-1 truncate max-w-48">{title}</span>
         </nav>
         {badge}
         <div className="ml-auto flex flex-wrap items-center gap-1.5">{actions}</div>
@@ -63,15 +63,17 @@ export default function RecordPage({ list, listLabel, icon: Icon, title, onTitle
 
 // A text read as text; the pencil, or a click on it, opens it. Enter saves a line, Ctrl + Enter a
 // paragraph, Escape gives the text back. Without « onSave » it is only read.
-export function EditableText({ value, onSave, label, max = 5000, multiline = false, placeholder = '', required = false }) {
+// v15.3: « type » (date, number, url…) of the box, « display » when what is read is not what is typed
+export function EditableText({ value, onSave, label, max = 5000, multiline = false, placeholder = '', required = false, type = 'text', display }) {
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
   const back = useRef(null), refocus = useRef(false);
   useEffect(() => { if (draft === null && refocus.current) { refocus.current = false; back.current?.focus(); } }, [draft]);
-  const shown = value ? <span className="whitespace-pre-wrap wrap-anywhere">{value}</span> : <span className="text-ink-4">{placeholder}</span>;
+  const filled = value !== '' && value !== null && value !== undefined;
+  const shown = filled ? <span className="whitespace-pre-wrap wrap-anywhere" translate="no">{display ?? value}</span> : <span className="text-ink-4">{placeholder}</span>;
   if (!onSave) return shown;
   if (draft === null) return (
-    <button ref={back} type="button" onClick={() => setDraft(value || '')} className="group max-w-full text-left inline-flex items-start gap-2 rounded-md hover:text-primary-light">
+    <button ref={back} type="button" onClick={() => setDraft(filled ? String(value) : '')} className="group max-w-full text-left inline-flex items-start gap-2 rounded-md hover:text-primary-light">
       <span className="sr-only">{`Modifier : ${label}`}</span>{shown}<Pencil size={12} aria-hidden="true" className="mt-1 shrink-0 text-ink-4 group-hover:text-primary-light" />
     </button>
   );
@@ -79,7 +81,7 @@ export function EditableText({ value, onSave, label, max = 5000, multiline = fal
   const save = async () => {
     const next = multiline ? draft : draft.trim();
     if (required && !next.trim()) return;
-    if (next === (value || '')) { done(); return; }
+    if (next === (filled ? String(value) : '')) { done(); return; }
     setBusy(true);
     // Refused by the server: what was typed stays there
     try { if (await onSave(next) !== false) done(); } finally { setBusy(false); }
@@ -91,7 +93,7 @@ export function EditableText({ value, onSave, label, max = 5000, multiline = fal
   const shared = { autoFocus: true, value: draft, disabled: busy, maxLength: max, 'aria-label': label, onChange: e => setDraft(e.target.value), onKeyDown: keys, className: BOX };
   return (
     <span className="block space-y-2 font-normal">
-      {multiline ? <textarea rows={5} {...shared} /> : <input {...shared} />}
+      {multiline ? <textarea rows={5} {...shared} /> : <input type={type} step={type === 'number' ? 'any' : undefined} {...shared} />}
       <span className="flex gap-1.5">
         <button type="button" onClick={save} disabled={busy || (required && !draft.trim())} className={PRIMARY}>{busy && <Loader2 size={12} className="animate-spin" />}Enregistrer</button>
         <button type="button" onClick={done} disabled={busy} className={SECONDARY}>Annuler</button>
@@ -112,10 +114,11 @@ export function TextBlock({ title, hint, ...text }) {
 }
 
 // One line of the properties: a choice is changed on the spot, anything else is shown as given
-export function Property({ label, value, options, onChange, children }) {
+// (v15.3 « own »: the label was written by the space, it is not translated)
+export function Property({ label, value, options, onChange, own = false, children }) {
   return (
     <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2 text-xs">
-      <span className="text-ink-3">{label}</span>
+      <span className="text-ink-3 wrap-anywhere" translate={own ? 'no' : undefined}>{label}</span>
       {options && onChange ? (
         <select value={value ?? ''} onChange={e => onChange(e.target.value)} aria-label={label}
           className="min-w-0 w-full -ml-2 px-2 py-1.5 rounded-lg bg-transparent border border-transparent text-ink-1 hover:border-overlay/12 hover:bg-surface focus:border-primary focus:bg-surface cursor-pointer">
