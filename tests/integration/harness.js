@@ -14285,6 +14285,7 @@ async function main() {
   await require('./formsPanels').testFormsPanels({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, channels, mkChannel, memberDms, memberRoles, redis });
   await require('./teamRights').testTeamRights({ check, req, db, G, sessions, mkSession: mk });
   await require('./ticketPath').testTicketPath({ check, req, db, G, sessions, mkSession: mk });
+  await require('./dailyTickets').testDailyTickets({ check, req, db, G, sessions, mkSession: mk });
   await require('./adminLists').testAdminLists({ check, req, db, G, sessions, mkSession: mk });
   await require('./boards').testBoards({ check, req, db, G, sessions, mkSession: mk });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });

@@ -39,6 +39,7 @@ export default function Filters({ without = [], customFields, data, filters, on,
     choice('organization', 'Organisation', [{ value: 'none', label: 'Sans organisation' }, ...orgList.map(o => ({ value: String(o.id), label: `${o.parentId ? '— ' : ''}${o.name}` }))], { hidden: !orgList.length }),
     choice('type', 'Type', data?.types ? [{ value: 'incident', label: data.types.labels.incident }, { value: 'request', label: data.types.labels.request }] : [], { hidden: !data?.types?.enabled }),
     choice('tag', 'Tag', tagList.map(t => ({ value: String(t.id), label: t.name })), { hidden: !tagList.length }),
+    choice('waiting', 'Réponse', [{ value: 'staff', label: 'Attendue de nous' }, { value: 'requester', label: 'Attendue du demandeur' }]), // v20
     choice('sla', 'Délai', [{ value: 'breached', label: 'Hors délai' }]),
     choice('following', 'Suivis', [{ value: 'me', label: 'Ceux que je suis' }]),
     {

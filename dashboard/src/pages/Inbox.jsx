@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Inbox as InboxIcon, Keyboard, Loader2, RefreshCw } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
-import TicketDetail from './TicketDetail';
+import NextStep from '../components/NextStep';
+import SplitList from '../components/TicketPreview';
+import TicketReason from '../components/TicketReason';
 import ShortcutsHelp from '../components/ShortcutsHelp';
 import { isSingleKey, singleKeysOn } from '../utils/displayPrefs';
 
@@ -17,10 +19,9 @@ const COLUMNS = [
   ['waiting', 'En attente', t => t.stage === 'waiting'],
   ['late', 'En retard', t => (t.reasons || []).some(r => r.type === 'breached')],
 ];
-const PRIORITY = { urgent: 'text-red-400', normal: 'text-ink-3', low: 'text-ink-4' };
 
 export default function Inbox() {
-  const { user } = useAuth();
+  const { user } = useAuth(), navigate = useNavigate();
   const isFounder = user?.role === 'fondateur';
   const [teams, setTeams] = useState([]);
   const [chosen, setChosen] = useState(() => { try { return JSON.parse(localStorage.getItem('inboxTeams') || '[]'); } catch { return []; } });
@@ -45,7 +46,7 @@ export default function Inbox() {
     const onKey = e => {
       if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
       if (isSingleKey(e) && !singleKeysOn()) return;
-      if (openId && document.activeElement?.closest?.('[data-inbox-preview]')) return;
+      if (openId && document.activeElement?.closest?.('[data-ticket-preview]')) return;
       const move = (dc, dr) => setCursor(c => {
         const col = Math.max(0, Math.min(cols.length - 1, c.col + dc));
         const n = cols[col].items.length;
@@ -57,18 +58,18 @@ export default function Inbox() {
       else if (e.key === 'h' || e.key === 'ArrowLeft') { e.preventDefault(); move(-1, 0); }
       else if (e.key === 'Enter' && current) { e.preventDefault(); setOpenId(current.id); }
       else if (e.key === 'a' && current) { e.preventDefault(); take(current); }
-      else if (e.key === 'o' && current) { e.preventDefault(); window.location.assign(`/tickets/${current.id}`); }
+      else if (e.key === 'o' && current) { e.preventDefault(); navigate(`/tickets/${current.id}`); }
       else if (e.key === 'Escape') setOpenId(null);
       else if (e.key === '?') { e.preventDefault(); setHelp(true); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cols, current, openId, take]);
+  }, [cols, current, openId, take, navigate]);
   const toggleTeam = id => setChosen(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id]));
   return (
-    <div className={openId ? 'flex items-start' : ''}>
+    <SplitList openId={openId} onClose={() => setOpenId(null)}>
       {help && <ShortcutsHelp which="inbox" onClose={() => setHelp(false)} />}
-      <div className={`p-4 sm:p-6 space-y-4 min-w-0 ${openId ? 'w-[52%] shrink-0' : ''}`}>
+      <div className="p-4 sm:p-6 space-y-4 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2 mr-auto"><InboxIcon size={20} className="text-primary-light" /> Boîte d'équipe</h1>
           <button type="button" onClick={() => setHelp(true)} className="px-2.5 py-1.5 rounded-lg border border-overlay/8 text-xs text-ink-3 inline-flex items-center gap-1"><Keyboard size={12} aria-hidden="true" />Raccourcis</button>
@@ -94,8 +95,10 @@ export default function Inbox() {
                   return (
                     <button key={t.id} type="button" onClick={() => { setCursor({ col: ci, row: ri }); setOpenId(t.id); }} aria-current={openId === t.id ? 'true' : undefined}
                       className={`block w-full text-left rounded-lg border px-2 py-1.5 text-xs ${focused ? 'border-primary/50 bg-primary/5' : 'border-overlay/6 hover:bg-overlay/4'} ${openId === t.id ? 'ring-1 ring-primary/40' : ''}`}>
-                      <p className="text-ink-1 truncate">{`#${t.id} · ${t.subject || 'Sans sujet'}`}</p>
-                      <p className="text-[11px] text-ink-4 truncate"><span translate="no">{t.owner_tag}</span>{(t.assignees || []).length ? ` · ${t.assignees.map(a => a.username).join(', ')}` : ''}<span className={`ml-1 ${PRIORITY[t.priority] || ''}`}>{t.priority === 'urgent' ? '· urgent' : ''}</span></p>
+                      <span className="block text-ink-1 truncate">{`#${t.id} · `}{t.subject ? <span translate="no">{t.subject}</span> : <span>Sans sujet</span>}</span>
+                      <span translate="no" className="block text-[11px] text-ink-3 truncate">{[t.owner_tag, ...(t.assignees || []).map(a => a.username)].join(' · ')}</span>
+                      {/* v20: why it is there, and who has to write next */}
+                      <span className="flex flex-wrap gap-x-2.5"><NextStep next={t.next} />{(t.reasons || []).filter(r => r.type !== 'member_waiting' || !t.next).map(r => <TicketReason key={r.type} r={r} />)}</span>
                     </button>
                   );
                 })}
@@ -105,11 +108,6 @@ export default function Inbox() {
         )}
         <p className="text-xs text-ink-4">Un ticket peut être dans plusieurs colonnes (à moi et en retard, par exemple). <kbd className="px-1 rounded bg-overlay/8">?</kbd> montre les raccourcis ; <Link to="/queue" className="underline">Ma file</Link> trie les tickets par urgence.</p>
       </div>
-      {openId && (
-        <section data-inbox-preview aria-label={`Ticket #${openId}`} className="flex-1 min-w-0 sticky top-0 h-screen overflow-y-auto border-l border-overlay/6">
-          <TicketDetail key={openId} embeddedId={openId} onClose={() => setOpenId(null)} />
-        </section>
-      )}
-    </div>
+    </SplitList>
   );
 }

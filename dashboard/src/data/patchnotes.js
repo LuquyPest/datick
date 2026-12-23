@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v20.0.0',
+    date: 'à venir',
+    title: 'Le travail quotidien sur les tickets',
+    titleEn: 'Daily work on tickets',
+    changes: [
+      { type: 'new', text: 'Chaque ticket dit ce qui est attendu : « Attend notre réponse depuis 3 h » ou « On attend le demandeur ». La vue « À répondre » et le filtre « Réponse » réunissent ceux qui attendent l\'équipe.', en: 'Each ticket says what is expected: « Waiting for our reply for 3 h » or « Waiting for the requester ». The « To answer » view and the « Reply » filter gather those waiting for the team.' },
+      { type: 'new', text: 'Aperçu : un ticket s\'ouvre à côté de la liste, de Ma file ou de la boîte d\'équipe sans les quitter, par son bouton ou la touche p.', en: 'Preview: a ticket opens beside the list, My queue or the team inbox without leaving them, with its button or the p key.' },
+      { type: 'new', text: 'Sur plusieurs tickets, rien ne part avant d\'avoir été vu : une fenêtre montre ceux qui vont changer, ceux laissés de côté et pourquoi, et pour un modèle le texte que chaque demandeur recevra.', en: 'On several tickets, nothing is done before being seen: a window shows those that will change, those left aside and why, and for a template the text each requester will receive.' },
+      { type: 'new', text: 'Sur plusieurs tickets aussi : confier à une équipe, et mettre en attente jusqu\'à une date.', en: 'Also on several tickets: give to a team, and put on hold until a date.' },
+      { type: 'impr', text: 'Ma file est rangée en trois groupes : un délai dépassé ou proche, ceux qui attendent une réponse, puis le reste.', en: 'My queue is sorted into three groups: a deadline missed or near, those waiting for a reply, then the rest.' },
+      { type: 'impr', text: 'Les vues principales restent en vue, les autres passent dans « Plus de vues ». Une vue enregistrée se renomme et se met à jour depuis son menu, au clavier comme au doigt.', en: 'The main views stay in sight, the others move to « More views ». A saved view is renamed and updated from its menu, by keyboard or by touch.' },
+      { type: 'fix', text: 'Un modèle envoyé à plusieurs tickets remplit ses variables pour chacun et applique les actions de la macro. Avant, le texte partait tel quel.', en: 'A template sent to several tickets fills in its variables for each one and applies the actions of the macro. Before, the text was sent as is.' },
+    ],
+  },
+  {
     version: 'v19.5.0',
     date: '24 décembre 2026',
     title: 'Incidents, problèmes, changements et mises en production, ensemble',

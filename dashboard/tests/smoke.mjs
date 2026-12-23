@@ -583,10 +583,10 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
 
 // axe-core on what is on the screen: WCAG 2.2 AA, and (v13) the visible text of a button or link in its
 // accessible name (2.5.3), which axe leaves out by default
-async function axe(page, label) {
+async function axe(page, label, within = null) {
   await page.addScriptTag({ content: AXE });
-  const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], rules: { 'label-content-name-mismatch': { enabled: true } } })).violations
-    .map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => `${n.target.join(' ')} ${(n.any[0]?.message || '').replace(/\s+/g, ' ').slice(0, 140)}`) })));
+  const violations = await page.evaluate(async sel => (await window.axe.run(sel || document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], rules: { 'label-content-name-mismatch': { enabled: true } } })).violations
+    .map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => `${n.target.join(' ')} ${(n.any[0]?.message || '').replace(/\s+/g, ' ').slice(0, 140)}`) })), within);
   for (const v of violations.filter(x => A11Y_IMPACTS.has(x.impact))) failures.push(`${label} a11y ${v.impact} ${v.id} — ${v.help} : ${v.nodes.join(' | ')}`);
 }
 
@@ -842,6 +842,83 @@ async function pass(spec) {
     await p.close();
   }
   if ((theme === 'dark' || engine) && (!SOME.length || SOME.some(x => 'hors-ligne'.startsWith(x)))) await offline(spec);
+  // v20: the daily work. The views, a ticket read beside its list, « Ma file » by what is expected, and an
+  // action on several tickets shown before it is applied
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('quotidien')))) {
+    state.anonymous = false;
+    const calls = [], wrong = [];
+    const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const saved = { id: 7, name: 'Paiements urgents', filters: { status: 'open', priority: 'urgent' }, is_default: false, pinned: false, shared: false };
+    const record = r => {
+      const q = r.request(), u = new URL(q.url());
+      if (q.method() === 'GET' && u.pathname === '/api/ticket-views') return r.fulfill(json([saved]));
+      if (q.method() === 'GET' || u.pathname.endsWith('/presence') || ['/api/tickets/counts', '/api/profile/prefs'].includes(u.pathname)) return r.fallback();
+      calls.push([q.method(), u.pathname, q.postDataJSON()]);
+      return r.fallback();
+    };
+    await page.route(API, record);
+    const step = async (what, fn) => { calls.length = 0; if (!await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; })) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v200-${mobile ? 'mobile' : theme}-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = url => page.goto(base + url, { waitUntil: 'networkidle' });
+    const sent = (method, p) => calls.find(c => c[0] === method && c[1] === p);
+    const shot = name => page.screenshot({ path: path.join(OUT, `${mobile ? 'mobile' : theme}-quotidien-${name}.png`) });
+    const label = `[${mobile ? 'mobile' : theme}]`, preview = page.locator('[data-ticket-preview]');
+    const views = page.getByRole('group', { name: 'Vues', exact: true });
+    await step('vues : les principales en vue, les autres dans un menu', async () => {
+      await go('/tickets'); await views.getByRole('button', { name: /^À répondre/ }).click({ timeout: 4000 });
+      if (await views.getByRole('button', { name: /^À répondre/ }).getAttribute('aria-pressed') !== 'true' || await views.getByRole('button', { name: /^Fermés/ }).count()) return false;
+      await views.getByRole('button', { name: 'Plus de vues' }).click(); await axe(page, `${label} plus de vues`, '[role="dialog"]'); await shot('vues');
+      await page.getByRole('button', { name: /^Fermés/ }).click();
+      return await views.getByRole('button', { name: /^Fermés/ }).getAttribute('aria-pressed') === 'true';
+    });
+    await step('vue enregistrée : renommée, puis remise à jour', async () => {
+      await go('/tickets'); await page.getByRole('button', { name: 'Options de la vue « Paiements urgents »' }).click({ timeout: 4000 });
+      await page.getByRole('button', { name: 'Renommer', exact: true }).click(); const d = page.getByRole('dialog');
+      await d.getByRole('textbox').fill('Paiements à voir'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+      if (sent('PATCH', '/api/ticket-views/7')?.[2].name !== 'Paiements à voir') return false;
+      calls.length = 0;
+      await page.getByRole('button', { name: /^Paiements (à voir|urgents)/ }).click(); await page.getByRole('button', { name: /^Retirer le filtre Priorité/ }).click({ timeout: 4000 });
+      await page.getByRole('button', { name: /^Mettre à jour «/ }).click({ timeout: 4000 }); await page.waitForTimeout(300);
+      const f = sent('PATCH', '/api/ticket-views/7')?.[2].filters;
+      return f?.status === 'open' && !f.priority;
+    });
+    await step('Ma file : trois groupes, l\'aperçu sans quitter la liste', async () => {
+      await go('/queue'); await page.getByRole('region', { name: /^Attendent une réponse/ }).getByText('Attend une première réponse depuis').waitFor({ timeout: 4000 });
+      const order = await page.locator('[data-group]').evaluateAll(l => l.map(x => x.dataset.group).join()); await axe(page, `${label} Ma file`); await shot('file');
+      await page.getByRole('button', { name: 'Aperçu du ticket #1' }).click(); await preview.getByText('Problème de paiement 1').first().waitFor({ timeout: 5000 });
+      await page.waitForTimeout(400); await axe(page, `${label} aperçu d'un ticket`); await shot('apercu');
+      const here = new URL(page.url()).pathname === '/queue';
+      if (mobile) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); return here && order === 'late,reply,rest' && await preview.count() === 0; }
+      return here && order === 'late,reply,rest' && await page.getByRole('heading', { name: 'Ma file' }).isVisible();
+    });
+    if (!mobile) {
+      await step('liste : aperçu au clavier, suivi de la ligne, puis refermé', async () => {
+        await go('/tickets'); await page.keyboard.press('j'); await page.keyboard.press('p'); await preview.waitFor({ timeout: 5000 });
+        const first = await preview.getAttribute('aria-label'); await page.keyboard.press('j'); await page.waitForTimeout(400);
+        const second = await preview.getAttribute('aria-label'); await page.keyboard.press('p'); await page.waitForTimeout(300);
+        return first === 'Ticket #1' && second === 'Ticket #2' && await preview.count() === 0 && new URL(page.url()).pathname === '/tickets';
+      });
+      await step('sur plusieurs tickets : vu avant, puis appliqué à ceux qui changent', async () => {
+        await go('/tickets'); await page.keyboard.press('j'); await page.keyboard.press('x'); await page.keyboard.press('j'); await page.keyboard.press('x'); await page.keyboard.press('j'); await page.keyboard.press('x');
+        const bar = page.getByRole('region', { name: 'Actions sur la sélection' }); await bar.getByText('3 sélectionné(s)').waitFor({ timeout: 4000 });
+        await bar.getByRole('button', { name: 'Priorité' }).click(); await bar.getByRole('button', { name: 'Statut' }).click();
+        if (await bar.locator('[data-menu]').count() !== 1) return false;
+        await axe(page, `${label} actions sur la sélection`); await shot('selection');
+        await bar.getByRole('button', { name: 'Priorité' }).click(); await bar.getByRole('button', { name: 'Urgent', exact: true }).click();
+        const d = page.getByRole('dialog'); await d.getByText('2 ticket(s) vont changer').waitFor({ timeout: 4000 }); await d.getByText('Ticket fermé').waitFor({ timeout: 4000 });
+        await axe(page, `${label} avant d'appliquer`); await shot('avant');
+        if (sent('POST', '/api/tickets/bulk')) return false;
+        await d.getByRole('button', { name: 'Appliquer' }).click(); await page.waitForTimeout(300);
+        const b = sent('POST', '/api/tickets/bulk')?.[2];
+        return b?.action === 'priority' && b.value === 'urgent' && b.ids.join() === '1,2' && await d.count() === 0;
+      });
+      await step('boîte d\'équipe : ce qui est attendu, et l\'aperçu', async () => {
+        await go('/boite'); await page.locator('main [data-next]').first().waitFor({ timeout: 4000 }); await shot('boite'); return true;
+      });
+    }
+    await page.unroute(API, record);
+    if (wrong.length) failures.push(`${label} travail quotidien : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${mobile ? 'mobile' : theme} travail quotidien : vues, Ma file, aperçu, sélection`);
+  }
   // v17: a card dragged with the mouse (Firefox has its own rules for that), moved from the keyboard with the
   // reason of a refusal, the groupings, the filters of the list, a limit; scheduled messages
   if ((theme === 'dark' || engine === 'firefox') && (!SOME.length || SOME.some(x => x.startsWith('kanban')))) {

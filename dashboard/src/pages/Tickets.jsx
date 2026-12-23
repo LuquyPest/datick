@@ -12,10 +12,9 @@ import PlayButton from '../components/PlayButton';
 import ContactMember from '../components/ContactMember';
 import PinnedTickets from '../components/PinnedTickets';
 import TicketTrash from '../components/TicketTrash';
-import TicketDetail from './TicketDetail';
+import SplitList, { useWide } from '../components/TicketPreview';
 import MessageSearch from '../components/MessageSearch';
 import { useStages } from '../hooks/useStages';
-import Splitter from '../components/Splitter';
 import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '../utils/displayPrefs';
 import { isTyping } from '../utils/typing';
 import { EMPTY_FILTERS, BUILTIN_VIEWS, syncStages, QuickView } from './tickets/shared';
@@ -98,27 +97,19 @@ export default function Tickets() {
   // Split view (Profile preference): the ticket opens next to the list on wide screens
   const [splitPref, setSplitPref] = useState(false);
   useEffect(() => { api.get('/profile/prefs').then(r => setSplitPref(!!r.data.splitView)).catch(() => {}); }, []);
-  const [wide, setWide] = useState(() => window.matchMedia?.('(min-width: 1280px)').matches ?? false);
-  useEffect(() => {
-    const mq = window.matchMedia?.('(min-width: 1280px)');
-    if (!mq) return undefined;
-    const on = e => setWide(e.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
+  const wide = useWide();
   const split = splitPref && wide;
   const [openId, setOpenId] = useState(null);
-  // v12 (ROADMAP 3.6): share of the list in the split view (%), resizable, kept on the account
-  const savedList = useDisplayPrefs().panels?.ticketList || 46;
-  const [listPct, setListPct] = useState(savedList);
-  useEffect(() => { setListPct(savedList); }, [savedList]);
-  const splitRef = useRef(null);
+  // v20: « Aperçu » opens it beside the list whatever the preference (button of the row, or « p »)
+  const peek = id => setOpenId(cur => (cur === id ? null : id));
   const openTicket = id => (split ? setOpenId(id) : navigate(`/tickets/${id}`));
   // Search in subjects (list filter) or in every message (full-text results)
   const [searchMode, setSearchModeState] = useState(() => { try { return localStorage.getItem('ticketSearchMode') || 'subject'; } catch { return 'subject'; } });
   const setSearchMode = m => { setSearchModeState(m); try { localStorage.setItem('ticketSearchMode', m); } catch { /* storage unavailable */ } };
   const messageSearch = searchMode === 'messages' && filters.subject.trim().length > 0;
   const tableRef     = useRef(null);
+  const noteTimer    = useRef(null);
+  useEffect(() => () => clearTimeout(noteTimer.current), []);
 
   const load = useCallback(async () => {
     if (messageSearch) return; // the full-text results replace the list
@@ -170,6 +161,8 @@ export default function Tickets() {
         tickets: prev.tickets.map(t => t.id === d.id ? { ...t, ...d } : t),
       }));
     },
+    // v20: an answer or a message changes what is expected on its line
+    note: d => { if (data.tickets.some(t => t.id === d.ticketId)) { clearTimeout(noteTimer.current); noteTimer.current = setTimeout(load, 1500); } },
     new_ticket: () => {
       if (page === 1 && filters.status !== 'closed') load();
     },
@@ -212,13 +205,12 @@ export default function Tickets() {
   };
 
   const toggleOne = (id, e) => {
-    e.stopPropagation();
+    e?.stopPropagation();
     setSelected(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s; });
   };
 
-  const bulkAction = async (action, value) => {
-    const ids = [...selected];
-    if (!ids.length) return;
+  // What is done was shown first (tickets/BulkDialog.jsx): only the tickets that would change are sent
+  const bulkAction = async (ids, action, value) => {
     setBulkLoading(true);
     try {
       const { data: r } = await api.post('/tickets/bulk', { ids, action, value });
@@ -227,8 +219,10 @@ export default function Tickets() {
       if (r.errors?.length) toast.error(r.errors.join(' · '), { duration: 7000 });
       setSelected(new Set());
       await load();
+      return true;
     } catch (err) {
       toast.error(err.response?.data?.error || 'Erreur');
+      return false;
     } finally {
       setBulkLoading(false);
     }
@@ -236,6 +230,12 @@ export default function Tickets() {
 
   /* ── keyboard navigation ──────────────────────────────────── */
   useEffect(() => {
+    // The preview, when open, follows the row
+    const step = by => {
+      const to = Math.max(0, Math.min(focusedRow + by, data.tickets.length - 1));
+      setFocusedRow(to);
+      if (openId && data.tickets[to]) setOpenId(data.tickets[to].id);
+    };
     function handler(e) {
       // Don't capture when typing in an input
       if (isTyping()) return;
@@ -249,12 +249,12 @@ export default function Tickets() {
       if (e.key === '?') { e.preventDefault(); setShowKeys(true); return; }
       if (e.key === 'j' || e.key === 'ArrowDown') {
         e.preventDefault();
-        setFocusedRow(r => Math.min(r + 1, data.tickets.length - 1));
+        step(1);
         return;
       }
       if (e.key === 'k' || e.key === 'ArrowUp') {
         e.preventDefault();
-        setFocusedRow(r => Math.max(r - 1, 0));
+        step(-1);
         return;
       }
       if (e.key === 'Enter' && focusedRow >= 0) {
@@ -263,6 +263,8 @@ export default function Tickets() {
         if (t) openTicket(t.id);
         return;
       }
+      if (e.key === 'p' && focusedRow >= 0) { e.preventDefault(); const t = data.tickets[focusedRow]; if (t) peek(t.id); return; }
+      if (e.key === 'x' && focusedRow >= 0 && canBulk) { e.preventDefault(); const t = data.tickets[focusedRow]; if (t) toggleOne(t.id); return; }
       if (e.key === 'Escape') {
         setFocusedRow(-1);
         setSelected(new Set());
@@ -272,17 +274,17 @@ export default function Tickets() {
     }
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [data.tickets, focusedRow, navigate, split]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data.tickets, focusedRow, navigate, openId, split]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const colCount = (canBulk ? 1 : 0) + 3 + cols.length;
 
 
   return (
-    <div ref={splitRef} className={split && openId ? 'flex items-start' : ''}>
+    <SplitList openId={openId} onClose={() => setOpenId(null)}>
       {showKeys && <ShortcutsHelp which="list" onClose={() => setShowKeys(false)} />}
-    <div data-list-pane style={split && openId ? { width: `${listPct}%` } : undefined} className={`p-6 space-y-5 pb-24 min-w-0 ${split && openId ? 'shrink-0 overflow-x-auto' : ''}`}>
+    <div className="p-6 space-y-5 pb-24 min-w-0">
 
-      {quickView && <QuickView ticket={quickView.ticket} x={quickView.x} y={quickView.y} messages={quickView.messages} />}
+      {quickView && !openId && <QuickView ticket={quickView.ticket} x={quickView.x} y={quickView.y} messages={quickView.messages} />}
 
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -332,23 +334,12 @@ export default function Tickets() {
 
       <Filters {...lists} {...{ data, filters, on, searchError, searchMode, searchRef, setActiveView, setFilters: patchFilters, setSearchMode, setShowKeys, toggleCol }} />
       {messageSearch ? <MessageSearch q={filters.subject} status={filters.status} /> : (<>
-      <Rows {...{ allSelected, canBulk, canReply: can('reply_ticket'), colCount, data, editRow, filters, focusedRow, head, loading, navigate, on, openId, openTicket, orgList, selected, serverDrafts, setFocusedRow, setQuickView, shownCols, tableRef, tableWidth, teamList, toggleAll, toggleOne, user, viewersMark, widths }} />
+      <Rows {...{ allSelected, canBulk, canReply: can('reply_ticket'), colCount, data, editRow, filters, focusedRow, head, loading, navigate, on, openId, openTicket, orgList, peek, selected, serverDrafts, setFocusedRow, setQuickView, shownCols, tableRef, tableWidth, teamList, toggleAll, toggleOne, user, viewersMark, widths }} />
       <Pagination page={page} pages={data.pages} onChange={setPage} />
       </>)}
 
-      <BulkBar {...{ bulkAction, bulkLoading, can, canBulk, selected, setSelected, someSelected, staffList, tagList, templates }} />
+      <BulkBar {...{ bulkAction, bulkLoading, can, canBulk, selected, setSelected, someSelected, staffList, tagList, teamList, templates }} />
     </div>
-    {split && openId && (
-      <Splitter label="Largeur de la liste" value={listPct} min={20} max={75} step={2} defaultValue={46}
-        toValue={(dx, v) => v + (dx / (splitRef.current?.clientWidth || window.innerWidth)) * 100}
-        onChange={setListPct} onCommit={p => updateDisplayPrefs({ panels: { ticketList: p } }).catch(() => {})}
-        className="sticky top-0 h-screen" />
-    )}
-    {split && openId && (
-      <section aria-label={`Ticket #${openId}`} className="flex-1 min-w-0 sticky top-0 h-screen overflow-y-auto border-l border-overlay/6">
-        <TicketDetail key={openId} embeddedId={openId} onClose={() => setOpenId(null)} />
-      </section>
-    )}
-    </div>
+    </SplitList>
   );
 }

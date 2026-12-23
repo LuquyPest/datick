@@ -107,17 +107,7 @@ router.patch('/:id/team', async (req, res) => {
     const teamId = req.body?.teamId ? parseInt(req.body.teamId) : null;
     if (teamId && !(await teams.teamOf(req.guildDb, teamId))) return res.status(400).json({ error: 'Équipe introuvable' });
     if (!(await require('../../../utils/ticketEditGuard').claimField(req, res, ticket, 'team'))) return;
-    if (!teamId) {
-      if (ticket.team_id) {
-        await req.guildDb('UPDATE tickets SET team_id = NULL WHERE id = ?', [ticket.id]);
-        await require('../../../utils/slaEscalation').onTeamChange(req.guildDb, ticket.id);
-        await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_team', ticketId: ticket.id, details: { team: null } });
-        await require('../../../utils/slaPolicies').refreshQuietly(req.guildDb, ticket.id);
-      }
-      broadcast('ticket', { id: ticket.id, team_id: null }, req.guildId);
-      return res.json({ ok: true, teamId: null, assignee: null });
-    }
-    const r = await teams.routeTicket({ db: req.guildDb, tm: getManager(req), ticket, teamId, actor: dashboardActor(req) });
+    const r = await teams.setTeam({ db: req.guildDb, tm: getManager(req), ticket, teamId, actor: dashboardActor(req) });
     broadcast('ticket', { id: ticket.id, team_id: r.teamId }, req.guildId);
     if (r.assignee) broadcast('assigned', { ticketId: ticket.id, userId: r.assignee }, req.guildId);
     res.json({ ok: true, ...r });

@@ -55,6 +55,7 @@ async function ticketListWhere(req, q) {
     if (unknown) return { error: `Membre du staff inconnu : ${unknown}` };
   }
   const following = str('following') === 'me';
+  const waiting = require('../../../utils/ticketNext').WAITING_SQL[str('waiting')] || null; // v20: who has to write next
   const tag = parseInt(str('tag')) || null;
   const team = str('team') === 'none' ? 'none' : parseInt(str('team')) || null;
   const organization = str('organization') === 'none' ? 'none' : parseInt(str('organization')) || null;
@@ -87,6 +88,7 @@ async function ticketListWhere(req, q) {
   if (claimed === 'true')  where.push('EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)');
   if (claimed === 'false') where.push('NOT EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)');
   if (following) { where.push('EXISTS (SELECT 1 FROM ticket_followers tf WHERE tf.ticket_id = tickets.id AND tf.user_id = ?)'); params.push(req.session.user.id); }
+  if (waiting) where.push(`(${waiting})`);
   const like = v => `%${v.replace(/[%_\\]/g, '\\$&')}%`;
   for (const w of search.notWords) { where.push('subject NOT LIKE ?'); params.push(like(w)); }
   if (op.before) { where.push('created_at < ?'); params.push(op.before); }
@@ -123,7 +125,7 @@ async function ticketListWhere(req, q) {
   return { whereClause, params, slaCfg, text: subject };
 }
 
-const LIST_COLS = 'id, owner_id, owner_tag, channel_id, claimed_by, status, stage, stage_changed_at, subject, priority, priority_level, visibility_grade_id, team_id, ticket_type, resolved_at, first_response_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at, organization_id, last_message_at, created_at, closed_at, closed_by_tag';
+const LIST_COLS = 'id, owner_id, owner_tag, channel_id, claimed_by, status, stage, stage_changed_at, snoozed_until, subject, priority, priority_level, visibility_grade_id, team_id, ticket_type, resolved_at, first_response_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at, organization_id, last_message_at, created_at, closed_at, closed_by_tag';
 
 router.get('/', async (req, res) => {
   if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
@@ -153,7 +155,8 @@ router.get('/', async (req, res) => {
     ]);
 
     const objectivesOf = require('../../../utils/slaPolicies').objectives;
-    const withSla = tickets.map(t => ({ ...t, sla: slaStatus(t, slaCfg), objectives: objectivesOf(t) }));
+    const NEXT = require('../../../utils/ticketNext');
+    const withSla = (await NEXT.withLastMessages(req.guildDb, tickets)).map(t => ({ ...t, sla: slaStatus(t, slaCfg), objectives: objectivesOf(t), next: NEXT.nextStep(t) }));
     const tt = await require('../../../utils/ticketTypes').typeSettings(req.guildDb);
     res.json({ ...(corrected ? { corrected } : {}), tickets: await attachAssignees(req, withSla), total, page, pages: Math.ceil(total / limit), types: { enabled: tt.enabled, labels: tt.labels }, priorityMatrix: (await require('../../../utils/priorityMatrix').matrixSettings(req.guildDb)).enabled });
   } catch (err) {

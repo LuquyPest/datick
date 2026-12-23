@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { AlertTriangle, CheckSquare, ChevronDown, Inbox, Lock, PenLine, Square } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CheckSquare, ChevronDown, Inbox, Lock, PanelRight, PenLine, Square } from 'lucide-react';
 import Badge from '../../components/Badge';
 import CorrectedNotice from '../../components/CorrectedNotice';
 import { LEVEL_LABELS } from '../../utils/priorityLevels';
@@ -7,10 +8,11 @@ import ListHeader from '../../components/ListHeader';
 import { SkeletonTableRows } from '../../components/Skeleton';
 import SlaBadge from '../../components/SlaBadge';
 import api from '../../api';
+import NextStep from '../../components/NextStep';
 import { fmtDate } from '../../utils/format';
 import { hasDraft } from '../../hooks/useDraft';
 import { isUnread } from '../../utils/ticketSeen';
-import { PRIORITY_DOT, PRIORITY_LABELS, STAGE_CLS, STAGE_LABELS, assigneeNames, slaInfo } from './shared';
+import { PRIORITY_DOT, PRIORITY_LABELS, STAGE_CLS, STAGE_LABELS, assigneeNames } from './shared';
 
 // The tickets of the list: cards on phones, table elsewhere (pages/Tickets.jsx)
 // v15.1: a value of the row that opens as a list, without opening the ticket
@@ -25,7 +27,7 @@ function RowSelect({ label, value, options, onChange, children }) {
   );
 }
 
-export default function Rows({ allSelected, canBulk, canReply, colCount, data, editRow, filters, focusedRow, head, loading, navigate, on, openId, openTicket, orgList, selected, serverDrafts, setFocusedRow, setQuickView, shownCols, tableRef, tableWidth, teamList, toggleAll, toggleOne, user, viewersMark, widths }) {
+export default function Rows({ allSelected, canBulk, canReply, colCount, data, editRow, filters, focusedRow, head, loading, navigate, on, openId, openTicket, orgList, peek, selected, serverDrafts, setFocusedRow, setQuickView, shownCols, tableRef, tableWidth, teamList, toggleAll, toggleOne, user, viewersMark, widths }) {
   const hoverTimer   = useRef(null);
   const mousePosRef  = useRef({ x: 0, y: 0 });
   return (
@@ -37,7 +39,6 @@ export default function Rows({ allSelected, canBulk, canReply, colCount, data, e
         ) : !data.tickets.length ? (
           <p className="text-sm text-ink-3 text-center py-10">Aucun ticket trouvé</p>
         ) : data.tickets.map(t => {
-          const sla = slaInfo(t.last_message_at, t.created_at, t.status);
           const unread = t.status === 'open' && isUnread(t.id, t.last_message_at);
           return (
             <button key={t.id} onClick={() => navigate(`/tickets/${t.id}`)}
@@ -65,7 +66,7 @@ export default function Rows({ allSelected, canBulk, canReply, colCount, data, e
                   <span className={`font-medium ${STAGE_CLS[t.stage]}`}>{STAGE_LABELS[t.stage]}</span>
                 )}
                 <span className={t.assignees?.length ? 'text-emerald-400' : 'italic'}>{t.assignees?.length ? assigneeNames(t) : 'Non attribué'}</span>
-                {sla && <span className={`font-semibold ${sla.cls}`}>{sla.label} sans réponse</span>}
+                <NextStep next={t.next} />
                 <span className="ml-auto tabular-nums">{fmtDate(t.created_at, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
               </div>
               <SlaBadge sla={t.sla} />
@@ -130,7 +131,6 @@ export default function Rows({ allSelected, canBulk, canReply, colCount, data, e
                 </td>
               </tr>
             ) : data.tickets.map((t, rowIdx) => {
-              const sla       = slaInfo(t.last_message_at, t.created_at, t.status);
               const unread    = t.status === 'open' && isUnread(t.id, t.last_message_at);
               const isSelected = selected.has(t.id);
               const isFocused  = focusedRow === rowIdx;
@@ -191,7 +191,13 @@ export default function Rows({ allSelected, canBulk, canReply, colCount, data, e
                   </td>
                   {on('user') && <td translate="no" className="px-4 py-3.5 text-ink-1 font-medium">{t.owner_tag}</td>}
                   <td className="px-4 py-3.5 text-ink-2 max-w-xs">
-                    <div translate="no" className="truncate">{t.subject || <span className="italic text-ink-4">—</span>}</div>
+                    {/* v20: a real link (another tab, screen readers), and the ticket beside the list */}
+                    <div className="flex items-center gap-1">
+                      <Link to={`/tickets/${t.id}`} translate="no" aria-label={t.subject ? undefined : `#${t.id}`} className="min-w-0 truncate hover:underline"
+                        onClick={e => { e.stopPropagation(); if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); openTicket(t.id); }}>{t.subject || '—'}</Link>
+                      <button type="button" onClick={e => { e.stopPropagation(); peek(t.id); }} aria-pressed={openId === t.id} aria-label={`Aperçu du ticket #${t.id}`} title="Aperçu à côté de la liste (p)"
+                        className={`tap ml-auto shrink-0 p-1.5 rounded-md hover:bg-overlay/6 hover:text-primary-light ${openId === t.id ? 'text-primary-light' : 'text-ink-4'}`}><PanelRight size={13} aria-hidden="true" /></button>
+                    </div>
                     {/* Tags */}
                     {t.tags && t.tags.length > 0 && (
                       <div className="flex items-center gap-1 flex-wrap mt-1">
@@ -211,13 +217,8 @@ export default function Rows({ allSelected, canBulk, canReply, colCount, data, e
                         )}
                       </div>
                     )}
-                    {/* SLA indicator */}
-                    {sla && (
-                      <div className={`flex items-center gap-1 text-[10px] mt-0.5 font-semibold ${sla.cls}`}>
-                        {sla.urgent && <AlertTriangle size={9} />}
-                        {sla.label} sans réponse
-                      </div>
-                    )}
+                    {/* v20: who is expected to write next */}
+                    {t.next && <div className="mt-0.5"><NextStep next={t.next} /></div>}
                   </td>
                   {on('type') && <td className="px-4 py-3.5 text-xs text-ink-2">{t.ticket_type === 'incident' ? (data?.types?.labels?.incident || 'Incident') : (data?.types?.labels?.request || 'Demande')}</td>}
                   {on('status') && <td className="px-4 py-3.5">

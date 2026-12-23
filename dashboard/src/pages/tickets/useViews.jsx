@@ -7,6 +7,8 @@ import { BUILTIN_VIEWS } from './shared';
 import { askText } from '../../utils/ask';
 
 // What the ticket list and the Kanban board (v17) share: the choices of the filters, and the saved views
+// The filters in use, in a fixed order, to compare them
+const sorted = f => Object.fromEntries(Object.entries(f || {}).filter(([, v]) => v).sort(([a], [b]) => (a < b ? -1 : 1)));
 const list = r => (Array.isArray(r.data) ? r.data : []);
 export function useFilterLists() {
   const [lists, setLists] = useState({ teamList: [], orgList: [], customFields: [], staffList: [], tagList: [] });
@@ -27,7 +29,8 @@ export default function useViews({ filters, start = 'open', keep = false, asked 
   useEffect(() => {
     api.get('/ticket-views/share-options').then(r => setShareOpts({ teams: Array.isArray(r.data?.teams) ? r.data.teams : [], roles: Array.isArray(r.data?.roles) ? r.data.roles : [], all: !!r.data?.all })).catch(() => {});
   }, []);
-  const applyView = (id, viewFilters) => { setActiveView(id); onApply(viewFilters); };
+  const [lastSaved, setLastSaved] = useState(null); // v20: the saved view the filters shown come from
+  const applyView = (id, viewFilters) => { setActiveView(id); setLastSaved(String(id).startsWith('saved:') ? id : null); onApply(viewFilters); };
   const failed = err => toast.error(err.response?.data?.error || 'Erreur');
   useEffect(() => {
     api.get('/ticket-views').then(r => {
@@ -53,6 +56,32 @@ export default function useViews({ filters, start = 'open', keep = false, asked 
       toast.success(`Vue « ${v.name} » enregistrée`);
     } catch (err) { failed(err); }
   };
+
+  // v20: a saved view renamed, or brought up to date with the filters shown
+  const shown = JSON.stringify(sorted(filters));
+  const sameFilters = v => JSON.stringify(sorted(v.filters)) === shown;
+  const renameView = async v => {
+    const name = (await askText('Nouveau nom de la vue :', v.name))?.trim();
+    if (!name || name === v.name) return;
+    try {
+      await api.patch(`/ticket-views/${v.id}`, { name });
+      setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, name } : x)).sort((a, b) => a.name.localeCompare(b.name)));
+      if (v.pinned) window.dispatchEvent(new Event('datick:view-pins'));
+      toast.success('Vue renommée');
+    } catch (err) { failed(err); }
+  };
+  const updateView = async v => {
+    const next = sorted(filters);
+    try {
+      await api.patch(`/ticket-views/${v.id}`, { filters: next });
+      setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, filters: next } : x)));
+      setActiveView(`saved:${v.id}`); setLastSaved(`saved:${v.id}`);
+      if (v.pinned) window.dispatchEvent(new Event('datick:view-pins'));
+      toast.success(`Vue « ${v.name} » mise à jour`);
+    } catch (err) { failed(err); }
+  };
+  const from = lastSaved && savedViews.find(v => `saved:${v.id}` === lastSaved && !v.shared);
+  const changedView = from && !sameFilters(from) ? from : null;
 
   const deleteView = async (v) => {
     if (!await confirmToast(`Supprimer la vue « ${v.name} » ?`)) return;
@@ -99,5 +128,5 @@ export default function useViews({ filters, start = 'open', keep = false, asked 
   const countChip = key => (typeof viewCounts[key] === 'number'
     ? <span className="ml-1 text-[10px] tabular-nums">{viewCounts[key] > 999 ? '999+' : viewCounts[key]}</span> : null);
 
-  return { activeView, setActiveView, savedViews, applyView, countChip, deleteView, saveCurrentView, shareOpts, shareValue, shareView, sharedLabel, toggleDefaultView, toggleViewPin };
+  return { activeView, setActiveView, savedViews, applyView, changedView, countChip, deleteView, renameView, sameFilters, saveCurrentView, updateView, shareOpts, shareValue, shareView, sharedLabel, toggleDefaultView, toggleViewPin };
 }
