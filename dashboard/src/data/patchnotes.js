@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v18.2.0',
-    date: 'à venir',
+    date: '23 décembre 2026',
     title: 'Neuf modèles d\'automatisations',
     titleEn: 'Nine automation templates',
     changes: [
