@@ -279,7 +279,7 @@ async function handleInteraction(client, interaction) {
         // Public: any member can open a ticket from a panel, so this runs before ensureSupport.
         if (interaction.customId.startsWith('panel_btn_')) {
           const btnId = parseInt(interaction.customId.slice('panel_btn_'.length));
-          const [btn] = await db('SELECT * FROM panel_buttons WHERE id = ?', [btnId]).catch(() => [null]);
+          const btn = await require('../utils/panels').clickedButton(db, btnId, { messageId: interaction.message?.id, label: interaction.component?.label }).catch(() => null);
           if (!btn) return interaction.reply({ content: t('invalidButton'), flags: MessageFlags.Ephemeral });
 
           // Modal: ticket subject (unless the button sets one) + the linked form's fields (5 inputs max)
@@ -297,7 +297,7 @@ async function handleInteraction(client, interaction) {
           }
 
           const modal = new ModalBuilder()
-            .setCustomId(`panel_form_${btnId}`)
+            .setCustomId(`panel_form_${btn.id}`)
             .setTitle(btn.label.slice(0, 45));
           if (askSubject) {
             modal.addComponents(new ActionRowBuilder().addComponents(

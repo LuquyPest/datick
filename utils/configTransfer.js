@@ -3,6 +3,7 @@
 // a saved setup. Import merges by name and never deletes anything. Secrets are never exported;
 // Discord channel / role IDs are only imported on request (they differ between servers).
 const { parseJsonField } = require('./jsonField');
+const { saveButtons } = require('./panels');
 
 const FORMAT = 'ticketbot-config';
 const VERSION = 1;
@@ -294,7 +295,7 @@ async function importConfig(db, data, { includeDiscordIds = false, actor = null,
     }
   }
 
-  // Panels (by name): buttons replaced; they must be published again on Discord
+  // Panels (by name): buttons replaced; the message on Discord changes at the next publication
   const panelId = new Map((await db('SELECT id, name FROM ticket_panels')).map(p => [p.name, p.id]));
   for (const p of Array.isArray(data.panels) ? data.panels.slice(0, 50) : []) {
     const name = str(p.name, 100); if (!name) continue;
@@ -302,12 +303,10 @@ async function importConfig(db, data, { includeDiscordIds = false, actor = null,
     let id = panelId.get(name);
     if (id) { await db('UPDATE ticket_panels SET title = ?, description = ?, color = ?, footer_text = ?, image_url = ? WHERE id = ?', [...values, id]); count('panels', 'updated'); }
     else { id = (await db('INSERT INTO ticket_panels (name, title, description, color, footer_text, image_url) VALUES (?, ?, ?, ?, ?, ?)', [name, ...values])).insertId; count('panels', 'created'); }
-    await db('DELETE FROM panel_buttons WHERE panel_id = ?', [id]);
-    for (const b of Array.isArray(p.buttons) ? p.buttons.slice(0, 25) : []) {
-      if (!str(b.label, 80)) continue;
-      await db('INSERT INTO panel_buttons (panel_id, label, emoji, style, subject, form_id, position) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [id, str(b.label, 80), str(b.emoji, 50), ['primary', 'secondary', 'success', 'danger'].includes(b.style) ? b.style : 'primary', str(b.subject, 100), formId.get(b.form) || null, int(b.position)]);
-    }
+    // Same label, same number: the buttons already on Discord keep working (utils/panels.js)
+    await saveButtons(db, id, (Array.isArray(p.buttons) ? p.buttons.slice(0, 25) : []).filter(b => str(b.label, 80)).sort((x, y) => int(x.position) - int(y.position)).map(b => ({
+      label: str(b.label, 80), emoji: str(b.emoji, 50), style: ['primary', 'secondary', 'success', 'danger'].includes(b.style) ? b.style : 'primary', subject: str(b.subject, 100), form_id: formId.get(b.form) || null,
+    })));
   }
 
   // Custom fields (by label), FAQ (by question), shared templates (by name), subject rules (by subject)

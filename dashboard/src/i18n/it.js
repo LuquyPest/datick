@@ -5629,6 +5629,24 @@ export const ENTRIES = [
   ["Semaine suivante", "Settimana successiva"],
   ["Monter", "Sposta su"],
   ["Descendre", "Sposta giù"],
+  // v12 : v16.1
+  ["Accès par tag", "Accesso per tag"],
+  ["Des groupes de personnes : un ticket qui porte leur tag n'est vu que d'elles et des fondateurs.", "Gruppi di persone: un ticket con il loro tag è visto solo da loro e dai fondatori."],
+  ["Modifier le groupe", "Modifica il gruppo"],
+  ["Nouveau groupe", "Nuovo gruppo"],
+  ["Groupe créé", "Gruppo creato"],
+  ["Groupe modifié", "Gruppo modificato"],
+  ["Groupe supprimé", "Gruppo eliminato"],
+  ["Aucun groupe : chacun voit les tickets selon son grade.", "Nessun gruppo: ognuno vede i ticket secondo il proprio grado."],
+  ["Les formulaires sont coupés pour cet espace : seuls ceux reliés à un bouton de panel sont posés.", "I moduli sono disattivati per questo spazio: vengono posti solo quelli collegati a un pulsante di pannello."],
+  ["Les activer dans « Fonctions facultatives »", "Attivarli in «Funzioni facoltative»"],
+  ["Seul un fondateur peut changer la hiérarchie des grades.", "Solo un fondatore può cambiare la gerarchia dei gradi."],
+  ["Couleur du bouton", "Colore del pulsante"],
+  ["Panel et message Discord mis à jour !", "Pannello e messaggio Discord aggiornati!"],
+  // v12 : v16.1
+  ["Panel enregistré, mais le bot n'est pas connecté : publie-le de nouveau quand il le sera.", "Pannello salvato, ma il bot non è connesso: pubblicalo di nuovo quando lo sarà."],
+  ["Panel enregistré, mais son message n'est plus sur Discord : publie-le de nouveau.", "Pannello salvato, ma il suo messaggio non è più su Discord: pubblicalo di nuovo."],
+  ["Panel enregistré, mais Discord a refusé la mise à jour : vérifie les droits du bot dans le salon, puis publie-le de nouveau.", "Pannello salvato, ma Discord ha rifiutato l'aggiornamento: controlla i permessi del bot nel canale e pubblicalo di nuovo."],
 ];
 
 export const TEMPLATES = [
@@ -7371,4 +7389,7 @@ export const TEMPLATES = [
   ["Activer « {} »", "Attiva «{1}»"],
   ["{} fois, sur {} ticket(s)", "{1} volte, su {2} ticket"],
   ["ticket #{}", "ticket #{1}"],
+  // v12 : v16.1
+  ["Supprimer le groupe « {} » ?", "Eliminare il gruppo «{1}»?"],
+  ["Afficher la suite ({})", "Mostra altri ({1})"],
 ];

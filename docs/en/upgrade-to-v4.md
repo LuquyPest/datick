@@ -39,7 +39,7 @@ A v3 instance moves to v4 **without doing anything**: update as usual (**Update*
 
 ## A space without Discord
 
-In a space linked to no Discord server, the dashboard hides what cannot work: **Panels**, **Roles**, **Server health**, **Newsletter**, the **Channels** tab of the settings, the access roles, the bot's appearance and the ticket format on Discord. Tickets live in the dashboard; requesters come by e-mail (support mailbox) or through the [member space](./member-space) with a sign-in link.
+In a space linked to no Discord server, the dashboard hides what cannot work: **Panels**, **Server health**, **Newsletter**, the **Channels** tab of the settings, the access roles, the bot's appearance and the ticket format on Discord. Tickets live in the dashboard; requesters come by e-mail (support mailbox) or through the [member space](./member-space) with a sign-in link.
 
 Linking the space to a Discord server later brings everything back, without losing anything.
 

@@ -51,7 +51,7 @@ In **Settings → Name, language and messages**:
 | **Fields** | Ask for an order number, an in-game name… when a ticket opens |
 | **Forms** | A step-by-step questionnaire before the ticket is created |
 | **Panels** | Post a message with buttons in a channel to open a ticket without going through DMs |
-| **Tags** and **Roles** | Sort tickets, and reserve some tags to part of the team |
+| **Tags** and **Access by tag** | Sort tickets, and reserve some tags to part of the team |
 | **Settings → Channels and categories** | Keep track of openings, closings and escalations in channels; public statistics |
 | **Settings → Sign-in and security** | Enforce 2FA, sign out after inactivity, see the backup key (owner) |
 

@@ -239,7 +239,7 @@ The **outbox** keeps the e-mails the sending server did not take (outage, tempor
 | | |
 |---|---|
 | **Subject** | The ticket's subject (among those of Settings → Subjects and priorities); the e-mail's subject line stays at the top of the first message. Without a subject: the e-mail's subject line, as for the main address |
-| **Tag** | Added to the ticket when it opens: with the [roles linked to tags](./team#roles-tied-to-tags), the ticket goes to that team |
+| **Tag** | Added to the ticket when it opens: with the [access by tag](./team#reserve-tickets-for-part-of-the-team), the ticket is reserved for that group |
 | **Reply from this address** | The ticket's replies leave from this address, with its display name. Your sending server must accept this address as sender; otherwise leave it unticked: replies leave from the main address, in the same thread |
 
 The receiving address is recognised in `To`, `Cc`, or the headers added by the mailbox (`Delivered-To`, `X-Original-To`) for a redirection. Subject rules then apply as usual. An e-mail coming from one of these addresses is ignored (no loop). Every addition, change or removal is in the journal.

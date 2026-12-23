@@ -13,6 +13,13 @@ const BUTTON_STYLES = [
   { value: 'danger',    label: 'Rouge',   color: 'bg-[#da373c] text-white' },
 ];
 
+// The panel is saved, its message on Discord is not
+const NOT_UPDATED = {
+  offline: 'Panel enregistré, mais le bot n\'est pas connecté : publie-le de nouveau quand il le sera.',
+  gone: 'Panel enregistré, mais son message n\'est plus sur Discord : publie-le de nouveau.',
+  refused: 'Panel enregistré, mais Discord a refusé la mise à jour : vérifie les droits du bot dans le salon, puis publie-le de nouveau.',
+};
+
 const EMPTY_BUTTON = () => ({ label: '', emoji: '', style: 'primary', subject: '', form_id: null });
 
 // ─── Embed Preview ───────────────────────────────────────────────────────────
@@ -45,7 +52,7 @@ function EmbedPreview({ panel }) {
       {panel.buttons?.length > 0 && (
         <div className="px-4 pb-4 pt-1 flex flex-wrap gap-2">
           {panel.buttons.map((btn, i) => (
-            <button key={i} className={`px-4 py-1.5 rounded-sm text-sm font-medium ${styleMap[btn.style] || styleMap.primary} flex items-center gap-1.5`}>
+            <button key={i} className={`px-4 py-1.5 rounded-sm text-sm font-medium text-white ${styleMap[btn.style] || styleMap.primary} flex items-center gap-1.5`}>
               {btn.emoji && <span>{btn.emoji}</span>}
               {btn.label || 'Bouton'}
             </button>
@@ -74,18 +81,18 @@ function ButtonRow({ btn, index, total, forms, onChange, onRemove, onMove }) {
           <X size={13} />
         </button>
       </div>
-      <div className="grid grid-cols-[1fr_80px_120px] gap-2">
+      <div className="grid grid-cols-[1fr_5rem] @md:grid-cols-[1fr_5rem_7.5rem] gap-2">
         <input type="text" value={btn.label} maxLength={80}
           onChange={e => onChange(index, 'label', e.target.value)}
           placeholder="Label du bouton" className={BASE} />
         <input type="text" value={btn.emoji} maxLength={50}
           onChange={e => onChange(index, 'emoji', e.target.value)}
           placeholder="🎫" className={BASE + " text-center"} />
-        <select value={btn.style} onChange={e => onChange(index, 'style', e.target.value)} className={BASE + " cursor-pointer"}>
+        <select value={btn.style} onChange={e => onChange(index, 'style', e.target.value)} aria-label="Couleur du bouton" className={BASE + " cursor-pointer col-span-2 @md:col-span-1"}>
           {BUTTON_STYLES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 @md:grid-cols-2 gap-2">
         <div>
           <label htmlFor={`${uid}-1`} className="text-[10px] text-ink-4 mb-1 block">Sujet de ticket (optionnel)</label>
           <input id={`${uid}-1`} type="text" value={btn.subject} maxLength={100}
@@ -152,7 +159,9 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
       } else {
         result = await api.post('/panels', payload);
       }
-      toast.success(panel?.id ? 'Panel mis à jour !' : 'Panel créé !');
+      const discord = result.data.discord;
+      if (discord && !discord.ok) toast.error(NOT_UPDATED[discord.reason] || NOT_UPDATED.refused, { duration: 9000 });
+      else toast.success(discord ? 'Panel et message Discord mis à jour !' : panel?.id ? 'Panel mis à jour !' : 'Panel créé !');
       onSave(result.data);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Erreur');
@@ -162,10 +171,10 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
   };
 
   return (
-    <div className="grid grid-cols-[1fr_auto] gap-6">
+    <div className="@container"><div className="grid grid-cols-1 @3xl:grid-cols-[1fr_20rem] gap-6">
       {/* Form */}
       <div className="space-y-4 min-w-0">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="panels-3" className="text-xs text-ink-3 block mb-1">Nom interne <span className="text-red-400">*</span></label>
             <input id="panels-3" type="text" value={name} onChange={e => setName(e.target.value)} maxLength={100}
@@ -184,7 +193,7 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
             placeholder="Description" className={BASE + " resize-none"} />
         </div>
 
-        <div className="grid grid-cols-[auto_1fr_1fr] gap-3 items-end">
+        <div className="grid grid-cols-[auto_1fr] @md:grid-cols-[auto_1fr_1fr] gap-3 items-end">
           <div>
             <label htmlFor="panels-6" className="text-xs text-ink-3 block mb-1">Couleur</label>
             <input id="panels-6" type="color" value={color} onChange={e => setColor(e.target.value)}
@@ -195,7 +204,7 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
             <input id="panels-7" type="text" value={imageUrl} onChange={e => setImageUrl(e.target.value)}
               placeholder="https://…" className={BASE} />
           </div>
-          <div>
+          <div className="col-span-2 @md:col-span-1">
             <label htmlFor="panels-8" className="text-xs text-ink-3 block mb-1">Footer</label>
             <input id="panels-8" type="text" value={footerText} onChange={e => setFooterText(e.target.value)} maxLength={256}
               placeholder="Texte de pied" className={BASE} />
@@ -236,7 +245,7 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
       </div>
 
       {/* Preview */}
-      <div className="w-80 shrink-0">
+      <div className="min-w-0">
         <div className="sticky top-6">
           <div className="flex items-center gap-2 mb-3">
             <Eye size={13} className="text-ink-4" />
@@ -245,7 +254,7 @@ function PanelEditor({ panel, forms, channels, onSave, onCancel }) {
           <EmbedPreview panel={previewData} />
         </div>
       </div>
-    </div>
+    </div></div>
   );
 }
 
@@ -441,7 +450,7 @@ export default function Panels() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold text-ink-1">{p.name}</span>
                     {p.channel_id && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/15 text-green-400 font-semibold flex items-center gap-1">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 font-semibold flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" />
                         Publié #{channelName(p.channel_id) || p.channel_id}
                       </span>
@@ -450,7 +459,7 @@ export default function Panels() {
                   <p className="text-xs text-ink-3 mt-0.5">{p.title}</p>
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {p.buttons?.map((btn, i) => {
-                      const styleMap = { primary: 'bg-[#5865f2]/20 text-[#8891f2]', secondary: 'bg-overlay/5 text-ink-3', success: 'bg-green-500/20 text-green-400', danger: 'bg-red-500/20 text-red-400' };
+                      const styleMap = { primary: 'bg-primary/10 text-primary-light', secondary: 'bg-overlay/5 text-ink-3', success: 'bg-green-500/10 text-green-400', danger: 'bg-red-500/10 text-red-400' };
                       return (
                         <span key={i} className={`text-[10px] px-2 py-0.5 rounded-sm font-medium ${styleMap[btn.style] || styleMap.primary}`}>
                           {btn.emoji && `${btn.emoji} `}{btn.label}

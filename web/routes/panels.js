@@ -3,6 +3,7 @@ const router = express.Router();
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { logAudit } = require('../../utils/gradePermissions');
 const { fetchGuildChannel } = require('../../utils/discordGuard');
+const { saveButtons } = require('../../utils/panels');
 
 const isHttpsUrl = v => { try { return new URL(v).protocol === 'https:'; } catch { return false; } };
 
@@ -66,6 +67,22 @@ function buildDiscordComponents(buttons) {
   return rows;
 }
 
+// Updates the message already on Discord → { ok } or { ok: false, reason }
+async function refreshMessage(req, panel) {
+  try {
+    const client = req.app.get('botClient');
+    if (!client?.isReady()) return { ok: false, reason: 'offline' };
+    const ch = await fetchGuildChannel(client, req.guildId, panel.channel_id);
+    const msg = ch && await ch.messages.fetch(panel.message_id).catch(() => null);
+    if (!msg) return { ok: false, reason: 'gone' };
+    await msg.edit({ embeds: [await buildDiscordEmbed(panel)], components: buildDiscordComponents(panel.buttons) });
+    return { ok: true };
+  } catch (err) {
+    console.error('[panels] refresh:', err.message);
+    return { ok: false, reason: 'refused' };
+  }
+}
+
 // GET /api/panels
 router.get('/', async (req, res) => {
   try {
@@ -92,13 +109,7 @@ router.post('/', async (req, res) => {
       [name.trim(), title || 'Support', description || null, color || '#6366f1', footer_text || null, image_url || null]
     );
     const panelId = r.insertId;
-    for (let i = 0; i < buttons.length; i++) {
-      const b = buttons[i];
-      await req.guildDb(
-        'INSERT INTO panel_buttons (panel_id, label, emoji, style, subject, form_id, position) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [panelId, b.label, b.emoji || null, b.style || 'primary', b.subject || null, b.form_id || null, i]
-      );
-    }
+    await saveButtons(req.guildDb, panelId, buttons);
     await logAudit(req.session.user.id, req.session.user.username, 'panel_create', 'panel', panelId, { name }, req.guildDb);
     const [panel] = await req.guildDb('SELECT * FROM ticket_panels WHERE id = ?', [panelId]);
     panel.buttons = await req.guildDb('SELECT * FROM panel_buttons WHERE panel_id = ? ORDER BY position ASC', [panelId]);
@@ -132,20 +143,13 @@ router.patch('/:id', async (req, res) => {
       ]
     );
 
-    if (Array.isArray(buttons)) {
-      await req.guildDb('DELETE FROM panel_buttons WHERE panel_id = ?', [panel.id]);
-      for (let i = 0; i < buttons.length; i++) {
-        const b = buttons[i];
-        await req.guildDb(
-          'INSERT INTO panel_buttons (panel_id, label, emoji, style, subject, form_id, position) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [panel.id, b.label, b.emoji || null, b.style || 'primary', b.subject || null, b.form_id || null, i]
-        );
-      }
-    }
+    if (Array.isArray(buttons)) await saveButtons(req.guildDb, panel.id, buttons);
 
     await logAudit(req.session.user.id, req.session.user.username, 'panel_update', 'panel', panel.id, { name }, req.guildDb);
     const [updated] = await req.guildDb('SELECT * FROM ticket_panels WHERE id = ?', [panel.id]);
     updated.buttons = await req.guildDb('SELECT * FROM panel_buttons WHERE panel_id = ? ORDER BY position ASC', [panel.id]);
+    // v16.1: a published panel follows on Discord; « discord » says whether it worked
+    if (updated.message_id && updated.channel_id) updated.discord = await refreshMessage(req, updated);
     res.json(updated);
   } catch (err) {
     console.error(err);

@@ -274,7 +274,7 @@ const PAGES = [
   ['reglages-champs', '/reglages/champs', 'Champs personnalisés'],
   ['reglages-tags', '/reglages/tags', 'Tags'],
   ['reglages-salons', '/reglages/salons', 'Salons et catégories'],
-  ['reglages-roles', '/reglages/roles', 'Rôles Discord'],
+  ['reglages-roles', '/reglages/roles', 'Accès par tag'],
   ['reglages-sante', '/reglages/sante', 'Santé du serveur'],
   ['reglages-grades', '/reglages/grades', 'Grades et permissions'],
   ['reglages-invites', '/reglages/invites', 'Accès invités'],
@@ -359,7 +359,7 @@ const STATES = [
   ['chiffre-tickets', '/analytics?tab=builder', async p => { await p.locator('button[title="Voir les tickets"]').first().click({ timeout: 4000 }); }, p => p.getByRole('dialog', { name: 'Les tickets de ce chiffre' }).getByRole('listitem').first()], // v14.5
   ['tag', '/reglages/tags', button('Nouveau tag'), dialog],
   ['grade', '/reglages/grades', button('Nouveau grade'), dialog],
-  ['role', '/reglages/roles', button('Nouveau rôle'), dialog],
+  ['role', '/reglages/roles', button('Nouveau groupe'), dialog],
   ['blocage', '/reglages/blacklist', button('Ajouter', true), dialog],
   ['panel', '/reglages/panels', button('Nouveau panel'), p => p.getByLabel('Nom interne')],
   ['formulaire', '/reglages/formulaires', button('Nouveau formulaire'), p => p.getByLabel('Nom du formulaire')],
@@ -637,6 +637,8 @@ async function pass(spec) {
     // final once the network is idle (a fixed wait on every page made this pass 9 minutes long)
     await page.waitForTimeout(150);
     if (await page.locator('.recharts-wrapper').count()) await page.waitForTimeout(1500);
+    // v16.1: on a narrow window the menu of the settings opens on demand
+    if (name === 'reglages-recherche' && viewport.width < 768) await page.getByRole('button', { name: 'Menu', exact: true }).click({ timeout: SLOW }).catch(() => {});
     // On a busy machine the text comes later: waited for, at most 5 s
     const visible = await page.getByText(text, { exact: false }).locator('visible=true').first().waitFor({ timeout: 5000 }).then(() => true, () => false);
     if (!visible) failures.push(`[${theme}] ${name}: « ${text} » introuvable`);
@@ -913,6 +915,63 @@ async function pass(spec) {
     if (await page.locator('[aria-current="step"]').innerText().catch(() => '') !== 'Résolue') ko('l\'étape du moment n\'est pas dite');
     if (failures.length > count) await page.screenshot({ path: path.join(OUT, 'echec-espace.png') });
     console.log(`${failures.length > count ? 'FAIL' : 'PASS'}  ${theme} espace : à faire, étapes, recherche unique`);
+  }
+
+  // v16.1: a grade edited without being a founder, the real totals of the Kanban, a published panel whose
+  // message could not be changed; on a phone, the panel editor in the width and the settings page before the menu
+  if (theme === 'dark' && wants('defauts')) {
+    const me = state.me;
+    state.anonymous = false; state.me = { role: 'admin', isOwner: false, permissions: ['view_tickets', 'manage_grades', 'manage_settings'] };
+    const calls = [], wrong = [];
+    const record = r => { const q = r.request(), u = new URL(q.url()); calls.push([q.method(), u.pathname, u.search, q.postDataJSON()]); return r.fallback(); };
+    await page.route('**/api/**', record);
+    const step = async (what, fn) => { calls.length = 0; if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v161-${wrong.length}.png`) }).catch(() => {}); } };
+    const sent = (method, p) => calls.find(c => c[0] === method && c[1] === p);
+    const json = body => r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    await page.goto(base + '/reglages/grades', { waitUntil: 'networkidle' });
+    await step('grade modifié sans être fondateur : hiérarchie non envoyée', async () => {
+      await page.getByRole('button', { name: 'Modifier le grade « Support »' }).click({ timeout: 4000 });
+      await page.getByLabel('Nom du grade').fill('Support N1');
+      await page.getByRole('dialog').getByRole('button', { name: 'Modifier', exact: true }).click({ timeout: 4000 }); await page.waitForTimeout(300);
+      const b = sent('PATCH', '/api/grades/2')?.[3];
+      return b?.name === 'Support N1' && !('parent_id' in b) && !!sent('PUT', '/api/grades/2/permissions');
+    });
+    state.me = null;
+    const isMore = u => u.pathname === '/api/tickets/board' && u.searchParams.has('column');
+    await page.route(isMore, r => { calls.push(['MORE', new URL(r.request().url()).search]); return json({ step: 50, columns: [{ key: 'open', total: 128, tickets: [{ ...MOCK['/api/tickets/board'].columns[0].tickets[0], id: 77 }] }] })(r); });
+    await page.goto(base + '/kanban', { waitUntil: 'networkidle' });
+    await step('Kanban : vrais totaux et suite d\'une colonne', async () => {
+      const total = await page.getByText('640', { exact: true }).isVisible();
+      await page.getByRole('button', { name: 'Afficher la suite (126)' }).click({ timeout: 4000 });
+      await page.getByText('#77', { exact: true }).waitFor({ timeout: 4000 });
+      return total && calls.some(c => c[0] === 'MORE' && c[1].includes('column=open') && c[1].includes('offset=2'));
+    });
+    await page.unroute(isMore);
+    const panel = r => (r.request().method() === 'PATCH' ? calls.push(['PATCH', '/api/panels/1', '', r.request().postDataJSON()]) && json({ ...MOCK['/api/panels'][0], discord: { ok: false, reason: 'gone' } })(r) : r.fallback());
+    await page.route('**/api/panels/1', panel);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + '/reglages/panels', { waitUntil: 'networkidle' });
+    await step('réglages sur téléphone : la page d\'abord, le menu à la demande', async () => {
+      const search = page.locator('#settings-menu input').first(), menu = page.getByRole('button', { name: 'Menu', exact: true });
+      const hidden = !await search.isVisible(); await menu.click({ timeout: 4000 });
+      const shown = await search.isVisible(); await menu.click({ timeout: 4000 });
+      return hidden && shown && !await search.isVisible();
+    });
+    await step('panel sur téléphone : éditeur dans la largeur', async () => {
+      await page.getByRole('button', { name: /^Modifier/ }).first().click({ timeout: 4000 });
+      const box = await page.getByLabel('Nom interne').boundingBox(), label = await page.getByPlaceholder('Label du bouton').first().boundingBox();
+      return box.width > 200 && label.width > 120 && box.x >= 0 && box.x + box.width <= 390;
+    });
+    await step('panel enregistré, message Discord disparu : dit', async () => {
+      await page.getByRole('button', { name: 'Sauvegarder', exact: true }).click({ timeout: 4000 });
+      await page.getByText('son message n\'est plus sur Discord').first().waitFor({ timeout: 4000 });
+      return sent('PATCH', '/api/panels/1')?.[3].buttons.map(b => b.id).join() === '1,2';
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.unroute('**/api/panels/1', panel); await page.unroute('**/api/**', record);
+    state.me = me;
+    if (wrong.length) failures.push(`[${theme}] grades, Kanban, panels, réglages sur téléphone : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} grades, Kanban, panels, réglages sur téléphone`);
   }
 
   if (SOME.length) { await page.close(); return; }

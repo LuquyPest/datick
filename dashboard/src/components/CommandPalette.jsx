@@ -17,7 +17,7 @@ const ALL_COMMANDS = [
   { id: 'staff',       label: 'Mes stats',   icon: BarChart2,       to: '/staff',       roles: ['support'] },
   { id: 'equipe',      label: 'Équipe',      icon: Users,           to: '/equipe',      roles: ['fondateur'] },
   { id: 'grades',      label: 'Grades',      icon: Shield,          to: '/grades',      roles: ['fondateur'] },
-  { id: 'roles',       label: 'Rôles',       icon: UserCog,         to: '/roles',       roles: ['fondateur'] },
+  { id: 'roles',       label: 'Accès par tag', icon: UserCog,         to: '/roles',       roles: ['fondateur'] },
   { id: 'tags',        label: 'Tags',        icon: Tag,             to: '/tags',        roles: ['fondateur'] },
   { id: 'audit',       label: 'Audit',       icon: ClipboardList,   to: '/audit',       roles: ['fondateur'] },
   { id: 'blacklist',   label: 'Blacklist',   icon: ShieldBan,       to: '/blacklist',   roles: ['fondateur'] },

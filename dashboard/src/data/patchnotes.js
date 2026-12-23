@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v16.1.0',
+    date: 'à venir',
+    title: 'Panels, Kanban, grades et formulaires corrigés',
+    titleEn: 'Panels, Kanban, grades and forms fixed',
+    changes: [
+      { type: 'fix', text: 'Panels Discord : modifier un panel déjà publié met à jour son message, et ses boutons continuent de répondre. Si le message n\'a pas pu être changé, Datick le dit.', en: 'Discord panels: editing a published panel updates its message, and its buttons keep working. If the message could not be changed, Datick says so.' },
+      { type: 'fix', text: 'Kanban : chaque colonne affiche le vrai nombre de tickets et permet d\'afficher la suite.', en: 'Kanban: each column shows the real number of tickets and lets you show more.' },
+      { type: 'fix', text: 'Grades : une personne qui gère les grades sans être fondateur peut de nouveau en modifier un.', en: 'Grades: someone who manages grades without being a founder can edit one again.' },
+      { type: 'fix', text: 'Formulaires : l\'interrupteur « Actif » est respecté dès la création, et la page prévient quand les formulaires sont coupés pour tout l\'espace.', en: 'Forms: the Active switch is respected from creation, and the page warns when forms are off for the whole space.' },
+      { type: 'impr', text: 'Le réglage « Rôles » s\'appelle maintenant « Accès par tag » et se trouve dans « Équipe ».', en: 'The Roles setting is now called Access by tag and sits in Team.' },
+      { type: 'impr', text: 'Sur téléphone : l\'éditeur de panel tient dans l\'écran, et une page de réglages s\'affiche avant le menu.', en: 'On a phone: the panel editor fits the screen, and a settings page comes before the menu.' },
+    ],
+  },
+  {
     version: 'v16.0.0',
     date: '23 décembre 2026',
     title: 'Règles, délais, analytiques et planning refaits',

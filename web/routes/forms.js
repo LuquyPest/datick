@@ -1,9 +1,15 @@
 const express = require('express');
 const router = express.Router();
 const { logAudit } = require('../../utils/gradePermissions');
+const { saveRows } = require('../../utils/panels');
 
 const VALID_STYLES = ['short', 'paragraph'];
 const MAX_FIELDS = 5; // Discord modal limit
+
+const saveFields = (db, formId, fields) => saveRows(db, 'intake_form_fields', 'form_id', formId, fields, f => ({
+  label: f.label.trim(), placeholder: f.placeholder || null, style: f.style || 'short', required: f.required !== false ? 1 : 0,
+  min_length: f.min_length ?? null, max_length: f.max_length ?? null,
+}));
 
 function validateField(f) {
   if (!f.label || typeof f.label !== 'string' || f.label.length > 45) return 'label invalide (max 45 chars)';
@@ -30,7 +36,7 @@ router.get('/', async (req, res) => {
 // POST /api/forms
 router.post('/', async (req, res) => {
   if (!req.userIsFondateur) return res.status(403).json({ error: 'Réservé au fondateur' });
-  const { name, subject, fields = [] } = req.body;
+  const { name, subject, active, fields = [] } = req.body;
   if (!name?.trim()) return res.status(400).json({ error: 'Nom requis' });
   if (fields.length > MAX_FIELDS) return res.status(400).json({ error: `Maximum ${MAX_FIELDS} champs (limite Discord)` });
   for (const f of fields) {
@@ -39,17 +45,11 @@ router.post('/', async (req, res) => {
   }
   try {
     const r = await req.guildDb(
-      'INSERT INTO intake_forms (name, subject, active) VALUES (?, ?, 1)',
-      [name.trim(), subject || null]
+      'INSERT INTO intake_forms (name, subject, active) VALUES (?, ?, ?)',
+      [name.trim(), subject || null, active === undefined || active ? 1 : 0]
     );
     const formId = r.insertId;
-    for (let i = 0; i < fields.length; i++) {
-      const f = fields[i];
-      await req.guildDb(
-        'INSERT INTO intake_form_fields (form_id, label, placeholder, style, required, min_length, max_length, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [formId, f.label.trim(), f.placeholder || null, f.style || 'short', f.required !== false ? 1 : 0, f.min_length ?? null, f.max_length ?? null, i]
-      );
-    }
+    await saveFields(req.guildDb, formId, fields);
     await logAudit(req.session.user.id, req.session.user.username, 'form_create', 'form', formId, { name }, req.guildDb);
     const [form] = await req.guildDb('SELECT * FROM intake_forms WHERE id = ?', [formId]);
     form.fields = await req.guildDb('SELECT * FROM intake_form_fields WHERE form_id = ? ORDER BY position ASC', [formId]);
@@ -64,6 +64,11 @@ router.post('/', async (req, res) => {
 router.patch('/:id', async (req, res) => {
   if (!req.userIsFondateur) return res.status(403).json({ error: 'Réservé au fondateur' });
   const { name, subject, active, fields } = req.body;
+  if (Array.isArray(fields)) { // before anything is written
+    if (fields.length > MAX_FIELDS) return res.status(400).json({ error: `Maximum ${MAX_FIELDS} champs (limite Discord)` });
+    const err = fields.map(validateField).find(Boolean);
+    if (err) return res.status(400).json({ error: err });
+  }
   try {
     const [form] = await req.guildDb('SELECT * FROM intake_forms WHERE id = ?', [req.params.id]);
     if (!form) return res.status(404).json({ error: 'Formulaire introuvable' });
@@ -73,21 +78,7 @@ router.patch('/:id', async (req, res) => {
       [name ?? form.name, subject !== undefined ? (subject || null) : form.subject, active !== undefined ? (active ? 1 : 0) : form.active, form.id]
     );
 
-    if (Array.isArray(fields)) {
-      if (fields.length > MAX_FIELDS) return res.status(400).json({ error: `Maximum ${MAX_FIELDS} champs` });
-      for (const f of fields) {
-        const err = validateField(f);
-        if (err) return res.status(400).json({ error: err });
-      }
-      await req.guildDb('DELETE FROM intake_form_fields WHERE form_id = ?', [form.id]);
-      for (let i = 0; i < fields.length; i++) {
-        const f = fields[i];
-        await req.guildDb(
-          'INSERT INTO intake_form_fields (form_id, label, placeholder, style, required, min_length, max_length, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          [form.id, f.label.trim(), f.placeholder || null, f.style || 'short', f.required !== false ? 1 : 0, f.min_length ?? null, f.max_length ?? null, i]
-        );
-      }
-    }
+    if (Array.isArray(fields)) await saveFields(req.guildDb, form.id, fields);
 
     await logAudit(req.session.user.id, req.session.user.username, 'form_update', 'form', form.id, { name }, req.guildDb);
     const [updated] = await req.guildDb('SELECT * FROM intake_forms WHERE id = ?', [form.id]);

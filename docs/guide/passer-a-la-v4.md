@@ -39,7 +39,7 @@ Une instance en v3 passe en v4 **sans rien faire** : mets à jour comme d'habitu
 
 ## Un espace sans Discord
 
-Dans un espace qui n'est relié à aucun serveur Discord, le dashboard masque ce qui ne peut pas marcher : **Panels**, **Rôles**, **Santé du serveur**, **Newsletter**, l'onglet **Salons** des paramètres, les rôles d'accès, l'apparence du bot et le format des tickets sur Discord. Les tickets vivent dans le dashboard ; les demandeurs arrivent par e-mail (boîte de support) ou par l'[espace membre](./espace-membre) avec un lien de connexion.
+Dans un espace qui n'est relié à aucun serveur Discord, le dashboard masque ce qui ne peut pas marcher : **Panels**, **Santé du serveur**, **Newsletter**, l'onglet **Salons** des paramètres, les rôles d'accès, l'apparence du bot et le format des tickets sur Discord. Les tickets vivent dans le dashboard ; les demandeurs arrivent par e-mail (boîte de support) ou par l'[espace membre](./espace-membre) avec un lien de connexion.
 
 Relier l'espace à un serveur Discord plus tard fait tout réapparaître, sans rien perdre.
 

@@ -84,6 +84,8 @@ export default function SettingsHub() {
   const [open, setOpen] = useState(() => new Set(current ? [current.category] : []));
   useEffect(() => { if (current) setOpen(o => (o.has(current.category) ? o : new Set([...o, current.category]))); }, [current]);
   const blocks = useBlocks(mainRef, current?.id);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [pageId]);
 
   if (!pages.length) return <Navigate to="/" replace />;
   if (pageId && (!current || current.href)) return <Navigate to="/reglages" replace />;
@@ -167,9 +169,17 @@ export default function SettingsHub() {
   return (
     <div className="flex flex-col md:flex-row min-h-full">
       <nav aria-label="Réglages" className="md:w-72 shrink-0 border-b md:border-b-0 md:border-r border-overlay/6 p-4 space-y-3 md:sticky md:top-0 md:h-screen md:overflow-y-auto">
-        <Link to="/reglages" onClick={leave} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-overlay/4">
-          <LayoutGrid size={16} aria-hidden="true" />Tous les réglages
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/reglages" onClick={leave} className="flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-ink-2 hover:text-ink-1 hover:bg-overlay/4">
+            <LayoutGrid size={16} aria-hidden="true" />Tous les réglages
+          </Link>
+          {/* v16.1: on a phone the page comes first, the menu on demand */}
+          <button type="button" aria-expanded={menu} aria-controls="settings-menu" onClick={() => setMenu(m => !m)}
+            className="md:hidden inline-flex items-center gap-1.5 rounded-lg border border-overlay/10 px-3 py-1.5 text-sm text-ink-2 hover:text-ink-1">
+            Menu{menu ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
+          </button>
+        </div>
+        <div id="settings-menu" className={`space-y-3 ${menu ? '' : 'hidden md:block'}`}>
         {searchBox()}
         {query ? results : (
           <ul className="space-y-1">
@@ -205,6 +215,7 @@ export default function SettingsHub() {
             })}
           </ul>
         )}
+        </div>
       </nav>
 
       <main ref={mainRef} className="flex-1 min-w-0 p-4 md:p-6 space-y-5 max-w-5xl" aria-labelledby="settings-page-title">
