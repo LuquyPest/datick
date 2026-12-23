@@ -120,6 +120,7 @@ const SHOTS = [
   ['formulaire', '/reglages/formulaires/1', PRO], ['panel', '/reglages/panels/1', PRO], // v16.2
   ['equipe-personne', '/reglages/equipe/2?onglet=droits', PRO], ['grade', '/reglages/grades/2', PRO], // v16.3
   ['champ', '/reglages/champs/3', PRO], ['workflow', '/reglages/workflow', { ...PRO, viewport: { width: 1440, height: 1000 }, after: page => page.getByRole('list', { name: 'Transitions' }).getByRole('button').first().click() }], // v16.4
+  ['cle-api', '/reglages/api/1', PRO], ['tag', '/reglages/tags/2', { ...PRO, after: page => page.getByLabel('Tag à garder').selectOption('1') }], // v16.5
   ['formulaire-public', '/formulaire/123456789012345678/arrivee', { ...PRO, anonymous: true, viewport: { width: 1100, height: 640 } }],
   ['ticket-mobile', `/tickets/${T.id}`, { ...PRO, viewport: { width: 390, height: 844 }, mobile: true }],
   // Guides of the v7 functions (v8): data of the smoke test's fixtures
@@ -174,7 +175,7 @@ for (const [name, p, o = {}] of SHOTS) {
   if (ONLY && !ONLY.includes(name)) continue;
   const page = await browser.newPage({ viewport: o.viewport || { width: 1440, height: 900 }, isMobile: !!o.mobile, hasTouch: !!o.mobile, locale: 'fr-FR', deviceScaleFactor: o.mobile ? 2 : 1 });
   await page.addInitScript(([t, sk, st]) => { localStorage.setItem('theme', t); localStorage.setItem('uiLang', 'fr'); localStorage.setItem('uiSkinV2', sk); for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, [o.theme || 'dark', o.skin || 'classic', o.storage || {}]);
-  await page.route('**/api/**', route => {
+  await page.route(u => u.pathname.startsWith('/api/'), route => {
     const u = new URL(route.request().url());
     if (o.anonymous && (u.pathname.endsWith('/auth/me') || u.pathname === '/api/member/me')) return route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
     if (u.pathname === '/api/attachment') return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });

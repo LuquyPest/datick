@@ -1,175 +1,109 @@
-import React, { useEffect, useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
-import api from '../api';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Loader2, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { fmtDate } from '../utils/format';
+import api from '../api';
+import BlockForm from '../components/BlockForm';
+import DataList, { eachRow } from '../components/DataList';
+import KindIcon, { KIND } from '../components/KindIcon';
+import ObjectPicker from '../components/ObjectPicker';
+import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import { confirmToast } from '../utils/confirmToast';
-import useDialog from '../hooks/useDialog';
+import { fmtDate } from '../utils/format';
 
-const DURATIONS = [
-  { value: '1d',        label: '1 jour' },
-  { value: '7d',        label: '7 jours' },
-  { value: '30d',       label: '30 jours' },
-  { value: 'permanent', label: 'Permanent' }
-];
+// Réglages → Blacklist (v16.5): people chosen by name among the contacts, whatever they write from,
+// with their last tickets in sight before deciding
+const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, DISCORD = /^\d{17,20}$/, SMALL = 'tap text-xs text-primary-light hover:underline';
+const search = q => api.get('/profiles', { params: { q } }).then(r => {
+  const found = (r.data?.members || []).slice(0, 8).map(m => ({ id: m.member_id, name: m.tag || m.member_id, detail: [m.email, `${m.tickets} ticket(s)`].filter(Boolean).join(' · ') }));
+  // An address or an account that never wrote can be blocked too
+  if (MAIL.test(q) && !found.some(m => m.detail.toLowerCase().includes(q.toLowerCase()))) found.push({ id: '', email: q, name: q });
+  if (DISCORD.test(q) && !found.some(m => m.id === q)) found.push({ id: q, name: q });
+  return found;
+});
 
-function AddModal({ onClose, onAdded }) {
-  const dialogRef = useDialog(onClose);
-  const [form, setForm] = useState({ userId: '', userTag: '', reason: '', duration: 'permanent' });
-  const [loading, setLoading] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!form.userId || !form.userTag) return toast.error('ID et tag requis');
-    setLoading(true);
-    try {
-      await api.post('/blacklist', form);
-      toast.success('Utilisateur banni');
-      onAdded();
-      onClose();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+function LastTickets({ tickets }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-md shadow-2xl">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold text-ink-1">Ajouter à la blacklist</h2>
-          <button aria-label="Fermer" onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={18} /></button>
-        </div>
-        <form onSubmit={submit} className="space-y-3">
-          <div>
-            <label htmlFor="blacklist-1" className="text-xs text-ink-3 mb-1 block">User ID Discord *</label>
-            <input id="blacklist-1" type="text" value={form.userId} onChange={e => setForm(f => ({ ...f, userId: e.target.value }))} placeholder="123456789012345678"
-              className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary" />
-          </div>
-          <div>
-            <label htmlFor="blacklist-2" className="text-xs text-ink-3 mb-1 block">Username *</label>
-            <input id="blacklist-2" type="text" value={form.userTag} onChange={e => setForm(f => ({ ...f, userTag: e.target.value }))} placeholder="user#0000"
-              className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary" />
-          </div>
-          <div>
-            <label htmlFor="blacklist-3" className="text-xs text-ink-3 mb-1 block">Raison (optionnel)</label>
-            <input id="blacklist-3" type="text" value={form.reason} onChange={e => setForm(f => ({ ...f, reason: e.target.value }))} placeholder="Raison"
-              className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary" />
-          </div>
-          <div>
-            <label className="text-xs text-ink-3 mb-1 block">Durée</label>
-            <div className="grid grid-cols-4 gap-1">
-              {DURATIONS.map(d => (
-                <button
-                  key={d.value}
-                  type="button"
-                  onClick={() => setForm(f => ({ ...f, duration: d.value }))}
-                  className={`py-1.5 rounded-lg text-xs font-medium border transition-colors ${form.duration === d.value
-                    ? 'bg-red-600/20 border-red-600/50 text-red-400'
-                    : 'bg-surface border-overlay/8 text-ink-2 hover:border-overlay/12'}`}
-                >
-                  {d.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex gap-2 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 py-2 rounded-lg bg-surface text-ink-2 text-sm hover:bg-surface-hover transition-colors">Annuler</button>
-            <button type="submit" disabled={loading} className="flex-1 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-500 transition-colors disabled:opacity-50">
-              {loading ? 'Ajout...' : 'Bannir'}
-            </button>
-          </div>
-        </form>
-      </div>
+    <section className="rounded-2xl border border-overlay/6 bg-surface-card p-4 max-w-2xl">
+      <h2 className="text-sm font-semibold text-ink-1">Ses derniers tickets</h2>
+      {!tickets.length && <p className="mt-2 text-sm text-ink-3">Aucun ticket.</p>}
+      <ul className="mt-1 divide-y divide-overlay/5">
+        {tickets.slice(0, 5).map(t => (
+          <li key={t.id} className="flex items-center gap-3 py-2 text-sm">
+            <Link to={`/tickets/${t.id}`} translate="no" className="min-w-0 flex-1 truncate text-ink-1 hover:text-primary-light">{`#${t.id} ${t.subject || ''}`}</Link>
+            <span className="text-xs text-ink-3">{t.status === 'open' ? 'Ouvert' : 'Fermé'}</span>
+            <time className="text-xs text-ink-3 whitespace-nowrap">{fmtDate(t.created_at, { dateStyle: 'short' })}</time>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Person({ person, onDone }) {
+  const [p, setP] = useState(null);
+  useEffect(() => {
+    if (person.email) { setP({ tag: person.email, tickets: [] }); return undefined; }
+    let live = true;
+    api.get(`/profiles/${encodeURIComponent(person.id)}`).then(r => { if (live) setP(r.data); }).catch(err => { toast.error(err.response?.data?.error || 'Erreur'); onDone(false); });
+    return () => { live = false; };
+  }, [person]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!p) return <Loader2 size={16} className="animate-spin text-ink-4" />;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm font-semibold text-ink-1" translate="no">{p.tag || person.name}</p>
+      <LastTickets tickets={p.tickets} />
+      <BlockForm name={p.tag || person.name} email={person.email} identities={p.identities || []} blocked={p.blocked || []} reason={p.blacklist?.reason} until={p.blacklist?.expires_at} onDone={onDone} />
     </div>
   );
 }
 
 export default function Blacklist() {
-  const [list, setList] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-
-  const load = () => {
-    setLoading(true);
-    api.get('/blacklist').then(r => setList(r.data)).finally(() => setLoading(false));
+  const [list, setList] = useState(null), [adding, setAdding] = useState(false), [person, setPerson] = useState(null);
+  const load = useCallback(() => api.get('/blacklist').then(r => setList((Array.isArray(r.data) ? r.data : []).map(u => ({ ...u, id: u.user_id })))).catch(() => setList(false)), []);
+  useEffect(() => { load(); }, [load]);
+  if (list === false) return <p className="p-6 text-sm text-ink-3">Indisponible.</p>;
+  const close = changed => { setAdding(false); setPerson(null); if (changed) load(); };
+  const unblock = u => api.delete(`/blacklist/${encodeURIComponent(u.user_id)}`);
+  const one = async u => {
+    if (!await confirmToast(`Débloquer ${u.user_tag} ?`)) return;
+    try { await unblock(u); toast.success('Contact débloqué'); load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
-
-  useEffect(() => { load(); }, []);
-
-  const remove = async (userId, tag) => {
-    if (!await confirmToast(`Retirer ${tag} de la blacklist ?`)) return;
-    try {
-      await api.delete(`/blacklist/${userId}`);
-      setList(l => l.filter(u => u.user_id !== userId));
-      toast.success('Retiré de la blacklist');
-    } catch {
-      toast.error('Erreur lors de la suppression');
-    }
-  };
-
+  const kinds = [...new Set((list || []).map(u => u.kind || 'discord'))];
+  const columns = [
+    { id: 'name', label: 'Personne', text: u => u.user_tag, render: u => <span translate="no">{u.user_tag}</span> },
+    { id: 'kind', label: 'Écrit par', text: u => KIND[u.kind]?.label || 'Discord', render: u => <span className="inline-flex items-center gap-1.5"><KindIcon kind={u.kind} size={13} /><span>{KIND[u.kind]?.label || 'Discord'}</span></span> },
+    { id: 'reason', label: 'Raison', text: u => u.reason || '', render: u => u.reason && <span translate="no" className="wrap-anywhere">{u.reason}</span> },
+    { id: 'tickets', label: 'Tickets', text: u => String(u.tickets ?? 0), sort: u => u.tickets ?? 0 },
+    { id: 'by', label: 'Bloquée par', text: u => u.added_by_tag, render: u => <span translate="no">{u.added_by_tag}</span> },
+    { id: 'date', label: 'Depuis le', text: u => fmtDate(u.added_at, { dateStyle: 'short' }), sort: u => new Date(u.added_at).getTime() },
+    { id: 'until', label: 'Jusqu\'au', text: u => (u.expires_at ? fmtDate(u.expires_at) : 'Permanent'), sort: u => (u.expires_at ? new Date(u.expires_at).getTime() : Infinity) },
+    { id: 'do', label: 'Actions', text: () => '', sort: false, render: u => <span className="inline-flex gap-3"><button type="button" onClick={() => { setAdding(false); setPerson({ id: u.user_id, name: u.user_tag }); }} aria-label={`Modifier le blocage de ${u.user_tag}`} className={SMALL}>Modifier</button><button type="button" onClick={() => one(u)} aria-label={`Débloquer ${u.user_tag}`} className={SMALL}>Débloquer</button></span> },
+  ];
+  const filters = [
+    { id: 'kind', label: 'Écrit par', options: kinds.map(k => ({ value: k, label: KIND[k]?.label || k })), match: (u, v) => (u.kind || 'discord') === v },
+    { id: 'duree', label: 'Durée', options: [{ value: 'permanent', label: 'Permanent' }, { value: 'limite', label: 'Avec une fin' }], match: (u, v) => !u.expires_at === (v === 'permanent') },
+  ];
   return (
-    <div className="p-6 space-y-5">
-      {showModal && <AddModal onClose={() => setShowModal(false)} onAdded={load} />}
-
-      <div className="flex items-start justify-between">
-        <div>
+    <div className="p-4 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold text-ink-1">Blacklist</h1>
-          <p className="text-sm text-ink-3 mt-0.5">{list.length} utilisateur(s) banni(s)</p>
+          <p className="text-sm text-ink-3 mt-0.5">Les personnes bloquées ne peuvent plus ouvrir de ticket, par la façon d'écrire indiquée.</p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-medium transition-colors"
-        >
-          <Plus size={15} /> Ajouter
-        </button>
+        {!adding && !person && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Bloquer une personne</button>}
       </div>
-
-      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-x-auto" tabIndex={0} role="region" aria-label="Blacklist">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-overlay/6 text-xs text-ink-3 uppercase tracking-wider">
-              <th className="text-left px-4 py-3 font-medium">Utilisateur</th>
-              <th className="text-left px-4 py-3 font-medium">Raison</th>
-              <th className="text-left px-4 py-3 font-medium">Banni par</th>
-              <th className="text-left px-4 py-3 font-medium">Date</th>
-              <th className="text-left px-4 py-3 font-medium">Expire</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={6} className="text-center py-10 text-ink-4">Chargement...</td></tr>
-            ) : !list.length ? (
-              <tr><td colSpan={6} className="text-center py-10 text-ink-4">Blacklist vide</td></tr>
-            ) : list.map(u => (
-              <tr key={u.user_id} className="border-b border-overlay/[0.06]/50 last:border-0 hover:bg-surface/30 transition-colors">
-                <td className="px-4 py-3">
-                  <p className="text-ink-1 font-medium">{u.user_tag}</p>
-                  <p className="text-xs text-ink-4 font-mono">{u.user_id}</p>
-                </td>
-                <td className="px-4 py-3 text-ink-2 max-w-xs">{u.reason || <span className="italic text-ink-4">—</span>}</td>
-                <td className="px-4 py-3 text-ink-2">{u.added_by_tag}</td>
-                <td className="px-4 py-3 text-ink-3 text-xs whitespace-nowrap">{fmtDate(u.added_at)}</td>
-                <td className="px-4 py-3 text-xs whitespace-nowrap">
-                  {u.expires_at
-                    ? <span className="text-amber-400">{fmtDate(u.expires_at)}</span>
-                    : <span className="text-ink-4 italic">Permanent</span>}
-                </td>
-                <td className="px-4 py-3">
-                  <button aria-label={`Retirer ${u.user_tag} de la blacklist`}
-                    onClick={() => remove(u.user_id, u.user_tag)}
-                    className="p-1.5 rounded-lg text-ink-4 hover:text-red-400 hover:bg-red-600/10 transition-colors"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {adding && !person && (
+        <section className="rounded-2xl border border-overlay/6 bg-surface-card p-4 space-y-2 max-w-2xl">
+          <h2 className="text-sm font-semibold text-ink-1">Qui bloquer ?</h2>
+          <ObjectPicker autoFocus search={search} onPick={setPerson} label="Personne à bloquer" placeholder="Nom, adresse e-mail ou identifiant Discord" />
+          <button type="button" onClick={() => close(false)} className={SECONDARY}>Annuler</button>
+        </section>
+      )}
+      {person && <Person key={person.id || person.email} person={person} onDone={close} />}
+      <DataList id="blocages" label="Blacklist" rows={list} columns={columns} filters={filters} href={u => `/profils/${encodeURIComponent(u.user_id)}`} defaultSort="date:desc" searchLabel="Rechercher une personne"
+        actions={[{ id: 'unblock', label: 'Débloquer', run: async rows => { await eachRow(rows, unblock); load(); } }]}
+        empty={<p>Personne n'est bloqué.</p>} />
     </div>
   );
 }

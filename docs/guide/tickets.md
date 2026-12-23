@@ -350,6 +350,18 @@ Sur un **changement**, une **mise en production** ou un **ticket** (une livraiso
 - **Droits** : lire demande `view_tickets` ; modifier, fusionner et détacher demandent `reply_ticket`. Chaque fusion et chaque détachement sont inscrits au journal.
 - L'**effacement des données** d'un membre (RGPD) retire aussi son identité de sa fiche, et la fiche si elle n'en a plus d'autre.
 
+## Les tags
+
+**Réglages → Tags** montre le nombre de tickets de chaque tag, dont les ouverts, et la date du dernier. La page d'un tag dit aussi ce qui s'en sert : règles, macros, équipes, adresses e-mail, groupes d'accès.
+
+**Fusionner** : deux tags disent la même chose ? Ouvre celui qui doit disparaître et choisis le **tag à garder**. La page annonce combien de tickets sont touchés et ce qui suit avec eux, puis demande une confirmation. La fusion est au journal et ne s'annule pas. Deux tags qui n'ouvrent pas aux mêmes [groupes d'accès](./equipe) ne se fusionnent pas : des tickets changeraient de lecteurs.
+
+![Un tag, ce qui s'en sert, et la fusion annoncée avec son nombre de tickets](/images/tag.png)
+
+## Bloquer une personne
+
+**Réglages → Blacklist** (fondateurs), ou **Bloquer** sur une fiche contact. Cherche la personne par son nom, son adresse e-mail ou son ID Discord : ses derniers tickets s'affichent avant de décider. Coche les façons d'écrire à bloquer (Discord, e-mail, messageries), avec une raison et une durée si besoin. Une adresse qui n'a jamais écrit se bloque aussi. Ses tickets ouverts le restent.
+
 ## Rétention, archives et données personnelles
 
 **Réglages → Fermeture et satisfaction → Rétention et archives** (fondateurs) :
@@ -357,11 +369,11 @@ Sur un **changement**, une **mise en production** ou un **ticket** (une livraiso
 - **Tickets clos depuis plus de N mois** (1 à 240) : **conservés** (par défaut), **anonymisés** ou **supprimés**, chaque nuit. Anonymiser retire le demandeur, le sujet, le contenu des messages, les transcripts, les pièces jointes, les copies, les champs personnalisés, le commentaire de la note et les réponses à l'enquête (ses liens sont fermés) ; restent les dates, le statut, le type, l'équipe, les personnes assignées, les temps et les coûts, pour que les statistiques gardent leur sens. Supprimer efface le ticket et tout ce qui s'y rattache. Le réglage affiche combien de tickets sont concernés aujourd'hui ; **Appliquer maintenant** les traite tout de suite, par lots (une confirmation d'abord). Chaque nuit, la rétention traite ce qui est dû, jusqu'à 5 000 tickets ; chaque passage est inscrit au journal.
 - **Archiver les tickets clos depuis plus de M mois** (0 : jamais) : ils sortent de la liste des tickets par défaut, mais une **recherche** les retrouve toujours, et le filtre **Archives** (« Avec les archives », « Archives seules ») les affiche.
 
-**Données des membres** (fondateurs) accepte un **ID Discord** ou une **adresse e-mail** : l'adresse retrouve les identités du demandeur (e-mail, web, et Discord par sa fiche contact). L'**export** JSON couvre toutes les identités de la fiche contact ; l'**effacement** se fait identité par identité ; pour un demandeur par e-mail ou web, il retire aussi son adresse du carnet, des copies sur les tickets des autres et de la quarantaine.
+**Données des membres** (fondateurs) retrouve une personne par son **nom**, son **adresse e-mail**, son **téléphone** ou son **ID Discord**, avec toutes ses identités (e-mail, web, messageries, et Discord par sa fiche contact). L'**export** JSON couvre toutes les identités de la fiche contact ; l'**effacement** se fait identité par identité ; pour un demandeur par e-mail ou web, il retire aussi son adresse du carnet, des copies sur les tickets des autres et de la quarantaine.
 
 ### Le registre des traitements
 
-**Données membres → Registre des traitements (RGPD)** (fondateurs) génère le registre de l'article 30 pour l'espace, d'après ses réglages réels : les traitements (tickets, contacts et organisations, comptes du staff, parc et page de statut quand ils servent), les données de chacun, les canaux utilisés, les **destinataires** (Discord, boîte e-mail, passerelle SMS, CRM, Jira/GitHub/GitLab, Slack/Teams, webhooks, extensions, selon ce qui est branché), les **durées de conservation** (la règle de rétention des tickets et celles des journaux de l'instance) et les mesures de sécurité. Le fondateur complète le responsable, l'adresse, le délégué et le contact, ajoute ses notes, puis le télécharge en **PDF** ou en **Markdown**. Il décrit ce que fait l'outil : il se relit avec le reste des traitements de l'organisme.
+**Réglages → Registre des traitements** (fondateurs) génère le registre de l'article 30 pour l'espace, d'après ses réglages réels : les traitements (tickets, contacts et organisations, comptes du staff, parc et page de statut quand ils servent), les données de chacun, les canaux utilisés, les **destinataires** (Discord, boîte e-mail, passerelle SMS, CRM, Jira/GitHub/GitLab, Slack/Teams, webhooks, extensions, selon ce qui est branché), les **durées de conservation** (la règle de rétention des tickets et celles des journaux de l'instance) et les mesures de sécurité. Le fondateur complète le responsable, l'adresse, le délégué et le contact, ajoute ses notes, puis le télécharge en **PDF** ou en **Markdown**. Il décrit ce que fait l'outil : il se relit avec le reste des traitements de l'organisme.
 
 ## Les tâches
 

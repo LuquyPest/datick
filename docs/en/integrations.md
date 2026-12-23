@@ -79,11 +79,15 @@ The key goes in the `Authorization: Bearer <key>` header. The **OpenAPI 3** desc
 
 ### Lifetime, rotation and service accounts
 
-- **Lifetime**: 30, 90 or 180 days, one year, a specific date, or no expiry. A founder can set a **maximum lifetime** for the space (top of the **API keys** page): a new key must then expire within that limit. The founders, and the person responsible for a service account, get an alert in the notification centre **14 days and then 1 day** before expiry, once at each step.
-- **Rotation**: the **Rotate** button gives a new secret, shown once. The old one stays accepted for a **grace period** of your choice (none, 1 hour, 24 hours, 3 or 7 days), so the tool using it can be updated; every response made with the old one carries the `X-Datick-Key-Rotated: true` header. **Stop now** cuts the old one off before the period ends. The key keeps its name, permissions and expiry date. An [extension](#extensions)'s key rotates with its extension, not here.
+**Settings → API keys** lists the keys, those in use first. Each key has its page: what it can do, its activity, and on the right its end date, last call and allowed addresses. Rights are written in plain words, sorted by domain, and change **without making a new key**. A key of a service account or an extension takes its rights from there.
+
+![The page of an API key: its rights in plain words, last call and end date](/images/cle-api.png)
+
+- **Lifetime**: 30, 90 or 180 days, one year, a specific date, or no expiry. A founder can set a **maximum lifetime** for the space (**API keys** page, under the list): a new key must then expire within that limit. The founders, and the person responsible for a service account, get an alert in the notification centre **14 days and then 1 day** before expiry, once at each step.
+- **Rotation**: the **Renew** button, on the key's page, gives a new secret, shown once. The old one stays accepted for a **grace period** of your choice (none, 1 hour, 24 hours, 3 or 7 days), so the tool using it can be updated; every response made with the old one carries the `X-Datick-Key-Rotated: true` header. **Stop now** cuts the old one off before the period ends. The key keeps its name, permissions and expiry date. An [extension](#extensions)'s key rotates with its extension, not here.
 - **Allowed IP addresses**: a key can be limited to addresses (`203.0.113.7`) or ranges (`198.51.100.0/24`), 20 at most, IPv4 or IPv6. Elsewhere, it answers 403. The list can be changed at any time, without a new key; empty, the key works from anywhere.
 - **Service accounts**: an identity for an application (CRM, monitoring…), with a name, a **person responsible** from the staff and its own permissions. Its keys take its permissions (changing them changes those of all its keys) and act under its name ("Service · account name") in the audit log. **Disabling** the account refuses all its keys at once, re-enabling it restores them; deleting it revokes them. If the person responsible leaves the staff, the page says so.
-- The page shows each key's last use and the IP address it came from. A revoked key keeps the date and author of the revocation. Creation, rotation, revocation and service account changes are in the audit log.
+- The page shows each key's last use and the IP address it came from. A revoked key keeps the date and author of the revocation. Creation, renaming, rights, rotation, revocation and service account changes are in the audit log.
 
 ### Power BI, Excel and Metabase
 

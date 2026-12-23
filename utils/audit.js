@@ -145,6 +145,7 @@ const ACTIONS = {
   tag_create:               ['Tag créé', 'config'],
   tag_update:               ['Tag modifié', 'config'],
   tag_delete:               ['Tag supprimé', 'config'],
+  tag_merge:                ['Tags fusionnés', 'config'],
   template_create:          ['Modèle de réponse créé', 'config'],
   template_update:          ['Modèle de réponse modifié', 'config'],
   template_delete:          ['Modèle de réponse supprimé', 'config'],
@@ -312,6 +313,7 @@ const ACTIONS = {
   faq_import:               ['Articles importés', 'config'],
   // Intégrations
   api_key_create:           ['Clé API créée', 'integrations'],
+  api_key_update:           ['Clé API modifiée', 'integrations'],
   api_key_revoke:           ['Clé API révoquée', 'integrations'],
   api_key_ips:              ['Adresses autorisées d\'une clé API', 'integrations'],
   api_key_rotate:           ['Clé API renouvelée', 'integrations'],

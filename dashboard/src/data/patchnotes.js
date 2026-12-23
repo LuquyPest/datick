@@ -18,6 +18,22 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v16.5.0',
+    date: 'à venir',
+    title: 'Journal, clés API, tags et données : trouver par le nom, comprendre d\'un coup d\'œil',
+    titleEn: 'Journal, API keys, tags and data: find by name, understand at a glance',
+    changes: [
+      { type: 'new', text: 'Journal : filtres en pastilles, personne choisie par son nom. Les filtres restent dans l\'adresse et l\'export CSV les suit.', en: 'Journal: filters as pills, a person chosen by name. Filters stay in the address and the CSV export follows them.' },
+      { type: 'new', text: 'Clés API : une page par clé, avec ses droits en clair et son activité. Les droits se changent sans refaire la clé.', en: 'API keys: a page per key, with its rights in plain words and its activity. Rights change without making a new key.' },
+      { type: 'new', text: 'Tags : nombre de tickets, ce qui se sert de chacun, et fusion de deux tags avec le nombre de tickets annoncé avant de confirmer.', en: 'Tags: number of tickets, what uses each one, and merging two tags with the number of tickets announced before confirming.' },
+      { type: 'new', text: 'Blacklist : personne choisie par son nom ou son adresse e-mail, avec ses derniers tickets sous les yeux.', en: 'Blacklist: a person chosen by name or e-mail address, with their latest tickets in sight.' },
+      { type: 'impr', text: 'Données des membres : recherche par nom. Le registre des traitements a sa page dans les réglages.', en: 'Member data: search by name. The processing register has its own page in the settings.' },
+      { type: 'fix', text: 'Un blocage temporaire terminé ne bloque plus les e-mails et les messageries.', en: 'A temporary block that has ended no longer blocks e-mails and messaging apps.' },
+      { type: 'fix', text: 'Un blocage posé sur une adresse e-mail se lève depuis la page Blacklist.', en: 'A block set on an e-mail address can be lifted from the Blacklist page.' },
+      { type: 'fix', text: 'Fiche ticket : la liste d\'ajout de tag a un nom pour les lecteurs d\'écran.', en: 'Ticket page: the add-a-tag list has a name for screen readers.' },
+    ],
+  },
+  {
     version: 'v16.4.0',
     date: '23 décembre 2026',
     title: 'Parcours du ticket : champs plus riches, une page par procédure, récurrence et modèle',

@@ -81,6 +81,28 @@ async function setIps(db, id, input) {
   return { name: u[0].name, allowedIps: r.value };
 }
 
+// The name and the permissions of a key (v16.5): not those of an extension, which go with it, nor the
+// permissions of a service account's key, which are the account's
+async function update(db, id, { name, permissions }) {
+  const [k] = await db('SELECT k.id, k.name, k.permissions, k.service_account_id, e.id AS extension_id FROM api_keys k LEFT JOIN extensions e ON e.api_key_id = k.id WHERE k.id = ? AND k.active = 1', [Number(id)]);
+  if (!k) throw err('Clé introuvable, révoquée ou expirée', 404);
+  if (k.extension_id) throw err('Cette clé appartient à une extension : elle change avec elle');
+  const out = {};
+  if (name !== undefined) {
+    if (typeof name !== 'string' || !name.trim() || name.length > 100) throw err('Nom requis (100 caractères au plus)');
+    out.name = name.trim();
+  }
+  if (permissions !== undefined) {
+    if (k.service_account_id) throw err('Les droits de cette clé sont ceux de son compte de service');
+    if (!Array.isArray(permissions)) throw err('Droits invalides');
+    out.permissions = cleanPerms(permissions);
+  }
+  const before = cleanPerms(parseJsonField(k.permissions, []));
+  for (const [c, v] of Object.entries(out)) await db(`UPDATE api_keys SET ${c} = ? WHERE id = ?`, [c === 'permissions' ? JSON.stringify(v) : v, k.id]);
+  return { name: out.name || k.name, renamed: out.name && out.name !== k.name ? k.name : null,
+    added: (out.permissions || before).filter(p => !before.includes(p)), removed: out.permissions ? before.filter(p => !out.permissions.includes(p)) : [] };
+}
+
 // ── Authentication (routes/apiV1.js, shared by v2 and v3) ──
 // → { row, permissions:Set, label, viaPrevious } or null
 async function authenticate(db, raw) {
@@ -267,7 +289,7 @@ async function runExpiryWarnings() {
   }
 }
 
-module.exports = {
+module.exports = { update,
   VALID_PERMS, MAX_GRACE_HOURS, WARN_DAYS, MAX_ACCOUNTS, hashKey, newSecret, cleanPerms, cleanExpiry, maxDays,
   cleanIps, ipAllowed, setIps, authenticate, list, create, rotate, endGrace, revoke,
   listAccounts, createAccount, updateAccount, deleteAccount, warnExpiring, runExpiryWarnings,

@@ -19,7 +19,7 @@ function buildFilters(req, res) {
   const where = [];
   const params = [];
   const action = q('action'), category = q('category'), source = q('source');
-  const actor = q('actor'), ticket = q('ticket'), from = q('from'), to = q('to'), search = q('q');
+  const actor = q('actor'), actorId = q('actorId'), ticket = q('ticket'), from = q('from'), to = q('to'), search = q('q');
 
   if (action) {
     if (!ACTIONS[action]) { res.status(400).json({ error: 'Action inconnue' }); return null; }
@@ -38,6 +38,8 @@ function buildFilters(req, res) {
     where.push('(actor_id = ? OR actor_tag LIKE ?)');
     params.push(actor, `%${actor.slice(0, 100).replace(/[\\%_]/g, '\\$&')}%`);
   }
+  // v16.5: one person, chosen by name
+  if (actorId) { where.push('actor_id = ?'); params.push(actorId.slice(0, 32)); }
   if (ticket) {
     const id = parseInt(ticket.replace(/^#/, ''));
     if (!id) { res.status(400).json({ error: 'Numéro de ticket invalide' }); return null; }
@@ -129,22 +131,52 @@ router.get('/meta', (req, res) => {
   });
 });
 
+// Names behind the identifiers of a page of the journal: staff first, then contacts. An actor written
+// under an identifier (a requester who rated, an old account) is shown by name
+const idLike = v => /^(\d{17,20}|[a-z]{2,4}:[0-9a-f]{24})$/.test(String(v || ''));
+async function namesOf(db, ids) {
+  const list = [...new Set(ids.filter(idLike))];
+  if (!list.length) return new Map();
+  const [contacts, staff] = await Promise.all([
+    db('SELECT ci.value AS id, COALESCE(c.display_name, ci.label) AS name FROM contact_identities ci JOIN contacts c ON c.id = ci.contact_id WHERE ci.value IN (?)', [list]),
+    db('SELECT user_id AS id, username AS name FROM dashboard_users WHERE user_id IN (?)', [list]),
+  ]);
+  return new Map([...contacts, ...staff].filter(x => x.name).map(x => [x.id, x.name]));
+}
+
+// GET /api/audit/actors?q= (part of a name) or ?id= — who did something in this journal (v16.5)
+router.get('/actors', async (req, res) => {
+  try {
+    const db = req.guildDb, q = String(req.query.q || '').trim().slice(0, 100), id = String(req.query.id || '').slice(0, 32);
+    if (!q && !id) return res.json([]);
+    const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+    // Also those the journal knows by an identifier only
+    const known = id ? [] : (await db('SELECT user_id AS id FROM dashboard_users WHERE username LIKE ? UNION SELECT ci.value FROM contact_identities ci JOIN contacts c ON c.id = ci.contact_id WHERE c.display_name LIKE ? OR ci.label LIKE ? LIMIT 50', [like, like, like])).map(x => x.id);
+    const rows = await db(`SELECT l.actor_id AS id, l.actor_tag AS name, x.n FROM audit_log l JOIN (SELECT MAX(id) AS last_id, COUNT(*) AS n FROM audit_log
+      WHERE ${id ? 'actor_id = ?' : `actor_tag LIKE ?${known.length ? ' OR actor_id IN (?)' : ''}`} GROUP BY actor_id ORDER BY n DESC LIMIT 10) x ON x.last_id = l.id ORDER BY x.n DESC, l.id DESC`, id ? [id] : known.length ? [like, known] : [like]);
+    const names = await namesOf(db, rows.map(r => r.id));
+    res.json(rows.map(r => ({ id: r.id, name: names.get(r.id) || r.name, n: Number(r.n) })));
+  } catch (err) { fail(res, err); }
+});
+
 // GET /api/audit?page=&action=&category=&source=&actor=&ticket=&from=&to=&q=
 router.get('/', async (req, res) => {
   const f = buildFilters(req, res);
   if (!f) return;
   const page = Math.max(1, parseInt(req.query.page) || 1);
-  const limit = 50;
+  const limit = Math.min(500, Math.max(1, parseInt(req.query.limit) || 50));
+  const offset = req.query.offset === undefined ? (page - 1) * limit : Math.max(0, parseInt(req.query.offset) || 0);
   try {
     const [rows, [{ total }]] = await Promise.all([
       req.guildDb(
         `SELECT id, actor_id, actor_tag, action, source, ticket_id, target_type, target_id, details, created_at
          FROM audit_log ${f.sql} ORDER BY id DESC LIMIT ? OFFSET ?`,
-        [...f.params, limit, (page - 1) * limit]
+        [...f.params, limit, offset]
       ),
       req.guildDb(`SELECT COUNT(*) AS total FROM audit_log ${f.sql}`, f.params),
     ]);
-    res.json({ rows: rows.map(r => ({ ...r, details: parseDetails(r.details) })), total, page, pages: Math.ceil(total / limit) });
+    const names = await namesOf(req.guildDb, rows.flatMap(r => [idLike(r.actor_tag) ? r.actor_id : null, r.target_id]));
+    res.json({ rows: rows.map(r => ({ ...r, actor_tag: (idLike(r.actor_tag) && names.get(r.actor_id)) || r.actor_tag, target_name: names.get(r.target_id) || null, details: parseDetails(r.details) })), total, page, pages: Math.ceil(total / limit) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

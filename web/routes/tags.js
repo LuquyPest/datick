@@ -3,6 +3,7 @@ const router = express.Router();
 const { recordEvent, dashboardActor } = require('../../utils/audit');
 const { visibilityFilter } = require('../../utils/gradePermissions');
 const { syncAfterTagChange, syncTicketChannel } = require('../../utils/channelVisibility');
+const T = require('../../utils/tags');
 
 const hasPerm = (req, perm) => req.userIsFondateur || req.userPermissions.has(perm);
 
@@ -27,14 +28,38 @@ async function requireTicketAccess(req, res, next) {
   }
 }
 
+const fail = (res, err) => { if (!err.status) console.error(err); res.status(err.status || 500).json({ error: err.status ? err.message : 'Erreur serveur' }); };
+
+// ?counts=1 (v16.5): the tickets of each tag, for those who manage them
 router.get('/', async (req, res) => {
   try {
     const tags = await req.guildDb('SELECT * FROM ticket_tags ORDER BY name ASC');
-    res.json(tags);
+    if (req.query.counts !== '1' || !hasPerm(req, 'manage_settings')) return res.json(tags);
+    const n = await T.counts(req.guildDb);
+    res.json(tags.map(t => ({ ...t, tickets: 0, open: 0, lastAt: null, ...n.get(t.id) })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
   }
+});
+
+// One tag, its tickets, and what else names it (rules, macros, teams, addresses, groups)
+router.get('/:id/usage', requireSettings, async (req, res) => {
+  try {
+    const tag = await T.tagOf(req.guildDb, req.params.id);
+    res.json({ ...tag, tickets: 0, open: 0, lastAt: null, ...(await T.counts(req.guildDb)).get(tag.id), usage: await T.usage(req.guildDb, tag.id) });
+  } catch (err) { fail(res, err); }
+});
+// What a merge would change (GET), and doing it: the first tag goes into « into », then disappears
+router.get('/:id/merge', requireSettings, async (req, res) => {
+  try { res.json(await T.mergePreview(req.guildDb, req.params.id, req.query.into)); } catch (err) { fail(res, err); }
+});
+router.post('/:id/merge', requireSettings, async (req, res) => {
+  try {
+    const r = await T.merge(req.guildDb, req.params.id, req.body?.into);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'tag_merge', targetType: 'tag', targetId: r.into.id, details: { name: r.from.name, into: r.into.name, tickets: r.tickets, rules: r.rules } });
+    res.json({ ok: true, ...r });
+  } catch (err) { fail(res, err); }
 });
 
 router.post('/', requireSettings, async (req, res) => {
@@ -71,6 +96,7 @@ router.patch('/:id', requireSettings, async (req, res) => {
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'tag_update', targetType: 'tag', targetId: req.params.id, details: { name: name || undefined, color: color || undefined } });
     res.json({ ok: true });
   } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return res.status(400).json({ error: 'Ce tag existe déjà' });
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
   }

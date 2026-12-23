@@ -21,7 +21,7 @@ async function labelsOf(db, memberId) {
 async function profile(db, ids, vis, primary = ids[0], hiddenFields = []) {
   // Every figure comes from the tickets this staff member may see (restricted and confidential
   // tickets stay out, custom field values included)
-  const [tickets, [rating], [bl], [time], fieldRows, labels, [{ n: notes }]] = await Promise.all([
+  const [tickets, [rating], blocks, [time], fieldRows, labels, [{ n: notes }]] = await Promise.all([
     db(`SELECT id, subject, status, stage, priority, created_at, closed_at, owner_tag, owner_id FROM tickets t WHERE t.owner_id IN (?) AND ${vis.sql} ORDER BY id DESC LIMIT 100`, [ids, ...vis.params]),
     db(`SELECT AVG(r.rating) AS avg, COUNT(*) AS n FROM ticket_ratings r JOIN tickets t ON t.id = r.ticket_id WHERE r.owner_id IN (?) AND ${vis.sql}`, [ids, ...vis.params]),
     db('SELECT user_id, reason, expires_at, added_at FROM blacklist WHERE user_id IN (?) AND (expires_at IS NULL OR expires_at > NOW())', [ids]),
@@ -43,7 +43,7 @@ async function profile(db, ids, vis, primary = ids[0], hiddenFields = []) {
       ratingAvg: rating?.avg != null ? Math.round(Number(rating.avg) * 10) / 10 : null, ratings: Number(rating?.n || 0),
       timeSeconds: Number(time?.s || 0), notes: Number(notes),
     },
-    blacklist: bl || null,
+    blacklist: blocks[0] || null, blocked: blocks.map(b => b.user_id), // v16.5: the ways of writing that are blocked
     tickets: tickets.map(({ owner_tag, ...t }) => t),
   };
 }
