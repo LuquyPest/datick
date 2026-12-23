@@ -211,6 +211,8 @@ const PAGES = [
   ['espace-organisation', '/espace', 'Imprimante du 2e étage'],
   ['espace-ticket', '/espace/123456789012345678/1', 'Colis renvoyé'],
   ['espace-fichiers', '/espace/123456789012345678/1', 'facture-1287.pdf'],
+  ['espace-etapes', '/espace/123456789012345678/1', 'Une solution est proposée : confirme-la'], // v15.5
+  ['espace-a-faire', '/espace/tickets', 'Achat d\'un portable à 900 €'], // v15.5
   ['espace-solution', '/espace/123456789012345678/1', 'Paiement validé de notre côté'],
   ['espace-aide', '/espace/aide', 'Comment changer mon mot de passe'],
   ['espace-mon-organisation', '/espace/organisation', 'Forfait annuel 40 h'],
@@ -227,15 +229,24 @@ const PAGES = [
   ['aide-publique', '/aide/123456789012345678', 'Comment suivre ma livraison', true],
   ['aide-article', '/aide/123456789012345678/3', 'dès l\'envoi du colis', true],
   ['registre-rgpd', '/members', 'Registre des traitements (RGPD)'],
-  ['faq', '/faq', 'Base de connaissances publique'],
-  ['faq-arborescence', '/faq', 'Suivi du colis'],
+  // v15.5: the knowledge base has its list, its tabs, the page of an article and that of its editor
+  ['faq', '/faq', 'Réinitialiser la double authentification'],
+  ['faq-reglages', '/faq?onglet=reglages', 'Base de connaissances publique'],
+  ['faq-arborescence', '/faq?onglet=arborescence', 'Suivi du colis'],
+  ['faq-article', '/faq/3', 'Le lien expire au bout de 30 jours.'],
+  ['faq-versions', '/faq/3?onglet=versions', '11 ligne(s) ajoutée(s)'],
+  ['faq-avis', '/faq/3?onglet=avis', 'Il manque le lien vers le transporteur'],
+  ['faq-traductions', '/faq/3?onglet=traductions', 'Écrire la traduction :'],
+  ['faq-proposition', '/faq/9', 'Les lecteurs voient encore le texte publié.'],
+  ['faq-editeur', '/faq/3/modifier', 'Titre, comme la question d\'un lecteur'],
+  ['faq-nouveau', '/faq/nouveau', 'Enregistrer en brouillon'],
   ['boite', '/boite', 'Non pris'],
   ['veille-ovh', '/veille-ovh', 'KS-A'],
-  ['faq-retours', '/faq', 'Il manque le lien vers le transporteur'],
+  ['faq-retours', '/faq?onglet=lecteurs', 'Il manque le lien vers le transporteur'],
   // v12 (ROADMAP 3.1): validation before publication, review, an article from a ticket
-  ['faq-validation', '/faq', 'Modification proposée par Marc'],
-  ['faq-relecture', '/faq', 'Marquer comme relu'],
-  ['faq-validation-reglage', '/faq', 'Validation avant publication'],
+  ['faq-validation', '/faq?onglet=a-traiter', 'Modification proposée par Marc'],
+  ['faq-relecture', '/faq?onglet=a-traiter', 'Marquer comme relu'],
+  ['faq-validation-reglage', '/faq?onglet=reglages', 'Validation avant publication'],
   ['ticket-article', '/tickets/8', 'Créer un article depuis ce ticket', false, true],
   ['aide-avis', '/aide/123456789012345678/3', 'Cet article t\'a-t-il aidé ?', true],
   // v11.5: accessibility audit of every v9–v11 screen (each page here goes through axe)
@@ -338,7 +349,7 @@ const STATES = [
   ['panel', '/reglages/panels', button('Nouveau panel'), p => p.getByLabel('Nom interne')],
   ['formulaire', '/reglages/formulaires', button('Nouveau formulaire'), p => p.getByLabel('Nom du formulaire')],
   ['fiche-membre', '/equipe', async p => { await button('Statistiques', true)(p); await button('Daryu', true)(p); }, p => p.locator('summary', { hasText: 'Voir les chiffres' })],
-  ['article', '/faq', button('Nouvel article'), dialog],
+  ['article', '/faq', button('Nouvel article'), p => p.getByRole('textbox', { name: 'Texte de l\'article' })], // v15.5: a page, no longer a window
   ['message-programme', '/messages', button('Programmer', true), dialog],
   ['tableau', '/tableaux', button('Nouveau tableau'), p => p.getByRole('group', { name: /^Widget/ }).first()],
   ['organisation', '/organisations', button('Nouvelle organisation'), p => p.getByLabel('Domaines d\'adresse e-mail')],
@@ -814,6 +825,81 @@ async function pass(spec) {
     await page.unroute('**/api/incidents/1/updates');
     console.log(`${failures.length > before ? 'FAIL' : 'PASS'}  ${theme} gestes changements, comité, incidents`);
   }
+
+  const wants = n => !SOME.length || SOME.some(x => x.startsWith(n));
+  // v15.5: an article written on its page — « / », table, alert, draft kept, preview, only the changes sent —
+  // then its versions compared, and an article from the category tree
+  if (theme === 'dark' && wants('faq')) {
+    const ko = m => failures.push(`[${theme}] article : ${m}`), count = failures.length;
+    state.anonymous = false;
+    const sent = [];
+    await page.route('**/api/faq/3', r => { if (r.request().method() !== 'PATCH') return r.fallback(); sent.push(r.request().postDataJSON()); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK['/api/faq'].entries.find(e => e.id === 3)) }); });
+    await page.evaluate(() => { localStorage.removeItem('kbEditor'); });
+    await page.goto(base + '/faq/3/modifier', { waitUntil: 'networkidle' });
+    const box = page.getByRole('textbox', { name: 'Texte de l\'article' });
+    if (await box.locator('table tr').count() !== 3) ko('le tableau n\'est pas repris dans l\'éditeur');
+    if (await box.locator('[data-alert="WARNING"]').count() !== 1) ko('le bloc d\'alerte n\'est pas repris dans l\'éditeur');
+    await page.waitForTimeout(700);
+    if (await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('draft:kb:')))) ko('un brouillon est gardé sans rien écrire');
+    await box.getByText('Il arrive').click();
+    await page.keyboard.press('End'); await page.keyboard.press('Enter');
+    const menu = page.getByRole('listbox', { name: 'Insérer un bloc' });
+    await page.keyboard.type('/ta');
+    await menu.getByRole('option', { name: 'Tableau', selected: true }).waitFor({ timeout: 4000 }).catch(() => ko('« /ta » ne propose pas le tableau en premier'));
+    await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace');
+    await page.keyboard.type('ast');
+    await menu.getByRole('option', { name: 'Bloc « Astuce »', selected: true }).waitFor({ timeout: 4000 }).catch(() => ko('« /ast » ne propose pas le bloc Astuce'));
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Garde cet e-mail');
+    if (!/Garde cet e-mail/.test(await box.locator('[data-alert="TIP"]').innerText().catch(() => ''))) ko('le texte ne va pas dans le bloc inséré');
+    if (!await box.getByText('Il arrive').isVisible() || /\/ast/.test(await box.innerText())) ko('« /ast » reste dans le texte, ou le texte d\'avant est perdu');
+    await page.waitForTimeout(700);
+    await page.reload({ waitUntil: 'networkidle' });
+    if (!await page.getByText(/Texte non enregistré du/).isVisible().catch(() => false) || !await box.getByText('Garde cet e-mail').isVisible().catch(() => false)) ko('le brouillon n\'est pas repris après rechargement');
+    await page.getByRole('button', { name: 'Aperçu', exact: true }).click();
+    if (!await page.getByRole('note').filter({ hasText: 'Astuce' }).isVisible().catch(() => false)) ko('l\'aperçu ne montre pas le bloc');
+    await page.getByRole('button', { name: 'Markdown', exact: true }).click();
+    if (!/> \[!TIP\]\n> Garde cet e-mail/.test(await box.inputValue())) ko('le Markdown du bloc n\'est pas celui attendu');
+    await page.keyboard.press('Control+s');
+    await page.waitForURL(/\/faq\/3$/, { timeout: 5000 }).catch(() => ko('Ctrl + S n\'enregistre pas'));
+    if (sent.length !== 1 || Object.keys(sent[0] || {}).join() !== 'answer' || !sent[0].answer.includes('| Chronopost | 24 h |')) ko(`envoyé : ${JSON.stringify(sent)}`);
+    if (await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('draft:kb:')))) ko('le brouillon reste après l\'enregistrement');
+    await page.getByRole('tab', { name: 'Versions' }).click();
+    await page.locator('del', { hasText: 'courrier' }).waitFor({ timeout: 4000 }).catch(() => ko('le mot retiré n\'est pas marqué'));
+    if (!await page.locator('ins', { hasText: 'e' }).first().isVisible().catch(() => false)) ko('ce qui est ajouté n\'est pas marqué');
+    if (!await page.getByText('Retiré :').count() || !await page.getByText('Ajouté :').count()) ko('retraits et ajouts ne sont dits que par la couleur');
+    await page.goto(base + '/faq', { waitUntil: 'networkidle' });
+    await page.getByRole('navigation', { name: 'Catégories' }).getByRole('button', { name: /^Livraison/ }).click();
+    await page.waitForFunction(() => document.querySelectorAll('main tbody tr').length === 1, null, { timeout: 4000 }).catch(() => ko('la catégorie ne filtre pas la liste'));
+    await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check();
+    if (!await page.getByRole('region', { name: 'Actions sur la sélection' }).getByRole('button', { name: 'Marquer comme relu' }).isVisible().catch(() => false)) ko('aucune action sur la sélection');
+    await page.unroute('**/api/faq/3');
+    if (failures.length > count) await page.screenshot({ path: path.join(OUT, 'echec-article.png') });
+    console.log(`${failures.length > count ? 'FAIL' : 'PASS'}  ${theme} article : menu « / », brouillon, aperçu, versions, catégories`);
+  }
+
+  // v15.5: member space — one search for services and answers, the steps of a request, what is left to do
+  if (theme === 'dark' && wants('espace')) {
+    const ko = m => failures.push(`[${theme}] espace, à faire et recherche : ${m}`), count = failures.length;
+    state.anonymous = false;
+    await page.goto(base + '/espace/tickets', { waitUntil: 'networkidle' });
+    const todo = page.getByRole('region', { name: /À faire de ton côté/ });
+    if (!await todo.getByRole('link', { name: /Problème de paiement.*Répondre/ }).isVisible().catch(() => false)) ko('la réponse attendue n\'est pas en tête');
+    const said = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/member/guilds/123456789012345678/approvals/4/decide'), { timeout: 5000 }).catch(() => null);
+    await todo.getByRole('button', { name: 'Donner mon accord' }).click();
+    if ((await said)?.postDataJSON()?.decision !== 'approved') ko('accord non envoyé');
+    await page.getByRole('searchbox').fill('paiement');
+    await page.getByText('Réponses', { exact: true }).waitFor({ timeout: 4000 }).catch(() => ko('la recherche ne trouve pas les articles'));
+    await page.getByRole('searchbox').fill('panne');
+    await page.getByRole('link', { name: /Signaler une panne/ }).waitFor({ timeout: 4000 }).catch(() => ko('la recherche ne trouve pas les services'));
+    await page.goto(base + '/espace/123456789012345678/1', { waitUntil: 'networkidle' });
+    const steps = page.getByRole('region', { name: 'Où en est ta demande' }).getByRole('listitem');
+    if ((await steps.allInnerTexts()).map(x => x.split('(')[0].trim()).join('|') !== 'Reçue|Prise en charge|Résolue') ko(`étapes : ${JSON.stringify(await steps.allInnerTexts())}`);
+    if (await page.locator('[aria-current="step"]').innerText().catch(() => '') !== 'Résolue') ko('l\'étape du moment n\'est pas dite');
+    if (failures.length > count) await page.screenshot({ path: path.join(OUT, 'echec-espace.png') });
+    console.log(`${failures.length > count ? 'FAIL' : 'PASS'}  ${theme} espace : à faire, étapes, recherche unique`);
+  }
+
   if (SOME.length) { await page.close(); return; }
 
   // v14: the home page of the clients is composed on the left and shown on the right; a request
@@ -1550,20 +1636,21 @@ async function pass(spec) {
     console.log(`${aiOk ? 'PASS' : 'FAIL'}  ${theme} aide par IA : écrire, revenir à son texte, résumer, sans rien envoyer`);
 
     // v12 (ROADMAP 5.2): the search of the knowledge base keeps the order of the server; a suggested article opens on the page
-    const titles = () => page.locator('main li p.font-semibold').evaluateAll(l => l.map(p => p.firstChild.textContent));
+    // v15.5: in the list of the articles; the best first, whatever the order of the columns
+    const titles = () => page.locator('main tbody tr a[href^="/faq/"]').evaluateAll(l => l.map(a => a.querySelector('[translate="no"]').textContent));
     await page.goto(base + '/faq', { waitUntil: 'networkidle' });
     const all = await titles();
-    await page.getByRole('searchbox').fill('réduction');
-    await page.keyboard.press('Enter');
-    await page.getByRole('button', { name: 'Tout afficher' }).waitFor({ timeout: 4000 }).catch(() => {});
+    await page.getByRole('textbox', { name: 'Chercher un article' }).fill('réduction');
+    await page.getByText('2 sur 4').waitFor({ timeout: 4000 }).catch(() => {});
     const hits = await titles();
-    const seen = await page.locator('main li p.font-semibold').first().evaluate(e => e.getBoundingClientRect().bottom < innerHeight).catch(() => false);
+    const seen = await page.locator('main tbody tr a').first().evaluate(e => e.getBoundingClientRect().bottom < innerHeight).catch(() => false);
     await page.screenshot({ path: path.join(OUT, 'faq-recherche.png') });
-    await page.getByRole('button', { name: 'Tout afficher' }).click({ timeout: 4000 }).catch(() => {});
+    await page.getByRole('button', { name: 'Effacer la recherche' }).click({ timeout: 4000 }).catch(() => {});
+    await page.getByText('4 sur 4').waitFor({ timeout: 4000 }).catch(() => {});
     const again = await titles();
     await page.goto(base + '/faq?article=3', { waitUntil: 'networkidle' });
-    const one = await titles();
-    const searchOk = seen && all.length === 4 && hits.join('|') === 'Code promo des membres|Comment suivre ma livraison ?' && again.length === 4 && one.join('|') === 'Comment suivre ma livraison ?';
+    const one = await page.locator('h1').allInnerTexts();
+    const searchOk = seen && all.length === 4 && hits.join('|') === 'Code promo des membres|Comment suivre ma livraison ?' && again.length === 4 && one.length === 1 && one[0].includes('Comment suivre ma livraison ?') && page.url().endsWith('/faq/3');
     if (!searchOk) { failures.push(`[${theme}] recherche d'articles : ${JSON.stringify({ seen, all, hits, again, one })}`); await page.screenshot({ path: path.join(OUT, 'echec-recherche.png') }); }
     for (const [url, file] of [['/instance/health', 'sens-instance'], ['/reglages/ia', 'sens-espace']]) {
       await page.goto(base + url, { waitUntil: 'networkidle' });

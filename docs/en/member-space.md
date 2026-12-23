@@ -2,6 +2,9 @@
 
 Members sign in on **`/espace`** of your domain — with Discord, or **without a Discord account** through a link received by e-mail — and find all their tickets, open and closed, on each of your servers — including those where they were added as participants. The space comes in **six languages** — English, French, Spanish, German, Italian, Portuguese: the browser's language (English for any other), changeable at the bottom of the page. Error messages and the downloaded conversation follow the same language.
 
+- **Waiting for you**: at the very top, and only when there is something — reply to support, confirm a solution, give an agreement asked by e-mail at the sign-in address (the same answer as through the link received, once only).
+- **Search**: a single search finds the **services** of the catalogue and the help **articles**, on the list of tickets, the Help tab, the opening of a ticket and the home page. It only shows what the person can already see.
+- **Where your request stands**: simple steps at the top of each ticket — received, being handled, waiting for you, resolved. A custom status follows the built-in status it behaves like; its name stays within the team. When support is waiting for something other than the requester's reply, the step says « On hold » and that there is nothing to do.
 - **Follow**: a status written for them (« waiting for your answer », « being handled »…), the conversation with the staff, the rating they gave, a download of the exchange.
 - **Reply** from the web, exactly as by DM (same limits, same channel on the staff side).
 - **Files**: when opening a ticket or answering, the member attaches up to 5 files, with the same rules as the [e-mail attachments](./integrations#tickets-by-e-mail) (size, total space, refused types, retention, copy in the Discord channel). The ticket's files can be downloaded again from its page. The member can also **record** from their browser a **screenshot**, a **video of their screen** (90 seconds at most) or a **voice message** (3 minutes at most): the recording joins the files and goes the same way; nothing leaves the browser before it is sent.
@@ -36,6 +39,32 @@ Without any setting, a client arrives on the list of their tickets. In **Setting
 
 The page of all clients is part of the [configuration export](./integrations#backing-up-the-configuration) and of the test space; those of the organisations are not.
 
+## The knowledge base, on the team side
+
+The **FAQ** menu opens the knowledge base. The whole staff reads it (each person, the articles visible to them); the **Settings** permission is needed to write.
+
+- **Articles**: the list, with the categories on the left on a wide screen. Status, category, visibility, author, update, views, review date; more columns, filters, sorting and CSV export as in the other lists. The search goes through the server: best results first. Tick several articles to change their status, category, visibility or owner, mark them as reviewed, export or delete them.
+- **To handle**: what waits for a validation or a review, has expired or was refused.
+- **Tree**, **Readers** (feedback, searches without results, most helpful articles) and **Settings** (FAQ in DM, public page, validation, test message).
+
+![The knowledge base: categories on the left, articles on the right](/images/connaissances.png)
+
+An article first opens **for reading**, as readers see it, with its properties on the right and its tabs: **Versions**, **Feedback**, **Translations**, **Activity**.
+
+### Writing an article
+
+**Edit** or **New article** opens a whole page. Type **/** at the start of a line (or **Insert**) to add a heading, a list, an image, a table, a **Good to know**, **Tip**, **Warning** or **Important** block, a quote, code or a divider. **Visual**, **Markdown** and **Preview** show the same text. `Ctrl + S` saves.
+
+What you write is **kept in this browser** until it is saved (30 days at most, wiped when you sign out): you find it again when you reopen the article, with a warning if the article changed in the meantime.
+
+In Markdown, a block is written `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]` or `> [!CAUTION]`, followed by its lines starting with `>`; a table, with `|` bars. In a Discord DM, a table becomes plain lines and a block keeps its name.
+
+### Comparing two versions
+
+The **Versions** tab shows two versions **side by side**: what was removed is struck through and preceded by **−**, what was added is underlined and preceded by **+**, on top of the colour. **Go back to the first one** restores the version on the left. A change to validate reads the same way, with **Validate** and **Refuse**.
+
+![Two versions side by side: removals on the left, additions on the right](/images/connaissances-versions.png)
+
 ## Public knowledge base
 
 The server's FAQ (menu **FAQ**) is made of **articles**: a question, an answer (up to 5,000 characters), keywords for the automatic FAQ in DM, an optional **category** (« Account », « Orders »…) and a **visibility**:
@@ -45,7 +74,7 @@ The server's FAQ (menu **FAQ**) is made of **articles**: a question, an answer (
 | **Signed-in members** (default) | The **Help** tab of the member space, suggestions while opening a ticket, automatic FAQ in DM |
 | **Everyone** | Also: the public page **`/aide/<server>`**, readable **without signing in**, and the suggestions of the [web widget](./integrations#web-widget) |
 
-The public page is **offline** until a **founder** puts it online (**FAQ → Public knowledge base**). Online, it lists the active « Everyone » articles, grouped by category and searchable, each with its own address to share; the **Help** tab of the member space links to it, and the answers offered in DM add a « Read the article » link. Each article counts its reads (one per visitor and hour).
+The public page is **offline** until a **founder** puts it online (**FAQ → Settings → Public knowledge base**). Online, it lists the active « Everyone » articles, grouped by category and searchable, each with its own address to share; the **Help** tab of the member space links to it, and the answers offered in DM add a « Read the article » link. Each article counts its reads (one per visitor and hour).
 
 FAQ entries from before v4.2 are kept as they were, for signed-in members: nothing becomes public unless someone picks it. An article turned off, or set back to « signed-in members », leaves the public page at once. The page shows neither keywords, nor author, nor counters; an unknown server or one whose page is offline gets the same « not found » answer. Articles and their visibility are part of the [configuration export](./integrations#backing-up-the-configuration).
 
@@ -63,11 +92,11 @@ Anti-abuse limits: 3 links per address per quarter of an hour (beyond that, the 
 
 ### A managed knowledge base
 
-Each article has a **state** (draft or published: a draft is visible to the staff only), a **visibility** (everyone, signed-in members, an **organisation**, the **staff only**, a staff **team**, **some staff grades**), a **review** date and an **expiry** date (expired, it disappears for readers). The answer has the same **formatting bar** as ticket replies.
+Each article has a **state** (draft or published: a draft is visible to the staff only), a **visibility** (everyone, signed-in members, an **organisation**, the **staff only**, a staff **team**, **some staff grades**), a **review** date and an **expiry** date (expired, it disappears for readers). See [Writing an article](#writing-an-article).
 
-Each change of the text keeps the **previous version** (**Previous versions**, **Go back to this one**). An article can be the **translation** of another in one of the 6 languages: readers see the one in their language, and the others are offered. At the bottom of a public article, **Did this article help you?** (yes, or no with what is missing); the staff's FAQ page shows the **feedback**, the most useful articles, what is **to review**, and the public base's **searches without results** (what is missing). From a solved or closed ticket, **Create an article from this ticket** makes it a draft for the staff (see below).
+Each change of the text keeps the **previous version** ([Versions](#comparing-two-versions) tab). An article can be the **translation** of another in one of the 6 languages: readers see the one in their language, and the others are offered. At the bottom of a public article, **Did this article help you?** (yes, or no with what is missing); the **Readers** tab shows the **feedback**, the most useful articles, what is **to review**, and the public base's **searches without results** (what is missing). From a solved or closed ticket, **Create an article from this ticket** makes it a draft for the staff (see below).
 
-**Images**: once the article is saved, **Add an image** under the answer uploads an image (PNG, JPEG, GIF or WebP, 5 MB at most, 30 per article) and inserts it where the cursor is, as `![text](/api/kb/…/images/…)`. It follows the article's visibility: everyone for a published public article, signed-in members for a members-only article, otherwise the staff only. It is shown in e-mails and public pages; in Discord DMs it becomes a link. Images from elsewhere (`![…](https://…)`) are never shown, so nobody tracks the readers. Deleting the article deletes its images.
+**Images**: **/image**, **Insert → Image** or a paste uploads an image (PNG, JPEG, GIF or WebP, 5 MB at most, 30 per article) and inserts it where the cursor is, as `![text](/api/kb/…/images/…)`. A new article is first saved as a draft to receive it. **Image description**, above the text, says what it shows to those who do not see it. It follows the article's visibility: everyone for a published public article, signed-in members for a members-only article, otherwise the staff only. It is shown in e-mails and public pages; in Discord DMs it becomes a link. Images from elsewhere (`![…](https://…)`) are never shown, so nobody tracks the readers. Deleting the article deletes its images.
 
 ### Owner, review and validation
 
@@ -75,7 +104,7 @@ Each change of the text keeps the **previous version** (**Previous versions**, *
 
 Each article has an **owner** (by default whoever writes it; a staff member) and can have a **review rhythm** (every 7 to 730 days). On the **review** date, its owner (the founders if it has none) gets a notification, once per date. **Mark as reviewed** (the owner, or the **Settings** permission) sets the next review from the rhythm.
 
-**Validation before publication** (FAQ page, a founders' setting, off by default): when it is on, someone without the **Validate articles** permission (Grades page; founders always have it) no longer publishes directly. A new article goes **in review**; a change to a published article **waits** and the online text does not change until it is validated. Validators are notified and find everything under **To validate**: **Validate** publishes or applies the change (the previous version is kept), **Refuse** asks for a reason and sends the article back to its author (a draft, or the change dropped). Validating and refusing are in the log.
+**Validation before publication** (**FAQ → Settings**, a founders' setting, off by default): when it is on, someone without the **Validate articles** permission (Grades page; founders always have it) no longer publishes directly. A new article goes **in review**; a change to a published article **waits** and the online text does not change until it is validated. Validators are notified and find everything under **FAQ → To handle**: **Validate** publishes or applies the change (the previous version is kept), **Refuse** asks for a reason and sends the article back to its author (a draft, or the change dropped). Validating and refusing are in the log.
 
 **From a ticket** that is solved or closed (ticket view → **Knowledge base**, **Settings** permission): **Create an article from this ticket** opens a draft for the staff only with the subject and the resolution, or else the last three staff replies (never the requester's messages). The draft keeps the link to the ticket; read it again and remove what is personal before publishing it. A confidential ticket does not become an article.
 
@@ -132,6 +161,8 @@ This is not possible with the organisation manager's approval, which covers one 
 | **Open to everyone, without signing in** | Anyone who has the link fills in the form by giving their e-mail address. The confirmation and the answers are sent to that address |
 
 Without signing in, Datick does not know who is writing. Forms reserved to organisations and the manager's approval are therefore not possible. **Device** and **colleague** fields are typed by hand (v14.9): nothing from the inventory or the contacts is shown. The protections are those of the web form: at most 5 requests per hour for an IP address, 3 for an e-mail address, 60 for the space, and the daily ticket limit. The [instance's e-mail](./instance) must be set up, otherwise the page stays closed. It is also closed in a test space and in the demo.
+
+**Suggested answers**: when the knowledge base is public, the form suggests up to three public articles while the person writes.
 
 **Follow the request without signing in** (v14.9, to tick under "Open to everyone"): the ticket's e-mails then carry a personal link. It opens this ticket only, to read, answer and attach a file, even when the member space is off. The link is sent by e-mail only, to the address given. It stops:
 

@@ -72,10 +72,14 @@ async function removeForArticle(db, guildId, faqId) {
   for (const r of rows) { try { fs.rmSync(fileOf(guildId, r), { force: true }); } catch { /* already gone */ } }
 }
 
-// Text contexts (Discord DM, plain-text e-mail): « text: https://…/api/kb/…/images/… »
+// Text contexts (Discord DM, plain-text e-mail): « text: https://…/api/kb/…/images/… ». An alert block keeps
+// its name (in the reader's language), a table becomes lines « a · b » (v15.5): neither shows its signs there
 function toLinks(md) {
   const base = (config.webServerBaseUrl || '').replace(/\/$/, '');
-  return String(md || '').replace(IMG_RE, (m, alt, p) => `${alt || 'Image'} : ${base}${p}`);
+  const text = String(md || '').replace(/^(>\s?)\[!(NOTE|TIP|WARNING|CAUTION)\][ \t]*$/gim, (m, q, k) => `${q}**${require('./i18n').t(`alert.${k.toLowerCase()}`)}**`)
+    .replace(/^[ \t]*\|.*\|[ \t]*\n[ \t]*\|[ \t:|-]+\|[ \t]*(?:\n[ \t]*\|.*\|[ \t]*)*$/gm, t => t.split('\n').filter((l, i) => i !== 1)
+      .map(l => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|')).join(' · ')).join('\n'));
+  return text.replace(IMG_RE, (m, alt, p) => `${alt || 'Image'} : ${base}${p}`);
 }
 
 module.exports = { MAX_BYTES, MAX_PER_ARTICLE, IMG_RE, sniff, store, find, fileOf, removeForArticle, toLinks, dirOf };

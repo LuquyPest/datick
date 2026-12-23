@@ -56,7 +56,7 @@ export default function HelpGroup({ composer, help, navigate, can, ticket, close
           <SectionTitle>Base de connaissances</SectionTitle>
           <p className="text-[11px] text-ink-3 mb-2">Un brouillon visible du staff seulement, avec le sujet et la résolution (ou les dernières réponses). Relis-le et retire ce qui est personnel avant de le publier.</p>
           <button type="button" onClick={async () => {
-            try { const { data } = await api.post('/faq/from-ticket', { ticketId: ticket.id }); toast.success('Brouillon d\'article créé'); navigate(`/faq?edit=${data.id}`); }
+            try { const { data } = await api.post('/faq/from-ticket', { ticketId: ticket.id }); toast.success('Brouillon d\'article créé'); navigate(`/faq/${data.id}/modifier`); }
             catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
           }} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/10 text-ink-2 hover:text-ink-1 hover:bg-overlay/5">Créer un article depuis ce ticket</button>
         </div>

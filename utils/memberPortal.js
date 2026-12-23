@@ -84,8 +84,8 @@ async function listMemberTickets(member, client) {
       const g = client?.guilds?.cache?.get(guild_id);
       out.push({
         guild: await guildView(db, { id: guild_id, name: g?.name || guild_name || guild_id, icon: g?.iconURL?.({ size: 64 }) || null }, ids),
-        tickets: tickets.map(({ owner_id, ...t }) => ({ ...t, assigned: !!Number(t.assigned), participant: !ids.includes(owner_id) })),
-        orgTickets: orgTickets.map(({ owner_tag, ...t }) => ({ ...t, assigned: !!Number(t.assigned), requester: owner_tag })),
+        tickets: (await require('./memberTodo').withTodo(db, tickets)).map(({ owner_id, ...t }) => ({ ...t, assigned: !!Number(t.assigned), participant: !ids.includes(owner_id) })),
+        orgTickets: orgTickets.map(({ owner_tag, ...t }) => ({ ...t, todo: null, assigned: !!Number(t.assigned), requester: owner_tag })),
       });
     } catch { /* tenant DB unavailable */ }
   }
@@ -137,10 +137,11 @@ async function memberTicket(member, guildId, ticketId, client, { allowOrg = fals
   )).filter(require('./clientNotes').forClient);
   const g = client?.guilds?.cache?.get(guildId);
   const { owner_id, owner_tag, ...t } = ticket;
+  const talk = notes.filter(n => n.source !== 'system' && !n.deleted_at);
   return {
     access,
     guild: await guildView(db, { id: guildId, name: g?.name || guild.guild_name || guildId, icon: g?.iconURL?.({ size: 64 }) || null }, ids),
-    ticket: { ...t, assigned: !!Number(t.assigned), confidential: !!Number(t.confidential), participant: access === 'own' && !ids.includes(owner_id), ...(access === 'org' ? { requester: owner_tag } : {}) },
+    ticket: { ...t, todo: access === 'own' ? require('./memberTodo').todoOf(t, talk.at(-1)?.source) : null, assigned: !!Number(t.assigned), confidential: !!Number(t.confidential), participant: access === 'own' && !ids.includes(owner_id), ...(access === 'org' ? { requester: owner_tag } : {}) },
     messages: notes.map(n => ({
       id: n.id,
       kind: n.source === 'user' ? (ids.includes(n.author_id) ? 'me' : 'member') : n.source === 'system' ? 'event' : 'staff',

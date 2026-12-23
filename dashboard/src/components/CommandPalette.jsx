@@ -49,7 +49,7 @@ export default function CommandPalette({ open, onClose }) {
         const arr = k => (Array.isArray(d[k]) ? d[k] : []);
         setFound([
           ...arr('tickets').map(x => ({ id: `t-${x.id}`, label: `#${x.id}`, detail: x.subject || x.owner_tag, icon: Ticket, to: `/tickets/${x.id}` })),
-          ...arr('articles').map(x => ({ id: `a-${x.id}`, label: x.question, kind: 'Article', icon: BookOpen, to: `/faq?edit=${x.id}` })),
+          ...arr('articles').map(x => ({ id: `a-${x.id}`, label: x.question, kind: 'Article', icon: BookOpen, to: `/faq/${x.id}` })),
           ...arr('organizations').map(x => ({ id: `o-${x.id}`, label: x.name, kind: 'Organisation', icon: Building2, to: `/tickets?organization=${x.id}` })),
           ...arr('assets').map(x => ({ id: `p-${x.id}`, label: x.name, detail: x.serial, kind: 'Parc', icon: Package, to: `/parc/${x.id}` })),
           ...arr('objects').map(x => ({ id: `b-${x.id}`, label: x.name, detail: x.type, kind: 'Objet', icon: Package, to: `/objets/${x.id}` })),

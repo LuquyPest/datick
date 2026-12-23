@@ -14,7 +14,7 @@ export default function KbSuggestions({ ticketId, onInsert, panelClass }) {
       <ul className="space-y-2">
         {list.map(a => (
           <li key={a.id} className="text-xs">
-            <a href={`/faq?article=${a.id}`} className="font-medium text-ink-1 hover:underline inline-flex items-start gap-1.5"><BookOpen size={12} className="mt-0.5 shrink-0" aria-hidden="true" />{a.question}</a>
+            <a href={`/faq/${a.id}`} className="font-medium text-ink-1 hover:underline inline-flex items-start gap-1.5"><BookOpen size={12} className="mt-0.5 shrink-0" aria-hidden="true" />{a.question}</a>
             <p className="text-ink-4 mt-0.5 line-clamp-2">{a.excerpt}</p>
             {a.url && <button type="button" onClick={() => onInsert(a.url)} className="mt-1 text-primary-light hover:underline">Mettre le lien dans la réponse</button>}
           </li>

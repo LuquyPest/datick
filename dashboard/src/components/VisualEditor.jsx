@@ -18,7 +18,9 @@ const TOOLS = [
   ['blockquote', Quote, 'Citation', c => c.toggleBlockquote()],
 ];
 
-export default function VisualEditor({ value, onChange, onSend, onPasteFile, handle, placeholder, label, max = 2000, readOnly = false, className = '', extra = null, onCaret = null, onKey = null, aria = null }) {
+export default function VisualEditor({ value, onChange, onSend, onPasteFile, handle, placeholder, label, max = 2000, readOnly = false, className = '', extra = null, onCaret = null, onKey = null, aria = null,
+  // v15.5, the articles (components/kb/ArticleEditor.jsx): more blocks, their reading, the editor itself
+  extensions = [], kit = {}, toDoc = markdownToDoc, onEditor }) {
   const emitted = useRef(value);
   const pending = useRef([]); // texts given to the page that have not come back as `value` yet
   const cb = useRef({});
@@ -40,8 +42,8 @@ export default function VisualEditor({ value, onChange, onSend, onPasteFile, han
   };
   const linkRef = useRef(null);
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, horizontalRule: false, link: { openOnClick: false, autolink: false, protocols: ['mailto'], isAllowedUri: u => SAFE_LINK.test(u) } })],
-    content: markdownToDoc(value),
+    extensions: [StarterKit.configure({ heading: { levels: [1, 2, 3] }, horizontalRule: false, link: { openOnClick: false, autolink: false, protocols: ['mailto'], isAllowedUri: u => SAFE_LINK.test(u) }, ...kit }), ...extensions],
+    content: toDoc(value),
     editorProps: {
       // Here and not through setOptions: useEditor puts these options back at each render
       attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': label, class: `visual-editor ${className}`, ...aria },
@@ -80,11 +82,12 @@ export default function VisualEditor({ value, onChange, onSend, onPasteFile, han
     if (value === emitted.current) return;
     pending.current = [];
     emitted.current = value;
-    editor.commands.setContent(markdownToDoc(value), { emitUpdate: false });
+    editor.commands.setContent(toDoc(value), { emitUpdate: false });
     if (editor.isFocused) editor.commands.focus('end');
-  }, [editor, value]);
+  }, [editor, value]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (editor) onEditor?.(editor); }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
   const replaceBefore = (n, md) => {
-    const { from } = editor.state.selection, content = markdownToDoc(md).content;
+    const { from } = editor.state.selection, content = toDoc(md).content;
     // One line stays in its paragraph; several take their own
     const single = content.length === 1 && content[0].type === 'paragraph';
     editor.chain().focus().deleteRange({ from: from - n, to: from }).insertContent(single ? content[0].content || [] : content).run();
@@ -103,7 +106,7 @@ export default function VisualEditor({ value, onChange, onSend, onPasteFile, han
         {extra}
       </div>
       <div className="relative">
-        {!value && <span aria-hidden="true" className="absolute left-4 top-3 text-sm text-ink-4 pointer-events-none">{placeholder}</span>}
+        {!value && <span aria-hidden="true" className="absolute z-1 left-4 top-3 text-sm text-ink-4 pointer-events-none">{placeholder}</span>}
         <EditorContent editor={editor} translate="no" />
       </div>
     </div>

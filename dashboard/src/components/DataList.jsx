@@ -15,6 +15,8 @@ import { isTyping } from '../utils/typing';
 //   columns   [{ id, label, text: row => string, sort?: row => value, render?: row => node, off?: hidden at first }]
 //             the first one names the record: always shown, it is the link
 //   filters   [{ id, label, options, match: (row, value) => bool }]
+//   search    q => Promise<ids>, optional: a search done by the server (utils/kbSuggest.js…). Its rows come
+//             first, in its order; the rows holding the words follow (v15.5)
 //   actions   [{ id, label, options?, run: (rows, value) => Promise }] on the rows ticked
 //             v15.3: « render: (go, close) => node » asks for the value in a small panel (a person, a text);
 //             go(value) then runs the action
@@ -47,7 +49,7 @@ export async function eachRow(rows, change) {
   if (done) toast.success(`${done} modifié(s)`);
 }
 
-export default function DataList({ id, label, rows, columns, filters = [], actions = [], href, defaultSort = '', empty, searchLabel = 'Rechercher', remote = null, tools = null, csv = true }) {
+export default function DataList({ id, label, rows, columns, filters = [], actions = [], href, defaultSort = '', empty, searchLabel = 'Rechercher', remote = null, tools = null, csv = true, search = null }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const saved = useDisplayPrefs().lists?.[id] || {};
@@ -61,15 +63,28 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
   const q = params.get('q') || '';
   const setParam = (k, v) => { setParams(p => { const n = new URLSearchParams(p); if (v === '' || v === null) n.delete(k); else n.set(k, v); return n; }, { replace: true }); setPage(1); setAt(-1); if (remote) setPicked(new Map()); };
 
+  const [hits, setHits] = useState(null); // { q, ids } given by « search »
+  const ask = useRef(search);
+  ask.current = search;
+  useEffect(() => {
+    const text = q.trim();
+    if (!ask.current || !text) { setHits(null); return undefined; }
+    let live = true;
+    const wait = setTimeout(() => ask.current(text).then(ids => { if (live) setHits({ q: text, ids }); }).catch(() => { if (live) setHits(null); }), 250);
+    return () => { live = false; clearTimeout(wait); };
+  }, [q]);
+  const best = hits && hits.q === q.trim() ? hits.ids : null;
+
   const shown = columns.filter((c, i) => i === 0 || (saved.cols ? saved.cols.includes(c.id) : !c.off));
   const sortText = saved.sort || defaultSort;
-  const [sortCol, sortDir] = sortText.split(':');
+  const [sortCol, sortDir] = best ? [] : sortText.split(':');
   const query = params.toString();
   const found = useMemo(() => {
     if (!rows || remote) return [];
     const words = plain(q).split(/\s+/).filter(Boolean);
     const active = filters.map(f => [f, params.get(f.id) || '']).filter(([, v]) => v);
-    const out = rows.filter(r => active.every(([f, v]) => f.match(r, v)) && (!words.length || (t => words.every(w => t.includes(w)))(plain(columns.map(c => c.text(r)).join(' ')))));
+    const out = rows.filter(r => active.every(([f, v]) => f.match(r, v)) && (!words.length || best?.includes(r.id) || (t => words.every(w => t.includes(w)))(plain(columns.map(c => c.text(r)).join(' ')))));
+    if (best) { const rank = r => { const i = best.indexOf(r.id); return i < 0 ? best.length : i; }; return out.sort((a, b) => rank(a) - rank(b)); }
     const by = columns.find(c => c.id === sortCol);
     if (!by) return out;
     const key = by.sort || by.text, dir = sortDir === 'desc' ? -1 : 1;
@@ -79,7 +94,7 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
       if (nx || ny) return nx - ny;
       return dir * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }));
     });
-  }, [rows, query, sortCol, sortDir, columns, filters]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, query, sortCol, sortDir, columns, filters, best]); // eslint-disable-line react-hooks/exhaustive-deps
   const values = Object.fromEntries(filters.map(f => [f.id, params.get(f.id) || '']).filter(([, v]) => v));
   const view = { q: q.trim(), filters: values, sort: sortText }, asked = JSON.stringify([view, page]), typed = useRef(q);
   useEffect(() => {
