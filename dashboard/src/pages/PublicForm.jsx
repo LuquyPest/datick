@@ -5,6 +5,7 @@ import api from '../api';
 import { MEMBER_LANG, STR } from '../i18n/member';
 import ServiceForm, { useScreens } from '../components/ServiceForm';
 import { FaqList, suggestArticles } from '../components/PortalHome';
+import ServiceFacts from '../components/catalog/ServiceFacts';
 import { defaultsOf, shownField } from '../utils/serviceForm';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 import { GuildBanner, INPUT, Shell, accent } from './portal/shell';
@@ -125,6 +126,7 @@ export default function PublicForm() {
         <div>
           <h1 className="text-xl font-bold text-ink-1" translate="no">{service.icon ? `${service.icon} ` : ''}{service.name}</h1>
           {service.description && <p className="text-sm text-ink-2 mt-1" translate="no">{service.description}</p>}
+          <div className="mt-2 empty:hidden"><ServiceFacts service={service} /></div>
         </div>
         {sent ? (
           <div role="status" className="rounded-2xl border border-emerald-500/25 bg-emerald-500/8 p-5 space-y-2">

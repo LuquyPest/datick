@@ -113,6 +113,15 @@ async function requestApproval({ db, client, guildId, ticket, input, actor }) {
   return shape(a);
 }
 
+// v19.2: the tasks of a service of the catalogue waited for this agreement (given, or no longer asked)
+async function waitingTasks(db, guildId, approval) {
+  if (!approval.task_template_id) return;
+  const [t] = await db('SELECT status FROM tickets WHERE id = ?', [approval.ticket_id]);
+  if (t?.status !== 'open') return;
+  const r = await require('./tasks').applyTemplate(db, approval.ticket_id, approval.task_template_id, { id: 'system', tag: 'Catalogue', username: 'Catalogue', source: 'system' }, { guildId }).catch(e => ({ error: e.message }));
+  if (r.error) console.error('catalogue: tâches', guildId, approval.ticket_id, r.error);
+}
+
 // decision: 'approved' | 'rejected'. decider: { id, tag } (dashboard) or the external approver
 async function decide({ db, client, guildId, approval, decision, comment, decider, tm }) {
   if (!['approved', 'rejected'].includes(decision)) throw err('Décision invalide');
@@ -131,6 +140,7 @@ async function decide({ db, client, guildId, approval, decision, comment, decide
     const [t] = await db('SELECT status FROM tickets WHERE id = ?', [approval.ticket_id]);
     if (t?.status === 'open') moved = await tm.moveToStage(approval.ticket_id, approval.next_stage, actor).catch(e => ({ ok: false, error: e.message }));
   }
+  if (decision === 'approved') await waitingTasks(db, guildId, approval);
   // The person who asked is told
   if (approval.requested_by_id) {
     sendToUser(guildId, approval.requested_by_id, 'approval', { ticketId: approval.ticket_id, approvalId: approval.id, decision, by: tag });
@@ -138,10 +148,11 @@ async function decide({ db, client, guildId, approval, decision, comment, decide
       type: 'approval', title: `${decision === 'approved' ? 'Validation accordée' : 'Validation refusée'} (ticket #${approval.ticket_id})`, body: `${tag}${text ? ` : ${text.slice(0, 120)}` : ''}`, ticketId: approval.ticket_id,
     }).catch(() => null);
   }
-  // v11: the organisation's manager refused the request: it does not go to the support
-  if (decision === 'rejected' && approval.kind === 'org') {
+  // v11: the organisation's manager refused the request: it does not go to the support. v19.2: nor when
+  // the person chosen on the service refused it
+  if (decision === 'rejected' && ['org', 'service'].includes(approval.kind)) {
     const [t] = await db('SELECT * FROM tickets WHERE id = ?', [approval.ticket_id]);
-    if (t?.status === 'open') await require('./resolution').closeResolved({ db, client, guildId, ticket: t, by: { ...actor, reason: 'Refusée par le responsable de l\'organisation' } }).catch(() => null);
+    if (t?.status === 'open') await require('./resolution').closeResolved({ db, client, guildId, ticket: t, by: { ...actor, reason: approval.kind === 'org' ? 'Refusée par le responsable de l\'organisation' : 'Accord refusé' } }).catch(() => null);
   }
   broadcast('ticket', { id: approval.ticket_id, approval: decision }, guildId);
   return { ok: true, moved: moved ? !!moved.ok : null, moveError: moved && !moved.ok ? moved.error : null };
@@ -176,6 +187,7 @@ async function cancel({ db, guildId, approval, actor }) {
   const r = await db("UPDATE ticket_approvals SET status = 'cancelled', token_hash = NULL, decided_by_tag = ?, decided_at = NOW() WHERE id = ? AND status = 'pending'", [String(actor.username || actor.tag).slice(0, 100), approval.id]);
   if (!r.affectedRows) throw err('Cette validation a déjà reçu une réponse', 409);
   await note(db, approval.ticket_id, actor, `🛂 Demande de validation à ${approval.approver_name} annulée`);
+  await waitingTasks(db, guildId, approval);
   await recordEvent(db, { actor, action: 'approval_cancel', ticketId: approval.ticket_id, details: { approver: approval.approver_name } });
   broadcast('ticket', { id: approval.ticket_id, approval: 'cancelled' }, guildId);
   return { ok: true };

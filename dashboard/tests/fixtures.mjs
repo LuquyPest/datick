@@ -13,6 +13,15 @@ const FORM = [{ key: 'kind', label: 'Matériel', type: 'radio', choices: ['Porta
   { key: 'end', label: 'Livraison', type: 'step', choices: [], required: false, default: '', showIf: null, help: 'Dernière étape avant l\'envoi.' },
   { key: 'who', label: 'Pour qui', type: 'person', choices: [], required: true, default: '', showIf: null }, { key: 'when', label: 'Pour quand', type: 'date', choices: [], required: false, default: '', showIf: null },
   { key: 'quote', label: 'Devis', type: 'file', choices: [], required: false, default: '', showIf: null }];
+const service = (id, o) => ({ id, name: '', icon: '', category: '', description: '', position: id, active: true, fields: [], askMessage: true, organizationIds: [], orgApproval: false, approverId: null, taskTemplateId: null, slaPolicyId: null, delayDays: null, extraTickets: [],
+  address: '', addressOpen: false, followLink: false, draft: null, draftAt: null, draftBy: null, publishedAt: iso(50000), template: { subject: null, type: 'request', teamId: null, priority: null }, ...o });
+const HARDWARE = service(1, { name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', fields: FORM, askMessage: false, address: 'materiel', addressOpen: true, followLink: true, taskTemplateId: 1, slaPolicyId: 1, delayDays: 5,
+  extraTickets: [{ title: 'Préparer le poste', type: 'request', priority: 'normal', teamId: 1, note: 'Installer la suite bureautique', showIf: { key: 'kind', equals: 'Portable' } }], template: { subject: 'Paiement', type: 'request', teamId: 1, priority: 'urgent' } });
+const ARRIVAL = service(3, { name: 'Arrivée d\'un salarié', icon: '👋', category: 'Personnel', description: 'Préparer le poste et les accès.', approverId: '1', taskTemplateId: 1, delayDays: 5, fields: FORM.slice(0, 2) });
+const { id: _id, position: _p, active: _a, draft: _d, draftAt: _da, draftBy: _db, publishedAt: _pa, ...ARRIVAL_TEXT } = ARRIVAL;
+const CATALOG = [HARDWARE, service(2, { name: 'Signaler une panne', icon: '🛠️', category: 'Incidents', description: 'Quelque chose ne marche plus', template: { subject: null, type: 'incident', teamId: 1, priority: null } }),
+  { ...ARRIVAL, draft: { ...ARRIVAL_TEXT, delayDays: 3, fields: FORM.slice(0, 3) }, draftAt: iso(120), draftBy: 'Lina' },
+  service(4, { name: 'Demander un accès', icon: '🔑', category: 'Accès', active: false, publishedAt: null, organizationIds: [1] }), service(5, { name: 'Ancien formulaire de contact', category: 'Incidents', active: false })];
 // Home page of the member space (v14): one block of each kind
 const HOME = { page: { width: 'wide', blocks: [
   { id: 'a', type: 'banner', title: 'Bonjour, comment pouvons-nous t\'aider ?', text: 'Fais une demande, suis tes tickets ou trouve une réponse.', image: null, color: null, align: 'left', size: 'medium', button: 'Faire une demande', to: 'new', half: false },
@@ -45,15 +54,25 @@ export const MOCK = {
   },
   '/api/auth/me': { id: '1', username: 'Daryu', avatar: null, role: 'fondateur', guildId: '1', guildName: 'Sunset FA', permissions: [], isOwner: true, discord: true, ecoWatch: true, objects: true, telephony: true, offlineReading: true },
   '/api/instance/info': { name: 'Datick', avatar: null, demo: true, privacyUrl: null, contactEmail: 'contact@example.com', discordLogin: true, providers: [{ id: 'google', label: 'Google' }] },
-  '/api/catalog': { forms: { base: 'https://tickets.example.com/formulaire/123456789012345678/', mail: false }, services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', position: 1, active: true,
-    fields: FORM, askMessage: false,
-    address: 'materiel', addressOpen: true, followLink: true, extraTickets: [{ title: 'Préparer le poste', type: 'request', priority: 'normal', teamId: 1, note: 'Installer la suite bureautique', showIf: { key: 'kind', equals: 'Portable' } }],
-    template: { subject: 'Paiement', type: 'request', teamId: 1, priority: 'urgent' } }] },
+  '/api/catalog': { forms: { base: 'https://tickets.example.com/formulaire/123456789012345678/', mail: false }, services: CATALOG },
+  // v19.2: what the services receive, and what waits for someone
+  '/api/catalog/overview': { portal: true, services: [
+    { id: 1, total: 58, month: 12, before: 9, open: 5, untaken: 2, asked: 0, lastAt: iso(45), hours: 6.4, rating: 4.6, problems: ['mail'] },
+    { id: 2, total: 131, month: 21, before: 30, open: 3, untaken: 0, asked: 0, lastAt: iso(200), hours: 3.1, rating: 4.2, problems: [] },
+    { id: 3, total: 7, month: 2, before: 2, open: 1, untaken: 0, asked: 1, lastAt: iso(900), hours: 71, rating: null, problems: [] },
+    { id: 4, total: 0, month: 0, before: 0, open: 0, untaken: 0, asked: 0, lastAt: null, hours: null, rating: null, problems: [] },
+    { id: 5, total: 14, month: 0, before: 1, open: 0, untaken: 0, asked: 0, lastAt: iso(60000), hours: 20, rating: 3.8, problems: [] }] },
+  '/api/catalog/requests': { total: 4, rows: [
+    { id: 87, subject: 'Matériel', requester: 'Camille Martin', service: { id: 1, name: 'Demander du matériel', icon: '💻' }, people: null, createdAt: iso(45), closedAt: null, state: 'untaken' },
+    { id: 85, subject: 'Arrivée d\'un salarié', requester: 'Bruno Petit', service: { id: 3, name: 'Arrivée d\'un salarié', icon: '👋' }, people: null, createdAt: iso(900), closedAt: null, state: 'asked' },
+    { id: 84, subject: 'Panne de l\'imprimante du deuxième étage', requester: 'Lina', service: { id: 2, name: 'Signaler une panne', icon: '🛠️' }, people: 'Daryu', createdAt: iso(1500), closedAt: null, state: 'taken' },
+    { id: 71, subject: 'Matériel', requester: 'Sacha Blanc', service: null, people: 'Daryu', createdAt: iso(9000), closedAt: iso(7000), state: 'closed' }] },
+  '/api/catalog/1/versions': { versions: [{ id: 3, by: 'Daryu', at: iso(1440), service: CATALOG[0] }, { id: 2, by: 'Lina', at: iso(9000), service: { ...CATALOG[0], description: 'Un poste', fields: FORM.slice(0, 2) } }, { id: 1, by: null, at: iso(40000), service: { ...CATALOG[0], name: 'Matériel', fields: [] } }] },
   '/api/form/123456789012345678/arrivee': { t: 'x.y', upload: { enabled: true, maxMb: 10, maxFiles: 5 }, space: { id: '123456789012345678', name: 'Sunset Shop', color: '#0f766e', welcome: 'Une question ? Écris-nous.', links: [{ label: 'Boutique', url: 'https://example.com' }] },
-    service: { id: 3, name: 'Arrivée d\'un salarié', icon: '👋', description: 'Dis-nous qui arrive et ce qu\'il lui faut.', askMessage: true, fields: FORM.filter(f => f.key !== 'who') } },
+    service: { id: 3, name: 'Arrivée d\'un salarié', icon: '👋', description: 'Dis-nous qui arrive et ce qu\'il lui faut.', askMessage: true, delayDays: 5, approval: 'service', fields: FORM.filter(f => f.key !== 'who') } },
   '/api/form/123456789012345678/interne': { signIn: true, serviceId: 1 },
   '/api/member/guilds/123456789012345678/element/AbCdEfGh23456789': { element: { name: 'IMP-2E', typeName: 'Imprimante', typeIcon: '🖨️' } },
-  '/api/member/guilds/123456789012345678/catalog': { people: [{ id: 3, name: 'Bruno Petit' }, { id: 4, name: 'Camille Martin' }], services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', fields: FORM, askMessage: false }, { id: 2, name: 'Signaler une panne', icon: '🛠️', category: 'Incidents', description: 'Quelque chose ne marche plus', fields: [] }] },
+  '/api/member/guilds/123456789012345678/catalog': { people: [{ id: 3, name: 'Bruno Petit' }, { id: 4, name: 'Camille Martin' }], services: [{ id: 1, name: 'Demander du matériel', icon: '💻', category: 'Matériel', description: 'Un poste, un écran, un casque…', fields: FORM, askMessage: false, delayDays: 5, approval: 'org' }, { id: 2, name: 'Signaler une panne', icon: '🛠️', category: 'Incidents', description: 'Quelque chose ne marche plus', fields: [] }] },
   '/api/recurring': { recurring: [{ id: 1, name: 'Contrôle des sauvegardes', subject: null, content: 'Vérifier les sauvegardes de la nuit.', frequency: 'weekly', time: '09:00', weekday: 1, monthday: 1,
     timezone: 'Europe/Paris', serviceId: null, type: 'request', priority: 'normal', teamId: 1, skipIfOpen: true, active: true, nextRunAt: new Date(Date.now() + 86400000).toISOString(), lastRunAt: null, lastTicketId: null }] },
   '/api/organizations': [

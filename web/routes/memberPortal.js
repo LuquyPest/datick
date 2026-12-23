@@ -207,6 +207,7 @@ router.get('/tickets/:guildId/:ticketId', requireTicket, async (req, res) => {
     if (!data) return;
     // The tasks the staff made visible (v5.4)
     data.tasks = await require('../../utils/tasks').visibleTasks(getTenantDb(data.guild.id), data.ticket.id);
+    data.ticket.service = await require('../../utils/catalog').followedBy(getTenantDb(data.guild.id), data.ticket.id); // v19.2: its usual delay, an agreement awaited
     if (data.access === 'org') return res.json({ ...data, files: [], upload: { enabled: false } });
     // The files of the conversation, and what may be sent (v5.0)
     const db = getTenantDb(data.guild.id);
@@ -279,7 +280,7 @@ router.get('/guilds/:guildId/catalog', requireMember, async (req, res) => {
     const services = (await catalog.listServices(db, { activeOnly: true })).filter(s => catalog.visibleTo(s, orgs));
     // What the ticket becomes (team, priority…) stays on the staff side
     const asks = type => services.some(s => s.fields.some(f => f.type === type));
-    res.json({ services: services.map(({ id, name, description, icon, category, fields, askMessage }) => ({ id, name, description, icon, category, fields, askMessage })),
+    res.json({ services: services.map(catalog.forRequester),
       ...(asks('person') ? { people: await catalog.colleagues(db, memberIds(req.member)) } : {}) }); // v14: only when a form asks for a colleague
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });
@@ -536,6 +537,7 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     const [ticket] = await db('SELECT id FROM tickets WHERE owner_id = ? AND created_at >= ? ORDER BY id DESC LIMIT 1', [req.member.id, startedAt]);
     if (!ticket) return res.status(409).json({ error: tr(req, 'portal.openFailed') });
     if (service) await catalog.applyTemplate({ db, client, guildId, ticketId: ticket.id, service }).catch(err => console.error('catalogue: gabarit', guildId, ticket.id, err.message));
+    if (service) await catalog.saveAnswers(db, ticket.id, service, serviceRows).catch(err => console.error('catalogue: champs', guildId, ticket.id, err.message)); // v19.2
     // v14: the other tickets of the request, children of this one
     const extra = service ? await catalog.openExtras({ db, client, guildId, user, service, answers: req.body?.catalog, message: enriched, ticketId: ticket.id, confidential: !!req.body?.confidential }) : [];
     // The element of the inventory it is about (v7): only one of their own

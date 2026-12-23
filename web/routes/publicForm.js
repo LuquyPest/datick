@@ -48,10 +48,9 @@ router.get('/:guildId/:address', load, async (req, res) => {
   try {
     const { guildId, db, service, name } = req.form;
     if (!service.addressOpen) return res.json({ signIn: true, serviceId: service.id });
-    const { id, name: title, description, icon, fields, askMessage } = service;
     res.json({
       space: await require('../../utils/memberPortal').guildView(db, { id: guildId, name }, []), // the space's look, never an organisation's
-      service: { id, name: title, description, icon, fields, askMessage, followLink: service.followLink },
+      service: { ...catalog.forRequester(service), followLink: service.followLink },
       upload: { ...(await require('../../utils/requesterFiles').uploadRules(db)), maxFiles: MAX_FILES },
       // v15.5: the public articles may answer while the request is being written (web/routes/kb.js)
       kb: !!(await require('../../utils/knowledgeBase').publicSpace(guildId)),
@@ -94,6 +93,7 @@ router.post('/:guildId/:address/tickets', load, files, async (req, res) => {
     if (service.followLink) await follow.unmark(owner);
     if (r.error) return res.status(r.status).json({ error: r.error });
     await catalog.applyTemplate({ db, client, guildId, ticketId: r.ticketId, service }).catch(err => console.error('catalogue: gabarit', guildId, r.ticketId, err.message));
+    await catalog.saveAnswers(db, r.ticketId, service, checked.value).catch(err => console.error('catalogue: champs', guildId, r.ticketId, err.message));
     const extra = await withLang(lang, () => catalog.openExtras({ db, client, guildId, user: r.user, service, answers, message, ticketId: r.ticketId }));
     if (service.followLink) await follow.start(db, [r.ticketId, ...extra.map(x => x.id)]);
     let filesFailed = false;

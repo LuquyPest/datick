@@ -10,7 +10,8 @@ const { parseJsonField } = require('./jsonField');
 // offer choices; asset and person are picked among the requester's own elements and colleagues
 const TYPES = ['text', 'textarea', 'number', 'select', 'checkbox', 'date', 'radio', 'multi', 'email', 'phone', 'file', 'asset', 'person', 'step', 'info'];
 const CHOICES = ['select', 'radio', 'multi'], SILENT = ['step', 'info'];
-const MAX_SERVICES = 100, MAX_FIELDS = 60, MAX_RULES = 5, MAX_FILE_FIELDS = 3, MAX_FILES = 5;
+const COPIED = ['text', 'textarea', 'number', 'select', 'checkbox', 'date', 'radio', 'multi', 'email', 'phone'];
+const MAX_SERVICES = 100, MAX_DELAY = 90, MAX_FIELDS = 60, MAX_RULES = 5, MAX_FILE_FIELDS = 3, MAX_FILES = 5;
 const NUMBER_RE = /^-?\d+([.,]\d+)?$/;
 const opsOf = type => (type === 'checkbox' ? ['is'] : ['select', 'radio'].includes(type) ? ['is', 'not', 'filled', 'empty'] : type === 'multi' ? ['is', 'not', 'filled', 'empty']
   : type === 'number' ? ['is', 'not', 'gt', 'lt', 'filled', 'empty'] : ['file', 'asset', 'person', 'date'].includes(type) ? ['filled', 'empty'] : ['is', 'not', 'contains', 'filled', 'empty']);
@@ -26,7 +27,15 @@ const shape = r => ({
   address: r.address || '', addressOpen: !!Number(r.address_open), // v14: /formulaire/<space>/<address>, with or without signing in
   followLink: !!Number(r.follow_link), // v14.9: the e-mails carry a link to the ticket alone (utils/followLinks.js)
   orgApproval: !!Number(r.org_approval), // v11: the organisation's manager agrees before the support
+  // v19.2: or someone of the staff; the tasks added to the ticket, its SLA objective, and the delay told
+  // to the requester (working days)
+  approverId: r.approver_id || null, taskTemplateId: r.task_template_id || null, slaPolicyId: r.sla_policy_id || null, delayDays: r.delay_days || null,
+  // v19.2: a draft waits beside what is offered (utils/catalogAdmin.js); null: never offered yet
+  draft: parseJsonField(r.draft, null), draftAt: r.draft_at || null, draftBy: r.draft_by || null, publishedAt: r.published_at || null,
 });
+// What is written about a service, as the page sends it: a draft and a version hold this
+const contentOf = ({ name, description, icon, category, fields, organizationIds, orgApproval, askMessage, extraTickets, address, addressOpen, followLink, approverId, taskTemplateId, slaPolicyId, delayDays, template }) =>
+  ({ name, description, icon, category, fields, organizationIds, orgApproval, askMessage, extraTickets, address, addressOpen, followLink, approverId, taskTemplateId, slaPolicyId, delayDays, template });
 async function listServices(db, { activeOnly = false } = {}) {
   return (await db(`SELECT * FROM catalog_services ${activeOnly ? 'WHERE active = 1' : ''} ORDER BY category, position, name`).catch(() => [])).map(shape);
 }
@@ -70,7 +79,10 @@ function cleanFields(input) {
     let def = f.default === undefined || f.default === null || SILENT.includes(type) || ['file', 'asset', 'person', 'multi'].includes(type) ? '' : String(f.default).slice(0, 200);
     if (['select', 'radio'].includes(type) && !choices.includes(def)) def = '';
     const help = typeof f.help === 'string' ? f.help.replace(/\r\n?/g, '\n').trim().slice(0, type === 'info' || type === 'step' ? 1000 : 300) : '';
-    out.push({ key, label, type, choices, required: !SILENT.includes(type) && !!f.required, default: def, showIf: condition.value, ...(help ? { help } : {}) });
+    // v19.2: the answer also fills a custom field of the ticket
+    const fieldId = COPIED.includes(type) && Number.isInteger(Number(f.fieldId)) && Number(f.fieldId) > 0 ? Number(f.fieldId) : null;
+    if (fieldId && out.some(x => x.fieldId === fieldId)) return { error: `« ${label} » : une autre question remplit déjà ce champ personnalisé` };
+    out.push({ key, label, type, choices, required: !SILENT.includes(type) && !!f.required, default: def, showIf: condition.value, ...(help ? { help } : {}), ...(fieldId ? { fieldId } : {}) });
   }
   return { value: out };
 }
@@ -91,7 +103,9 @@ async function cleanExtras(db, input, fields) {
     if (condition.error) return condition;
     const teamId = x.teamId ? Number(x.teamId) : null;
     if (teamId && !(await db('SELECT 1 FROM teams WHERE id = ?', [teamId])).length) return { error: 'Équipe introuvable' };
-    out.push({ title, type: ['incident', 'request'].includes(x.type) ? x.type : null, priority: PRIORITIES.includes(x.priority) ? x.priority : null, teamId,
+    const taskTemplateId = x.taskTemplateId ? Number(x.taskTemplateId) : null;
+    if (taskTemplateId && !(await db('SELECT 1 FROM task_templates WHERE id = ?', [taskTemplateId])).length) return { error: 'Modèle de tâches introuvable' };
+    out.push({ title, ...(taskTemplateId ? { taskTemplateId } : {}), type: ['incident', 'request'].includes(x.type) ? x.type : null, priority: PRIORITIES.includes(x.priority) ? x.priority : null, teamId,
       note: typeof x.note === 'string' ? x.note.replace(/\r\n?/g, '\n').trim().slice(0, 1000) : '', showIf: condition.value });
   }
   return { value: out };
@@ -124,6 +138,18 @@ async function clean(db, input = {}) {
   if (organizationIds.length && Number((await db('SELECT COUNT(*) AS n FROM organizations WHERE id IN (?)', [organizationIds]))[0].n) < organizationIds.length) return { error: 'Organisation introuvable' };
   const extras = await cleanExtras(db, input.extraTickets, fields.value);
   if (extras.error) return extras;
+  const approverId = input.approverId ? String(input.approverId) : null;
+  if (approverId && input.orgApproval) return { error: 'Un seul accord par demande : le responsable de l\'organisation, ou une personne de l\'équipe' };
+  if (approverId && !(await db("SELECT 1 FROM dashboard_users WHERE user_id = ? AND role IN ('support', 'fondateur')", [approverId])).length) return { error: 'Seul le staff de l\'espace peut donner cet accord' };
+  const taskTemplateId = input.taskTemplateId ? Number(input.taskTemplateId) : null;
+  if (taskTemplateId && !(await db('SELECT 1 FROM task_templates WHERE id = ?', [taskTemplateId])).length) return { error: 'Modèle de tâches introuvable' };
+  const slaPolicyId = input.slaPolicyId ? Number(input.slaPolicyId) : null;
+  if (slaPolicyId && !(await db('SELECT 1 FROM sla_policies WHERE id = ?', [slaPolicyId])).length) return { error: 'Objectif SLA introuvable' };
+  const delayDays = input.delayDays === undefined || input.delayDays === null || input.delayDays === '' ? null : Number(input.delayDays);
+  if (delayDays !== null && !(Number.isInteger(delayDays) && delayDays >= 1 && delayDays <= MAX_DELAY)) return { error: `Délai annoncé : de 1 à ${MAX_DELAY} jours ouvrés` };
+  const copied = fields.value.map(f => f.fieldId).filter(Boolean);
+  if (copied.length && Number((await db('SELECT COUNT(*) AS n FROM ticket_fields WHERE id IN (?)', [copied]))[0].n) < copied.length) return { error: 'Champ personnalisé introuvable' };
+  if (extras.value.length && approverId) return { error: 'Avec un accord à donner, une demande n\'ouvre qu\'un seul ticket' };
   if (extras.value.length && input.orgApproval) return { error: 'Avec l\'accord du responsable de l\'organisation, une demande n\'ouvre qu\'un seul ticket' };
   const address = cleanAddress(input.address);
   if (address && !ADDRESS_RE.test(address)) return { error: 'Adresse du formulaire : des lettres sans accent, des chiffres et des tirets (50 caractères au plus)' };
@@ -135,28 +161,38 @@ async function clean(db, input = {}) {
     icon: typeof input.icon === 'string' ? [...input.icon.trim()].slice(0, 4).join('') : '', category: typeof input.category === 'string' ? input.category.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
     active: input.active !== false, fields: fields.value, organizationIds, orgApproval: !!input.orgApproval, askMessage: input.askMessage !== false,
     extraTickets: extras.value, address, addressOpen, followLink: addressOpen && !!input.followLink,
+    approverId, taskTemplateId, slaPolicyId, delayDays,
     subject, type: ['incident', 'request'].includes(t.type) ? t.type : null, teamId, priority: ['low', 'normal', 'urgent'].includes(t.priority) ? t.priority : null,
   } };
 }
-async function saveService(db, id, input) {
+// Checked as it would be saved: { value } or { error }
+async function checkService(db, id, input) {
   const r = await clean(db, input);
   if (r.error) return r;
   const v = r.value;
   if (!v.askMessage && !v.fields.some(f => f.required)) return { error: 'Sans message libre, le formulaire doit avoir au moins un champ obligatoire' };
   if (v.address && (await db('SELECT 1 FROM catalog_services WHERE address = ? AND id <> ?', [v.address, id || 0])).length) return { error: `L'adresse « ${v.address} » est déjà celle d'un autre formulaire`, taken: true };
-  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null, v.orgApproval ? 1 : 0, v.askMessage ? 1 : 0, v.extraTickets.length ? JSON.stringify(v.extraTickets) : null, v.address || null, v.addressOpen ? 1 : 0, v.followLink ? 1 : 0];
+  const { subject, type, teamId, priority, ...rest } = v;
+  return { value: v, content: contentOf({ ...rest, template: { subject, type, teamId, priority } }) };
+}
+async function saveService(db, id, input) {
+  const r = await checkService(db, id, input);
+  if (r.error) return r;
+  const v = r.value;
+  const vals = [v.name, v.description || null, v.icon || null, v.category || null, v.active ? 1 : 0, JSON.stringify(v.fields), v.subject, v.type, v.teamId, v.priority, v.organizationIds.length ? JSON.stringify(v.organizationIds) : null, v.orgApproval ? 1 : 0, v.askMessage ? 1 : 0, v.extraTickets.length ? JSON.stringify(v.extraTickets) : null, v.address || null, v.addressOpen ? 1 : 0, v.followLink ? 1 : 0, v.approverId, v.taskTemplateId, v.slaPolicyId, v.delayDays];
   if (id) {
-    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ?, org_approval = ?, ask_message = ?, extra_tickets = ?, address = ?, address_open = ?, follow_link = ? WHERE id = ?', [...vals, id]);
+    const res = await db('UPDATE catalog_services SET name = ?, description = ?, icon = ?, category = ?, active = ?, fields = ?, subject = ?, ticket_type = ?, team_id = ?, priority = ?, organization_ids = ?, org_approval = ?, ask_message = ?, extra_tickets = ?, address = ?, address_open = ?, follow_link = ?, approver_id = ?, task_template_id = ?, sla_policy_id = ?, delay_days = ?, published_at = IF(active = 1, COALESCE(published_at, NOW()), published_at) WHERE id = ?', [...vals, id]);
     if (!res.affectedRows) return { error: 'Service introuvable', status: 404 };
     return { ok: true, id };
   }
   const [n] = await db('SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS pos FROM catalog_services');
   if (Number(n.n) >= MAX_SERVICES) return { error: `${MAX_SERVICES} services au plus` };
-  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, org_approval, ask_message, extra_tickets, address, address_open, follow_link, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, Number(n.pos) + 1]);
+  const ins = await db('INSERT INTO catalog_services (name, description, icon, category, active, fields, subject, ticket_type, team_id, priority, organization_ids, org_approval, ask_message, extra_tickets, address, address_open, follow_link, approver_id, task_template_id, sla_policy_id, delay_days, published_at, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...vals, v.active ? new Date() : null, Number(n.pos) + 1]);
   return { ok: true, id: ins.insertId };
 }
 async function deleteService(db, id) {
   const r = await db('DELETE FROM catalog_services WHERE id = ?', [id]);
+  await db('DELETE FROM catalog_service_versions WHERE service_id = ?', [id]);
   return r.affectedRows ? { ok: true } : { error: 'Service introuvable', status: 404 };
 }
 
@@ -260,7 +296,31 @@ async function applyTemplate({ db, client, guildId, ticketId, service }) {
     if (row) await require('./teams').routeTicket({ db, tm, ticket: row, teamId: t.teamId, actor });
   }
   await db('UPDATE tickets SET catalog_service_id = ? WHERE id = ?', [service.id, ticketId]);
-  if (service.orgApproval) await require('./orgApproval').request({ db, client, guildId, ticketId, service, tm });
+  if (service.slaPolicyId) await require('./slaPolicies').forcePolicy(db, ticketId, service.slaPolicyId).catch(err => console.error('catalogue: SLA', guildId, ticketId, err.message));
+  // v19.2: the work starts once the agreement is given (utils/approvals.js adds the tasks then)
+  const asked = service.orgApproval || service.approverId ? await require('./orgApproval').request({ db, client, guildId, ticketId, service, tm }) : null;
+  if (service.taskTemplateId && !asked?.ok) {
+    const added = await require('./tasks').applyTemplate(db, ticketId, service.taskTemplateId, actor, { guildId });
+    if (added.error) console.error('catalogue: tâches', guildId, ticketId, added.error);
+  }
+}
+
+// v19.2: the answers that also fill a custom field of the ticket. An answer the field cannot take (its
+// choices have changed since…) stays in the first message only.
+const fieldValue = (field, text) => require('./ticketFields').checkValue(field, field.type === 'text' ? String(text).replace(/\s+/g, ' ').slice(0, 200) : text);
+async function saveAnswers(db, ticketId, service, rows) {
+  const wanted = service.fields.filter(f => f.fieldId && rows.some(r => r.key === f.key));
+  if (!wanted.length) return 0;
+  const F = require('./ticketFields');
+  const known = new Map((await db('SELECT * FROM ticket_fields WHERE active = 1 AND id IN (?)', [wanted.map(f => f.fieldId)])).map(f => [f.id, f]));
+  const values = {};
+  for (const f of wanted) {
+    const field = known.get(f.fieldId), text = rows.find(r => r.key === f.key).text;
+    const r = field ? fieldValue(field, text) : { error: 'gone' };
+    if (!r.error && r.value) values[f.fieldId] = r.value;
+  }
+  await F.saveFieldValues(db, ticketId, values);
+  return Object.keys(values).length;
 }
 
 // The other tickets of the request (v14), for the same requester: opened after the main one, children of
@@ -284,7 +344,7 @@ async function openExtras({ db, client, guildId, user, service, answers, message
       // Linked before anything else: a child does not count in the daily limit of the requester
       const link = await require('./ticketLinks').setLink(db, ticketId, id, 'child', actor);
       if (link.error) console.error('catalogue: lien', guildId, ticketId, id, link.error);
-      await applyTemplate({ db, client, guildId, ticketId: id, service: { id: service.id, name: service.name, template: { type: x.type, priority: x.priority, teamId: x.teamId } } });
+      await applyTemplate({ db, client, guildId, ticketId: id, service: { id: service.id, name: service.name, template: { type: x.type, priority: x.priority, teamId: x.teamId }, taskTemplateId: x.taskTemplateId || null } });
       if (x.note) await note(id, `📌 ${x.note}`);
       require('./sse').broadcast('new_ticket', { id, ownerTag: user.username, subject: x.title }, guildId);
     } catch (err) {
@@ -293,6 +353,17 @@ async function openExtras({ db, client, guildId, user, service, answers, message
     }
   }
   return out;
+}
+
+// What a requester is told of a service: never what the ticket becomes (team, priority, tasks, custom
+// fields…). v19.2: the usual delay, and whether an agreement comes first
+const forRequester = ({ id, name, description, icon, category, fields, askMessage, delayDays, orgApproval, approverId }) =>
+  ({ id, name, description, icon, category, fields: fields.map(({ fieldId, ...f }) => f), askMessage, delayDays, approval: orgApproval ? 'org' : approverId ? 'service' : null });
+// On their ticket: { delayDays, asked } or null
+async function followedBy(db, ticketId) {
+  const [r] = await db(`SELECT s.delay_days, EXISTS (SELECT 1 FROM ticket_approvals a WHERE a.ticket_id = t.id AND a.status = 'pending' AND a.kind IN ('org', 'service')) AS asked
+    FROM tickets t LEFT JOIN catalog_services s ON s.id = t.catalog_service_id WHERE t.id = ?`, [ticketId]).catch(() => []);
+  return r && (r.delay_days || Number(r.asked)) ? { delayDays: r.delay_days || null, asked: !!Number(r.asked) } : null;
 }
 
 // The form behind an address (v14): one that is offered, in a space whose member space is on
@@ -310,4 +381,4 @@ async function memberOrgs(db, ids) {
 }
 const visibleTo = (service, orgs) => !service.organizationIds.length || service.organizationIds.some(id => orgs.includes(id));
 
-module.exports = { memberOrgs, visibleTo, TYPES, listServices, serviceOf, cleanFields, saveService, deleteService, opsOf, shown, checkAnswers, colleagues, summaryOf, applyTemplate, openExtras, serviceAt, REASONS };
+module.exports = { memberOrgs, visibleTo, TYPES, contentOf, listServices, serviceOf, cleanFields, checkService, saveService, fieldValue, saveAnswers, forRequester, followedBy, deleteService, opsOf, shown, checkAnswers, colleagues, summaryOf, applyTemplate, openExtras, serviceAt, REASONS };

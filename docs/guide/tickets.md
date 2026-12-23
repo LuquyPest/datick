@@ -387,7 +387,7 @@ Une tâche peut avoir des **sous-tâches** (bouton à côté d'elle ; un seul ni
 
 Le **temps passé** se rattache à une tâche : le chronomètre d'une tâche, ou le temps ajouté à la main en la choisissant ; il compte aussi pour le ticket. Supprimer une tâche laisse son temps sur le ticket.
 
-Les **modèles de tâches** (**Réglages → Catalogue de services → Modèles de tâches** ; « arrivée d'un salarié » = 6 tâches) s'appliquent depuis la fiche ou par une [règle automatique](./automatismes#les-regles-automatiques) (action **Modèle de tâches**) ; chaque tâche peut avoir une échéance « J+n ». Dans l'[espace membre](./espace-membre), le demandeur voit les tâches visibles et leur état, jamais qui s'en occupe. Chaque ajout, état et suppression est au journal du ticket.
+Les **modèles de tâches** (**Réglages → Catalogue et formulaires → Modèles de tâches** ; « arrivée d'un salarié » = 6 tâches) s'appliquent depuis la fiche ou par une [règle automatique](./automatismes#les-regles-automatiques) (action **Modèle de tâches**), et par un [service du catalogue](./espace-membre#le-catalogue-de-services) ; la liste dit où chacun sert, et trois sont prêts dans **Modèles prêts à l'emploi** ; chaque tâche peut avoir une échéance « J+n ». Dans l'[espace membre](./espace-membre), le demandeur voit les tâches visibles et leur état, jamais qui s'en occupe. Chaque ajout, état et suppression est au journal du ticket.
 
 ### Le planning
 

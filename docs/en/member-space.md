@@ -124,7 +124,29 @@ The pages of the public base (`/aide/<space>` and each article) are sent **ready
 
 ## The service catalogue
 
-**Settings → Service catalogue** (founders and the **Settings** permission): what requesters can ask for, by category (« Hardware », « Access »…), each **service** with its icon and description. In the member space, **New ticket** starts with this catalogue; **Something else** keeps the free form of before.
+**Settings → Catalogue and forms** (founders): what requesters can ask for, by category (« Hardware », « Access »…), each **service** with its icon and description. In the member space, **New ticket** starts with this catalogue; **Something else** keeps the free form of before.
+
+The first page is an **overview** (v19.2). It starts with what waits for someone: a service to fix (deleted team, SLA objective turned off, person who left…), requests nobody picked up, approvals to give, a draft to publish. Then comes the list of services with their requests over 30 days, those in progress and to pick up, and the average time; the rating and the announced delay can be added with **Columns**. The numbers follow the right to see tickets. **Seen by the requester** shows the catalogue as a client sees it, with or without an organisation; **Change the order** arranges the services of each category. The **Requests received** tab lists each request with its service, requester and state.
+
+### Creating a service
+
+**New service** opens **templates** already written: employee arriving or leaving, equipment, access, software, breakdown, password, question. Nothing is created before you save. The page of a service reads as a journey, with one part open at a time:
+
+| Part | What is set there |
+|---|---|
+| **What they see in the catalogue** | Name, icon, description, category |
+| **Who can request it** | Everyone or some organisations, and the address of the form |
+| **What they are asked** | The form. An answer can also be **copied to a custom field** of the ticket |
+| **The approval before starting** | Nobody, the organisation's manager, or someone from the team |
+| **The ticket opened** | Subject, type, priority, team, and the other tickets of the same request |
+| **The tasks to do** | A [task template](./tickets), added at the opening, or once the approval is given |
+| **The delay** | The delay told to the requester in working days (an indication, it triggers nothing), and the SLA objective followed by the team |
+
+Beside it, the **preview** shows what the client reads. **Try** says what the team would receive with the answers given: ticket, approval, tasks, other tickets. Nothing is opened or sent.
+
+**Save the draft** keeps the work without changing anything for requesters; **Publish** puts it in place. The **Versions** tab keeps the last 20 publications, says what changed from one to the next and can **restore** one. **Remove from the catalogue** hides the service without deleting it.
+
+### The form
 
 | | |
 |---|---|
@@ -147,7 +169,7 @@ A very long form exceeds what Discord shows in one message: the rest is read in 
 - The client gets a single confirmation, sees all their tickets in their space, and the whole counts as one request in the daily limit.
 - A ticket that could not be opened is reported by an internal note on the first one.
 
-This is not possible with the organisation manager's approval, which covers one ticket only.
+This is not possible when an approval is asked for: it covers one ticket only.
 
 ### An address for each form
 
@@ -179,9 +201,13 @@ Anyone who has this link can read the ticket: tell your clients not to pass it o
 
 ### For whom, and with whose approval
 
+The announced delay and the approval needed are written before the form. On their request, the client reads that an approval is awaited, without seeing who it is asked from.
+
 A service can be **reserved to organisations** (« Reserved to these organisations » boxes): only their contacts see it in the catalogue and can open it; a parent organisation's services count for its sub-organisations. No box ticked: everyone sees it.
 
 **Organisation manager's approval first**: the request opened from this service goes to **Waiting**, and the manager on the client side (contact ticked « manager » on their card, with an e-mail address; the parent organisation's otherwise) gets an [approval](./tickets#approvals) by e-mail. Approved, the request goes back to **Open** for the support; refused, it is closed with their comment. With no manager to reach, the request goes on with a note in the ticket.
+
+**Someone from the team** (v19.2): the same, with a member of the staff who answers from the ticket. In both cases, the tasks of the service are added only once the approval is given. If the team cancels the approval request, the work starts without it.
 
 The answers arrive in the ticket's first message, under the service name. The server checks each answer (required field, list, date, number); a service removed from the catalogue no longer opens. The **opening forms** of before were carried over as services; they are still used on Discord.
 

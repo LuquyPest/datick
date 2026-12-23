@@ -4,15 +4,15 @@ import useLeaveGuard from './useLeaveGuard';
 
 // v16.4: what the pages that write one record share (EditorPage.jsx): reading it, what changed since,
 // saving, and asking before leaving. id: the address, « nouveau » for a new one; read(): the record or
-// nothing; bodyOf(form): what is sent, which also tells whether something changed
-export default function useEditor({ id, read, empty, bodyOf, missing }) {
+// nothing; start: what a new one already holds (a template); bodyOf(form): what is sent, which also tells whether something changed
+export default function useEditor({ id, read, empty, start, bodyOf, missing }) {
   const isNew = id === 'nouveau';
   const [saved, setSaved] = useState(null), [form, setForm] = useState(null), [failed, setFailed] = useState(''), [busy, setBusy] = useState(false);
   const open = row => { const x = { ...empty, ...row }; setSaved(x); setForm(x); };
   useEffect(() => {
     let live = true;
     setFailed(''); setForm(null);
-    if (isNew) { open({}); return undefined; }
+    if (isNew) { open({}); if (start) setForm({ ...empty, ...start }); return undefined; }
     read().then(row => { if (!live) return; if (row) open(row); else setFailed(missing); }).catch(err => { if (live) setFailed(err.response?.data?.error || 'Erreur'); });
     return () => { live = false; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps

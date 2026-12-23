@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, Play, Trash2 } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import EditorPage, { StateBadge } from '../components/EditorPage';
 import { DAYS, FREQ } from '../components/RecurringEditor';
@@ -8,9 +8,11 @@ import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import useEditor from '../hooks/useEditor';
 import { fmtDate } from '../utils/format';
 import { ask } from '../utils/ask';
+import { translateText } from '../i18n';
+import { RECURRING, templateOf } from '../components/catalog/templates';
 
 // Catalogue → Tickets récurrents → one of them (v16.4), with its next openings
-const LIST = '/reglages/catalogue?vue=recurrents', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
+const LIST = '/reglages/recurrents', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
 const BOX = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary';
 const EMPTY = { name: '', content: '', frequency: 'weekly', weekday: 1, monthday: 1, time: '09:00', timezone: 'Europe/Paris', serviceId: null, subject: null, type: null, priority: null, teamId: null, skipIfOpen: true, active: true };
 const bodyOf = r => Object.fromEntries(Object.keys(EMPTY).map(k => [k, typeof r[k] === 'string' ? r[k].trim() : r[k] ?? null]));
@@ -41,8 +43,11 @@ export default function RecurringPage() {
     Promise.all([api.get('/catalog'), api.get('/teams/options'), api.get('/teams')].map(p => p.catch(() => ({ data: null }))))
       .then(([c, o, t]) => setCtx({ services: c.data?.services || [], subjects: o.data?.subjects || [], teams: t.data || [] }));
   }, []);
+  // v19.2: « modele » starts from one already written
+  const [params] = useSearchParams();
+  const [start] = useState(() => (recurringId === 'nouveau' ? templateOf(RECURRING, params.get('modele'))?.make(translateText) : null));
   const find = (data, id) => data.recurring.find(r => String(r.id) === String(id));
-  const { isNew, saved, form, failed, busy, dirty, open, act, set } = useEditor({ id: recurringId, empty: EMPTY, bodyOf, missing: 'Récurrence introuvable', read: () => api.get('/recurring').then(r => find(r.data, recurringId)) });
+  const { isNew, saved, form, failed, busy, dirty, open, act, set } = useEditor({ id: recurringId, empty: EMPTY, start, bodyOf, missing: 'Récurrence introuvable', read: () => api.get('/recurring').then(r => find(r.data, recurringId)) });
   if (failed) return <p role="alert" className="p-6 text-sm text-ink-3">{failed}</p>;
   if (!form) return <div className="p-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
   const save = () => act(() => (isNew ? api.post('/recurring', bodyOf(form)) : api.put(`/recurring/${form.id}`, bodyOf(form))), isNew ? 'Récurrence créée' : 'Récurrence enregistrée', d => { open(find(d, isNew ? d.id : form.id)); if (isNew) navigate(`/reglages/recurrents/${d.id}`, { replace: true }); });

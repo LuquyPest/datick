@@ -1,172 +1,214 @@
-import React, { useEffect, useState } from 'react';
-import { Copy, Loader2, Plus, Trash2 } from 'lucide-react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Copy, FlaskConical, Loader2, Trash2 } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
-import EditorPage, { StateBadge } from '../components/EditorPage';
+import EditorPage from '../components/EditorPage';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
-import FormFields, { Conditions, INPUT, SMALL, tidy } from '../components/forms/FormFields';
+import { tidy } from '../components/forms/FormFields';
 import SitePreview from '../components/forms/SitePreview';
+import ServiceFacts from '../components/catalog/ServiceFacts';
+import ServiceParts from '../components/catalog/ServiceParts';
+import { PARTS, PROBLEMS, STATES, bodyOf, changes, formOf, missing, stateOf } from '../components/catalog/service';
+import { SERVICES, templateOf } from '../components/catalog/templates';
 import useLeaveGuard from '../hooks/useLeaveGuard';
-import { SILENT } from '../utils/serviceForm';
+import { MEMBER_LANG } from '../i18n/member';
+import { translateText, uiLocale } from '../i18n';
+import { defaultsOf } from '../utils/serviceForm';
+import { fmtDate, fmtSpan } from '../utils/format';
 import { ask } from '../utils/ask';
 
-// Réglages → Catalogue → one service (v16.2): its form and what the ticket becomes on the left, what the
-// requester sees on the right
-const LIST = '/reglages/catalogue';
-const NEW = { name: '', icon: '', category: '', description: '', active: true, fields: [], organizationIds: [], orgApproval: false, askMessage: true, extraTickets: [], address: '', addressOpen: false, followLink: false, template: { subject: null, type: null, priority: null, teamId: null } };
-const bodyOf = s => ({ ...s, fields: s.fields.map(f => ({ ...f, choices: (f.choices || []).map(c => c.trim()).filter(Boolean) })) });
+// Réglages → Catalogue et formulaires → one service. v19.2: read from the request to the answer, one part
+// opened at a time (« etape » in the address), seen as the client sees it and tried on the right; kept as
+// a draft while the published one goes on (utils/catalogAdmin.js)
+const LIST = '/reglages/catalogue', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
+const TYPE = { incident: 'Incident', request: 'Demande' }, PRIORITY = { low: 'Basse', normal: 'Normale', urgent: 'Urgente' };
+const list = v => (Array.isArray(v) ? v : []);
+export const Pill = ({ state }) => <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-medium ${STATES[state][1]}`}>{STATES[state][0]}</span>;
 
-// v14: the tickets a request opens besides its own, children of it
-function ExtraTickets({ list, fields, teams, blocked, onChange }) {
-  const set = (i, v) => onChange(list.map((x, j) => (j === i ? { ...x, ...v } : x)));
+// What this request would become: nothing is written (POST /catalog/try)
+const Line = ({ label, children }) => <div className="flex flex-wrap gap-x-2"><dt className="text-ink-3">{label}</dt><dd className="text-ink-1 min-w-0 wrap-anywhere">{children}</dd></div>;
+const Opened = ({ t }) => <><span translate="no">{t.subject}</span>{[TYPE[t.type], PRIORITY[t.priority]].filter(Boolean).map(x => <React.Fragment key={x}>{' · '}<span>{x}</span></React.Fragment>)}{t.team && <>{' · '}<span translate="no">{t.team}</span></>}</>;
+function Result({ r }) {
+  if (!r.ok) return <p role="status" className="text-xs text-amber-400" translate="no">{r.refused}</p>;
+  const after = !!r.approval;
   return (
-    <div className="space-y-1.5">
-      <p className="text-[11px] font-semibold text-ink-3">Autres tickets ouverts par la même demande</p>
-      {list.map((x, i) => (
-        <div key={i} role="group" aria-label={`Ticket supplémentaire ${i + 1}`} className="rounded-lg bg-overlay/2.5 p-2 space-y-1.5">
-          <div className="grid gap-1.5 sm:grid-cols-[1.6fr_1fr_1fr_1fr_auto]">
-            <input value={x.title} onChange={e => set(i, { title: e.target.value })} maxLength={100} placeholder="Créer les comptes" aria-label="Sujet du ticket" className={INPUT} />
-            <select value={x.type || ''} onChange={e => set(i, { type: e.target.value || null })} aria-label="Type du ticket" className={INPUT}><option value="">Type : selon le sujet</option><option value="incident">Type : incident</option><option value="request">Type : demande</option></select>
-            <select value={x.priority || ''} onChange={e => set(i, { priority: e.target.value || null })} aria-label="Priorité du ticket" className={INPUT}><option value="">Priorité : normale</option><option value="low">Priorité : basse</option><option value="urgent">Priorité : urgente</option></select>
-            <select value={x.teamId || ''} onChange={e => set(i, { teamId: e.target.value ? Number(e.target.value) : null })} aria-label="Équipe du ticket" className={INPUT}><option value="">Équipe : selon les règles</option>{teams.map(t => <option key={t.id} value={t.id}>{`Équipe : ${t.name}`}</option>)}</select>
-            <button type="button" onClick={() => onChange(list.filter((_, j) => j !== i))} aria-label="Retirer le ticket" className={`${SMALL} hover:text-red-400`}><Trash2 size={12} /></button>
-          </div>
-          <input value={x.note || ''} onChange={e => set(i, { note: e.target.value })} maxLength={1000} placeholder="Consigne pour l'équipe (note interne, facultative)" aria-label="Consigne pour l'équipe" className={INPUT} />
-          <Conditions f={x} before={fields.filter(b => !SILENT.includes(b.type))} onChange={v => set(i, { showIf: v })} texts={['Ouvrir seulement si', 'Ouvrir sous condition']} />
-        </div>
-      ))}
-      {blocked ? list.length > 0 && <p role="alert" className="text-[11px] text-amber-400">Avec l'accord du responsable de l'organisation, une demande n'ouvre qu'un seul ticket : retire ces tickets ou décoche l'accord.</p>
-        : <>
-          {list.length > 0 && <p className="text-[11px] text-ink-3">Chacun reçoit la demande entière et devient un ticket enfant du premier. Le client les suit dans son espace.</p>}
-          {list.length < 5 && <button type="button" onClick={() => onChange([...list, { title: '', type: null, priority: null, teamId: null, note: '', showIf: null }])} className="tap text-[11px] text-ink-3 hover:text-ink-1 inline-flex items-center gap-1"><Plus size={11} aria-hidden="true" /><span>Ajouter un ticket</span></button>}
-        </>}
+    <div role="status" className="text-xs space-y-2">
+      <p className="font-semibold text-emerald-400">La demande serait acceptée.</p>
+      <dl className="space-y-1.5">
+        {after && <Line label="D'abord, l'accord de">{r.approval.name ? <span translate="no">{r.approval.name}</span> : <span>Le responsable de l'organisation</span>}</Line>}
+        <Line label="Ticket ouvert"><Opened t={r.ticket} /></Line>
+        {r.extra.map((t, i) => <Line key={i} label="Autre ticket"><Opened t={t} /></Line>)}
+        {[r.ticket, ...r.extra].filter(t => t.tasks).map((t, i) => <Line key={i} label={after ? 'Tâches, après l\'accord' : 'Tâches'}><span translate="no">{t.tasks.titles.join(', ')}</span></Line>)}
+        {r.sla && <Line label="Objectif SLA"><span translate="no">{r.sla}</span></Line>}
+        {r.fields.map((f, i) => <Line key={i} label="Champ rempli"><span translate="no">{`${f.label} : ${f.value ?? '—'}`}</span></Line>)}
+      </dl>
     </div>
   );
 }
 
-// v14: the form's own address, with or without signing in
-function FormAddress({ s, saved, forms, set }) {
-  const open = !!s.addressOpen;
-  const prefill = (s.fields || []).find(f => f.key && !['step', 'info', 'file'].includes(f.type));
-  const copy = () => navigator.clipboard.writeText(`${forms.base}${saved.address}`).then(() => toast.success('Adresse copiée')).catch(() => toast.error('Copie impossible'));
+function Preview({ s, id, ready }) {
+  const service = { ...s, id: id || 'new', approval: s.orgApproval ? 'org' : s.approverId || s.needsPerson ? 'service' : null };
+  const shape = JSON.stringify(s.fields), written = JSON.stringify(bodyOf(s)), now = useRef(written);
+  now.current = written;
+  const [answers, setAnswers] = useState(() => defaultsOf(s.fields)), [files, setFiles] = useState({}), [got, setGot] = useState(null), [busy, setBusy] = useState(false);
+  // What was answered stays while the form changes; a new default fills only what is empty
+  useEffect(() => { setAnswers(a => ({ ...defaultsOf(s.fields), ...Object.fromEntries(Object.entries(a).filter(([k, v]) => v !== '' && s.fields.some(f => f.key === k))) })); }, [shape]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setGot(null), [written, answers]);
+  const run = async () => {
+    setBusy(true);
+    try { const { data } = await api.post('/catalog/try', { service: { ...bodyOf(s), id }, answers }); if (now.current === written) setGot(data); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    setBusy(false);
+  };
+  return (<>
+    <div data-no-translate lang={MEMBER_LANG} className={`${CARD} space-y-2`}>
+      <p className="flex items-start gap-3">{s.icon && <span className="text-xl leading-none" aria-hidden="true">{s.icon}</span>}<span className="min-w-0"><span className="block text-sm font-semibold text-ink-1 wrap-anywhere">{s.name || '…'}</span>{s.description && <span className="block text-xs text-ink-3 wrap-anywhere">{s.description}</span>}</span></p>
+      <ServiceFacts service={service} />
+    </div>
+    <SitePreview service={service} answers={answers} setAnswers={setAnswers} files={files} setFiles={setFiles} />
+    <section className={`${CARD} space-y-3`} aria-labelledby="essai">
+      <div><h3 id="essai" className="text-sm font-semibold text-ink-1">Essayer cette demande</h3><p className="text-xs text-ink-3 mt-0.5">Remplis le formulaire ci-dessus : tu vois ce que l'équipe recevrait. Rien n'est ouvert et rien n'est envoyé.</p></div>
+      <button type="button" onClick={run} disabled={!ready || busy} className={SECONDARY}>{busy ? <Loader2 size={12} className="animate-spin" /> : <FlaskConical size={12} aria-hidden="true" />}Essayer</button>
+      {got && <Result r={got} />}
+    </section>
+  </>);
+}
+
+function Versions({ id, busy, onRestore }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => { api.get(`/catalog/${id}/versions`).then(r => setRows(r.data.versions || [])).catch(() => setRows([])); }, [id]);
   return (
-    <fieldset className="space-y-1.5">
-      <legend className="text-[11px] font-semibold text-ink-3 mb-1">Adresse du formulaire</legend>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] text-ink-3 break-all" translate="no">{forms.base}</span>
-        <input value={s.address || ''} onChange={e => set('address', e.target.value)} maxLength={50} placeholder="arrivee-salarie" aria-label="Fin de l'adresse" className={`${INPUT} w-48!`} />
-        {saved.address && saved.address === s.address && <button type="button" onClick={copy} className="tap inline-flex items-center gap-1 text-[11px] text-ink-3 hover:text-ink-1"><Copy size={11} aria-hidden="true" /><span>Copier l'adresse</span></button>}
-      </div>
-      {s.address && <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
-        <label className="inline-flex items-center gap-1.5"><input type="radio" name={`open-${s.id || 'new'}`} checked={!open} onChange={() => set('addressOpen', false)} className="accent-primary" />Le client se connecte d'abord</label>
-        <label className="inline-flex items-center gap-1.5"><input type="radio" name={`open-${s.id || 'new'}`} checked={open} onChange={() => set('addressOpen', true)} className="accent-primary" />Ouvert à tous, sans connexion</label>
-      </div>}
-      {s.address && open && <p className="text-[11px] text-ink-3">Toute personne qui a l'adresse peut envoyer une demande en donnant son e-mail. Le nombre d'envois est limité. Les champs « matériel » et « collègue » sont écrits à la main : rien de ton parc ni de tes contacts n'est montré.</p>}
-      {s.address && open && <div>
-        <label className="inline-flex items-start gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={!!s.followLink} onChange={e => set('followLink', e.target.checked)} className="accent-primary mt-0.5" />Suivre la demande sans se connecter, par un lien envoyé par e-mail</label>
-        <p className="text-[11px] text-ink-3">Le lien ouvre ce ticket seulement : lire, répondre, joindre un fichier. Il s'arrête 30 jours après la fermeture, ou tout de suite si tu décoches cette case.</p>
-      </div>}
-      {s.address && open && prefill && <p className="text-[11px] text-ink-3"><span>Une réponse peut être remplie d'avance dans l'adresse :</span> <code className="break-all" translate="no">{`${forms.base}${s.address}?${prefill.key}=…`}</code> <span translate="no">{`(${prefill.label})`}</span></p>}
-      {s.address && open && !forms.mail && <p role="alert" className="text-[11px] text-amber-400">L'envoi d'e-mails de l'instance n'est pas configuré : la page restera fermée, faute de pouvoir répondre.</p>}
-    </fieldset>
+    <section className={`${CARD} space-y-3`}>
+      <div><h2 className="text-sm font-semibold text-ink-1">Versions publiées</h2><p className="text-xs text-ink-3">Une par publication, les 20 dernières. Restaurer une version la remet aussitôt en place ; un brouillon en attente est gardé.</p></div>
+      {rows === null ? <Loader2 size={14} className="animate-spin text-ink-4" /> : !rows.length ? <p className="text-xs text-ink-3">Aucune version pour l'instant : la première s'écrit à la prochaine publication.</p> : (
+        <ol className="divide-y divide-overlay/6">
+          {rows.map((v, i) => {
+            const older = rows[i + 1], what = older ? changes(v.service, older.service) : [];
+            return (
+              <li key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-xs">
+                <span className="flex-1 min-w-52"><span className="block text-sm text-ink-1"><time>{fmtDate(v.at)}</time>{v.by && <>{' · '}<span translate="no">{v.by}</span></>}</span>
+                  <span className="block text-ink-3">{!older ? 'La plus ancienne gardée' : what.length ? <><span>Changé :</span> {what.map((w, j) => <React.Fragment key={w}>{j > 0 && ', '}<span>{w}</span></React.Fragment>)}</> : 'Republié sans changement'}</span></span>
+                {i === 0 ? <span className="text-ink-3">Version actuelle</span> : <button type="button" disabled={busy} onClick={async () => await ask('Remettre cette version en place ?') && onRestore(v.id)} className={SECONDARY}>Restaurer</button>}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
+}
+
+function Usage({ u, id }) {
+  if (!u?.total) return <span>Aucune demande reçue pour l'instant</span>;
+  return (<>
+    <span>{`${u.month} demande(s) en 30 jours, ${u.open} en cours`}</span>
+    {u.untaken > 0 && <span className="text-amber-400">{`${u.untaken} à prendre en charge`}</span>}
+    {u.hours !== null && <span>{`Fermées en ${fmtSpan(u.hours * 3600000)} en moyenne`}</span>}
+    {u.rating !== null && <span>{`Note moyenne : ${Number(u.rating).toLocaleString(uiLocale())}/5`}</span>}
+    <Link to={`/reglages/catalogue-demandes?service=${id}`} className="text-primary-light hover:underline py-1">Voir ses demandes</Link>
+  </>);
 }
 
 export default function ServicePage() {
   const { serviceId } = useParams(), navigate = useNavigate(), given = useLocation().state?.copy;
   const isNew = serviceId === 'nouveau';
-  const [initial, setInitial] = useState(null), [s, setS] = useState(null), [failed, setFailed] = useState(''), [busy, setBusy] = useState(false);
-  const [ctx, setCtx] = useState({ subjects: [], teams: [], orgs: [], forms: { base: '', mail: true } });
-  const open = x => { setInitial(x); setS(x); };
+  const [params, setParams] = useSearchParams();
+  const template = isNew ? templateOf(SERVICES, params.get('modele')) : null;
+  const [saved, setSaved] = useState(null), [s, setS] = useState(null), [start, setStart] = useState(''), [failed, setFailed] = useState(''), [busy, setBusy] = useState(false), [use, setUse] = useState(null);
+  const [look, setLook] = useState(() => new Set(template?.look));
+  const [ctx, setCtx] = useState({ subjects: [], teams: [], orgs: [], staff: [], tasks: [], sla: [], fields: [], forms: { base: '', mail: true }, categories: [] });
+  const load = x => { const f = formOf(x); setSaved(x); setS(f); setStart(JSON.stringify(bodyOf(f))); };
+  const read = data => setCtx(c => ({ ...c, forms: data.forms || c.forms, categories: [...new Set(list(data.services).map(x => x.category).filter(Boolean))].sort() }));
   useEffect(() => {
-    setFailed(''); setS(null);
-    api.get('/catalog').then(r => {
-      if (r.data.forms) setCtx(c => ({ ...c, forms: r.data.forms }));
-      const found = isNew ? { ...NEW, ...(given || {}) } : (r.data.services || []).find(x => String(x.id) === serviceId);
-      if (found) { open(found); if (isNew && given) setInitial(NEW); } else setFailed('Service introuvable');
-    }).catch(err => setFailed(err.response?.data?.error || 'Erreur'));
-  }, [serviceId, isNew]);
+    let live = true;
+    setFailed(''); setS(null); setUse(null); setLook(new Set(template?.look));
+    api.get('/catalog').then(({ data }) => {
+      if (!live) return;
+      read(data);
+      if (isNew) { setSaved(null); setStart(JSON.stringify(bodyOf(formOf({})))); setS(formOf(given || template?.make(translateText) || {})); return; }
+      const found = list(data.services).find(x => String(x.id) === serviceId);
+      if (found) load(found); else setFailed('Service introuvable');
+    }).catch(err => { if (live) setFailed(err.response?.data?.error || 'Erreur'); });
+    if (!isNew) api.get('/catalog/overview').then(r => { if (live) setUse(list(r.data.services).find(x => String(x.id) === serviceId) || null); }).catch(() => {});
+    return () => { live = false; };
+  }, [serviceId, isNew, template]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    Promise.all([api.get('/teams/options'), api.get('/teams'), api.get('/organizations')].map(p => p.catch(() => ({ data: null }))))
-      .then(([o, t, g]) => setCtx(c => ({ ...c, subjects: o.data?.subjects || [], teams: Array.isArray(t.data) ? t.data : [], orgs: Array.isArray(g.data) ? g.data : Array.isArray(g.data?.organizations) ? g.data.organizations : [] })));
+    Promise.all(['/teams/options', '/teams', '/organizations', '/tickets/staff', '/task-templates', '/sla-policies', '/fields'].map(u => api.get(u).then(r => r.data).catch(() => null)))
+      .then(([o, teams, orgs, staff, tasks, sla, fields]) => setCtx(c => ({ ...c, subjects: list(o?.subjects), teams: list(teams), orgs: list(Array.isArray(orgs) ? orgs : orgs?.organizations), staff: list(staff), tasks: list(tasks?.templates), sla: list(sla?.policies), fields: list(fields).filter(f => f.active !== false && f.active !== 0 && f.editable !== false) })));
   }, []);
-  const dirty = !!s && JSON.stringify(s) !== JSON.stringify(initial);
+  const dirty = !!s && JSON.stringify(bodyOf(s)) !== start;
   useLeaveGuard(dirty);
+  const todo = useMemo(() => (s ? missing(s) : {}), [s]);
   if (failed) return <p role="alert" className="p-6 text-sm text-ink-3">{failed}</p>;
   if (!s) return <div className="p-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
-  const set = (k, v) => setS(x => ({ ...x, [k]: v }));
-  const setT = (k, v) => setS(x => ({ ...x, template: { ...x.template, [k]: v } }));
+
+  const go = change => setParams(p => { const n = new URLSearchParams(p); change(n); return n; }, { replace: true });
+  const asked = params.get('etape'), open = PARTS.some(p => p[0] === asked) ? asked : asked === null && isNew ? (template ? null : 'carte') : null;
+  const onOpen = id => { go(n => n.set('etape', id || '')); if (id) setLook(l => { const n = new Set(l); n.delete(id); return n; }); };
+  const versions = !isNew && params.get('onglet') === 'versions';
+  const tab = on => go(n => { if (on) n.set('onglet', 'versions'); else n.delete('onglet'); });
+  const TAB = on => `px-3 py-2 text-sm border-b-2 -mb-px ${on ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`;
+  const set = v => setS(x => ({ ...x, ...v }));
   // The conditions of the other tickets follow what happens to the fields
-  const setFields = fields => setS(x => ({ ...x, fields, extraTickets: tidy([...fields, ...(x.extraTickets || [])]).slice(fields.length) }));
-  const save = async () => {
+  const setFields = fields => setS(x => ({ ...x, fields, extraTickets: tidy([...fields, ...x.extraTickets]).slice(fields.length) }));
+
+  // keep: what is being written stays (only the state of the service changed)
+  const run = async (fn, ok, keep = false) => {
     setBusy(true);
     try {
-      const { data } = isNew ? await api.post('/catalog', bodyOf(s)) : await api.put(`/catalog/${s.id}`, bodyOf(s));
-      const now = (data.services || []).find(x => x.id === (data.id || s.id));
-      toast.success(isNew ? 'Service créé' : 'Service enregistré');
-      if (now) open(now);
-      if (isNew && data.id) navigate(`${LIST}/${data.id}`, { replace: true });
+      const { data } = await fn(), id = data.id || saved?.id, now = list(data.services).find(x => x.id === id);
+      toast.success(ok); read(data);
+      if (now) { if (keep) setSaved(now); else load(now); if (isNew) navigate(`${LIST}/${id}`, { replace: true }); }
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setBusy(false);
   };
+  const body = active => ({ ...bodyOf(s), active });
+  const saveDraft = () => run(() => (isNew ? api.post('/catalog', body(false)) : saved.active ? api.put(`/catalog/${saved.id}/draft`, body(true)) : api.put(`/catalog/${saved.id}`, body(false))), 'Brouillon enregistré');
+  const publish = () => run(() => (isNew ? api.post('/catalog', body(true)) : api.put(`/catalog/${saved.id}`, body(true))), 'Service publié');
   const remove = async () => {
-    if (!await ask(`Supprimer le service « ${initial.name} » ?`)) return;
+    if (!await ask(`Supprimer le service « ${saved.name} » ?`)) return;
     setBusy(true);
-    try { await api.delete(`/catalog/${s.id}`); toast.success('Service supprimé'); setS(initial); navigate(LIST); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); setBusy(false); }
+    try { await api.delete(`/catalog/${saved.id}`); toast.success('Service supprimé'); setStart(JSON.stringify(bodyOf(s))); navigate(LIST); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); setBusy(false); }
   };
-  const { id, ...rest } = s;
-  const copy = () => navigate(`${LIST}/nouveau`, { state: { copy: { ...rest, name: `${s.name} (copie)`.slice(0, 80), address: '', addressOpen: false, followLink: false, active: false } } });
-  const fields = (
-    <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-3">
-      <div className="grid gap-2 sm:grid-cols-[4rem_1.5fr_1fr]">
-        <input value={s.icon} onChange={e => set('icon', e.target.value)} maxLength={4} placeholder="💻" aria-label="Icône (emoji)" className={`${INPUT} text-center`} />
-        <input value={s.name} onChange={e => set('name', e.target.value)} maxLength={80} placeholder="Demander du matériel" aria-label="Nom du service" className={INPUT} />
-        <input value={s.category} onChange={e => set('category', e.target.value)} maxLength={60} placeholder="Matériel" aria-label="Catégorie du catalogue" className={INPUT} />
-      </div>
-      <input value={s.description} onChange={e => set('description', e.target.value)} maxLength={300} placeholder="Un poste, un écran, un casque…" aria-label="Description" className={INPUT} />
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-semibold text-ink-3">Formulaire</p>
-        <FormFields fields={s.fields} onChange={setFields} />
-        <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={s.askMessage !== false} onChange={e => set('askMessage', e.target.checked)} className="accent-primary" />Demander aussi un message libre</label>
-      </div>
-      <div className="space-y-1">
-        <p className="text-[11px] font-semibold text-ink-3">Le ticket devient</p>
-        <div className="grid gap-2 sm:grid-cols-4">
-          <select value={s.template.subject || ''} onChange={e => setT('subject', e.target.value || null)} aria-label="Sujet du ticket" className={INPUT}><option value="">Sujet : le nom du service</option>{ctx.subjects.map(x => <option key={x} value={x}>{`Sujet : ${x}`}</option>)}</select>
-          <select value={s.template.type || ''} onChange={e => setT('type', e.target.value || null)} aria-label="Type du ticket" className={INPUT}><option value="">Type : selon le sujet</option><option value="incident">Type : incident</option><option value="request">Type : demande</option></select>
-          <select value={s.template.priority || ''} onChange={e => setT('priority', e.target.value || null)} aria-label="Priorité du ticket" className={INPUT}><option value="">Priorité : normale</option><option value="low">Priorité : basse</option><option value="urgent">Priorité : urgente</option></select>
-          <select value={s.template.teamId || ''} onChange={e => setT('teamId', e.target.value ? Number(e.target.value) : null)} aria-label="Équipe du ticket" className={INPUT}><option value="">Équipe : selon les règles</option>{ctx.teams.map(t => <option key={t.id} value={t.id}>{`Équipe : ${t.name}`}</option>)}</select>
-        </div>
-      </div>
-      <ExtraTickets list={s.extraTickets || []} fields={s.fields} teams={ctx.teams} blocked={!!s.orgApproval} onChange={v => set('extraTickets', v)} />
-      <FormAddress s={s} saved={initial} forms={ctx.forms} set={set} />
-      {ctx.orgs?.length > 0 && (
-        <fieldset className="text-xs text-ink-2">
-          <legend className="text-[11px] text-ink-3 mb-1">Réservé à ces organisations (aucune cochée : tout le monde)</legend>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 max-h-28 overflow-y-auto">
-            {ctx.orgs.map(o => (
-              <label key={o.id} className="inline-flex items-center gap-1"><input type="checkbox" checked={(s.organizationIds || []).includes(o.id)}
-                onChange={e => set('organizationIds', e.target.checked ? [...(s.organizationIds || []), o.id] : (s.organizationIds || []).filter(x => x !== o.id))} className="accent-primary" /><span translate="no">{o.name}</span></label>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex items-center gap-1 text-xs text-ink-2"><input type="checkbox" checked={s.active} onChange={e => set('active', e.target.checked)} className="accent-primary" />Proposé</label>
-        <label className="inline-flex items-center gap-1 text-xs text-ink-2" title="Le responsable de l'organisation du demandeur (coché sur sa fiche contact) reçoit un e-mail ; la demande reste en attente jusqu'à son accord, et se ferme s'il refuse."><input type="checkbox" checked={!!s.orgApproval} onChange={e => set('orgApproval', e.target.checked)} className="accent-primary" />Accord du responsable de l'organisation d'abord</label>
-      </div>
-    </div>
-  );
+  const copy = () => navigate(`${LIST}/nouveau`, { state: { copy: { ...bodyOf(s), name: `${s.name} (copie)`.slice(0, 80), address: '', addressOpen: false, followLink: false } } });
+  const ready = !Object.keys(todo).length, state = saved ? stateOf(saved) : 'draft', active = !!saved?.active;
+  const changed = saved?.draft ? changes(saved.draft, { ...saved, draft: null }) : [];
   return (
-    <EditorPage list={LIST} listLabel="Catalogue de services" title={s.name || 'Nouveau service'} dirty={dirty} badge={!isNew && <StateBadge on={initial.active} yes="Proposé" no="Non proposé" />}
-      previewLabel="Ce que voit le client" preview={<SitePreview key={s.fields.map(f => `${f.key}${f.type}`).join()} service={s} />}
+    <EditorPage list={LIST} listLabel="Catalogue de services" title={s.name || 'Nouveau service'} dirty={dirty} badge={<Pill state={state} />} scroll
+      previewLabel="Ce que voit le client" preview={<Preview s={s} id={saved?.id} ready={ready} />}
       actions={<>
-        {!isNew && <button type="button" onClick={remove} disabled={busy} className={`${SECONDARY} hover:text-red-400`}><Trash2 size={12} aria-hidden="true" />Supprimer</button>}
-        {!isNew && <button type="button" onClick={copy} disabled={busy || dirty} className={SECONDARY}><Copy size={12} aria-hidden="true" />Copier</button>}
-        <button type="button" onClick={save} disabled={busy || !s.name.trim() || (!isNew && !dirty)} className={PRIMARY}>{busy && <Loader2 size={12} className="animate-spin" />}{isNew ? 'Créer le service' : 'Enregistrer'}</button>
+        <button type="button" onClick={saveDraft} disabled={busy || !ready || (!dirty && !isNew)} className={SECONDARY}>Enregistrer le brouillon</button>
+        <button type="button" onClick={publish} disabled={busy || !ready || (active && !dirty && !saved.draft)} className={PRIMARY}>{busy && <Loader2 size={12} className="animate-spin" />}Publier</button>
       </>}>
-      {fields}
+      {saved?.draft && (
+        <div className="rounded-2xl border border-amber-500/25 bg-amber-500/6 p-4 flex flex-wrap items-center gap-3 text-xs text-ink-2">
+          <p className="flex-1 min-w-52"><span>Tu vois le brouillon. Les demandeurs gardent la version publiée tant que tu ne publies pas celui-ci.</span>{changed.length > 0 && <span className="block text-ink-3 mt-1"><span>Changé :</span> {changed.map((w, j) => <React.Fragment key={w}>{j > 0 && ', '}<span>{w}</span></React.Fragment>)}</span>}</p>
+          <button type="button" disabled={busy} onClick={async () => await ask('Abandonner le brouillon et revenir à la version publiée ?') && run(() => api.delete(`/catalog/${saved.id}/draft`), 'Brouillon abandonné')} className={SECONDARY}>Abandonner le brouillon</button>
+        </div>
+      )}
+      {use?.problems?.length > 0 && (
+        <ul aria-label="À corriger" className="rounded-2xl border border-red-500/25 bg-red-500/6 p-4 space-y-2 text-xs text-ink-2">
+          {use.problems.filter(p => PROBLEMS[p]).map(p => <li key={p} className="flex flex-wrap items-center gap-2"><AlertTriangle size={14} className="shrink-0 text-red-400" aria-hidden="true" /><span className="flex-1 min-w-48">{PROBLEMS[p][0]}</span><button type="button" onClick={() => { tab(false); onOpen(PROBLEMS[p][1]); }} className="text-primary-light underline py-1">Corriger</button></li>)}
+        </ul>
+      )}
+      {!isNew && (
+        <div className="flex gap-1 border-b border-overlay/8">
+          <button type="button" aria-pressed={!versions} onClick={() => tab(false)} className={TAB(!versions)}>Service</button>
+          <button type="button" aria-pressed={versions} onClick={() => tab(true)} className={TAB(versions)}>Versions</button>
+        </div>
+      )}
+      {versions ? <Versions key={start} id={saved.id} busy={busy} onRestore={v => run(() => api.post(`/catalog/${saved.id}/versions/${v}/restore`), 'Version restaurée')} />
+        : <ServiceParts s={s} saved={saved} ctx={ctx} open={open} onOpen={onOpen} todo={todo} look={look} set={set} setFields={setFields} categories={ctx.categories} />}
+      {isNew ? <p className="text-xs text-ink-3">{look.size > 0 && <><span>Ouvre chaque partie « À relire » pour finir ce modèle.</span>{' '}</>}<span>Un brouillon n'est vu par aucun demandeur.</span></p> : (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-overlay/6 text-xs text-ink-3">
+          <Usage u={use} id={saved.id} />
+          <span className="ml-auto flex flex-wrap gap-2">
+            {active && <button type="button" disabled={busy} onClick={() => run(() => api.patch(`/catalog/${saved.id}`, { active: false }), 'Service retiré du catalogue', true)} className={SECONDARY}>Retirer du catalogue</button>}
+            <button type="button" onClick={copy} disabled={busy || dirty} className={SECONDARY}><Copy size={12} aria-hidden="true" />Copier</button>
+            <button type="button" disabled={busy} onClick={remove} className={`${SECONDARY} hover:text-red-400`}><Trash2 size={12} aria-hidden="true" />Supprimer</button>
+          </span>
+        </div>
+      )}
     </EditorPage>
   );
 }

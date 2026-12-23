@@ -125,7 +125,7 @@ The former **rules by subject and by keywords** (**Settings → Subjects and pri
 
 ## Recurring tickets
 
-**Settings → Service catalogue → Recurring tickets** (founders and the **Settings** permission): tickets opened on their own on a schedule, such as « backup check, every Monday at 9:00 ».
+**Settings → Catalogue and forms → Recurring tickets** (founders): tickets opened on their own on a schedule, such as « backup check, every Monday at 9:00 ».
 
 | | |
 |---|---|

@@ -11,7 +11,6 @@ import TicketsTab from './settings/TicketsTab';
 import SalonsTab from './settings/SalonsTab';
 import FonctionsTab from './settings/FonctionsTab';
 import HorairesTab from './settings/HorairesTab';
-import CatalogueTab from './settings/CatalogueTab';
 import ReglesTab from './settings/ReglesTab';
 import NotificationsTab from './settings/NotificationsTab';
 import IntegrationsTab from './settings/IntegrationsTab';
@@ -23,7 +22,7 @@ import { cleanLinks as cleanPortalLinks } from '../components/PortalBranding';
 
 // only: one former tab as a page of Réglages; blocks (v12): the blocks [tab, part] a page of Réglages
 // shows, from one or several former tabs. Both share this state and the one « Sauvegarder ».
-const TAB_VIEWS = { general: GeneralTab, acces: AccesTab, tickets: TicketsTab, salons: SalonsTab, fonctions: FonctionsTab, horaires: HorairesTab, catalogue: CatalogueTab, regles: ReglesTab, notifications: NotificationsTab, integrations: IntegrationsTab, sauvegarde: SauvegardeTab };
+const TAB_VIEWS = { general: GeneralTab, acces: AccesTab, tickets: TicketsTab, salons: SalonsTab, fonctions: FonctionsTab, horaires: HorairesTab, regles: ReglesTab, notifications: NotificationsTab, integrations: IntegrationsTab, sauvegarde: SauvegardeTab };
 
 export default function Settings({ only: onlyTab = null, blocks: pageBlocks = null, name = null }) {
   const blocks = pageBlocks || (onlyTab ? [[onlyTab]] : null);

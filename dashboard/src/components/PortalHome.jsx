@@ -65,23 +65,24 @@ const Tile = ({ icon, label, description }) => (
 );
 const TILE = `${CARD} block h-full p-4 hover:border-primary/40 transition-colors`;
 
-// onPick: the page opens the form itself (pages/portal/NewTicket.jsx); otherwise a link to it
-function ServiceTiles({ services, guildId, columns = 3, onPick }) {
+// onPick: the page opens the form itself (pages/portal/NewTicket.jsx); otherwise a link to it, or to what
+// linkTo says (the settings, pages/settings/Catalog.jsx)
+function ServiceTiles({ services, guildId, columns = 3, onPick, linkTo }) {
   const tile = s => <Tile icon={s.icon} label={s.name} description={s.description} />;
   return (
     <ul className={`grid gap-3 ${COLUMNS[columns]}`}>
-      {services.map(s => <li key={s.id}>{onPick ? <button type="button" onClick={() => onPick(s)} className={`${TILE} w-full text-left`}>{tile(s)}</button> : <Go to={`service:${s.id}`} guildId={guildId} className={TILE}>{tile(s)}</Go>}</li>)}
+      {services.map(s => <li key={s.id}>{onPick ? <button type="button" onClick={() => onPick(s)} className={`${TILE} w-full text-left`}>{tile(s)}</button> : linkTo ? <Link to={linkTo(s)} className={TILE}>{tile(s)}</Link> : <Go to={`service:${s.id}`} guildId={guildId} className={TILE}>{tile(s)}</Go>}</li>)}
     </ul>
   );
 }
 
 // The services by category (v15.5): past a screenful, each category folds, the first one open
 const MANY = 7;
-export function ServiceGroups({ services, guildId, columns, onPick, heading: Heading = 'h2' }) {
+export function ServiceGroups({ services, guildId, columns, onPick, linkTo, heading: Heading = 'h2' }) {
   const groups = [...new Set(services.map(s => s.category || ''))].map(c => [c, services.filter(s => (s.category || '') === c)]);
   const fold = services.length > MANY && groups.length > 1;
   return groups.map(([c, list], i) => {
-    const tiles = <ServiceTiles services={list} guildId={guildId} columns={columns} onPick={onPick} />;
+    const tiles = <ServiceTiles services={list} guildId={guildId} columns={columns} onPick={onPick} linkTo={linkTo} />;
     if (!fold) return <div key={c} className="space-y-2">{c && <Heading className="text-xs font-semibold text-ink-3">{c}</Heading>}{tiles}</div>;
     return (
       <details key={c} open={i === 0} className={`${CARD} px-4 py-3`}>

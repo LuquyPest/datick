@@ -4,7 +4,7 @@ import {
   Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target } from 'lucide-react';
+  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target, Inbox, ListTodo } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
 // family. A page is made of blocks of the former Settings tabs (blocks: [tab, part]), or is an
@@ -40,6 +40,11 @@ const SlaCalendars = lazy(() => import('../pages/settings/SlaCalendars'));
 const SlaTrial = lazy(() => import('../pages/settings/SlaTrial'));
 const SlaHistory = lazy(() => import('../pages/settings/SlaHistory'));
 const RulesEditor  = lazy(() => import('../components/RulesEditor'));
+const Catalog      = lazy(() => import('../pages/settings/Catalog'));
+const CatalogRequests = lazy(() => import('../pages/settings/CatalogRequests'));
+const CatalogTemplates = lazy(() => import('../pages/settings/CatalogTemplates'));
+const RecurringEditor = lazy(() => import('../components/RecurringEditor'));
+const TaskTemplatesEditor = lazy(() => import('../components/TaskTemplatesEditor'));
 
 // tabs: its pages share a header and tabs instead of the side menu (pages/SettingsHub.jsx)
 // tone: the colour of the family's icon (text-*-400 is darkened by the light theme, index.css)
@@ -50,6 +55,7 @@ export const CATEGORIES = [
   { id: 'tickets',      label: 'Tickets',                description: 'Comment un ticket s\'ouvre, avance et se ferme.', icon: Ticket, tone: 'amber' },
   { id: 'sla',          label: 'SLA et horaires',        description: 'Les délais à tenir, les heures d\'ouverture et ce qui se passe en cas de retard.', icon: Gauge, tone: 'teal', tabs: true },
   { id: 'automatismes', label: 'Automatisations',        description: 'Ce qui se fait tout seul, sans action de l\'équipe.', icon: Zap, tone: 'orange', tabs: true },
+  { id: 'services',     label: 'Catalogue et formulaires', description: 'Ce que les demandeurs peuvent demander, et ce qu\'on leur demande.', icon: LayoutGrid, tone: 'violet', tabs: true },
   { id: 'discord',      label: 'Discord',                description: 'Les salons, les rôles et les boutons du serveur.', icon: Hash, tone: 'blue' },
   { id: 'equipe',       label: 'Équipe et sécurité',     description: 'Qui travaille dans l\'espace, avec quels droits, et comment on s\'y connecte.', icon: Users, tone: 'teal' },
   { id: 'integrations', label: 'Autres outils',          description: 'E-mail, site web, messageries et services à brancher.', icon: Plug, tone: 'rose' },
@@ -78,11 +84,8 @@ export const PAGES = [
   { id: 'sujets', category: 'tickets', label: 'Sujets et priorités', description: 'Les sujets proposés à l\'ouverture, les types de tickets et le calcul de la priorité.', icon: ListTree, blocks: [['general', 'sujets'], ['general', 'types'], ['general', 'priorite']], ...founder, keywords: 'sujet catégorie sous-catégorie type incident demande priorité urgence impact matrice' },
   { id: 'tickets', category: 'tickets', label: 'Inactivité et limites', description: 'L\'inactivité, la réouverture et le nombre de tickets par jour.', icon: Timer, blocks: [['tickets', 'limites'], ['tickets', 'escalade'], ['tickets', 'statuts']], ...founder, keywords: 'inactivité escalade limite réouverture note basse délais' },
   { id: 'cloture', category: 'tickets', label: 'Fermeture et satisfaction', description: 'Comment un ticket se résout et se ferme, l\'enquête envoyée ensuite, et combien de temps le garder.', icon: CircleCheckBig, blocks: [['general', 'cloture'], ['tickets', 'enquete'], ['tickets', 'retention']], ...founder, keywords: 'résolution clôture fermeture enquête satisfaction note archive rétention' },
-  { id: 'formulaires', category: 'tickets', label: 'Formulaires', description: 'Les questions posées à l\'ouverture d\'un ticket.', icon: ClipboardList, page: Forms, ...founder, keywords: 'questions ouverture' },
-  { id: 'champs', category: 'tickets', label: 'Champs personnalisés', description: 'Les champs ajoutés aux tickets.', icon: TextCursorInput, page: Fields, ...manage, keywords: 'champ personnalisé' },
   { id: 'objets', category: 'tickets', label: 'Objets personnalisés', description: 'Ce que l\'équipe suit en plus des tickets : commandes, contrats, véhicules…', icon: Boxes, page: ObjectTypes, ...manage, keywords: 'objet commande contrat véhicule entité type champ' },
   { id: 'tags', category: 'tickets', label: 'Tags', description: 'Les étiquettes des tickets.', icon: TagsIcon, page: Tags, ...founder, keywords: 'étiquettes' },
-  { id: 'catalogue', category: 'tickets', label: 'Catalogue de services', description: 'Les services que les demandeurs peuvent demander, les demandes récurrentes et les modèles de tâches.', icon: LayoutGrid, blocks: [['catalogue']], ...founder, keywords: 'services demande formulaire récurrent tâches' },
   { id: 'ia', category: 'tickets', label: 'Aide de l\'IA', description: 'Les propositions de réponse de l\'IA et la recherche par le sens dans la base de connaissances.', icon: Sparkles, blocks: [['tickets', 'ia']], ...founder, keywords: 'ia intelligence artificielle réponse résumé recherche sens embeddings' },
 
   // v19.0
@@ -94,11 +97,21 @@ export const PAGES = [
   { id: 'historique-sla', category: 'sla', label: 'Historique', description: 'Chaque dépassement et chaque escalade, avec sa justification.', icon: History, page: SlaHistory, ...founder, keywords: 'historique dépassement escalade retard justifier justification' },
 
   // v18.0
+  // v18.0: the automations
   { id: 'automatisations', category: 'automatismes', label: 'Vue d\'ensemble', description: 'Tout ce que Datick fait tout seul, au même endroit.', icon: Zap, page: Automations, ...founder, keywords: 'automatisation automatique escalade délai inactivité récurrent relance sla' },
   { id: 'modeles', category: 'automatismes', label: 'Modèles', description: 'Des automatisations déjà écrites, à compléter.', icon: LayoutTemplate, page: RuleTemplates, ...founder, keywords: 'modèle exemple règle automatisation' },
   { id: 'regles', category: 'automatismes', label: 'Règles', description: 'Ce qui se passe tout seul à l\'ouverture, à une réponse ou quand le temps passe.', icon: Repeat, page: RulesEditor, tab: 'regles', ...founder, keywords: 'automatisation règle déclencheur' },
   { id: 'journal-automatisations', category: 'automatismes', label: 'Journal', description: 'Ce que chaque automatisation a fait, et pourquoi une règle a été ignorée.', icon: ScrollText, page: AutomationJournal, ...founder, keywords: 'journal passages historique échec ignoré automatisation' },
   { id: 'workflow', category: 'automatismes', label: 'Statuts et workflow', description: 'Les statuts, le temps permis dans chacun, l\'escalade et les changements permis de l\'un à l\'autre.', icon: WorkflowIcon, page: Workflow, ...manage, keywords: 'workflow transitions statuts étapes conditions circuit délai sla escalade couleur' },
+
+  // v19.2: what one can ask for, and the questions asked; the views of before (?vue=…) still lead here
+  { id: 'catalogue', category: 'services', label: 'Catalogue de services', description: 'Les services que les demandeurs peuvent demander, et ce que chacun reçoit.', icon: LayoutGrid, page: Catalog, tab: 'catalogue', ...founder, keywords: 'services demande formulaire catalogue publier brouillon' },
+  { id: 'catalogue-demandes', category: 'services', label: 'Demandes reçues', description: 'Les demandes arrivées par le catalogue, et celles qui attendent quelqu\'un.', icon: Inbox, page: CatalogRequests, ...founder, keywords: 'demandes reçues catalogue accord prendre' },
+  { id: 'catalogue-modeles', category: 'services', label: 'Modèles prêts à l\'emploi', description: 'Des services, des tâches et des tickets récurrents déjà écrits, à compléter.', icon: LayoutTemplate, page: CatalogTemplates, ...founder, keywords: 'modèle exemple arrivée départ matériel accès logiciel panne' },
+  { id: 'recurrents', category: 'services', label: 'Tickets récurrents', description: 'Les tickets ouverts tout seuls à date fixe.', icon: Repeat, page: RecurringEditor, ...founder, keywords: 'récurrent périodique chaque semaine mois planifié' },
+  { id: 'modeles-taches', category: 'services', label: 'Modèles de tâches', description: 'Des tâches ajoutées d\'un coup à un ticket.', icon: ListTodo, page: TaskTemplatesEditor, ...founder, keywords: 'tâches modèle liste étapes' },
+  { id: 'formulaires', category: 'services', label: 'Formulaires d\'ouverture', description: 'Les questions posées à l\'ouverture d\'un ticket, sur Discord et sur le site.', icon: ClipboardList, page: Forms, ...founder, keywords: 'questions ouverture' },
+  { id: 'champs', category: 'services', label: 'Champs personnalisés', description: 'Les champs ajoutés aux tickets.', icon: TextCursorInput, page: Fields, ...manage, keywords: 'champ personnalisé' },
 
   { id: 'salons', category: 'discord', label: 'Salons et catégories', description: 'Où le bot crée les tickets, sous quelle forme, et où il publie ses journaux.', icon: FolderTree, blocks: [['tickets', 'discord'], ['salons', 'journaux'], ['salons', 'automatisation'], ['salons', 'stats']], ...founder, discord: true, keywords: 'catégorie salon journal fil threads format logs statistiques' },
   { id: 'panels', category: 'discord', label: 'Panels', description: 'Les messages à boutons qui ouvrent un ticket.', icon: SquareMousePointer, page: Panels, ...founder, discord: true, keywords: 'bouton message ouverture' },
