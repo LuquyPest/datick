@@ -60,6 +60,13 @@ export default function useTicketTemplates({ user, ticket, composeMode, replyRef
     else api.post(`/templates/${tpl.id}/use`).catch(() => {});
   };
 
+  // v15.2: chosen after « :: » — only the signs typed are replaced, the rest of the text stays
+  const insertTemplate = (tpl, insert) => {
+    if (!insert(resolveVars(tpl.content, ticket, user?.username))) return;
+    if (tpl.actions && composeMode === 'reply') setMacroTpl(tpl);
+    else api.post(`/templates/${tpl.id}/use`).catch(() => {});
+  };
+
   const deleteTemplate = async (tplId, e) => {
     e.stopPropagation();
     try {
@@ -71,6 +78,6 @@ export default function useTicketTemplates({ user, ticket, composeMode, replyRef
   return {
     templates, showTemplates, setShowTemplates, newTemplateName, setNewTemplateName, newTemplateScope, setNewTemplateScope, newTemplateActions,
     setNewTemplateActions, linkTemplateSubject, setLinkTemplateSubject, linkTemplateOrg, setLinkTemplateOrg, savingTemplate, templatesRef,
-    saveTemplate, applyTemplate, deleteTemplate,
+    saveTemplate, applyTemplate, insertTemplate, deleteTemplate,
   };
 }

@@ -55,6 +55,7 @@ La fiche tient dans l'écran : seule la conversation défile, la zone de répons
 | **Organisation** | Attribution à plusieurs personnes, priorité, étape, tags, titre (le salon Discord suit), participants, tickets liés, fusion de deux tickets du même membre, [découpage](#decouper-un-ticket) d'un ticket en deux |
 | **Suivi** | Suivre un ticket sans en être chargé, rappels personnels (« Me le rappeler »), mentions `@pseudo`, `@grade` ou `@équipe` dans les notes ([mentions](#les-mentions)), notes épinglées |
 | **Aide** | Tickets similaires déjà résolus avec leur réponse, procédures à cocher par sujet, [fiche contact](#les-contacts) du demandeur (étiquettes, historique, fil du staff) |
+| **Contexte du demandeur** | Dans le groupe *Demandeur*, à droite : son contact et ses **tickets récents** (sujet, statut, date), quel que soit le canal d'où il a écrit. Un clic montre les derniers messages sur place ; **Ouvrir à côté** garde les deux tickets. Seuls les tickets que tu as le droit de voir y sont |
 | **Articles suggérés** | Les articles de la base de connaissances dont les mots correspondent au sujet et au premier message (recherche de mots ; aussi [par le sens](./aide-ia#la-recherche-par-le-sens) si un fondateur l'a autorisée) ; **Insérer** met le lien (article public) ou le texte dans la réponse |
 | **Temps** | Chronomètre par ticket et temps ajouté à la main, délai par étape (SLA) avec temps restant et alerte « Hors délai » |
 
@@ -70,10 +71,20 @@ Pour travailler sur **deux, trois ou quatre tickets côte à côte**, glisse un 
 
 **Les dispositions** (icône en grille à droite de la barre) gardent un ensemble de fenêtres sous un nom, par exemple « Matin : #12, #8 », et le rouvrent en un clic. 10 au plus ; elles suivent ton compte d'un appareil à l'autre.
 
+### Traiter à la suite
+
+Dans la **liste des tickets** (n'importe quelle vue, avec ses filtres et son tri) et dans **Ma file**, **Traiter à la suite** ouvre le premier ticket puis enchaîne sur les suivants de cette même liste, 200 au plus.
+
+- Une barre au-dessus de la fiche dit d'où vient la liste et où tu en es (« 3 sur 12 »), avec **Précédent**, **Passer** et **Quitter**.
+- Une fois la réponse envoyée ou le ticket fermé, le suivant s'ouvre tout seul. Décoche **Suivant automatique** pour rester sur le ticket : **Suivant** prend alors la place de **Passer**. Une note interne ne fait pas avancer.
+- Un ticket qu'un **collègue a déjà ouvert** est passé, et la barre dit lequel et par qui.
+- Ouvrir un autre ticket ou une autre page met la suite **en pause** ; **Reprendre au ticket** y revient. Elle est gardée si tu recharges la page, dans cet onglet du navigateur seulement.
+- À la fin, le compte des tickets traités et passés s'affiche : tu peux **reprendre ceux que tu as passés** ou **revenir à la liste**, avec la même vue.
+
 ### Répondre plus vite
 
 - Dans la conversation, une ligne marque chaque **nouveau jour** (« Aujourd'hui », « Hier »…) et une ligne **Nouveaux messages** se place au-dessus des messages arrivés depuis ta dernière visite (pas les tiens).
-- **Ticket suivant** (en haut de la fiche, ou la touche `.` ; `,` pour le précédent) ouvre le ticket ouvert suivant de la liste.
+- **Ticket suivant** (en haut de la fiche, ou la touche `.` ; `,` pour le précédent) ouvre le ticket ouvert suivant de la liste ; pendant [Traiter à la suite](#traiter-a-la-suite), les deux touches suivent cette liste.
 - **Envoyer et fermer**, à côté de **Envoyer**, envoie la réponse puis ferme le ticket. La zone de réponse s'agrandit avec le texte ; **Ctrl+Entrée** envoie.
 - **Annuler l'envoi** : la réponse attend **5 secondes** avant de partir ; **Annuler l'envoi** la remet dans la zone de texte, **Envoyer maintenant** n'attend pas. Le délai se choisit dans **Profil → Affichage** (aucun, 5, 10, 20 ou 30 secondes). Quitter le ticket l'envoie tout de suite ; les notes internes partent sans attendre.
 - **Densité** (Mon profil → Affichage → Densité de la fiche ticket) : *Compacte* réduit l'espace autour des messages et des propriétés, pratique avec plusieurs tickets côte à côte.
@@ -347,6 +358,8 @@ Menu **Planning** : la semaine d'une personne ou d'une équipe : les **tâches p
 **Dans mon agenda (iCal)** donne un lien secret à ajouter à Google Agenda, Outlook ou Calendrier : ses tâches planifiées, les échéances de ses tickets et ses absences (30 jours en arrière, 90 en avant). Le lien est gardé chiffré ; en créer un nouveau, ou le retirer, coupe l'ancien.
 
 ### Écrire, aller vite
+
+Sans quitter le clavier, dans la réponse comme dans la note : tape **`::`** pour choisir un **modèle ou une macro**, **`??`** pour un **article de la base de connaissances**. Continue à écrire pour filtrer, **↑** / **↓** choisissent, **Entrée** insère à la place de ce que tu as tapé, **Échap** ferme. Le reste de ton texte ne bouge pas. Un article public est inséré en lien, un autre en texte ; dans une réponse, seuls les articles que le demandeur peut lire sont proposés.
 
 La zone de réponse et de note est un **éditeur visuel** : le gras, les listes, les liens et les citations se voient pendant l'écriture. **Passer en Markdown** (à droite de la barre, ou **Profil → Affichage**) revient à la zone de texte simple avec sa barre de mise en forme (**Ctrl+B**, **Ctrl+I**, **Ctrl+K**, **Ctrl+E**). Dans les deux cas le texte gardé est du Markdown, que Discord, les e-mails et l'espace membre affichent sans risque. **?** ouvre la liste des **raccourcis** : sur la fiche, **r** répondre, **n** note, **a** me l'attribuer, **s** changer le statut, **.** et **,** ticket ouvert suivant ou précédent ; dans la liste, **j**/**k** et **Entrée**. Partout dans le dashboard, **g** puis une lettre change de page : **d** dashboard, **q** ma file, **t** tickets, **b** boîte d'équipe, **p** planning, **k** base de connaissances, **c** contacts, **a** analytiques, **s** paramètres. Ces raccourcis à une touche se coupent dans **Profil → Affichage** (voir [Accessibilité](./accessibilite)).
 

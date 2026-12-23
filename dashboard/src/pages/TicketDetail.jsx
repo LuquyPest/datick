@@ -18,6 +18,7 @@ import Splitter from '../components/Splitter';
 import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '../utils/displayPrefs';
 import { resolveMessageColors } from '../utils/messageColors';
 import useDialog from '../hooks/useDialog';
+import { isCurrent, markPlay, movePlay, useAuto, usePlay } from '../utils/playQueue';
 import { forgetTicket, keepTicket } from '../utils/offlineTickets';
 import { SIDE_MIN, SIDE_MAX, SIDE_DEFAULT, stageOptions, getBubbleAlign, DETAIL_TABS } from './ticket/parts';
 import useTicketPresence from './ticket/useTicketPresence';
@@ -58,6 +59,11 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const navigate = useNavigate();
   const goBack = () => (onClose ? onClose() : navigate('/tickets'));
   const { user } = useAuth();
+  // v15.2: a list handled one after the other (utils/playQueue.js): what to do once this ticket is answered or closed
+  const play = usePlay(user), autoNext = useAuto();
+  const playing = isCurrent(play, id) && (!embeddedId || pane);
+  const onPage = useRef(true);
+  useEffect(() => { onPage.current = true; return () => { onPage.current = false; }; }, [id]);
   // Each action is shown according to the grade permission the API checks for it
   const can = perm => user?.role === 'fondateur' || !!user?.permissions?.includes(perm);
 
@@ -270,6 +276,22 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
 
   const templating = useTicketTemplates({ user, ticket, composeMode, replyRef, setMacroTpl, composeText, setComposeText });
 
+  // The delay before sending may end after the person left the ticket: they stay where they went
+  const playingRef = useRef(false);
+  playingRef.current = playing;
+  const handled = ({ always = false } = {}) => {
+    if (!playingRef.current || !onPage.current) return;
+    if (always || autoNext) movePlay({ user, navigate, mark: 'done' }); else markPlay(ticketId, 'done');
+  };
+  // Solved or put on hold is handled too; the person goes on when they want
+  const settled = !!(ticket?.resolved_at || ticket?.snoozed_until);
+  const wasSettled = useRef(null);
+  useEffect(() => {
+    if (!ticket || String(ticket.id) !== String(id)) return;
+    if (wasSettled.current?.id === ticket.id && !wasSettled.current.settled && settled && playingRef.current) markPlay(ticket.id, 'done');
+    wasSettled.current = { id: ticket.id, settled };
+  }, [ticket?.id, settled]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const changeStatus = async (status) => {
     // Closing with steps left in a procedure asks first
     const left = procedures.reduce((n, p) => n + (p.total - p.done), 0);
@@ -279,6 +301,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
       await api.patch(`/tickets/${id}/status`, { status });
       setTicket(t => ({ ...t, status }));
       toast.success(status === 'closed' ? 'Ticket fermé' : 'Ticket réouvert');
+      if (status === 'closed') handled();
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     finally { setActionLoading(false); }
   };
@@ -294,14 +317,16 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   shortcutState.current = { ticket, user, addAssignee };
   // v12.2: also a button (« Ticket suivant ») besides the . and , keys
   const neighbour = useCallback(async step => {
+    if (playingRef.current) return movePlay({ user: shortcutState.current.user, navigate, step });
     const { ticket: t } = shortcutState.current;
-    if (!t) return;
+    if (!t) return undefined;
     const { data: list } = await api.get('/tickets', { params: { status: 'open', page: 1 } }).catch(() => ({ data: { tickets: [] } }));
     const ids = (list.tickets || []).map(x => x.id);
     const i = ids.indexOf(t.id);
     const next = ids[i === -1 ? 0 : i + step];
     if (next && next !== t.id) navigate(`/tickets/${next}`);
     else toast('Pas d\'autre ticket ouvert dans ce sens', { icon: 'ℹ️' });
+    return undefined;
   }, [navigate]);
   useEffect(() => {
     function handler(e) {
@@ -350,7 +375,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
     } catch { toast.error('Erreur'); }
   };
 
-  const more = useTicketMore({ id, goBack, ticket, setTicket, loadTicket });
+  const more = useTicketMore({ id, goBack: () => (playingRef.current ? handled({ always: true }) : goBack()), ticket, setTicket, loadTicket });
 
   useEffect(() => {
     if (!ticket?.id || ticket.status !== 'open') { setTransitions(null); return; }
@@ -438,7 +463,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
         {/* Header: where the ticket is, its state, and what can be done with it (v12.1) */}
         <TicketHeader presence={presence} more={more} pane={pane} onMaximize={onMaximize} id={id} embedded={embedded} goBack={goBack} can={can}
           ticket={ticket} setTicket={setTicket} infoOpen={infoOpen} setInfoOpen={setInfoOpen} actionLoading={actionLoading}
-          setShowReopenModal={setShowReopenModal} fieldConflict={fieldConflict} changeStatus={changeStatus} neighbour={neighbour}
+          setShowReopenModal={setShowReopenModal} fieldConflict={fieldConflict} changeStatus={changeStatus} neighbour={playing ? null : neighbour}
           loadUserHistory={loadUserHistory} headerIcon={headerIcon} headerBtn={headerBtn} openComposer={openComposer} />
 
         {/* Title, requester and tabs stay in view: only the content of the tab scrolls (v12.1) */}
@@ -512,7 +537,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
         )}
         {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && (composerOpen || !!composeText) && (
           <Composer composer={composer} properties={properties} templating={templating} presence={presence} STAGES={STAGES} id={id} user={user}
-            can={can} ticket={ticket} actionLoading={actionLoading} ai={ai} changeStatus={changeStatus} editorSwitch={editorSwitch} />
+            can={can} ticket={ticket} actionLoading={actionLoading} ai={ai} changeStatus={changeStatus} editorSwitch={editorSwitch} onHandled={handled} />
         )}
       </div>
 
@@ -568,7 +593,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
           <StateGroup properties={properties} waiting={waiting} STAGES={STAGES} transitions={transitions} navigate={navigate} user={user} can={can}
             ticket={ticket} closedGroups={closedGroups} toggleGroup={toggleGroup} loadTicket={loadTicket} panelCard={panelCard} />
 
-          <RequesterGroup people={people} help={help} navigate={navigate} user={user} can={can} ticket={ticket} closedGroups={closedGroups}
+          <RequesterGroup loadUserHistory={loadUserHistory} people={people} help={help} navigate={navigate} user={user} can={can} ticket={ticket} closedGroups={closedGroups}
             toggleGroup={toggleGroup} panelCard={panelCard} />
 
           <PropertiesGroup properties={properties} people={people} user={user} can={can} ticket={ticket} setTicket={setTicket}

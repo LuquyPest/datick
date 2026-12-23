@@ -5,10 +5,11 @@ import { contractBalance } from '../../components/ContractsPanel';
 import CrmCard from '../../components/CrmCard';
 import { fmtDate } from '../../utils/format';
 import LabelChips from '../../components/LabelChips';
+import RequesterContext from './RequesterContext';
 import { SectionTitle, InfoRow, SideGroup } from './parts';
 
 // Right column: who asked, and the participants
-export default function RequesterGroup({ people, help, navigate, user, can, ticket, closedGroups, toggleGroup, panelCard }) {
+export default function RequesterGroup({ loadUserHistory, people, help, navigate, user, can, ticket, closedGroups, toggleGroup, panelCard }) {
   const { newParticipantId, setNewParticipantId, addingParticipant, addParticipant, removeParticipant } = people;
   const { memberSummary } = help;
 
@@ -27,6 +28,8 @@ export default function RequesterGroup({ people, help, navigate, user, can, tick
 
         <InfoRow icon={FileText} label="Titre (= nom du salon Discord)" value={ticket.subject || '—'} />
       </div>
+      {/* v15.2: the contact and their other tickets */}
+      <RequesterContext ticket={ticket} panelCard={panelCard} onAll={loadUserHistory} />
       {/* LE MEMBRE (profil) */}
       {memberSummary && (
         <div className={panelCard}>

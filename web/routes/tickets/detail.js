@@ -101,15 +101,37 @@ router.get('/:id/kb-suggestions', async (req, res) => {
   }
 });
 
+// GET /api/tickets/:id/kb-search?q=&mode=reply|note — the articles offered by « ?? » in the reply box (v15.2)
+router.get('/:id/kb-search', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    res.json(await require('../../../utils/kbSuggest').forComposer(req.guildDb, req.guildId, ticket, { q, reply: req.query.mode !== 'note', filter: await require('../../../utils/kbAccess').staffFilter(req) }));
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
+// GET /api/tickets/:id/requester — the contact and their other tickets, read from the ticket (v15.2)
+router.get('/:id/requester', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (!ticket) return;
+    res.json(await require('../../../utils/requesterContext').of(req.guildDb, ticket, await visibilityFilter(req)));
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 router.get('/:id/history', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res);
     if (!ticket) return;
 
+    // v15.2: only the tickets the reader may see, whatever the address the person wrote from
+    const vis = await visibilityFilter(req);
+    const owners = ticket.anonymized_at ? [ticket.owner_id] : (await require('../../../utils/contacts').resolve(req.guildDb, ticket.owner_id)).identities.map(i => i.value);
     const history = await req.guildDb(
       `SELECT id, status, subject, priority, claimed_by, created_at, closed_at, closed_by_tag
-       FROM tickets WHERE owner_id = ? ORDER BY created_at DESC`,
-      [ticket.owner_id]
+       FROM tickets WHERE owner_id IN (?) AND ${vis.sql} ORDER BY created_at DESC`,
+      [owners, ...vis.params]
     );
     res.json(history);
   } catch (err) {

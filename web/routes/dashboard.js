@@ -44,6 +44,12 @@ router.get('/stats', async (req, res) => {
   }
 });
 
+// GET /api/dashboard/todo — « À faire maintenant » of the signed-in person (v15.2, utils/todoNow.js)
+router.get('/todo', async (req, res) => {
+  try { res.json(await require('../../utils/todoNow').todo(req, await visibilityFilter(req))); }
+  catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 router.get('/activity', async (req, res) => {
   try {
     const days = Math.min(parseInt(req.query.days) || 7, 90);

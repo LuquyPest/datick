@@ -1,34 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ListTodo, AlertTriangle, Hourglass, MessageCircleWarning, Flame, Loader2, UserPlus } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ListTodo, Loader2, UserPlus } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useSSE } from '../hooks/useSSE';
 import { useAuth } from '../App';
-import { fmtMinutes } from '../components/SlaBadge';
+import TicketReason from '../components/TicketReason';
+import PlayButton from '../components/PlayButton';
 import { useStages } from '../hooks/useStages';
 
 const STAGE_LABEL = { open: 'Ouvert', waiting: 'En attente', in_progress: 'En cours' }; // + custom statuses (Queue)
-
-// Why a ticket is high in the queue — icon + text, never color alone
-function Reason({ r }) {
-  const map = {
-    breached:       { icon: AlertTriangle,         cls: 'text-red-400',    text: `Hors délai (+${fmtMinutes(r.minutes)})` },
-    warning:        { icon: Hourglass,             cls: 'text-amber-300',  text: `Délai : ${fmtMinutes(r.minutes)} restant(s)` },
-    member_waiting: { icon: MessageCircleWarning,  cls: 'text-sky-300',    text: `Le membre attend depuis ${fmtMinutes(r.minutes)}` },
-    urgent:         { icon: Flame,                 cls: 'text-red-300',    text: 'Urgent' },
-  }[r.type];
-  if (!map) return null;
-  const Icon = map.icon;
-  return <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${map.cls}`}><Icon size={11} aria-hidden="true" />{map.text}</span>;
-}
 
 export default function Queue() {
   const stages = useStages();
   for (const st of stages) STAGE_LABEL[st.key] = st.label;
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [scope, setScope] = useState('mine');
+  const { state: from } = useLocation(); // back from « Traiter à la suite », or sent by the home page
+  const [scope, setScope] = useState(['team', 'unassigned'].includes(from?.scope) ? from.scope : 'mine');
   const [myTeams, setMyTeams] = useState([]);
   useEffect(() => { api.get('/teams/mine').then(r => setMyTeams(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
   const [data, setData] = useState(null);
@@ -53,8 +42,10 @@ export default function Queue() {
 
   return (
     <div className="p-6 space-y-5 max-w-4xl">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><ListTodo size={20} /> Ma file</h1>
+        <PlayButton disabled={!data?.tickets?.length} load={async () => data.tickets.map(t => t.id)} back={{ path: '/queue', state: { scope } }}
+          label={scope === 'mine' ? 'Mes tickets' : scope === 'team' ? 'Mes équipes' : 'Non attribués'} />
       </div>
       <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-surface-card border border-overlay/6 w-fit" role="tablist">
         {[['mine', 'Mes tickets'], ...(myTeams.length ? [['team', myTeams.length === 1 ? `Équipe ${myTeams[0].name}` : 'Mes équipes']] : []), ['unassigned', 'Non attribués']].map(([v, label]) => (
@@ -83,7 +74,7 @@ export default function Queue() {
                     <span className="text-[11px] text-ink-3">{t.owner_tag} · {STAGE_LABEL[t.stage] || 'Ouvert'}</span>
                   </span>
                   <span className="flex items-center gap-3 flex-wrap mt-1">
-                    {t.reasons.length ? t.reasons.map(r => <Reason key={r.type} r={r} />) : <span className="text-[11px] text-ink-4">Rien d'urgent</span>}
+                    {t.reasons.length ? t.reasons.map(r => <TicketReason key={r.type} r={r} />) : <span className="text-[11px] text-ink-4">Rien d'urgent</span>}
                   </span>
                 </span>
                 {scope === 'unassigned' && canClaim && (

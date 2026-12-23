@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v15.2.0',
+    date: 'à venir',
+    title: 'Traiter ses tickets à la suite',
+    titleEn: 'Handle your tickets one by one',
+    changes: [
+      { type: 'new', text: 'Traiter à la suite : depuis la liste des tickets ou Ma file, une réponse envoyée ou un ticket fermé ouvre le suivant. Une barre dit où tu en es, et un ticket déjà ouvert par un collègue est passé.', en: 'Handle one by one: from the ticket list or My queue, sending a reply or closing a ticket opens the next one. A bar shows how far you are, and a ticket a colleague already has open is skipped.' },
+      { type: 'new', text: 'Accueil, « À faire maintenant » : tes tickets en retard, les réponses attendues, les tickets non attribués de tes équipes, les accords à donner, tes tâches et tes rappels du jour, avant les statistiques.', en: 'Home, “To do now”: your late tickets, the replies people wait for, the unassigned tickets of your teams, the approvals to give, your tasks and reminders of the day, before the statistics.' },
+      { type: 'new', text: 'Fiche ticket : les tickets récents du demandeur, quel que soit le canal d\'où il a écrit, à lire sur place ou à ouvrir à côté.', en: 'Ticket page: the recent tickets of the requester, whichever channel they wrote from, to read in place or open side by side.' },
+      { type: 'new', text: 'Réponse au clavier : « :: » insère un modèle ou une macro, « ?? » un article de la base de connaissances que le demandeur peut lire.', en: 'Reply from the keyboard: “::” inserts a template or a macro, “??” a knowledge base article the requester can read.' },
+      { type: 'fix', text: 'L\'historique d\'un membre ne montre plus que les tickets que tu as le droit de voir.', en: 'The history of a member now only shows the tickets you are allowed to see.' },
+    ],
+  },
+  {
     version: 'v15.1.0',
     date: '22 décembre 2026',
     title: 'Des listes et des fiches claires',

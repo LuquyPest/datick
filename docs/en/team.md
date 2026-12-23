@@ -85,6 +85,7 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 
 ## Day-to-day organisation
 
+- **To do now**, at the top of the home page: your tickets late or soon to be, the replies waiting for you, the unassigned tickets of your teams, the approvals asked of you (tickets, changes, board, articles), your tasks and reminders of the day. Each line leads to the right place; an empty group is not shown. The **statistics** come next.
 - **Availability** (available, busy, away) under one's name in the menu, **holiday mode** and **planned absences** (Profile for oneself, Team for others).
 - **My activity**: one's figures over 7, 30 or 90 days compared with the team.
 - **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), [report builder](#the-report-builder), [NOC mode](#noc-mode), CSV exports and a monthly PDF report.

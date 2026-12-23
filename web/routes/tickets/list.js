@@ -2,6 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const { visibilityFilter } = require('../../../utils/gradePermissions');
+const { workQueue, MINE, NOBODY } = require('../../../utils/ticketQueue');
 const { slaStatus, breachedSql } = require('../../../utils/sla');
 const FA = require('../../../utils/fieldAccess');
 const { csvCell: csvEscape } = require('../../../utils/csv');
@@ -158,6 +159,21 @@ router.get('/', async (req, res) => {
   }
 });
 
+// v15.2: GET /api/tickets/ids?<filters>&sort= — the numbers of the tickets of a list, in its order (« Traiter
+// à la suite »): the same filters and visibility as GET /api/tickets, 200 at most
+router.get('/ids', async (req, res) => {
+  if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const w = await ticketListWhere(req, req.query);
+    if (w.error) return res.status(400).json({ error: w.error });
+    const TS = require('../../../utils/ticketSort'), sort = TS.parse(typeof req.query.sort === 'string' ? req.query.sort : '');
+    if (sort.error) return res.status(400).json({ error: sort.error });
+    const rows = await req.guildDb(`SELECT id FROM tickets ${w.whereClause} ORDER BY ${TS.orderBy(sort.keys)} LIMIT 200`, w.params);
+    const [{ total }] = await req.guildDb(`SELECT COUNT(*) AS total FROM tickets ${w.whereClause}`, w.params);
+    res.json({ ids: rows.map(r => r.id), total: Number(total) });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 // v12: POST /api/tickets/counts { views: { key: filters } } — how many tickets each set of filters
 // gives (the same filters as GET /api/tickets, with the reader's visibility), for the view counters.
 // An invalid set gives null. 40 sets at most.
@@ -243,9 +259,7 @@ router.get('/brief', async (req, res) => {
 });
 
 // GET /api/tickets/queue?scope=mine|unassigned — personal work queue sorted by urgency:
-// SLA breached (most overdue first), SLA close to expiry, member waiting for an answer
-// (oldest first), then priority. Each ticket carries the reasons shown in the dashboard.
-const PRIORITY_RANK = { urgent: 2, normal: 1, low: 0 };
+// utils/ticketQueue.js
 router.get('/queue', async (req, res) => {
   if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
@@ -258,46 +272,11 @@ router.get('/queue', async (req, res) => {
     const asked = String(req.query.teams || '').split(',').map(Number).filter(n => n > 0).slice(0, 20);
     const allowed = id => req.userIsFondateur || myTeams.includes(id);
     const teamIds = asked.length ? asked.filter(allowed) : oneTeam ? (allowed(oneTeam) ? [oneTeam] : []) : myTeams;
-    const where = scope === 'mine'
-      ? 'EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id AND a.user_id = ?)'
-      : scope === 'team' ? (teamIds.length ? 'team_id IN (?)' : '0 = 1')
-      : 'NOT EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = tickets.id)';
-    const rows = await req.guildDb(
-      `SELECT id, owner_id, owner_tag, channel_id, status, stage, stage_changed_at, subject, priority, created_at, last_message_at,
-              first_response_at, resolved_at, closed_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at,
-              (SELECT MAX(created_at) FROM ticket_notes n WHERE n.ticket_id = tickets.id AND n.source = 'user') AS last_member_at,
-              (SELECT MAX(created_at) FROM ticket_notes n WHERE n.ticket_id = tickets.id AND n.source IN ('reply', 'scheduled')) AS last_staff_at
-       FROM tickets WHERE status = 'open' AND snoozed_until IS NULL AND ${where} AND ${vis.sql} LIMIT 300`,
-      [...(scope === 'mine' ? [req.session.user.id] : scope === 'team' && teamIds.length ? [teamIds] : []), ...vis.params]
-    );
-    const slaCfg = await require('../../../utils/stages').withStageSla(req.guildDb, (await req.guildDb('SELECT sla_open_hours, sla_waiting_hours, sla_in_progress_hours FROM guild_config WHERE id = 1'))[0]);
-    const now = Date.now();
-    const objectivesOf = require('../../../utils/slaPolicies').objectives;
-    const queue = rows.map(t => {
-      // The stage deadline, or else the most pressing SLA objective (first response, then resolution)
-      let sla = slaStatus(t, slaCfg, now);
-      const ob = objectivesOf(t, now);
-      const worst = [ob?.tto, ob?.nrt, ob?.ttr, ob?.ola].filter(Boolean).find(o => o.state === 'breached') || [ob?.tto, ob?.nrt, ob?.ttr, ob?.ola].filter(Boolean).find(o => o.state === 'warning');
-      if (worst && sla?.state !== 'breached' && !(sla?.state === 'warning' && worst.state === 'warning')) {
-        sla = worst.state === 'breached' ? { state: 'breached', hours: 0, elapsedMinutes: worst.minutesLate } : { state: 'warning', hours: worst.minutesLeft / 60, elapsedMinutes: 0 };
-      }
-      const waitingSince = t.last_member_at && (!t.last_staff_at || new Date(t.last_member_at) > new Date(t.last_staff_at)) ? new Date(t.last_member_at) : null;
-      const reasons = [];
-      if (sla?.state === 'breached') reasons.push({ type: 'breached', minutes: sla.elapsedMinutes - sla.hours * 60 });
-      else if (sla?.state === 'warning') reasons.push({ type: 'warning', minutes: sla.hours * 60 - sla.elapsedMinutes });
-      if (waitingSince) reasons.push({ type: 'member_waiting', minutes: Math.floor((now - waitingSince.getTime()) / 60000) });
-      if (t.priority === 'urgent') reasons.push({ type: 'urgent' });
-      const overdue = sla?.state === 'breached' ? sla.elapsedMinutes - sla.hours * 60 : 0;
-      return {
-        ...t, sla, waitingSince, reasons,
-        _rank: [sla?.state === 'breached' ? 3 : sla?.state === 'warning' ? 2 : waitingSince ? 1 : 0, overdue, waitingSince ? now - waitingSince.getTime() : 0, PRIORITY_RANK[t.priority] ?? 1],
-      };
-    });
-    queue.sort((a, b) => {
-      for (let i = 0; i < a._rank.length; i++) if (a._rank[i] !== b._rank[i]) return b._rank[i] - a._rank[i];
-      return new Date(a.created_at) - new Date(b.created_at);
-    });
-    res.json({ scope, tickets: await attachAssignees(req, queue.map(({ _rank, ...t }) => t)) });
+    const where = scope === 'mine' ? { sql: MINE, params: [req.session.user.id] }
+      : scope === 'team' ? (teamIds.length ? { sql: 'team_id IN (?)', params: [teamIds] } : { sql: '0 = 1', params: [] })
+      : { sql: NOBODY, params: [] };
+    const queue = await workQueue(req.guildDb, where, vis);
+    res.json({ scope, tickets: await attachAssignees(req, queue) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

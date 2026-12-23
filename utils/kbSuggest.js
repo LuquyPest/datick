@@ -2,7 +2,7 @@
 // words match the ticket's subject and first message — a plain word search, no AI. A word found in
 // the title counts three times, in the text once; the most solved articles come first on a tie.
 // v12 (ROADMAP 5.2): when the space allows it, the articles close in meaning join them (utils/kbSemantic.js).
-const { LIVE, kbUrl } = require('./knowledgeBase');
+const { LIVE, kbUrl, kbEnabled } = require('./knowledgeBase');
 
 const STOP = new Set(('bonjour merci avec pour dans cette votre notre leurs mais plus tres bien faire peux pouvez depuis avoir etre sont quand comment pourquoi encore toujours aussi alors donc '
   + 'hello thanks thank please with from this that your have been when what where which there their about would could should cannot still also just').split(' '));
@@ -55,4 +55,22 @@ async function find(db, guildId, text, { filter, limit = 30 }) {
   return (await withMeaning(db, guildId, q, byWords, { filter, limit })).slice(0, limit).map(r => r.id);
 }
 
-module.exports = { suggest, find, words };
+// « ?? » in the reply box (v15.2): 8 articles for the words typed, or for the ticket when nothing is typed.
+// In a reply, only what the requester may read — an article of the team never leaves by mistake. url: the
+// public page, when the space has one; otherwise the text itself is inserted.
+async function forComposer(db, guildId, ticket, { q = '', reply = true, filter }) {
+  const text = String(q).trim().slice(0, 100);
+  const org = Number(ticket.organization_id) || 0;
+  const scope = reply
+    ? { sql: `${filter.sql} AND (visibility IN ('public', 'members') OR (visibility = 'organization' AND organization_id IN (SELECT id FROM organizations WHERE id = ? OR id = (SELECT parent_id FROM organizations WHERE id = ?))))`, params: [...filter.params, org, org] }
+    : filter;
+  const ws = text ? words(text, 3) : words(`${ticket.subject || ''}`);
+  let rows = await wordSearch(db, ws, { filter: scope });
+  // One or two letters, or nothing about this ticket: by the title, the most useful first
+  if (!rows.length) rows = await db(`SELECT id, question, answer, visibility FROM faq_entries WHERE ${LIVE} AND translation_of IS NULL AND ${scope.sql}${text ? ' AND question LIKE ?' : ''} ORDER BY solved_count DESC, id LIMIT 8`,
+    [...scope.params, ...(text ? [`%${text.replace(/[%_\\]/g, '\\$&')}%`] : [])]);
+  const online = await kbEnabled(db);
+  return rows.slice(0, 8).map(r => ({ id: r.id, question: r.question, answer: r.answer, visibility: r.visibility, url: online && r.visibility === 'public' ? kbUrl(guildId, r.id) : null }));
+}
+
+module.exports = { suggest, find, words, forComposer };

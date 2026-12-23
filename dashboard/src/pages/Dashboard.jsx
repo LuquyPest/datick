@@ -16,6 +16,7 @@ import { fmtDay, fmtDuration } from '../utils/format';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useSSE } from '../hooks/useSSE';
 import { useAuth } from '../App';
+import TodoNow from '../components/TodoNow';
 import ChartData from '../components/ChartData';
 
 function fmtChartDate(d) {
@@ -148,6 +149,10 @@ export default function Dashboard() {
       <div className="page-header">
         <h1>Dashboard</h1>
       </div>
+
+      <TodoNow />
+
+      <h2 className="text-base font-semibold text-ink-1 pt-2">Statistiques</h2>
 
       {/* Stat grid — row 1 */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">

@@ -7,17 +7,40 @@ import toast from 'react-hot-toast';
 import DiscordPreview from '../../components/DiscordPreview';
 import { resolveVars, VisualEditor } from './parts';
 import TemplatesMenu from './TemplatesMenu';
+import useInsertMenu from '../../components/InsertMenu';
 
 // The reply box
-export default function Composer({ composer, properties, templating, presence, STAGES, id, user, can, ticket, actionLoading, ai, changeStatus, editorSwitch }) {
+export default function Composer({ composer, properties, templating, presence, STAGES, id, user, can, ticket, actionLoading, ai, changeStatus, editorSwitch, onHandled }) {
   const {
     noteRestored, replyRestored, anonymous, setAnonymous, composeMode, setComposeMode, setComposerOpen, replyRef, mentionQuery, mentionMatches,
     insertMention, replyFile, setReplyFile, macroTpl, setMacroTpl, fileInputRef, acceptFile, pickFile, pasteFile, dragOver, setDragOver, dropFile,
     preview, setPreview, heldFor, held, visual, sendReply, composeText, setComposeText, composeSending, handleSend,
   } = composer;
   const { allTags } = properties;
-  const { templates, applyTemplate } = templating;
+  const { templates, applyTemplate, insertTemplate } = templating;
   const { typers } = presence;
+  // v15.2: « :: » and « ?? » in the text. n: the signs and the words typed before the cursor
+  const insertAt = n => text => {
+    if (composeText.length - n + text.length > 2000) { toast.error('Trop long : un message fait 2000 caractères au plus'); return false; }
+    const el = replyRef.current;
+    if (el?.replaceBefore) { el.replaceBefore(n, text); return true; }
+    const end = el?.selectionStart ?? composeText.length, from = end - n;
+    setComposeText(composeText.slice(0, from) + text + composeText.slice(end));
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(from + text.length, from + text.length); });
+    return true;
+  };
+  const insertMenu = useInsertMenu({
+    ticketId: id, mode: composeMode, templates,
+    onTemplate: (tpl, n) => insertTemplate(tpl, insertAt(n)),
+    // A note links to the article in Datick; a reply to its public page, or else holds its text (pictures need the page)
+    onArticle: (a, n) => {
+      const url = composeMode === 'note' ? `${window.location.origin}/faq?article=${a.id}` : a.url;
+      insertAt(n)(url ? `[${a.question.replace(/[[\]]/g, '')}](${url})` : a.answer.replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim());
+    },
+  });
+  const caretOf = el => insertMenu.watch(el.selectionStart === el.selectionEnd ? el.value.slice(0, el.selectionStart).split('\n').pop() : null);
+  // An answer that left (or a ticket closed): the next one, when a list is handled one after the other
+  const send = async () => { const sent = await handleSend(); if (sent === true && composeMode === 'reply') onHandled(); };
 
   return (
     <div className="border-t border-overlay/6 glass-dark px-3 py-3 sm:px-5 sm:py-4 shrink-0">
@@ -104,6 +127,7 @@ export default function Composer({ composer, properties, templating, presence, S
       {/* Textarea (drop a file, or paste a screenshot, to attach it) */}
       <div className="relative" onDragOver={e => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); setDragOver(true); } }}
         onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false); }} onDrop={dropFile}>
+      {!preview && insertMenu.menu}
       {dragOver && (
         <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/60 bg-primary/10 text-sm text-primary-light pointer-events-none">
           <ImagePlus size={16} /> Dépose le fichier pour le joindre à la réponse
@@ -117,7 +141,7 @@ export default function Composer({ composer, properties, templating, presence, S
         </div>
       ) : visual ? (
         <Suspense fallback={<div className="min-h-[7rem]" />}>
-          <VisualEditor key={`${id}:${composeMode}`} handle={replyRef} value={composeText} onChange={setComposeText} onSend={handleSend} onPasteFile={pasteFile} readOnly={heldFor > 0} extra={editorSwitch}
+          <VisualEditor key={`${id}:${composeMode}`} handle={replyRef} value={composeText} onChange={setComposeText} onSend={send} onCaret={insertMenu.watch} onKey={insertMenu.onKey} aria={insertMenu.aria} onPasteFile={pasteFile} readOnly={heldFor > 0} extra={editorSwitch}
             label={composeMode === 'reply' ? 'Répondre au demandeur' : 'Note interne'}
             placeholder={composeMode === 'reply' ? 'Répondre à l\'utilisateur... (Ctrl+Entrée)' : 'Note interne (non visible par l\'utilisateur)...'}
             className={`w-full min-h-[5.5rem] max-h-[360px] overflow-y-auto bg-surface border text-ink-1 rounded-xl px-4 py-3 text-sm focus:outline-hidden ${composeMode === 'reply' ? 'border-primary/30 focus:border-primary/60' : 'border-overlay/[0.07] focus:border-overlay/12'}`} />
@@ -127,9 +151,13 @@ export default function Composer({ composer, properties, templating, presence, S
         ref={replyRef}
         readOnly={heldFor > 0}
         value={composeText}
-        onChange={e => setComposeText(e.target.value)}
+        onChange={e => { setComposeText(e.target.value); caretOf(e.target); }}
+        onSelect={e => caretOf(e.target)}
+        onBlur={() => insertMenu.watch(null)}
         onPaste={pasteFile}
-        onKeyDown={e => { if (formatKeys(e, composeText, setComposeText)) return; if (e.key === 'Enter' && e.ctrlKey) handleSend(); }}
+        aria-label={composeMode === 'reply' ? 'Répondre au demandeur' : 'Note interne'}
+        {...insertMenu.aria}
+        onKeyDown={e => { if (insertMenu.onKey(e) || formatKeys(e, composeText, setComposeText)) return; if (e.key === 'Enter' && e.ctrlKey) send(); }}
         placeholder={composeMode === 'reply'
           ? 'Répondre à l\'utilisateur... (Ctrl+Entrée)'
           : 'Note interne (non visible par l\'utilisateur)...'}
@@ -156,6 +184,7 @@ export default function Composer({ composer, properties, templating, presence, S
       <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[10px] text-ink-4 tabular-nums">{composeText.length}/2000</span>
+          <span className="hidden sm:inline text-[11px] text-ink-3"><kbd className="font-mono text-ink-2">::</kbd> <span>modèles</span> · <kbd className="font-mono text-ink-2">??</kbd> <span>articles</span></span>
           <button onClick={() => setPreview(p => !p)} aria-pressed={preview} title="Voir le rendu sur Discord (gras, liens, listes…)"
             className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border transition-all
                         ${preview ? 'bg-primary/10 text-primary-light border-primary/30' : 'bg-surface text-ink-3 border-overlay/[0.07] hover:text-ink-1'}`}>
@@ -211,7 +240,7 @@ export default function Composer({ composer, properties, templating, presence, S
             <CheckCircle2 size={12} aria-hidden="true" /> Envoyer et fermer
           </button>
         )}
-        <button onClick={handleSend} disabled={(!composeText.trim() && !(composeMode === 'reply' && replyFile)) || composeSending}
+        <button onClick={send} disabled={(!composeText.trim() && !(composeMode === 'reply' && replyFile)) || composeSending}
           className={`flex items-center gap-2 py-2 px-4 text-xs rounded-xl text-white font-semibold
                       transition-all disabled:opacity-40 ${composeMode === 'reply'
                         ? 'bg-primary hover:bg-primary-light shadow-lg shadow-primary/25'

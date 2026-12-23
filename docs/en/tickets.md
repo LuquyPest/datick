@@ -55,6 +55,7 @@ The view fits the screen: only the conversation scrolls, the reply box stays vis
 | **Organisation** | Assignment to several people, priority, stage, tags, title (the Discord channel follows), participants, linked tickets, merging two tickets of the same member, [splitting](#splitting-a-ticket) a ticket in two |
 | **Follow-up** | Follow a ticket without being in charge, personal reminders (« Remind me »), `@name`, `@grade` or `@team` mentions in notes ([mentions](#mentions)), pinned notes |
 | **Help** | Similar tickets already solved with their answer, per-subject checklists, the requester's [contact card](#contacts) (labels, history, staff thread) |
+| **Requester context** | In the *Requester* group, on the right: their contact and **recent tickets** (subject, status, date), whichever channel they wrote from. A click shows the last messages in place; **Open side by side** keeps both tickets. Only the tickets you are allowed to see are there |
 | **Suggested articles** | The knowledge base articles whose words match the subject and first message (a word search; also [by meaning](./ai-help#search-by-meaning) if a founder has allowed it); **Insert** puts the link (public article) or the text in the reply |
 | **Time** | Per-ticket timer and time added by hand, per-stage deadline (SLA) with time left and an « Overdue » alert |
 
@@ -70,10 +71,20 @@ To work on **two, three or four tickets side by side**, drag a tab onto the tick
 
 **Layouts** (grid icon on the right of the bar) keep a set of windows under a name, for example « Morning: #12, #8 », and open it again in one click. 10 at most; they follow your account from one device to another.
 
+### Handling tickets one after the other
+
+In the **ticket list** (any view, with its filters and its sort) and in **My queue**, **Handle one by one** opens the first ticket, then moves on to the next ones of that same list, 200 at most.
+
+- A bar above the ticket says where the list comes from and how far you are (“3 of 12”), with **Previous**, **Skip** and **Leave**.
+- Once the reply is sent or the ticket closed, the next one opens by itself. Untick **Next automatically** to stay on the ticket: **Next** then replaces **Skip**. An internal note does not move on.
+- A ticket a **colleague already has open** is skipped, and the bar says which one and by whom.
+- Opening another ticket or page **pauses** it; **Resume at ticket** goes back. It is kept if you reload the page, in this browser tab only.
+- At the end, the number of tickets handled and skipped is shown: you can **go through the skipped ones** or **go back to the list**, with the same view.
+
 ### Replying faster
 
 - In the conversation, a line marks each **new day** (« Today », « Yesterday »…) and a **New messages** line sits above the messages that came since your last visit (not your own).
-- **Next ticket** (at the top of the ticket, or the `.` key; `,` for the previous one) opens the next open ticket of the list.
+- **Next ticket** (at the top of the ticket, or the `.` key; `,` for the previous one) opens the next open ticket of the list; while [working through a list](#handling-tickets-one-after-the-other), both keys follow that list.
 - **Send and close**, next to **Send**, sends the reply, then closes the ticket. The reply box grows with the text; **Ctrl+Enter** sends.
 - **Undo sending**: the reply waits **5 seconds** before leaving; **Undo sending** puts it back in the box, **Send now** does not wait. The time is chosen in **Profile → Display** (none, 5, 10, 20 or 30 seconds). Leaving the ticket sends it at once; internal notes leave without waiting.
 - **Density** (My profile → Display → Ticket view density): *Compact* reduces the room around messages and properties, handy with several tickets side by side.
@@ -347,6 +358,8 @@ The **time spent** goes to a task: the stopwatch of a task, or time added by han
 **In my calendar (iCal)** gives a secret link to add to Google Calendar, Outlook or Calendar: your planned tasks, your tickets' deadlines and your absences (30 days back, 90 ahead). The link is kept hashed; creating a new one, or removing it, cuts the old one.
 
 ### Writing, going fast
+
+Without leaving the keyboard, in a reply as in a note: type **`::`** to pick a **template or macro**, **`??`** for a **knowledge base article**. Keep typing to filter, **↑** / **↓** choose, **Enter** inserts in place of what you typed, **Escape** closes. The rest of your text does not move. A public article is inserted as a link, any other as text; in a reply, only articles the requester can read are offered.
 
 The reply and note area is a **visual editor**: bold, lists, links and quotes show while you write. **Switch to Markdown** (on the right of the bar, or **Profile → Display**) goes back to the plain text box with its formatting bar (**Ctrl+B**, **Ctrl+I**, **Ctrl+K**, **Ctrl+E**). Either way the text kept is Markdown, which Discord, e-mails and the member space show safely. **?** opens the list of **shortcuts**: on the ticket view, **r** reply, **n** note, **a** assign it to me, **s** change the status, **.** and **,** next or previous open ticket; in the list, **j**/**k** and **Enter**. Everywhere in the dashboard, **g** then a letter changes page: **d** dashboard, **q** my queue, **t** tickets, **b** team inbox, **p** planning, **k** knowledge base, **c** contacts, **a** analytics, **s** settings. These single-key shortcuts can be turned off in **Profile → Display** (see [Accessibility](./accessibility)).
 
