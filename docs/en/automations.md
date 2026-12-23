@@ -41,6 +41,8 @@ Every scheduled job goes through **BullMQ** (Redis): each one runs only once, an
 
 The list shows each rule as a sentence (« When… If… Then… »), its state, its last run, its runs and its **failures**. Each rule has its own page: the diagram on the left, a single card opened on the right with the **trial** below it, and the **versions**. Click a card (*When*, *If*, a step, *Limits*) to set it; « To complete » marks a step that lacks something. The address keeps the card that is open.
 
+**Start from a template**: **Settings → Automations → Templates** offers nine starts, sorted by purpose (sort and assign, forget nothing, chain several steps). The rule opens already written; open the « To complete » cards, try it, then save. Nothing is created before that.
+
 **Draft**: **Save the draft** keeps your work without applying anything. On an active rule, the published version goes on; **Publish** replaces it, **Discard the draft** goes back to it. A new rule does nothing before **Turn on**.
 
 Rules run **in the order** of the list (arrows); **« stop after this rule »** prevents the next ones. Each rule applied is noted in the **ticket's journal** (« rule *VIP customers* applied: priority urgent, tag VIP »). **Try** shows, on an existing ticket, which conditions (and which groups) are met, and marks on the diagram the steps that would run (« Then » or « Otherwise »), without changing anything. **Simulate on the last 50 tickets** counts, without changing anything, how many would take « Then », « Otherwise » or nothing (without a message or an event: the conditions on the words of the message, the event's tag or the SLA objective are not met in the simulation).

@@ -18,6 +18,16 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v18.2.0',
+    date: 'à venir',
+    title: 'Neuf modèles d\'automatisations',
+    titleEn: 'Nine automation templates',
+    changes: [
+      { type: 'new', text: 'Réglages → Automatisations → Modèles : neuf départs rangés par but. La règle s\'ouvre déjà écrite, il reste à ouvrir les cartes « À compléter ».', en: 'Settings → Automations → Templates: nine starts sorted by purpose. The rule opens already written; only the “To complete” cards are left to open.' },
+      { type: 'impr', text: 'Rien n\'est créé avant l\'enregistrement, et rien ne s\'applique avant l\'activation. Quand Datick a déjà un réglage pour cela, le modèle y mène.', en: 'Nothing is created before you save, and nothing applies before you turn it on. When Datick already has a setting for it, the template leads there.' },
+    ],
+  },
+  {
     version: 'v18.1.0',
     date: '23 décembre 2026',
     title: 'Une règle se lit et s\'écrit comme un schéma',

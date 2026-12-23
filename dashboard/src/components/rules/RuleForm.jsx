@@ -39,7 +39,7 @@ function ConditionRow({ c, ctx, onChange, onRemove }) {
       <select value={c.not ? 'not' : 'is'} onChange={e => onChange({ ...c, not: e.target.value === 'not' })} aria-label="Sens de la condition" className={INPUT}>
         <option value="is">{c.field === 'text' ? 'contient' : 'est'}</option><option value="not">{c.field === 'text' ? 'ne contient pas' : 'n\'est pas'}</option>
       </select>
-      {opts ? <Chips options={opts} value={c.values} onChange={v => onChange({ ...c, values: v })} single={['hours', 'assigned', 'resolved'].includes(c.field)} label="Valeurs" />
+      {opts && !opts.length ? <span className="text-xs text-ink-3">Rien à choisir pour l'instant dans cet espace.</span> : opts ? <Chips options={opts} value={c.values} onChange={v => onChange({ ...c, values: v })} single={['hours', 'assigned', 'resolved'].includes(c.field)} label="Valeurs" />
         : <input value={c.field === 'text' ? (c.values[0] || '') : c.values.join(', ')} placeholder={FREE[c.field]} aria-label="Valeurs (séparées par des virgules)"
           onChange={e => onChange({ ...c, values: c.field === 'text' ? [e.target.value] : e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} className={`${INPUT} flex-1 min-w-48`} />}
       <button type="button" onClick={onRemove} aria-label="Retirer la condition" className="ml-auto p-1 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>
@@ -72,6 +72,8 @@ function TimerFields({ timer, onChange }) {
 export const isGroup = c => !c.field && Array.isArray(c.conditions);
 const leaves = list => list.reduce((n, c) => n + (isGroup(c) ? leaves(c.conditions) : 1), 0);
 const groups = list => list.reduce((n, c) => n + (isGroup(c) ? 1 + groups(c.conditions) : 0), 0);
+// A condition without a value: the server would refuse it
+export const unfilled = list => list.some(c => (isGroup(c) ? !c.conditions.length || unfilled(c.conditions) : !c.values.some(v => String(v).trim()) || (c.field === 'customField' && !c.fieldId)));
 export const bodyOf = r => ({
   name: r.name, triggers: r.triggers, match: r.match, stop: r.stop, active: r.active, conditions: r.conditions, timer: r.triggers.includes('time') ? r.timer : null,
   actions: numeric(r.actions), elseActions: r.conditions.length ? numeric(r.elseActions || []) : [], maxRuns: r.maxRuns ? Number(r.maxRuns) : null,
@@ -167,7 +169,7 @@ export function RuleFlow({ rule: r, ctx, open, test, onOpen, onChange }) {
     <div>
       <Part id="quand" kind="Quand" icon={Clock} open={open} onOpen={onOpen}><When rule={r} /></Part>
       {LINK}
-      <Part id="si" kind="Si" icon={Filter} open={open} onOpen={onOpen} badge={test && r.conditions.length > 0 && <span className={`shrink-0 text-[11px] font-medium ${test.matched ? 'text-emerald-400' : 'text-red-400'}`}>{test.matched ? 'Remplies' : 'Non remplies'}</span>}>
+      <Part id="si" kind="Si" icon={Filter} open={open} onOpen={onOpen} badge={unfilled(r.conditions) ? <span className="shrink-0 text-[11px] font-medium text-amber-400">À compléter</span> : test && r.conditions.length > 0 && <span className={`shrink-0 text-[11px] font-medium ${test.matched ? 'text-emerald-400' : 'text-red-400'}`}>{test.matched ? 'Remplies' : 'Non remplies'}</span>}>
         {r.conditions.length ? <Conditions list={r.conditions} match={r.match} ctx={ctx} /> : 'Tous les tickets, sans condition'}
       </Part>
       {LINK}
