@@ -6058,6 +6058,29 @@ export const ENTRIES = [
   ["Bonjour, ta demande est acceptée. Nous nous en occupons.", "Hallo, deine Anfrage ist genehmigt. Wir kümmern uns darum."],
   ["Un réglage déjà prévu : le même ticket ouvert chaque semaine ou chaque mois.", "Eine vorhandene Einstellung: dasselbe Ticket jede Woche oder jeden Monat."],
   ["Rien à choisir pour l'instant dans cet espace.", "In diesem Bereich gibt es noch nichts zur Auswahl."],
+  // v12 : journal des automatisations
+  ["Ignoré", "Übersprungen"],
+  ["Message dans un salon", "Nachricht in einem Kanal"],
+  ["Rapport envoyé", "Bericht gesendet"],
+  ["Demandeur averti", "Anfragende Person gewarnt"],
+  ["Délai interne", "Interne Frist"],
+  ["Nombre maximal de passages atteint sur ce ticket", "Höchstzahl der Ausführungen für dieses Ticket erreicht"],
+  ["Arrêtée par la protection contre les boucles", "Vom Schleifenschutz angehalten"],
+  ["Déjà en cours sur ce ticket", "Läuft auf diesem Ticket bereits"],
+  ["Rien à changer sur ce ticket", "An diesem Ticket ist nichts zu ändern"],
+  ["Le ticket précédent est encore ouvert", "Das vorherige Ticket ist noch offen"],
+  ["Conditions non remplies :", "Nicht erfüllte Bedingungen:"],
+  ["Attend la suite", "Wartet auf den nächsten Schritt"],
+  ["Non fait :", "Nicht ausgeführt:"],
+  ["Corriger l'étape", "Schritt korrigieren"],
+  ["Dernières 24 heures", "Letzte 24 Stunden"],
+  ["7 derniers jours", "Letzte 7 Tage"],
+  ["Journal des automatisations", "Protokoll der Automatisierungen"],
+  ["Automatisation, sujet ou n° de ticket", "Automatisierung, Betreff oder Ticketnummer"],
+  ["Rien pour l'instant. Le journal commence à la version 18.3 : le prochain passage d'une automatisation s'écrit ici.", "Noch nichts. Das Protokoll beginnt mit Version 18.3: Die nächste Ausführung einer Automatisierung erscheint hier."],
+  ["Gardé 30 jours, et 7 jours pour ce qui a été ignoré. L'enquête et la conservation des tickets n'y figurent pas.", "30 Tage aufbewahrt, Übersprungenes 7 Tage. Umfrage und Aufbewahrung der Tickets stehen nicht hier."],
+  ["Voir ses passages", "Ausführungen ansehen"],
+  ["Ce que chaque automatisation a fait, et pourquoi une règle a été ignorée.", "Was jede Automatisierung getan hat und warum eine Regel übersprungen wurde."],
 ];
 
 export const TEMPLATES = [
@@ -7814,4 +7837,6 @@ export const TEMPLATES = [
   ["{} automatisation(s)", "{1} Automatisierung(en)"],
   // v12 : règle en schéma
   ["{} fois au plus par ticket", "höchstens {1}-mal pro Ticket"],
+  // v12 : journal des automatisations
+  ["à {} % du délai", "bei {1} % der Frist"],
 ];

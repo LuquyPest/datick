@@ -97,7 +97,7 @@ async function remove(db, id) {
 async function openNow({ db, client, guildId, rec }) {
   if (rec.skipIfOpen && rec.lastTicketId) {
     const [prev] = await db('SELECT status FROM tickets WHERE id = ?', [rec.lastTicketId]);
-    if (prev?.status === 'open') return { skipped: 'le précédent est encore ouvert' };
+    if (prev?.status === 'open') return { skipped: 'le précédent est encore ouvert', why: 'previous' };
   }
   const tag = `Ticket récurrent · ${rec.name}`.slice(0, 100);
   const user = { id: ownerOf(guildId, rec.id), tag, username: tag, send: async () => null };
@@ -127,10 +127,12 @@ async function runForGuild({ db, client, guildId }, now = Date.now()) {
     // The next run first: a failure never opens the same ticket again and again
     const claim = await db('UPDATE recurring_tickets SET next_run_at = ?, last_run_at = ? WHERE id = ? AND next_run_at = ?', [nextRun(rec, now), new Date(now), rec.id, rec.nextRunAt]);
     if (!claim.affectedRows) continue;
+    const journal = entry => require('./automationJournal').write(db, { kind: 'recurring', refId: rec.id, name: rec.name, ...entry });
     try {
       const r = await openNow({ db, client, guildId, rec });
       if (r.ticketId) { await db('UPDATE recurring_tickets SET last_ticket_id = ? WHERE id = ?', [r.ticketId, rec.id]); opened++; }
-    } catch (err) { console.error('ticket récurrent', guildId, rec.id, err.message); }
+      await journal(r.ticketId ? { ticketId: r.ticketId, result: 'done', detail: { done: ['open'] } } : { result: 'skipped', detail: { why: r.why || 'nothing' } });
+    } catch (err) { console.error('ticket récurrent', guildId, rec.id, err.message); await journal({ result: 'failed', detail: { failed: [{ action: 'open' }] } }); }
   }
   return opened;
 }

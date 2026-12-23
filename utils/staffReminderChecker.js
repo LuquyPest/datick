@@ -27,11 +27,12 @@ async function runStaffReminderCheck(client) {
         if (!staffUser) continue;
 
         const subject = ticket.subject ? ` (sujet : ${ticket.subject})` : '';
-        await staffUser.send(
+        const sent = await staffUser.send(
           `⏰ **Rappel ticket #${ticket.id}${subject}** — L'utilisateur **${ticket.owner_tag}** attend une réponse depuis plus de ${hours}h.\nMerci de répondre via </reply:0> ou de réassigner ce ticket.`
-        ).catch(() => null);
+        ).then(() => true).catch(() => false);
 
         await tm.markStaffReminderSent(ticket.id);
+        await require('./automationJournal').write(db, { kind: 'reminder', ticketId: ticket.id, result: sent ? 'done' : 'failed', detail: sent ? { done: ['notify'] } : { failed: [{ action: 'notify' }] } });
       }
     } catch (err) {
       console.error(`Erreur staffReminderChecker [${guild_id}]:`, err);

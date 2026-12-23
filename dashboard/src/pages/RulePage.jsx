@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, FlaskConical, ListChecks, Loader2, Trash2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -15,6 +15,7 @@ import { flat, missing } from '../components/rules/RuleSteps';
 import { templateOf } from '../components/rules/templates';
 import { translateText } from '../i18n';
 import { ask } from '../utils/ask';
+import { useAuth } from '../App';
 
 // Réglages → Règles → one rule (v16). v18.1: read as a diagram on the left, one part opened on the right
 // (« etape » in the address) and tried there on a real ticket without touching it; kept as a draft, then turned on. While an active rule has a draft, the
@@ -81,6 +82,7 @@ export default function RulePage() {
   const isNew = ruleId === 'nouvelle';
   const navigate = useNavigate();
   const ctx = useRuleContext();
+  const { user } = useAuth();
   const [saved, setSaved] = useState(null);
   const [failed, setFailed] = useState('');
   const [params, setParams] = useSearchParams();
@@ -198,6 +200,7 @@ export default function RulePage() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-overlay/6 text-xs text-ink-3">
           <span>{saved.stats?.runs ? `${saved.stats.runs} fois, sur ${saved.stats.tickets} ticket(s)` : 'Pas encore appliquée'}</span>
           {saved.stats?.lastRunAt && <span><span>Dernier passage</span> <time>{fmtDate(saved.stats.lastRunAt)}</time></span>}
+          {user?.role === 'fondateur' && <Link to={`/reglages/journal-automatisations?automation=${encodeURIComponent(`rule:${saved.id}`)}`} className="text-primary-light hover:underline py-1">Voir ses passages</Link>}
           {saved.running > 0 && <span>{`En cours sur ${saved.running} ticket(s)`}</span>}
           <span className="ml-auto flex flex-wrap gap-2">
             {active && <button type="button" disabled={busy} onClick={() => run(() => api.patch(`/rules/${saved.id}`, { active: false }), 'Règle désactivée', true)} className={SECONDARY}>Désactiver</button>}

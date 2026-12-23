@@ -286,6 +286,7 @@ const PAGES = [
   ['reglages-automatisations', '/reglages/automatisations', 'À l\'ouverture d\'un ticket'], // v18.0
   ['reglages-automatisations-arretees', '/reglages/automatisations?vue=arretees', 'Rappel à la personne en charge'],
   ['reglages-regles', '/reglages/regles', 'Règles'],
+  ['reglages-journal-auto', '/reglages/journal-automatisations', 'Conditions non remplies :'],
   ['reglages-modeles', '/reglages/modeles', 'Enchaîner plusieurs étapes'],
   ['regle-modele', '/reglages/regles/nouvelle?modele=arrivee', 'Matériel'],
   ['reglages-formulaires', '/reglages/formulaires', 'Signaler un problème'],
@@ -900,6 +901,14 @@ async function pass(spec) {
     });
     await step('adresse d\'étape inconnue : le déclencheur', async () => { await go('/reglages/regles/1?etape=foo/1/2:0'); return chosen(card(/^Quand /)); });
     await step('nouvelle règle : vide, titre traduit', async () => { await go('/reglages/regles/nouvelle'); return await page.getByText('Ajoute au moins une étape').isVisible() && await page.getByRole('heading', { name: 'Nouvelle règle', exact: true }).getAttribute('translate') === null && await page.getByRole('button', { name: 'Activer', exact: true }).isDisabled(); });
+    // v18.3: from the overview to the passages of one automation, then the step that failed
+    await step('journal : passages d\'une automatisation, filtrés, puis l\'étape à corriger', async () => {
+      await go('/reglages/automatisations?vue=regles');
+      if (!mobile) { const asked = page.waitForRequest(q => q.url().includes('/api/automations/runs?') && q.url().includes('automation=rule:1') && q.url().includes('days=7'), { timeout: 4000 }); await page.getByRole('link', { name: '12 ticket(s)' }).click({ timeout: 4000 }); await asked; } else await go('/reglages/journal-automatisations');
+      await page.getByRole('link', { name: 'Corriger l\'étape' }).locator('visible=true').first().click({ timeout: 4000 });
+      await page.waitForURL(/\/reglages\/regles\/3\?etape=actions%3A1$/, { timeout: 4000 });
+      return chosen(card(/^Étape 2 E-mail à un tiers/));
+    });
     // v18.2: a template, its two blanks, then the draft
     await step('modèle : la règle est écrite, rien n\'est créé', async () => {
       sent.length = 0; await go('/reglages/automatisations'); await page.getByRole('link', { name: 'Nouvelle automatisation' }).click({ timeout: 4000 });

@@ -25,6 +25,7 @@ async function runUserInactiveCheck(client) {
       const warnHours  = cfg.user_inactive_warn_hours  ?? 24;
       const closeHours = cfg.user_inactive_close_hours ?? 72;
       const tm = createManager(db, client, guild_id);
+      const journal = (ticket, type) => require('./automationJournal').write(db, { kind: 'silence', ticketId: ticket.id, result: 'done', detail: { done: [type] } });
       const { toWarn, toClose } = await tm.getTicketsForUserInactive(warnHours, closeHours);
 
       for (const ticket of toWarn) {
@@ -42,6 +43,7 @@ async function runUserInactiveCheck(client) {
           await channel.send(L('inactive.member', { user: who, h: warnHours, left: closeHours - warnHours })).catch(() => null);
         }
         await tm.markUserWarnedInactive(ticket.id);
+        await journal(ticket, 'warn');
       }
 
       for (const ticket of toClose) {
@@ -49,6 +51,7 @@ async function runUserInactiveCheck(client) {
         if (!channel) {
           await db(`UPDATE tickets SET status='closed', closed_at=NOW(), closed_by_tag='system (inactivité utilisateur)' WHERE id=?`, [ticket.id]);
           await recordEvent(db, { actor: SYSTEM_CLOSER, action: 'ticket_close', ticketId: ticket.id, details: { reason: 'inactivité du membre', channel: 'introuvable' } });
+          await journal(ticket, 'close');
           continue;
         }
         // Notify user before close
@@ -57,6 +60,7 @@ async function runUserInactiveCheck(client) {
           description: t('inactive.closed.body', { hours: closeHours }),
         })] }), { ticketId: ticket.id });
         await tm.closeTicketWithTranscript(channel, SYSTEM_CLOSER);
+        await journal(ticket, 'close');
       }
     } catch (err) {
       console.error(`Erreur userInactiveChecker [${guild_id}]:`, err);

@@ -4,7 +4,7 @@ import {
   Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate } from 'lucide-react';
+  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
 // family. A page is made of blocks of the former Settings tabs (blocks: [tab, part]), or is an
@@ -31,6 +31,7 @@ const PortalHomePage = lazy(() => import('../pages/settings/PortalHomePage'));
 const ObjectTypes  = lazy(() => import('../pages/settings/ObjectTypes'));
 const Workflow     = lazy(() => import('../pages/settings/Workflow'));
 const Automations  = lazy(() => import('../pages/settings/Automations'));
+const AutomationJournal = lazy(() => import('../pages/settings/AutomationJournal'));
 const RuleTemplates = lazy(() => import('../pages/settings/RuleTemplates'));
 const RulesEditor  = lazy(() => import('../components/RulesEditor'));
 
@@ -81,6 +82,7 @@ export const PAGES = [
   { id: 'automatisations', category: 'automatismes', label: 'Vue d\'ensemble', description: 'Tout ce que Datick fait tout seul, au même endroit.', icon: Zap, page: Automations, ...founder, keywords: 'automatisation automatique escalade délai inactivité récurrent relance sla' },
   { id: 'modeles', category: 'automatismes', label: 'Modèles', description: 'Des automatisations déjà écrites, à compléter.', icon: LayoutTemplate, page: RuleTemplates, ...founder, keywords: 'modèle exemple règle automatisation' },
   { id: 'regles', category: 'automatismes', label: 'Règles', description: 'Ce qui se passe tout seul à l\'ouverture, à une réponse ou quand le temps passe.', icon: Repeat, page: RulesEditor, tab: 'regles', ...founder, keywords: 'automatisation règle déclencheur' },
+  { id: 'journal-automatisations', category: 'automatismes', label: 'Journal', description: 'Ce que chaque automatisation a fait, et pourquoi une règle a été ignorée.', icon: ScrollText, page: AutomationJournal, ...founder, keywords: 'journal passages historique échec ignoré automatisation' },
   { id: 'workflow', category: 'automatismes', label: 'Workflow', description: 'Les changements de statut permis et leurs conditions (permission, personne assignée, champs à remplir).', icon: WorkflowIcon, page: Workflow, ...manage, keywords: 'transitions statuts étapes conditions circuit' },
 
   { id: 'salons', category: 'discord', label: 'Salons et catégories', description: 'Où le bot crée les tickets, sous quelle forme, et où il publie ses journaux.', icon: FolderTree, blocks: [['tickets', 'discord'], ['salons', 'journaux'], ['salons', 'automatisation'], ['salons', 'stats']], ...founder, discord: true, keywords: 'catégorie salon journal fil threads format logs statistiques' },

@@ -4448,6 +4448,29 @@ export const ENTRIES = [
   ["Bonjour, ta demande est acceptée. Nous nous en occupons.", "Hello, your request is accepted. We are taking care of it."],
   ["Un réglage déjà prévu : le même ticket ouvert chaque semaine ou chaque mois.", "A setting that already exists: the same ticket opened every week or every month."],
   ["Rien à choisir pour l'instant dans cet espace.", "Nothing to choose in this space yet."],
+  // v12 : journal des automatisations
+  ["Ignoré", "Skipped"],
+  ["Message dans un salon", "Message in a channel"],
+  ["Rapport envoyé", "Report sent"],
+  ["Demandeur averti", "Requester warned"],
+  ["Délai interne", "Internal time limit"],
+  ["Nombre maximal de passages atteint sur ce ticket", "Maximum number of runs reached on this ticket"],
+  ["Arrêtée par la protection contre les boucles", "Stopped by the loop protection"],
+  ["Déjà en cours sur ce ticket", "Already in progress on this ticket"],
+  ["Rien à changer sur ce ticket", "Nothing to change on this ticket"],
+  ["Le ticket précédent est encore ouvert", "The previous ticket is still open"],
+  ["Conditions non remplies :", "Conditions not met:"],
+  ["Attend la suite", "Waiting for what comes next"],
+  ["Non fait :", "Not done:"],
+  ["Corriger l'étape", "Fix the step"],
+  ["Dernières 24 heures", "Last 24 hours"],
+  ["7 derniers jours", "Last 7 days"],
+  ["Journal des automatisations", "Automation journal"],
+  ["Automatisation, sujet ou n° de ticket", "Automation, subject or ticket no."],
+  ["Rien pour l'instant. Le journal commence à la version 18.3 : le prochain passage d'une automatisation s'écrit ici.", "Nothing yet. The journal starts with version 18.3: the next run of an automation is written here."],
+  ["Gardé 30 jours, et 7 jours pour ce qui a été ignoré. L'enquête et la conservation des tickets n'y figurent pas.", "Kept for 30 days, and 7 days for what was skipped. The survey and the retention of tickets are not listed here."],
+  ["Voir ses passages", "See its runs"],
+  ["Ce que chaque automatisation a fait, et pourquoi une règle a été ignorée.", "What each automation did, and why a rule was skipped."],
 ];
 
 export const TEMPLATES = [
@@ -5439,4 +5462,6 @@ export const TEMPLATES = [
   ["{} automatisation(s)", "{1} automation(s)"],
   // v12 : règle en schéma
   ["{} fois au plus par ticket", "{1} time(s) at most per ticket"],
+  // v12 : journal des automatisations
+  ["à {} % du délai", "at {1}% of the time limit"],
 ];

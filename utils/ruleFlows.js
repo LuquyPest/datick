@@ -108,8 +108,9 @@ async function advance(env, n) {
     await env.save();
     try {
       const r = await env.apply({ ...env.base, refs: n.refs }, a, env.rule);
-      if (r) env.done.push(r);
+      if (r) { env.done.push(r); env.types.push(a.type); }
     } catch (err) {
+      env.base.failed.push({ action: a.type });
       logger.error('Règle : étape', { guildId: env.base.guildId, ticketId: env.ticketId, rule: env.rule.id, action: a.type, err: err.message });
       await require('./ruleEngine').noteFailure(env.db, env.rule.id, { action: a.type, ticketId: env.ticketId });
     }
@@ -129,20 +130,21 @@ async function run({ db, client, guildId, id, now = Date.now(), tm = null }) {
   if (!took.affectedRows) return null;
   const engine = require('./ruleEngine');
   const [f] = await db('SELECT * FROM rule_flows WHERE id = ?', [id]);
-  const done = [];
+  const done = [], types = [], failed = [];
   try {
     const [rule] = await db('SELECT id, active FROM ticket_rules WHERE id = ?', [f.rule_id]);
     const [t] = await db('SELECT status, deleted_at FROM tickets WHERE id = ?', [f.ticket_id]);
     const why = t?.status !== 'open' || t.deleted_at ? 'ticket fermé' : !rule ? 'règle supprimée' : !Number(rule.active) ? 'règle désactivée' : null;
-    if (why) { await end(db, guildId, f, 'stopped', why, engine.RULE_ACTOR); return { status: 'stopped', done }; }
+    if (why) { await end(db, guildId, f, 'stopped', why, engine.RULE_ACTOR); return { status: 'stopped', done, types, failed }; }
     const state = parseJsonField(f.state, null) || node([]);
-    const env = { db, now, ticketId: f.ticket_id, rule: { id: f.rule_id, name: f.rule_name }, done, reason: null, apply: engine.apply, save: () => save(db, id, state), base: { db, client, guildId, ticketId: f.ticket_id, tm } };
+    const env = { db, now, ticketId: f.ticket_id, rule: { id: f.rule_id, name: f.rule_name }, done, types, reason: null, apply: engine.apply, save: () => save(db, id, state), base: { db, client, guildId, ticketId: f.ticket_id, tm, failed } };
     const status = await advance(env, state);
     await env.save();
+    await require('./automationJournal').flowStep(db, id, { types, failed });
     if (done.length) await recordEvent(db, { actor: engine.RULE_ACTOR, action: 'ticket_rule', ticketId: f.ticket_id, details: { rule: f.rule_name, trigger: f.trigger_name, actions: done, ...(f.branch === 'else' ? { branch: 'else' } : {}) } });
     if (status !== 'waiting') await end(db, guildId, f, status, env.reason, engine.RULE_ACTOR);
     if (done.length || status !== 'waiting') broadcast('ticket', { id: f.ticket_id, flow: status }, guildId);
-    return { status, done };
+    return { status, done, types, failed };
   } finally {
     await db('UPDATE rule_flows SET busy_until = NULL WHERE id = ?', [id]).catch(() => null);
   }
@@ -174,6 +176,7 @@ async function runRuleFlows(client) {
   for (const { guild_id } of await getActiveGuilds().catch(() => [])) {
     const db = getTenantDb(guild_id);
     await runForGuild({ db, client, guildId: guild_id }).catch(err => logger.error('Règles : enchaînements', { guildId: guild_id, err: err.message }));
+    await require('./automationJournal').purge(db, guild_id).catch(err => logger.warn('Journal des automatisations', { guildId: guild_id, err: err.message }));
     // Over for a year: forgotten
     await db("DELETE FROM rule_flows WHERE status <> 'running' AND ended_at < NOW() - INTERVAL 365 DAY").catch(() => null);
   }

@@ -1,5 +1,5 @@
 // v18.0: everything the space does on its own, in one list (utils/automations.js)
-module.exports.testAutomations = async function testAutomations({ check, req, app, db, G, sessions, mkSession }) {
+module.exports.testAutomations = async function testAutomations({ check, req, app, db, G, sessions, mkSession, fakeClient }) {
   const P = 'automatisations v18.0: ', J = JSON.stringify, F = '100000000000000001', S = '100000000000001801';
   await db("INSERT INTO dashboard_users (user_id, username, role) VALUES (?, 'v18s', 'support') ON DUPLICATE KEY UPDATE role = 'support'", [S]);
   await mkSession('V18F', { user: { id: F, username: 'F', role: 'fondateur' }, currentGuildId: G });
@@ -38,6 +38,54 @@ module.exports.testAutomations = async function testAutomations({ check, req, ap
     const [{ hook_secret: secret }] = await db('SELECT hook_secret FROM ticket_rules WHERE id = ?', [hook]);
     const text = J(r.body);
     check(P + 'aucun secret dans la liste', !!secret && !text.includes(secret) && !text.includes('hookSecret') && !text.includes(recurring.ownerOf(G, rec)), String(text.length));
+    // v18.3: the journal of what they did
+    const Journal = app('./utils/automationJournal'), Flows = app('./utils/ruleFlows');
+    const runs = async (query = '') => (await req('GET', `/api/automations/runs${query}`, { sid: sessions.V18F })).body;
+    const act = async (id, ticketId, more = {}) => E.runRules({ db, client: fakeClient, guildId: G, ticketId, trigger: 'webhook', only: [(await E.listRules(db)).find(x => x.id === id)], actor: { id: 'webhook', source: 'webhook' }, ...more });
+    const words = { field: 'text', not: false, values: ['imprimante'] }, note = value => ({ type: 'note', value });
+    const [k1, k2, k3] = [await ticket(), await ticket(), await ticket()];
+    const once = await rule('V18 journal', { triggers: ['webhook'], conditions: [words, { match: 'any', conditions: [{ field: 'requester', not: false, values: ['personne@ailleurs.test'] }, { field: 'channel', not: true, values: ['phone'] }] }], actions: [{ type: 'priority', value: 'urgent' }, note('secret du message')], maxRuns: 1 });
+    await act(once, k1); await act(once, k1, { message: 'mon imprimante' }); await act(once, k1, { message: 'mon imprimante' });
+    const j = await runs(`?automation=rule:${once}`);
+    check(P + 'journal : fait, ignoré faute de conditions, puis limite atteinte', j.total === 3 && j.rows.map(x => x.result).join() === 'skipped,done,skipped' && j.rows[0].detail.why === 'max' && j.rows[1].detail.done.join() === 'priority,note' && j.rows[2].detail.why === 'conditions' && j.rows[2].detail.unmet.join() === 'text' && j.rows[1].subject === 'V18' && j.rows[1].href === `/reglages/regles/${once}`, J(j));
+    const same = await rule('V18 rien', { triggers: ['webhook'], actions: [{ type: 'priority', value: 'urgent' }] }), mail = await rule('V18 échec', { triggers: ['webhook'], actions: [note('x'), { type: 'approval', value: { approverId: S, reason: 'accord' } }] });
+    await db('DELETE FROM dashboard_users WHERE user_id = ?', [S]); // no longer in the team
+    await act(same, k1); await act(mail, k1);
+    await db("INSERT INTO dashboard_users (user_id, username, role) VALUES (?, 'v18s', 'support')", [S]);
+    const [none, bad] = [(await runs(`?automation=rule:${same}`)).rows[0], (await runs(`?automation=rule:${mail}`)).rows[0]];
+    check(P + 'journal : rien à changer, et l\'étape qui a échoué', none?.result === 'skipped' && none.detail.why === 'nothing' && bad?.result === 'failed' && bad.detail.done.join() === 'note' && bad.detail.failed[0]?.action === 'approval' && bad.detail.failed[0].step === 'actions:1' && bad.detail.failed[0].reason === null /* a raw error is never written */, J([none, bad]));
+    // A rule that waits: in progress, then done with what followed; another stopped with its reason
+    const flow = await rule('V18 attente', { triggers: ['webhook'], actions: [note('avant'), { type: 'wait', value: { for: 'delay', minutes: 30, businessHours: false } }, { type: 'priority', value: 'low' }] });
+    await act(flow, k2); await act(flow, k2); await act(flow, k3);
+    const waiting = await runs(`?automation=rule:${flow}&result=waiting`);
+    await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [k3]);
+    await Flows.runForGuild({ db, client: fakeClient, guildId: G }, Date.now() + 40 * 60000);
+    const after = (await runs(`?automation=rule:${flow}`)).rows, at = id => after.filter(x => x.ticketId === id);
+    check(P + 'journal : une règle qui attend, finie ou arrêtée avec sa raison', waiting.total === 2 && at(k2).map(x => x.result).join() === 'skipped,done' && at(k2)[0].detail.why === 'running' && at(k2)[1].detail.done.join() === 'note,priority' && at(k3)[0].result === 'stopped' && at(k3)[0].detail.reason === 'ticket fermé', J([waiting.total, after]));
+    const [byTicket, byWord, byResult, other, wild] = [await runs(`?q=%23${k2}`), await runs('?q=V18%20journal'), await runs(`?automation=rule:${once}&result=done&days=1`), await runs('?automation=x:1'), await runs('?q=%25')];
+    check(P + 'journal : cherché par ticket, nom, résultat et période', byTicket.total === 2 && byTicket.rows.every(x => x.ticketId === k2) && byWord.total === 3 && byResult.total === 1 && other.total === 0 && wild.total === 0 && (await runs('?limit=2')).rows.length === 2, J([byTicket.total, byWord.total, byResult.total, other.total, wild.total]));
+    check(P + 'journal : ni texte de message, ni raison de validation gardés', !/secret du message|accord|imprimante/.test(J(await db('SELECT detail FROM automation_runs WHERE ref_id IN (?)', [[once, same, mail, flow]]))));
+    // An SLA level, a schedule whose previous ticket is still open
+    const esc = app('./utils/slaEscalation');
+    const [policyRow] = [await db('UPDATE sla_policies SET active = 1, business_hours = 0 WHERE id = ?', [policy])], late1 = await ticket();
+    await db('UPDATE tickets SET sla_policy_id = ?, created_at = NOW() - INTERVAL 50 MINUTE WHERE id = ?', [policy, late1]);
+    await esc.runForGuild({ db, client: fakeClient, guildId: G });
+    const sla = await runs(`?automation=sla:${policy}`);
+    await db('UPDATE recurring_tickets SET next_run_at = NOW() - INTERVAL 1 MINUTE, skip_if_open = 1, last_ticket_id = ? WHERE id = ?', [k1, rec]);
+    await recurring.runForGuild({ db, client: fakeClient, guildId: G });
+    const rep = await runs(`?automation=recurring:${rec}`);
+    check(P + 'journal : escalade SLA et ticket récurrent passé', !!policyRow && sla.total === 1 && sla.rows[0].ticketId === late1 && sla.rows[0].name === 'V18 objectif' && sla.rows[0].detail.percent === 80 && sla.rows[0].detail.done.join() === 'notify' && rep.total === 1 && rep.rows[0].result === 'skipped' && rep.rows[0].detail.why === 'previous', J([sla, rep]));
+    // Kept 30 days, 7 for what was ignored; gone with its ticket
+    await db('UPDATE automation_runs SET created_at = NOW() - INTERVAL 10 DAY WHERE ref_id = ? AND kind = ?', [once, 'rule']);
+    await Journal.purge(db, `${G}-essai`);
+    const kept = (await runs(`?automation=rule:${once}`)).rows.map(x => x.result).join();
+    await db('UPDATE automation_runs SET created_at = NOW() - INTERVAL 31 DAY WHERE ref_id = ? AND kind = ?', [once, 'rule']);
+    await Journal.purge(db, `${G}-essai2`);
+    const gone = (await runs(`?automation=rule:${once}`)).total;
+    await db('DELETE FROM tickets WHERE id = ?', [k2]);
+    check(P + 'journal : durée de conservation, et effacé avec le ticket', kept === 'done' && gone === 0 && (await runs(`?q=${k2}`)).total === 0, J([kept, gone]));
+    check(P + 'journal : réservé aux fondateurs', (await req('GET', '/api/automations/runs', { sid: sessions.V18S })).status === 403);
+
     // v18.2: each template, its blanks filled in, is a rule the server accepts, and refuses before that
     const { TEMPLATES } = await import('../../dashboard/src/components/rules/templates.js');
     const team = (await db("INSERT INTO teams (name) VALUES ('V18 équipe')")).insertId, tag = (await db("INSERT INTO ticket_tags (name, color) VALUES ('V18 tag', '#6366f1')")).insertId, tasks = (await db("INSERT INTO task_templates (name, tasks) VALUES ('V18 tâches', '[]')")).insertId;
@@ -56,6 +104,7 @@ module.exports.testAutomations = async function testAutomations({ check, req, ap
     const s = await get('V18S');
     check(P + 'réservé aux fondateurs', s.status === 403, String(s.status));
   } finally {
+    if (made.length) await db('DELETE FROM automation_runs WHERE ref_id IN (?)', [made]);
     for (const id of made) await E.deleteRule(db, id);
     if (tickets.length) await db('DELETE FROM tickets WHERE id IN (?)', [tickets]);
     for (const [table, id] of extra) await db(`DELETE FROM ${table} WHERE id = ?`, [id]);

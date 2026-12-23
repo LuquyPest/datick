@@ -156,17 +156,17 @@ async function fire(ctx, t, l) {
   const what = `${LABEL[l.objective]} ${l.percent >= 100 ? (l.percent === 100 ? 'dépassée' : `dépassée (${l.percent} %)`) : `à ${l.percent} %`}`;
   const title = `Escalade · #${t.id} : ${what}`;
   const body = t.visibility_grade_id === CONFIDENTIAL ? '' : String(t.subject || '').slice(0, 120);
-  const done = [];
+  const done = [], types = [];
   if (l.raisePriority && UP[t.priority]) {
     await require('./ticketManager').createManager(db, client, guildId).setPriority(t.id, UP[t.priority], ACTOR);
-    done.push(`priorité ${UP[t.priority]}`);
+    done.push(`priorité ${UP[t.priority]}`); types.push('priority');
   }
   if (l.teamId && l.teamId !== t.team_id && t.visibility_grade_id !== CONFIDENTIAL) {
     const r = await require('./teams').routeTicket({ db, tm: require('./ticketManager').createManager(db, client, guildId), ticket: t, teamId: l.teamId, actor: ACTOR });
-    if (r.teamId) done.push('équipe changée');
+    if (r.teamId) { done.push('équipe changée'); types.push('team'); }
   }
   for (const uid of l.followerIds) {
-    if (await canUserSeeTicket(db, uid, t).catch(() => false)) { await require('./followers').setFollowing(db, t.id, uid, true); done.push(`suivi par ${uid}`); }
+    if (await canUserSeeTicket(db, uid, t).catch(() => false)) { await require('./followers').setFollowing(db, t.id, uid, true); done.push(`suivi par ${uid}`); if (!types.includes('follower')) types.push('follower'); }
   }
   if (l.notify) {
     const { sendToUser } = require('./sse');
@@ -175,7 +175,7 @@ async function fire(ctx, t, l) {
       sendToUser(guildId, uid, 'followed', { ticketId: t.id, subject: body || null, kind: 'escalation', title, body });
       require('../web/routes/push').sendPushToUser(guildId, uid, { type: 'follow', title, body, ticketId: t.id }).catch(() => null);
     }
-    done.push('staff prévenu');
+    done.push('staff prévenu'); types.push('notify');
   }
   if (l.alertChannel && client) {
     const [cfg] = await db('SELECT escalation_alert_channel_id, close_log_channel_id FROM guild_config WHERE id = 1');
@@ -184,10 +184,11 @@ async function fire(ctx, t, l) {
     if (ch?.isTextBased?.()) {
       const { EmbedBuilder } = require('discord.js');
       await ch.send({ embeds: [new EmbedBuilder().setColor(0xef4444).setTitle(`🚨 ${title}`).setDescription(body || '(confidentiel)').setTimestamp()] }).catch(() => null);
-      done.push('alerte publiée');
+      done.push('alerte publiée'); types.push('channelPost');
     }
   }
   await recordEvent(db, { actor: ACTOR, action: 'ticket_sla_escalation', ticketId: t.id, details: { objective: l.objective, percent: l.percent, actions: done } });
+  return types;
 }
 
 // « Objective breached » notification (utils/notifications.js): once per ticket and objective.
@@ -228,7 +229,10 @@ async function runForGuild(ctx, now = Date.now()) {
       const r = await db('INSERT IGNORE INTO sla_escalation_fired (ticket_id, escalation_id) VALUES (?, ?)', [t.id, l.id]);
       if (!r.affectedRows) continue;
       const [fresh] = await db('SELECT * FROM tickets WHERE id = ?', [t.id]);
-      await fire(ctx, fresh, l).catch(err => console.error('escalade SLA', t.id, err.message));
+      const types = await fire(ctx, fresh, l).catch(err => { console.error('escalade SLA', t.id, err.message); return null; });
+      const [owner] = await db(`SELECT name FROM ${l.policyId ? 'sla_policies' : 'teams'} WHERE id = ?`, [l.policyId || l.ownerTeamId]);
+      await require('./automationJournal').write(db, { kind: l.policyId ? 'sla' : 'ola', refId: l.policyId || l.ownerTeamId, name: owner?.name, ticketId: t.id, result: !types ? 'failed' : types.length ? 'done' : 'skipped',
+        detail: { objective: l.objective, percent: l.percent, ...(types ? { done: types, ...(types.length ? {} : { why: 'nothing' }) } : { failed: [{ action: 'escalation' }] }) } });
       n++;
     }
   }

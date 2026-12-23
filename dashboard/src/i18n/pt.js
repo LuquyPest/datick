@@ -6058,6 +6058,29 @@ export const ENTRIES = [
   ["Bonjour, ta demande est acceptée. Nous nous en occupons.", "Olá, o teu pedido foi aceite. Estamos a tratar dele."],
   ["Un réglage déjà prévu : le même ticket ouvert chaque semaine ou chaque mois.", "Uma definição já prevista: o mesmo ticket aberto todas as semanas ou todos os meses."],
   ["Rien à choisir pour l'instant dans cet espace.", "Nada para escolher por agora neste espaço."],
+  // v12 : journal des automatisations
+  ["Ignoré", "Ignorado"],
+  ["Message dans un salon", "Mensagem num canal"],
+  ["Rapport envoyé", "Relatório enviado"],
+  ["Demandeur averti", "Requerente avisado"],
+  ["Délai interne", "Prazo interno"],
+  ["Nombre maximal de passages atteint sur ce ticket", "Número máximo de execuções atingido neste ticket"],
+  ["Arrêtée par la protection contre les boucles", "Parada pela proteção contra ciclos"],
+  ["Déjà en cours sur ce ticket", "Já em curso neste ticket"],
+  ["Rien à changer sur ce ticket", "Nada a alterar neste ticket"],
+  ["Le ticket précédent est encore ouvert", "O ticket anterior ainda está aberto"],
+  ["Conditions non remplies :", "Condições não cumpridas:"],
+  ["Attend la suite", "À espera do que segue"],
+  ["Non fait :", "Não feito:"],
+  ["Corriger l'étape", "Corrigir o passo"],
+  ["Dernières 24 heures", "Últimas 24 horas"],
+  ["7 derniers jours", "Últimos 7 dias"],
+  ["Journal des automatisations", "Registo das automatizações"],
+  ["Automatisation, sujet ou n° de ticket", "Automatização, assunto ou n.º de ticket"],
+  ["Rien pour l'instant. Le journal commence à la version 18.3 : le prochain passage d'une automatisation s'écrit ici.", "Nada por agora. O registo começa na versão 18.3: a próxima execução de uma automatização fica escrita aqui."],
+  ["Gardé 30 jours, et 7 jours pour ce qui a été ignoré. L'enquête et la conservation des tickets n'y figurent pas.", "Guardado 30 dias, e 7 dias para o que foi ignorado. O inquérito e a conservação dos tickets não constam aqui."],
+  ["Voir ses passages", "Ver as execuções"],
+  ["Ce que chaque automatisation a fait, et pourquoi une règle a été ignorée.", "O que cada automatização fez e porque uma regra foi ignorada."],
 ];
 
 export const TEMPLATES = [
@@ -7814,4 +7837,6 @@ export const TEMPLATES = [
   ["{} automatisation(s)", "{1} automatização(ões)"],
   // v12 : règle en schéma
   ["{} fois au plus par ticket", "no máximo {1} vezes por ticket"],
+  // v12 : journal des automatisations
+  ["à {} % du délai", "a {1} % do prazo"],
 ];
