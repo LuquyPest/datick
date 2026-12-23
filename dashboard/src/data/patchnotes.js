@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v17.0.1',
-    date: 'à venir',
+    date: '23 décembre 2026',
     title: 'Objectifs SLA nommés dans ta langue',
     titleEn: 'SLA objectives named in your language',
     changes: [
