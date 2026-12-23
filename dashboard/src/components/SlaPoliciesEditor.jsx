@@ -3,6 +3,7 @@ import { Timer, Loader2, Plus, Trash2, ArrowUp, ArrowDown, Pencil, BellRing } fr
 import api from '../api';
 import toast from 'react-hot-toast';
 import EscalationLevels from './EscalationLevels';
+import { translateText } from '../i18n';
 
 // Paramètres → Horaires → Objectifs SLA (v5.1): time to first response and to resolution, in
 // business hours of the ticket's calendar; the most precise objective wins (utils/slaPolicies.js).
@@ -37,6 +38,8 @@ function Chips({ label, options, value, onChange }) {
 
 const EMPTY_C = { priorities: [], types: [], subjects: [], channels: [], organizations: [] };
 const ALL = 'all';
+// The name an objective gets when the table creates it: saved, so written in the language of the interface
+const NAMES = { urgent: 'Priorité urgente', normal: 'Priorité normale', low: 'Priorité basse', [ALL]: 'Toutes priorités' };
 // The row of the table an objective belongs to: one priority or none, and no other criterion
 const rowOf = p => {
   const c = { ...EMPTY_C, ...p.conditions };
@@ -207,7 +210,7 @@ export default function SlaPoliciesEditor() {
       for (const [k, v] of rows) {
         const p = byRow[k], empty = !v.ttoMinutes && !v.ttrMinutes;
         if (p) r = empty ? await api.delete(`/sla-policies/${p.id}`) : await api.put(`/sla-policies/${p.id}`, body({ ...p, ...v }));
-        else if (!empty) r = await api.post('/sla-policies', body({ ...NEW, ...v, name: k === ALL ? 'Toutes priorités' : `Priorité ${ROWS.find(x => x[0] === k)[1].toLowerCase()}`, conditions: { ...EMPTY_C, priorities: k === ALL ? [] : [k] } }));
+        else if (!empty) r = await api.post('/sla-policies', body({ ...NEW, ...v, name: translateText(NAMES[k]), conditions: { ...EMPTY_C, priorities: k === ALL ? [] : [k] } }));
       }
       return r;
     }, 'Tableau enregistré');

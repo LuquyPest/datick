@@ -6021,6 +6021,10 @@ export const ENTRIES = [
   ["Limite : un nombre entre 1 et 999", "Limit: eine Zahl zwischen 1 und 999"],
   // v12 : v17 : Kanban, colonne vide
   ["Aucun ticket", "Kein Ticket"],
+  // v12 : v17.0.1 : noms des objectifs SLA
+  ["Priorité urgente", "Dringende Priorität"],
+  ["Priorité normale", "Normale Priorität"],
+  ["Priorité basse", "Niedrige Priorität"],
 ];
 
 export const TEMPLATES = [
