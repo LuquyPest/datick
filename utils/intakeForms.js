@@ -155,6 +155,8 @@ function questionText(f, t) {
   return lines.filter(Boolean).join('\n');
 }
 const plain = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+const YES_WORDS = t => ['oui', 'yes', 'si', 'ja', 'sim', 'o', 'y', '1', plain(t('form.yes'))];
+const NO_WORDS = () => ['non', 'no', 'nein', 'nao', 'n', '0'];
 // The message as an answer of its type: « 2 » or « portable » is a choice
 function readMessage(f, content, attachments, t) {
   const v = String(content || '').trim();
@@ -163,8 +165,8 @@ function readMessage(f, content, attachments, t) {
   const pick = x => f.choices.find(c => plain(c) === plain(x)) || (/^\d+$/.test(x.trim()) ? f.choices[Number(x) - 1] : null) || x.trim();
   if (f.type === 'multi') { const whole = pick(v); return f.choices.includes(whole) ? [whole] : v.split(/[,;\n]/).filter(x => x.trim()).map(pick); }
   if (['select', 'radio'].includes(f.type)) return pick(v);
-  if (f.type === 'checkbox') return ['oui', 'yes', 'si', 'ja', 'sim', 'o', 'y', '1', plain(t('form.yes'))].includes(plain(v));
+  if (f.type === 'checkbox') return YES_WORDS(t).includes(plain(v));
   return dateOf(f, v);
 }
 
-module.exports = { MAX_FIELDS, TYPES, REFUSED, shape, fieldsOf, formFor, clean, saveFields, check, REASONS, linesOf, modal, readModal, questionText, readMessage };
+module.exports = { MAX_FIELDS, TYPES, REFUSED, shape, fieldsOf, formFor, clean, saveFields, check, REASONS, linesOf, modal, readModal, questionText, readMessage, dateOf, plain, YES_WORDS, NO_WORDS };

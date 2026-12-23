@@ -4,7 +4,7 @@ const router = express.Router();
 const { broadcast } = require('../../../utils/sse');
 const { logAudit } = require('../../../utils/gradePermissions');
 const { syncTicketChannel } = require('../../../utils/channelVisibility');
-const { fieldsForTicket, saveFieldValues } = require('../../../utils/ticketFields');
+const { fieldsForTicket, saveFieldValues, checkValue, REFUSED } = require('../../../utils/ticketFields');
 const FA = require('../../../utils/fieldAccess');
 const { recordEvent, dashboardActor } = require('../../../utils/audit');
 const { parseJsonField } = require('../../../utils/jsonField');
@@ -69,7 +69,7 @@ router.put('/:id/fields', async (req, res) => {
     if (!ticket) return;
     const values = req.body.values && typeof req.body.values === 'object' ? req.body.values : null;
     if (!values) return res.status(400).json({ error: 'values requis' });
-    const known = new Map((await req.guildDb('SELECT id, type FROM ticket_fields')).map(f => [String(f.id), f]));
+    const known = new Map((await req.guildDb('SELECT id, type, choices FROM ticket_fields')).map(f => [String(f.id), f]));
     // v12 (ROADMAP 2.6): every value is checked before anything is written; a field the person may
     // not change (or not see) is refused as a whole
     const rights = await FA.fieldRights(req.guildDb, await FA.viewerOfReq(req));
@@ -77,8 +77,9 @@ router.put('/:id/fields', async (req, res) => {
       const f = known.get(String(id));
       if (f && !rights.editable.has(f.id)) return res.status(403).json({ error: 'Tu ne peux pas modifier ce champ' });
       if (!f) return res.status(400).json({ error: `Champ ${id} inconnu` });
-      if (v !== '' && v !== null && (typeof v !== 'string' || v.length > 200)) return res.status(400).json({ error: 'Valeur invalide (200 caractères max)' });
-      if (v && f.type === 'number' && !Number.isFinite(Number(String(v).replace(',', '.')))) return res.status(400).json({ error: 'Ce champ attend un nombre' });
+      const r = checkValue(f, v);
+      if (r.error) return res.status(400).json({ error: REFUSED[r.error] });
+      values[id] = r.value;
     }
     // v12.3: « expected », the values the page showed: a field changed by someone else meanwhile is told, not
     // overwritten. Check and write under the ticket's lock (utils/ticketEditGuard.js)

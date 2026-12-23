@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Columns3, Keyboard, Search } from 'lucide-react';
 import FilterChips from '../../components/FilterChips';
+import { valuesOf } from '../../components/TicketField';
 import { SEARCH_HELP, STAGE_LABELS } from './shared';
 
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary/50';
@@ -50,12 +51,13 @@ export default function Filters({ customFields, data, filters, on, orgList, sear
     {
       id: 'field', label: field?.label || 'Champ personnalisé', value: filters.field && filters.fieldValue, hidden: !customFields.length, clear: () => put({ field: '', fieldValue: '' }),
       render: close => (
-        <Typed start={{ field: filters.field, fieldValue: filters.fieldValue }} onApply={put} close={close}>{(v, set) => (<>
-          <select value={v.field} onChange={e => set('field', e.target.value)} aria-label="Champ personnalisé" className={INPUT}>
+        <Typed start={{ field: filters.field, fieldValue: filters.fieldValue }} onApply={put} close={close}>{(v, set) => { const values = valuesOf(customFields.find(f => String(f.id) === String(v.field))); return (<>
+          <select value={v.field} onChange={e => { set('field', e.target.value); set('fieldValue', ''); }} aria-label="Champ personnalisé" className={INPUT}>
             <option value="">Champ…</option>{customFields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
-          <input value={v.fieldValue} onChange={e => set('fieldValue', e.target.value)} placeholder="Valeur" aria-label="Valeur du champ" className={INPUT} />
-        </>)}</Typed>
+          {values ? <select value={v.fieldValue} onChange={e => set('fieldValue', e.target.value)} aria-label="Valeur du champ" className={INPUT}><option value="">Valeur…</option>{values.map(([x, l]) => <option key={x} value={x}>{l}</option>)}</select>
+            : <input value={v.fieldValue} onChange={e => set('fieldValue', e.target.value)} placeholder="Valeur" aria-label="Valeur du champ" className={INPUT} />}
+        </>); }}</Typed>
       ),
     },
     // Archives (Paramètres → Tickets → Rétention): out of the default list

@@ -495,10 +495,17 @@ router.post('/guilds/:guildId/tickets', requireMember, async (req, res) => {
     const subject = service ? (service.template.subject || service.name).slice(0, 100) : typeof req.body?.subject === 'string' ? req.body.subject.trim().slice(0, 100) : '';
     if (!service && form.subjects.length && !form.subjects.includes(subject)) return res.status(400).json({ error: tr(req, 'portal.pickSubject') });
     const { fields, intake } = service ? { fields: [], intake: [] } : await openingForm(guildId, subject);
-    const { parseFieldAnswer } = require('../../utils/ticketFields');
+    const { parseFieldAnswer, checkValue } = require('../../utils/ticketFields');
     const fieldValues = {};
     for (const f of fields) {
       const raw = req.body?.fields?.[f.id];
+      if (!['text', 'number'].includes(f.type)) { // v16.4
+        const r = checkValue(f, raw);
+        const refused = r.error ? (r.error === 'date' ? 'portal.fieldDate' : 'portal.fieldChoice') : !r.value && f.required && f.type !== 'checkbox' ? 'portal.fieldRequired' : null;
+        if (refused) return res.status(400).json({ error: tr(req, refused, { label: f.label }) });
+        if (r.value) fieldValues[f.id] = r.value;
+        continue;
+      }
       const r = parseFieldAnswer(f, raw ?? '', ['']);
       if (r.error && (f.required || String(raw ?? '').trim())) return res.status(400).json({ error: tr(req, r.error === 'number' ? 'portal.fieldNumber' : 'portal.fieldRequired', { label: f.label }) });
       if (r.value) fieldValues[f.id] = r.value;

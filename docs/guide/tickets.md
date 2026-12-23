@@ -125,11 +125,34 @@ L'onglet **Tiers** d'un ticket sert à écrire par e-mail à quelqu'un d'extéri
 - Un e-mail refusé ou non remis est signalé dans le fil, avec la raison.
 - Les conversations suivent le ticket quand il est fusionné, et disparaissent quand il est anonymisé ou supprimé. Ce qui a été échangé avec une personne entre dans l'export et l'effacement de ses [données personnelles](#retention-archives-et-donnees-personnelles).
 
+### Champs personnalisés
+
+![Un champ : ses choix, et ce que voient l'équipe et le demandeur](/images/champ.png)
+
+**Réglages → Champs personnalisés** (permission de gérer les réglages) : les informations ajoutées aux tickets, 20 champs au plus. Le bot ou l'espace membre les demande à l'ouverture, l'équipe les tient à jour sur la fiche.
+
+| Type | |
+|---|---|
+| **Texte** | 200 caractères au plus |
+| **Nombre** | Refusé s'il n'en est pas un |
+| **Date** | Choisie dans un calendrier ; sur Discord, `31/01/2027` ou `2027-01-31` |
+| **Liste** | Un choix parmi 2 à 50 ; sur Discord, son numéro ou son nom |
+| **Liste à choix multiple** | Plusieurs choix ; un choix n'y contient pas de virgule |
+| **Case à cocher** | Oui ou non |
+
+- L'**ordre** se règle à la souris (la poignée) ou avec les flèches, et vaut pour la fiche du ticket et les questions posées.
+- Changer le type ou retirer un choix ne touche pas aux tickets : une ancienne valeur y reste, marquée « n'existe plus ».
+- Dans la liste des tickets, le filtre propose les choix d'une liste au lieu d'un texte à taper ; les [règles](./automatismes#les-regles-automatiques) aussi.
+
+### Procédures
+
+**Procédures** (permission de gérer les réglages) : des étapes à cocher sur la fiche d'un ticket, pour tous les tickets ou pour un sujet. Chaque procédure a sa page, avec la liste telle que l'équipe la verra ; ses étapes se remettent en ordre sans perdre les cases déjà cochées.
+
 ### Champs et pièces jointes restreints
 
 Par défaut, tout le staff qui voit un ticket voit ses champs personnalisés et ses pièces jointes, comme avant. Deux réglages le restreignent :
 
-- **Un champ personnalisé** (page **Champs**, bouton **Accès**, permission de gérer les réglages) : **qui le voit** et **qui peut le modifier** (parmi ceux qui le voient), au choix **tout le staff**, **certains grades** ou **les fondateurs seulement**. « Certains grades » suit la hiérarchie des grades, comme la visibilité des tickets : les grades choisis et ceux au-dessus d'eux. Les fondateurs voient et modifient tout. Pour qui ne le voit pas, le champ n'apparaît nulle part : fiche du ticket, liste des champs, filtre de la liste, opérateur `champ:` de la recherche (un champ masqué ne trouve ni n'exclut aucun ticket), fiche du contact, variables des modèles de réponse (elles restent vides, dans le dashboard comme avec `/template` sur Discord), message d'ouverture posté dans le salon du ticket, message du workflow (« champ restreint »). Modifier un champ sans le droit est refusé (403), sans rien écrire. On ne peut donner à un champ qu'un accès qu'on a soi-même ; un champ masqué ne se règle pas par qui ne le voit pas. Le membre répond toujours aux champs à l'ouverture : c'est lui qui donne l'information.
+- **Un champ personnalisé** (sa page dans **Réglages → Champs personnalisés**, partie **Qui le voit, qui le modifie**) : **qui le voit** et **qui peut le modifier** (parmi ceux qui le voient), au choix **tout le staff**, **certains grades** ou **les fondateurs seulement**. « Certains grades » suit la hiérarchie des grades, comme la visibilité des tickets : les grades choisis et ceux au-dessus d'eux. Les fondateurs voient et modifient tout. Pour qui ne le voit pas, le champ n'apparaît nulle part : fiche du ticket, liste des champs, filtre de la liste, opérateur `champ:` de la recherche (un champ masqué ne trouve ni n'exclut aucun ticket), fiche du contact, variables des modèles de réponse (elles restent vides, dans le dashboard comme avec `/template` sur Discord), message d'ouverture posté dans le salon du ticket, message du workflow (« champ restreint »). Modifier un champ sans le droit est refusé (403), sans rien écrire. On ne peut donner à un champ qu'un accès qu'on a soi-même ; un champ masqué ne se règle pas par qui ne le voit pas. Le membre répond toujours aux champs à l'ouverture : c'est lui qui donne l'information.
 - **Une pièce jointe conservée** (fichiers des e-mails et de l'espace membre) : le bouton à côté du fichier, sous son message (permission de répondre), choisit **qui peut l'ouvrir** : **staff et demandeur** (par défaut), **staff seulement**, **certains grades** ou **les fondateurs seulement**. Le contrôle est fait par le serveur, au téléchargement comme à l'aperçu ; pour les autres, le fichier est seulement marqué « Pièce jointe restreinte », sans nom ni taille (le nom reste dans le texte du message). Dès qu'il est restreint, le demandeur ne le voit plus dans son espace. Chaque changement est au journal (« Accès à une pièce jointe modifié ») ; un découpage de ticket garde la restriction sur la copie. Les fichiers envoyés par le staff passent par Discord et ne sont pas concernés.
 
 **API** : une clé voit ce que voit le staff sans grade (champs ouverts à tout le staff, pièces jointes « staff et demandeur » ou « staff seulement »). La permission de clé **Champs et pièces jointes restreints** (`read_restricted`) lui donne l'accès complet ; sans elle, écrire un champ restreint par l'API v3 répond 403.
@@ -271,15 +294,17 @@ Dans **Réglages → Workflow**, un fondateur (ou la permission « Paramètres �
 |---|---|
 | **Permission demandée** | La permission de grade qu'il faut avoir (« Prendre en charge », « Fermer »…) ; les fondateurs les ont toutes |
 | **Quelqu'un d'assigné** | Le ticket doit avoir au moins une personne assignée |
-| **Champs à remplir** | Ces champs personnalisés doivent avoir une valeur |
+| **Champs à remplir** | Ces champs personnalisés doivent avoir une valeur ; une case à cocher doit être cochée |
 
-Le **schéma** au-dessus de la liste montre les statuts et les transitions : clique un statut, puis un autre, pour ajouter une transition ; clique une flèche pour la retrouver dans la liste.
+![Le workflow : le schéma, et la transition choisie à côté](/images/workflow.png)
+
+Le **schéma** au-dessus de la liste montre les statuts et les transitions : clique un statut, puis un autre, pour ajouter une transition ; clique une flèche, ou une ligne de la liste, pour la régler dans le panneau d'à côté.
 
 **Rattachement** : une transition peut être réservée à certains tickets (types, sujets, services du catalogue, équipes, organisations). Un sujet vaut aussi pour ses sous-sujets, une organisation pour ses sous-organisations. Rien de coché : elle vaut pour tous les tickets. Quand plusieurs transitions conviennent à un ticket, la plus précise est suivie (depuis le statut exact plutôt que « N'importe quel statut », puis celle qui a le plus de conditions de rattachement). Tu peux ainsi avoir un circuit pour les incidents et un autre pour les demandes.
 
 **Brouillon, publication, versions** : **Enregistrer le brouillon** garde tes changements sur le serveur sans les appliquer (tu les retrouves sur un autre appareil) ; **Publier** les applique et crée une **version**. Les 50 dernières versions sont listées : **Charger dans le brouillon** permet de revenir à l'une d'elles après l'avoir relue (une version qui nomme une équipe ou un statut supprimé depuis est refusée, avec la raison).
 
-**Simuler sur un ticket** : les transitions de l'éditeur (même non publiées) appliquées à un vrai ticket, en tant que toi, un grade ou l'API, sans rien changer. Pour chaque statut : permis (et par quelle transition) ou refusé (et pourquoi).
+**Simuler sur un ticket** (trouvé par son numéro, son sujet ou son demandeur) : les transitions de l'éditeur (même non publiées) appliquées à un vrai ticket, en tant que toi, un grade ou l'API, sans rien changer. Pour chaque statut : permis (et par quelle transition) ou refusé (et pourquoi).
 
 C'est vérifié depuis la fiche (les statuts refusés sont grisés, la raison s'affiche au survol), l'action groupée (les tickets refusés sont signalés), les macros, `/moveticket` et l'API v3. Les règles automatiques, la mise en attente et les validations ne sont **jamais** bloquées. On ne peut pas activer un workflow sans transition qui part de **Ouvert** ; la page signale les statuts qu'aucune transition n'atteint. Chaque modification est au journal d'audit.
 

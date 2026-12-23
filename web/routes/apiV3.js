@@ -237,15 +237,18 @@ async function checkChanges(req, b) {
   out.tagIds = { add: out.tags_add.map(n => tags.get(n.toLowerCase())), remove: out.tags_remove.map(n => tags.get(n.toLowerCase())) };
   if (b.fields !== undefined) {
     if (!b.fields || typeof b.fields !== 'object' || Array.isArray(b.fields)) return { error: 'fields : objet { identifiant: valeur }' };
-    const known = new Map((await db('SELECT id, type FROM ticket_fields')).map(f => [String(f.id), f]));
+    const known = new Map((await db('SELECT id, type, choices FROM ticket_fields')).map(f => [String(f.id), f]));
     const FA = require('../../utils/fieldAccess');
+    const { checkValue } = require('../../utils/ticketFields');
+    const API_REFUSED = { text: 'texte de 200 caractères au plus', long: 'texte de 200 caractères au plus', number: 'un nombre est attendu', date: 'une date est attendue (AAAA-MM-JJ)', choice: 'une des valeurs du champ est attendue', checkbox: 'oui ou non est attendu' };
     const rights = await FA.fieldRights(db, FA.viewerOfKey(req.apiKey));
     for (const [id, v] of Object.entries(b.fields)) {
       const f = known.get(String(id));
       if (!f) return { error: `fields : champ ${id} inconnu` };
       if (!rights.editable.has(f.id)) return { error: `fields.${id} : champ restreint, permission de la clé requise : read_restricted`, status: 403 };
-      if (v !== null && v !== '' && (typeof v !== 'string' || v.length > 200)) return { error: `fields.${id} : texte de 200 caractères au plus` };
-      if (v && f.type === 'number' && !Number.isFinite(Number(String(v).replace(',', '.')))) return { error: `fields.${id} : un nombre est attendu` };
+      const r = checkValue(f, v);
+      if (r.error) return { error: `fields.${id} : ${API_REFUSED[r.error]}` };
+      b.fields[id] = r.value;
     }
     out.fields = b.fields;
   }

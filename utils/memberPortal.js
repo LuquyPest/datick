@@ -247,7 +247,7 @@ async function openingForm(guildId, subject) {
   if (subject === undefined) return { subjects };
   const fields = await require('./ticketFields').applicableFields(db, subject);
   const form = cfg?.intake_form_enabled ? await require('./intakeForms').formFor(db, subject).catch(() => null) : null;
-  return { subjects, fields: fields.map(f => ({ id: f.id, label: f.label, type: f.type, required: !!f.required })),
+  return { subjects, fields: fields.map(f => ({ id: f.id, label: f.label, type: f.type, choices: f.choices, required: !!f.required && f.type !== 'checkbox' })),
     questions: (form?.fields || []).filter(q => q.type !== 'info').map(q => q.label), intake: form?.fields || [] };
 }
 

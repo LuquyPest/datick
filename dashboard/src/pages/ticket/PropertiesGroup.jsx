@@ -1,4 +1,5 @@
 import React from 'react';
+import { FieldInput, FieldText } from '../../components/TicketField';
 import { X, UserPlus, Users, SlidersHorizontal } from 'lucide-react';
 import api from '../../api';
 import { LEVEL_LABELS, URGENCY_LABELS, IMPACT_LABELS, LEVEL_CLS } from '../../utils/priorityLevels';
@@ -173,16 +174,15 @@ export default function PropertiesGroup({
           <SectionTitle>Informations</SectionTitle>
           <div className="space-y-2">
             {ticket.fields.map(f => (
-              <label key={f.id} className="block">
-                <span className="text-[10px] text-ink-4">{f.label}</span>
+              <div key={f.id}>
+                <span className="block text-[10px] text-ink-4" translate="no">{f.label}</span>
                 {can('reply_ticket') && f.editable !== false ? (
-                  <input value={fieldEdits[f.id] ?? f.value ?? ''} onChange={e => setFieldEdits(v => ({ ...v, [f.id]: e.target.value }))}
-                    inputMode={f.type === 'number' ? 'decimal' : undefined} maxLength={200}
+                  <FieldInput field={f} value={fieldEdits[f.id] ?? f.value ?? ''} onChange={x => setFieldEdits(v => ({ ...v, [f.id]: x }))}
                     className="w-full bg-surface border border-overlay/[0.07] text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary/50" />
                 ) : (
-                  <p className="text-xs text-ink-2">{f.value || '—'}</p>
+                  <p className="text-xs text-ink-2"><FieldText field={f} value={f.value} /></p>
                 )}
-              </label>
+              </div>
             ))}
             {Object.keys(fieldEdits).length > 0 && (
               <button onClick={saveFields} className="w-full py-1.5 text-xs rounded-lg font-semibold bg-primary/10 text-primary-light border border-primary/20 hover:bg-primary/20">

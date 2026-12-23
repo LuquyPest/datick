@@ -394,9 +394,10 @@ async function holds(db, c, ctx) {
       break;
     }
     case 'customField': {
-      const [v] = await db('SELECT value FROM ticket_field_values WHERE ticket_id = ? AND field_id = ?', [t.id, c.fieldId]).catch(() => []);
+      const [v] = await db('SELECT v.value, f.type FROM ticket_field_values v JOIN ticket_fields f ON f.id = v.field_id WHERE v.ticket_id = ? AND v.field_id = ?', [t.id, c.fieldId]).catch(() => []);
       const val = String(v?.value ?? '').trim().toLowerCase();
-      ok = !!val && c.values.some(x => String(x).trim().toLowerCase() === val);
+      const held = v?.type === 'multi' ? val.split(', ') : [val]; // v16.4: one of the choices ticked
+      ok = !!val && c.values.some(x => held.includes(String(x).trim().toLowerCase()));
       break;
     }
     case 'hours': {

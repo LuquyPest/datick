@@ -4,6 +4,7 @@ import api from '../../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../../utils/format';
 import { CHOICES, Chips, INPUT } from './shared';
+import { valuesOf } from '../TicketField';
 import StepList, { flat, moveStep, numeric } from './RuleSteps';
 
 // The form of a rule (v5.2, utils/ruleEngine.js): WHEN · IF · THEN, on its own page since v16 (pages/RulePage.jsx)
@@ -22,14 +23,14 @@ export const FIELDS = [['channel', 'Canal'], ['address', 'Adresse de réception'
 const FREE = { customField: 'valeur, autre valeur', text: 'remboursement, carte refusée', requester: '@client.fr, Paul', address: 'support@exemple.fr' };
 
 function ConditionRow({ c, ctx, onChange, onRemove }) {
-  const opts = CHOICES[c.field] || (c.field === 'stage' ? ctx.stages.map(s => [s.key, s.label]) : ['tag', 'eventTag'].includes(c.field) ? ctx.tags.map(t => [t.id, t.name]) : c.field === 'assignee' ? ctx.staff.map(s => [s.user_id, s.username]) : c.field === 'organization' ? (ctx.orgs || []).map(o => [o.id, o.name]) : c.field === 'subject' ? ctx.subjects.map(s => [s, s]) : null);
+  const opts = CHOICES[c.field] || (c.field === 'stage' ? ctx.stages.map(s => [s.key, s.label]) : ['tag', 'eventTag'].includes(c.field) ? ctx.tags.map(t => [t.id, t.name]) : c.field === 'assignee' ? ctx.staff.map(s => [s.user_id, s.username]) : c.field === 'organization' ? (ctx.orgs || []).map(o => [o.id, o.name]) : c.field === 'subject' ? ctx.subjects.map(s => [s, s]) : c.field === 'customField' ? valuesOf((ctx.fields || []).find(f => f.id === c.fieldId)) : null);
   return (
     <div className="flex flex-wrap items-center gap-2 bg-overlay/2.5 rounded-lg px-2 py-1.5">
       <select value={c.field} onChange={e => onChange({ field: e.target.value, not: false, values: [] })} aria-label="Champ de la condition" className={INPUT}>
         {FIELDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
       {c.field === 'customField' && (
-        <select value={c.fieldId ?? ''} onChange={e => onChange({ ...c, fieldId: e.target.value ? Number(e.target.value) : '' })} aria-label="Champ personnalisé" className={INPUT}>
+        <select value={c.fieldId ?? ''} onChange={e => onChange({ ...c, fieldId: e.target.value ? Number(e.target.value) : '', values: [] })} aria-label="Champ personnalisé" className={INPUT}>
           <option value="">—</option>{(ctx.fields || []).map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
         </select>
       )}

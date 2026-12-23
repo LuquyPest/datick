@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v16.4.0',
+    date: 'à venir',
+    title: 'Parcours du ticket : champs plus riches, une page par procédure, récurrence et modèle',
+    titleEn: 'Ticket path: richer fields, a page per procedure, recurrence and template',
+    changes: [
+      { type: 'new', text: 'Champs personnalisés : liste, liste à choix multiple, date et case à cocher, en plus du texte et du nombre. Filtres et règles proposent leurs choix.', en: 'Custom fields: list, multiple-choice list, date and checkbox, besides text and number. Filters and rules offer their choices.' },
+      { type: 'new', text: 'L\'ordre des champs, des étapes et des tâches se règle à la souris ou au clavier.', en: 'The order of fields, steps and tasks is set with the mouse or the keyboard.' },
+      { type: 'new', text: 'Champs, procédures, tickets récurrents et modèles de tâches : une liste, puis une page avec un aperçu. Une récurrence montre ses cinq prochaines ouvertures.', en: 'Fields, procedures, recurring tickets and task templates: a list, then a page with a preview. A recurrence shows its next five openings.' },
+      { type: 'impr', text: 'Workflow : la transition choisie se règle dans un panneau à côté du schéma.', en: 'Workflow: the chosen transition is set in a panel beside the diagram.' },
+      { type: 'impr', text: 'L\'essai du workflow trouve un ticket par son numéro, son sujet ou son demandeur.', en: 'The workflow try-out finds a ticket by its number, subject or requester.' },
+    ],
+  },
+  {
     version: 'v16.3.0',
     date: '23 décembre 2026',
     title: 'Équipe et droits : une fiche par personne, des grades expliqués',

@@ -7,6 +7,7 @@ import { GuildPicker, useGuilds } from './guilds';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PortalLegal, { usePortalHead } from '../../components/PortalLegal';
 import { STR } from '../../i18n/member';
+import { FieldInput } from '../../components/TicketField';
 import ServiceForm, { useScreens } from '../../components/ServiceForm';
 import api from '../../api';
 import { defaultsOf, shownField } from '../../utils/serviceForm';
@@ -162,10 +163,10 @@ export function NewTicket({ me }) {
         </label>
       ))}
       {!usingService && form.fields.map(f => (
-        <label key={f.id} className="block">
+        <div key={f.id}>
           <span className="text-sm text-ink-2 font-medium block mb-1">{f.label}{!f.required && <span className="text-ink-4 font-normal"> ({STR.optional})</span>}</span>
-          <input type={f.type === 'number' ? 'number' : 'text'} value={fields[f.id] || ''} onChange={e => setFields(v => ({ ...v, [f.id]: e.target.value }))} maxLength={200} className={INPUT} />
-        </label>
+          <FieldInput field={f} value={fields[f.id]} onChange={x => setFields(v => ({ ...v, [f.id]: x }))} className={INPUT} words={{ yesNo: [STR.kbYes, STR.kbNo], gone: true }} />
+        </div>
       ))}
       {finalScreen && myAssets.length > 0 && !(usingService && service.fields.some(f => f.type === 'asset')) && (
         <label className="block">

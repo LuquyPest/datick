@@ -14277,6 +14277,7 @@ async function main() {
   await require('./adminFixes').testAdminFixes({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, channels, mkChannel });
   await require('./formsPanels').testFormsPanels({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, channels, mkChannel, memberDms, memberRoles, redis });
   await require('./teamRights').testTeamRights({ check, req, db, G, sessions, mkSession: mk });
+  await require('./ticketPath').testTicketPath({ check, req, db, G, sessions, mkSession: mk });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./knowledgePortal').testKnowledgePortal({ check, req, app, db, G, sessions, redis, mkSession: mk });
