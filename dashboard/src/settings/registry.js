@@ -30,6 +30,8 @@ const SetupChecklist = lazy(() => import('../pages/settings/SetupChecklist'));
 const PortalHomePage = lazy(() => import('../pages/settings/PortalHomePage'));
 const ObjectTypes  = lazy(() => import('../pages/settings/ObjectTypes'));
 const Workflow     = lazy(() => import('../pages/settings/Workflow'));
+const Automations  = lazy(() => import('../pages/settings/Automations'));
+const RulesEditor  = lazy(() => import('../components/RulesEditor'));
 
 // tone: the colour of the family's icon (text-*-400 is darkened by the light theme, index.css)
 export const CATEGORIES = [
@@ -74,7 +76,9 @@ export const PAGES = [
   { id: 'catalogue', category: 'tickets', label: 'Catalogue de services', description: 'Les services que les demandeurs peuvent demander, les demandes récurrentes et les modèles de tâches.', icon: LayoutGrid, blocks: [['catalogue']], ...founder, keywords: 'services demande formulaire récurrent tâches' },
   { id: 'ia', category: 'tickets', label: 'Aide de l\'IA', description: 'Les propositions de réponse de l\'IA et la recherche par le sens dans la base de connaissances.', icon: Sparkles, blocks: [['tickets', 'ia']], ...founder, keywords: 'ia intelligence artificielle réponse résumé recherche sens embeddings' },
 
-  { id: 'regles', category: 'automatismes', label: 'Règles', description: 'Ce qui se passe tout seul à l\'ouverture, à une réponse ou quand le temps passe.', icon: Repeat, blocks: [['regles']], ...founder, keywords: 'automatisation règle déclencheur' },
+  // v18.0: the pages of this family share a header and tabs (pages/SettingsHub.jsx)
+  { id: 'automatisations', category: 'automatismes', label: 'Vue d\'ensemble', description: 'Tout ce que Datick fait tout seul, au même endroit.', icon: Zap, page: Automations, ...founder, keywords: 'automatisation automatique escalade délai inactivité récurrent relance sla' },
+  { id: 'regles', category: 'automatismes', label: 'Règles', description: 'Ce qui se passe tout seul à l\'ouverture, à une réponse ou quand le temps passe.', icon: Repeat, page: RulesEditor, tab: 'regles', ...founder, keywords: 'automatisation règle déclencheur' },
   { id: 'workflow', category: 'automatismes', label: 'Workflow', description: 'Les changements de statut permis et leurs conditions (permission, personne assignée, champs à remplir).', icon: WorkflowIcon, page: Workflow, ...manage, keywords: 'transitions statuts étapes conditions circuit' },
 
   { id: 'salons', category: 'discord', label: 'Salons et catégories', description: 'Où le bot crée les tickets, sous quelle forme, et où il publie ses journaux.', icon: FolderTree, blocks: [['tickets', 'discord'], ['salons', 'journaux'], ['salons', 'automatisation'], ['salons', 'stats']], ...founder, discord: true, keywords: 'catégorie salon journal fil threads format logs statistiques' },
@@ -134,6 +138,6 @@ export function searchPages(pages, query) {
 
 // The page a former Settings tab now leads to (/settings?tab=…): the page that holds its first block
 export function tabPage(tab) {
-  return PAGES.find(p => p.id === tab && p.blocks)?.id || PAGES.find(p => p.blocks?.some(([t]) => t === tab))?.id || 'general';
+  return PAGES.find(p => p.id === tab && (p.blocks || p.tab === tab))?.id || PAGES.find(p => p.blocks?.some(([t]) => t === tab))?.id || 'general';
 }
 export { Settings };

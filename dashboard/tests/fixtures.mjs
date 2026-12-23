@@ -92,6 +92,21 @@ export const MOCK = {
       conditions: [{ field: 'stage', not: false, values: ['waiting'] }], actions: [{ type: 'reply', value: 'Bonjour, as-tu pu essayer notre solution ?' }],
       // v16.0: a draft beside the rule that goes on
       draft: { name: 'Relance du demandeur', triggers: ['time'], timer: { basis: 'last_staff', minutes: 1440, direction: 'after', businessHours: true }, match: 'all', stop: false, conditions: [{ field: 'stage', not: false, values: ['waiting'] }], actions: [{ type: 'reply', value: 'Bonjour, as-tu pu essayer notre solution ?' }], elseActions: [], maxRuns: null } }] },
+  // v18.0: everything the space does on its own
+  '/api/automations': { automations: [
+    ...[['1', 'Clients VIP', 'open', 12, '2026-12-23T10:00:00Z', [{ type: 'priority', value: 'urgent' }, { type: 'tagAdd', value: 1 }, { type: 'notify', value: ['1'] }]], ['4', 'Arrivée d\'un salarié', 'open', 4, '2026-12-20T10:00:00Z', [{ type: 'tasks', value: 1 }, { type: 'reply', value: 'Tout est prêt pour son arrivée.' }]]]
+      .map(([id, name, moment, week, lastAt, actions]) => ({ id: `rule:${id}`, kind: 'rule', moment, name, active: true, draft: false, failures: 0, lastFailure: null, week, lastAt, href: `/reglages/regles/${id}`, rule: { actions, timer: null } })),
+    { id: 'rule:3', kind: 'rule', moment: 'during', name: 'Alerte supervision', active: true, draft: false, failures: 2, lastFailure: { action: 'sideMail', ticketId: 1, reason: null, at: '2026-12-21T08:00:00Z' }, week: 7, lastAt: '2026-12-21T08:00:00Z', href: '/reglages/regles/3', rule: { actions: [{ type: 'priority', value: 'urgent' }], timer: null } },
+    { id: 'rule:2', kind: 'rule', moment: 'time', name: 'Relance du demandeur', active: true, draft: true, failures: 0, lastFailure: null, week: 0, lastAt: null, href: '/reglages/regles/2', rule: { actions: [{ type: 'reply', value: 'Bonjour, as-tu pu essayer notre solution ?' }], timer: { basis: 'last_staff', minutes: 2880, direction: 'after', businessHours: true } } },
+    { id: 'subjects', kind: 'subjects', moment: 'open', active: true, count: 1, week: 31, lastAt: '2026-12-23T09:42:00Z', href: '/reglages/sujets' },
+    { id: 'sla:1', kind: 'sla', moment: 'during', name: 'Incidents urgents', active: true, levels: 2, week: 3, lastAt: '2026-12-22T16:20:00Z', href: '/reglages/horaires' },
+    { id: 'silence', kind: 'silence', moment: 'time', active: true, warn: 24, close: 72, week: null, lastAt: null, href: '/reglages/fonctions' },
+    { id: 'reminder', kind: 'reminder', moment: 'time', active: false, hours: 4, week: null, lastAt: null, href: '/reglages/fonctions' },
+    { id: 'resolved', kind: 'resolved', moment: 'time', active: true, days: 7, week: 9, lastAt: '2026-12-23T06:00:00Z', href: '/reglages/cloture' },
+    { id: 'survey', kind: 'survey', moment: 'closed', active: true, minutes: 0, week: null, lastAt: null, href: '/reglages/cloture' },
+    { id: 'retention', kind: 'retention', moment: 'closed', active: false, mode: 'off', months: 36, week: null, lastAt: null, href: '/reglages/cloture' },
+    { id: 'recurring:1', kind: 'recurring', moment: 'date', name: 'Contrôle des sauvegardes', active: true, frequency: 'weekly', weekday: 1, monthday: 1, time: '09:00', lastAt: null, nextAt: '2026-12-28T08:00:00Z', week: 0, href: '/reglages/recurrents/1' },
+  ] },
   '/api/sla-policies': { policies: [{ id: 1, name: 'Incidents urgents', position: 0, ttoMinutes: 60, ttrMinutes: 480, businessHours: true, active: true, conditions: { priorities: ['urgent'], types: ['incident'], subjects: [], channels: [] },
       escalations: [{ id: 1, objective: 'tto', percent: 50, notify: true, raisePriority: false, alertChannel: false, teamId: null, followerIds: [] }, { id: 2, objective: 'ttr', percent: 100, notify: true, raisePriority: true, alertChannel: true, teamId: 1, followerIds: ['1'] }] },
     { id: 2, name: 'Par défaut', position: 1, ttoMinutes: 480, ttrMinutes: 2880, nrtMinutes: 240, businessHours: true, active: true, conditions: { priorities: [], types: [], subjects: [], channels: [] }, escalations: [{ id: 3, objective: 'nrt', percent: 100, notify: true, raisePriority: false, alertChannel: false, teamId: null, followerIds: [] }] },

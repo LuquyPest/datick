@@ -168,6 +168,34 @@ export default function SettingsHub() {
     );
   }
 
+  // ── v18.0: the automations, one place with its tabs instead of the menu of the settings ──
+  if (current.category === 'automatismes') {
+    return (
+      <main ref={mainRef} className="p-4 md:p-6 space-y-5 max-w-6xl" aria-labelledby="settings-page-title">
+        <header className="space-y-3">
+          <nav aria-label="Fil d'Ariane" className="text-xs text-ink-4">
+            <Link to="/reglages" onClick={leave} className="hover:text-ink-1 underline-offset-2 hover:underline">Réglages</Link>
+            <span aria-hidden="true"> › </span><span>{category.label}</span>
+          </nav>
+          <div>
+            <h1 id="settings-page-title" className="text-xl font-bold text-ink-1"><span>{category.label}</span><span className="sr-only">{' : '}</span><span className="sr-only">{current.label}</span></h1>
+            <p className="text-sm text-ink-3">{current.description}</p>
+          </div>
+          <nav aria-label="Automatisations" className="flex flex-wrap gap-x-1 border-b border-overlay/8">
+            {pages.filter(p => p.category === 'automatismes').map(p => (
+              <NavLink key={p.id} to={`/reglages/${p.id}`} onClick={leave} className={({ isActive }) => `px-3 py-2.5 text-sm border-b-2 -mb-px ${isActive ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{p.label}</NavLink>
+            ))}
+          </nav>
+        </header>
+        <ErrorBoundary key={current.id}>
+          <Suspense fallback={<div className="flex items-center gap-2 text-ink-3 text-sm"><Loader2 size={14} className="animate-spin" aria-hidden="true" />Chargement…</div>}>
+            <div className="settings-embedded"><current.page /></div>
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+    );
+  }
+
   // ── A page: the menu by family, then the page ──
   return (
     <div className="flex flex-col md:flex-row min-h-full">

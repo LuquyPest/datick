@@ -24,9 +24,13 @@ Toutes les tâches planifiées passent par **BullMQ** (Redis) : chacune ne s'ex�
 | **Surveillance des sauvegardes** | Toutes les heures : sauvegarde, vérification ou copie hors du serveur en échec ou en retard → MP au propriétaire |
 | **Nouvelles versions** | Chaque jour : MP au propriétaire quand une nouvelle version est publiée ([détails](./mise-a-jour)) |
 
+## La vue d'ensemble
+
+**Réglages → Automatisations** (fondateurs) réunit tout ce que l'espace fait tout seul, rangé par moment : à l'ouverture d'un ticket, pendant le traitement, quand le temps passe, après la fermeture, à date fixe. On y trouve les règles, les escalades SLA, les rappels, les fermetures automatiques, l'enquête, la conservation, les tickets récurrents, les alertes de supervision et les rapports programmés. Chaque ligne donne son dernier passage et les tickets touchés en 7 jours (« Non compté » quand Datick ne garde pas ce chiffre), et mène à son réglage. Les règles en échec et les brouillons à publier sont en haut.
+
 ## Les règles automatiques
 
-**Réglages → Règles** (fondateurs, ou la permission **Gérer les règles automatiques** d'un grade) : *quand* il arrive quelque chose à un ticket, *si* ses conditions sont remplies, *alors* la règle agit.
+**Réglages → Automatisations → Règles** (fondateurs, ou la permission **Gérer les règles automatiques** d'un grade) : *quand* il arrive quelque chose à un ticket, *si* ses conditions sont remplies, *alors* la règle agit.
 
 | | |
 |---|---|

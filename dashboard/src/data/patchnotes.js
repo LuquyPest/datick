@@ -18,6 +18,17 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v18.0.0',
+    date: 'à venir',
+    title: 'Toutes les automatisations au même endroit',
+    titleEn: 'All automations in one place',
+    changes: [
+      { type: 'new', text: 'Réglages → Automatisations s\'ouvre sur une vue d\'ensemble : règles, escalades SLA, rappels, fermetures automatiques, enquête, conservation, tickets récurrents et rapports programmés, rangés par moment. Chaque ligne dit ce qu\'elle fait, combien de tickets elle a touchés en 7 jours et si elle est active.', en: 'Settings → Automations opens on an overview: rules, SLA escalations, reminders, automatic closing, survey, retention, recurring tickets and scheduled reports, sorted by when they happen. Each line says what it does, how many tickets it touched in 7 days and whether it is active.' },
+      { type: 'new', text: 'Ce qui demande une action est en haut : les règles en échec et les brouillons à publier.', en: 'What needs attention comes first: failing rules and drafts to publish.' },
+      { type: 'impr', text: 'La vue d\'ensemble, les règles et le workflow partagent les mêmes onglets, sur toute la largeur. Les adresses ne changent pas.', en: 'The overview, the rules and the workflow share the same tabs, on the full width. Addresses do not change.' },
+    ],
+  },
+  {
     version: 'v17.1.0',
     date: '23 décembre 2026',
     title: 'Des questions claires avant chaque action',

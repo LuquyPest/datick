@@ -49,7 +49,7 @@ function Action({ a, ctx }) {
   const empty = v === '' || v === null || v === undefined || (Array.isArray(v) && !v.length);
   return <><span>{label(ACTIONS, a.type) || a.type}</span>{of && <> {empty ? '…' : of()}</>}</>;
 }
-const Actions = ({ list, ctx }) => <Join items={list.map((a, i) => <Action key={i} a={a} ctx={ctx} />)} word="puis" />;
+export const Actions = ({ list, ctx }) => <Join items={list.map((a, i) => <Action key={i} a={a} ctx={ctx} />)} word="puis" />;
 
 const Key = ({ children, color }) => <strong className={`font-semibold ${color}`}>{children}</strong>;
 export default function RulePhrase({ rule: r, ctx, className = '' }) {
