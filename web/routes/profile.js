@@ -201,6 +201,10 @@ const DISPLAY = {
   ticketSort: v => typeof v === 'string' && !require('../../utils/ticketSort').parse(v).error, // v12.3: order of the ticket list
   colWidths: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, n]) => /^[a-zA-Z]{1,20}$/.test(k) && Number.isInteger(n) && n >= 60 && n <= 900),
   sidebarGroups: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, b]) => /^[a-z]{1,20}$/.test(k) && typeof b === 'boolean'),
+  // v15.1: columns and order of each list (dashboard/src/components/DataList.jsx)
+  lists: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 30 && Object.entries(v).every(([k, l]) => /^[a-zA-Z]{1,20}$/.test(k) && !!l && typeof l === 'object' && !Array.isArray(l)
+    && Object.keys(l).every(x => ['cols', 'sort'].includes(x)) && (l.cols === undefined || (Array.isArray(l.cols) && l.cols.length <= 40 && l.cols.every(c => /^[a-zA-Z0-9_-]{1,40}$/.test(c))))
+    && (l.sort === undefined || /^([a-zA-Z0-9_-]{1,40}:(asc|desc))?$/.test(l.sort))),
   panels: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, n]) => PANELS[k] && Number.isFinite(n) && n >= PANELS[k][0] && n <= PANELS[k][1]),
 };
 const PANELS = { ticketSide: [220, 640], ticketList: [20, 75] };
@@ -241,6 +245,7 @@ router.put('/prefs', requireAuth, async (req, res) => {
     merged = { ...cur, ...display };
     if (display.panels) merged.panels = { ...(cur.panels || {}), ...display.panels };
     if (display.sidebarGroups) merged.sidebarGroups = { ...(cur.sidebarGroups || {}), ...display.sidebarGroups };
+    if (display.lists) merged.lists = { ...(cur.lists || {}), ...display.lists };
     await globalQuery('INSERT INTO user_prefs (user_id, display_prefs) VALUES (?, ?) ON DUPLICATE KEY UPDATE display_prefs = VALUES(display_prefs)', [req.session.user.id, JSON.stringify(merged)]);
   }
   res.json({ ok: true, ...(splitView !== undefined ? { splitView } : {}), ...(tourDone !== undefined ? { tourDone } : {}), ...(uiSkin !== undefined ? { uiSkin } : {}), ...(merged ? { display: merged } : {}) });

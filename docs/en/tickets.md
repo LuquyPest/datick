@@ -366,9 +366,13 @@ The ticket view shows its cost; the report groups by **organisation**, **ticket*
 
 ## Problems
 
-**Problems** menu (off by default; a founder turns it on): a **problem** is the common cause of several tickets, ITIL-style but lighter. It has a title, a description, **symptoms**, a **cause**, a **workaround**, a status (**open**, **known error**, **resolved**, **closed**), a person handling it and tasks.
+![The page of a problem](/images/probleme.png)
 
-Tickets are linked to it from the problem or from their view (**Reply** permission), only those you can see. On the view of a linked ticket, the workaround is **offered**: **Insert into the reply** puts it into the reply area. **Resolve the problem** records its solution and can **propose it on all its open tickets** at once (like a ticket's [resolution](#resolution-and-closing), the requester confirms). Each creation, link and resolution is in the journal.
+**Problems** menu (off by default; a founder turns it on in **Settings → Optional features → Modules**, where changes and assets are turned off too): a **problem** is the common cause of several tickets, ITIL-style but lighter. It has a title, a description, **symptoms**, a **cause**, a **workaround**, a status (**open**, **known error**, **resolved**, **closed**), a person handling it and tasks.
+
+The page is a list (search, filters, sorting, columns, CSV export, status or person of several problems at once). The page of a problem has tabs: **Analysis**, **Tickets**, **Tasks**, **Activity**.
+
+Tickets are linked to it from the problem, **by searching** for a number, a subject or a person, or from their view (**Reply** permission), only those you can see; the cross of a ticket unlinks it. On the view of a linked ticket, the workaround is **offered**: **Insert into the reply** puts it into the reply area. **Resolve** records its solution and can **propose it on all its open tickets** at once (like a ticket's [resolution](#resolution-and-closing), the requester confirms). Each creation, link and resolution is in the journal.
 
 ## Changes
 
@@ -520,9 +524,11 @@ The link works once and expires after 30 days; the page only shows the ticket's 
 
 ## Organisations
 
-![Organisations: domains, team, account manager](/images/organisations.png)
+![The page of an organisation: tabs and properties](/images/organisations.png)
 
-**Organisations** menu: the client companies, departments or sites of your contacts (writing: founders and the **Settings** permission; the staff sees the names).
+**Organisations** menu: the client companies, departments or sites of your contacts (writing: founders and the **Settings** permission; the staff sees the names and the tickets).
+
+The page is a **list**: search, filters, columns of your choice, sorting, CSV export, and several rows changed at once (team, manager). Each organisation has its own **page**: click a value to change it, and its tabs show its open tickets, contacts, contracts, portal and activity (who changed what, and when).
 
 | | |
 |---|---|
@@ -537,7 +543,7 @@ The link works once and expires after 30 days; the page only shows the ticket's 
 
 ### Contracts
 
-Under each organisation, **Contracts**: a **block of hours**, a **number of tickets** or **unlimited** support, with a start date and, if needed, an end date.
+On an organisation's page, the **Contracts** tab: a **block of hours**, a **number of tickets** or **unlimited** support, with a start date and, if needed, an end date.
 
 | | |
 |---|---|
@@ -549,11 +555,13 @@ Under each organisation, **Contracts**: a **block of hours**, a **number of tick
 
 The contract in force is the one started most recently (the organisation's, else its parent's). The ticket view shows its balance under the organisation; the [member space](./member-space) shows it to the people who see the organisation's tickets (name, block, balance, end date; never the notes).
 
-A ticket keeps its requester's organisation at the opening: it shows on the ticket view, filters the list (**All organisations**), is a condition of [automatic rules](./automations#automatic-rules). Moving a contact moves their open tickets.
+A ticket keeps its requester's organisation at the opening: it shows on the ticket view, filters the list (**Filter → Organisation**), is a condition of [automatic rules](./automations#automatic-rules). Moving a contact moves their open tickets.
 
 ## The ticket list
 
 - **Views**: Open, My tickets, Unassigned, Followed, Waiting, In progress, Urgent, Overdue, Closed, All — and your own saved views.
+- **Filters**: those in use show as chips next to the search (“Status Open”, “Priority Urgent”), those of a view included; a click changes the value, the cross removes the filter. The others are behind **Filter**.
+- **Without opening the ticket**: the stage and the priority change from the row (**Reply** permission). With the priority matrix, the priority is computed: it does not change here.
 - **Search** in subjects with combinable operators: `tag:VIP`, `from:name`, `before:2026-10-01`, `after:2026-10-01`, `stage:waiting`, `priority:urgent`, `status:closed`, `assignee:me`, `subject:"password"`, `org:Acme` (with its sub-organisations; `org:none`), `team:N2` (`team:none`), `sla:breached`, `type:incident` or `type:request`, `field:"Country=France"` (custom field, value contained) (the French forms work too). **OR**: several values separated by commas (`tag:VIP,Gold`, `priority:urgent,normal`). **NOT**: a `-` before an operator or a word (`-tag:VIP`, `-team:N2`, `refund -card`). Switch to **Messages** to search the whole text of the conversations.
 - **Typing mistakes**: when nothing matches, the search runs again with the closest known words and says so ("Nothing for “pritner”. Results for “printer”."). Only words from tickets you can see are used.
 - **Sort**: a click on a column title sorts, a second one reverses, a third one removes the sort; **Shift + click** adds a column, three at most. **Width**: drag the right edge of a title (or use the arrow keys once on it); a double click restores the original widths. Both follow your account.

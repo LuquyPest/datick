@@ -1,20 +1,71 @@
 import React, { useState } from 'react';
-import { Calendar, ChevronDown, Search, User, X } from 'lucide-react';
-import Select from '../../components/Select';
+import { Columns3, Keyboard, Search } from 'lucide-react';
+import FilterChips from '../../components/FilterChips';
 import { SEARCH_HELP, STAGE_LABELS } from './shared';
 
-// The search box and the filters of the ticket list (pages/Tickets.jsx)
-export default function Filters({ customFields, data, filters, orgList, searchError, searchMode, searchRef, setActiveView, setFilter, setSearchMode, staffList, teamList }) {
-  const [showDateFilter,   setShowDateFilter]   = useState(false);
-  const [showStaffFilter,  setShowStaffFilter]  = useState(false);
+const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary/50';
+
+// Dates and custom field: typed, so applied with a button (or Enter), not at each key
+function Typed({ start, onApply, close, children }) {
+  const [v, setV] = useState(start);
+  return (
+    <form className="space-y-2" onSubmit={e => { e.preventDefault(); onApply(v); close(); }}>
+      {children(v, (k, x) => setV(s => ({ ...s, [k]: x })))}
+      <button type="submit" className="w-full px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold">Appliquer</button>
+    </form>
+  );
+}
+
+// The search box and the filters of the ticket list (pages/Tickets.jsx).
+// v15.1: one line; the filters in use are chips, the others wait behind « Filtrer » (components/FilterChips.jsx)
+export default function Filters({ customFields, data, filters, on, orgList, searchError, searchMode, searchRef, setActiveView, setFilters, setSearchMode, setShowKeys, staffList, tagList, teamList, toggleCol }) {
   const [showSearchHelp, setShowSearchHelp] = useState(false);
   const operatorCount = (filters.subject.match(/(^|\s)-?[^\s:"]+:/g) || []).length;
-  const hasDateFilter = filters.dateFrom || filters.dateTo;
+  const put = patch => { setFilters(patch); setActiveView(''); };
+  const choice = (id, label, options, more) => ({ id, label, value: filters[id], options, onChange: v => put({ [id]: v }), clear: () => put({ [id]: '' }), ...more });
+  const day = d => d.split('-').reverse().join('/');
+  const { dateFrom, dateTo } = filters;
+  const field = customFields.find(f => String(f.id) === String(filters.field));
+  const list = [
+    choice('status', 'Statut', [{ value: 'open', label: 'Ouvert' }, { value: 'closed', label: 'Fermé' }]),
+    choice('priority', 'Priorité', [{ value: 'urgent', label: 'Urgent' }, { value: 'normal', label: 'Normal' }, { value: 'low', label: 'Faible' }]),
+    choice('stage', 'Étape', Object.entries(STAGE_LABELS).map(([value, label]) => ({ value, label }))),
+    choice('assignee', 'Attribué à', [{ value: 'me', label: 'Moi' }, ...staffList.map(s => ({ value: s.user_id, label: s.username }))]),
+    choice('claimed', 'Attribution', [{ value: 'false', label: 'Non attribués' }, { value: 'true', label: 'Attribués' }]),
+    choice('team', 'Équipe', [{ value: 'none', label: 'Sans équipe' }, ...teamList.map(t => ({ value: String(t.id), label: t.name }))], { hidden: !teamList.length }),
+    choice('organization', 'Organisation', [{ value: 'none', label: 'Sans organisation' }, ...orgList.map(o => ({ value: String(o.id), label: `${o.parentId ? '— ' : ''}${o.name}` }))], { hidden: !orgList.length }),
+    choice('type', 'Type', data?.types ? [{ value: 'incident', label: data.types.labels.incident }, { value: 'request', label: data.types.labels.request }] : [], { hidden: !data?.types?.enabled }),
+    choice('tag', 'Tag', tagList.map(t => ({ value: String(t.id), label: t.name })), { hidden: !tagList.length }),
+    choice('sla', 'Délai', [{ value: 'breached', label: 'Hors délai' }]),
+    choice('following', 'Suivi', [{ value: 'me', label: 'Ceux que je suis' }]),
+    {
+      id: 'dates', label: 'Créé', value: dateFrom || dateTo, clear: () => put({ dateFrom: '', dateTo: '' }),
+      text: `${dateFrom ? day(dateFrom) : '…'} → ${dateTo ? day(dateTo) : '…'}`,
+      render: close => (
+        <Typed start={{ dateFrom, dateTo }} onApply={put} close={close}>{(v, set) => [['dateFrom', 'Du'], ['dateTo', 'Au']].map(([k, l]) => (
+          <label key={k} className="flex items-center gap-2 text-xs text-ink-3"><span className="w-6">{l}</span><input type="date" value={v[k]} onChange={e => set(k, e.target.value)} className={`${INPUT} scheme-dark`} /></label>
+        ))}</Typed>
+      ),
+    },
+    {
+      id: 'field', label: field?.label || 'Champ personnalisé', value: filters.field && filters.fieldValue, hidden: !customFields.length, clear: () => put({ field: '', fieldValue: '' }),
+      render: close => (
+        <Typed start={{ field: filters.field, fieldValue: filters.fieldValue }} onApply={put} close={close}>{(v, set) => (<>
+          <select value={v.field} onChange={e => set('field', e.target.value)} aria-label="Champ personnalisé" className={INPUT}>
+            <option value="">Champ…</option>{customFields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+          </select>
+          <input value={v.fieldValue} onChange={e => set('fieldValue', e.target.value)} placeholder="Valeur" aria-label="Valeur du champ" className={INPUT} />
+        </>)}</Typed>
+      ),
+    },
+    // Archives (Paramètres → Tickets → Rétention): out of the default list
+    choice('archived', 'Archives', [{ value: 'all', label: 'Avec les archives' }, { value: 'only', label: 'Archives seules' }]),
+    choice('match', 'Conditions', [{ value: 'any', label: 'Au moins une condition' }], { hidden: searchMode !== 'subject' || operatorCount < 2 }),
+  ];
   return (
     <>
-      {/* Filters row 1 */}
-      <div className="flex flex-wrap gap-2.5">
-        <div className="relative flex-1 min-w-48">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-64 max-w-xl">
           <Search size={13} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4 pointer-events-none" />
           <input
             ref={searchRef}
@@ -23,7 +74,7 @@ export default function Filters({ customFields, data, filters, orgList, searchEr
             placeholder={searchMode === 'messages' ? 'Rechercher dans les messages' : 'Rechercher'}
             aria-invalid={!!searchError} aria-describedby={searchError ? 'search-error' : undefined}
             value={filters.subject}
-            onChange={e => setFilter('subject', e.target.value)}
+            onChange={e => setFilters({ subject: e.target.value })}
             className="w-full bg-surface border border-overlay/[0.07] text-ink-1 placeholder-ink-4
                        rounded-xl pl-9 pr-44 py-2 text-sm
                        focus:outline-hidden focus:border-primary/50 focus:ring-1 focus:ring-primary/20
@@ -44,163 +95,18 @@ export default function Filters({ customFields, data, filters, orgList, searchEr
             ))}
           </div>
         </div>
-        {searchMode === 'subject' && operatorCount > 1 && (
-          <Select
-            className="w-44"
-            value={filters.match}
-            onChange={v => { setFilter('match', v); setActiveView(''); }}
-            options={[
-              { value: '', label: 'Toutes les conditions' },
-              { value: 'any', label: 'Au moins une condition' },
-            ]}
-          />
-        )}
-        <Select
-          className="w-40"
-          value={filters.status}
-          onChange={v => { setFilter('status', v); setActiveView(''); }}
-          placeholder="Tous statuts"
-          options={[
-            { value: '', label: 'Tous statuts' },
-            { value: 'open',   label: 'Ouvert' },
-            { value: 'closed', label: 'Fermé' },
-          ]}
-        />
-        <Select
-          className="w-44"
-          value={filters.priority}
-          onChange={v => { setFilter('priority', v); setActiveView(''); }}
-          placeholder="Toutes priorités"
-          options={[
-            { value: '',       label: 'Toutes priorités' },
-            { value: 'low',    label: 'Faible' },
-            { value: 'normal', label: 'Normal' },
-            { value: 'urgent', label: 'Urgent' },
-          ]}
-        />
-        <Select
-          className="w-40"
-          value={filters.stage}
-          onChange={v => { setFilter('stage', v); setActiveView(''); }}
-          placeholder="Toutes étapes"
-          options={[
-            { value: '', label: 'Toutes étapes' },
-            ...Object.entries(STAGE_LABELS).map(([value, label]) => ({ value, label })),
-          ]}
-        />
-        {data?.types?.enabled && (
-          <Select
-            className="w-36"
-            value={filters.type}
-            onChange={v => { setFilter('type', v); setActiveView(''); }}
-            placeholder="Tous types"
-            options={[{ value: '', label: 'Tous types' }, { value: 'incident', label: data.types.labels.incident }, { value: 'request', label: data.types.labels.request }]}
-          />
-        )}
-        {teamList.length > 0 && (
-          <Select
-            className="w-40"
-            value={filters.team}
-            onChange={v => { setFilter('team', v); setActiveView(''); }}
-            placeholder="Toutes équipes"
-            options={[{ value: '', label: 'Toutes équipes' }, { value: 'none', label: 'Sans équipe' }, ...teamList.map(t => ({ value: String(t.id), label: t.name }))]}
-          />
-        )}
-        {orgList.length > 0 && (
-          <Select
-            className="w-44"
-            value={filters.organization}
-            onChange={v => { setFilter('organization', v); setActiveView(''); }}
-            placeholder="Toutes organisations"
-            options={[{ value: '', label: 'Toutes organisations' }, { value: 'none', label: 'Sans organisation' }, ...orgList.map(o => ({ value: String(o.id), label: `${o.parentId ? '— ' : ''}${o.name}` }))]}
-          />
-        )}
-        {/* Archives (Paramètres → Tickets → Rétention): out of the default list */}
-        <Select
-          className="w-40"
-          value={filters.archived}
-          onChange={v => { setFilter('archived', v); setActiveView(''); }}
-          placeholder="Sans les archives"
-          options={[{ value: '', label: 'Sans les archives' }, { value: 'all', label: 'Avec les archives' }, { value: 'only', label: 'Archives seules' }]}
-        />
-        {/* Custom field filter */}
-        {customFields.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <select value={filters.field} onChange={e => { setFilter('field', e.target.value); setActiveView(''); }} aria-label="Champ personnalisé"
-              className="bg-surface border border-overlay/[0.07] text-ink-2 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden">
-              <option value="">Champ…</option>
-              {customFields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
-            </select>
-            {filters.field && (
-              <input value={filters.fieldValue} onChange={e => { setFilter('fieldValue', e.target.value); setActiveView(''); }} placeholder="Valeur" aria-label="Valeur du champ"
-                className="w-28 bg-surface border border-overlay/[0.07] text-ink-1 placeholder-ink-4 rounded-xl px-2.5 py-2 text-xs focus:outline-hidden focus:border-primary/50" />
-            )}
-          </div>
-        )}
-        {/* Staff filter */}
-        {staffList.length > 0 && (
-          <div className="relative">
-            <button
-              onClick={() => setShowStaffFilter(o => !o)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium
-                          border transition-all duration-150
-                          ${filters.assignee
-                            ? 'bg-primary/10 text-primary-light border-primary/30'
-                            : 'bg-surface border-overlay/[0.07] text-ink-3 hover:text-ink-1 hover:border-overlay/12'}`}
-            >
-              <User size={13} />
-              {filters.assignee
-                ? (filters.assignee === 'me' ? 'Moi' : (staffList.find(s => s.user_id === filters.assignee)?.username || 'Staff'))
-                : 'Attribué à'}
-              {filters.assignee ? (
-                <span onClick={e => { e.stopPropagation(); setFilter('assignee', ''); setActiveView(''); setShowStaffFilter(false); }}
-                  className="ml-1 hover:text-ink-1 cursor-pointer">
-                  <X size={11} />
-                </span>
-              ) : (
-                <ChevronDown size={11} className={showStaffFilter ? 'rotate-180 transition-transform' : 'transition-transform'} />
-              )}
-            </button>
-            {showStaffFilter && (
-              <div className="absolute top-full mt-1 left-0 bg-surface-elevated border border-overlay/10
-                              rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.6)] overflow-hidden min-w-44
-                              max-h-52 overflow-y-auto z-20">
-                <button
-                  onClick={() => { setFilter('assignee', ''); setActiveView(''); setShowStaffFilter(false); }}
-                  className="w-full flex items-center px-3.5 py-2.5 text-xs text-ink-3 hover:bg-overlay/5 transition-colors"
-                >
-                  Tout le monde
-                </button>
-                {staffList.map(s => (
-                  <button
-                    key={s.user_id}
-                    onClick={() => { setFilter('assignee', s.user_id); setActiveView(''); setShowStaffFilter(false); }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2.5 text-xs text-ink-2
-                               hover:bg-overlay/5 hover:text-ink-1 transition-colors"
-                  >
-                    {s.username}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Date filter toggle */}
-        <button
-          onClick={() => setShowDateFilter(o => !o)}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium
-                      border transition-all duration-150
-                      ${(showDateFilter || hasDateFilter)
-                        ? 'bg-primary/10 text-primary-light border-primary/30'
-                        : 'bg-surface border-overlay/[0.07] text-ink-3 hover:text-ink-1 hover:border-overlay/12'}`}
-        >
-          <Calendar size={13} />
-          Date
-          {hasDateFilter && (
-            <span className="w-1.5 h-1.5 rounded-full bg-primary-light ml-0.5" />
-          )}
-        </button>
+        <FilterChips filters={list} onClear={() => put(Object.fromEntries(Object.keys(filters).filter(k => k !== 'subject').map(k => [k, ''])))} />
+        <div className="ml-auto flex items-center gap-2">
+          <details className="relative">
+            <summary className="list-none cursor-pointer flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border border-overlay/[0.07] text-ink-3 hover:text-ink-1"><Columns3 size={12} aria-hidden="true" /> Colonnes</summary>
+            <div className="absolute right-0 z-30 mt-1 w-48 bg-surface-elevated border border-overlay/10 rounded-xl p-2 space-y-1 shadow-card" role="group" aria-label="Colonnes de la liste">
+              {[['user', 'Utilisateur'], ['type', 'Type'], ['status', 'Statut'], ['priority', 'Priorité'], ['assignee', 'Attribué à'], ['team', 'Équipe'], ['organization', 'Organisation'], ['created', 'Créé le'], ['last', 'Dernier message'], ['closedBy', 'Fermé par']].map(([k, l]) => (
+                <label key={k} className="flex items-center gap-2 text-xs text-ink-2"><input type="checkbox" checked={on(k)} onChange={() => toggleCol(k)} className="accent-primary" />{l}</label>
+              ))}
+            </div>
+          </details>
+          <button type="button" onClick={() => setShowKeys(true)} aria-label="Raccourcis clavier" title="Raccourcis clavier (?)" className="px-2 py-1.5 rounded-xl text-xs border border-overlay/[0.07] text-ink-3 hover:text-ink-1"><Keyboard size={12} /></button>
+        </div>
       </div>
 
       {searchError && <p id="search-error" role="alert" className="text-xs text-red-400 -mt-2">{searchError}</p>}
@@ -210,7 +116,7 @@ export default function Filters({ customFields, data, filters, orgList, searchEr
           <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1.5">
             {SEARCH_HELP.map(([op, desc]) => (
               <div key={op} className="flex gap-2">
-                <dt><button type="button" onClick={() => { setFilter('subject', `${filters.subject} ${op}`.trim()); searchRef.current?.focus(); }}
+                <dt><button type="button" onClick={() => { setFilters({ subject: `${filters.subject} ${op}`.trim() }); searchRef.current?.focus(); }}
                   className="font-mono text-primary-light hover:underline">{op}</button></dt>
                 <dd className="text-ink-3">{desc}</dd>
               </div>
@@ -218,43 +124,6 @@ export default function Filters({ customFields, data, filters, orgList, searchEr
           </dl>
         </div>
       )}
-
-      {/* Date range row */}
-      {showDateFilter && (
-        <div className="flex items-center gap-3 animate-fade-in">
-          <div className="flex items-center gap-2">
-            <label htmlFor="tickets-1" className="text-xs text-ink-3 shrink-0">Du</label>
-            <input id="tickets-1"
-              type="date"
-              value={filters.dateFrom}
-              onChange={e => setFilter('dateFrom', e.target.value)}
-              className="bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-3 py-2 text-xs
-                         focus:outline-hidden focus:border-primary/50 transition-all
-                         scheme-dark"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="tickets-2" className="text-xs text-ink-3 shrink-0">Au</label>
-            <input id="tickets-2"
-              type="date"
-              value={filters.dateTo}
-              onChange={e => setFilter('dateTo', e.target.value)}
-              className="bg-surface border border-overlay/[0.07] text-ink-1 rounded-xl px-3 py-2 text-xs
-                         focus:outline-hidden focus:border-primary/50 transition-all
-                         scheme-dark"
-            />
-          </div>
-          {hasDateFilter && (
-            <button
-              onClick={() => { setFilter('dateFrom', ''); setFilter('dateTo', ''); }}
-              className="flex items-center gap-1 text-xs text-ink-4 hover:text-ink-2 transition-colors"
-            >
-              <X size={12} /> Effacer
-            </button>
-          )}
-        </div>
-      )}
-
     </>
   );
 }

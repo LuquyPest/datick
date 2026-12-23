@@ -54,6 +54,20 @@ router.post('/import', manage, async (req, res, next) => {
     res.json({ ...r, organizations: await orgs.listOrgs(req.guildDb) });
   } catch (err) { next(err); }
 });
+// v15.1: who changed what, without the journal's details
+router.get('/:id/activity', manage, async (req, res, next) => { try { res.json(await require('../../utils/recordActivity').recordActivity(req.guildDb, 'organization', parseInt(req.params.id) || 0)); } catch (err) { next(err); } });
+// v15.1: only the values sent change; the others stay as they are in the database
+router.patch('/:id', manage, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id) || 0;
+    const current = await orgs.orgOf(req.guildDb, id);
+    if (!current) return res.status(404).json({ error: 'Organisation introuvable' });
+    const r = await orgs.saveOrg(req.guildDb, id, { ...current, ...(req.body || {}) });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'organization_save', targetType: 'organization', targetId: id, details: { name: req.body?.name || current.name, fields: Object.keys(req.body || {}) } });
+    res.json({ organizations: await orgs.listOrgs(req.guildDb) });
+  } catch (err) { next(err); }
+});
 router.put('/:id', manage, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id) || 0;

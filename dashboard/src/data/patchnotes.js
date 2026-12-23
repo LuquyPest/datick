@@ -18,6 +18,23 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v15.1.0',
+    date: '22 décembre 2026',
+    title: 'Des listes et des fiches claires',
+    titleEn: 'Clear lists and pages',
+    changes: [
+      { type: 'impr', text: 'Problèmes et Organisations : une vraie liste (recherche, filtres, tri, colonnes au choix, export CSV, plusieurs lignes modifiées d\'un coup) et une fiche à onglets, dans le style de la fiche ticket.', en: 'Problems and Organisations: a real list (search, filters, sorting, columns of your choice, CSV export, several rows changed at once) and a page with tabs, in the style of the ticket page.' },
+      { type: 'impr', text: 'Sur une fiche, un clic sur une valeur la modifie : plus de grand formulaire à enregistrer.', en: 'On a page, click a value to change it: no more long form to save.' },
+      { type: 'new', text: 'Onglet Activité : qui a changé quoi, et quand, sur un problème ou une organisation.', en: 'Activity tab: who changed what, and when, on a problem or an organisation.' },
+      { type: 'new', text: 'Problèmes : un ticket se relie en le cherchant (numéro, sujet ou personne) et se détache d\'un clic.', en: 'Problems: link a ticket by searching for it (number, subject or person), and unlink it with a click.' },
+      { type: 'impr', text: 'Liste des tickets : les filtres utilisés s\'affichent en pastilles sur une seule ligne, les autres sont derrière « Filtrer ».', en: 'Ticket list: the filters in use show as chips on a single line, the others are behind “Filter”.' },
+      { type: 'new', text: 'Liste des tickets : change l\'étape ou la priorité depuis la ligne, sans ouvrir le ticket.', en: 'Ticket list: change the stage or the priority from the row, without opening the ticket.' },
+      { type: 'impr', text: 'Menu : le long groupe « Support » est partagé en Support, Clients, Services et Matériel.', en: 'Menu: the long “Support” group is split into Support, Customers, Services and Equipment.' },
+      { type: 'impr', text: 'Les nouveautés et les incidents en cours tiennent sur une ligne, avec le détail à la demande.', en: 'What\'s new and ongoing incidents take one line, with the details on demand.' },
+      { type: 'impr', text: 'Problèmes, Changements et Parc s\'activent ou se coupent dans Réglages → Fonctions facultatives.', en: 'Problems, Changes and Assets are turned on or off in Settings → Optional features.' },
+    ],
+  },
+  {
     version: 'v15.0.0',
     date: '22 décembre 2026',
     title: 'Relire ses tickets sans réseau',

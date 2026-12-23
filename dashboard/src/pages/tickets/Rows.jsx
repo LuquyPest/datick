@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { AlertTriangle, CheckSquare, Inbox, Lock, PenLine, Square } from 'lucide-react';
+import { AlertTriangle, CheckSquare, ChevronDown, Inbox, Lock, PenLine, Square } from 'lucide-react';
 import Badge from '../../components/Badge';
 import CorrectedNotice from '../../components/CorrectedNotice';
 import { LEVEL_LABELS } from '../../utils/priorityLevels';
@@ -13,7 +13,19 @@ import { isUnread } from '../../utils/ticketSeen';
 import { PRIORITY_DOT, PRIORITY_LABELS, STAGE_CLS, STAGE_LABELS, assigneeNames, slaInfo } from './shared';
 
 // The tickets of the list: cards on phones, table elsewhere (pages/Tickets.jsx)
-export default function Rows({ allSelected, canBulk, colCount, data, filters, focusedRow, head, loading, navigate, on, openId, openTicket, orgList, selected, serverDrafts, setFocusedRow, setQuickView, shownCols, tableRef, tableWidth, teamList, toggleAll, toggleOne, user, viewersMark, widths }) {
+// v15.1: a value of the row that opens as a list, without opening the ticket
+function RowSelect({ label, value, options, onChange, children }) {
+  return (
+    <span className="relative inline-flex items-center rounded-md hover:bg-overlay/6 focus-within:ring-2 focus-within:ring-primary/60" onClick={e => e.stopPropagation()}>
+      {children}<ChevronDown size={10} className="ml-0.5 text-ink-4" aria-hidden="true" />
+      <select value={value} onChange={e => onChange(e.target.value)} aria-label={label} className="absolute inset-0 w-full opacity-0 cursor-pointer">
+        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+    </span>
+  );
+}
+
+export default function Rows({ allSelected, canBulk, canReply, colCount, data, editRow, filters, focusedRow, head, loading, navigate, on, openId, openTicket, orgList, selected, serverDrafts, setFocusedRow, setQuickView, shownCols, tableRef, tableWidth, teamList, toggleAll, toggleOne, user, viewersMark, widths }) {
   const hoverTimer   = useRef(null);
   const mousePosRef  = useRef({ x: 0, y: 0 });
   return (
@@ -211,17 +223,23 @@ export default function Rows({ allSelected, canBulk, colCount, data, filters, fo
                   {on('status') && <td className="px-4 py-3.5">
                     <div className="flex items-center gap-1.5">
                       <Badge label={t.status} variant={t.status} />
-                      {t.status === 'open' && t.stage && t.stage !== 'open' && (
+                      {t.status === 'open' && (canReply ? (
+                        <RowSelect label={`Étape du ticket #${t.id}`} value={t.stage || 'open'} options={Object.entries(STAGE_LABELS)} onChange={v => editRow(t, 'stage', v)}>
+                          <span className={`text-[10px] font-medium ${t.stage && t.stage !== 'open' ? STAGE_CLS[t.stage] : 'text-ink-4'}`}>{t.stage && t.stage !== 'open' ? STAGE_LABELS[t.stage] : 'Étape'}</span>
+                        </RowSelect>
+                      ) : t.stage && t.stage !== 'open' && (
                         <span className={`text-[10px] font-medium ${STAGE_CLS[t.stage]}`}>{STAGE_LABELS[t.stage]}</span>
-                      )}
+                      ))}
                     </div>
                     <SlaBadge sla={t.sla} />
                   </td>}
                   {on('priority') && <td className="px-4 py-3.5">
-                    <span className="inline-flex items-center gap-1.5 text-xs text-ink-2">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${PRIORITY_DOT[t.priority] || 'bg-ink-4'}`} />
-                      {PRIORITY_LABELS[t.priority] || t.priority}
-                    </span>
+                    {(shown => (canReply && t.status === 'open' && !data?.priorityMatrix
+                      ? <RowSelect label={`Priorité du ticket #${t.id}`} value={t.priority} options={Object.entries(PRIORITY_LABELS)} onChange={v => editRow(t, 'priority', v)}>{shown}</RowSelect> : shown))(
+                      <span className="inline-flex items-center gap-1.5 text-xs text-ink-2">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${PRIORITY_DOT[t.priority] || 'bg-ink-4'}`} />
+                        {PRIORITY_LABELS[t.priority] || t.priority}
+                      </span>)}
                   </td>}
                   {on('assignee') && <td className="px-4 py-3.5 text-xs truncate max-w-[120px]">
                     {t.assignees?.length

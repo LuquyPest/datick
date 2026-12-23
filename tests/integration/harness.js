@@ -4352,7 +4352,11 @@ async function main() {
       && r.body.display.sidebarGroups.admin === false && r.body.display.sidebarGroups.suivi === true && r.body.display.theme === 'light', JSON.stringify(r.body));
     r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { timeZone: null } } });
     check(P + 'fuseau de l appareil (null)', r.status === 200 && r.body.display.timeZone === null && r.body.display.clock === '24h', JSON.stringify(r.body));
-    const bads = [[{ theme: 'rose' }, 'thème'], [{ timeZone: 'Mars/Olympus' }, 'fuseau'], [{ dateFormat: 'yyyy' }, 'format'], [{ clock: '36h' }, 'heure'],
+    // v15.1: columns and order of the shared lists
+    await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { lists: { problems: { cols: ['status'], sort: 'title:asc' } } } } });
+    r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display: { lists: { organizations: { sort: 'name:desc' } } } } });
+    check(P + 'une liste changée ne touche pas les autres (v15.1)', r.status === 200 && r.body.display.lists?.problems?.sort === 'title:asc' && r.body.display.lists.problems.cols[0] === 'status' && r.body.display.lists.organizations.sort === 'name:desc', JSON.stringify(r.body));
+    const bads = [[{ lists: { problems: { sort: 'title;drop' } } }, 'ordre de liste'], [{ lists: { problems: { cols: ['a b'] } } }, 'colonne de liste'], [{ lists: { problems: { autre: 1 } } }, 'réglage de liste inconnu'], [{ theme: 'rose' }, 'thème'], [{ timeZone: 'Mars/Olympus' }, 'fuseau'], [{ dateFormat: 'yyyy' }, 'format'], [{ clock: '36h' }, 'heure'],
       [{ panels: { ticketSide: 5000 } }, 'panneau trop large'], [{ panels: { inconnu: 300 } }, 'panneau inconnu'], [{ sidebarGroups: { 'A B': true } }, 'section'], [{ couleur: 'x' }, 'clé inconnue'], [{}, 'vide']];
     for (const [display, why] of bads) {
       r = await req('PUT', '/api/profile/prefs', { sid: sessions.S1, body: { display } });
@@ -4458,7 +4462,9 @@ async function main() {
     const C = (b1.teams || []).find(t => t.name === 'Noc-C');
     check(P + 'NOC : ouverts, sans réponse, hors délai, bientôt hors délai, urgents', b1.open - b0.open === 3 && b1.waiting - b0.waiting === 2 && b1.breached - b0.breached === 1 && b1.atRisk - b0.atRisk === 1 && b1.urgent - b0.urgent === 1 && b1.unassigned - b0.unassigned === 2,
       JSON.stringify([b0, b1].map(b => [b.open, b.waiting, b.breached, b.atRisk, b.urgent, b.unassigned])));
-    check(P + 'NOC : aujourd hui (ouverts, fermés, 1re réponse médiane et 90e centile)', b1.today.opened - b0.today.opened === 4 && b1.today.closed - b0.today.closed === 1 && b1.today.answered - b0.today.answered === 2 && b1.today.firstResponseP90Min != null, JSON.stringify([b0.today, b1.today]));
+    // Minutes ago of each event above: just after midnight, some belong to yesterday
+    const midnight = new Date(now).setHours(0, 0, 0, 0), today = (...mins) => mins.filter(m => now - m * 60e3 >= midnight).length;
+    check(P + 'NOC : aujourd hui (ouverts, fermés, 1re réponse médiane et 90e centile)', b1.today.opened - b0.today.opened === today(10, 8, 6, 5) && b1.today.closed - b0.today.closed === today(1) && b1.today.answered - b0.today.answered === today(0, 5) && b1.today.firstResponseP90Min != null, JSON.stringify([b0.today, b1.today]));
     check(P + 'NOC : par équipe et incident majeur en cours', C && C.open === 3 && C.unassigned === 2 && C.breached === 1 && b1.incidents.some(i => i.id === inc && i.state === 'identified' && i.tickets === 0) && Array.isArray(b1.oldest), JSON.stringify([C, b1.incidents]));
     check(P + 'NOC : ticket confidentiel hors du support', s1.open - s0.open === 2, JSON.stringify([s0.open, s1.open]));
     r = await req('GET', '/api/analytics/noc', {});
@@ -14262,6 +14268,7 @@ async function main() {
   // ── v12 (ROADMAP 5.1): AI writing help, with a local provider ──
   await require('./ha').testHa({ check, app, db, G, sessions, config, globalQuery, redis });
   await require('./signing').testSigning({ check, req, app, db, sessions });
+  await require('./records').testRecords({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./serviceForms').testServiceForms({ check, req, app, db, G, sessions, redis, mkSession: mk });

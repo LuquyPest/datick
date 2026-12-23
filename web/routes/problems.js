@@ -38,6 +38,8 @@ router.get('/ticket/:ticketId', async (req, res, next) => {
     res.json({ problems: await P.ofTicket(req.guildDb, t.id) });
   } catch (err) { next(err); }
 });
+// v15.1: who changed what, without the journal's details
+router.get('/:id/activity', async (req, res, next) => { try { res.json(await require('../../utils/recordActivity').recordActivity(req.guildDb, 'problem', parseInt(req.params.id) || 0)); } catch (err) { next(err); } });
 router.get('/:id', async (req, res, next) => {
   try { const p = await one(req, parseInt(req.params.id) || 0); return p ? res.json(p) : res.status(404).json({ error: 'Problème introuvable' }); } catch (err) { next(err); }
 });

@@ -48,7 +48,12 @@ const PAGES = [
   ['settings-regles-tiers', '/reglages/regles', 'Le demandeur ne voit pas cet e-mail'], // v14.4
   ['settings-notifications', '/settings?tab=notifications', 'Messages envoyés au demandeur'],
   ['settings-slack-teams', '/reglages/messageries', 'Interactivity → Request URL'],
-  ['organisations', '/organisations', 'Domaines d\'adresse e-mail'],
+  ['organisations', '/organisations/1', 'Domaines d\'adresse e-mail'],
+  ['organisation-contacts', '/organisations/1?onglet=contacts', 'Paul Martin'], // v15.1
+  ['organisation-activite', '/organisations/1?onglet=activite', 'Organisation enregistrée'],
+  ['probleme-tickets', '/problemes/1?onglet=tickets', '#1 '],
+  ['probleme-activite', '/problemes/1?onglet=activite', 'Problème modifié'],
+  ['reglages-modules', '/reglages/fonctions', 'Appliqué tout de suite'],
   ['settings-catalogue', '/settings?tab=catalogue', 'Demander du matériel'], // its form: checked once open, in « dark »
   ['settings-workflow', '/reglages/workflow', 'Ajouter une transition'],
   ['settings-workflow-brouillon', '/reglages/workflow', 'Abandonner le brouillon'],
@@ -60,7 +65,7 @@ const PAGES = [
   ['planning-communs-gestion', '/planning', 'Plannings communs'],
   ['couts', '/couts', 'Acme'],
   ['tableaux', '/tableaux', 'Ouverts sans attribution'],
-  ['problemes', '/problemes/1', 'Commander 50 licences de plus'],
+  ['problemes', '/problemes/1?onglet=taches', 'Commander 50 licences de plus'],
   ['changements', '/changements/1', 'Ta validation est demandée'],
   ['ticket-changement', '/tickets/1?onglet=liens', 'Migration de la base de données', false, true],
   ['ticket-probleme', '/tickets/1?onglet=liens', 'Se reconnecter sur vpn2.example.com', false, true],
@@ -120,7 +125,7 @@ const PAGES = [
   ['noc', '/noc', 'Panne de la messagerie'], // v12 (ROADMAP 3.7)
   ['analytics-enquete', '/analytics?tab=reports', 'taux de réponse 65 %'],
   ['settings-enquete', '/reglages/cloture', 'Ajouter une question'],
-  ['tickets-types', '/tickets', 'Tous types'],
+  
   ['settings-types', '/reglages/sujets', 'Nom des incidents'],
   ['audit', '/audit', "Journal d'activité"],
   ['audit-integrite', '/audit?tab=integrity', 'Lignes modifiées hors de Datick'],
@@ -301,7 +306,12 @@ const STATES = [
   ['article', '/faq', button('Nouvel article'), dialog],
   ['message-programme', '/messages', button('Programmer', true), dialog],
   ['tableau', '/tableaux', button('Nouveau tableau'), p => p.getByRole('group', { name: /^Widget/ }).first()],
-  ['organisation', '/organisations', button('Nouvelle organisation'), p => p.locator('main input').nth(3)],
+  ['organisation', '/organisations', button('Nouvelle organisation'), p => p.getByLabel('Domaines d\'adresse e-mail')],
+  ['tickets-types', '/tickets', async p => { await button('Filtrer', true)(p); await button('Type', true)(p); }, p => p.getByRole('button', { name: 'Panne', exact: true })], // v15.1: in « Filtrer »
+  ['tickets-dates', '/tickets', async p => { await button('Filtrer', true)(p); await button('Créé', true)(p); }, p => p.getByLabel('Du', { exact: true })],
+  ['probleme-resoudre', '/problemes/1', button('Résoudre', true), p => p.getByLabel('Solution du problème')],
+  ['probleme-nouveau', '/problemes', button('Nouveau problème'), p => p.getByLabel('Titre du nouveau problème')],
+  ['organisations-colonnes', '/organisations', button('Colonnes', true), p => p.getByRole('checkbox', { name: 'Horaires' })],
   ['tiers-fil', '/tickets/1?onglet=tiers', button(/Retour de l'écran/), p => p.getByText('Voici le bon de retour')], // v14.3
   ['tiers-nouveau', '/tickets/1?onglet=tiers', button('Écrire à un tiers'), p => p.getByLabel('Objet de l\'e-mail')],
   ['parc-prets', '/parc', button('Prêts', true), p => p.getByText('Libre sur une période', { exact: true })], // v14.2
@@ -1096,6 +1106,48 @@ async function pass(spec) {
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${theme} préférences d'affichage (format des dates, panneau redimensionnable)`);
     await page.unroute('**/api/profile/prefs');
     await page.evaluate(() => localStorage.removeItem('displayPrefs'));
+  }
+
+  // v15.1: the shared list (search, filter, order, columns, several rows at once), the shared record
+  // page (one value sent at a time) and the ticket list (chips, a value changed from the row)
+  if (theme === 'dark') {
+    state.anonymous = false;
+    const wrong = [], calls = [];
+    const step = async (name, fn) => { try { if (await fn() === false) wrong.push(name); } catch (e) { wrong.push(`${name} (${e.message.split('\n')[0]})`); } };
+    const patches = async r => { if (r.request().method() !== 'PATCH') return r.fallback(); calls.push([new URL(r.request().url()).pathname, r.request().postDataJSON()]); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ organizations: MOCK['/api/organizations'] }) }); };
+    await page.route('**/api/**', patches);
+    const rows = page.locator('tbody tr'), chip = id => page.locator(`[data-filter="${id}"]`);
+    const has = (path, body) => calls.some(([p, b]) => p === path && JSON.stringify(b) === JSON.stringify(body));
+    const press = (name, o = {}) => page.getByRole('button', { name, exact: true, ...o }).first().click({ timeout: 4000 });
+    await page.goto(base + '/problemes', { waitUntil: 'networkidle' });
+    await step('trois problèmes, les ouverts d\'abord', async () => await rows.count() === 3 && (await rows.first().innerText()).includes('Impression bloquée'));
+    await step('recherche sans accent', async () => { await page.getByLabel('Chercher un problème').fill('saturee'); await page.waitForTimeout(400); return await rows.count() === 1; });
+    await step('filtre', async () => { await page.getByLabel('Chercher un problème').fill(''); await press('Filtrer'); await press('Statut', { }); await page.getByRole('dialog').getByRole('button', { name: 'Fermé', exact: true }).click({ timeout: 4000 }); await page.waitForTimeout(300); return await rows.count() === 1 && await chip('statut').innerText().then(t => t.includes('Fermé')) && page.url().includes('statut=closed'); });
+    await step('filtre gardé au rechargement', async () => { await page.reload({ waitUntil: 'networkidle' }); return await rows.count() === 1 && await chip('statut').isVisible(); });
+    await step('filtre retiré', async () => { await press('Retirer le filtre Statut'); await page.waitForTimeout(300); return await rows.count() === 3; });
+    await step('tri', async () => { const h = page.getByRole('columnheader', { name: 'Problème' }); await h.getByRole('button').click(); await page.waitForTimeout(300); return await h.getAttribute('aria-sort') === 'ascending' && (await rows.first().innerText()).includes('Ancien certificat'); });
+    await step('modification de deux lignes', async () => { await page.getByRole('checkbox', { name: /^Sélectionner/ }).nth(0).check(); await page.getByRole('checkbox', { name: /^Sélectionner/ }).nth(1).check(); await page.getByLabel('Changer le statut').selectOption('closed'); await page.waitForTimeout(600); return calls.filter(([, b]) => b.status === 'closed').length === 2; });
+    const partly = r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK['/api/problems/1'], status: 'resolved', result: { ok: true, resolved: 1, skipped: 2 } }) });
+    await page.route('**/api/problems/1/resolve', partly);
+    await page.goto(base + '/problemes/1', { waitUntil: 'networkidle' });
+    await step('résolution : les tickets qui n\'ont pas reçu la solution sont dits', async () => { await press('Résoudre'); await page.getByLabel('Solution du problème').fill('Licence étendue'); await page.locator('#onglet-contenu').getByRole('button', { name: 'Résoudre', exact: true }).click({ timeout: 4000 }); await page.getByText('Solution non envoyée sur 2 ticket(s)').waitFor({ timeout: 3000 }); });
+    await page.unroute('**/api/problems/1/resolve', partly);
+    calls.length = 0;
+    await page.goto(base + '/organisations/1', { waitUntil: 'networkidle' });
+    await step('une seule propriété envoyée', async () => { await page.getByLabel('Horaires', { exact: true }).selectOption(''); await page.waitForTimeout(400); return has('/api/organizations/1', { calendarId: null }); });
+    calls.length = 0;
+    // Without the priority matrix (with it, the priority is computed and the row only shows it)
+    const plain = r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...MOCK['/api/tickets'], priorityMatrix: null }) });
+    const isTickets = u => u.pathname === '/api/tickets';
+    await page.route(isTickets, plain);
+    await page.goto(base + '/tickets', { waitUntil: 'networkidle' });
+    await step('statut en pastille', async () => (await chip('status').innerText()).includes('Ouvert'));
+    await step('vue « Non attribués » : son filtre est visible', async () => { await page.getByRole('button', { name: /^Non attribués/ }).click(); return chip('claimed').isVisible(); });
+    await step('priorité depuis la ligne', async () => { await page.getByLabel('Priorité du ticket #1', { exact: true }).selectOption('urgent', { timeout: 4000 }); await page.waitForTimeout(400); return has('/api/tickets/1/priority', { priority: 'urgent', expected: 'normal' }); });
+    await page.unroute(isTickets, plain);
+    await page.unroute('**/api/**', patches);
+    if (wrong.length) failures.push(`[${theme}] listes et fiches : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} listes et fiches`);
   }
 
   // v12 (ROADMAP 3.8): keyboard checks axe cannot make — skip link (WCAG 2.4.1); on the first 30

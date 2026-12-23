@@ -33,18 +33,26 @@ const NAV_GROUPS = [
     { to: '/kanban',      label: 'Kanban',       icon: Kanban,          roles: ['support','fondateur'] },
     { to: '/tous-mes-espaces', label: 'Tous mes espaces', icon: Layers, roles: ['support','fondateur'], multiSpace: true },
     { to: '/planning',    label: 'Planning',     icon: CalendarDays,    roles: ['support','fondateur'] },
+    { to: '/appels',      label: 'Appels',       icon: Phone,           roles: ['support','fondateur'], feature: 'telephony' },
+    { to: '/search',      label: 'Recherche',    icon: Search,          roles: ['support','fondateur'] },
+    { to: '/messages',    label: 'Programmés',   icon: Clock,           roles: ['fondateur'], perm: 'reply_ticket' },
+  ] },
+  // v15.1: « Support » held eighteen pages; it keeps the tickets
+  { id: 'clients', label: 'Clients', items: [
+    { to: '/profils',     label: 'Contacts',      icon: Contact,         roles: ['support','fondateur'] },
+    { to: '/organisations', label: 'Organisations', icon: Building2,     roles: ['support','fondateur'] },
+  ] },
+  { id: 'services', label: 'Services', items: [
+    { to: '/incidents',   label: 'Incidents',    icon: Megaphone,       roles: ['fondateur'], perm: 'manage_settings' },
     { to: '/problemes',   label: 'Problèmes',    icon: Bug,             roles: ['support','fondateur'] },
     { to: '/changements', label: 'Changements',  icon: GitPullRequestArrow, roles: ['support','fondateur'] },
     { to: '/comite',      label: 'Comité des changements', icon: Gavel, roles: ['support','fondateur'] },
     { to: '/mises-en-production', label: 'Mises en production', icon: Rocket, roles: ['support','fondateur'] },
+  ] },
+  { id: 'materiel', label: 'Matériel', items: [
     { to: '/parc',        label: 'Parc',         icon: Server,          roles: ['support','fondateur'] },
-    { to: '/appels',      label: 'Appels',       icon: Phone,           roles: ['support','fondateur'], feature: 'telephony' },
     { to: '/objets',      label: 'Objets',       icon: Boxes,           roles: ['support','fondateur'], feature: 'objects' },
     { to: '/veille-ovh',  label: 'Veille OVH',   icon: Radar,           roles: ['support','fondateur'], discord: true, feature: 'ecoWatch' },
-    { to: '/search',      label: 'Recherche',    icon: Search,          roles: ['support','fondateur'] },
-    { to: '/profils',     label: 'Contacts',      icon: Contact,         roles: ['support','fondateur'] },
-    { to: '/organisations', label: 'Organisations', icon: Building2,     roles: ['support','fondateur'] },
-    { to: '/messages',    label: 'Programmés',   icon: Clock,           roles: ['fondateur'], perm: 'reply_ticket' },
   ] },
   { id: 'suivi', label: 'Suivi', items: [
     { to: '/activite',    label: 'Mon activité', icon: Gauge,           roles: ['support','fondateur'] },
@@ -59,7 +67,6 @@ const NAV_GROUPS = [
   { id: 'contenu', label: 'Contenu', items: [
     { to: '/faq',         label: 'FAQ',          icon: HelpCircle,      roles: ['fondateur'], perm: 'manage_settings' },
     { to: '/procedures',  label: 'Procédures',   icon: ListChecks,      roles: ['fondateur'], perm: 'manage_settings' },
-    { to: '/incidents',   label: 'Incidents',    icon: Megaphone,       roles: ['fondateur'], perm: 'manage_settings' },
   ] },
   { id: 'admin', label: 'Administration', items: [
     { to: '/transcripts', label: 'Transcripts',  icon: FileText,        roles: ['fondateur'], perm: 'view_transcripts' },
@@ -70,7 +77,8 @@ const NAV_GROUPS = [
 ];
 
 // v12 (ROADMAP 3.6): the open sections follow the account (utils/displayPrefs.js)
-const readGroups = () => getDisplayPrefs().sidebarGroups || { support: true };
+// The groups taken out of « Support » start open: nobody loses a page that was in sight
+const readGroups = () => ({ support: true, clients: true, services: true, materiel: true, ...getDisplayPrefs().sidebarGroups });
 const inGroup = (pathname, items) => items.some(i => pathname === i.to || pathname.startsWith(`${i.to}/`));
 
 const ROLE_STYLES = {

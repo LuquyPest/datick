@@ -739,3 +739,7 @@ html[data-ui="pro"] :focus-visible { outline-color: var(--color-primary); border
   :is(span, div, i):empty:is([style*="background"], [style*="width"], .rounded-full) { forced-color-adjust: none; }
   [role="progressbar"] > :empty, .switch > :empty { forced-color-adjust: auto; }
 }
+
+/* v15.1: an unticked box is dark on the dark theme, no longer a white square */
+input[type="checkbox"], input[type="radio"] { color-scheme: dark; }
+html.light input[type="checkbox"], html.light input[type="radio"] { color-scheme: light; }

@@ -1,8 +1,33 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import api from '../../api';
+import { useAuth } from '../../App';
 import PortalBranding from '../../components/PortalBranding';
 import { Section, Field, NUM_INPUT, ChannelPicker, FeatureToggle } from './shared';
 
 // Réglages → page « fonctions » (v11: split out of pages/Settings.jsx; the state stays in Settings)
+// v15.1: the modules that can be turned off. Saved at once, not with the rest of the page: each has its own route
+const MODULES = [
+  ['problems', 'Problèmes', "La cause commune de plusieurs tickets, résolus ensemble. Les problèmes existants sont gardés quand la fonction est coupée."],
+  ['changes', 'Changements', "Les interventions prévues, avec leur validation et leur calendrier. Les changements existants sont gardés quand la fonction est coupée."],
+  ['assets', 'Parc', "Le matériel et les logiciels, reliés aux tickets. Les équipements existants sont gardés quand la fonction est coupée."],
+];
+function Modules() {
+  const { user } = useAuth();
+  const [on, setOn] = useState({});
+  useEffect(() => { for (const [k] of MODULES) api.get(`/${k}/settings`).then(r => setOn(o => ({ ...o, [k]: !!r.data.enabled }))).catch(() => {}); }, []);
+  if (user?.role !== 'fondateur') return null;
+  const toggle = async (k, enabled) => {
+    try { const r = await api.put(`/${k}/settings`, { enabled }); setOn(o => ({ ...o, [k]: !!r.data.enabled })); toast.success(enabled ? 'Fonction activée' : 'Fonction coupée'); }
+    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
+  return (
+    <Section title="Modules" description="Appliqué tout de suite, sans enregistrer la page.">
+      {MODULES.filter(([k]) => k in on).map(([k, label, hint]) => <FeatureToggle key={k} label={label} hint={hint} checked={on[k]} onChange={v => toggle(k, v)} />)}
+    </Section>
+  );
+}
+
 export default function FonctionsTab(props) {
   const { cfg, channels, discordLoading, discord, panel, set } = props;
   return (
@@ -89,6 +114,7 @@ export default function FonctionsTab(props) {
       checked={cfg.leaderboardEnabled !== false} onChange={v => set('leaderboardEnabled', v)}
     />
   </Section>
+  <Modules />
     </div>
   );
 }

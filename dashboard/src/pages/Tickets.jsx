@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Download, Eye, Megaphone } from 'lucide-react';
 import { useViewCounts } from '../hooks/useViewCounts';
 import api from '../api';
@@ -192,9 +192,18 @@ export default function Tickets() {
     },
   });
 
-  const setFilter = (key, val) => {
-    setFilters(f => ({ ...f, [key]: val }));
-    setPage(1);
+  const patchFilters = patch => { setFilters(f => ({ ...f, ...patch })); setPage(1); };
+  // v15.1: priority and stage changed from the row, with the value shown (utils/ticketEditGuard.js)
+  const editRow = async (t, key, value) => {
+    const { url, field } = key === 'priority' ? { url: 'priority', field: 'priority' } : { url: 'move', field: 'stage' };
+    try {
+      await api.patch(`/tickets/${t.id}/${url}`, { [field]: value, expected: t[field] ?? null });
+      setData(d => ({ ...d, tickets: d.tickets.map(x => (x.id === t.id ? { ...x, [field]: value } : x)) }));
+      toast.success('Ticket mis à jour');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Erreur');
+      if (err.response?.status === 409) load();
+    }
   };
 
   const applyView = (id, viewFilters) => {
@@ -349,7 +358,7 @@ export default function Tickets() {
   return (
     <div ref={splitRef} className={split && openId ? 'flex items-start' : ''}>
       {showKeys && <ShortcutsHelp which="list" onClose={() => setShowKeys(false)} />}
-    <div style={split && openId ? { width: `${listPct}%` } : undefined} className={`p-6 space-y-5 pb-24 min-w-0 ${split && openId ? 'shrink-0 overflow-x-auto' : ''}`}>
+    <div data-list-pane style={split && openId ? { width: `${listPct}%` } : undefined} className={`p-6 space-y-5 pb-24 min-w-0 ${split && openId ? 'shrink-0 overflow-x-auto' : ''}`}>
 
       {quickView && <QuickView ticket={quickView.ticket} x={quickView.x} y={quickView.y} messages={quickView.messages} />}
 
@@ -377,19 +386,25 @@ export default function Tickets() {
 
       <PinnedTickets onOpen={openTicket} refreshKey={openId} />
 
-      <Views {...{ activeView, applyView, countChip, deleteView, on, saveCurrentView, savedViews, setShowKeys, shareOpts, shareValue, shareView, sharedLabel, toggleCol, toggleDefaultView, toggleViewPin }} />
-      {incidents.map(inc => (
-        <div key={inc.id} role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/8 px-4 py-2.5 text-sm">
-          <Megaphone size={14} className="text-amber-400 shrink-0" />
-          <span className="text-ink-1 font-medium">Incident en cours : {inc.title}</span>
-          <span className="text-ink-3 text-xs">annoncé aux nouveaux tickets{inc.subjects?.length ? ` (${inc.subjects.join(', ')})` : ''} · {inc.members} membre(s) touché(s)</span>
-          {user?.role === 'fondateur' && <a href="/incidents" className="ml-auto text-xs text-primary-light hover:underline">Gérer</a>}
-        </div>
-      ))}
+      <Views {...{ activeView, applyView, countChip, deleteView, saveCurrentView, savedViews, shareOpts, shareValue, shareView, sharedLabel, toggleDefaultView, toggleViewPin }} />
+      {/* One line whatever the number of incidents; the details on demand */}
+      {incidents.length > 0 && (
+        <details className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-sm">
+          <summary className="cursor-pointer flex items-center gap-2 text-ink-1">
+            <Megaphone size={14} className="text-amber-400 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 truncate font-medium">{incidents.length === 1 ? `Incident en cours : ${incidents[0].title}` : `${incidents.length} incidents en cours : ${incidents.map(i => i.title).join(', ')}`}</span>
+            <span className="ml-auto text-xs text-ink-3 shrink-0">Détails</span>
+          </summary>
+          <ul className="mt-2 space-y-1 text-xs text-ink-3">
+            {incidents.map(inc => <li key={inc.id}><span className="text-ink-1 font-medium">{inc.title}</span>{' · '}<span>annoncé aux nouveaux tickets</span>{inc.subjects?.length ? ` (${inc.subjects.join(', ')})` : ''}{' · '}<span>{`${inc.members} membre(s) touché(s)`}</span></li>)}
+          </ul>
+          {can('manage_settings') && <Link to="/incidents" className="inline-block mt-2 text-xs text-primary-light hover:underline">Gérer</Link>}
+        </details>
+      )}
 
-      <Filters {...{ customFields, data, filters, orgList, searchError, searchMode, searchRef, setActiveView, setFilter, setSearchMode, staffList, teamList }} />
+      <Filters {...{ customFields, data, filters, on, orgList, searchError, searchMode, searchRef, setActiveView, setFilters: patchFilters, setSearchMode, setShowKeys, staffList, tagList, teamList, toggleCol }} />
       {messageSearch ? <MessageSearch q={filters.subject} status={filters.status} /> : (<>
-      <Rows {...{ allSelected, canBulk, colCount, data, filters, focusedRow, head, loading, navigate, on, openId, openTicket, orgList, selected, serverDrafts, setFocusedRow, setQuickView, shownCols, tableRef, tableWidth, teamList, toggleAll, toggleOne, user, viewersMark, widths }} />
+      <Rows {...{ allSelected, canBulk, canReply: can('reply_ticket'), colCount, data, editRow, filters, focusedRow, head, loading, navigate, on, openId, openTicket, orgList, selected, serverDrafts, setFocusedRow, setQuickView, shownCols, tableRef, tableWidth, teamList, toggleAll, toggleOne, user, viewersMark, widths }} />
       <Pagination page={page} pages={data.pages} onChange={setPage} />
       </>)}
 
