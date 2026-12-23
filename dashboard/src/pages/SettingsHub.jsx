@@ -6,6 +6,8 @@ import api from '../api';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { CATEGORIES, TONES, Settings, searchPages, visiblePages } from '../settings/registry';
 import { isDirty, onDirty, setDirty } from './settings/dirty';
+import { LEAVE } from '../hooks/useLeaveGuard';
+import { ask } from '../utils/ask';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). A home page with every family of
 // settings as a tile; then, on a page, a menu by family that opens one family at a time, the page's
@@ -73,8 +75,9 @@ export default function SettingsHub() {
   useEffect(() => onDirty(setDirtyState), []);
   const leave = e => {
     if (!isDirty()) return;
-    if (window.confirm('Des modifications de cette page ne sont pas enregistrées. Les abandonner ?')) setDirty(false);
-    else e.preventDefault();
+    e.preventDefault();
+    const link = e.currentTarget;
+    ask(LEAVE, 'Abandonner').then(yes => { if (yes) { setDirty(false); link.click(); } });
   };
   const pages = useMemo(() => visiblePages(user), [user]);
   const shown = useMemo(() => searchPages(pages, query), [pages, query]);

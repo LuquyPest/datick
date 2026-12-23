@@ -40,7 +40,7 @@ export default function Filters({ without = [], customFields, data, filters, on,
     choice('type', 'Type', data?.types ? [{ value: 'incident', label: data.types.labels.incident }, { value: 'request', label: data.types.labels.request }] : [], { hidden: !data?.types?.enabled }),
     choice('tag', 'Tag', tagList.map(t => ({ value: String(t.id), label: t.name })), { hidden: !tagList.length }),
     choice('sla', 'Délai', [{ value: 'breached', label: 'Hors délai' }]),
-    choice('following', 'Suivi', [{ value: 'me', label: 'Ceux que je suis' }]),
+    choice('following', 'Suivis', [{ value: 'me', label: 'Ceux que je suis' }]),
     {
       id: 'dates', label: 'Créé', value: dateFrom || dateTo, clear: () => put({ dateFrom: '', dateTo: '' }),
       text: `${dateFrom ? day(dateFrom) : '…'} → ${dateTo ? day(dateTo) : '…'}`,

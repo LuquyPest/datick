@@ -64,7 +64,7 @@ export default function TicketHeader({
           className={`${headerIcon} ${ticket.pinned ? 'bg-primary/10 text-primary-light border-primary/30' : ''}`}>
           {ticket.pinned ? <PinOff size={14} /> : <Pin size={14} />}
         </button>
-        <button onClick={toggleFollow} aria-pressed={!!ticket.following} aria-label={ticket.following ? 'Suivi' : 'Suivre'}
+        <button onClick={toggleFollow} aria-pressed={!!ticket.following} aria-label={ticket.following ? 'Ticket suivi' : 'Suivre'}
           title={ticket.following ? 'Ne plus suivre ce ticket' : 'Suivre : être prévenu des nouveaux messages sans en être responsable'}
           className={`${headerIcon} ${ticket.following ? 'bg-primary/10 text-primary-light border-primary/30' : ''}`}>
           {ticket.following ? <BellRing size={14} /> : <Bell size={14} />}

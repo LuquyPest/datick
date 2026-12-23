@@ -6,6 +6,7 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
 import ChartData from '../components/ChartData';
+import { ask } from '../utils/ask';
 
 // Tableaux de bord (v5.6, utils/dashboards.js): boards of widgets, personal or shared
 const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -80,11 +81,11 @@ export default function Boards() {
     try {
       const body = { name: edit.name, sharing: edit.sharing, teamId: edit.teamId, widgets: edit.widgets };
       const r = edit.id ? await api.put(`/dashboards/${edit.id}`, body) : await api.post('/dashboards', body);
-      setBoards(r.data.boards); setCurrent(edit.id || r.data.id); setEdit(null); toast.success('Tableau enregistré');
+      setBoards(r.data.boards); setCurrent(edit.id || r.data.id); setEdit(null); toast.success('Tableau de bord enregistré');
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
   const remove = async () => {
-    if (!window.confirm(`Supprimer le tableau « ${board.name} » ?`)) return;
+    if (!await ask(`Supprimer le tableau de bord « ${board.name} » ?`)) return;
     try { const r = await api.delete(`/dashboards/${board.id}`); setBoards(r.data.boards); setCurrent(r.data.boards[0]?.id ?? null); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
   const blank = () => setEdit({ name: '', sharing: 'private', teamId: null, widgets: [{ kind: 'count', metric: 'open', filters: { days: 30 } }, { kind: 'chart', filters: { days: 30 } }] });
@@ -92,9 +93,9 @@ export default function Boards() {
     <div className="p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2 mr-auto"><LayoutDashboard size={20} className="text-primary-light" /> Tableaux de bord</h1>
-        {boards.length > 0 && <select value={current || ''} onChange={e => setCurrent(Number(e.target.value))} aria-label="Tableau" className={INPUT}>{boards.map(b => <option key={b.id} value={b.id}>{`${b.name}${b.mine ? '' : ` · de ${b.ownerName || '?'}`}`}</option>)}</select>}
+        {boards.length > 0 && <select value={current || ''} onChange={e => setCurrent(Number(e.target.value))} aria-label="Tableau de bord" className={INPUT}>{boards.map(b => <option key={b.id} value={b.id}>{`${b.name}${b.mine ? '' : ` · de ${b.ownerName || '?'}`}`}</option>)}</select>}
         {board?.mine && <button type="button" onClick={() => setEdit({ ...board })} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:text-ink-1 inline-flex items-center gap-1.5"><Pencil size={12} /> Modifier</button>}
-        {board?.mine && <button type="button" onClick={remove} aria-label="Supprimer le tableau" className="p-1.5 rounded-lg border border-overlay/8 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>}
+        {board?.mine && <button type="button" onClick={remove} aria-label="Supprimer ce tableau de bord" className="p-1.5 rounded-lg border border-overlay/8 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>}
         <button type="button" onClick={blank} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white inline-flex items-center gap-1.5"><Plus size={12} /> Nouveau tableau</button>
       </div>
       {edit && (

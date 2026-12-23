@@ -18,7 +18,9 @@ function pair(rows, items) {
   };
 }
 
-async function saveRows(db, table, parent, parentId, items, valuesOf) {
+const MAX_ROWS = 25; // what Discord takes; the routes refuse more, an import cuts
+async function saveRows(db, table, parent, parentId, given, valuesOf) {
+  const items = Array.isArray(given) ? given.slice(0, MAX_ROWS) : [];
   const { ids, gone } = pair(await db(`SELECT id, label FROM ${table} WHERE ${parent} = ? ORDER BY position ASC, id ASC`, [parentId]), items);
   if (gone.length) await db(`DELETE FROM ${table} WHERE id IN (?)`, [gone]);
   for (let i = 0; i < items.length; i++) {

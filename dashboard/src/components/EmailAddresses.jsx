@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2, AtSign } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const EMPTY = { address: '', displayName: '', subject: '', tagId: '', replyFrom: false };
@@ -55,7 +56,7 @@ export default function EmailAddresses() {
           {fields(r, (k, v) => setRow(i, k, v))}
           <div className="flex gap-1">
             <button onClick={() => run(() => api.put(`/email/addresses/${r.id}`, body(r)), 'Adresse enregistrée')} disabled={busy} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Enregistrer</button>
-            <button onClick={() => window.confirm(`Retirer ${r.address} ?`) && run(() => api.delete(`/email/addresses/${r.id}`), 'Adresse retirée')} disabled={busy} aria-label={`Retirer ${r.address}`} title="Retirer"
+            <button onClick={async () => await ask(`Retirer ${r.address} ?`) && run(() => api.delete(`/email/addresses/${r.id}`), 'Adresse retirée')} disabled={busy} aria-label={`Retirer ${r.address}`} title="Retirer"
               className="p-1.5 rounded-lg border border-overlay/8 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>
           </div>
         </div>

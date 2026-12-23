@@ -3,6 +3,7 @@ import { Loader2, Copy, RefreshCw, ExternalLink } from 'lucide-react';
 import WidgetBotEditor from './WidgetBotEditor';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary';
 
@@ -22,8 +23,8 @@ export default function WidgetSettings() {
     setBusy(false);
   };
   const save = () => run(() => api.put('/widget-settings', { enabled: !!s.enabled, origins, chat: !!s.chat }), s.enabled ? 'Widget activé' : 'Widget désactivé');
-  const regenerate = () => {
-    if (!window.confirm('Créer un nouveau code ? Le code déjà collé sur tes sites cessera de fonctionner.')) return;
+  const regenerate = async () => {
+    if (!await ask('Créer un nouveau code ? Le code déjà collé sur tes sites cessera de fonctionner.')) return;
     run(() => api.post('/widget-settings/token'), 'Nouveau code créé');
   };
   const copy = text => navigator.clipboard?.writeText(text).then(() => toast.success('Copié'));

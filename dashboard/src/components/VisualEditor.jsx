@@ -3,6 +3,7 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Bold, Code, Italic, Link2, List, ListOrdered, Quote, Strikethrough, Underline } from 'lucide-react';
 import { docToMarkdown, markdownToDoc } from '../utils/markdownDoc';
+import { askText } from '../utils/ask';
 
 // Visual editing of replies and notes (v12.3): bold is shown bold, a list is a list. The text kept and
 // sent is still Markdown (utils/markdownDoc.js), so drafts, templates, the AI help and the « Markdown »
@@ -30,8 +31,8 @@ export default function VisualEditor({ value, onChange, onSend, onPasteFile, han
     const { empty, $from } = ed.state.selection;
     cb.current.onCaret(empty && ed.isFocused && !$from.parent.type.spec.code ? $from.parent.textBetween(0, $from.parentOffset, '\n', '\n').split('\n').pop() : null);
   };
-  const askLink = ed => {
-    const url = window.prompt('Adresse du lien :', ed.getAttributes('link').href || 'https://');
+  const askLink = async ed => {
+    const url = await askText('Adresse du lien :', ed.getAttributes('link').href || 'https://');
     if (url === null) return true;
     const u = url.trim();
     if (!u || u === 'https://') return ed.chain().focus().extendMarkRange('link').unsetLink().run();

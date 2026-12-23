@@ -13,6 +13,7 @@ import { COMPARED, FIGURES, Figure, PeriodPicker } from '../components/TeamFigur
 import { fmtDate, fmtDay } from '../utils/format';
 import { DOMAINS } from '../utils/permissions';
 import { RoleBadge } from './Equipe';
+import { ask } from '../utils/ask';
 
 // Réglages → Équipe → one person (v16.3, utils/teamInsight.js): grades, teams, skills and absences;
 // what the person really can do and see, and the grade it comes from; what they did
@@ -115,9 +116,9 @@ export default function PersonPage() {
   if (!p) return <div className="p-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
   // The rights are read again after each change: they are shown as the server applies them
   const act = async (fn, ok) => { setBusy(true); try { await fn(); toast.success(ok); await load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } setBusy(false); };
-  const setRole = role => {
-    if (role === 'fondateur' && !window.confirm(`Donner le rôle « Fondateur » à ${p.username} ? Cette personne aura tous les droits, verra tous les tickets, même confidentiels, et pourra te retirer les tiens.`)) return;
-    if (p.role === 'fondateur' && !window.confirm(p.grades.length ? `Retirer le rôle « Fondateur » à ${p.username} ? Il ne lui restera que les droits de ses grades.` : `Retirer le rôle « Fondateur » à ${p.username} ? Sans grade, il ne lui restera aucun droit.`)) return;
+  const setRole = async role => {
+    if (role === 'fondateur' && !await ask(`Donner le rôle « Fondateur » à ${p.username} ? Cette personne aura tous les droits, verra tous les tickets, même confidentiels, et pourra te retirer les tiens.`)) return;
+    if (p.role === 'fondateur' && !await ask(p.grades.length ? `Retirer le rôle « Fondateur » à ${p.username} ? Il ne lui restera que les droits de ses grades.` : `Retirer le rôle « Fondateur » à ${p.username} ? Sans grade, il ne lui restera aucun droit.`)) return;
     act(() => api.patch(`/users/${p.user_id}/role`, { role }), 'Rôle mis à jour');
   };
   const canGrade = founder || !self, free = grades.filter(g => !p.grades.some(x => x.id === g.id));

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, X, CornerDownRight } from 'lucide-react';
+import { ask } from '../utils/ask';
 
 const SEP = ' › ';
 const parentOf = s => (s.includes(SEP) ? s.split(SEP)[0] : null);
@@ -26,9 +27,9 @@ export default function SubjectTreeEditor({ subjects, sla, onChange }) {
     onChange([...subjects.slice(0, i + 1), path, ...subjects.slice(i + 1)], sla);
     setNewChild(x => ({ ...x, [r]: '' }));
   };
-  const remove = s => {
+  const remove = async s => {
     const gone = new Set([s, ...(parentOf(s) ? [] : children(s))]);
-    if (gone.size > 1 && !window.confirm(`Retirer « ${s} » et ses ${gone.size - 1} sous-catégorie(s) ?`)) return;
+    if (gone.size > 1 && !await ask(`Retirer « ${s} » et ses ${gone.size - 1} sous-catégorie(s) ?`)) return;
     onChange(subjects.filter(x => !gone.has(x)), Object.fromEntries(Object.entries(sla || {}).filter(([k]) => !gone.has(k))));
   };
   const setSla = (s, v) => {

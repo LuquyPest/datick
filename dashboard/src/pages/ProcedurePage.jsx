@@ -6,6 +6,7 @@ import EditorPage, { StateBadge } from '../components/EditorPage';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import SortableList, { moved } from '../components/SortableList';
 import useEditor from '../hooks/useEditor';
+import { ask } from '../utils/ask';
 
 // Procédures → one procedure (v16.4): its steps, and the list to tick on the ticket page
 const LIST = '/procedures', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4', MAX = 30;
@@ -35,7 +36,7 @@ export default function ProcedurePage() {
   if (!form) return <div className="p-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
   const steps = l => set({ steps: l }), ready = form.title.trim() && form.steps.some(s => s.text.trim());
   const save = () => act(() => (isNew ? api.post('/procedures', { ...bodyOf(form), position: 1000 }) : api.patch(`/procedures/${form.id}`, bodyOf(form))), isNew ? 'Procédure créée' : 'Procédure modifiée', p => { open(withKeys(p)); if (isNew) navigate(`${LIST}/${p.id}`, { replace: true }); });
-  const remove = () => window.confirm(`Supprimer la procédure « ${saved.title} » (et les cases déjà cochées sur les tickets) ?`) && act(() => api.delete(`/procedures/${form.id}`), 'Procédure supprimée', () => { open(saved); navigate(LIST); });
+  const remove = async () => await ask(`Supprimer la procédure « ${saved.title} » (et les cases déjà cochées sur les tickets) ?`) && act(() => api.delete(`/procedures/${form.id}`), 'Procédure supprimée', () => { open(saved); navigate(LIST); });
   return (
     <EditorPage list={LIST} listLabel="Procédures" title={form.title || 'Nouvelle procédure'} dirty={dirty} badge={!isNew && <StateBadge on={saved.active} yes="Active" no="Inactive" />} preview={<Preview form={form} />} previewLabel="Sur la fiche du ticket"
       actions={<>

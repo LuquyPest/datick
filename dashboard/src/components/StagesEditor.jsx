@@ -3,6 +3,7 @@ import { Plus, Trash2, ArrowUp, ArrowDown, Loader2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useStages, setStagesCache, STAGE_CLS, STAGE_COLOR_NAMES } from '../hooks/useStages';
+import { ask } from '../utils/ask';
 
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 const KINDS = [['open', 'Ouvert'], ['waiting', 'En attente'], ['in_progress', 'En cours']];
@@ -65,7 +66,7 @@ export default function StagesEditor({ discord, categories = [] }) {
                 className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Enregistrer</button>
               <button onClick={() => move(i, -1)} disabled={busy || i === 0} aria-label={`Monter ${s.label}`} className="p-1.5 rounded-lg border border-overlay/8 text-ink-3 hover:text-ink-1 disabled:opacity-30"><ArrowUp size={12} /></button>
               <button onClick={() => move(i, 1)} disabled={busy || i === custom.length - 1} aria-label={`Descendre ${s.label}`} className="p-1.5 rounded-lg border border-overlay/8 text-ink-3 hover:text-ink-1 disabled:opacity-30"><ArrowDown size={12} /></button>
-              <button onClick={() => window.confirm(`Supprimer le statut « ${s.label} » ? Ses tickets reviennent en « ${KINDS.find(k => k[0] === s.kind)[1]} ».`) && run(() => api.delete(`/stages/${s.id}`), 'Statut supprimé')} disabled={busy}
+              <button onClick={async () => await ask(`Supprimer le statut « ${s.label} » ? Ses tickets reviennent en « ${KINDS.find(k => k[0] === s.kind)[1]} ».`) && run(() => api.delete(`/stages/${s.id}`), 'Statut supprimé')} disabled={busy}
                 aria-label={`Supprimer ${s.label}`} className="p-1.5 rounded-lg border border-overlay/8 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>
             </div>
           </div>

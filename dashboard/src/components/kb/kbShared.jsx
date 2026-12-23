@@ -3,6 +3,7 @@ import { Globe, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api';
 import { useAuth } from '../../App';
+import { askText } from '../../utils/ask';
 
 // Shared by the pages of the knowledge base (v15.5): the list, an article, its editor.
 export const VISIBILITY = [['members', 'Les membres connectés'], ['public', 'Tout le monde (base publique)'], ['organization', 'Une organisation'], ['staff', 'Le staff seulement'], ['team', 'Une équipe du staff'], ['grades', 'Certains grades du staff']].map(([value, label]) => ({ value, label }));
@@ -56,6 +57,6 @@ export function useKbChoices(enabled) {
 export const categoriesOf = entries => [...new Set(entries.map(e => e.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
 export async function askReject() {
-  const comment = window.prompt('Pourquoi ? (renvoyé à son auteur)');
+  const comment = await askText('Pourquoi ? (renvoyé à son auteur)');
   return comment?.trim() || null;
 }

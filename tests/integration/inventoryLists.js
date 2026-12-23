@@ -68,9 +68,9 @@ module.exports.testInventoryLists = async function testInventoryLists({ check, r
     const rows = await db('SELECT DISTINCT location, status, owner_contact_id FROM assets WHERE id IN (?)', [ids]);
     check(P + 'rendre, lieu et statut en lot', [back, place, st].map(y => y.body.done).join() === '2,3,3' && rows.length === 1 && rows[0].location === 'Nantes' && rows[0].status === 'in_use' && rows[0].owner_contact_id === null, J([back.body, place.body, st.body, rows]));
     const wrong = [];
-    for (const y of [{ ids: [], action: 'return' }, { ids, action: 'status', value: 'perdu' }, { ids, action: 'effacer' }, { ids: Array.from({ length: 501 }, (_, i) => i + 1), action: 'return' }]) wrong.push((await s('POST', '/api/assets/bulk', y)).status);
+    for (const y of [{ ids: [], action: 'return' }, { ids, action: 'status', value: 'perdu' }, { ids, action: 'effacer' }, { ids, action: 'constructor' }, { ids: Array.from({ length: 501 }, (_, i) => i + 1), action: 'return' }]) wrong.push((await s('POST', '/api/assets/bulk', y)).status);
     const log = await db("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'asset_bulk' AND actor_id = ?", [S]);
-    check(P + 'lot refusé s\'il n\'a pas de sens ; les autres sont au journal', wrong.join() === '400,400,400,400' && Number(log[0].n) === 4, J([wrong, log]));
+    check(P + 'lot refusé s\'il n\'a pas de sens ; les autres sont au journal', wrong.join() === '400,400,400,400,400' && Number(log[0].n) === 4, J([wrong, log]));
 
     // ── The map: a needs b, b needs c ──
     await s('POST', `/api/assets/${a}/relations`, { to: b, kind: 'depends_on' });

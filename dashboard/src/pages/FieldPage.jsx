@@ -7,6 +7,7 @@ import EditorPage, { StateBadge } from '../components/EditorPage';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import { FIELD_TYPES, FieldInput, HAS_CHOICES } from '../components/TicketField';
 import useEditor from '../hooks/useEditor';
+import { ask } from '../utils/ask';
 
 // Réglages → Champs personnalisés → one field (v16.4), with what the staff and the requester will see
 const LIST = '/reglages/champs', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
@@ -56,7 +57,7 @@ export default function FieldPage() {
   const locked = !isNew && form.editable === false, problems = problemsOf(form), filled = saved.tickets || 0;
   const lost = filled > 0 && (form.type !== saved.type || saved.choices.some(c => !choices(form).includes(c)));
   const save = () => act(() => (isNew ? api.post('/fields', { ...bodyOf(form), position: 1000 }) : api.patch(`/fields/${form.id}`, bodyOf(form))), isNew ? 'Champ créé' : 'Champ enregistré', f => { open({ ...saved, ...f }); if (isNew) navigate(`${LIST}/${f.id}`, { replace: true }); });
-  const remove = () => window.confirm(filled ? `Supprimer le champ « ${saved.label} » et sa valeur sur ${filled} ticket(s) ?` : `Supprimer le champ « ${saved.label} » ?`)
+  const remove = async () => await ask(filled ? `Supprimer le champ « ${saved.label} » et sa valeur sur ${filled} ticket(s) ?` : `Supprimer le champ « ${saved.label} » ?`)
     && act(() => api.delete(`/fields/${form.id}`), 'Champ supprimé', () => { open(saved); navigate(LIST); });
   return (
     <EditorPage list={LIST} listLabel="Champs personnalisés" title={form.label || 'Nouveau champ'} dirty={dirty} badge={!isNew && <StateBadge on={saved.active} yes="Actif" no="Inactif" />} preview={<Preview form={form} />}

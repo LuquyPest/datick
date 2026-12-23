@@ -19,6 +19,15 @@ for (const [fr] of sorted) {
   const winner = sorted.find(([, re]) => re.test(sample))[0];
   if (!exact.has(sample) && winner !== fr) fail(`en.TEMPLATES : « ${fr} » n'est jamais utilisé, « ${winner} » passe avant`);
 }
+// v17.1: one line per French text. A word written twice had two translations, and only one was ever shown
+const seen = new Set();
+for (const [fr] of [...en.ENTRIES, ...en.TEMPLATES]) {
+  const k = fr.replace(/\s+/g, ' ').trim();
+  if (seen.has(k)) fail(`en : « ${fr} » est écrit deux fois`);
+  seen.add(k);
+}
+// A part is numbered in a translation: a bare « {} » was shown as it is
+for (const lang of ['en', ...LANGS]) for (const [fr, t] of (await import(`../src/i18n/${lang}.js`)).TEMPLATES) if (t.includes('{}')) fail(`${lang} : « ${fr} » : écris {1}, {2}… dans la traduction`);
 for (const lang of LANGS) {
   const d = await import(`../src/i18n/${lang}.js`);
   for (const key of ['ENTRIES', 'TEMPLATES']) {

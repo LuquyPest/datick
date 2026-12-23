@@ -4,6 +4,7 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import EscalationLevels from './EscalationLevels';
 import { translateText } from '../i18n';
+import { ask } from '../utils/ask';
 
 // Paramètres → Horaires → Objectifs SLA (v5.1): time to first response and to resolution, in
 // business hours of the ticket's calendar; the most precise objective wins (utils/slaPolicies.js).
@@ -204,7 +205,7 @@ export default function SlaPoliciesEditor() {
   };
   const saveTable = async rows => {
     const gone = rows.filter(([k, v]) => byRow[k] && !v.ttoMinutes && !v.ttrMinutes).map(([k]) => byRow[k]);
-    if (gone.length && !window.confirm(`Supprimer l'objectif « ${gone.map(p => p.name).join(', ')} » ?`)) return;
+    if (gone.length && !await ask(`Supprimer l'objectif « ${gone.map(p => p.name).join(', ')} » ?`)) return;
     await run(async () => {
       let r = { data: { policies: list } };
       for (const [k, v] of rows) {
@@ -218,7 +219,7 @@ export default function SlaPoliciesEditor() {
   const editor = p => (
     <PolicyForm key={`${p.id}-${key}`} initial={p} subjects={subjects} teams={teams} staff={staff} orgs={orgs} busy={busy} onClose={() => setOpenId(null)}
       onSave={v => run(() => api.put(`/sla-policies/${p.id}`, body(v)), 'Objectif enregistré')}
-      onDelete={() => window.confirm(`Supprimer l'objectif « ${p.name} » ?`) && run(() => api.delete(`/sla-policies/${p.id}`), 'Objectif supprimé')} />
+      onDelete={async () => await ask(`Supprimer l'objectif « ${p.name} » ?`) && run(() => api.delete(`/sla-policies/${p.id}`), 'Objectif supprimé')} />
   );
   return (
     <div className="space-y-4 max-w-4xl">

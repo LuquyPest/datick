@@ -3,6 +3,7 @@ import { Ban, Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Blocked periods of the changes (v14.2, utils/changeBlackouts.js)
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -38,7 +39,7 @@ export default function ChangeBlackouts({ canEdit, onChange }) {
               </div>
               {canEdit && <>
                 <button type="button" onClick={() => setForm({ id: b.id, title: b.title, reason: b.reason, startsAt: local(b.startsAt), endsAt: local(b.endsAt) })} aria-label={`Modifier « ${b.title} »`} className="tap text-ink-4 hover:text-ink-1"><Pencil size={12} /></button>
-                <button type="button" onClick={() => window.confirm(`Supprimer « ${b.title} » ?`) && act(api.delete(`/changes/blackouts/${b.id}`), 'Période supprimée')} aria-label={`Supprimer « ${b.title} »`} className="tap text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
+                <button type="button" onClick={async () => await ask(`Supprimer « ${b.title} » ?`) && act(api.delete(`/changes/blackouts/${b.id}`), 'Période supprimée')} aria-label={`Supprimer « ${b.title} »`} className="tap text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
               </>}
             </li>
           );

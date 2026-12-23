@@ -11,6 +11,7 @@ import ScheduledBackupCard from '../../components/ScheduledBackupCard';
 import InstanceSiemCard from '../../components/InstanceSiemCard';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../../utils/format';
+import { ask } from '../../utils/ask';
 
 const card = 'glass-dark rounded-2xl border border-overlay/8 p-5';
 const fmtDur = s => (s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.floor(s / 86400)} j ${Math.floor((s % 86400) / 3600)} h`);
@@ -54,7 +55,7 @@ function MetricsCard() {
   useEffect(() => { api.get('/instance/metrics').then(r => setM(r.data)).catch(() => {}); }, []);
   if (!m || typeof m.enabled !== 'boolean') return null;
   const change = async enabled => {
-    if (m.enabled && !window.confirm(enabled ? 'Créer un nouveau jeton ? L\'ancien cessera de fonctionner.' : 'Couper les métriques ? Le jeton actuel cessera de fonctionner.')) return;
+    if (m.enabled && !await ask(enabled ? 'Créer un nouveau jeton ? L\'ancien cessera de fonctionner.' : 'Couper les métriques ? Le jeton actuel cessera de fonctionner.')) return;
     setBusy(true);
     try {
       const r = await api.put('/instance/metrics', { enabled });
@@ -117,7 +118,7 @@ function VersionCard() {
     setBusy(false);
   };
   const update = async () => {
-    if (!window.confirm(`Mettre à jour vers ${u.latest} ? Si la sauvegarde planifiée de l'instance est réglée, elle part d'abord. Le bot redémarre (environ une minute) ; s'il ne redémarre pas correctement, la version précédente revient seule.`)) return;
+    if (!await ask(`Mettre à jour vers ${u.latest} ? Si la sauvegarde planifiée de l'instance est réglée, elle part d'abord. Le bot redémarre (environ une minute) ; s'il ne redémarre pas correctement, la version précédente revient seule.`)) return;
     try { await api.post('/instance/update'); toast.success('Mise à jour lancée'); load(); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
@@ -215,9 +216,9 @@ function RestoreCard() {
     setBusy(false);
   };
   const start = () => act(async () => { await api.post('/instance/restore', { archive, guildId, confirm }); setConfirm(''); }, null);
-  const rollback = id => window.confirm(`Annuler la restauration de ${nameOf(id)} ? Ses tables d'avant reviennent, celles restaurées sont gardées à leur place.`)
+  const rollback = async id => await ask(`Annuler la restauration de ${nameOf(id)} ? Ses tables d'avant reviennent, celles restaurées sont gardées à leur place.`)
     && act(() => api.post(`/instance/restore/${id}/rollback`), 'Restauration annulée');
-  const dropPrev = id => window.confirm(`Supprimer définitivement la copie d'avant restauration de ${nameOf(id)} ?`)
+  const dropPrev = async id => await ask(`Supprimer définitivement la copie d'avant restauration de ${nameOf(id)} ?`)
     && act(() => api.delete(`/instance/restore/${id}/previous`), 'Copie supprimée');
   const select = 'w-full bg-surface border border-overlay/8 rounded-lg px-2.5 py-1.5 text-xs text-ink-1';
   return (

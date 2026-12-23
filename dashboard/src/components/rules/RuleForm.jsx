@@ -6,6 +6,7 @@ import { fmtDate } from '../../utils/format';
 import { CHOICES, Chips, INPUT } from './shared';
 import { valuesOf } from '../TicketField';
 import StepList, { flat, moveStep, numeric } from './RuleSteps';
+import { ask } from '../../utils/ask';
 
 // The form of a rule (v5.2, utils/ruleEngine.js): WHEN · IF · THEN, on its own page since v16 (pages/RulePage.jsx)
 // v12 (ROADMAP 2.5): nested groups of conditions, SINON, new triggers, runs per ticket, versions, simulation
@@ -128,7 +129,7 @@ export function Versions({ rule, busy, onRestore }) {
           {v.by && <span className="text-ink-3">{v.by}</span>}
           <span className="text-ink-3">{`${v.rule.conditions?.length || 0} condition(s), ${(v.rule.actions?.length || 0) + (v.rule.elseActions?.length || 0)} action(s)`}</span>
           {i === 0 ? <span className="ml-auto text-[11px] text-ink-3">Version actuelle</span>
-            : <button type="button" disabled={busy} onClick={() => window.confirm('Revenir à cette version de la règle ?') && onRestore(v.id)} className="ml-auto px-2 py-0.5 rounded-md border border-overlay/8 text-ink-2 hover:text-ink-1">Restaurer</button>}
+            : <button type="button" disabled={busy} onClick={async () => await ask('Revenir à cette version de la règle ?') && onRestore(v.id)} className="ml-auto px-2 py-0.5 rounded-md border border-overlay/8 text-ink-2 hover:text-ink-1">Restaurer</button>}
         </li>
       ))}
     </ul>
@@ -172,7 +173,7 @@ export default function RuleForm({ rule: r, saved, ctx, busy, onChange, onSecret
               <p className="flex flex-wrap items-center gap-1.5">Adresse :
                 <code className="font-mono text-ink-2 break-all">{absolute(saved?.hookUrl)}</code>
                 <button type="button" onClick={() => navigator.clipboard?.writeText(absolute(saved?.hookUrl)).then(() => toast.success('Copié'))} aria-label="Copier l'adresse du webhook entrant" className="p-1 text-ink-3 hover:text-ink-1"><Copy size={11} /></button>
-                <button type="button" disabled={busy} onClick={() => window.confirm('Créer une nouvelle adresse ? L\'ancienne ne fonctionnera plus.') && onSecret()} className="px-2 py-0.5 rounded-md border border-overlay/8 text-ink-2 hover:text-ink-1 inline-flex items-center gap-1"><RefreshCw size={11} /> Nouvelle adresse</button>
+                <button type="button" disabled={busy} onClick={async () => await ask('Créer une nouvelle adresse ? L\'ancienne ne fonctionnera plus.') && onSecret()} className="px-2 py-0.5 rounded-md border border-overlay/8 text-ink-2 hover:text-ink-1 inline-flex items-center gap-1"><RefreshCw size={11} /> Nouvelle adresse</button>
               </p>
               <p>{'POST en JSON : { "ticket": 123, "message": "texte facultatif" }. La règle s\'applique à ce ticket s\'il est ouvert ; le message sert aux conditions « Mots dans le message ».'}</p>
             </>) : <p>L'adresse du webhook apparaît une fois la règle enregistrée.</p>}

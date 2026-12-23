@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Trash2, Users } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 
 // Planning → Plannings communs (v8, utils/sharedPlanning.js): founders create a shared planning
 // (« Astreinte », « Permanence N1 »…) and choose its people and teams
@@ -18,7 +19,7 @@ export default function SharedPlannings({ plannings, staff, teams, onChange }) {
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
   const remove = async p => {
-    if (!window.confirm(`Supprimer le planning « ${p.name} » et ses créneaux ?`)) return;
+    if (!await ask(`Supprimer le planning « ${p.name} » et ses créneaux ?`)) return;
     try { await api.delete(`/planning/shared/${p.id}`); toast.success('Planning commun supprimé'); onChange(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
   return (

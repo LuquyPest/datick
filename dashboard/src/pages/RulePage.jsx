@@ -12,6 +12,7 @@ import { ACTIONS } from '../components/rules/shared';
 import RuleForm, { TestTree, Versions, bodyOf, hasActions } from '../components/rules/RuleForm';
 import RulePhrase from '../components/rules/RulePhrase';
 import { flat } from '../components/rules/RuleSteps';
+import { ask } from '../utils/ask';
 
 // Réglages → Règles → one rule (v16): read as a sentence, written block by block, tried on a real
 // ticket without touching it, kept as a draft, then turned on. While an active rule has a draft, the
@@ -116,7 +117,7 @@ export default function RulePage() {
     : run(() => (saved.active ? api.put(`/rules/${saved.id}/draft`, body(true)) : api.put(`/rules/${saved.id}`, body(false))), 'Brouillon enregistré'));
   const publish = () => run(() => (isNew ? api.post('/rules', body(true)) : api.put(`/rules/${saved.id}`, body(true))), saved?.active ? 'Règle publiée' : 'Règle activée');
   const remove = async () => {
-    if (!window.confirm(`Supprimer la règle « ${saved.name} » ?`)) return;
+    if (!await ask(`Supprimer la règle « ${saved.name} » ?`)) return;
     setBusy(true);
     try { await api.delete(`/rules/${saved.id}`); toast.success('Règle supprimée'); navigate(LIST); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); setBusy(false); }
   };
@@ -129,7 +130,7 @@ export default function RulePage() {
       {saved?.draft && (
         <div className="rounded-2xl border border-amber-500/25 bg-amber-500/6 p-4 flex flex-wrap items-center gap-3 text-xs text-ink-2">
           <p className="flex-1 min-w-52">Tu vois le brouillon. La version publiée reste en place tant que tu ne publies pas celui-ci.</p>
-          <button type="button" disabled={busy} onClick={() => window.confirm('Abandonner le brouillon et revenir à la version publiée ?') && run(() => api.delete(`/rules/${saved.id}/draft`), 'Brouillon abandonné')} className={SECONDARY}>Abandonner le brouillon</button>
+          <button type="button" disabled={busy} onClick={async () => await ask('Abandonner le brouillon et revenir à la version publiée ?') && run(() => api.delete(`/rules/${saved.id}/draft`), 'Brouillon abandonné')} className={SECONDARY}>Abandonner le brouillon</button>
         </div>
       )}
       {last && (

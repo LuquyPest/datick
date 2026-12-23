@@ -35,8 +35,9 @@ async function bulk(db, { ids, action, value } = {}, actor) {
   if (list.length > MAX_BULK) return { error: `${MAX_BULK} éléments au plus à la fois` };
   if (action === 'status' && !A.STATUSES.includes(value)) return { error: 'Statut invalide' };
   if (action === 'location' && typeof value !== 'string') return { error: 'Lieu invalide' };
-  const run = { status: id => A.updateAsset(db, id, { status: value }, actor), location: id => A.updateAsset(db, id, { location: value }, actor), person: id => handOver(db, id, { contactId: value }, actor), return: id => takeBack(db, id, {}, actor) }[action];
-  if (!run) return { error: 'Action inconnue' };
+  const actions = { status: id => A.updateAsset(db, id, { status: value }, actor), location: id => A.updateAsset(db, id, { location: value }, actor), person: id => handOver(db, id, { contactId: value }, actor), return: id => takeBack(db, id, {}, actor) };
+  const run = typeof action === 'string' && Object.hasOwn(actions, action) ? actions[action] : null;
+  if (typeof run !== 'function') return { error: 'Action inconnue' };
   const names = new Map((await db('SELECT id, name FROM assets WHERE id IN (?)', [list])).map(a => [a.id, a.name]));
   const out = { done: 0, errors: [] };
   for (const id of list) {

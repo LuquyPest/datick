@@ -9,7 +9,7 @@ const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 const supported = () => typeof window !== 'undefined' && !!navigator.mediaDevices && typeof window.MediaRecorder !== 'undefined';
 
 export const RECORDER_FR = {
-  screenshot: 'Capture d\'écran', video: 'Vidéo de l\'écran', voice: 'Message vocal', stop: 'Arrêter', recording: 'Enregistrement…', denied: 'Accès refusé par le navigateur',
+  screenshot: 'Capture d\'écran', video: 'Vidéo de l\'écran', voice: 'Message vocal', stop: 'Arrêter', recording: 'Prise en cours…', denied: 'Accès refusé par le navigateur',
 };
 
 export default function Recorder({ onFile, labels = RECORDER_FR, disabled = false, onError }) {

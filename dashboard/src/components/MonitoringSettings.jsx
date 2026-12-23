@@ -3,6 +3,7 @@ import { Activity, Plus, Trash2 } from 'lucide-react';
 import api from '../api';
 import TestButton from './TestButton';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 
 // Paramètres → Intégrations → Supervision (v7, utils/monitoringAlerts.js)
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -28,7 +29,7 @@ export default function MonitoringSettings() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium text-ink-1">{s.name}</span><span className="text-ink-4">{`${d.kinds[s.kind]} · ${PRIO[s.priority]}${s.autoClose ? ' · fermé à la fin de l\'alerte' : ''}${s.active ? '' : ' · coupée'}`}</span>
               <button type="button" onClick={() => act(api.put(`/monitoring-sources/${s.id}`, { ...s, active: !s.active }))} className="ml-auto text-ink-3 hover:text-ink-1 underline">{s.active ? 'Couper' : 'Activer'}</button>
-              <button type="button" onClick={() => window.confirm(`Supprimer la source « ${s.name} » ?`) && act(api.delete(`/monitoring-sources/${s.id}`))} aria-label={`Supprimer la source « ${s.name} »`} className="text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
+              <button type="button" onClick={async () => await ask(`Supprimer la source « ${s.name} » ?`) && act(api.delete(`/monitoring-sources/${s.id}`))} aria-label={`Supprimer la source « ${s.name} »`} className="text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
             </div>
             <p className="flex flex-wrap items-center gap-2 text-ink-3 break-all"><code className="px-1 rounded bg-overlay/6" translate="no">{s.url}</code><button type="button" onClick={() => copy(s.url)} className="min-h-6 underline hover:text-ink-1">Copier</button>
               <button type="button" onClick={() => act(api.put(`/monitoring-sources/${s.id}`, { ...s, newSecret: true }), 'Nouvelle adresse')} className="min-h-6 underline hover:text-ink-1">Nouvelle adresse</button></p>

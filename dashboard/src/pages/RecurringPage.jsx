@@ -7,6 +7,7 @@ import { DAYS, FREQ } from '../components/RecurringEditor';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import useEditor from '../hooks/useEditor';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Catalogue → Tickets récurrents → one of them (v16.4), with its next openings
 const LIST = '/reglages/catalogue?vue=recurrents', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
@@ -46,7 +47,7 @@ export default function RecurringPage() {
   if (!form) return <div className="p-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
   const save = () => act(() => (isNew ? api.post('/recurring', bodyOf(form)) : api.put(`/recurring/${form.id}`, bodyOf(form))), isNew ? 'Récurrence créée' : 'Récurrence enregistrée', d => { open(find(d, isNew ? d.id : form.id)); if (isNew) navigate(`/reglages/recurrents/${d.id}`, { replace: true }); });
   const run = () => act(() => api.post(`/recurring/${form.id}/run`), d => `Ticket #${d.ticketId} ouvert`, d => open(find(d, form.id)));
-  const remove = () => window.confirm(`Supprimer la récurrence « ${saved.name} » ?`) && act(() => api.delete(`/recurring/${form.id}`), 'Récurrence supprimée', () => { open(saved); navigate(LIST); });
+  const remove = async () => await ask(`Supprimer la récurrence « ${saved.name} » ?`) && act(() => api.delete(`/recurring/${form.id}`), 'Récurrence supprimée', () => { open(saved); navigate(LIST); });
   const pick = (k, number) => e => set({ [k]: e.target.value ? (number ? Number(e.target.value) : e.target.value) : null });
   return (
     <EditorPage list={LIST} listLabel="Tickets récurrents" title={form.name || 'Nouveau ticket récurrent'} dirty={dirty} badge={!isNew && <StateBadge on={saved.active} yes="Active" no="Inactive" />} preview={<Next form={form} />} previewLabel="Prochaines ouvertures"

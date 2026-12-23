@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Activity, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 
 // Incidents → Page de statut (v7, utils/statusPage.js): the public page of the space, its components
 // and their state; the incidents marked « public » appear on it
@@ -31,7 +32,7 @@ export default function StatusPageSettings({ canManage }) {
             <select value={c.status} disabled={!canManage} onChange={e => act(api.patch(`/status-page/components/${c.id}/status`, { status: e.target.value }), 'État changé')} aria-label={`État de « ${c.name} »`} className={`${INPUT} w-44!`}>
               {s.states.map(k => <option key={k} value={k}>{STATUS_LABELS[k]}</option>)}
             </select>
-            {canManage && <button type="button" onClick={() => window.confirm(`Supprimer « ${c.name} » ?`) && act(api.delete(`/status-page/components/${c.id}`))} aria-label={`Supprimer « ${c.name} »`} className="text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>}
+            {canManage && <button type="button" onClick={async () => await ask(`Supprimer « ${c.name} » ?`) && act(api.delete(`/status-page/components/${c.id}`))} aria-label={`Supprimer « ${c.name} »`} className="text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>}
           </li>
         ))}
       </ul>

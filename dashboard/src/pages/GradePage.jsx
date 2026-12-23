@@ -8,6 +8,7 @@ import EditorPage from '../components/EditorPage';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import useLeaveGuard from '../hooks/useLeaveGuard';
 import { DOMAINS, PERMISSIONS, STARTERS, permLabel } from '../utils/permissions';
+import { ask } from '../utils/ask';
 
 // Réglages → Grades → one grade (v16.3): its permissions by domain on the left; on the right, before
 // saving, who would gain and who would lose what (utils/teamInsight.js on the server)
@@ -90,7 +91,7 @@ export default function GradePage() {
   const remove = () => act(async () => {
     const list = (await api.post(`/grades/${g.id}/impact`, { remove: true })).data.people;
     const names = `${list.slice(0, 5).map(p => p.username).join(', ')}${list.length > 5 ? '…' : ''}`;
-    if (!window.confirm(list.length ? `Supprimer le grade « ${saved.name} » ? Les tickets réservés à ce grade deviendront visibles de toute l'équipe, et ${list.length} personne(s) perdront des droits : ${names}` : `Supprimer le grade « ${saved.name} » ? Les tickets réservés à ce grade deviendront visibles de toute l'équipe.`)) return;
+    if (!await ask(list.length ? `Supprimer le grade « ${saved.name} » ? Les tickets réservés à ce grade deviendront visibles de toute l'équipe, et ${list.length} personne(s) perdront des droits : ${names}` : `Supprimer le grade « ${saved.name} » ? Les tickets réservés à ce grade deviendront visibles de toute l'équipe.`)) return;
     await api.delete(`/grades/${g.id}`);
     toast.success('Grade supprimé'); setG(saved); navigate(LIST);
   });

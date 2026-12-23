@@ -4,6 +4,7 @@ import { Loader2, Minus, Package, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Consumables of the inventory (v14.8, utils/consumables.js): the stock, what goes in and out, the threshold
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -45,7 +46,7 @@ function Item({ id, canWrite, onChanged, onGone }) {
     try { setC((await api.post(`/consumables/${id}/moves`, { delta: sign * Number(m.qty), reason: m.reason, ticketId: m.ticketId || null })).data); setM({ qty: 1, reason: '', ticketId: '' }); onChanged(); } catch (err) { fail(err); } finally { setBusy(false); }
   };
   const save = async b => { try { setC((await api.put(`/consumables/${id}`, b)).data); setEdit(false); onChanged(); toast.success('Consommable enregistré'); } catch (err) { fail(err); } };
-  const del = async () => { if (!window.confirm(`Supprimer « ${c.name} » et ses mouvements ?`)) return; try { await api.delete(`/consumables/${id}`); onGone(); onChanged(); } catch (err) { fail(err); } };
+  const del = async () => { if (!await ask(`Supprimer « ${c.name} » et ses mouvements ?`)) return; try { await api.delete(`/consumables/${id}`); onGone(); onChanged(); } catch (err) { fail(err); } };
   if (edit) return <ItemForm item={c} onSave={save} onCancel={() => setEdit(false)} onDelete={del} />;
   const ok = Number.isInteger(Number(m.qty)) && Number(m.qty) > 0;
   return (

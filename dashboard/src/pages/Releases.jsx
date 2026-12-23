@@ -14,6 +14,7 @@ import { staffOptions, useStaff } from '../hooks/useStaff';
 import { CHANGE_STATUS, RELEASE_STATUS, RISK, TONES, options } from '../utils/changeLabels';
 import { searchChanges } from '../utils/searchChanges';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Mises en production (v7, utils/releases.js): changes taken to production together, stage by stage.
 // v15.4: a list and a page, like the changes
@@ -76,9 +77,9 @@ function Detail({ id, canEdit }) {
   const edit = canEdit ? set : () => undefined;
   const move = s => act(api.post(`${url}/status`, { status: s }), RELEASE_STATUS[s]);
   // The server asks for the review to finish or roll back: it is written on the way
-  const ask = s => { if (['done', 'rolled_back'].includes(s) && !r.review.trim()) setEnding(s); else move(s); };
+  const next = s => { if (['done', 'rolled_back'].includes(s) && !r.review.trim()) setEnding(s); else move(s); };
   const end = async () => { if (await act(api.patch(url, { review })) && await move(ending)) { setEnding(null); setReview(''); } };
-  const del = async () => { if (!window.confirm(`Supprimer « ${r.title} » ?`)) return; try { await api.delete(url); navigate('/mises-en-production'); } catch (err) { failed(err); } };
+  const del = async () => { if (!await ask(`Supprimer « ${r.title} » ?`)) return; try { await api.delete(url); navigate('/mises-en-production'); } catch (err) { failed(err); } };
   const open = ['preparation', 'test'].includes(r.status);
   const changes = (
     <section className={`${CARD} space-y-3`}>
@@ -107,7 +108,7 @@ function Detail({ id, canEdit }) {
     <RecordPage list="/mises-en-production" listLabel="Mises en production" icon={Rocket} title={r.title} onTitle={edit('title')} badge={<Pill tone={TONES[r.status]}>{RELEASE_STATUS[r.status]}</Pill>}
       subtitle={`Mise en production #${r.id} · créée le ${fmtDate(r.createdAt)}`}
       actions={canEdit && <>
-        {NEXT[r.status].map(s => <button key={s} type="button" onClick={() => ask(s)} className={FORWARD.includes(s) ? PRIMARY : SECONDARY}>{ACTION[s]}</button>)}
+        {NEXT[r.status].map(s => <button key={s} type="button" onClick={() => next(s)} className={FORWARD.includes(s) ? PRIMARY : SECONDARY}>{ACTION[s]}</button>)}
         {!['deployment', 'verification'].includes(r.status) && <button type="button" onClick={del} aria-label="Supprimer la mise en production" title="Supprimer" className={`${SECONDARY} hover:text-red-400!`}><Trash2 size={13} aria-hidden="true" /></button>}
       </>}
       banner={<>

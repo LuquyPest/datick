@@ -4,6 +4,7 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import useDialog from '../hooks/useDialog';
 import { fmtDate } from '../utils/format';
+import { ask } from '../utils/ask';
 
 // Équipe → « Inviter » (utils/invitations.js): sends an invitation, lists those already sent
 export const ROLE_LABELS = { fondateur: 'Fondateur', support: 'Support', nouveau: 'Nouveau' };
@@ -30,7 +31,7 @@ export default function InviteDialog({ me, grades, onSent, onClose }) {
 
   const send = async e => {
     e.preventDefault();
-    if (role === 'fondateur' && !window.confirm(`Inviter ${email} comme fondateur ? Cette personne aura tous les droits, y compris celui de te retirer les tiens.`)) return;
+    if (role === 'fondateur' && !await ask(`Inviter ${email} comme fondateur ? Cette personne aura tous les droits, y compris celui de te retirer les tiens.`)) return;
     setBusy(true);
     try {
       await api.post('/invitations', { email, role, gradeId: gradeId || null });

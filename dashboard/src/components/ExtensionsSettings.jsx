@@ -3,6 +3,7 @@ import { Puzzle, Trash2 } from 'lucide-react';
 import api from '../api';
 import TestButton from './TestButton';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 
 // Paramètres → Intégrations → Extensions (v7, utils/extensions.js): founders
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -33,7 +34,7 @@ export default function ExtensionsSettings() {
             <span className="text-ink-4">{[e.panel && 'panneau', e.webhook && `webhook (${e.webhook.events.join(', ')})`, e.permissions.length && `API : ${e.permissions.join(', ')}`].filter(Boolean).join(' · ')}</span>
             {e.webhook && <TestButton url={`/extensions/${e.id}/test`} label="Tester le webhook" />}
             <button type="button" onClick={() => act(api.patch(`/extensions/${e.id}`, { active: !e.active }))} className="ml-auto text-ink-3 hover:text-ink-1 underline">{e.active ? 'Couper' : 'Activer'}</button>
-            <button type="button" onClick={() => window.confirm(`Supprimer l'extension « ${e.name} » ? Sa clé API cesse aussitôt de marcher.`) && act(api.delete(`/extensions/${e.id}`))} aria-label={`Supprimer l'extension « ${e.name} »`} className="text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
+            <button type="button" onClick={async () => await ask(`Supprimer l'extension « ${e.name} » ? Sa clé API cesse aussitôt de marcher.`) && act(api.delete(`/extensions/${e.id}`))} aria-label={`Supprimer l'extension « ${e.name} »`} className="text-ink-4 hover:text-red-400"><Trash2 size={12} /></button>
           </li>
         ))}
       </ul>
