@@ -22,7 +22,7 @@ When picking the subject, the member can ask for a **confidential** ticket (repo
 
 Subjects are arranged in **categories** and **sub-categories** (**Settings → Subjects and priorities → Ticket subjects**): « Billing », then « Billing › Refund », « Billing › Plan change »… Two levels, up to 60 subjects; the subjects already there are categories. On Discord, the member picks the category, then the sub-category (or « other request » in the category); the member space and the widget list them with their path.
 
-A sub-category **inherits** what is set on its category: subject rules, custom fields, intake form, procedures, suggested templates, incidents, team. What is set on the sub-category applies to it only. Each subject can have a **deadline**: it replaces that of each stage that has one (a stage without a deadline stays without), the sub-category taking its category's when it has none of its own.
+A sub-category **inherits** what is set on its category: subject rules, custom fields, intake form, procedures, suggested templates, incidents, team. What is set on the sub-category applies to it only. Each subject can have a **deadline**: it replaces that of each status that has one (a status without a deadline stays without), the sub-category taking its category's when it has none of its own.
 
 ## Staff side
 
@@ -43,21 +43,21 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 - **At the top**: the breadcrumb (« Tickets › #12 »), the state, priority, type, time left, and the actions: **Reply**, **Add a note**, **Close the ticket** (or **Reopen**), pin, follow, requester history, voice channel, PDF.
 - **The title**, then who opened the ticket, when and through which channel (Discord, e-mail or web).
 - **Three tabs**: *Conversation* (each message in its own card: by default the requester on a tinted background, staff replies on a plain one, internal notes in orange; see [message colours](#message-colours)), *Tasks and time* (time spent, checklists, tasks, cost, approvals) and *Links* (linked tickets, problems, major incidents, changes, assets, Jira, GitHub or GitLab issues). The open tab is in the address (`?onglet=liens`): a link leads straight to the right tab.
-- **On the right**, a summary always on top (state, stage, SLA time, requester, assignees, opening date), then five groups that fold: *State* (stage, SLA objectives, resolution, snoozing, satisfaction), *Requester* (information, contact card, organisation, participants, copies, CRM), *Properties* (priority, team, assignment, tags, fields, skills, visibility), *Help* (AI summary, suggested articles, similar tickets, extensions) and *More actions* (reminders, merging, splitting, secrets, signature, spam, trash, transcript). A folded group stays folded on that browser; an empty group is not shown.
+- **On the right**, a summary always on top (state, status, SLA time, requester, assignees, opening date), then five groups that fold: *State* (status, SLA objectives, resolution, snoozing, satisfaction), *Requester* (information, contact card, organisation, participants, copies, CRM), *Properties* (priority, team, assignment, tags, fields, skills, visibility), *Help* (AI summary, suggested articles, similar tickets, extensions) and *More actions* (reminders, merging, splitting, secrets, signature, spam, trash, transcript). A folded group stays folded on that browser; an empty group is not shown.
 
 The view fits the screen: only the conversation scrolls, the reply box stays visible. On a phone, the reply box is folded into a **Reply** / **Internal note** bar to leave the room to the conversation; **Collapse** folds it while it is empty (on every screen).
 
 | | |
 |---|---|
-| **Real time** | New messages without reloading; colleagues looking at the ticket or typing a reply shown live; confirmation if someone replied while you were typing, checked by the server too (even when a live update was missed); **no overwriting**: if a colleague (or a rule) changed the priority, stage, team, type or title while you were looking, your change is refused, the page updates and says who changed it |
+| **Real time** | New messages without reloading; colleagues looking at the ticket or typing a reply shown live; confirmation if someone replied while you were typing, checked by the server too (even when a live update was missed); **no overwriting**: if a colleague (or a rule) changed the priority, status, team, type or title while you were looking, your change is refused, the page updates and says who changed it |
 | **Replies** | *Reply* or *Internal note* mode, anonymous or signed, preview of the Discord rendering, drafts kept when you change page and found again on your other devices (removed when sent, forgotten after 30 days), **tabs** of the open tickets above the ticket view (12 at most, followed from one device to another), edit or withdraw a reply already sent; screenshot, screen video or voice message recorded from the browser and attached to the reply |
-| **Templates and macros** | Ready replies with variables (`{{username}}`, `{{ticket_id}}`, custom fields…), suggested by subject; for you, for the server's staff, or — owner of the instance — for **all your servers** at once; a macro also applies actions (assign yourself, priority, tag, stage, close) ; a template can be **kept for one organisation** (« Only for tickets of … » box when saving): it comes first on its tickets and does not show on those of other organisations |
-| **Organisation** | Assignment to several people, priority, stage, tags, title (the Discord channel follows), participants, linked tickets, merging two tickets of the same member, [splitting](#splitting-a-ticket) a ticket in two |
+| **Templates and macros** | Ready replies with variables (`{{username}}`, `{{ticket_id}}`, custom fields…), suggested by subject; for you, for the server's staff, or — owner of the instance — for **all your servers** at once; a macro also applies actions (assign yourself, priority, tag, status, close) ; a template can be **kept for one organisation** (« Only for tickets of … » box when saving): it comes first on its tickets and does not show on those of other organisations |
+| **Organisation** | Assignment to several people, priority, status, tags, title (the Discord channel follows), participants, linked tickets, merging two tickets of the same member, [splitting](#splitting-a-ticket) a ticket in two |
 | **Follow-up** | Follow a ticket without being in charge, personal reminders (« Remind me »), `@name`, `@grade` or `@team` mentions in notes ([mentions](#mentions)), pinned notes |
 | **Help** | Similar tickets already solved with their answer, per-subject checklists, the requester's [contact card](#contacts) (labels, history, staff thread) |
 | **Requester context** | In the *Requester* group, on the right: their contact and **recent tickets** (subject, status, date), whichever channel they wrote from. A click shows the last messages in place; **Open side by side** keeps both tickets. Only the tickets you are allowed to see are there |
 | **Suggested articles** | The knowledge base articles whose words match the subject and first message (a word search; also [by meaning](./ai-help#search-by-meaning) if a founder has allowed it); **Insert** puts the link (public article) or the text in the reply |
-| **Time** | Per-ticket timer and time added by hand, per-stage deadline (SLA) with time left and an « Overdue » alert |
+| **Time** | Per-ticket timer and time added by hand, per-status time limit (SLA) with time left and an « Overdue » alert |
 
 ### Several tickets at once
 
@@ -253,11 +253,11 @@ The space picks its calendar; a **team** can have its own (**Team → Teams → 
 |---|---|
 | **First response** | Until the staff's first reply |
 | **Next response** (optional) | At each new message from the requester, until the staff's reply |
-| **Resolution** | Until closing (or the proposed solution); **paused** while the ticket waits for the requester (« Waiting » stage) |
+| **Resolution** | Until closing (or the proposed solution); **paused** while the ticket waits for the requester (« Waiting » status) |
 
 An objective applies to the tickets that meet **all** its criteria: priorities, types, subjects (a category covers its sub-categories), channels (Discord, e-mail, web); an empty criterion takes them all. When several fit, the **most precise** wins, then the first in the list (arrows for the order). Changing the priority, subject, type, team or a calendar recomputes the deadlines of open tickets.
 
-The ticket view shows both deadlines (on time, due soon, breached, met, missed, paused); the list flags a breached objective and the **SLA breached** filter finds it; reports by subject, team or type give the **rate of met objectives** (and the CSV export). The per-stage delays (**Settings → Statuses and time limits**) stay separate.
+The ticket view shows both deadlines (on time, due soon, breached, met, missed, paused); the list flags a breached objective and the **SLA breached** filter finds it; reports by subject, team or type give the **rate of met objectives** (and the CSV export). The time limit of each status (**Settings → Automations → Statuses and workflow**) stays separate.
 
 ### Escalation
 
@@ -275,20 +275,24 @@ The check runs every 5 minutes; each level plays **only once** per ticket (for t
 
 ## Statuses
 
-An open ticket is in a **status**: **Open**, **Waiting** or **In progress** by default. In **Settings → Statuses and time limits → Statuses**, a founder adds others of the space's own (« Waiting on supplier », « To approve »…), up to 20:
+An open ticket is in a **status**: **Open**, **Waiting** or **In progress** by default. **Settings → Automations → Statuses and workflow** brings them together: click a status to open its details, with its time limit, its **escalation** and its **transitions**. A founder adds others of the space's own (« Waiting on supplier », « To approve »…), up to 20:
 
 | Setting | |
 |---|---|
 | **Name and colour** | Shown everywhere: ticket view, Kanban (one column per status), list and filters, queue, journal, analytics |
-| **For the requester** | The built-in status they see instead (Open, Waiting or In progress): in the member space, `/mestickets` and the stage-change DM. The internal name is never shown to them |
+| **For the requester** | The built-in status they see instead (Open, Waiting or In progress): in the member space, `/mestickets` and the status-change DM. The internal name is never shown to them |
 | **Discord category** | The ticket's channel moves there (as for the built-in statuses); without a category, only threads and tickets without a channel can enter it |
 | **Deadline (SLA)** | Maximum time in this status before « Overdue », 0 = none; counted in the analytics and the monthly report |
 
-The status changes from the ticket view, in bulk from the list, through a macro, or on Discord with `/moveticket` (the space's statuses are offered). The order is set with the arrows. **Deleting** a status puts its tickets back in its built-in status, without moving their channel. Every change is in the journal.
+The status changes from the ticket view, in bulk from the list, through a macro, or on Discord with `/moveticket` (the space's statuses are offered). The order is set with the arrows of its details. **Deleting** a status puts its tickets back in its built-in status, without moving their channel. Every change is in the journal.
+
+**The escalation of a status**: its details list the « when time passes » rules aimed at this status. **Add an escalation** opens one already written (this status, its time limit): choose whom to notify or what to change, then turn it on.
+
+A status is saved **at once**; transitions go through the draft described below. The « Settings » permission lets you set the transitions; the statuses stay with the founders.
 
 ### Workflow
 
-In **Settings → Workflow**, a founder (or the « Settings » permission) chooses **which paths** a ticket takes from one status to another. Off (the default), every change is allowed. On, a ticket only goes from one status to another through a declared **transition**: **from** a status (or **Any status**) **to** another, with any of:
+On the same page, a founder (or the « Settings » permission) chooses **which paths** a ticket takes from one status to another. Off (the default), every change is allowed. On, a ticket only goes from one status to another through a declared **transition**: **from** a status (or **Any status**) **to** another, with any of:
 
 | Condition | |
 |---|---|
@@ -296,9 +300,9 @@ In **Settings → Workflow**, a founder (or the « Settings » permission) choos
 | **Someone assigned** | The ticket must have at least one assignee |
 | **Fields to fill in** | These custom fields must have a value; a checkbox must be ticked |
 
-![The workflow: the diagram, and the chosen transition beside it](/images/workflow.png)
+![Statuses and workflow: the list, the diagram, and the details of the chosen status beside them](/images/workflow.png)
 
-The **diagram** above the list shows the statuses and transitions: click a status, then another, to add a transition; click an arrow, or a line of the list, to set it in the panel beside.
+The **diagram** above the list shows the statuses and transitions: click a status to open its details, then another to add a transition; click an arrow, or a line of the list, to set it in the panel beside.
 
 **Scope**: a transition can be kept for some tickets (types, subjects, catalogue services, teams, organisations). A subject also covers its sub-subjects, an organisation its sub-organisations. Nothing ticked: it holds for every ticket. When several transitions fit a ticket, the most specific one is followed (from the exact status rather than « Any status », then the one with the most scope conditions). You can have one path for incidents and another for requests.
 
@@ -631,12 +635,12 @@ A ticket keeps its requester's organisation at the opening: it shows on the tick
 
 - **Views**: Open, My tickets, Unassigned, Followed, Waiting, In progress, Urgent, Overdue, Closed, All — and your own saved views.
 - **Filters**: those in use show as chips next to the search (“Status Open”, “Priority Urgent”), those of a view included; a click changes the value, the cross removes the filter. The others are behind **Filter**.
-- **Without opening the ticket**: the stage and the priority change from the row (**Reply** permission). With the priority matrix, the priority is computed: it does not change here.
-- **Search** in subjects with combinable operators: `tag:VIP`, `from:name`, `before:2026-10-01`, `after:2026-10-01`, `stage:waiting`, `priority:urgent`, `status:closed`, `assignee:me`, `subject:"password"`, `org:Acme` (with its sub-organisations; `org:none`), `team:N2` (`team:none`), `sla:breached`, `type:incident` or `type:request`, `field:"Country=France"` (custom field, value contained) (the French forms work too). **OR**: several values separated by commas (`tag:VIP,Gold`, `priority:urgent,normal`). **NOT**: a `-` before an operator or a word (`-tag:VIP`, `-team:N2`, `refund -card`). Switch to **Messages** to search the whole text of the conversations.
+- **Without opening the ticket**: the status and the priority change from the row (**Reply** permission). With the priority matrix, the priority is computed: it does not change here.
+- **Search** in subjects with combinable operators: `tag:VIP`, `from:name`, `before:2026-10-01`, `after:2026-10-01`, `status:waiting`, `priority:urgent`, `status:closed`, `assignee:me`, `subject:"password"`, `org:Acme` (with its sub-organisations; `org:none`), `team:N2` (`team:none`), `sla:breached`, `type:incident` or `type:request`, `field:"Country=France"` (custom field, value contained) (the French forms work too). **OR**: several values separated by commas (`tag:VIP,Gold`, `priority:urgent,normal`). **NOT**: a `-` before an operator or a word (`-tag:VIP`, `-team:N2`, `refund -card`). Switch to **Messages** to search the whole text of the conversations.
 - **Typing mistakes**: when nothing matches, the search runs again with the closest known words and says so ("Nothing for “pritner”. Results for “printer”."). Only words from tickets you can see are used.
 - **Sort**: a click on a column title sorts, a second one reverses, a third one removes the sort; **Shift + click** adds a column, three at most. **Width**: drag the right edge of a title (or use the arrow keys once on it); a double click restores the original widths. Both follow your account.
 - **Global search**: the palette (`⌘K` / `Ctrl+K`) also finds a ticket by its number (`#42`), subject or requester, knowledge base articles (for those who manage them), organisations and the inventory (name, serial number, location), always with your rights.
-- **Bulk actions**: priority, stage, tags, assignment, template, closing — each according to your permissions.
+- **Bulk actions**: priority, status, tags, assignment, template, closing — each according to your permissions.
 - **Split view** (Profile → Display): the list on the left, the ticket on the right, on a screen at least 1,280 px wide. The bar between them is dragged with the mouse or a finger, or moved with the keyboard (arrows; Home and End for the minimum and maximum; Enter or a double click for the default width). The right panel of the ticket view resizes the same way.
 - **Dates and times** (Profile → Display): the time zone (the device's by default), the date order (the language's, day / month / year, month / day / year or year-month-day) and a 24- or 12-hour clock. A date without a time (a contract's end, a chart's day) stays the same day in every time zone. The member space keeps the requester's device language and time zone.
 - **Synced preferences**: these settings, the theme, the interface, the split view, the open menu sections and the panel widths follow the account from one device to another.

@@ -449,12 +449,12 @@ function TabQuality({ period }) {
         <Metric label="Sans réponse" value={fr.unanswered} sub={`sur ${fr.tickets} ticket(s) ouverts sur la période`} />
       </div>
 
-      <div className={`${qcard} overflow-x-auto`} tabIndex={0} role="region" aria-label="Respect des délais par étape">
-        <h2 className="text-sm font-semibold text-ink-1 mb-1">Respect des délais par étape</h2>
+      <div className={`${qcard} overflow-x-auto`} tabIndex={0} role="region" aria-label="Respect des délais par statut">
+        <h2 className="text-sm font-semibold text-ink-1 mb-1">Respect des délais par statut</h2>
         <table className="w-full text-xs">
           <thead>
             <tr className="text-left text-[11px] text-ink-4 border-b border-overlay/6">
-              {['Étape', 'Délai', 'Passages mesurés', 'Durée médiane', '90e centile', 'Hors délai', 'Respect'].map(h => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}
+              {['Statut', 'Délai', 'Passages mesurés', 'Durée médiane', '90e centile', 'Hors délai', 'Respect'].map(h => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}
             </tr>
           </thead>
           <tbody className="divide-y divide-overlay/4">

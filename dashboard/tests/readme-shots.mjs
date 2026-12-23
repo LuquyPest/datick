@@ -121,7 +121,7 @@ const SHOTS = [
   ['accueil-clients-reglages', '/reglages/accueil-clients', PRO],
   ['formulaire', '/reglages/formulaires/1', PRO], ['panel', '/reglages/panels/1', PRO], // v16.2
   ['equipe-personne', '/reglages/equipe/2?onglet=droits', PRO], ['grade', '/reglages/grades/2', PRO], // v16.3
-  ['champ', '/reglages/champs/3', PRO], ['workflow', '/reglages/workflow', { ...PRO, viewport: { width: 1440, height: 1000 }, after: page => page.getByRole('list', { name: 'Transitions' }).getByRole('button').first().click() }], // v16.4
+  ['champ', '/reglages/champs/3', PRO], ['workflow', '/reglages/workflow', { ...PRO, viewport: { width: 1440, height: 1000 }, after: page => page.getByRole('list', { name: 'Statuts', exact: true }).getByRole('button').nth(1).click() }], // v16.4
   ['cle-api', '/reglages/api/1', PRO], ['tag', '/reglages/tags/2', { ...PRO, after: page => page.getByLabel('Tag à garder').selectOption('1') }], // v16.5
   ['formulaire-public', '/formulaire/123456789012345678/arrivee', { ...PRO, anonymous: true, viewport: { width: 1100, height: 640 } }],
   ['ticket-mobile', `/tickets/${T.id}`, { ...PRO, viewport: { width: 390, height: 844 }, mobile: true }],

@@ -3,6 +3,12 @@ import { Plus, Trash2, Loader2, AlertTriangle, History, FlaskConical } from 'luc
 import toast from 'react-hot-toast';
 import api from '../../api';
 import { fmtDate } from '../../utils/format';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../App';
+import useLeaveGuard from '../../hooks/useLeaveGuard';
+import { setStagesCache } from '../../hooks/useStages';
+import StatusPanel, { EMPTY_STATUS, KINDS, StatusName, escalationsOf, valuesOf } from '../../components/workflow/StatusPanel';
+import { ask } from '../../utils/ask';
 import ObjectPicker, { searchTickets } from '../../components/ObjectPicker';
 
 // Workflow of the space (v12, ROADMAP 2.1 and 2.2): the status changes allowed, and their conditions.
@@ -11,6 +17,8 @@ import ObjectPicker, { searchTickets } from '../../components/ObjectPicker';
 // subjects, services, teams, organisations), draft kept on the server, versions, simulation on a ticket.
 // v16.4: the transition picked, on the diagram or in the list, is changed in a panel beside them; the
 // ticket of a simulation is found by its number, its subject or its requester.
+// v18.4: the statuses are here too (they were in « Statuts et délais »): the status picked opens beside
+// the list, with its time limit, its escalations and its transitions (components/workflow/StatusPanel.jsx).
 const PERM_LABELS = {
   view_tickets: 'Voir les tickets', claim_ticket: 'Prendre en charge', reply_ticket: 'Répondre', create_ticket: 'Créer des tickets',
   close_ticket: 'Fermer', manage_participants: 'Gérer les participants', view_transcripts: 'Voir les transcripts', manage_users: 'Gérer les membres',
@@ -24,7 +32,7 @@ const scopeCount = sc => Object.values(sc || {}).filter(l => Array.isArray(l) &&
 const fmt = d => (d ? fmtDate(d) : '');
 
 // Statuses on a circle, « any status » in the middle; an arrow per transition
-function Diagram({ stages, rows, label, onAdd, onPick, picked }) {
+function Diagram({ stages, rows, label, onAdd, onPick, onStatus, picked }) {
   const [from, setFrom] = useState(null);
   const W = 520, H = 320, cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 46;
   const pos = useMemo(() => {
@@ -36,7 +44,7 @@ function Diagram({ stages, rows, label, onAdd, onPick, picked }) {
     return p;
   }, [stages, cx, cy, R]);
   const click = key => {
-    if (from === null) { setFrom(key); return; }
+    if (from === null) { setFrom(key); if (key !== '*') onStatus(key); return; }
     if (key !== from && key !== '*') onAdd(from, key);
     setFrom(null);
   };
@@ -44,7 +52,7 @@ function Diagram({ stages, rows, label, onAdd, onPick, picked }) {
   return (
     <div className="bg-surface-card border border-overlay/6 rounded-xl p-3">
       <p className="text-xs text-ink-3 mb-2" role="status">
-        {from === null ? 'Clique un statut, puis un autre, pour ajouter une transition.' : `Depuis « ${label(from)} » : clique le statut d'arrivée (ou le même pour annuler).`}
+        {from === null ? 'Clique un statut pour ouvrir sa fiche, puis un autre pour ajouter une transition.' : `Depuis « ${label(from)} » : clique le statut d'arrivée (ou le même pour annuler).`}
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="group" aria-label="Schéma du workflow">
         <defs>
@@ -108,11 +116,18 @@ function Checks({ title, items, value, onChange }) {
 }
 
 export default function Workflow() {
+  const { user } = useAuth();
+  const founder = user?.role === 'fondateur', discord = user?.discord !== false;
+  const [params] = useSearchParams();
   const [data, setData] = useState(null);
+  const [start, setStart] = useState(null);
+  const [edits, setEdits] = useState({}); // statuses changed and not saved, by key (« new »: the one added)
+  const [rules, setRules] = useState(null);
+  const [categories, setCategories] = useState([]);
   const [enabled, setEnabled] = useState(false);
-  const [rows, setRows] = useState([]);
+  const [all, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState(() => (params.get('statut') ? `s:${params.get('statut')}` : null)); // a transition, or « s:<status> »
   const [versions, setVersions] = useState(null);
   const panel = useRef(null);
   const [sim, setSim] = useState({ ticket: null, as: 'me', result: null, busy: false });
@@ -121,15 +136,36 @@ export default function Workflow() {
     setData(d);
     const src = fromDraft && d.draft ? d.draft : d;
     setEnabled(!!src.enabled);
-    setRows((Array.isArray(src.transitions) ? src.transitions : []).map((t, i) => ({ ...t, scope: { ...EMPTY_SCOPE, ...(t.scope || {}) }, key: `${Date.now()}-${i}` })));
+    const list = (Array.isArray(src.transitions) ? src.transitions : []).map((t, i) => ({ ...t, scope: { ...EMPTY_SCOPE, ...(t.scope || {}) }, key: `${Date.now()}-${i}` }));
+    setRows(list);
+    setStart({ enabled: !!src.enabled, rows: list });
+    setPicked(p => (p?.startsWith('s:') ? p : null));
   };
+  const stages = Array.isArray(data?.stages) ? data.stages : [];
+  // A transition of a status since deleted leads nowhere: it goes with it
+  const known = k => stages.some(s => s.key === k);
+  const alive = l => l.filter(t => (t.from === '*' || known(t.from)) && known(t.to));
+  const rows = alive(all);
+  const strip = l => l.map(({ key, ...t }) => t);
+  const moved = !!start && (enabled !== start.enabled || JSON.stringify(strip(rows)) !== JSON.stringify(strip(alive(start.rows))));
+  const differs = key => { const e = edits[key]; return !!e && JSON.stringify(e) !== JSON.stringify(key === 'new' ? EMPTY_STATUS : valuesOf(stages.find(s => s.key === key) || EMPTY_STATUS)); };
+  useLeaveGuard(moved || Object.keys(edits).some(k => (k === 'new' || known(k)) && differs(k)));
   useEffect(() => {
     api.get('/workflow').then(r => load(r.data)).catch(err => { toast.error(err.response?.data?.error || 'Erreur chargement'); setData(false); });
   }, []);
+  // What only a founder sees and changes: the rules held to a status, the Discord category of a status
+  useEffect(() => {
+    if (!founder) return;
+    api.get('/rules').then(r => setRules(Array.isArray(r.data?.rules) ? r.data.rules : [])).catch(() => {});
+    if (discord) api.get('/discord/categories').then(r => setCategories(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+  }, [founder, discord]);
+
+  // Opened on one status by its address: its details come first, under the list on a phone
+  const ready = !!data, asked = params.get('statut');
+  useEffect(() => { if (ready && asked) { panel.current?.scrollIntoView({ block: 'nearest' }); panel.current?.focus({ preventScroll: true }); } }, [ready, asked]);
 
   if (data === null) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" aria-label="Chargement" /></div>;
   if (data === false) return <p className="p-6 text-sm text-ink-3">Indisponible.</p>;
-  const stages = Array.isArray(data.stages) ? data.stages : [];
   const fields = Array.isArray(data.fields) ? data.fields : [];
   const perms = Array.isArray(data.permissions) ? data.permissions : [];
   const scopes = data.scopes || { types: [], subjects: [], services: [], teams: [], orgs: [] };
@@ -142,12 +178,44 @@ export default function Workflow() {
   // Below the diagram on a phone: the panel comes to the person who picked
   const show = () => requestAnimationFrame(() => { panel.current?.scrollIntoView({ block: 'nearest' }); panel.current?.focus({ preventScroll: true }); });
   const pick = key => { setPicked(key); show(); };
+  const statusKey = picked?.startsWith('s:') ? picked.slice(2) : null;
+  const status = stages.find(s => s.key === statusKey) || null;
+  const custom = stages.filter(s => !s.builtin);
+  const drop = key => setEdits(e => { const x = { ...e }; delete x[key]; return x; });
+  // A status is saved at once, apart from the transitions; fn answers with the list of statuses
+  const change = async (fn, ok) => {
+    setBusy(true);
+    try { const { data: list } = await fn(); if (Array.isArray(list)) { setStagesCache(list); setData(d => ({ ...d, stages: list })); } toast.success(ok); return list; }
+    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); return null; }
+    finally { setBusy(false); }
+  };
+  const HOURS = { open: 'slaOpenHours', waiting: 'slaWaitingHours', in_progress: 'slaInProgressHours' };
+  const saveStatus = async () => {
+    const v = edits[statusKey] || (status ? valuesOf(status) : EMPTY_STATUS);
+    if (!status) {
+      const list = await change(() => api.post('/stages', v), 'Statut ajouté');
+      if (!list) return;
+      drop('new'); const added = list.find(s => !known(s.key)); if (added) pick(`s:${added.key}`);
+      return;
+    }
+    const saved = await change(() => (status.builtin ? api.patch('/config', { [HOURS[status.key]]: v.slaHours }).then(() => api.get('/stages')) : api.put(`/stages/${status.id}`, v)), 'Statut enregistré');
+    if (saved) drop(status.key);
+  };
+  const removeStatus = async () => {
+    if (!await ask(`Supprimer le statut « ${status.label} » ? Ses tickets reviennent en « ${KINDS.find(k => k[0] === status.kind)[1]} ».`)) return;
+    if (await change(() => api.delete(`/stages/${status.id}`), 'Statut supprimé')) { setPicked(null); show(); }
+  };
+  const moveStatus = async d => {
+    const ids = custom.map(s => s.id), i = ids.indexOf(status.id);
+    [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
+    if (await change(() => api.put('/stages/order', { ids }), 'Ordre enregistré')) show();
+  };
   const addRow = (from = 'open', to = null) => {
     const key = `${Date.now()}-n`;
     setRows(l => [...l, { key, from, to: to || stages.find(s => s.key !== from)?.key || 'open', permission: null, requireAssignee: false, requiredFields: [], scope: { ...EMPTY_SCOPE } }]);
     pick(key);
   };
-  const body = () => ({ enabled, transitions: rows.map(({ key, ...t }) => t) });
+  const body = () => ({ enabled, transitions: strip(rows) });
   const run = async (fn, ok) => {
     setBusy(true);
     try { const { data: d } = await fn(); if (d) load(d); if (ok) toast.success(ok); }
@@ -179,8 +247,7 @@ export default function Workflow() {
   return (
     <div className="p-4 sm:p-6 space-y-4 max-w-6xl">
       <div>
-        <h1 className="text-xl font-bold text-ink-1">Workflow</h1>
-        <p className="text-sm text-ink-3 mt-1">Les changements de statut permis et leurs conditions. Désactivé, tout changement est permis. Activé, un ticket ne passe d'un statut à un autre que par une transition déclarée ici, faite par le staff, une macro, la commande /moveticket ou l'API. Les règles automatiques, la mise en attente et les validations ne sont jamais bloquées.</p>
+        <h1 className="text-xl font-bold text-ink-1">Statuts et workflow</h1>
       </div>
 
       {draft && (
@@ -196,6 +263,7 @@ export default function Workflow() {
         <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} className="accent-primary" />
         Appliquer le workflow
       </label>
+      <p className="text-xs text-ink-3 max-w-4xl">Désactivé, tout changement est permis. Activé, un ticket ne passe d'un statut à un autre que par une transition déclarée ici, faite par le staff, une macro, la commande /moveticket ou l'API. Les règles automatiques, la mise en attente et les validations ne sont jamais bloquées.</p>
       {enabled && unreachable.length > 0 && (
         <p role="status" className="flex items-start gap-2 text-xs text-amber-300 border border-amber-400/30 rounded-lg px-3 py-2">
           <AlertTriangle size={14} aria-hidden="true" className="shrink-0 mt-0.5" />
@@ -205,7 +273,30 @@ export default function Workflow() {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] items-start">
         <div className="space-y-3 min-w-0">
-          <Diagram stages={stages} rows={rows} label={label} picked={picked} onAdd={(f, t) => addRow(f, t)} onPick={pick} />
+          <section aria-labelledby="wf-statuts" className="rounded-xl border border-overlay/6 bg-surface-card overflow-hidden">
+            <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-overlay/6">
+              <h2 id="wf-statuts" className="text-sm font-semibold text-ink-1 flex-1">Statuts</h2>
+              {founder && <button type="button" onClick={() => pick('s:new')} className={btn}><Plus size={13} aria-hidden="true" /> Ajouter un statut</button>}
+            </div>
+            <ul aria-label="Statuts" className="divide-y divide-overlay/5">
+              {stages.map(s => {
+                const n = rows.filter(r => r.to !== s.key && (r.from === s.key || r.from === '*')).length, up = rules ? escalationsOf(rules, s.key).length : 0;
+                return (
+                  <li key={s.key}>
+                    <button type="button" onClick={() => pick(`s:${s.key}`)} aria-pressed={statusKey === s.key} className={`w-full text-left px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3 ${statusKey === s.key ? 'bg-primary/10' : 'hover:bg-overlay/3'}`}>
+                      <span className="sm:w-44"><StatusName s={s} /></span>
+                      <span className="sm:w-24">{s.slaHours ? `Délai ${s.slaHours} h` : 'Sans délai'}</span>
+                      {rules && <span className="sm:w-28">{up ? `${up} escalade(s)` : 'Sans escalade'}</span>}
+                      <span>{enabled ? `${n} transition(s)` : 'Tout changement permis'}</span>
+                      {!s.builtin && <span>{`Vu comme « ${KINDS.find(k => k[0] === s.kind)?.[1]} »`}</span>}
+                      {differs(s.key) && <span className="text-amber-300">À enregistrer</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          <Diagram stages={stages} rows={rows} label={label} picked={picked} onAdd={(f, t) => addRow(f, t)} onPick={pick} onStatus={k => setPicked(`s:${k}`)} />
           {rows.length === 0 ? <p className="text-sm text-ink-3">Aucune transition.</p> : (
             <ol aria-label="Transitions" className="rounded-xl border border-overlay/6 bg-surface-card divide-y divide-overlay/5 overflow-hidden">
               {rows.map((r, idx) => (
@@ -220,8 +311,12 @@ export default function Workflow() {
             </ol>
           )}
         </div>
-        <section ref={panel} tabIndex={-1} aria-label="Réglage de la transition" className="rounded-xl border border-overlay/6 bg-surface-card p-3 space-y-3 xl:sticky xl:top-4 focus:outline-hidden">
-          {!current ? <p className="text-sm text-ink-3">Choisis une transition pour voir et changer ses conditions.</p> : (
+        <section ref={panel} tabIndex={-1} aria-label={statusKey ? 'Fiche du statut' : 'Réglage de la transition'} className="scroll-mt-40 rounded-xl border border-overlay/6 bg-surface-card p-3 space-y-3 xl:sticky xl:top-4 focus:outline-hidden">
+          {status || (statusKey === 'new' && founder) ? (
+            <StatusPanel status={status} value={edits[statusKey] || (status ? valuesOf(status) : EMPTY_STATUS)} changed={differs(statusKey)} onChange={v => setEdits(e => ({ ...e, [statusKey]: v }))}
+              editable={founder} discord={discord} categories={categories} busy={busy} onSave={saveStatus} onRemove={removeStatus} onMove={moveStatus} first={custom[0]?.key === statusKey} last={custom[custom.length - 1]?.key === statusKey}
+              rules={rules} rows={rows} nameOf={label} enabled={enabled} onOpen={pick} onAdd={k => addRow(k)} />
+          ) : !current ? <p className="text-sm text-ink-3">Choisis un statut ou une transition pour voir ses réglages et les changer.</p> : (
             <>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-ink-1 flex-1">{`Transition #${rows.indexOf(current) + 1}`}</h2>
@@ -266,6 +361,7 @@ export default function Workflow() {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => addRow()} className={btn}><Plus size={13} /> Ajouter une transition</button>
+        {moved && <span className="text-xs text-amber-300">Transitions à enregistrer</span>}
         <button type="button" onClick={saveDraft} disabled={busy} className={btn}>Enregistrer le brouillon</button>
         <button type="button" onClick={publish} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Publier</button>
       </div>

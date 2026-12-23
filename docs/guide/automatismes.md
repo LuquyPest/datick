@@ -8,7 +8,7 @@ Toutes les tâches planifiées passent par **BullMQ** (Redis) : chacune ne s'ex�
 | **Inactivité du staff** | Avertissement, puis fermeture si le staff ne répond pas |
 | **Rappel staff** | MP au responsable d'un ticket sans réponse depuis N heures (au plus une fois par jour) |
 | **Escalade** | Alerte dans un salon, puis fermeture, pour les tickets urgents sans réponse prolongée |
-| **Délais par étape (SLA)** | Temps restant affiché, ticket « Hors délai » au-delà |
+| **Délai par statut (SLA)** | Temps restant affiché, ticket « Hors délai » au-delà |
 | **Messages programmés** | Envoi à une date et une heure précises ([détails](./tickets#messages-programmes)) |
 | **Questions sans réponse** | Ouvre sans sujet le ticket d'un membre qui n'a pas répondu à la question du sujet |
 | **Absences planifiées** | Mode vacances au début de l'absence, retiré à la fin |

@@ -44,7 +44,7 @@ const ACTIONS = {
   ticket_voice_close:       ['Salon vocal fermé', 'tickets'],
   ticket_assign:            ['Attribution', 'tickets'],
   ticket_unassign:          ['Retrait d\'attribution', 'tickets'],
-  ticket_stage:             ['Changement d\'étape', 'tickets'],
+  ticket_stage:             ['Changement de statut', 'tickets'],
   ticket_priority:          ['Priorité modifiée', 'tickets'],
   ticket_rename:            ['Salon renommé', 'tickets'],
   ticket_subject:           ['Titre modifié', 'tickets'],

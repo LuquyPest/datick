@@ -10689,6 +10689,7 @@ async function main() {
     check('recherche: tag:"VIP op"', JSON.stringify(await ids('tag:"VIP op"')) === JSON.stringify([ta]), JSON.stringify(await ids('tag:"VIP op"')));
     check('recherche: de:pseudo', JSON.stringify(await ids('de:bobsearch')) === JSON.stringify([tb]));
     check('recherche: étape:attente + mot du sujet', JSON.stringify(await ids('étape:attente remboursement')) === JSON.stringify([ta]));
+    check('recherche: statut:attente comme étape:attente, statut:ouvert reste l état (v18.4)', JSON.stringify(await ids('statut:attente remboursement')) === JSON.stringify([ta]) && JSON.stringify(await ids('statut:ouvert remboursement')) === JSON.stringify([ta, tb].sort()));
     check('recherche: avant:date', JSON.stringify(await ids('avant:2026-10-01 remboursement')) === JSON.stringify([ta]));
     check('recherche: priorité:urgente', JSON.stringify(await ids('priorité:urgente remboursement')) === JSON.stringify([tb]));
     check('recherche: statut:fermé', JSON.stringify(await ids('statut:fermé compte bloqué')) === JSON.stringify([tc]));
@@ -10697,7 +10698,7 @@ async function main() {
     check('recherche: assigné:moi', JSON.stringify(await ids('assigné:moi remboursement')) === JSON.stringify([tb]));
     check('recherche: assigné:personne', JSON.stringify(await ids('assigné:personne statut:ouvert remboursement')) === JSON.stringify([ta]));
     let r2 = await req('GET', '/api/tickets', { sid: sessions.F, query: { subject: 'étape:nimporte' } });
-    check('recherche: valeur inconnue → message clair', r2.status === 400 && /étape/.test(r2.body.error), JSON.stringify(r2.body));
+    check('recherche: valeur inconnue → message clair', r2.status === 400 && /« statut »/.test(r2.body.error), JSON.stringify(r2.body));
     r2 = await req('GET', '/api/tickets', { sid: sessions.F, query: { subject: 'avant:2026-02-30' } });
     check('recherche: date invalide refusée', r2.status === 400 && /Date invalide/.test(r2.body.error), JSON.stringify(r2.body));
     r2 = await req('GET', '/api/tickets', { sid: sessions.S1, query: { subject: 'statut:ouvert secret' } });

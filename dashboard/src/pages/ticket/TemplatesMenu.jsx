@@ -100,8 +100,8 @@ export default function TemplatesMenu({ properties, templating, composer, STAGES
                 <summary className="cursor-pointer select-none">Actions à l'envoi (macro)</summary>
                 <div className="mt-2 grid grid-cols-2 gap-1.5">
                   <select value={newTemplateActions.stage || ''} onChange={e => setNewTemplateActions(a => ({ ...a, stage: e.target.value || undefined }))}
-                    className="bg-surface border border-overlay/8 rounded-lg px-2 py-1.5 text-[11px] text-ink-1" aria-label="Étape">
-                    <option value="">Étape inchangée</option>
+                    className="bg-surface border border-overlay/8 rounded-lg px-2 py-1.5 text-[11px] text-ink-1" aria-label="Statut">
+                    <option value="">Statut inchangé</option>
                     {STAGES.map(st => <option key={st.value} value={st.value}>{st.label}</option>)}
                   </select>
                   <select value={newTemplateActions.priority || ''} onChange={e => setNewTemplateActions(a => ({ ...a, priority: e.target.value || undefined }))}

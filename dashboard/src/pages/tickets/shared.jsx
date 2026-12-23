@@ -13,8 +13,8 @@ export const EMPTY_FILTERS = { status: '', priority: '', subject: '', stage: '',
 export const SEARCH_HELP = [
   ['tag:VIP', 'avec ce tag (tag:"Très urgent" si espaces)'], ['de:pseudo', 'ouverts par ce membre (pseudo ou ID)'],
   ['avant:2026-10-01', 'créés avant cette date'], ['après:01/10/2026', 'créés à partir de cette date'],
-  ['étape:attente', 'ouvert, attente ou cours'], ['priorité:urgente', 'faible, normale ou urgente'],
-  ['statut:fermé', 'ouvert ou fermé'], ['assigné:moi', 'moi, personne ou un pseudo du staff'], ['sujet:"mot de passe"', 'dans le sujet'],
+  ['statut:attente', 'attente ou cours'], ['priorité:urgente', 'faible, normale ou urgente'],
+  ['état:fermé', 'ouvert ou fermé'], ['assigné:moi', 'moi, personne ou un pseudo du staff'], ['sujet:"mot de passe"', 'dans le sujet'],
   // v12
   ['org:Acme', 'organisation et ses sous-organisations (org:aucune)'], ['équipe:N2', 'équipe (équipe:aucune)'],
   ['sla:dépassé', 'hors délai'], ['type:incident', 'incident ou demande'], ['champ:"Pays=France"', 'valeur d\'un champ personnalisé'],
@@ -86,7 +86,7 @@ export function QuickView({ ticket, x, y, messages }) {
           <span className="text-ink-2 font-medium">{ticket.owner_tag}</span>
         </div>
         <div className="flex items-center justify-between py-1.5 border-b border-overlay/4">
-          <span className="text-ink-4">Statut</span>
+          <span className="text-ink-4">Ouvert ou fermé</span>
           <Badge label={ticket.status} variant={ticket.status} />
         </div>
         <div className="flex items-center justify-between py-1.5 border-b border-overlay/4">
@@ -98,7 +98,7 @@ export function QuickView({ ticket, x, y, messages }) {
         </div>
         {ticket.status === 'open' && (
           <div className="flex items-center justify-between py-1.5 border-b border-overlay/4">
-            <span className="text-ink-4">Étape</span>
+            <span className="text-ink-4">Statut</span>
             <span className={STAGE_CLS[ticket.stage] || 'text-ink-2'}>{STAGE_LABELS[ticket.stage] || '—'}</span>
           </div>
         )}

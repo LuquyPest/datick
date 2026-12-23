@@ -33,7 +33,7 @@ const VALUES = {
   type: { incident: 'incident', incidents: 'incident', demande: 'request', demandes: 'request', request: 'request' },
 };
 const NONE = new Set(['aucune', 'aucun', 'none', 'sans']);
-const LABELS = { stage: 'étape', priority: 'priorité', status: 'statut', before: 'avant', after: 'après', sla: 'sla', type: 'type', field: 'champ' };
+const LABELS = { stage: 'statut', priority: 'priorité', status: 'statut', before: 'avant', after: 'après', sla: 'sla', type: 'type', field: 'champ' };
 const MAX_VALUES = 10;
 
 // YYYY-MM-DD or DD/MM/YYYY → YYYY-MM-DD (null when invalid)
@@ -71,7 +71,7 @@ function parseSearch(input) {
   let m;
   while ((m = re.exec(String(input || '').slice(0, 300)))) {
     const not = m[1] === '-';
-    const key = m[2] !== undefined ? KEYS[norm(m[2])] : null;
+    let key = m[2] !== undefined ? KEYS[norm(m[2])] : null;
     if (!key) {
       const w = m[2] !== undefined ? `${m[2]}:${m[3].replace(/"/g, '')}` : (m[4] ?? m[5]);
       if (!w || w === '-') continue;
@@ -98,6 +98,8 @@ function parseSearch(input) {
     }
     let values = splitQuoted(raw);
     if (!values.length) continue;
+    // v18.4: « statut:attente »: a status of an open ticket (étape: still works); ouvert and fermé stay its state
+    if (key === 'status' && values.every(v => ['waiting', 'in_progress'].includes(VALUES.stage[norm(v)]))) key = 'stage';
     if (VALUES[key]) {
       const mapped = [];
       for (const v of values) {

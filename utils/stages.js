@@ -52,7 +52,7 @@ async function kindOf(db, key) {
   return kindIn(await listStages(db), key);
 }
 
-// ── Custom statuses (Paramètres → Tickets → Statuts) ──
+// ── Custom statuses (Réglages → Automatisations → Statuts et workflow) ──
 function clean(input = {}) {
   const label = typeof input.label === 'string' ? input.label.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 40) : '';
   if (!label) return { error: 'Nom du statut requis (40 caractères au plus)' };

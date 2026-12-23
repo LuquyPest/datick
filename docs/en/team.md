@@ -40,7 +40,7 @@ A grade is a set of permissions. Every action of the dashboard and of the Discor
 | Permission | Allows |
 |---|---|
 | `view_tickets` | Seeing tickets, notes, history, search, notifications |
-| `reply_ticket` | Replying, noting, scheduling, renaming, changing the priority, stage or subject, tags |
+| `reply_ticket` | Replying, noting, scheduling, renaming, changing the priority, status or subject, tags |
 | `claim_ticket` | Taking or releasing a ticket, assigning it, handing it to a team, escalating it |
 | `close_ticket` | Closing or reopening a ticket |
 | `manage_participants` | Adding or removing participants |

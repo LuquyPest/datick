@@ -45,7 +45,7 @@ router.post('/bulk', async (req, res) => {
       return res.json({ ok: true, affected, into, ...(errors.size ? { errors: [...errors] } : {}) });
     }
     if (action === 'stage') {
-      if (!(await isStage(req.guildDb, value))) return res.status(400).json({ error: 'Étape invalide' });
+      if (!(await isStage(req.guildDb, value))) return res.status(400).json({ error: 'Statut invalide' });
       const tm = getManager(req);
       let affected = 0;
       const errors = new Set();

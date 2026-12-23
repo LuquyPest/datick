@@ -93,7 +93,7 @@ export default function Composer({ composer, properties, templating, presence, S
               macroTpl.actions.assignSelf && 'm\'attribuer',
               macroTpl.actions.priority && `priorité ${({ low: 'faible', normal: 'normale', urgent: 'urgente' })[macroTpl.actions.priority]}`,
               macroTpl.actions.tagId && `tag ${allTags.find(tg => tg.id === macroTpl.actions.tagId)?.name || ''}`,
-              macroTpl.actions.stage && !macroTpl.actions.close && `étape ${STAGES.find(st => st.value === macroTpl.actions.stage)?.label}`,
+              macroTpl.actions.stage && !macroTpl.actions.close && `statut ${STAGES.find(st => st.value === macroTpl.actions.stage)?.label}`,
               macroTpl.actions.close && 'fermer le ticket',
             ].filter(Boolean).join(', ')}
           </span>

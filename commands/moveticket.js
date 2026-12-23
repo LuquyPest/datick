@@ -6,11 +6,11 @@ const { ensureSupport } = require('../utils/permissions');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('moveticket')
-    .setDescription('Change l\'étape du ticket (déplace le salon dans la catégorie associée)')
+    .setDescription('Change le statut du ticket (déplace le salon dans la catégorie associée)')
     .addStringOption(option =>
       option
         .setName('etape')
-        .setDescription('Nouvelle étape')
+        .setDescription('Nouveau statut')
         .setRequired(true)
         // The statuses of the space, custom ones included (utils/stages.js)
         .setAutocomplete(true)

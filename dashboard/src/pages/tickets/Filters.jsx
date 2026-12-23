@@ -30,9 +30,9 @@ export default function Filters({ without = [], customFields, data, filters, on,
   const { dateFrom, dateTo } = filters;
   const field = customFields.find(f => String(f.id) === String(filters.field));
   const list = [
-    choice('status', 'Statut', [{ value: 'open', label: 'Ouvert' }, { value: 'closed', label: 'Fermé' }]),
+    choice('status', 'Ouvert ou fermé', [{ value: 'open', label: 'Ouvert' }, { value: 'closed', label: 'Fermé' }]),
     choice('priority', 'Priorité', [{ value: 'urgent', label: 'Urgent' }, { value: 'normal', label: 'Normal' }, { value: 'low', label: 'Faible' }]),
-    choice('stage', 'Étape', Object.entries(STAGE_LABELS).map(([value, label]) => ({ value, label }))),
+    choice('stage', 'Statut', Object.entries(STAGE_LABELS).map(([value, label]) => ({ value, label }))),
     choice('assignee', 'Attribué à', [{ value: 'me', label: 'Moi' }, ...staffList.map(s => ({ value: s.user_id, label: s.username }))]),
     choice('claimed', 'Attribution', [{ value: 'false', label: 'Non attribués' }, { value: 'true', label: 'Attribués' }]),
     choice('team', 'Équipe', [{ value: 'none', label: 'Sans équipe' }, ...teamList.map(t => ({ value: String(t.id), label: t.name }))], { hidden: !teamList.length }),

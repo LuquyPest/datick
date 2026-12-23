@@ -31,4 +31,10 @@ export const TEMPLATES = [
     make: t => rule(t, 'Demande à valider', { conditions: [is('type', 'request')], actions: [{ type: 'approval', value: { approverId: '', reason: t('Accord pour cette demande') } }, wait('approval', 10080, 'stop'), reply(t, 'Bonjour, ta demande est acceptée. Nous nous en occupons.')] }) },
   { id: 'recurrent', family: 'enchainer', icon: 'repeat', title: 'Ticket récurrent', text: 'Un réglage déjà prévu : le même ticket ouvert chaque semaine ou chaque mois.', href: '/reglages/recurrents/nouveau' },
 ];
-export const templateOf = id => TEMPLATES.find(x => x.id === id && x.make) || null;
+// v18.4: the escalation of a status, opened from its page (« statut » and « heures » in the address)
+const STATUS = { id: 'statut', make: (t, p) => {
+  const key = /^(open|waiting|in_progress|s_\d{1,9})$/.test(p?.get('statut') || '') ? p.get('statut') : 'waiting';
+  const hours = Math.min(720, Math.max(1, parseInt(p?.get('heures'), 10) || 24));
+  return rule(t, 'Statut qui dure trop longtemps', { triggers: ['time'], timer: { basis: 'stage', minutes: hours * 60, direction: 'after', businessHours: false }, conditions: [is('stage', key)], actions: [{ type: 'notify', value: [] }], maxRuns: 1 });
+} };
+export const templateOf = id => (id === STATUS.id ? STATUS : TEMPLATES.find(x => x.id === id && x.make) || null);

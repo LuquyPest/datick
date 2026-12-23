@@ -62,7 +62,7 @@ export default function BulkBar({ bulkAction, bulkLoading, can, canBulk, selecte
                            text-ink-2 text-xs font-medium hover:bg-surface-hover hover:text-ink-1
                            transition-all disabled:opacity-50"
               >
-                Étape
+                Statut
                 <ChevronDown size={11} className={showBulkStage ? 'rotate-180 transition-transform' : 'transition-transform'} />
               </button>
               {showBulkStage && (

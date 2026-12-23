@@ -154,9 +154,9 @@ Le serveur est **prêt dès que le bot arrive** : tu en es fondateur et tu reço
 
 ![Réglages → Connexion et sécurité : rôles support et chef support](/images/install-roles.png)
 
-**Réglages → Salons et catégories** : choisis les catégories où ranger les tickets, une par étape, puis **Sauvegarder**.
+**Réglages → Salons et catégories** : choisis les catégories où ranger les tickets, une par statut, puis **Sauvegarder**.
 
-![Réglages → Salons et catégories : format des tickets et catégories des étapes](/images/install-categories.png)
+![Réglages → Salons et catégories : format des tickets et catégories des statuts](/images/install-categories.png)
 
 Puis envoie un message privé au bot depuis un autre compte : le ticket apparaît dans **Tickets** et dans la catégorie « Ouvert » de ton serveur. **C'est installé.**
 

@@ -19,7 +19,7 @@ const view = async req => {
   const draft = await WF.getDraft(db);
   return {
     ...s,
-    stages: stages.map(st => ({ key: st.key, label: st.label, builtin: st.builtin })),
+    stages, // v18.4: with their colour, their time limit… (the same as GET /api/stages)
     fields,
     permissions: require('../../utils/gradePermissions').PERMISSIONS,
     unreachable: s.enabled ? WF.unreachable(stages, s.transitions) : [],

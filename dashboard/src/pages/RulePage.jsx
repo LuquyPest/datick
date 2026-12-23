@@ -88,7 +88,7 @@ export default function RulePage() {
   const [params, setParams] = useSearchParams();
   // v18.2: « modele » starts a new rule from one already written (components/rules/templates.js)
   const template = isNew ? templateOf(params.get('modele')) : null;
-  const blank = () => (template ? { ...NEW, ...template.make(translateText) } : NEW);
+  const blank = () => (template ? { ...NEW, ...template.make(translateText, params) } : NEW);
   const [rule, setRule] = useState(() => (isNew ? blank() : null));
   const [start, setStart] = useState(() => JSON.stringify(bodyOf(isNew ? blank() : NEW)));
   const [busy, setBusy] = useState(false);

@@ -19,7 +19,7 @@ export const FIELD_LABELS = {
   spamAlertChannelId: 'Salon — alertes spam', escalationAlertChannelId: 'Salon — escalades',
   escalationAlertHours: 'Escalade — alerte (h)', escalationCloseHours: 'Escalade — fermeture (h)',
   embedColor: 'Couleur des embeds', botLanguage: 'Langue du bot', staffLanguage: 'Langue du bot pour le staff', require2fa: '2FA obligatoire',
-  memberReopenDays: 'Réouverture par le membre (jours)', notifyMemberStage: 'Membre prévenu des changements d\'étape',
+  memberReopenDays: 'Réouverture par le membre (jours)', notifyMemberStage: 'Membre prévenu des changements de statut',
   lowRatingThreshold: 'Seuil de note basse', memberPortalEnabled: 'Espace membre web', portalEmailOpen: 'Espace membre ouvert à tous par e-mail', botDisplayName: 'Nom du bot', webhookUrl: 'URL du webhook', webhookSecret: 'Secret du webhook',
   intakeFormEnabled: 'Formulaire d\'ouverture', staffReminderEnabled: 'Rappels au staff', staffReminderHours: 'Rappel au staff (h)',
   userInactiveEnabled: 'Membre inactif', userInactiveWarnHours: 'Membre inactif — avertissement (h)', userInactiveCloseHours: 'Membre inactif — fermeture (h)',
