@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v17.0.0',
+    date: 'à venir',
+    title: 'Kanban à glisser et messages programmés modifiables',
+    titleEn: 'Drag-and-drop Kanban and editable scheduled messages',
+    changes: [
+      { type: 'new', text: 'Kanban : les tickets se déplacent d\'une colonne à l\'autre, à la souris ou avec le bouton Déplacer. Un statut interdit par le workflow dit pourquoi.', en: 'Kanban: tickets move from one column to another, with the mouse or the Move button. A status forbidden by the workflow says why.' },
+      { type: 'new', text: 'Kanban : regroupement par statut, personne, équipe ou priorité, avec les filtres et les vues de la liste.', en: 'Kanban: grouping by status, person, team or priority, with the filters and views of the list.' },
+      { type: 'new', text: 'Kanban : limite de tickets par colonne. Un dépassement est signalé, rien n\'est bloqué.', en: 'Kanban: a ticket limit per column. Going over it is signalled, nothing is blocked.' },
+      { type: 'new', text: 'Messages programmés : ticket trouvé par son sujet ou son demandeur, message modifiable jusqu\'à l\'envoi, affichage par jour.', en: 'Scheduled messages: ticket found by its subject or requester, message editable until it is sent, shown by day.' },
+      { type: 'impr', text: 'Notifications : classées par jour.', en: 'Notifications: sorted by day.' },
+      { type: 'fix', text: 'Un message programmé sur un ticket fermé entre-temps n\'est plus affiché comme envoyé.', en: 'A message scheduled on a ticket closed in the meantime is no longer shown as sent.' },
+    ],
+  },
+  {
     version: 'v16.5.0',
     date: '23 décembre 2026',
     title: 'Journal, clés API, tags et données : trouver par le nom, comprendre d\'un coup d\'œil',

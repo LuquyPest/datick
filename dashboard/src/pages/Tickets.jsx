@@ -1,11 +1,9 @@
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Download, Eye, Megaphone } from 'lucide-react';
-import { useViewCounts } from '../hooks/useViewCounts';
 import api from '../api';
 import ShortcutsHelp from '../components/ShortcutsHelp';
 import Pagination from '../components/Pagination';
-import { confirmToast } from '../utils/confirmToast';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useAuth } from '../App';
 import { useSSE } from '../hooks/useSSE';
@@ -22,6 +20,7 @@ import { updateDisplayPrefs, useDisplayPrefs, isSingleKey, singleKeysOn } from '
 import { isTyping } from '../utils/typing';
 import { EMPTY_FILTERS, BUILTIN_VIEWS, syncStages, QuickView } from './tickets/shared';
 import Views from './tickets/Views';
+import useViews, { useFilterLists } from './tickets/useViews';
 import Filters from './tickets/Filters';
 import Rows from './tickets/Rows';
 import BulkBar from './tickets/BulkBar';
@@ -48,9 +47,7 @@ export default function Tickets() {
     const asked = Object.entries(fromAddress(location.search));
     if (asked.length) setFilters(f => (asked.every(([k, v]) => f[k] === v) ? f : { ...f, ...Object.fromEntries(asked) }));
   }, [location.search]);
-  const [teamList, setTeamList] = useState([]);
-  useEffect(() => { api.get('/teams').then(r => setTeamList(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
-  const [orgList, setOrgList] = useState([]);
+  const lists = useFilterLists(), { teamList, orgList, staffList, tagList } = lists;
   // Columns of the list (v5.4): chosen by each person, kept in their preferences
   const DEFAULT_COLS = ['user', 'status', 'priority', 'assignee', 'created', 'closedBy'];
   const [cols, setCols] = useState(DEFAULT_COLS);
@@ -84,24 +81,12 @@ export default function Tickets() {
   // v12 (ROADMAP 1.15): tickets with a draft kept on the server (started on another device)
   const [serverDrafts, setServerDrafts] = useState(() => new Set());
   useEffect(() => { api.get('/tickets/drafts').then(r => setServerDrafts(new Set(Array.isArray(r.data) ? r.data : []))).catch(() => {}); }, []);
-  // v12: where a view can be shared (teams, roles, whole staff)
-  const [shareOpts, setShareOpts] = useState({ teams: [], roles: [], all: false });
-  useEffect(() => {
-    api.get('/ticket-views/share-options').then(r => setShareOpts({ teams: Array.isArray(r.data?.teams) ? r.data.teams : [], roles: Array.isArray(r.data?.roles) ? r.data.roles : [], all: !!r.data?.all })).catch(() => {});
-  }, []);
   const [showKeys, setShowKeys] = useState(false);
-  useEffect(() => { api.get('/organizations').then(r => setOrgList(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
-  const [activeView, setActiveView] = useState(back ? back.view : fromAddress(window.location.search).tag ? '' : 'open'); // built-in id or `saved:<id>`
-  const [savedViews, setSavedViews] = useState([]);
   const [quickView, setQuickView] = useState(null);
   const [loading,     setLoading]     = useState(true);
   const [selected,    setSelected]    = useState(new Set());
   const [bulkLoading, setBulkLoading] = useState(false);
   const [templates, setTemplates] = useState([]);
-  const [customFields, setCustomFields] = useState([]);
-  useEffect(() => { api.get('/fields').then(r => setCustomFields(r.data.filter(f => f.active))).catch(() => {}); }, []);
-  const [staffList,  setStaffList]  = useState([]);
-  const [tagList,    setTagList]    = useState([]);
   const [focusedRow, setFocusedRow] = useState(-1);
 
   const searchRef    = useRef(null);
@@ -159,17 +144,7 @@ export default function Tickets() {
   useEffect(() => { setSelected(new Set()); setFocusedRow(-1); }, [page, filters]);
   useAutoRefresh(load);
 
-  /* Load staff + tags + templates */
-  useEffect(() => {
-    api.get('/tickets/staff').then(r => setStaffList(r.data)).catch(() => {});
-    api.get('/ticket-views').then(r => {
-      setSavedViews(r.data);
-      const def = r.data.find(v => v.is_default);
-      if (def && !back && !Object.keys(fromAddress(window.location.search)).length) applyView(`saved:${def.id}`, def.filters);
-    }).catch(() => {});
-    api.get('/tags').then(r => setTagList(r.data)).catch(() => {});
-    api.get('/templates').then(r => setTemplates(r.data)).catch(() => {});
-  }, []);
+  useEffect(() => { api.get('/templates').then(r => setTemplates(r.data)).catch(() => {}); }, []);
 
   // Known issues in progress (announced to new tickets)
   const [incidents, setIncidents] = useState([]);
@@ -214,76 +189,12 @@ export default function Tickets() {
     }
   };
 
-  const applyView = (id, viewFilters) => {
-    setActiveView(id);
-    setFilters({ ...EMPTY_FILTERS, ...viewFilters });
-    setPage(1);
-  };
-
-  const saveCurrentView = async () => {
-    const name = window.prompt('Nom de la vue :');
-    if (!name?.trim()) return;
-    const viewFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
-    try {
-      const { data: v } = await api.post('/ticket-views', { name: name.trim(), filters: viewFilters });
-      setSavedViews(list => [...list, v].sort((a, b) => a.name.localeCompare(b.name)));
-      setActiveView(`saved:${v.id}`);
-      toast.success(`Vue « ${v.name} » enregistrée`);
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-
-  const deleteView = async (v) => {
-    if (!await confirmToast(`Supprimer la vue « ${v.name} » ?`)) return;
-    try {
-      await api.delete(`/ticket-views/${v.id}`);
-      setSavedViews(list => list.filter(x => x.id !== v.id));
-      if (activeView === `saved:${v.id}`) applyView('open', BUILTIN_VIEWS[0].filters);
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-
-  const toggleDefaultView = async (v) => {
-    try {
-      await api.patch(`/ticket-views/${v.id}`, { is_default: !v.is_default });
-      setSavedViews(list => list.map(x => ({ ...x, is_default: x.id === v.id ? !v.is_default : false })));
-      toast.success(v.is_default ? 'Vue par défaut retirée (retour à « Ouverts »)' : `« ${v.name} » est ta vue par défaut`);
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-
-  // v12 (ROADMAP 1.13): sharing with a team, a role or the whole staff; pin in the sidebar; counters
-  const shareValue = v => (v.shared_all ? 'all' : v.role_id ? `r:${v.role_id}` : v.team_id ? `t:${v.team_id}` : '');
-  const shareView = async (v, value) => {
-    const body = { team_id: null, role_id: null, shared_all: value === 'all' };
-    if (value.startsWith('t:')) body.team_id = Number(value.slice(2));
-    if (value.startsWith('r:')) body.role_id = Number(value.slice(2));
-    try {
-      await api.patch(`/ticket-views/${v.id}`, body);
-      setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, ...body } : x)));
-      toast.success(value ? 'Vue partagée' : 'Vue gardée pour toi');
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-  const toggleViewPin = async (v) => {
-    try {
-      if (v.pinned) await api.delete(`/ticket-views/${v.id}/pin`); else await api.post(`/ticket-views/${v.id}/pin`);
-      setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, pinned: !v.pinned } : x)));
-      window.dispatchEvent(new Event('datick:view-pins'));
-      toast.success(v.pinned ? 'Vue retirée de la barre latérale' : 'Vue épinglée dans la barre latérale');
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-  const sharedLabel = v => (v.shared_all ? 'tout le staff' : v.role_name || v.team_name || '');
-  const viewCounts = useViewCounts(useMemo(() => Object.fromEntries([
-    ...BUILTIN_VIEWS.map(v => [v.id, v.filters]),
-    ...savedViews.map(v => [`saved:${v.id}`, v.filters]),
-  ]), [savedViews]));
-  const countChip = key => (typeof viewCounts[key] === 'number'
-    ? <span className="ml-1 text-[10px] tabular-nums">{viewCounts[key] > 999 ? '999+' : viewCounts[key]}</span> : null);
-  // « /tickets?view=ID » (sidebar): open that saved view
-  const viewParam = new URLSearchParams(location.search).get('view');
-  useEffect(() => {
-    if (!viewParam) return;
-    const v = savedViews.find(x => String(x.id) === viewParam);
-    if (v) applyView(`saved:${v.id}`, v.filters);
-  }, [viewParam, savedViews]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  // The views (./tickets/useViews.js); an address with its own filters, or a list come back to, goes before the default one
+  const views = useViews({
+    filters, start: back ? back.view : fromAddress(window.location.search).tag ? '' : 'open', keep: !!back || !!Object.keys(fromAddress(window.location.search)).length,
+    asked: new URLSearchParams(location.search).get('view'), onApply: next => { setFilters({ ...EMPTY_FILTERS, ...next }); setPage(1); },
+  });
+  const { activeView, setActiveView, savedViews } = views;
 
   const activeFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
   const viewLabel = BUILTIN_VIEWS.find(v => v.id === activeView) || savedViews.find(v => `saved:${v.id}` === activeView);
@@ -403,7 +314,7 @@ export default function Tickets() {
 
       <PinnedTickets onOpen={openTicket} refreshKey={openId} />
 
-      <Views {...{ activeView, applyView, countChip, deleteView, saveCurrentView, savedViews, shareOpts, shareValue, shareView, sharedLabel, toggleDefaultView, toggleViewPin }} />
+      <Views {...views} />
       {/* One line whatever the number of incidents; the details on demand */}
       {incidents.length > 0 && (
         <details className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2 text-sm">
@@ -419,7 +330,7 @@ export default function Tickets() {
         </details>
       )}
 
-      <Filters {...{ customFields, data, filters, on, orgList, searchError, searchMode, searchRef, setActiveView, setFilters: patchFilters, setSearchMode, setShowKeys, staffList, tagList, teamList, toggleCol }} />
+      <Filters {...lists} {...{ data, filters, on, searchError, searchMode, searchRef, setActiveView, setFilters: patchFilters, setSearchMode, setShowKeys, toggleCol }} />
       {messageSearch ? <MessageSearch q={filters.subject} status={filters.status} /> : (<>
       <Rows {...{ allSelected, canBulk, canReply: can('reply_ticket'), colCount, data, editRow, filters, focusedRow, head, loading, navigate, on, openId, openTicket, orgList, selected, serverDrafts, setFocusedRow, setQuickView, shownCols, tableRef, tableWidth, teamList, toggleAll, toggleOne, user, viewersMark, widths }} />
       <Pagination page={page} pages={data.pages} onChange={setPage} />

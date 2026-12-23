@@ -9,7 +9,7 @@ Every scheduled job goes through **BullMQ** (Redis): each one runs only once, an
 | **Staff reminder** | DM to the person in charge of a ticket without an answer for N hours (at most once a day) |
 | **Escalation** | Alert in a channel, then closing, for urgent tickets without an answer for too long |
 | **Per-stage deadlines (SLA)** | Time left shown, ticket « Overdue » beyond it |
-| **Scheduled messages** | Sent at a precise date and time |
+| **Scheduled messages** | Sent at a precise date and time ([details](./tickets#scheduled-messages)) |
 | **Unanswered questions** | Opens without a subject the ticket of a member who did not answer the subject question |
 | **Planned absences** | Holiday mode at the start of the absence, removed at the end |
 | **Personal reminders** | Notification, push and DM when due |

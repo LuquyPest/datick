@@ -7,6 +7,7 @@ import { useSSE } from '../hooks/useSSE';
 import { useNotifications, describe } from '../context/NotificationContext';
 import { NotifRow } from '../components/NotificationBell';
 import { groupByTicket } from '../utils/notifGroups';
+import { byDay } from '../utils/days';
 import { getLang } from '../i18n';
 import { fmtDate } from '../utils/format';
 
@@ -182,15 +183,24 @@ export default function Notifications() {
           </div>
           <p className="text-xs text-ink-4">Les notifications sont gardées 90 jours.</p>
 
+          {!loading && !groups.length && (
+            <div className="bg-surface-card border border-overlay/8 rounded-2xl text-sm text-ink-3 text-center py-10 space-y-2">
+              <p>{unread || event ? 'Aucune notification avec ces filtres' : 'Aucune notification'}</p>
+              {(unread || event) && <button type="button" onClick={() => { setUnread(false); setEvent(''); }} className="tap text-xs text-primary-light underline">Tout afficher</button>}
+            </div>
+          )}
+          {byDay(groups, g => g.items[0].timestamp).map(d => (
+          <section key={d.key} className="space-y-1.5">
+          <h2 className="text-xs font-semibold text-ink-3 first-letter:uppercase">{d.label}</h2>
           <ul className="bg-surface-card border border-overlay/8 rounded-2xl overflow-hidden list-none m-0 p-0">
-            {!loading && !groups.length && <li className="text-sm text-ink-4 text-center py-10">Aucune notification</li>}
-            {groups.map(g => (
+            {d.items.map(g => (
               <li key={g.key} className="border-b border-overlay/4 last:border-0">
                 {row(g.unread && g.items[0].read ? { ...g.items[0], read: false } : g.items[0], g)}
                 {g.items.slice(1).map(n => row(n, null, { compact: true }))}
               </li>
             ))}
           </ul>
+          </section>))}
           {loading && <div className="flex justify-center py-4"><Loader2 className="animate-spin text-ink-4" size={18} /></div>}
           {more && !loading && <button onClick={() => load(items[items.length - 1]?.id)} className="w-full py-2 text-xs text-ink-3 hover:text-ink-1">Plus ancien</button>}
         </>

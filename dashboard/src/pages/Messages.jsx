@@ -1,196 +1,111 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { CalendarClock, Trash2, RefreshCw, Plus, X } from 'lucide-react';
-import api from '../api';
+import React, { useCallback, useEffect, useState } from 'react';
+import { CalendarClock, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { fmtDate } from '../utils/format';
-import { confirmToast } from '../utils/confirmToast';
+import api from '../api';
+import ObjectPicker, { searchTickets } from '../components/ObjectPicker';
+import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import useDialog from '../hooks/useDialog';
+import { confirmToast } from '../utils/confirmToast';
+import { byDay } from '../utils/days';
+import { fmtDate } from '../utils/format';
 
-function AddModal({ onClose, onAdded }) {
+// Messages that leave later (utils/scheduledMessages.js). v17: the ticket is found by its subject or
+// requester, a message can be changed until it leaves, those to come are shown day by day
+const BOX = 'w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary';
+// datetime-local works in local time: toISOString() would give UTC
+const local = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+const MAX = 2000;
+
+function MessageForm({ message, onClose, onSaved }) {
   const dialogRef = useDialog(onClose);
-  const [form, setForm] = useState({ ticket_id: '', content: '', send_at: '' });
-  const [loading, setLoading] = useState(false);
-
-  const submit = async (e) => {
+  const [ticket, setTicket] = useState(message ? { id: message.ticket_id, name: `#${message.ticket_id} ${message.subject || ''}` } : null);
+  const [content, setContent] = useState(message?.content || ''), [at, setAt] = useState(message ? local(new Date(message.send_at)) : ''), [busy, setBusy] = useState(false);
+  const submit = async e => {
     e.preventDefault();
-    if (!form.ticket_id || !form.content || !form.send_at) {
-      return toast.error('Tous les champs sont requis');
-    }
-    setLoading(true);
+    if (!ticket || !content.trim() || !at) { toast.error('Tous les champs sont requis'); return; }
+    setBusy(true);
+    // An absolute instant, not the browser's wall-clock time
+    const body = { content, send_at: new Date(at).toISOString() };
     try {
-      // datetime-local has no timezone: send an absolute instant, not the browser's wall-clock time
-      await api.post('/messages', { ...form, send_at: new Date(form.send_at).toISOString() });
-      toast.success('Message programmé');
-      onAdded();
-      onClose();
+      if (message) await api.patch(`/messages/${message.id}`, body); else await api.post('/messages', { ...body, ticket_id: ticket.id });
+      toast.success(message ? 'Message modifié' : 'Message programmé');
+      onSaved(); onClose();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur');
-    } finally {
-      setLoading(false);
+      toast.error(err.response?.data?.error || 'Erreur'); setBusy(false);
+      if (err.response?.status === 409) { onSaved(); onClose(); } // it left meanwhile
     }
   };
-
-  // Min datetime = now + 2 minutes
-  // (local time, as expected by datetime-local — toISOString() would give UTC)
-  const soon = new Date(Date.now() + 2 * 60000);
-  const minDt = new Date(soon.getTime() - soon.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-md shadow-2xl">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold text-ink-1">Programmer un message</h2>
-          <button aria-label="Fermer" onClick={onClose} className="text-ink-3 hover:text-ink-2"><X size={18} /></button>
-        </div>
-        <form onSubmit={submit} className="space-y-3">
-          <div>
-            <label htmlFor="messages-1" className="text-xs text-ink-3 mb-1 block">ID du ticket *</label>
-            <input id="messages-1"
-              type="number" min="1"
-              value={form.ticket_id}
-              onChange={e => setForm(f => ({ ...f, ticket_id: e.target.value }))}
-              placeholder="123"
-              className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary"
-            />
-          </div>
-          <div>
-            <label htmlFor="messages-2" className="text-xs text-ink-3 mb-1 block">Message *</label>
-            <textarea id="messages-2"
-              rows={4}
-              value={form.content}
-              onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
-              placeholder="Contenu du message..."
-              className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary resize-none"
-            />
-          </div>
-          <div>
-            <label htmlFor="messages-3" className="text-xs text-ink-3 mb-1 block">Envoyer à *</label>
-            <input id="messages-3"
-              type="datetime-local"
-              min={minDt}
-              value={form.send_at}
-              onChange={e => setForm(f => ({ ...f, send_at: e.target.value }))}
-              className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary"
-            />
-          </div>
-          <div className="flex gap-2 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 py-2 rounded-lg bg-surface text-ink-2 text-sm hover:bg-surface-hover transition-colors">Annuler</button>
-            <button type="submit" disabled={loading} className="flex-1 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-500 transition-colors disabled:opacity-50">
-              {loading ? 'Envoi...' : 'Programmer'}
-            </button>
-          </div>
-        </form>
-      </div>
+      <form ref={dialogRef} onSubmit={submit} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
+        <div className="flex items-center justify-between"><h2 className="text-base font-semibold text-ink-1">{message ? 'Modifier ce message' : 'Programmer un message'}</h2><button type="button" aria-label="Fermer" onClick={onClose} className="tap text-ink-3 hover:text-ink-1"><X size={18} /></button></div>
+        <div className="space-y-1"><p className="text-xs text-ink-3">Ticket</p>
+          {message ? <p translate="no" className="text-sm text-ink-1 wrap-anywhere">{ticket.name}</p> : <ObjectPicker value={ticket} onPick={setTicket} search={searchTickets} label="Ticket" placeholder="Numéro, sujet ou demandeur" />}</div>
+        <label className="block space-y-1"><span className="block text-xs text-ink-3">Message</span><textarea rows={5} value={content} maxLength={MAX} onChange={e => setContent(e.target.value)} className={BOX} />
+          {content.length > MAX - 200 && <span className="block text-xs text-ink-3">{`${content.length} sur ${MAX} caractères`}</span>}</label>
+        <label className="block space-y-1"><span className="block text-xs text-ink-3">Envoyer le</span><input type="datetime-local" min={local(new Date(Date.now() + 2 * 60000))} value={at} onChange={e => setAt(e.target.value)} className={BOX} /></label>
+        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className={SECONDARY}>Annuler</button><button type="submit" disabled={busy} className={PRIMARY}>{message ? 'Enregistrer' : 'Programmer'}</button></div>
+      </form>
     </div>
   );
 }
 
-export default function Messages() {
-  const [messages, setMessages] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
+const time = d => fmtDate(d, { hour: '2-digit', minute: '2-digit' });
+function Line({ m, children }) {
+  return (
+    <li className="flex flex-wrap sm:flex-nowrap items-start gap-x-4 gap-y-1 px-4 py-3">
+      <time dateTime={new Date(m.send_at).toISOString()} className="w-12 shrink-0 text-sm font-medium text-ink-1 tabular-nums">{time(m.send_at)}</time>
+      <div className="flex-1 min-w-0 space-y-1">
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-3"><Link to={`/tickets/${m.ticket_id}`} translate="no" className="text-primary-light underline wrap-anywhere">{`#${m.ticket_id} ${m.subject || ''}`}</Link><span translate="no">{m.owner_tag}</span><span>{`par ${m.sender_tag}`}</span></p>
+        <p translate="no" className="text-sm text-ink-2 whitespace-pre-wrap wrap-anywhere">{m.content}</p>
+      </div>
+      {children}
+    </li>
+  );
+}
+const Days = ({ messages, side }) => byDay(messages, m => m.send_at).map(d => (
+  <section key={d.key} className="space-y-2">
+    <h3 className="flex items-center gap-2 text-sm font-semibold text-ink-1"><span className="first-letter:uppercase">{d.label}</span><span className="text-xs font-normal text-ink-3 tabular-nums">{d.items.length}</span></h3>
+    <ul className="bg-surface-card border border-overlay/6 rounded-2xl divide-y divide-overlay/5">{d.items.map(m => <Line key={m.id} m={m}>{side(m)}</Line>)}</ul>
+  </section>
+));
 
+export default function Messages() {
+  const [tab, setTab] = useState('pending'), [messages, setMessages] = useState(null), [loading, setLoading] = useState(true), [form, setForm] = useState(null); // form: true or the message
   const load = useCallback(() => {
     setLoading(true);
-    api.get('/messages').then(r => setMessages(r.data)).catch(() => {}).finally(() => setLoading(false));
-  }, []);
+    return api.get('/messages', { params: { state: tab } }).then(r => setMessages(Array.isArray(r.data) ? r.data : [])).catch(() => setMessages([])).finally(() => setLoading(false));
+  }, [tab]);
+  useEffect(() => { setMessages(null); load(); }, [load]);
 
-  useEffect(() => { load(); }, [load]);
-
-  const cancel = async (id) => {
+  const cancel = async id => {
     if (!await confirmToast('Annuler ce message programmé ?')) return;
-    try {
-      await api.delete(`/messages/${id}`);
-      setMessages(m => m.filter(x => x.id !== id));
-      toast.success('Message annulé');
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur');
-    }
+    try { await api.delete(`/messages/${id}`); setMessages(l => l.filter(x => x.id !== id)); toast.success('Message annulé'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); load(); }
   };
-
-  const pending = messages.filter(m => !m.sent);
-  const sent    = messages.filter(m => m.sent);
+  const iconBtn = 'tap p-1.5 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/6';
+  const pending = m => {
+    if (m.ticket_status !== 'open') return <span className="text-xs text-amber-400">Ticket fermé : ne partira pas</span>;
+    return m.editable && <span className="flex gap-1 shrink-0"><button type="button" onClick={() => setForm(m)} aria-label={`Modifier le message du ticket #${m.ticket_id}`} title="Modifier" className={iconBtn}><Pencil size={14} /></button><button type="button" onClick={() => cancel(m.id)} aria-label={`Annuler le message du ticket #${m.ticket_id}`} title="Annuler" className={iconBtn}><Trash2 size={14} /></button></span>;
+  };
+  const sent = m => (m.sent_at ? <span className="text-xs text-emerald-400">Envoyé</span> : <span className="text-xs text-amber-400">Non envoyé : ticket fermé</span>);
 
   return (
-    <div className="p-6 space-y-5">
-      {showModal && <AddModal onClose={() => setShowModal(false)} onAdded={load} />}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <CalendarClock size={20} className="text-primary-light" />
-          <div>
-            <h1 className="text-xl font-bold text-ink-1 tracking-tight">Messages programmés</h1>
-            <p className="text-sm text-ink-3">{pending.length} en attente</p>
-          </div>
-        </div>
+    <div className="p-4 sm:p-6 space-y-5 max-w-4xl">
+      {form && <MessageForm message={form === true ? null : form} onClose={() => setForm(null)} onSaved={load} />}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 flex items-start gap-2.5"><CalendarClock size={20} className="text-primary-light mt-1" aria-hidden="true" /><div><h1 className="text-xl font-bold text-ink-1">Messages programmés</h1><p className="text-sm text-ink-3">Des réponses écrites maintenant, envoyées au demandeur plus tard.</p></div></div>
         <div className="flex items-center gap-2">
-          <button aria-label="Actualiser" onClick={load} className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors">
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-          </button>
-          <button onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors">
-            <Plus size={14} /> Programmer
-          </button>
+          <button type="button" aria-label="Actualiser" title="Actualiser" onClick={load} className={iconBtn}><RefreshCw size={16} className={loading ? 'animate-spin' : ''} /></button>
+          <button type="button" onClick={() => setForm(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Programmer</button>
         </div>
       </div>
-
-      {/* Pending */}
-      <div className="space-y-3">
-        <h2 className="text-xs font-semibold text-ink-3 uppercase tracking-wider">En attente</h2>
-        {loading ? (
-          <div className="text-center py-8 text-ink-4 text-sm">Chargement...</div>
-        ) : pending.length === 0 ? (
-          <div className="bg-surface-card border border-overlay/6 rounded-xl p-8 text-center text-ink-4 text-sm">
-            Aucun message programmé
-          </div>
-        ) : (
-          <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-hidden">
-            {pending.map((m, i) => (
-              <div key={m.id} className={`flex items-start gap-4 px-4 py-3 ${i < pending.length - 1 ? 'border-b border-overlay/[0.06]/50' : ''}`}>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs text-ink-4 font-mono">Ticket #{m.ticket_id}</span>
-                    <span className="text-[10px] text-ink-4">·</span>
-                    <span className="text-xs text-ink-3">par {m.sender_tag}</span>
-                  </div>
-                  <p translate="no" className="text-sm text-ink-2 whitespace-pre-wrap wrap-break-word">{m.content}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="text-right">
-                    <p className="text-xs text-primary-light font-medium">{fmtDate(m.send_at, { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' })}</p>
-                    <p className="text-[10px] text-ink-4">envoi prévu</p>
-                  </div>
-                  <button aria-label="Annuler ce message" onClick={() => cancel(m.id)}
-                    className="p-1.5 rounded-lg text-ink-4 hover:text-red-400 hover:bg-red-600/10 transition-colors">
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Sent */}
-      {sent.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-xs font-semibold text-ink-3 uppercase tracking-wider">Envoyés récemment</h2>
-          <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-hidden opacity-60">
-            {sent.slice(0, 10).map((m, i) => (
-              <div key={m.id} className={`flex items-start gap-4 px-4 py-3 ${i < sent.slice(0, 10).length - 1 ? 'border-b border-overlay/[0.06]/50' : ''}`}>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs text-ink-4 font-mono">Ticket #{m.ticket_id}</span>
-                    <span className="text-xs text-emerald-600">✓ Envoyé</span>
-                  </div>
-                  <p translate="no" className="text-sm text-ink-3 line-clamp-1">{m.content}</p>
-                </div>
-                <p className="text-xs text-ink-4 shrink-0">{fmtDate(m.send_at)}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <nav aria-label="Messages" className="flex gap-1 border-b border-overlay/8">
+        {[['pending', 'À envoyer'], ['sent', 'Déjà passés']].map(([id, label]) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === id ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{label}</button>)}
+      </nav>
+      {!messages ? <p className="py-8 text-center text-sm text-ink-3">Chargement...</p>
+        : !messages.length ? <p className="rounded-2xl border border-overlay/6 bg-surface-card p-8 text-center text-sm text-ink-3">{tab === 'pending' ? 'Aucun message programmé' : 'Aucun message envoyé'}</p>
+          : <Days messages={messages} side={tab === 'pending' ? pending : sent} />}
     </div>
   );
 }

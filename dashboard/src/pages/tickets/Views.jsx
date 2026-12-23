@@ -3,13 +3,13 @@ import { BookmarkPlus, Pin, Star, Users, X } from 'lucide-react';
 import { BUILTIN_VIEWS } from './shared';
 
 // The views of the ticket list: built-in, saved ones (share, pin, default) (pages/Tickets.jsx)
-export default function Views({ activeView, applyView, countChip, deleteView, saveCurrentView, savedViews, shareOpts, shareValue, shareView, sharedLabel, toggleDefaultView, toggleViewPin }) {
+export default function Views({ builtin = BUILTIN_VIEWS, activeView, applyView, countChip, deleteView, saveCurrentView, savedViews, shareOpts, shareValue, shareView, sharedLabel, toggleDefaultView, toggleViewPin }) {
   const [shareFor, setShareFor] = useState(null);
   return (
     <>
       {/* Views: built-in + saved (per user) */}
       <div className="flex items-center gap-2 flex-wrap">
-        {BUILTIN_VIEWS.map(v => {
+        {builtin.map(v => {
           const isActive = activeView === v.id;
           return (
             <button key={v.id} onClick={() => applyView(v.id, v.filters)}

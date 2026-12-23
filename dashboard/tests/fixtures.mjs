@@ -194,7 +194,7 @@ export const MOCK = {
     staff: [{ userId: '1', username: 'Daryu', languages: ['fr', 'en'], skills: [1] }], subjects: { Paiement: [2] } },
   '/api/teams/options': { subjects: ['Paiement', 'Bug en jeu'], tags: [{ id: 1, name: 'Litige' }] },
   // v16.1: the board counts every ticket of a status and gives the first ones
-  '/api/tickets/board': { step: 50, columns: [
+  '/api/tickets/board': { group: 'stage', step: 50, columns: [
     { key: 'open', total: 128, tickets: [ticket(1), ticket(2)] }, { key: 'waiting', total: 1, tickets: [ticket(3, { stage: 'waiting' })] },
     { key: 'in_progress', total: 1, tickets: [ticket(4, { stage: 'in_progress' })] }, { key: 's_1', total: 0, tickets: [] },
     { key: 'closed', total: 640, tickets: [ticket(5, { status: 'closed' })] }] },
@@ -696,7 +696,11 @@ Object.assign(MOCK, {
   '/api/staff/1': { admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgResponseSeconds: 1260, avgRating: '4.6', activity: [3, 0, 5, 2].map((count, i) => ({ day: `2026-12-0${i + 1}`, count })), recentTickets: [{ id: 8, subject: 'Commande 1287', owner_tag: 'client@ext.test' }] },
   '/api/transcripts': { total: 1, pages: 1, snapshots: [{ id: 1, ticket_id: 8, owner_tag: 'client@ext.test', subject: 'Commande 1287', message_count: 12, created_by_tag: 'Daryu', created_at: iso(300) }] },
   '/api/login-logs': { logs: [{ id: 1, user_id: '1', username: 'Daryu', status: 'success', ip_address: '192.0.2.10', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0', created_at: iso(20) }, { id: 2, user_id: '3', username: 'inconnu', status: 'blocked', ip_address: '192.0.2.77', user_agent: null, created_at: iso(90) }] },
-  '/api/messages': [{ id: 1, ticket_id: 8, content: 'Votre colis est parti ce matin.', send_at: iso(-600), sender_tag: 'Daryu', sent: 0 }],
+  '/api/messages': [
+    { id: 1, ticket_id: 8, subject: 'Suivi de commande', owner_tag: 'membre8', ticket_status: 'open', content: 'Votre colis est parti ce matin.', send_at: iso(-60), sender_tag: 'Daryu', sent: 0, editable: true },
+    { id: 2, ticket_id: 1, subject: 'Problème de paiement 1', owner_tag: 'membre1', ticket_status: 'open', content: 'Le remboursement est-il bien arrivé ?', send_at: iso(-4320), sender_tag: 'Lina', sent: 0, editable: false },
+    { id: 3, ticket_id: 7, subject: 'Facture introuvable', owner_tag: 'membre1', ticket_status: 'closed', content: 'Voici la facture demandée.', send_at: iso(-4330), sender_tag: 'Daryu', sent: 0, editable: true },
+  ],
   '/api/blacklist': [
     { user_id: '200000000000000033', user_tag: 'spammeur', kind: 'discord', reason: 'Publicité', added_by_tag: 'Daryu', added_at: iso(4000), expires_at: null, tickets: 3, open: 1, last_ticket_at: iso(4100) },
     { user_id: 'mail:0123456789abcdef01234569', user_tag: 'Nadia Benali', kind: 'email', reason: null, added_by_tag: 'Lina', added_at: iso(900), expires_at: iso(-20000), tickets: 2, open: 0, last_ticket_at: iso(9000) },

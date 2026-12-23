@@ -1,0 +1,102 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import api from '../../api';
+import { useViewCounts } from '../../hooks/useViewCounts';
+import { confirmToast } from '../../utils/confirmToast';
+import { BUILTIN_VIEWS } from './shared';
+
+// What the ticket list and the Kanban board (v17) share: the choices of the filters, and the saved views
+const list = r => (Array.isArray(r.data) ? r.data : []);
+export function useFilterLists() {
+  const [lists, setLists] = useState({ teamList: [], orgList: [], customFields: [], staffList: [], tagList: [] });
+  useEffect(() => {
+    const put = (key, url, keep = x => x) => api.get(url).then(r => setLists(l => ({ ...l, [key]: keep(list(r)) }))).catch(() => {});
+    put('teamList', '/teams'); put('orgList', '/organizations'); put('customFields', '/fields', l => l.filter(f => f.active)); put('staffList', '/tickets/staff'); put('tagList', '/tags');
+  }, []);
+  return lists;
+}
+
+// filters: those shown (saved with « Enregistrer la vue ») · start: the view on at first · keep: the default
+// view does not replace what is asked · asked: a view of the address (?view=ID) · onApply(filters)
+export default function useViews({ filters, start = 'open', keep = false, asked = null, onApply }) {
+  const [activeView, setActiveView] = useState(start); // built-in id or `saved:<id>`
+  const [savedViews, setSavedViews] = useState([]);
+  // v12: where a view can be shared (teams, roles, whole staff)
+  const [shareOpts, setShareOpts] = useState({ teams: [], roles: [], all: false });
+  useEffect(() => {
+    api.get('/ticket-views/share-options').then(r => setShareOpts({ teams: Array.isArray(r.data?.teams) ? r.data.teams : [], roles: Array.isArray(r.data?.roles) ? r.data.roles : [], all: !!r.data?.all })).catch(() => {});
+  }, []);
+  const applyView = (id, viewFilters) => { setActiveView(id); onApply(viewFilters); };
+  const failed = err => toast.error(err.response?.data?.error || 'Erreur');
+  useEffect(() => {
+    api.get('/ticket-views').then(r => {
+      setSavedViews(list(r));
+      const def = list(r).find(v => v.is_default);
+      if (def && !keep) applyView(`saved:${def.id}`, def.filters);
+    }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // « ?view=ID » (sidebar): open that saved view
+  useEffect(() => {
+    const v = asked && savedViews.find(x => String(x.id) === asked);
+    if (v) applyView(`saved:${v.id}`, v.filters);
+  }, [asked, savedViews]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const saveCurrentView = async () => {
+    const name = window.prompt('Nom de la vue :');
+    if (!name?.trim()) return;
+    const viewFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
+    try {
+      const { data: v } = await api.post('/ticket-views', { name: name.trim(), filters: viewFilters });
+      setSavedViews(l => [...l, v].sort((a, b) => a.name.localeCompare(b.name)));
+      setActiveView(`saved:${v.id}`);
+      toast.success(`Vue « ${v.name} » enregistrée`);
+    } catch (err) { failed(err); }
+  };
+
+  const deleteView = async (v) => {
+    if (!await confirmToast(`Supprimer la vue « ${v.name} » ?`)) return;
+    try {
+      await api.delete(`/ticket-views/${v.id}`);
+      setSavedViews(l => l.filter(x => x.id !== v.id));
+      if (activeView === `saved:${v.id}`) applyView('open', BUILTIN_VIEWS[0].filters);
+    } catch (err) { failed(err); }
+  };
+
+  const toggleDefaultView = async (v) => {
+    try {
+      await api.patch(`/ticket-views/${v.id}`, { is_default: !v.is_default });
+      setSavedViews(l => l.map(x => ({ ...x, is_default: x.id === v.id ? !v.is_default : false })));
+      toast.success(v.is_default ? 'Vue par défaut retirée (retour à « Ouverts »)' : `« ${v.name} » est ta vue par défaut`);
+    } catch (err) { failed(err); }
+  };
+
+  // v12 (ROADMAP 1.13): sharing with a team, a role or the whole staff; pin in the sidebar; counters
+  const shareValue = v => (v.shared_all ? 'all' : v.role_id ? `r:${v.role_id}` : v.team_id ? `t:${v.team_id}` : '');
+  const shareView = async (v, value) => {
+    const body = { team_id: null, role_id: null, shared_all: value === 'all' };
+    if (value.startsWith('t:')) body.team_id = Number(value.slice(2));
+    if (value.startsWith('r:')) body.role_id = Number(value.slice(2));
+    try {
+      await api.patch(`/ticket-views/${v.id}`, body);
+      setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, ...body } : x)));
+      toast.success(value ? 'Vue partagée' : 'Vue gardée pour toi');
+    } catch (err) { failed(err); }
+  };
+  const toggleViewPin = async (v) => {
+    try {
+      if (v.pinned) await api.delete(`/ticket-views/${v.id}/pin`); else await api.post(`/ticket-views/${v.id}/pin`);
+      setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, pinned: !v.pinned } : x)));
+      window.dispatchEvent(new Event('datick:view-pins'));
+      toast.success(v.pinned ? 'Vue retirée de la barre latérale' : 'Vue épinglée dans la barre latérale');
+    } catch (err) { failed(err); }
+  };
+  const sharedLabel = v => (v.shared_all ? 'tout le staff' : v.role_name || v.team_name || '');
+  const viewCounts = useViewCounts(useMemo(() => Object.fromEntries([
+    ...BUILTIN_VIEWS.map(v => [v.id, v.filters]),
+    ...savedViews.map(v => [`saved:${v.id}`, v.filters]),
+  ]), [savedViews]));
+  const countChip = key => (typeof viewCounts[key] === 'number'
+    ? <span className="ml-1 text-[10px] tabular-nums">{viewCounts[key] > 999 ? '999+' : viewCounts[key]}</span> : null);
+
+  return { activeView, setActiveView, savedViews, applyView, countChip, deleteView, saveCurrentView, shareOpts, shareValue, shareView, sharedLabel, toggleDefaultView, toggleViewPin };
+}
