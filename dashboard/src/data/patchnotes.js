@@ -18,6 +18,15 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v17.0.1',
+    date: 'à venir',
+    title: 'Objectifs SLA nommés dans ta langue',
+    titleEn: 'SLA objectives named in your language',
+    changes: [
+      { type: 'fix', text: 'Un objectif SLA créé depuis le tableau des priorités reçoit un nom dans la langue de l\'interface. Les objectifs déjà créés gardent leur nom.', en: 'An SLA objective created from the priority table gets a name in the language of the interface. Objectives already created keep their name.' },
+    ],
+  },
+  {
     version: 'v17.0.0',
     date: '23 décembre 2026',
     title: 'Kanban à glisser et messages programmés modifiables',

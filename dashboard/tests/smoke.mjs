@@ -614,6 +614,16 @@ async function pass(spec) {
       // sidebar labels (group titles are shown in capitals; the « What's new » card quotes the release notes as written: not checked)
       ['dashboard', '/', ['ADMINISTRATION', 'My queue', 'TRACKING'], ['Ma file', 'SUIVI']],
     ];
+    // v17.0.1: an objective created from the table carries a name in the language of the person who creates it
+    {
+      const made = [], record = r => { if (r.request().method() === 'POST') made.push(r.request().postDataJSON()); return r.fallback(); };
+      const SLA = u => u.pathname === '/api/sla-policies';
+      await page.route(SLA, record); await page.goto(base + '/reglages/horaires', { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
+      try { await page.locator('input[aria-label^="Low"]').last().fill('72', { timeout: 4000 }); await page.getByRole('button', { name: 'Save the table' }).click({ timeout: 4000 }); await page.waitForTimeout(400); } catch (e) { console.log(`      ${e.message.split('\n')[0]}`); }
+      await page.unroute(SLA, record);
+      if (made[0]?.name !== 'Low priority') failures.push(`[en] objectif SLA créé depuis le tableau : nom ${JSON.stringify(made[0]?.name)}`);
+      console.log(`${made[0]?.name === 'Low priority' ? 'PASS' : 'FAIL'}  en objectif SLA créé avec un nom en anglais`);
+    }
     for (const [name, p, wanted, absent] of EN) {
       await page.goto(base + p, { waitUntil: 'networkidle' });
       await page.waitForTimeout(800);
