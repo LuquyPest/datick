@@ -640,5 +640,27 @@ Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît 
 - **Vue fractionnée** (Profil → Affichage) : la liste à gauche, le ticket à droite, sur un écran d'au moins 1 280 px. La barre entre les deux se tire à la souris ou au doigt, ou se déplace au clavier (flèches ; Début et Fin pour le minimum et le maximum ; Entrée ou un double clic pour revenir à la largeur par défaut). Le panneau de droite de la fiche ticket se redimensionne de la même façon.
 - **Dates et heures** (Profil → Affichage) : le fuseau horaire (celui de l'appareil par défaut), l'ordre des dates (celui de la langue, jour / mois / année, mois / jour / année ou année-mois-jour) et l'heure sur 24 ou 12 heures. Une date sans heure (échéance d'un contrat, jour d'un graphique) reste le même jour dans tous les fuseaux. L'espace membre garde la langue et le fuseau de l'appareil du demandeur.
 - **Préférences synchronisées** : ces réglages, le thème, l'interface, la vue fractionnée, les sections ouvertes du menu et la largeur des panneaux suivent le compte d'un appareil à l'autre.
-- **Ma file** : tes tickets du plus urgent au moins urgent, avec la raison ; **Kanban** : les tickets en colonnes par étape.
+- **Ma file** : tes tickets du plus urgent au moins urgent, avec la raison ; **Kanban** : les tickets en colonnes ([détails](#kanban)).
 - **Boîte d'équipe** : les tickets ouverts d'une ou plusieurs équipes (les tiennes ; un fondateur choisit parmi toutes) en quatre colonnes — non pris, à moi, en attente, en retard sur le SLA — avec le ticket affiché à droite. Au clavier : **h**/**l** change de colonne, **j**/**k** de ticket, **Entrée** l'affiche, **a** te l'attribue, **o** ouvre la fiche entière.
+
+## Kanban
+
+![Le Kanban, avec une limite dépassée](/images/kanban.png)
+
+- **Regrouper par** : statut, personne, équipe ou priorité. Le choix est gardé sur l'appareil. Hors du regroupement par statut, seuls les tickets ouverts sont affichés.
+- **Déplacer un ticket** : glisse sa carte dans une autre colonne, ou passe par son bouton **Déplacer** (clavier, téléphone). Selon le regroupement, le ticket change de statut, de personne, d'équipe ou de priorité, avec les mêmes permissions que dans la fiche.
+- **Workflow** : un statut interdit reste visible dans le menu, avec la raison du refus.
+- **Fermer** : déposer un ticket dans **Fermés** demande une confirmation.
+- **Par personne** : un ticket attribué à plusieurs personnes est dans la colonne de chacune. Les personnes sans ticket sont masquées ; un lien les affiche.
+- **Filtres et vues** : les mêmes que dans la liste. Ils restent dans l'adresse, que tu peux envoyer à un collègue.
+- **Limite par colonne** (permission **Paramètres**) : un nombre de tickets à ne pas dépasser. Au-delà, la colonne le signale ; rien n'est bloqué. La limite compte tous les tickets de la colonne, même ceux que tes filtres cachent.
+
+## Messages programmés
+
+![Les messages programmés, jour par jour](/images/messages-programmes.png)
+
+Menu **Programmés** : des réponses écrites maintenant, envoyées au demandeur plus tard.
+
+- **Programmer** : cherche le ticket par son numéro, son sujet ou son demandeur, écris le message, choisis la date et l'heure.
+- **À envoyer** : les messages à venir, jour par jour. Tu peux modifier ou annuler les tiens jusqu'à leur départ.
+- **Déjà passés** : les messages envoyés, et ceux qui ne sont pas partis parce que le ticket était fermé.

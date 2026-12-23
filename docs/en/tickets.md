@@ -640,5 +640,27 @@ A ticket keeps its requester's organisation at the opening: it shows on the tick
 - **Split view** (Profile → Display): the list on the left, the ticket on the right, on a screen at least 1,280 px wide. The bar between them is dragged with the mouse or a finger, or moved with the keyboard (arrows; Home and End for the minimum and maximum; Enter or a double click for the default width). The right panel of the ticket view resizes the same way.
 - **Dates and times** (Profile → Display): the time zone (the device's by default), the date order (the language's, day / month / year, month / day / year or year-month-day) and a 24- or 12-hour clock. A date without a time (a contract's end, a chart's day) stays the same day in every time zone. The member space keeps the requester's device language and time zone.
 - **Synced preferences**: these settings, the theme, the interface, the split view, the open menu sections and the panel widths follow the account from one device to another.
-- **My queue**: your tickets from most to least urgent, with the reason; **Kanban**: tickets in columns by stage.
+- **My queue**: your tickets from most to least urgent, with the reason; **Kanban**: tickets in columns ([details](#kanban)).
 - **Team inbox**: the open tickets of one or more teams (yours; a founder picks among all) in four columns — not taken, mine, waiting, late on the SLA — with the ticket shown on the right. From the keyboard: **h**/**l** changes column, **j**/**k** ticket, **Enter** shows it, **a** assigns it to you, **o** opens the full view.
+
+## Kanban
+
+![The Kanban board, with a limit exceeded](/images/kanban.png)
+
+- **Group by**: status, person, team or priority. The choice is kept on the device. Outside the grouping by status, only open tickets are shown.
+- **Move a ticket**: drag its card to another column, or use its **Move** button (keyboard, phone). Depending on the grouping, the ticket changes status, person, team or priority, with the same permissions as in the ticket view.
+- **Workflow**: a forbidden status stays visible in the menu, with the reason of the refusal.
+- **Close**: dropping a ticket on **Closed** asks for a confirmation.
+- **By person**: a ticket assigned to several people is in the column of each. People without a ticket are hidden; a link shows them.
+- **Filters and views**: the same as in the list. They stay in the address, which you can send to a colleague.
+- **Limit per column** (**Settings** permission): a number of tickets not to exceed. Beyond it, the column says so; nothing is blocked. The limit counts every ticket of the column, even those your filters hide.
+
+## Scheduled messages
+
+![Scheduled messages, day by day](/images/messages-programmes.png)
+
+**Scheduled** menu: replies written now, sent to the requester later.
+
+- **Schedule**: find the ticket by its number, subject or requester, write the message, choose the date and time.
+- **To send**: the messages to come, day by day. You can edit or cancel yours until they leave.
+- **Past**: the messages sent, and those that did not leave because the ticket was closed.

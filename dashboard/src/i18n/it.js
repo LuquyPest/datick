@@ -5994,6 +5994,33 @@ export const ENTRIES = [
   ["(anonyme)", "(anonimo)"],
   // v12 : v16.5 : tags
   ["Ajouter un tag", "Aggiungi un tag"],
+  // v12 : v17 : Kanban, messages programmés
+  ["Déplacer vers", "Sposta in"],
+  ["Regrouper par", "Raggruppa per"],
+  ["Nombre de tickets à ne pas dépasser", "Numero di ticket da non superare"],
+  ["Au-delà, la colonne le signale. Rien n'est bloqué. Vide : pas de limite.", "Oltre, la colonna lo segnala. Niente è bloccato. Vuoto: nessun limite."],
+  ["Limite retirée", "Limite rimosso"],
+  ["Tickets ouverts seulement.", "Solo ticket aperti."],
+  ["Un ticket à plusieurs personnes est dans la colonne de chacune.", "Un ticket con più persone è nella colonna di ciascuna."],
+  ["Masquer les personnes sans ticket", "Nascondi le persone senza ticket"],
+  ["Tous les champs sont requis", "Tutti i campi sono obbligatori"],
+  ["Envoyer le", "Inviare il"],
+  ["Des réponses écrites maintenant, envoyées au demandeur plus tard.", "Risposte scritte ora, inviate al richiedente più tardi."],
+  ["À envoyer", "Da inviare"],
+  ["Déjà passés", "Passati"],
+  ["Aucun message envoyé", "Nessun messaggio inviato"],
+  ["Aucune notification avec ces filtres", "Nessuna notifica con questi filtri"],
+  ["Modifier ce message", "Modifica questo messaggio"],
+  ["Message programmé modifié", "Messaggio programmato modificato"],
+  ["Message déjà envoyé", "Messaggio già inviato"],
+  ["Message vide", "Messaggio vuoto"],
+  ["Ticket fermé : ne partira pas", "Ticket chiuso: non partirà"],
+  ["Non envoyé : ticket fermé", "Non inviato: ticket chiuso"],
+  ["Regroupement inconnu", "Raggruppamento sconosciuto"],
+  ["Colonne inconnue", "Colonna sconosciuta"],
+  ["Limite : un nombre entre 1 et 999", "Limite: un numero tra 1 e 999"],
+  // v12 : v17 : Kanban, colonne vide
+  ["Aucun ticket", "Nessun ticket"],
 ];
 
 export const TEMPLATES = [
@@ -7795,4 +7822,17 @@ export const TEMPLATES = [
   ["Pour le {} · {}", "Per il {1} · {2}"],
   // v12 : v16.5 : tags
   ["{} ticket(s) : {}", "{1} ticket: {2}"],
+  // v12 : v17 : Kanban, messages programmés
+  ["Déplacer le ticket #{}", "Sposta il ticket #{1}"],
+  ["{} (moi)", "{1} (io)"],
+  ["Fermer le ticket #{} ?", "Chiudere il ticket #{1}?"],
+  ["« {} » dépasse sa limite de {}", "« {1} » supera il suo limite di {2}"],
+  ["Afficher aussi {} personne(s) sans ticket", "Mostra anche {1} persona/e senza ticket"],
+  ["Limite de la colonne {}", "Limite della colonna {1}"],
+  ["{} sur {} : limite dépassée", "{1} su {2}: limite superato"],
+  ["{} sur {} caractères", "{1} su {2} caratteri"],
+  ["Ticket #{} fermé", "Ticket #{1} chiuso"],
+  ["Ticket #{} déplacé : {}", "Ticket #{1} spostato: {2}"],
+  ["Modifier le message du ticket #{}", "Modifica il messaggio del ticket #{1}"],
+  ["Annuler le message du ticket #{}", "Annulla il messaggio del ticket #{1}"],
 ];

@@ -4318,6 +4318,33 @@ export const ENTRIES = [
   ["(anonyme)", "(anonymous)"],
   // v12 : v16.5 : tags
   ["Ajouter un tag", "Add a tag"],
+  // v12 : v17 : Kanban, messages programmés
+  ["Déplacer vers", "Move to"],
+  ["Regrouper par", "Group by"],
+  ["Nombre de tickets à ne pas dépasser", "Number of tickets not to exceed"],
+  ["Au-delà, la colonne le signale. Rien n'est bloqué. Vide : pas de limite.", "Beyond it, the column says so. Nothing is blocked. Empty: no limit."],
+  ["Limite retirée", "Limit removed"],
+  ["Tickets ouverts seulement.", "Open tickets only."],
+  ["Un ticket à plusieurs personnes est dans la colonne de chacune.", "A ticket with several people is in the column of each."],
+  ["Masquer les personnes sans ticket", "Hide the people without a ticket"],
+  ["Tous les champs sont requis", "All fields are required"],
+  ["Envoyer le", "Send on"],
+  ["Des réponses écrites maintenant, envoyées au demandeur plus tard.", "Replies written now, sent to the requester later."],
+  ["À envoyer", "To send"],
+  ["Déjà passés", "Past"],
+  ["Aucun message envoyé", "No message sent"],
+  ["Aucune notification avec ces filtres", "No notification with these filters"],
+  ["Modifier ce message", "Edit this message"],
+  ["Message programmé modifié", "Scheduled message changed"],
+  ["Message déjà envoyé", "Message already sent"],
+  ["Message vide", "Empty message"],
+  ["Ticket fermé : ne partira pas", "Ticket closed: will not be sent"],
+  ["Non envoyé : ticket fermé", "Not sent: ticket closed"],
+  ["Regroupement inconnu", "Unknown grouping"],
+  ["Colonne inconnue", "Unknown column"],
+  ["Limite : un nombre entre 1 et 999", "Limit: a number between 1 and 999"],
+  // v12 : v17 : Kanban, colonne vide
+  ["Aucun ticket", "No ticket"],
 ];
 
 export const TEMPLATES = [
@@ -5268,4 +5295,17 @@ export const TEMPLATES = [
   ["Pour le {} · {}", "For {1} · {2}"],
   // v12 : v16.5 : tags
   ["{} ticket(s) : {}", "{1} ticket(s): {2}"],
+  // v12 : v17 : Kanban, messages programmés
+  ["Déplacer le ticket #{}", "Move ticket #{1}"],
+  ["{} (moi)", "{1} (me)"],
+  ["Fermer le ticket #{} ?", "Close ticket #{1}?"],
+  ["« {} » dépasse sa limite de {}", "« {1} » is over its limit of {2}"],
+  ["Afficher aussi {} personne(s) sans ticket", "Also show {1} person(s) without a ticket"],
+  ["Limite de la colonne {}", "Limit of column {1}"],
+  ["{} sur {} : limite dépassée", "{1} of {2}: over the limit"],
+  ["{} sur {} caractères", "{1} of {2} characters"],
+  ["Ticket #{} fermé", "Ticket #{1} closed"],
+  ["Ticket #{} déplacé : {}", "Ticket #{1} moved: {2}"],
+  ["Modifier le message du ticket #{}", "Edit the message of ticket #{1}"],
+  ["Annuler le message du ticket #{}", "Cancel the message of ticket #{1}"],
 ];

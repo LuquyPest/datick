@@ -58,6 +58,7 @@ const ACTIONS = {
   ticket_followup:          ['Membre recontacté après une note', 'tickets'],
   ticket_escalation:        ['Escalade', 'tickets'],
   scheduled_create:         ['Message programmé', 'tickets'],
+  scheduled_update:         ['Message programmé modifié', 'tickets'],
   scheduled_delete:         ['Message programmé annulé', 'tickets'],
   scheduled_sent:           ['Message programmé envoyé', 'tickets'],
   // Modération

@@ -5994,6 +5994,33 @@ export const ENTRIES = [
   ["(anonyme)", "(anonym)"],
   // v12 : v16.5 : tags
   ["Ajouter un tag", "Tag hinzufügen"],
+  // v12 : v17 : Kanban, messages programmés
+  ["Déplacer vers", "Verschieben nach"],
+  ["Regrouper par", "Gruppieren nach"],
+  ["Nombre de tickets à ne pas dépasser", "Höchstzahl der Tickets"],
+  ["Au-delà, la colonne le signale. Rien n'est bloqué. Vide : pas de limite.", "Darüber zeigt die Spalte es an. Nichts wird blockiert. Leer: kein Limit."],
+  ["Limite retirée", "Limit entfernt"],
+  ["Tickets ouverts seulement.", "Nur offene Tickets."],
+  ["Un ticket à plusieurs personnes est dans la colonne de chacune.", "Ein Ticket mit mehreren Personen steht in der Spalte jeder Person."],
+  ["Masquer les personnes sans ticket", "Personen ohne Ticket ausblenden"],
+  ["Tous les champs sont requis", "Alle Felder sind erforderlich"],
+  ["Envoyer le", "Senden am"],
+  ["Des réponses écrites maintenant, envoyées au demandeur plus tard.", "Jetzt geschriebene Antworten, die später an den Anfragenden gehen."],
+  ["À envoyer", "Zu senden"],
+  ["Déjà passés", "Vergangene"],
+  ["Aucun message envoyé", "Keine Nachricht gesendet"],
+  ["Aucune notification avec ces filtres", "Keine Benachrichtigung mit diesen Filtern"],
+  ["Modifier ce message", "Diese Nachricht ändern"],
+  ["Message programmé modifié", "Geplante Nachricht geändert"],
+  ["Message déjà envoyé", "Nachricht bereits gesendet"],
+  ["Message vide", "Leere Nachricht"],
+  ["Ticket fermé : ne partira pas", "Ticket geschlossen: wird nicht gesendet"],
+  ["Non envoyé : ticket fermé", "Nicht gesendet: Ticket geschlossen"],
+  ["Regroupement inconnu", "Unbekannte Gruppierung"],
+  ["Colonne inconnue", "Unbekannte Spalte"],
+  ["Limite : un nombre entre 1 et 999", "Limit: eine Zahl zwischen 1 und 999"],
+  // v12 : v17 : Kanban, colonne vide
+  ["Aucun ticket", "Kein Ticket"],
 ];
 
 export const TEMPLATES = [
@@ -7795,4 +7822,17 @@ export const TEMPLATES = [
   ["Pour le {} · {}", "Für {1} · {2}"],
   // v12 : v16.5 : tags
   ["{} ticket(s) : {}", "{1} Ticket(s): {2}"],
+  // v12 : v17 : Kanban, messages programmés
+  ["Déplacer le ticket #{}", "Ticket #{1} verschieben"],
+  ["{} (moi)", "{1} (ich)"],
+  ["Fermer le ticket #{} ?", "Ticket #{1} schließen?"],
+  ["« {} » dépasse sa limite de {}", "„{1}“ überschreitet das Limit von {2}"],
+  ["Afficher aussi {} personne(s) sans ticket", "Auch {1} Person(en) ohne Ticket anzeigen"],
+  ["Limite de la colonne {}", "Limit der Spalte {1}"],
+  ["{} sur {} : limite dépassée", "{1} von {2}: Limit überschritten"],
+  ["{} sur {} caractères", "{1} von {2} Zeichen"],
+  ["Ticket #{} fermé", "Ticket #{1} geschlossen"],
+  ["Ticket #{} déplacé : {}", "Ticket #{1} verschoben: {2}"],
+  ["Modifier le message du ticket #{}", "Nachricht von Ticket #{1} ändern"],
+  ["Annuler le message du ticket #{}", "Nachricht von Ticket #{1} abbrechen"],
 ];

@@ -2993,6 +2993,11 @@ const MIGRATIONS = [
     name: 'Champs des tickets : liste, choix multiple, date, case (v16.4)', // utils/ticketFields.js
     statements: ["ALTER TABLE ticket_fields MODIFY COLUMN type VARCHAR(20) NOT NULL DEFAULT 'text', ADD COLUMN IF NOT EXISTS choices TEXT DEFAULT NULL"],
   },
+  {
+    version: 164,
+    name: 'Kanban : limite par colonne (v17)', // web/routes/tickets/board.js
+    statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS board_limits TEXT DEFAULT NULL'],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

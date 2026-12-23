@@ -37,7 +37,8 @@ export function describe(row) {
     case 'participant_remove': return `Utilisateur ${who(row)}`;
     case 'ticket_tag_add':
     case 'ticket_tag_remove': return d.tag ? `Tag : ${d.tag}` : '';
-    case 'scheduled_create': return `${d.send_at ? `Pour le ${fmtDate(d.send_at, { dateStyle: 'short', timeStyle: 'short' })} · ` : ''}${quote(d.excerpt)}`;
+    case 'scheduled_create':
+    case 'scheduled_update': return `${d.send_at ? `Pour le ${fmtDate(d.send_at, { dateStyle: 'short', timeStyle: 'short' })} · ` : ''}${quote(d.excerpt)}`;
     case 'scheduled_delete':
     case 'scheduled_sent':  return quote(d.excerpt);
     case 'blacklist_add':   return [d.user, d.reason && `raison : ${d.reason}`, d.duration && d.duration !== 'permanent' && `durée : ${d.duration}`].filter(Boolean).join(' · ');

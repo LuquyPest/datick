@@ -723,6 +723,90 @@ async function pass(spec) {
     await p.close();
   }
   if ((theme === 'dark' || engine) && (!SOME.length || SOME.some(x => 'hors-ligne'.startsWith(x)))) await offline(spec);
+  // v17: a card dragged with the mouse (Firefox has its own rules for that), moved from the keyboard with the
+  // reason of a refusal, the groupings, the filters of the list, a limit; scheduled messages
+  if ((theme === 'dark' || engine === 'firefox') && (!SOME.length || SOME.some(x => x.startsWith('kanban')))) {
+    state.anonymous = false;
+    const calls = [], asked = [], wrong = [];
+    const T = (id, o = {}) => ({ ...MOCK['/api/tickets/board'].columns[0].tickets[0], id, owner_tag: `membre${id}`, subject: `Sujet ${id}`, assignees: [], ...o });
+    const BOARDS = {
+      assignee: { group: 'assignee', step: 50, hidden: 3, columns: [{ key: 'none', total: 1, tickets: [T(21)] }, { key: '1', label: 'Daryu', me: true, total: 1, tickets: [T(22, { assignees: [{ user_id: '1', username: 'Daryu' }] })] }, { key: '2', label: 'Lina', total: 0, tickets: [] }] },
+      team: { group: 'team', step: 50, columns: [{ key: 'none', total: 1, tickets: [T(23)] }, { key: '1', label: 'Paiements', total: 0, tickets: [] }] },
+      priority: { group: 'priority', step: 50, columns: [{ key: 'urgent', total: 1, limit: 1, all: 1, tickets: [T(24, { priority: 'urgent' })] }, { key: 'normal', total: 1, tickets: [T(25, { priority: 'normal' })] }, { key: 'low', total: 0, tickets: [] }] },
+    };
+    const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const record = r => {
+      const q = r.request(), u = new URL(q.url());
+      if (q.method() === 'GET' && u.pathname === '/api/tickets/board') { asked.push(u.searchParams); const b = BOARDS[u.searchParams.get('group')]; return b ? r.fulfill(json(b)) : r.fallback(); }
+      if (q.method() === 'GET' || u.pathname.endsWith('/presence') || ['/api/tickets/counts', '/api/profile/prefs'].includes(u.pathname)) return r.fallback();
+      calls.push([q.method(), u.pathname, q.postDataJSON()]);
+      return r.fulfill(json({ ok: true }));
+    };
+    await page.route(API, record);
+    const step = async (what, fn) => { calls.length = 0; asked.length = 0; if (!await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; })) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v170-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = url => page.goto(base + url, { waitUntil: 'networkidle' });
+    const sent = (method, p) => calls.find(c => c[0] === method && c[1] === p);
+    const col = name => page.getByRole('region', { name, exact: true });
+    const card = id => page.locator(`[data-card$=":${id}"]`);
+    await page.evaluate(() => localStorage.removeItem('kanbanGroup'));
+    await step('carte glissée à la souris', async () => {
+      await go('/kanban'); await card(1).waitFor({ timeout: 4000 });
+      await card(1).dragTo(col('En cours'), { timeout: 5000 }); await page.waitForTimeout(300);
+      return sent('PATCH', '/api/tickets/1/move')?.[2].stage === 'in_progress';
+    });
+    await step('au clavier : refus expliqué, puis déplacée et le focus la suit', async () => {
+      await go('/kanban'); const opener = page.getByRole('button', { name: 'Déplacer le ticket #1', exact: true });
+      await opener.focus(); await page.keyboard.press('Enter');
+      const menu = page.getByRole('dialog', { name: 'Déplacer le ticket #1' });
+      await menu.getByText('demande qu\'une personne soit assignée').waitFor({ timeout: 4000 }); if (!engine) await axe(page, `[${theme}] déplacer une carte`);
+      await menu.getByRole('button', { name: /^En attente/ }).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+      if (calls.length) return false;
+      await menu.getByRole('button', { name: 'En cours', exact: true }).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+      return sent('PATCH', '/api/tickets/1/move')?.[2].stage === 'in_progress' && await page.evaluate(() => document.activeElement?.dataset.card) === 'in_progress:1' && await page.getByRole('status').filter({ hasText: 'Ticket #1 déplacé' }).count() === 1;
+    });
+    await step('par personne : prise par une autre, sans rester à personne', async () => {
+      await go('/kanban'); await page.getByLabel('Regrouper par').selectOption('assignee'); await col('Daryu (moi)').waitFor({ timeout: 4000 }); if (!engine) await axe(page, `[${theme}] Kanban par personne`);
+      await card(22).dragTo(col('Lina'), { timeout: 5000 }); await page.waitForTimeout(400);
+      return new URL(page.url()).searchParams.get('groupe') === 'assignee' && calls.map(c => `${c[0]} ${c[1]}`).join() === 'POST /api/tickets/22/assignees,DELETE /api/tickets/22/assignees/1' && calls[0][2].user_id === '2';
+    });
+    await step('par équipe', async () => {
+      await go('/kanban?groupe=team'); await card(23).dragTo(col('Paiements'), { timeout: 5000 }); await page.waitForTimeout(300);
+      return sent('PATCH', '/api/tickets/23/team')?.[2].teamId === 1;
+    });
+    await step('limite dépassée : signalée, le déplacement passe', async () => {
+      await go('/kanban?groupe=priority'); await col('Urgent').getByText('1 sur 1').waitFor({ timeout: 4000 });
+      await card(25).dragTo(col('Urgent'), { timeout: 5000 });
+      await page.getByText('« Urgent » dépasse sa limite de 1').waitFor({ timeout: 4000 });
+      return sent('PATCH', '/api/tickets/25/priority')?.[2].priority === 'urgent';
+    });
+    await step('limite posée', async () => {
+      await go('/kanban?groupe=priority'); await page.getByRole('button', { name: 'Limite de la colonne Normal' }).click({ timeout: 4000 });
+      await page.getByLabel('Nombre de tickets à ne pas dépasser').fill('8'); await page.getByRole('button', { name: 'Enregistrer', exact: true }).click(); await page.waitForTimeout(200);
+      const b = sent('PUT', '/api/tickets/board/limit')?.[2];
+      return b?.group === 'priority' && b.column === 'normal' && b.limit === 8;
+    });
+    await step('filtres de l\'adresse envoyés avec le regroupement', async () => {
+      await go('/kanban?groupe=team&priority=urgent');
+      return asked.at(-1).get('group') === 'team' && asked.at(-1).get('priority') === 'urgent' && await page.getByRole('button', { name: /Retirer le filtre Priorité/ }).count() === 1;
+    });
+    await step('message programmé : par jour, texte changé', async () => {
+      await go('/messages'); await page.getByText('Ticket fermé : ne partira pas').waitFor({ timeout: 4000 });
+      await page.getByRole('button', { name: 'Modifier le message du ticket #8' }).click(); const d = page.getByRole('dialog'); await d.getByLabel('Message').fill('Votre colis arrive demain.'); if (!engine) await axe(page, `[${theme}] message programmé`);
+      await d.getByRole('button', { name: 'Enregistrer' }).click(); await page.waitForTimeout(300);
+      return sent('PATCH', '/api/messages/1')?.[2].content === 'Votre colis arrive demain.' && await page.getByRole('main').getByRole('heading', { level: 3 }).count() >= 2;
+    });
+    await step('message programmé : ticket trouvé par son sujet', async () => {
+      await go('/messages'); await page.getByRole('main').getByRole('button', { name: 'Programmer', exact: true }).click(); const d = page.getByRole('dialog');
+      await d.getByRole('button', { name: 'Programmer' }).click(); await page.getByText('Tous les champs sont requis').waitFor({ timeout: 4000 });
+      await d.getByPlaceholder('Numéro, sujet ou demandeur').fill('fact'); await d.getByRole('button', { name: /^#\d+/ }).first().click({ timeout: 4000 });
+      await d.getByLabel('Message').fill('Bonjour'); await d.getByLabel('Envoyer le').fill('2030-01-02T09:30'); await d.getByRole('button', { name: 'Programmer' }).click(); await page.waitForTimeout(300);
+      const b = sent('POST', '/api/messages')?.[2];
+      return b?.ticket_id > 0 && b.content === 'Bonjour' && b.send_at.startsWith('2030-01-02');
+    });
+    await page.unroute(API, record); await page.evaluate(() => localStorage.removeItem('kanbanGroup'));
+    if (wrong.length) failures.push(`[${theme}] kanban : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${engine || theme} kanban : glisser, clavier, regroupements, limites, messages programmés`);
+  }
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }
 
   // v13 (WCAG 4.1.3): what happens is said to a screen reader — the message sits in a live region,

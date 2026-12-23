@@ -20,16 +20,19 @@ async function processPending(client) {
     try {
       const db = getTenantDb(guild_id);
       const tm = createManager(db, client, guild_id);
-      const due = await db("SELECT * FROM scheduled_messages WHERE sent = 0 AND send_at <= NOW()");
+      const due = await db("SELECT id FROM scheduled_messages WHERE sent = 0 AND send_at <= NOW()");
 
-      for (const msg of due) {
+      for (const { id } of due) {
         try {
           // Claim first (atomic): a message is sent at most once, even if a run overlaps or crashes
-          const claim = await db('UPDATE scheduled_messages SET sent = 1, sent_at = NOW() WHERE id = ? AND sent = 0', [msg.id]);
+          const claim = await db('UPDATE scheduled_messages SET sent = 1, sent_at = NOW() WHERE id = ? AND sent = 0 AND send_at <= NOW()', [id]);
           if (claim.affectedRows !== 1) continue;
 
+          // Read once claimed: a change made until then counts, none can be made after (web/routes/messages.js)
+          const [msg] = await db('SELECT * FROM scheduled_messages WHERE id = ?', [id]);
           const [ticket] = await db('SELECT * FROM tickets WHERE id = ?', [msg.ticket_id]);
-          if (!ticket || ticket.status !== 'open') continue;
+          // Closed in the meantime: nothing leaves, and the page says so (sent without a date, v17)
+          if (!ticket || ticket.status !== 'open') { await db('UPDATE scheduled_messages SET sent_at = NULL WHERE id = ?', [id]); continue; }
 
           const text = `--- ${msg.sender_tag} (programmé) : ${msg.content}`;
 

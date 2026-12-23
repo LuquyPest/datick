@@ -97,7 +97,8 @@ const DATA = {
     { id: 92, author_id: '1', author_tag: 'Alex', content: 'Bonjour Marc, je demande au transporteur et je te tiens au courant.', source: 'reply', created_at: iso(2880), editable: true },
   ],
   '/api/tickets/9': { ...MOCK['/api/tickets/9'], created_at: iso(2900), last_message_at: iso(2880) },
-  '/api/kanban': [],
+  '/api/tickets/board': { group: 'stage', step: 50, columns: [...['open', 'waiting', 'in_progress'].map(key => { const tickets = TICKETS.filter(t => t.stage === key); return { key, total: tickets.length, tickets, ...(key === 'in_progress' ? { limit: 2, all: tickets.length } : {}) }; }), { key: 'closed', total: 0, tickets: [] }] },
+  '/api/messages': [[1, 60, 'Bonjour, ton remboursement est parti ce matin.'], [3, 1500, 'Bonjour, as-tu reçu le reste de ta commande ?'], [7, 1620, 'Ton abonnement se termine demain. Veux-tu le garder ?']].map(([i, m, content], n) => ({ id: n + 1, ticket_id: TICKETS[i - 1].id, subject: TICKETS[i - 1].subject, owner_tag: TICKETS[i - 1].owner_tag, ticket_status: 'open', content, send_at: iso(-m), sender_tag: n === 1 ? 'Inès' : 'Alex', sent: 0, editable: n !== 1 })),
   '/api/tickets/time/running': null,
 };
 
@@ -108,6 +109,7 @@ const section = text => async page => page.locator('section, div.rounded-2xl', {
 const SHOTS = [
   // [file, path, { theme, skin, viewport, after }]
   ['dashboard', '/', PRO],
+  ['kanban', '/kanban', PRO], ['messages-programmes', '/messages', { ...PRO, viewport: { width: 1440, height: 620 } }],
   ['ticket', `/tickets/${T.id}`, { ...PRO, storage: { [`ticket_seen_${T.id}`]: String(now - 30 * 60000) } }],
   ['tickets-cote-a-cote', `/tickets/${T.id}?avec=${TICKETS[3].id}`, { ...PRO, storage: { [`ticket_seen_${T.id}`]: String(now - 30 * 60000) } }],
   ['split-view', '/tickets', { ...PRO, prefs: { splitView: true }, after: async page => { await page.locator('table tr', { hasText: T.subject }).first().click(); await page.waitForTimeout(1200); } }],

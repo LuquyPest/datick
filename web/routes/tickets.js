@@ -6,6 +6,7 @@ const router = express.Router();
 
 for (const part of [
   require('./tickets/list'),
+  require('./tickets/board'),
   require('./tickets/personal'),
   require('./tickets/work'),
   require('./tickets/lifecycle'),

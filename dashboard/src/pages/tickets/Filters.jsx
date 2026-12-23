@@ -19,7 +19,9 @@ function Typed({ start, onApply, close, children }) {
 
 // The search box and the filters of the ticket list (pages/Tickets.jsx).
 // v15.1: one line; the filters in use are chips, the others wait behind « Filtrer » (components/FilterChips.jsx)
-export default function Filters({ customFields, data, filters, on, orgList, searchError, searchMode, searchRef, setActiveView, setFilters, setSearchMode, setShowKeys, staffList, tagList, teamList, toggleCol }) {
+// v17: also above the Kanban board, without what only the list has (columns, search in the messages, shortcuts);
+// « without »: the filters that make no sense there
+export default function Filters({ without = [], customFields, data, filters, on, orgList, searchError, searchMode = 'subject', searchRef, setActiveView, setFilters, setSearchMode, setShowKeys, staffList, tagList, teamList, toggleCol }) {
   const [showSearchHelp, setShowSearchHelp] = useState(false);
   const operatorCount = (filters.subject.match(/(^|\s)-?[^\s:"]+:/g) || []).length;
   const put = patch => { setFilters(patch); setActiveView(''); };
@@ -85,9 +87,9 @@ export default function Filters({ customFields, data, filters, on, orgList, sear
           {searchMode === 'subject' && (
             <button type="button" onClick={() => setShowSearchHelp(v => !v)} aria-expanded={showSearchHelp} aria-label="Opérateurs de recherche"
               title="Opérateurs de recherche (tag:, de:, avant:…)"
-              className="absolute right-[10.5rem] top-1/2 -translate-y-1/2 min-h-6 px-1.5 py-0.5 rounded-md text-[11px] font-mono text-ink-4 hover:text-ink-1 hover:bg-overlay/6">?:</button>
+              className={`absolute ${setSearchMode ? 'right-[10.5rem]' : 'right-2'} top-1/2 -translate-y-1/2 min-h-6 px-1.5 py-0.5 rounded-md text-[11px] font-mono text-ink-4 hover:text-ink-1 hover:bg-overlay/6`}>?:</button>
           )}
-          <div className="absolute right-1 top-1/2 -translate-y-1/2 flex rounded-lg bg-overlay/4 p-0.5" role="group" aria-label="Où chercher">
+          {setSearchMode && <div className="absolute right-1 top-1/2 -translate-y-1/2 flex rounded-lg bg-overlay/4 p-0.5" role="group" aria-label="Où chercher">
             {[['subject', 'Sujets'], ['messages', 'Messages']].map(([m, label]) => (
               <button key={m} onClick={() => setSearchMode(m)} aria-pressed={searchMode === m}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all
@@ -95,19 +97,19 @@ export default function Filters({ customFields, data, filters, on, orgList, sear
                 {label}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
-        <FilterChips filters={list} onClear={() => put(Object.fromEntries(Object.keys(filters).filter(k => k !== 'subject').map(k => [k, ''])))} />
+        <FilterChips filters={list.filter(f => !without.includes(f.id))} onClear={() => put(Object.fromEntries(Object.keys(filters).filter(k => k !== 'subject').map(k => [k, ''])))} />
         <div className="ml-auto flex items-center gap-2">
-          <details className="relative">
+          {toggleCol && <details className="relative">
             <summary className="list-none cursor-pointer flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium border border-overlay/[0.07] text-ink-3 hover:text-ink-1"><Columns3 size={12} aria-hidden="true" /> Colonnes</summary>
             <div className="absolute right-0 z-30 mt-1 w-48 bg-surface-elevated border border-overlay/10 rounded-xl p-2 space-y-1 shadow-card" role="group" aria-label="Colonnes de la liste">
               {[['user', 'Utilisateur'], ['type', 'Type'], ['status', 'Statut'], ['priority', 'Priorité'], ['assignee', 'Attribué à'], ['team', 'Équipe'], ['organization', 'Organisation'], ['created', 'Créé le'], ['last', 'Dernier message'], ['closedBy', 'Fermé par']].map(([k, l]) => (
                 <label key={k} className="flex items-center gap-2 text-xs text-ink-2"><input type="checkbox" checked={on(k)} onChange={() => toggleCol(k)} className="accent-primary" />{l}</label>
               ))}
             </div>
-          </details>
-          <button type="button" onClick={() => setShowKeys(true)} aria-label="Raccourcis clavier" title="Raccourcis clavier (?)" className="px-2 py-1.5 rounded-xl text-xs border border-overlay/[0.07] text-ink-3 hover:text-ink-1"><Keyboard size={12} /></button>
+          </details>}
+          {setShowKeys && <button type="button" onClick={() => setShowKeys(true)} aria-label="Raccourcis clavier" title="Raccourcis clavier (?)" className="px-2 py-1.5 rounded-xl text-xs border border-overlay/[0.07] text-ink-3 hover:text-ink-1"><Keyboard size={12} /></button>}
         </div>
       </div>
 
