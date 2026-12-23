@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v17.1.0',
-    date: 'à venir',
+    date: '23 décembre 2026',
     title: 'Des questions claires avant chaque action',
     titleEn: 'Clear questions before each action',
     changes: [
