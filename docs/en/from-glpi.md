@@ -22,7 +22,7 @@ This guide brings the service desk of a GLPI (tickets, users, entities, knowledg
 
 1. **Instance → Spaces → Create a space** (or your existing Discord space).
 2. **Settings → Subjects and priorities**: recreate your **ITIL categories** as subjects, with the same tree.
-3. **Settings → Hours**: your calendar (business hours, public holidays), then your [SLA objectives](./setting-up-sla).
+3. **Settings → SLA and hours → Hours**: your calendar (business hours, public holidays), then your [SLA objectives](./setting-up-sla).
 4. **Team → Teams**: one technician group = one team.
 
 ## 2. Export from GLPI

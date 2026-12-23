@@ -100,6 +100,24 @@ async function updateTeam(db, id, input) {
   return { ok: true };
 }
 
+// v19.0: the internal time limit alone (Réglages → SLA et horaires), the rest of the team as it is
+async function updateOla(db, id, input = {}) {
+  const [row] = await db('SELECT id, calendar_id FROM teams WHERE id = ?', [id]);
+  if (!row) return { error: 'Équipe introuvable', status: 404 };
+  const E = require('./slaEscalation');
+  const ola = E.cleanOla(input.olaMinutes);
+  if (ola.error) return ola;
+  const levels = await E.cleanLevels(db, ola.value ? input.escalations || [] : [], ['ola']);
+  if (levels.error) return levels;
+  if (levels.value.some(l => l.teamId === Number(id))) return { error: 'Une équipe ne peut pas se passer un ticket à elle-même' };
+  const calendarId = input.calendarId === undefined ? row.calendar_id : input.calendarId ? Number(input.calendarId) : null;
+  if (calendarId && !(await require('./calendars').calendarOf(db, calendarId))) return { error: 'Calendrier introuvable' };
+  await db('UPDATE teams SET ola_minutes = ?, calendar_id = ? WHERE id = ?', [ola.value, calendarId, id]);
+  await E.saveLevels(db, { teamId: id }, levels.value);
+  await require('./slaPolicies').refreshOpenTickets(db).catch(() => null); // its hours count the objectives too
+  return { ok: true };
+}
+
 // Its tickets stay, without a team
 async function deleteTeam(db, id) {
   const [row] = await db('SELECT id FROM teams WHERE id = ?', [id]);
@@ -190,4 +208,4 @@ async function routeTicket({ db, tm, ticket, teamId, actor = TEAM_ACTOR }) {
   return { teamId: team.id, assignee: who.user_id };
 }
 
-module.exports = { MODES, COLORS, MAX_TEAMS, listTeams, teamOf, teamIdsOf, createTeam, updateTeam, deleteTeam, matchTeam, pickAssignee, routeTicket, canSee };
+module.exports = { MODES, COLORS, MAX_TEAMS, listTeams, teamOf, teamIdsOf, createTeam, updateTeam, updateOla, deleteTeam, matchTeam, pickAssignee, routeTicket, canSee };

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Trash2, Loader2, UsersRound } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { STAGE_CLS, STAGE_COLOR_NAMES } from '../hooks/useStages';
-import EscalationLevels from './EscalationLevels';
+import { short } from './sla/shared';
 import { ask } from '../utils/ask';
 
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
@@ -66,15 +67,15 @@ function TeamForm({ initial, staff, subjects, tags, calendars = [], teams = [], 
           <Chips label="Tags" options={tags.map(g => [g.id, g.name])} value={t.tagIds} onChange={v => set('tagIds', v)} />
         </div>
       </div>
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-semibold text-ink-3">Objectif interne (OLA)</p>
-        <span className="inline-flex flex-wrap items-center gap-1 text-xs text-ink-3">Résoudre en
-          <input type="number" min={0} max={8760} value={t.olaMinutes ? Math.floor(t.olaMinutes / 60) : ''} onChange={e => set('olaMinutes', ((parseInt(e.target.value) || 0) * 60 + (t.olaMinutes || 0) % 60) || null)} aria-label="Objectif interne : heures" className={`${INPUT} w-16!`} /> h
-          <input type="number" min={0} max={59} value={t.olaMinutes ? t.olaMinutes % 60 : ''} onChange={e => set('olaMinutes', (Math.floor((t.olaMinutes || 0) / 60) * 60 + (parseInt(e.target.value) || 0)) || null)} aria-label="Objectif interne : minutes" className={`${INPUT} w-14!`} /> min
-          après l'arrivée du ticket dans l'équipe, en heures ouvrées de ses horaires (vide = aucun)
-        </span>
+      {/* v19.0: written on its own page, with its escalation and its try-out */}
+      <div className="space-y-1">
+        <p className="text-[11px] font-semibold text-ink-3">Délai interne (OLA)</p>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-2">
+          <span>{t.olaMinutes ? short(t.olaMinutes) : 'Aucun'}</span>
+          {t.escalations?.length > 0 && <span className="text-ink-3">{`${t.escalations.length} niveau(x) d'escalade`}</span>}
+          {initial.id ? <Link to={`/reglages/objectifs-sla/equipe-${initial.id}`} className="py-0.5 text-primary-light hover:underline">Régler le délai interne<span className="sr-only" translate="no">{` ${initial.name}`}</span></Link> : <span className="text-ink-3">Il se règle une fois l'équipe créée.</span>}
+        </p>
       </div>
-      {t.olaMinutes > 0 && <EscalationLevels value={t.escalations || []} onChange={v => set('escalations', v)} objectives={['ola']} teams={teams} staff={staff} excludeTeamId={initial.id} />}
       <div className="flex gap-2">
         <button onClick={() => onSave(t)} disabled={busy || !t.name.trim()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50 inline-flex items-center gap-1.5">
           {busy && <Loader2 size={12} className="animate-spin" />}{initial.id ? 'Enregistrer' : 'Créer l\'équipe'}

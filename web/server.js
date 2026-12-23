@@ -392,6 +392,7 @@ app.use('/api/consumables',   withGuild(['support', 'fondateur']), require('./ro
 app.use('/api/monitoring-sources', withGuild(['support', 'fondateur']), require('./routes/monitoring').staff); // monitoring alerts (v7)
 app.use('/api/extensions',    withGuild(['support', 'fondateur']), require('./routes/extensions')); // extensions (v7)
 app.use('/api/calendars',   withGuild(['support', 'fondateur']), require('./routes/calendars')); // opening hours (v5.1)
+app.use('/api/sla',         withGuild(['fondateur']),            require('./routes/sla')); // time limits: overview, history, try-out (v19)
 app.use('/api/sla-policies', withGuild(['support', 'fondateur']), require('./routes/slaPolicies')); // SLA objectives (v5.1)
 app.use('/api/server-health', withGuild(['support', 'fondateur']), require('./routes/health'));
 app.use('/api/absences',    withGuild(['support', 'fondateur']), require('./routes/absences'));

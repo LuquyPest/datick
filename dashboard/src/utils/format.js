@@ -58,7 +58,7 @@ function format(d, opts, { dateOnly = false } = {}) {
   const date = pure && typeof d === 'string' && DATE_ONLY.test(d) ? new Date(`${d}T12:00:00Z`) : new Date(d);
   if (Number.isNaN(date.getTime())) return '—';
   // A calendar date (« 2026-12-31 ») is the same day everywhere: never moved by a time zone
-  const timeZone = pure ? 'UTC' : prefs.timeZone || undefined;
+  const timeZone = pure ? 'UTC' : opts.timeZone || prefs.timeZone || undefined;
   if (prefs.dateFormat !== 'auto' && numericOnly(opts)) return ordered(date, opts, timeZone || browserTimeZone());
   return date.toLocaleString(uiLocale(), { ...opts, ...(timeZone ? { timeZone } : {}), ...(hasTime(opts) ? clockOpts() : {}) });
 }

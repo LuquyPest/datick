@@ -3019,6 +3019,31 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 170,
+    name: 'Historique des escalades SLA (v19.0)', // utils/slaBoard.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS sla_escalation_log (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        ticket_id INT NOT NULL,
+        policy_id INT DEFAULT NULL,
+        team_id INT DEFAULT NULL,
+        objective VARCHAR(8) NOT NULL,
+        percent SMALLINT NOT NULL,
+        result VARCHAR(10) NOT NULL DEFAULT 'done',
+        done JSON DEFAULT NULL,
+        at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_sel_at (at),
+        KEY idx_sel_policy (policy_id, at),
+        CONSTRAINT fk_sel_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
+      )`,
+      // What the journal of the automations still holds (30 days)
+      `INSERT INTO sla_escalation_log (ticket_id, policy_id, team_id, objective, percent, result, done, at)
+        SELECT r.ticket_id, IF(r.kind = 'sla', r.ref_id, NULL), IF(r.kind = 'ola', r.ref_id, NULL), JSON_VALUE(r.detail, '$.objective'), JSON_VALUE(r.detail, '$.percent'), r.result, COALESCE(JSON_QUERY(r.detail, '$.done'), '[]'), r.created_at
+        FROM automation_runs r WHERE r.kind IN ('sla', 'ola') AND r.ticket_id IS NOT NULL AND JSON_VALUE(r.detail, '$.objective') IS NOT NULL AND JSON_VALUE(r.detail, '$.percent') IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM sla_escalation_log) ORDER BY r.id`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

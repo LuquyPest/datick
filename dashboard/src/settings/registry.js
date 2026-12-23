@@ -4,7 +4,7 @@ import {
   Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText } from 'lucide-react';
+  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
 // family. A page is made of blocks of the former Settings tabs (blocks: [tab, part]), or is an
@@ -33,15 +33,23 @@ const Workflow     = lazy(() => import('../pages/settings/Workflow'));
 const Automations  = lazy(() => import('../pages/settings/Automations'));
 const AutomationJournal = lazy(() => import('../pages/settings/AutomationJournal'));
 const RuleTemplates = lazy(() => import('../pages/settings/RuleTemplates'));
+const SlaOverview = lazy(() => import('../pages/settings/SlaOverview'));
+const SlaObjectives = lazy(() => import('../pages/settings/SlaObjectives'));
+const SlaTemplates = lazy(() => import('../pages/settings/SlaTemplates'));
+const SlaCalendars = lazy(() => import('../pages/settings/SlaCalendars'));
+const SlaTrial = lazy(() => import('../pages/settings/SlaTrial'));
+const SlaHistory = lazy(() => import('../pages/settings/SlaHistory'));
 const RulesEditor  = lazy(() => import('../components/RulesEditor'));
 
+// tabs: its pages share a header and tabs instead of the side menu (pages/SettingsHub.jsx)
 // tone: the colour of the family's icon (text-*-400 is darkened by the light theme, index.css)
 export const CATEGORIES = [
   { id: 'compte',       label: 'Mon compte',             description: 'Ton profil, ta connexion et tes préférences.', icon: UserRound, tone: 'sky' },
   { id: 'demarrer',     label: 'Bien démarrer',          description: 'Ce qui est prêt et ce qu\'il reste à régler.', icon: Rocket, tone: 'emerald' },
-  { id: 'espace',       label: 'Mon espace',             description: 'Le nom, la langue, les horaires et les fonctions de l\'espace.', icon: Building2, tone: 'violet' },
+  { id: 'espace',       label: 'Mon espace',             description: 'Le nom, la langue et les fonctions de l\'espace.', icon: Building2, tone: 'violet' },
   { id: 'tickets',      label: 'Tickets',                description: 'Comment un ticket s\'ouvre, avance et se ferme.', icon: Ticket, tone: 'amber' },
-  { id: 'automatismes', label: 'Automatisations',        description: 'Ce qui se fait tout seul, sans action de l\'équipe.', icon: Zap, tone: 'orange' },
+  { id: 'sla',          label: 'SLA et horaires',        description: 'Les délais à tenir, les heures d\'ouverture et ce qui se passe en cas de retard.', icon: Gauge, tone: 'teal', tabs: true },
+  { id: 'automatismes', label: 'Automatisations',        description: 'Ce qui se fait tout seul, sans action de l\'équipe.', icon: Zap, tone: 'orange', tabs: true },
   { id: 'discord',      label: 'Discord',                description: 'Les salons, les rôles et les boutons du serveur.', icon: Hash, tone: 'blue' },
   { id: 'equipe',       label: 'Équipe et sécurité',     description: 'Qui travaille dans l\'espace, avec quels droits, et comment on s\'y connecte.', icon: Users, tone: 'teal' },
   { id: 'integrations', label: 'Autres outils',          description: 'E-mail, site web, messageries et services à brancher.', icon: Plug, tone: 'rose' },
@@ -63,7 +71,6 @@ export const PAGES = [
   { id: 'mise-en-route', category: 'demarrer', label: 'Mise en route', description: 'Ce qui est réglé et ce qui reste à faire, d\'après l\'état réel de l\'espace.', icon: Rocket, page: SetupChecklist, ...founder, keywords: 'démarrer installation checklist premiers pas' },
 
   { id: 'general', category: 'espace', label: 'Nom, langue et messages', description: 'L\'apparence du bot, la langue de ses messages, le nom des tickets et les messages de bienvenue et de fermeture.', icon: Languages, blocks: [['general', 'bot'], ['general', 'langue'], ['general', 'messages'], ['general', 'couleurs']], ...founder, keywords: 'nom langue bot apparence avatar pseudo préfixe bienvenue fermeture message couleur couleurs note' },
-  { id: 'horaires', category: 'espace', label: 'Horaires', description: 'Les heures d\'ouverture, les jours fériés et les délais selon les calendriers.', icon: CalendarClock, blocks: [['horaires']], ...founder, keywords: 'calendrier ouverture fermé fériés sla politique heures ouvrées' },
   { id: 'fonctions', category: 'espace', label: 'Fonctions facultatives', description: 'Les fonctions de l\'espace à activer ou non : espace membre, notes internes, classement, rappels.', icon: ToggleRight, blocks: [['fonctions']], ...founder, keywords: 'activer veille ovh objectifs classement notes internes portail espace membre rappel' },
   { id: 'accueil-clients', category: 'espace', label: 'Page d\'accueil des clients', description: 'Ce que voit un client en arrivant : bandeau, recherche, demandes, articles, liens, pour tous ou par organisation.', icon: LayoutTemplate, page: PortalHomePage, ...manage, keywords: 'portail accueil bandeau personnaliser espace membre organisation blocs' },
   { id: 'notifications', category: 'espace', label: 'Notifications', description: 'Ce que le bot envoie aux membres et à l\'équipe, et ses textes.', icon: BellRing, blocks: [['notifications']], ...founder, keywords: 'messages modèles textes alertes' },
@@ -78,7 +85,15 @@ export const PAGES = [
   { id: 'catalogue', category: 'tickets', label: 'Catalogue de services', description: 'Les services que les demandeurs peuvent demander, les demandes récurrentes et les modèles de tâches.', icon: LayoutGrid, blocks: [['catalogue']], ...founder, keywords: 'services demande formulaire récurrent tâches' },
   { id: 'ia', category: 'tickets', label: 'Aide de l\'IA', description: 'Les propositions de réponse de l\'IA et la recherche par le sens dans la base de connaissances.', icon: Sparkles, blocks: [['tickets', 'ia']], ...founder, keywords: 'ia intelligence artificielle réponse résumé recherche sens embeddings' },
 
-  // v18.0: the pages of this family share a header and tabs (pages/SettingsHub.jsx)
+  // v19.0
+  { id: 'sla', category: 'sla', label: 'Vue d\'ensemble', description: 'Ce qui est tenu, dépassé ou près de l\'être, et ce qu\'il reste à régler.', icon: Gauge, page: SlaOverview, ...founder, keywords: 'sla objectif délai échéance retard dépassement tenu conformité' },
+  { id: 'objectifs-sla', category: 'sla', label: 'Objectifs', description: 'Le temps que tu te donnes pour répondre et pour résoudre, et les délais internes des équipes.', icon: Target, page: SlaObjectives, ...founder, keywords: 'sla politique délai priorité prise en charge résolution réponse escalade ola interne équipe' },
+  { id: 'modeles-sla', category: 'sla', label: 'Modèles', description: 'Des objectifs et des horaires déjà écrits, à ajuster.', icon: LayoutTemplate, page: SlaTemplates, ...founder, keywords: 'modèle exemple sla délai horaires' },
+  { id: 'horaires', category: 'sla', label: 'Horaires', description: 'Les heures d\'ouverture, les jours fériés, et le message envoyé quand le support est fermé.', icon: CalendarClock, page: SlaCalendars, tab: 'horaires', ...founder, keywords: 'calendrier ouverture fermé fériés sla politique heures ouvrées' },
+  { id: 'essai-sla', category: 'sla', label: 'Essai', description: 'Quel objectif et quelles échéances pour un ticket, et pourquoi.', icon: FlaskConical, page: SlaTrial, ...founder, keywords: 'tester essayer simuler sla échéance pourquoi' },
+  { id: 'historique-sla', category: 'sla', label: 'Historique', description: 'Chaque dépassement et chaque escalade, avec sa justification.', icon: History, page: SlaHistory, ...founder, keywords: 'historique dépassement escalade retard justifier justification' },
+
+  // v18.0
   { id: 'automatisations', category: 'automatismes', label: 'Vue d\'ensemble', description: 'Tout ce que Datick fait tout seul, au même endroit.', icon: Zap, page: Automations, ...founder, keywords: 'automatisation automatique escalade délai inactivité récurrent relance sla' },
   { id: 'modeles', category: 'automatismes', label: 'Modèles', description: 'Des automatisations déjà écrites, à compléter.', icon: LayoutTemplate, page: RuleTemplates, ...founder, keywords: 'modèle exemple règle automatisation' },
   { id: 'regles', category: 'automatismes', label: 'Règles', description: 'Ce qui se passe tout seul à l\'ouverture, à une réponse ou quand le temps passe.', icon: Repeat, page: RulesEditor, tab: 'regles', ...founder, keywords: 'automatisation règle déclencheur' },

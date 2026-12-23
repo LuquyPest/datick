@@ -29,8 +29,8 @@ async function escalations(db) {
   const fired = `COUNT(DISTINCT CASE WHEN f.fired_at > NOW() - INTERVAL 7 DAY THEN f.ticket_id END) AS week, MAX(f.fired_at) AS last_at, COUNT(DISTINCT e.id) AS levels`;
   const sla = await rows(db, `SELECT p.id, p.name, p.active, ${fired} FROM sla_policies p JOIN sla_escalations e ON e.policy_id = p.id LEFT JOIN sla_escalation_fired f ON f.escalation_id = e.id GROUP BY p.id, p.name, p.active ORDER BY p.name`);
   const teams = await rows(db, `SELECT t.id, t.name, 1 AS active, ${fired} FROM teams t JOIN sla_escalations e ON e.team_id = t.id LEFT JOIN sla_escalation_fired f ON f.escalation_id = e.id GROUP BY t.id, t.name ORDER BY t.name`);
-  const item = (kind, href) => r => ({ id: `${kind}:${r.id}`, kind, moment: 'during', name: r.name, active: !!Number(r.active), levels: Number(r.levels), week: Number(r.week), lastAt: r.last_at || null, href });
-  return [...sla.map(item('sla', '/reglages/horaires')), ...teams.map(item('ola', '/reglages/equipe?tab=equipes'))];
+  const item = (kind, href) => r => ({ id: `${kind}:${r.id}`, kind, moment: 'during', name: r.name, active: !!Number(r.active), levels: Number(r.levels), week: Number(r.week), lastAt: r.last_at || null, href: href(r.id) });
+  return [...sla.map(item('sla', id => `/reglages/objectifs-sla/${id}`)), ...teams.map(item('ola', id => `/reglages/objectifs-sla/equipe-${id}`))];
 }
 
 // What the settings of the space do (guild_config)

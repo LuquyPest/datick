@@ -6,7 +6,7 @@ import api from '../api';
 // tickets opened in a period (GET /api/analytics/sla-compliance), the one of the page. Rate = met / (met + missed − justified)
 // v12 (ROADMAP 2.4): filtered and broken down by the contract that gave the objective
 const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary';
-const OBJECTIVES = [['tto', 'Prise en charge'], ['nrt', 'Prochaine réponse'], ['ttr', 'Résolution'], ['ola', 'Objectif interne (équipe)']];
+const OBJECTIVES = [['tto', 'Prise en charge'], ['nrt', 'Prochaine réponse'], ['ttr', 'Résolution'], ['ola', 'Délai interne (équipe)']];
 const pct = r => (r === null || r === undefined ? '—' : `${String(r).replace('.', ',')} %`);
 const rateCls = r => (r === null || r === undefined ? 'text-ink-3' : r >= 95 ? 'text-emerald-300' : r >= 80 ? 'text-amber-300' : 'text-red-300');
 
@@ -102,7 +102,7 @@ export default function SlaCompliance({ period }) {
               <Table title="Par équipe">{data.byTeam.map(r => <Row key={r.id || 0} name={r.name || 'Sans équipe'} c={r.all} nameNoTranslate={!!r.name} />)}</Table>
             )}
             <p className="text-[11px] text-ink-3">Conformité = tenus ÷ (tenus + dépassés − justifiés). Un dépassement justifié (fiche du ticket → Historique SLA) ne compte pas contre l'équipe.</p>
-            {Array.isArray(data.byContract) && data.byContract.some(r => r.id) && <p className="text-[11px] text-ink-3">Par contrat : le contrat en vigueur à l'ouverture du ticket qui a fourni son objectif ; l'objectif interne d'équipe n'y est pas compté.</p>}
+            {Array.isArray(data.byContract) && data.byContract.some(r => r.id) && <p className="text-[11px] text-ink-3">Par contrat : le contrat en vigueur à l'ouverture du ticket qui a fourni son objectif ; le délai interne d'équipe n'y est pas compté.</p>}
           </div>
         )}
     </section>

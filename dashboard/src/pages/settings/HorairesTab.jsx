@@ -1,15 +1,8 @@
 import React from 'react';
-import CalendarsEditor from '../../components/CalendarsEditor';
-import SlaPoliciesEditor from '../../components/SlaPoliciesEditor';
+import SlaCalendars from './SlaCalendars';
 
-// Réglages → page « horaires » (v11: split out of pages/Settings.jsx; the state stays in Settings)
+// Réglages → page « horaires » (v11: split out of pages/Settings.jsx; v19.0: pages/settings/SlaCalendars.jsx)
 export default function HorairesTab(props) {
   const { panel } = props;
-  return (
-    <div {...panel('horaires')} className="space-y-5">
-      <CalendarsEditor />
-      <h2 className="text-sm font-semibold text-ink-1 pt-2">Objectifs SLA</h2>
-      <SlaPoliciesEditor />
-    </div>
-  );
+  return <div {...panel('horaires')}><SlaCalendars /></div>;
 }

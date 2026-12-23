@@ -234,7 +234,7 @@ The **3 priorities** of before (low, normal, urgent) stay and follow the level: 
 
 ## Opening hours
 
-**Settings → Hours**: the support's **calendars**. Without a calendar, the support is open all the time (as before).
+**Settings → SLA and hours → Hours**: the support's **calendars**. Without a calendar, the support is open all the time (as before).
 
 | Setting | |
 |---|---|
@@ -247,7 +247,7 @@ The space picks its calendar; a **team** can have its own (**Team → Teams → 
 
 ## SLA objectives
 
-**Settings → Hours → SLA objectives**: three deadlines per ticket, counted in business hours of its team's calendar (else the space's) or in full hours.
+**Settings → SLA and hours → Objectives**: three deadlines per ticket, counted in business hours of its team's calendar (else the space's) or in full hours.
 
 | Objective | |
 |---|---|
@@ -271,7 +271,7 @@ Each objective has up to 6 **escalation levels**, at a share of its deadline (50
 | **Watcher** | Adds staff members to the ticket's followers |
 | **Escalation channel** | An alert in the Discord escalation channel (without the subject of a confidential ticket) |
 
-The check runs every 5 minutes; each level plays **only once** per ticket (for the next response, once per wait of the requester), and it is noted in its journal. A paused resolution does not escalate. Teams also have their **internal objective** (OLA), with its own levels: see [Team](./team#teams-and-their-queues).
+The check runs every 5 minutes; each level plays **only once** per ticket (for the next response, once per wait of the requester), and it is noted in its journal. A paused resolution does not escalate. Teams also have their **internal time limit** (OLA), with its own levels: see [Team](./team#teams-and-their-queues).
 
 ## Statuses
 
@@ -609,7 +609,7 @@ The page is a **list**: search, filters, columns of your choice, sorting, CSV ex
 | **Attachment** | By the organisation's e-mail address **domains** (`acme.com`: every `@acme.com` contact joins it); **by hand** from the contact's card (the domain no longer moves them; « By the domain » goes back to automatic); or by **import** (`name;domains`, one line per organisation). Public mailboxes (gmail.com, outlook.com…) are refused as domains |
 | **Sub-organisations** | One level (« Acme » → « Acme Lyon »): what targets an organisation covers its sub-organisations |
 | **Hours** | A calendar of its own (its contract), which comes before the team's and the space's for business-hour deadlines |
-| **SLA** | An objective with the **organisation** criterion (Settings → Hours → SLA objectives) |
+| **SLA** | An objective with the **organisation** criterion (Settings → SLA and hours → Objectives) |
 | **Team, manager** | Its tickets go to its team (if neither the subject nor a tag names one); its account manager can be notified (« the organisation's manager » recipient of notifications) |
 | **Fields and notes** | Contract, phone… (20 free fields) and internal notes |
 | **Portal** | Who sees the organisation's tickets in the [member space](./member-space#the-tickets-of-one-s-organisation): nobody, its managers or all its members |

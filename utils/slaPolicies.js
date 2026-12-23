@@ -106,26 +106,35 @@ function pickPolicy(policies, t) {
 const toDate = ms => (ms == null ? null : new Date(ms));
 // The calendar the objective's deadlines are counted on: the contract's that gave the objective (v12),
 // else the ticket's usual one (organisation, team, space: utils/calendars.js)
-async function slaCalendar(db, t) {
+const slaCalendar = async (db, t) => (await slaCalendarSource(db, t)).calendar;
+// …and whose it is: { calendar, from: 'contract' | 'organization' | 'team' | 'space' | null }
+async function slaCalendarSource(db, t) {
   if (t.sla_contract_id) {
     const [k] = await db('SELECT calendar_id FROM contracts WHERE id = ?', [t.sla_contract_id]).catch(() => []);
     const c = k?.calendar_id ? await cal.calendarOf(db, k.calendar_id) : null;
-    if (c) return c;
+    if (c) return { calendar: c, from: 'contract' };
   }
-  return cal.calendarForTicket(db, t);
+  return cal.calendarSource(db, t);
+}
+// Which objective a ticket takes, and why: { policy, via: 'rule' | 'contract' | 'criteria' | null, contract }
+async function choose(db, t, all) {
+  // An objective chosen by a rule (v6) stays, as long as it exists and is active
+  const forced = t.sla_forced ? all.find(x => x.id === Number(t.sla_policy_id) && x.active) : null;
+  if (forced) return { policy: forced, via: 'rule', contract: null };
+  // v7, v12: else the objective of the contract in force when the ticket was opened (utils/contracts.js)
+  const contract = await require('./contracts').contractForTicket(db, t).catch(() => null);
+  const byContract = contract ? all.find(x => x.id === Number(contract.slaPolicyId) && x.active) || null : null;
+  if (byContract) return { policy: byContract, via: 'contract', contract };
+  const policy = pickPolicy(all, t);
+  return { policy, via: policy ? 'criteria' : null, contract: null };
 }
 // The deadlines of one ticket, from its creation and what it has spent waiting
 async function refreshSla(db, ticketId, { policies = null } = {}) {
   const [t] = await db('SELECT t.*, o.parent_id AS org_parent_id FROM tickets t LEFT JOIN organizations o ON o.id = t.organization_id WHERE t.id = ?', [ticketId]);
   if (!t) return null;
   const all = policies || await listPolicies(db);
-  // An objective chosen by a rule (v6) stays, as long as it exists and is active
-  const forced = t.sla_forced ? all.find(x => x.id === Number(t.sla_policy_id) && x.active) : null;
-  // v7, v12: else the objective of the contract in force when the ticket was opened (utils/contracts.js)
-  const contract = forced ? null : await require('./contracts').contractForTicket(db, t).catch(() => null);
-  const byContract = contract ? all.find(x => x.id === Number(contract.slaPolicyId) && x.active) || null : null;
-  const p = forced || byContract || pickPolicy(all, t);
-  const contractId = !forced && byContract ? contract.id : null;
+  const { policy: p, contract } = await choose(db, t, all);
+  const contractId = contract?.id || null;
   if (!p) {
     if (t.sla_policy_id || t.tto_due_at || t.ttr_due_at || t.nrt_due_at || t.sla_contract_id) await db('UPDATE tickets SET sla_policy_id = NULL, sla_contract_id = NULL, tto_due_at = NULL, ttr_due_at = NULL, nrt_due_at = NULL WHERE id = ?', [t.id]);
     return null;
@@ -257,4 +266,4 @@ const OBJECTIVE_BREACHED_SQL = `(status = 'open' AND ((first_response_at IS NULL
   OR (resolved_at IS NULL AND nrt_due_at IS NOT NULL AND nrt_due_at < NOW())
   OR (resolved_at IS NULL AND sla_paused_at IS NULL AND ola_due_at IS NOT NULL AND ola_due_at < NOW())))`;
 
-module.exports = { PRIORITIES, TYPES, CHANNELS, listPolicies, savePolicy, deletePolicy, reorderPolicies, pickPolicy, matches, refreshSla, refreshQuietly, onStageChange, refreshOpenTickets, objectives, objectiveSource, OBJECTIVE_BREACHED_SQL, channelOf, forcePolicy, onRequesterMessage, onStaffReply };
+module.exports = { PRIORITIES, TYPES, CHANNELS, MAX_POLICIES, clean, choose, precision, slaCalendarSource, objectiveState, listPolicies, savePolicy, deletePolicy, reorderPolicies, pickPolicy, matches, refreshSla, refreshQuietly, onStageChange, refreshOpenTickets, objectives, objectiveSource, OBJECTIVE_BREACHED_SQL, channelOf, forcePolicy, onRequesterMessage, onStaffReply };
