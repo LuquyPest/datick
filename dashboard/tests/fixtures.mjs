@@ -256,9 +256,19 @@ export const MOCK = {
     ],
   },
   '/api/users': [
-    { user_id: '2', username: 'Lina', avatar: null, role: 'support', grades: [] },
-    { user_id: '3', username: 'Malo', avatar: null, role: 'support', grades: [] },
+    { user_id: '1', username: 'Daryu', avatar: null, role: 'fondateur', grades: [], vacation_mode: 0, last_login: iso(2) },
+    { user_id: '2', username: 'Lina', avatar: null, role: 'support', grades: [{ id: 2, name: 'Support', color: '#22c55e' }], vacation_mode: 0, last_login: iso(90) },
+    { user_id: '3', username: 'Malo', avatar: null, role: 'support', grades: [], vacation_mode: 1, last_login: iso(9000) },
+    { user_id: '4', username: 'Nouvel arrivant', avatar: null, role: 'nouveau', discord_has_role: 1, grades: [], vacation_mode: 0, last_login: iso(30) },
   ],
+  // v16.3: one person, their real rights and the grade each comes from
+  '/api/users/2': { user_id: '2', username: 'Lina', avatar: null, role: 'support', vacation_mode: false, first_login: iso(200000), last_login: iso(90),
+    grades: [{ id: 2, name: 'Support', color: '#22c55e', by: 'Daryu', at: iso(190000) }], teams: [{ id: 1, name: 'Paiements', color: 'emerald' }], absences: [], languages: ['fr', 'en'], skills: [{ id: 1, name: 'Réseau' }],
+    rights: { reason: 'grades', permissions: ['view_tickets', 'claim_ticket', 'reply_ticket', 'create_ticket', 'close_ticket', 'manage_participants', 'view_transcripts', 'manage_users', 'manage_grades', 'manage_settings', 'view_audit', 'manage_rules', 'manage_costs', 'approve_kb'].map((id, i) => ({ id, has: i < 3, from: i < 3 ? [{ id: 2, name: 'Support', color: '#22c55e' }] : [] })),
+      grades: [{ id: 1, name: 'Responsable', color: '#6366f1', sees: false, own: false }, { id: 2, name: 'Support', color: '#22c55e', sees: true, own: true }], groups: [{ id: 1, name: 'Modération', color: '#ef4444', member: true, sees: true, tags: ['Litige'] }] } },
+  '/api/users/1': { user_id: '1', username: 'Daryu', avatar: null, role: 'fondateur', vacation_mode: false, first_login: iso(300000), last_login: iso(2), grades: [], teams: [], absences: [], languages: ['fr'], skills: [], rights: { reason: 'founder', permissions: [], grades: [], groups: [] } },
+  '/api/grades/2/impact': { people: [{ userId: '2', username: 'Lina', gains: [], losses: ['reply_ticket'], seesMore: [], seesLess: [] }] },
+  '/api/staff/2': { admin_id: '2', admin_tag: 'Lina', tickets_closed: 17, tickets_claimed: 20, avgRating: '4.5', avgResponseSeconds: 900, activity: [{ day: '2026-12-20', count: 3 }, { day: '2026-12-21', count: 5 }], recentTickets: [{ id: 5, owner_tag: 'cliente', subject: 'Imprimante en panne', priority: 'normal', closed_at: iso(300), created_at: iso(900) }] },
   '/api/tickets': { tickets: [1, 2, 3, 4, 5, 6].map(i => ticket(i, i === 2 ? { ticket_type: 'incident' } : i === 3 ? { objectives: { tto: { state: 'breached', dueAt: new Date(Date.now() - 1800000).toISOString(), minutesLate: 30 }, ttr: null } } : {})), total: 6, page: 1, pages: 1, priorityMatrix: true, types: { enabled: true, labels: { incident: 'Panne', request: 'Demande' } } },
   '/api/tickets/8': { ...ticket(8), emailProblem: { status: 'bounced', address: 'client@ext.test', reason: '550 5.1.1 User unknown', at: new Date(Date.now() - 3600000).toISOString() }, resolutionSettings: { enabled: true, autoCloseDays: 7 }, resolved_at: new Date(Date.now() - 3600000).toISOString(), resolution: 'Accès rétabli sur le partage Compta.', resolved_by_tag: 'Daryu', owner_id: 'mail:0123456789abcdef01234567', owner_tag: 'claire@ext.test', subject: 'Accès au partage', participants: [], stages: { open: true, waiting: true, in_progress: true }, transcript: null },
   // v14.9: a person on WhatsApp, more than 24 hours after their last message
@@ -678,7 +688,7 @@ for (const k of ['time', 'procedures', 'approvals']) MOCK[`/api/tickets/8/${k}`]
 // v13: the pages the accessibility checks did not reach yet
 Object.assign(MOCK, {
   '/api/survey/link': { space: 'Sunset FA', ticketId: 8, subject: 'Commande 1287', questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno' }, { id: 'q2', label: 'Nous recommanderiez-vous ?', type: 'nps' }, { id: 'q3', label: 'Que pouvons-nous améliorer ?', type: 'text' }] },
-  '/api/staff': [{ admin_id: '1', admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgRating: '4.6', avgResponseSeconds: 1260, updated_at: iso(60) }, { admin_id: '2', admin_tag: 'Collègue', tickets_closed: 17, tickets_claimed: 20, avgRating: null, avgResponseSeconds: null, updated_at: iso(900) }],
+  '/api/staff': [{ admin_id: '1', admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgRating: '4.6', avgResponseSeconds: 1260, updated_at: iso(60), previous: { tickets_closed: 45, tickets_claimed: 41, avgRating: '4.4', avgResponseSeconds: 1500 } }, { admin_id: '2', admin_tag: 'Collègue', tickets_closed: 17, tickets_claimed: 20, avgRating: null, avgResponseSeconds: null, updated_at: iso(900), previous: { tickets_closed: 9, tickets_claimed: 12, avgRating: null, avgResponseSeconds: null } }],
   '/api/staff/1': { admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgResponseSeconds: 1260, avgRating: '4.6', activity: [3, 0, 5, 2].map((count, i) => ({ day: `2026-12-0${i + 1}`, count })), recentTickets: [{ id: 8, subject: 'Commande 1287', owner_tag: 'client@ext.test' }] },
   '/api/transcripts': { total: 1, pages: 1, snapshots: [{ id: 1, ticket_id: 8, owner_tag: 'client@ext.test', subject: 'Commande 1287', message_count: 12, created_by_tag: 'Daryu', created_at: iso(300) }] },
   '/api/login-logs': { logs: [{ id: 1, user_id: '1', username: 'Daryu', status: 'success', ip_address: '192.0.2.10', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0', created_at: iso(20) }, { id: 2, user_id: '3', username: 'inconnu', status: 'blocked', ip_address: '192.0.2.77', user_agent: null, created_at: iso(90) }] },

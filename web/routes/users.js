@@ -43,6 +43,18 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET /api/users/:id — one person: grades, teams, skills, absences, real rights and where each comes from
+router.get('/:id', async (req, res) => {
+  if (!canManageUsers(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const person = await require('../../utils/teamInsight').personOf(req.guildDb, String(req.params.id));
+    return person ? res.json(person) : res.status(404).json({ error: 'Personne introuvable' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 router.patch('/:id/role', async (req, res) => {
   if (!req.userIsFondateur) return res.status(403).json({ error: 'Réservé au fondateur' });
   try {

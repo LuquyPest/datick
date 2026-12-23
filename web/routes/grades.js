@@ -182,6 +182,22 @@ router.put('/:id/permissions', async (req, res) => {
   }
 });
 
+// POST /api/grades/:id/impact { permissions?, parent_id?, remove? } — who would gain or lose what; changes nothing
+router.post('/:id/impact', async (req, res) => {
+  if (!canManageGrades(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const { permissions, parent_id, remove } = req.body || {};
+    const people = await require('../../utils/teamInsight').gradeImpact(req.guildDb, parseInt(req.params.id) || 0, {
+      permissions: Array.isArray(permissions) ? permissions.filter(p => PERMISSIONS.includes(p)) : undefined,
+      parentId: parent_id === undefined ? undefined : parseInt(parent_id) || null, remove: remove === true,
+    });
+    return people ? res.json({ people }) : res.status(404).json({ error: 'Grade introuvable' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 router.delete('/:id', async (req, res) => {
   // Deleting a grade makes its restricted tickets public — fondateur only
   if (!req.userIsFondateur) return res.status(403).json({ error: 'Réservé au fondateur' });

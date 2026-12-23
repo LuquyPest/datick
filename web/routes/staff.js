@@ -30,6 +30,11 @@ router.get('/me/activity', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const user = req.session.user;
+    // v16.3: a month next to the one before (utils/teamInsight.js); without « period », since the beginning
+    if (['month', 'last'].includes(req.query.period)) {
+      const rows = await require('../../utils/teamInsight').teamFigures(req.guildDb, req.query.period);
+      return res.json(user.role === 'support' ? rows.filter(r => r.admin_id === user.id) : rows);
+    }
     const sql = 'SELECT admin_id, admin_tag, tickets_claimed, tickets_closed, total_ratings, total_rating_score, total_response_count, total_response_seconds, updated_at FROM admin_stats';
 
     const stats = user.role === 'support'

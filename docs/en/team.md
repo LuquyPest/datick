@@ -14,7 +14,19 @@ The **founder** of a server is the person who invited the bot (failing that, the
 
 At sign-in, a staff member with access to only one server lands straight on its dashboard.
 
-**Inviting by e-mail**: **Team → Management → Invite by e-mail**, with the role (*Support* or *Founder*) and, for support, a grade, since without a grade they have no rights. The person gets a link valid for **7 days**, usable **once**:
+## The list and a person's record
+
+**Settings → Team** lists the staff, with a search and filters. It is open to founders and to the `manage_users` permission. A click opens the person's **record**:
+
+- their **grades** and **role**; making someone a **Founder** asks for a confirmation, since they will have every right;
+- **What this person sees**: their rights, and the grade that gives each of them;
+- their absences and, for founders, their activity.
+
+![A person's record: what they see and where their rights come from](/images/equipe-personne.png)
+
+## Inviting someone
+
+The **Invite** button of the **Team** page sends an invitation by e-mail, with the role (*Support* or *Founder*) and, for support, a grade, since without a grade they have no rights. The person gets a link valid for **7 days**, usable **once**:
 - without an account, they create one (name and password), the address being confirmed by the link;
 - with an account that already uses this address, they sign in first, then come back to the invitation;
 - already signed in, that account joins the team.
@@ -28,8 +40,8 @@ A grade is a set of permissions. Every action of the dashboard and of the Discor
 | Permission | Allows |
 |---|---|
 | `view_tickets` | Seeing tickets, notes, history, search, notifications |
-| `reply_ticket` | Replying, noting, scheduling, renaming, changing the stage or subject, tags |
-| `claim_ticket` | Taking or releasing a ticket |
+| `reply_ticket` | Replying, noting, scheduling, renaming, changing the priority, stage or subject, tags |
+| `claim_ticket` | Taking or releasing a ticket, assigning it, handing it to a team, escalating it |
 | `close_ticket` | Closing or reopening a ticket |
 | `manage_participants` | Adding or removing participants |
 | `create_ticket` | Opening a ticket for a member |
@@ -37,7 +49,22 @@ A grade is a set of permissions. Every action of the dashboard and of the Discor
 | `manage_users` | Giving grades (not to oneself, nor a grade more powerful than one's own), inviting to the support role |
 | `manage_grades` | Creating and editing grades, restricting who can see a ticket |
 | `manage_settings` | Tags, FAQ (all staff can read it), fields, checklists, incidents, server health |
-| `view_audit` | Reading the log |
+| `manage_rules` | Writing the [automatic rules](./automations#automatic-rules) |
+| `approve_kb` | Accepting or refusing an article before it is published |
+| `manage_costs` | Seeing and changing costs, rates and budgets |
+| `view_audit` | Reading the log and the figures of the whole team |
+
+### Creating or changing a grade
+
+![A grade: its rights by domain](/images/grade.png)
+
+**Settings → Grades** opens the list, then each grade has its page. Rights are sorted by domain (tickets, knowledge base, follow-up and costs, administration), each with a sentence saying what it opens.
+
+- **Start from a template**: *Read only*, *Support*, *Senior* or *Team manager*. Nothing is created until it is saved.
+- **Copy** an existing grade, or **compare** all the grades side by side.
+- **Before saving**, the page says **who gains and who loses what**. A right a person keeps through another grade is not counted as lost.
+
+An update never changes anyone's rights.
 
 A grade can have a **parent**: members of the parent also see what the child grades see. A ticket **restricted to a grade** is only visible to that grade, its parents and the founders — on Discord too, where its channel is closed to the others.
 
@@ -88,6 +115,7 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 - **To do now**, at the top of the home page: your tickets late or soon to be, the replies waiting for you, the unassigned tickets of your teams, the approvals asked of you (tickets, changes, board, articles), your tasks and reminders of the day. Each line leads to the right place; an empty group is not shown. The **statistics** come next.
 - **Availability** (available, busy, away) under one's name in the menu, **holiday mode** and **planned absences** (Profile for oneself, Team for others).
 - **My activity**: one's figures over 7, 30 or 90 days compared with the team.
+- **Team → Statistics** (founders): everyone's figures for the current month or the last one, compared with the month before.
 - **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), [report builder](#the-report-builder), [NOC mode](#noc-mode), CSV exports and a monthly PDF report. The ten analyses are in four groups (**Activity**, **Deadlines and quality**, **Team**, **Reports**). The **period** is chosen once, at the top (today, this week, this month, 7, 30 or 90 days, 12 months, custom dates of a year at most): it applies to all of them, except the forecast and the current state of open tickets, and stays in the page's address.
 
 ## Dashboards
