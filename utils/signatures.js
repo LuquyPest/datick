@@ -22,7 +22,7 @@ async function documentOf(db, type, id, extra = '') {
     const [c] = await db('SELECT * FROM changes WHERE id = ?', [id]);
     if (!c) return null;
     title = `Changement #${c.id} — ${c.title}`;
-    parts = [['Description', c.description], ['Niveau de risque', c.risk], ['Risques', c.risks], ['Impact', c.impact], ['Plan de déploiement', c.deploy_plan], ['Plan de retour arrière', c.rollback_plan], ['Créneau', c.starts_at ? `${new Date(c.starts_at).toISOString()} → ${c.ends_at ? new Date(c.ends_at).toISOString() : '—'}` : null]];
+    parts = [['Description', c.description], ['Raison', c.reason], ['Niveau de risque', { low: 'faible', medium: 'moyen', high: 'élevé' }[c.risk_level]], ['Risques', c.risks], ['Impact', c.impact], ['Plan de déploiement', c.deploy_plan], ['Plan de retour arrière', c.rollback_plan], ['Créneau', c.starts_at ? `${new Date(c.starts_at).toISOString()} → ${c.ends_at ? new Date(c.ends_at).toISOString() : '—'}` : null]];
   } else if (type === 'release') {
     const [r] = await db('SELECT * FROM releases WHERE id = ?', [id]);
     if (!r) return null;

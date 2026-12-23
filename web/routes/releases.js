@@ -18,6 +18,7 @@ const send = async (req, res, r, relId = id(req)) => {
 };
 
 router.get('/', async (req, res, next) => { try { res.json({ releases: await R.listReleases(req.guildDb), stages: R.STAGES }); } catch (err) { next(err); } });
+router.get('/:id/activity', async (req, res, next) => { try { res.json(await require('../../utils/recordActivity').recordActivity(req.guildDb, 'release', id(req))); } catch (err) { next(err); } });
 router.get('/:id', async (req, res, next) => { try { await send(req, res, null); } catch (err) { next(err); } });
 router.post('/', async (req, res, next) => {
   try { const r = await R.createRelease(req.guildDb, req.body || {}, dashboardActor(req)); await send(req, res, r, r.id); } catch (err) { next(err); }

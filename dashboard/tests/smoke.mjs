@@ -107,7 +107,11 @@ const PAGES = [
   ['changement-periode', '/changements/1', 'Créneau dans une période bloquée : Clôture comptable'],
   ['parc-licence', '/parc/1?onglet=garantie', '2 utilisé(s) sur 5'],
   ['parc-echeances', '/parc', '3/2 sièges'],
-  ['mises-en-production', '/mises-en-production/1', 'Points à vérifier, par étape'],
+  ['mises-en-production', '/mises-en-production/1', 'Points à vérifier'],
+  ['mises-en-production-points', '/mises-en-production/1', 'Sauvegarde vérifiée'], // v15.4: the points of each stage
+  ['mises-en-production-changements', '/mises-en-production/1?onglet=changements', 'Migration de la base', false, true],
+  ['mises-en-production-plan', '/mises-en-production/1?onglet=plan', 'Restaurer la sauvegarde'],
+  ['mises-en-production-activite', '/mises-en-production/1?onglet=activite', 'Étape de mise en production'],
   ['comite', '/comite/1', 'Décision du comité :'],
   ['file-equipe', '/queue', 'Équipe Paiements'],
   ['settings-sauvegarde', '/reglages/import', 'Importer depuis un autre bot'],
@@ -146,7 +150,11 @@ const PAGES = [
   ['incidents-etat', '/incidents', 'Cause identifiée'],
   ['incidents-diffuser', '/incidents?incident=1', 'Diffuser une mise à jour'],
   ['incidents-chronologie', '/incidents?incident=1', 'Le prestataire a trouvé la cause'],
-  ['incidents-tickets-lies', '/incidents?incident=1', 'Lier les tickets ouverts concernés'],
+  ['incidents-roles', '/incidents/1', 'Suivi écrit'], // v15.4
+  ['incidents-annonce', '/incidents/1?onglet=annonce', 'Ce qui est touché'],
+  ['incidents-page-de-statut', '/incidents?vue=page-de-statut', 'Page de statut publique'],
+  ['incidents-suivi-resolu', '/incidents/2?onglet=suivi', 'Acheter un routeur de secours'],
+  ['incidents-tickets-lies', '/incidents/1?onglet=tickets', 'Lier les tickets ouverts concernés'],
   ['incidents-revue', '/incidents?incident=2', 'Aucun matériel de secours sur place.'], // v14.8
   ['ticket-incident', '/tickets/1?onglet=liens', 'retour prévu vers 15 h', false, true],
   // v12 (ROADMAP 3.4): notification centre (history, grouped by ticket)
@@ -268,8 +276,16 @@ const PAGES = [
   ['instance-journal', '/instance/journal', 'Journal de l\'instance'],
   ['instance-erreurs', '/instance/errors', 'Erreurs'],
   ['problemes-liste', '/problemes', 'Problèmes'],
-  ['changements-liste', '/changements', 'Changements'],
-  ['comite-liste', '/comite', 'Comité des changements'],
+  ['changements-liste', '/changements', 'Remplacement du pare-feu'],
+  ['changements-calendrier', '/changements?vue=calendrier', 'Changements prévus en même temps'], // v15.4
+  ['changements-semaine', '/changements?vue=calendrier&pas=semaine', 'Aujourd\'hui'],
+  ['changements-brouillon', '/changements/4', 'Avant de demander la validation'],
+  ['changements-validations', '/changements/1?onglet=validations', 'Personnes qui valident'],
+  ['changements-liens', '/changements/1?onglet=liens', '#1 '],
+  ['changements-activite', '/changements/1?onglet=activite', 'Changement modifié'],
+  ['changements-conflit', '/changements/1', 'D\'autres changements sont prévus en même temps'],
+  ['comite-liste', '/comite', '1 changement(s) attendent ton avis'],
+  ['comite-activite', '/comite/1?onglet=activite', 'Réunion du comité des changements'],
   ['mises-en-production-liste', '/mises-en-production', 'Mises en production'],
   // v13: the last pages the accessibility checks did not open
   ['enquete', '/enquete#1.jeton', 'Nous recommanderiez-vous ?', true],
@@ -340,7 +356,16 @@ const STATES = [
   ['modele-whatsapp', '/tickets/9', async p => { await button('Envoyer un modèle WhatsApp')(p); await p.getByLabel('Modèle approuvé').selectOption({ index: 1 }); }, p => p.getByText('Meta facture les modèles envoyés.')], // v14.9
   ['revue-incident', '/incidents?incident=2', button('Modifier la revue'), p => p.getByLabel('Ce qui a manqué')],
   ['preter', '/parc/1?onglet=prets', button('Prêter ou réserver'), p => p.getByLabel('Personne qui emprunte')],
-  ['periode-bloquee', '/changements', button('Bloquer une période'), p => p.getByLabel('Nom de la période')],
+  ['changement-risque', '/changements/4', button('Évaluer en 5 questions'), p => p.getByLabel('Jamais')], // v15.4
+  ['changement-refus', '/changements/1', button('Refuser', true), p => p.getByLabel('Motif du refus')],
+  ['changement-creneau', '/changements/1', button(/^Modifier le créneau/), p => p.getByLabel('Fin du créneau')],
+  ['changement-nouveau', '/changements', button('Nouveau changement'), p => p.getByLabel('Titre du nouveau changement')],
+  ['mise-en-production-nouvelle', '/mises-en-production', button('Nouvelle mise en production'), p => p.getByLabel('Titre de la nouvelle mise en production')],
+  ['reunion-nouvelle', '/comite', button('Nouvelle réunion'), p => p.getByLabel('Titre de la nouvelle réunion')],
+  ['incident-nouveau', '/incidents', async p => { await button('Nouvel incident')(p); await p.getByText('Limiter à des sujets').click({ timeout: 4000 }); }, p => p.getByRole('group', { name: /^Sujets concernés/ })],
+  ['incident-resoudre', '/incidents/1', button('Résoudre', true), p => p.getByLabel('Message de résolution')],
+  ['incident-perimetre', '/incidents/1?onglet=annonce', button('Modifier', true), p => p.getByRole('group', { name: /^Organisations touchées/ })],
+  ['periode-bloquee', '/changements?vue=calendrier', button('Bloquer une période'), p => p.getByLabel('Nom de la période')],
   ['element', '/parc', button('Nouvel élément'), p => p.locator('main input').nth(1)],
   ['objet', '/objets', button('Nouvel objet'), p => p.getByRole('button', { name: 'Créer', exact: true })],
   ['remettre', '/parc/2', button('Remettre', true), p => p.getByLabel('À qui le remettre')], // v15.3
@@ -743,6 +768,52 @@ async function pass(spec) {
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} parc, objets, contacts`);
   }
 
+  // v15.4: a change planned in a blocked period, its risk and an update of an incident — what is really sent
+  if (theme === 'dark' && (!SOME.length || SOME.some(x => 'gestes-changements'.startsWith(x)))) {
+    const before = failures.length, ko = m => failures.push(`[${theme}] gestes changements : ${m}`);
+    const json = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    const sent = [];
+    const capture = async (glob, answer) => { await page.route(glob, r => { if (r.request().method() === 'GET') return r.fallback(); const b = r.request().postDataJSON(); sent.push(b); return answer(r, b); }); };
+    const shows = (loc, what) => loc.waitFor({ timeout: 4000 }).catch(() => ko(what));
+    const draft = MOCK['/api/changes/4'];
+    state.anonymous = false;
+    await page.goto(base + '/changements/4', { waitUntil: 'networkidle' });
+    await capture('**/api/changes/4', (r, b) => (b.startsAt && !b.blackoutReason ? json(r, 409, { error: 'Période bloquée', blackout: { id: 1, title: 'Clôture comptable' } }) : json(r, 200, { ...draft, ...b, ...(b.riskAnswers ? { risk: 'high', riskSuggested: 'high' } : {}) })));
+    state.expect409 = true;
+    await button(/^Modifier le créneau/)(page).catch(() => ko('créneau non modifiable'));
+    await page.getByLabel('Début du créneau').fill('2027-01-04T20:00');
+    await page.getByLabel('Fin du créneau').fill('2027-01-04T22:00');
+    await page.getByRole('group', { name: 'Créneau' }).getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByLabel('Pourquoi faire une exception ?').fill('Faille de sécurité').catch(() => ko('exception non demandée'));
+    await button('Continuer avec cette exception')(page).catch(() => ko('exception impossible à envoyer'));
+    await shows(page.getByRole('button', { name: /^Modifier le créneau.*2027/ }), 'créneau non enregistré');
+    state.expect409 = false;
+    if (sent.length !== 2 || !sent[1].startsAt || !sent[1].endsAt || sent[1].blackoutReason !== 'Faille de sécurité') ko(`créneau envoyé : ${JSON.stringify(sent)}`);
+    sent.length = 0;
+    await button('Évaluer en 5 questions')(page);
+    if (await page.getByRole('button', { name: 'Proposer un niveau' }).isEnabled()) ko('questionnaire envoyable sans réponse');
+    for (const label of ['Tout le monde, ou des clients', 'Plus longue', 'Non, ou on ne sait pas', 'En partie', 'Jamais']) await page.getByLabel(label, { exact: true }).check();
+    await button('Proposer un niveau')(page);
+    await shows(page.getByText('C\'est le niveau proposé par le questionnaire.'), 'niveau non proposé');
+    if (JSON.stringify(sent) !== '[{"riskAnswers":{"reach":2,"downtime":2,"rollback":2,"tested":1,"known":2}}]') ko(`réponses envoyées : ${JSON.stringify(sent)}`);
+    await page.unroute('**/api/changes/4');
+    sent.length = 0;
+    await page.goto(base + '/comite', { waitUntil: 'networkidle' });
+    await capture('**/api/cab/meetings/1/agenda/3/vote', r => json(r, 200, MOCK['/api/cab/meetings/1']));
+    await page.getByRole('region', { name: 'En attente de ton avis' }).getByRole('button', { name: 'Pour', exact: true }).click();
+    await shows(page.getByText('Avis enregistré').first(), 'avis non donné depuis la liste');
+    if (sent[0]?.vote !== 'for') ko(`avis envoyé : ${JSON.stringify(sent)}`);
+    await page.unroute('**/api/cab/meetings/1/agenda/3/vote');
+    sent.length = 0;
+    await page.goto(base + '/incidents?incident=1', { waitUntil: 'networkidle' });
+    await capture('**/api/incidents/1/updates', r => json(r, 200, { ok: true, tickets: 5, members: 5, subscribers: 12 }));
+    await page.getByLabel('Texte de la mise à jour').fill('Retour à la normale en cours.');
+    await page.getByLabel('Texte de la mise à jour').press('Control+Enter');
+    await shows(page.getByText(/^Mise à jour diffusée/).first(), 'mise à jour non diffusée');
+    if (JSON.stringify(sent) !== '[{"message":"Retour à la normale en cours.","state":"identified","toTickets":true,"toStatusPage":true}]') ko(`mise à jour envoyée : ${JSON.stringify(sent)}`);
+    await page.unroute('**/api/incidents/1/updates');
+    console.log(`${failures.length > before ? 'FAIL' : 'PASS'}  ${theme} gestes changements, comité, incidents`);
+  }
   if (SOME.length) { await page.close(); return; }
 
   // v14: the home page of the clients is composed on the left and shown on the right; a request

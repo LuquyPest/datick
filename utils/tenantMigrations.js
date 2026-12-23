@@ -2957,6 +2957,20 @@ const MIGRATIONS = [
     name: 'Lecture hors ligne permise par l\'espace (v15.0)', // utils/idleTimeout.js, dashboard/src/utils/offlineTickets.js
     statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS offline_reading_enabled TINYINT(1) NOT NULL DEFAULT 0'],
   },
+  {
+    version: 159,
+    name: 'Raison et questionnaire de risque des changements, rôles d\'un incident (v15.4)', // utils/changes.js, utils/incidents.js
+    statements: [
+      'ALTER TABLE changes ADD COLUMN IF NOT EXISTS reason TEXT DEFAULT NULL, ADD COLUMN IF NOT EXISTS risk_answers JSON DEFAULT NULL',
+      `CREATE TABLE IF NOT EXISTS incident_roles (
+        incident_id INT NOT NULL,
+        role        VARCHAR(16) NOT NULL,
+        user_id     VARCHAR(32) NOT NULL,
+        PRIMARY KEY (incident_id, role),
+        CONSTRAINT fk_irole_incident FOREIGN KEY (incident_id) REFERENCES incidents(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

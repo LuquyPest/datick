@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GitPullRequestArrow } from 'lucide-react';
 import api from '../api';
-import { CHANGE_STATUS } from '../pages/Changes';
+import { CHANGE_STATUS } from '../utils/changeLabels';
 
 // Fiche ticket → Changements (v5.5): the planned changes that deal with this ticket
 export default function ChangesPanel({ ticketId, panelCard }) {

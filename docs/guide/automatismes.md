@@ -153,7 +153,7 @@ Le message ne contient que des chiffres, jamais de nom ni de sujet de ticket, et
 
 ## La page de statut publique
 
-**Incidents → Page de statut publique** (fondateurs et permission **Paramètres**) publie une page à l'adresse `/statut/<identifiant de l'espace>`, lisible sans compte et sans JavaScript :
+**Incidents → Page de statut** (fondateurs et permission **Paramètres**) publie une page à l'adresse `/statut/<identifiant de l'espace>`, lisible sans compte et sans JavaScript :
 
 - les **composants** (« Site web », « Messagerie »…) et leur état — opérationnel, dégradé, panne partielle, panne majeure, maintenance —, changé à la main ;
 - leur **disponibilité sur 90 jours**, jour par jour (une panne partielle ou majeure compte comme indisponible) ;
@@ -168,21 +168,25 @@ Les mêmes données existent en JSON : `/api/public/status/<identifiant de l'esp
 
 **Incidents** (`manage_settings`) : pour une panne connue, un incident a un titre, un message et éventuellement des sujets. Tant qu'il est ouvert, chaque nouveau ticket concerné reçoit ce message en MP juste après l'accueil, et un bandeau le rappelle au staff. À la résolution, les membres touchés peuvent être prévenus.
 
+La page montre les incidents **en cours** d'abord, avec leur état, leur pilote et leur dernière mise à jour, puis les incidents **résolus** en liste (recherche, tri, revue à écrire ou publiée). La fiche d'un incident s'ouvre aussi depuis un ticket touché, pour toute l'équipe.
+
 ### Suivre un incident majeur
 
 Un incident a un **état** tant qu'il est ouvert : **recherche en cours**, **cause identifiée**, **correctif en surveillance**, puis résolu. Son **périmètre** peut combiner des sujets, des **organisations touchées** (leurs sous-organisations comprises) et des **services** du catalogue : chaque critère choisi restreint les tickets annoncés, et un ticket doit correspondre à tous. Les **composants** de la page de statut choisis s'affichent avec l'incident publié (« Services touchés »).
 
-**Suivi** (sur chaque incident) regroupe :
+**Rôles** : sur la fiche, qui est **pilote**, qui s'occupe de la **technique**, de la **communication** et du **suivi écrit**. La personne nommée est prévenue. Les rôles ne changent plus une fois l'incident résolu.
 
-- **Diffuser une mise à jour** : un texte, l'état qui va avec, et où l'envoyer. **Répondre sur les tickets ouverts liés** ajoute une réponse à chacun et l'envoie à ses demandeurs sur leur canal (Discord, e-mail, espace web), une seule fois par personne même si elle a plusieurs tickets. **Publier sur la page de statut** (incident publié seulement) l'y affiche et prévient ses abonnés par e-mail.
-- **Tickets liés** : ceux annoncés à leur ouverture, ceux liés à la main (numéro du ticket, ou **Lier à un incident en cours** depuis la fiche ticket), et **Lier les tickets ouverts concernés**, qui lie d'un coup les tickets ouverts du périmètre (500 au plus ; refusé sans périmètre, qui toucherait tous les tickets). Un ticket se retire de l'incident sans être modifié.
-- **Chronologie** : ouverture, changements d'état, modifications, tickets liés et retirés, chaque mise à jour avec le nombre de tickets, de demandeurs et d'abonnés prévenus, et la résolution, avec qui l'a fait.
+La fiche d'un incident a trois onglets, **Mises à jour**, **Tickets touchés** et **Annonce** (le message aux membres et le périmètre), et un quatrième, **Revue**, une fois résolu :
 
-À la résolution, chaque ticket ouvert lié le note dans son historique. La fiche ticket montre, dans **Incidents**, l'incident, son état et sa dernière mise à jour ; le lien ouvre son suivi. Diffuser, lier et retirer demandent la permission **Paramètres** et sont au journal.
+- **Diffuser une mise à jour**, en haut de la fiche : un texte (**Ctrl + Entrée** l'envoie), l'état qui va avec, et où l'envoyer. **Répondre sur les tickets ouverts liés** ajoute une réponse à chacun et l'envoie à ses demandeurs sur leur canal (Discord, e-mail, espace web), une seule fois par personne même si elle a plusieurs tickets. **Publier sur la page de statut** (incident publié seulement) l'y affiche et prévient ses abonnés par e-mail.
+- **Tickets touchés** : ceux annoncés à leur ouverture, ceux liés à la main (cherchés par numéro, sujet ou personne, ou **Lier à un incident en cours** depuis la fiche ticket), et **Lier les tickets ouverts concernés**, qui lie d'un coup les tickets ouverts du périmètre (500 au plus ; refusé sans périmètre, qui toucherait tous les tickets). Un ticket se retire de l'incident sans être modifié.
+- **Chronologie**, la plus récente en haut : ouverture, changements d'état, rôles, modifications, tickets liés et retirés, actions décidées et faites après coup, chaque mise à jour avec le nombre de tickets, de demandeurs et d'abonnés prévenus, et la résolution, avec qui l'a fait. **L'essentiel seulement** cache les détails.
+
+À la résolution, chaque ticket ouvert lié le note dans son historique. La fiche ticket montre, dans **Incidents**, l'incident, son état et sa dernière mise à jour ; le lien ouvre sa fiche. Diffuser, lier et retirer demandent la permission **Paramètres** et sont au journal.
 
 ### Revenir sur un incident résolu
 
-**Incidents → Résolus → Revue et chronologie → Écrire la revue** (permission **Paramètres**) : ce qui s'est passé, qui a été touché, la cause, ce qui a bien marché et ce qui a manqué. La durée, le délai avant la première mise à jour et avant la cause, les tickets et les demandeurs touchés sont calculés d'après la chronologie. La revue se relie à un [problème](./tickets#les-problemes).
+**Incidents → Résolus**, un incident, puis **Revue → Écrire la revue** (permission **Paramètres**) : ce qui s'est passé, qui a été touché, la cause, ce qui a bien marché et ce qui a manqué. La durée, le délai avant la première mise à jour et avant la cause, les tickets et les demandeurs touchés sont calculés d'après la chronologie. La revue se relie à un [problème](./tickets#les-problemes).
 
 ![La revue d'un incident : chiffres, cause et actions à suivre](/images/revue-incident.png)
 

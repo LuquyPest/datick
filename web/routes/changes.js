@@ -32,7 +32,10 @@ const visibleTicket = async (req, id) => {
 const refuse = (res, r) => res.status(r.status || 400).json({ error: r.error, ...(r.blackout ? { blackout: r.blackout } : {}) });
 const send = async (req, res, r, id) => (r.error ? refuse(res, r) : res.json(await one(req, id)));
 
-router.get('/', async (req, res, next) => { try { res.json({ changes: await C.listChanges(req.guildDb) }); } catch (err) { next(err); } });
+router.get('/', async (req, res, next) => { try { res.json({ changes: await C.overview(req.guildDb, req.session.user.id) }); } catch (err) { next(err); } });
+// v15.4: GET /api/changes/calendar?from&to — what is planned in a period, its blocked periods, the windows that cross
+router.get('/calendar', async (req, res, next) => { try { const r = await C.calendar(req.guildDb, req.query.from, req.query.to); return r.error ? refuse(res, r) : res.json(r); } catch (err) { next(err); } });
+router.get('/:id/activity', async (req, res, next) => { try { res.json(await require('../../utils/recordActivity').recordActivity(req.guildDb, 'change', parseInt(req.params.id) || 0)); } catch (err) { next(err); } });
 // v14.2: blocked periods (utils/changeBlackouts.js), written by the founders and the « Paramètres » permission
 const B = require('../../utils/changeBlackouts');
 const canBlock = async (req, res, next) => (req.userIsFondateur || (req.userPermissions || await getUserPermissions(req.session.user.id, req.guildDb)).has('manage_settings') ? next() : res.status(403).json({ error: 'Permission « Paramètres » requise' }));
@@ -69,7 +72,7 @@ router.post('/:id/approvers', async (req, res, next) => {
   try { const id = parseInt(req.params.id) || 0; await send(req, res, await C.addApprover(req.guildDb, id, req.body?.userId, dashboardActor(req)), id); } catch (err) { next(err); }
 });
 router.delete('/:id/approvers/:approvalId', async (req, res, next) => {
-  try { const id = parseInt(req.params.id) || 0; await send(req, res, await C.removeApprover(req.guildDb, id, parseInt(req.params.approvalId) || 0), id); } catch (err) { next(err); }
+  try { const id = parseInt(req.params.id) || 0; await send(req, res, await C.removeApprover(req.guildDb, id, parseInt(req.params.approvalId) || 0, dashboardActor(req)), id); } catch (err) { next(err); }
 });
 // POST /api/changes/:id/decide { decision: approved | refused, comment } — by an approver
 router.post('/:id/decide', async (req, res, next) => {

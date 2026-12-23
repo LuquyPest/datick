@@ -6,12 +6,12 @@ import { fmtDate } from '../utils/format';
 
 // v15.1 (conception/v16.md §3): the page of every kind of record, on the model of the ticket page:
 // where it is and what can be done at the top, tabs, and its properties on the right. It is read
-// first; a click on a value changes that value alone.
+// first; a click on a value changes that value alone. « banner » (v15.4): shown above the tabs, whichever is open.
 export const PRIMARY = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-primary text-white hover:brightness-90 disabled:opacity-50 transition';
 export const SECONDARY = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-overlay/8 text-ink-2 hover:text-ink-1 hover:border-overlay/15 disabled:opacity-50';
 const BOX = 'w-full bg-surface border border-primary/50 text-ink-1 rounded-lg px-2.5 py-1.5 text-sm focus:outline-hidden';
 
-export default function RecordPage({ list, listLabel, icon: Icon, title, onTitle, maxTitle = 200, badge, subtitle, actions, tabs, side, sideLabel = 'Propriétés' }) {
+export default function RecordPage({ list, listLabel, icon: Icon, title, onTitle, maxTitle = 200, badge, subtitle, actions, banner, tabs, side, sideLabel = 'Propriétés' }) {
   const [params, setParams] = useSearchParams();
   const tab = tabs.find(t => t.id === params.get('onglet')) || tabs[0];
   const open = id => setParams(p => { const n = new URLSearchParams(p); if (id === tabs[0].id) n.delete('onglet'); else n.set('onglet', id); return n; }, { replace: true });
@@ -41,6 +41,7 @@ export default function RecordPage({ list, listLabel, icon: Icon, title, onTitle
               {subtitle && <p className="text-xs text-ink-3">{subtitle}</p>}
             </div>
           </div>
+          {banner}
           {tabs.length > 1 && (
             <div role="tablist" aria-label="Sections de la fiche" onKeyDown={move} className="flex gap-1 border-b border-overlay/8 overflow-x-auto">
               {tabs.map(t => (

@@ -30,13 +30,13 @@ async function listMeetings(db) {
 async function getMeeting(db, id) {
   const [m] = await db('SELECT m.*, (SELECT COUNT(*) FROM cab_agenda a WHERE a.meeting_id = m.id) AS items FROM cab_meetings m WHERE m.id = ?', [id]);
   if (!m) return null;
-  const agenda = await db(`SELECT a.change_id, a.position, a.decision, a.decision_note, a.decided_at, a.decided_by_tag, c.title, c.status, c.risk_level
-    FROM cab_agenda a JOIN changes c ON c.id = a.change_id WHERE a.meeting_id = ? ORDER BY a.position, a.change_id`, [id]);
+  const agenda = await db(`SELECT a.change_id, a.position, a.decision, a.decision_note, a.decided_at, a.decided_by_tag, c.title, c.status, c.risk_level, c.starts_at, c.ends_at, u.username AS assignee_name
+    FROM cab_agenda a JOIN changes c ON c.id = a.change_id LEFT JOIN dashboard_users u ON u.user_id = c.assignee_id WHERE a.meeting_id = ? ORDER BY a.position, a.change_id`, [id]);
   const votes = await db('SELECT v.change_id, v.user_id, u.username, v.vote, v.comment, v.voted_at FROM cab_votes v LEFT JOIN dashboard_users u ON u.user_id = v.user_id WHERE v.meeting_id = ?', [id]);
   return {
     ...shapeMeeting(m),
     agenda: agenda.map(a => ({
-      changeId: a.change_id, title: a.title, changeStatus: a.status, risk: a.risk_level, decision: a.decision || null, decisionNote: a.decision_note || '', decidedAt: a.decided_at || null, decidedBy: a.decided_by_tag || null,
+      changeId: a.change_id, title: a.title, changeStatus: a.status, risk: a.risk_level, startsAt: a.starts_at || null, endsAt: a.ends_at || null, assigneeName: a.assignee_name || null, decision: a.decision || null, decisionNote: a.decision_note || '', decidedAt: a.decided_at || null, decidedBy: a.decided_by_tag || null,
       votes: votes.filter(v => v.change_id === a.change_id).map(v => ({ userId: v.user_id, username: v.username || v.user_id, vote: v.vote, comment: v.comment || '', at: v.voted_at })),
     })),
   };
@@ -57,6 +57,23 @@ async function saveMeeting(db, id, input = {}, actor) {
   }
   await recordEvent(db, { actor, action: 'cab_meeting', targetType: 'cab_meeting', targetId: id, details: { title, status } });
   return { ok: true, id };
+}
+// v15.4: one value at a time, the others kept
+async function patchMeeting(db, id, input = {}, actor) {
+  const [m] = await db('SELECT title, starts_at, status, notes FROM cab_meetings WHERE id = ?', [id]);
+  if (!m) return { error: 'Réunion introuvable', status: 404 };
+  const given = Object.fromEntries(['title', 'startsAt', 'status', 'notes'].filter(k => input[k] !== undefined).map(k => [k, input[k]]));
+  return saveMeeting(db, id, { title: m.title, startsAt: m.starts_at, status: m.status, notes: m.notes, ...given }, actor);
+}
+// What a member of the board has not given an opinion on yet, the next meeting first
+async function waitingFor(db, userId) {
+  if (!(await isMember(db, userId))) return [];
+  return (await db(`SELECT a.meeting_id, m.title AS meeting, m.starts_at AS meeting_at, a.change_id, c.title, c.risk_level, c.status, c.starts_at, c.ends_at
+    FROM cab_agenda a JOIN cab_meetings m ON m.id = a.meeting_id JOIN changes c ON c.id = a.change_id
+    WHERE a.decision IS NULL AND m.status <> 'cancelled' AND c.status NOT IN ('in_progress', 'done', 'cancelled')
+      AND NOT EXISTS (SELECT 1 FROM cab_votes v WHERE v.meeting_id = a.meeting_id AND v.change_id = a.change_id AND v.user_id = ?)
+    ORDER BY m.starts_at, a.position, a.change_id LIMIT 100`, [String(userId)]))
+    .map(r => ({ meetingId: r.meeting_id, meeting: r.meeting, meetingAt: r.meeting_at, changeId: r.change_id, title: r.title, risk: r.risk_level, changeStatus: r.status, startsAt: r.starts_at || null, endsAt: r.ends_at || null }));
 }
 async function deleteMeeting(db, id) {
   const [{ n }] = await db('SELECT COUNT(*) AS n FROM cab_agenda WHERE meeting_id = ? AND decision IS NOT NULL', [id]);
@@ -127,4 +144,4 @@ async function ofChange(db, changeId) {
     .map(r => ({ meetingId: r.meeting_id, title: r.title, startsAt: r.starts_at, decision: r.decision || null, note: r.decision_note || '', decidedAt: r.decided_at || null, votes: { for: Number(r.pro), against: Number(r.con), reserve: Number(r.res) } }));
 }
 
-module.exports = { VOTES, DECISIONS, MEETING_STATUSES, members, isMember, setMembers, listMeetings, getMeeting, saveMeeting, deleteMeeting, addToAgenda, removeFromAgenda, vote, decide, ofChange };
+module.exports = { VOTES, DECISIONS, MEETING_STATUSES, members, isMember, setMembers, listMeetings, getMeeting, saveMeeting, patchMeeting, waitingFor, deleteMeeting, addToAgenda, removeFromAgenda, vote, decide, ofChange };

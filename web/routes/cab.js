@@ -18,7 +18,7 @@ const meeting = async (req, res, r, mid = id(req)) => {
 };
 
 router.get('/', async (req, res, next) => {
-  try { res.json({ members: await B.members(req.guildDb), meetings: await B.listMeetings(req.guildDb), member: await B.isMember(req.guildDb, req.session.user.id) }); } catch (err) { next(err); }
+  try { res.json({ members: await B.members(req.guildDb), meetings: await B.listMeetings(req.guildDb), member: await B.isMember(req.guildDb, req.session.user.id), waiting: await B.waitingFor(req.guildDb, req.session.user.id) }); } catch (err) { next(err); }
 });
 router.put('/members', async (req, res, next) => {
   try {
@@ -30,6 +30,7 @@ router.put('/members', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 router.get('/changes/:id', async (req, res, next) => { try { res.json({ decisions: await B.ofChange(req.guildDb, id(req)) }); } catch (err) { next(err); } });
+router.get('/meetings/:id/activity', async (req, res, next) => { try { res.json(await require('../../utils/recordActivity').recordActivity(req.guildDb, 'cab_meeting', id(req))); } catch (err) { next(err); } });
 router.get('/meetings/:id', async (req, res, next) => { try { await meeting(req, res, null); } catch (err) { next(err); } });
 // Opinions: each member for themself
 router.post('/meetings/:id/agenda/:changeId/vote', async (req, res, next) => {
@@ -41,6 +42,7 @@ router.post('/meetings', async (req, res, next) => {
   try { const r = await B.saveMeeting(req.guildDb, null, req.body || {}, dashboardActor(req)); await meeting(req, res, r, r.id); } catch (err) { next(err); }
 });
 router.put('/meetings/:id', async (req, res, next) => { try { await meeting(req, res, await B.saveMeeting(req.guildDb, id(req), req.body || {}, dashboardActor(req))); } catch (err) { next(err); } });
+router.patch('/meetings/:id', async (req, res, next) => { try { await meeting(req, res, await B.patchMeeting(req.guildDb, id(req), req.body || {}, dashboardActor(req))); } catch (err) { next(err); } }); // v15.4
 router.delete('/meetings/:id', async (req, res, next) => {
   try { const r = await B.deleteMeeting(req.guildDb, id(req)); if (r.error) return res.status(r.status || 400).json({ error: r.error }); res.json({ ok: true }); } catch (err) { next(err); }
 });

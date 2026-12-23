@@ -20,6 +20,8 @@ const { broadcast } = require('./sse');
 const logger = require('./logger');
 
 const STATES = ['investigating', 'identified', 'monitoring'];
+// v15.4: who does what during the incident
+const ROLES = { lead: 'Pilote', tech: 'Technique', comms: 'Communication', scribe: 'Suivi écrit' };
 const MAX_SCOPE = 50, MAX_UPDATE = 1500, MAX_MATCH = 500;
 const ids = v => { const a = parseJsonField(v, null); return Array.isArray(a) ? a.map(Number).filter(n => Number.isInteger(n) && n > 0) : []; };
 
@@ -86,12 +88,53 @@ const COUNTS = `(SELECT COUNT(DISTINCT owner_id) FROM incident_tickets it WHERE 
   (SELECT COUNT(*) FROM incident_tickets it JOIN tickets t ON t.id = it.ticket_id WHERE it.incident_id = i.id AND t.status = 'open' AND t.deleted_at IS NULL) AS open_tickets`;
 
 async function listIncidents(db) {
-  const rows = await db(`SELECT i.*, ${COUNTS} FROM incidents i ORDER BY i.resolved_at IS NULL DESC, i.id DESC LIMIT 100`);
-  return rows.map(shape);
+  // v15.4: the last update given, whether the review is published, and who leads it
+  const rows = await db(`SELECT i.*, ${COUNTS}, (SELECT r.published_at FROM incident_reviews r WHERE r.incident_id = i.id) AS review_at,
+    (SELECT MAX(u.id) FROM incident_updates u WHERE u.incident_id = i.id AND u.kind = 'update') AS last_id
+    FROM incidents i ORDER BY i.resolved_at IS NULL DESC, i.id DESC LIMIT 100`);
+  if (!rows.length) return [];
+  const last = await db('SELECT id, message, created_at FROM incident_updates WHERE id IN (?)', [rows.map(r => r.last_id || 0)]);
+  const roles = await rolesOf(db, rows.map(r => r.id));
+  return rows.map(({ last_id, review_at, ...r }) => {
+    const u = last.find(x => x.id === last_id);
+    return { ...shape(r), roles: roles[r.id] || {}, reviewed: !!review_at, lastUpdate: u ? { message: u.message, at: u.created_at } : null };
+  });
+}
+
+// ── Named roles (v15.4) ── { lead: { userId, name }, … } of each incident
+async function rolesOf(db, idList) {
+  const out = {};
+  for (const r of await db('SELECT r.incident_id, r.role, r.user_id, u.username FROM incident_roles r LEFT JOIN dashboard_users u ON u.user_id = r.user_id WHERE r.incident_id IN (?)', [idList])) (out[r.incident_id] ||= {})[r.role] = { userId: r.user_id, name: r.username || r.user_id };
+  return out;
+}
+async function setRole(db, guildId, incident, role, userId, actor) {
+  if (!Object.prototype.hasOwnProperty.call(ROLES, role)) return { error: 'Rôle inconnu' };
+  const [cur] = await db('SELECT user_id FROM incident_roles WHERE incident_id = ? AND role = ?', [incident.id, role]);
+  const next = userId ? String(userId) : null;
+  if ((cur?.user_id || null) === next) return { ok: true };
+  const [person] = next ? await db("SELECT username FROM dashboard_users WHERE user_id = ? AND role IN ('support', 'fondateur')", [next]) : [];
+  if (next && !person) return { error: 'Seul le staff peut avoir un rôle' };
+  if (next) await db('INSERT INTO incident_roles (incident_id, role, user_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE user_id = VALUES(user_id)', [incident.id, role, next]);
+  else await db('DELETE FROM incident_roles WHERE incident_id = ? AND role = ?', [incident.id, role]);
+  await addEvent(db, incident.id, { kind: 'role', propagated: { role, name: person ? String(person.username).slice(0, 100) : null }, actor });
+  if (next && next !== String(actor.id)) require('./sse').sendToUser(guildId, next, 'followed', { ticketId: null, kind: 'incident', title: `Incident : ${incident.title}`.slice(0, 120), body: `Ton rôle : ${ROLES[role]}` });
+  return { ok: true };
+}
+// The names of its scope, for those who read it
+async function scopeNames(db, inc) {
+  const of = async (table, list) => (list.length ? (await db(`SELECT id, name FROM ${table} WHERE id IN (?) ORDER BY name`, [list])).map(x => x.name) : []);
+  return { organizations: await of('organizations', ids(inc.organization_ids)), services: await of('catalog_services', ids(inc.service_ids)), components: await of('status_components', ids(inc.component_ids)) };
+}
+// The actions decided in its review, on the same timeline as the rest
+async function actionEvents(db, id) {
+  const list = await db('SELECT a.id, a.title, a.created_at, a.done_at, u.username FROM incident_actions a LEFT JOIN dashboard_users u ON u.user_id = a.owner_id WHERE a.incident_id = ?', [id]);
+  const line = (a, kind, at) => ({ id: `${kind}-${a.id}`, kind, state: null, message: a.title, public: false, ticketId: null, propagated: { name: a.username || null }, authorTag: null, createdAt: at });
+  return list.flatMap(a => [line(a, 'action', a.created_at), ...(a.done_at ? [line(a, 'action_done', a.done_at)] : [])]);
 }
 
 // One incident: its timeline, and the linked tickets the reader sees (vis: gradePermissions.visibilityFilter on « t »)
-async function getIncident(db, id, vis) {
+// actions: false hides those of a review not published yet
+async function getIncident(db, id, vis, { canManage = false } = {}) {
   const [r] = await db(`SELECT i.*, ${COUNTS} FROM incidents i WHERE i.id = ?`, [id]);
   if (!r) return null;
   const updates = (await db('SELECT * FROM incident_updates WHERE incident_id = ? ORDER BY id DESC LIMIT 500', [id])).map(u => ({
@@ -100,7 +143,10 @@ async function getIncident(db, id, vis) {
   }));
   const tickets = await db(`SELECT t.id, t.subject, t.status, t.owner_tag, t.organization_id, it.source, it.notified_at AS linked_at
     FROM incident_tickets it JOIN tickets t ON t.id = it.ticket_id WHERE it.incident_id = ? AND ${vis.sql} ORDER BY t.status = 'open' DESC, t.id DESC LIMIT 1000`, [id, ...vis.params]);
-  return { ...shape(r), updates, linked: tickets, hidden: Math.max(0, Number(r.tickets || 0) - tickets.length) };
+  const [rev] = await db('SELECT published_at FROM incident_reviews WHERE incident_id = ?', [id]);
+  if (canManage || rev?.published_at) updates.push(...await actionEvents(db, id));
+  updates.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); // stable: same second, last written first
+  return { ...shape(r), roles: (await rolesOf(db, [id]))[id] || {}, scope: await scopeNames(db, r), updates, linked: tickets, hidden: Math.max(0, Number(r.tickets || 0) - tickets.length) };
 }
 
 // The incidents of a ticket (ticket view), with their last propagated update
@@ -199,4 +245,4 @@ async function resolveIncident({ db, client, guildId, incident, message, actor }
   return sent;
 }
 
-module.exports = { STATES, MAX_SCOPE, notifyNewTicket, listIncidents, getIncident, ofTicket, resolveIncident, applies, inScope, hasScope, addEvent, linkTicket, unlinkTicket, linkMatching, postUpdate };
+module.exports = { STATES, ROLES, setRole, MAX_SCOPE, notifyNewTicket, listIncidents, getIncident, ofTicket, resolveIncident, applies, inScope, hasScope, addEvent, linkTicket, unlinkTicket, linkMatching, postUpdate };

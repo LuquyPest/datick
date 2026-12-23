@@ -393,13 +393,22 @@ Tickets are linked to it from the problem, **by searching** for a number, a subj
 
 ![A change: plans, risks and approvals](/images/changements.png)
 
-**Changes** menu (off by default; a founder turns it on): a planned modification (an update, a migration). It has a description, a **deployment plan**, a **rollback plan**, **risks** and a risk level, the impact, a **window** (it shows in the [planning](#planning) of whoever leads it), tasks, and the tickets and problems it deals with.
+**Changes** menu (off by default; a founder turns it on): a planned modification (an update, a migration). It has a **reason**, a description, the impact, a **deployment plan**, a **rollback plan**, **risks** and a risk level, a **window** (it shows in the [planning](#planning) of whoever leads it), tasks, and the tickets and problems it deals with.
 
-It follows a flow: **draft** → **waiting for approval** → **approved** (all approvals) or **refused** (at the first refusal, with its reason) → **in progress** → **done** or **failed**; **cancelled** at any time. **Approvals** are given by the chosen staff members, each for themself, in the dashboard; it only starts once approved, and its plans and risks are frozen once it is (going back to draft resets the approvals). Everything is in the journal.
+The page first shows the changes waiting for **your approval**, then all the others, in two ways:
+
+- **List**: search, filters (status, risk, person, window, approval), sorting, columns, CSV export; the person or the risk of several changes at once.
+- **Calendar**: the month or the week, with the [blocked periods](#blocked-periods). Two changes planned **at the same time** are pointed out, here, in the list and on their page. It is a warning: nothing is refused because of it.
+
+On the page of a change, the flow shows as steps above the tabs **Preparation**, **Approvals**, **Tasks**, **Tickets and problems** (linked **by searching**) and **Activity**. Each value is edited in place, one at a time.
+
+**Risk level**: **Assess in 5 questions** (who may be affected, planned interruption, rollback, trials, how used to it the team is) suggests a level: low, medium or high. It can still be changed by hand.
+
+It follows a flow: **draft** → **waiting for approval** → **approved** (all approvals) or **refused** (at the first refusal, with its reason) → **in progress** → **done** or **failed**; **cancelled** at any time. **Approvals** are given by the chosen staff members, each for themself, in the dashboard; it only starts once approved, and its plans, its risks and the questions are frozen once it is (going back to draft resets the approvals). Everything is in the journal.
 
 ### Blocked periods
 
-Under the list of changes, **Blocked periods** (founders and the **Settings** permission) sets dates when nothing goes to production: sales, year-end closing, holidays. They also show in the [planning](#planning).
+In **Changes → Calendar**, **Blocked periods** (founders and the **Settings** permission) sets dates when nothing goes to production: sales, year-end closing, holidays. They also show in the [planning](#planning).
 
 - A change **planned in a blocked period** is refused, unless its **exception** is explained. The reason shows on its view, for those who approve it, and stays in the log. Moving the window out of the period clears it.
 - A period added afterwards counts too: asking for approval is refused until the exception is explained.
@@ -409,7 +418,7 @@ Under the list of changes, **Blocked periods** (founders and the **Settings** pe
 
 ![A board meeting: agenda, votes and decision](/images/comite.png)
 
-**Change advisory board** menu (with the changes): the board (CAB) examines the changes in meetings.
+**Change advisory board** menu (with the changes): the board (CAB) examines the changes in meetings. The page starts with what is waiting for **your opinion**: a member gives it without opening the meeting. The meetings are listed below; the page of each has three tabs: **Agenda**, **Minutes**, **Activity**.
 
 - **Members**: chosen among the staff by the founders (and the **Settings** permission).
 - **Meetings**: planned by a member or a founder, with an **agenda** of changes (not started, done or cancelled), then marked **held** (the agenda is then frozen) or cancelled, with **minutes**.
@@ -422,7 +431,7 @@ A change's view shows the board's decisions and the count of opinions. A meeting
 
 ![A release: changes, time slot and steps](/images/mises-en-production.png)
 
-**Releases** menu (with the changes, **Reply** permission to write): a release groups **changes** and takes them to production together, stage by stage: **preparation → test → deployment → verification → done**.
+**Releases** menu (with the changes, **Reply** permission to write): a release groups **changes** and takes them to production together, stage by stage: **preparation → test → deployment → verification → done**. The list shows the stage, the window and the ticked points of each; its page has four tabs: **Checklist**, **Changes** (added by searching), **Plan and review**, **Activity**.
 
 - Each stage has its **checklist** (« backup checked », « user acceptance »): the next stage only comes once the stage's points are ticked (who and when are noted).
 - **Deployment** needs all its changes **approved**; they then go *in progress*. **Finish** makes them *done*; **roll back** (during deployment or verification) makes them *failed*. Before deployment, it can be **cancelled**.

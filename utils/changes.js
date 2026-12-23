@@ -6,6 +6,7 @@
 // Off until a space turns it on.
 const { recordEvent } = require('./audit');
 const B = require('./changeBlackouts'); // v14.2
+const { parseJsonField } = require('./jsonField');
 
 const STATUSES = ['draft', 'pending', 'approved', 'refused', 'in_progress', 'done', 'failed', 'cancelled'];
 const RISKS = ['low', 'medium', 'high'];
@@ -14,19 +15,70 @@ const NEXT = { draft: ['pending', 'cancelled'], pending: ['draft', 'cancelled'],
   in_progress: ['done', 'failed'], done: [], failed: ['draft'], cancelled: ['draft'] };
 const MAX_TEXT = 5000;
 
+// v15.4: five questions, each answered 0 (safe) to 2 (risky), that suggest a level; the person decides
+const RISK_QUESTIONS = ['reach', 'downtime', 'rollback', 'tested', 'known'];
+function suggestRisk(a) {
+  if (!a) return null;
+  const sum = RISK_QUESTIONS.reduce((n, q) => n + a[q], 0);
+  // Many people touched, with no way back or no trial: high whatever the rest
+  if (sum > 6 || (a.reach === 2 && (a.rollback === 2 || a.tested === 2))) return 'high';
+  return sum > 3 || a.rollback === 2 ? 'medium' : 'low';
+}
+function riskAnswers(v) {
+  const a = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  return RISK_QUESTIONS.every(q => [0, 1, 2].includes(a[q])) ? Object.fromEntries(RISK_QUESTIONS.map(q => [q, a[q]])) : null;
+}
+
 async function enabled(db) {
   const [c] = await db('SELECT changes_enabled FROM guild_config WHERE id = 1').catch(() => []);
   return Number(c?.changes_enabled) === 1;
 }
 const shape = c => ({
-  id: c.id, title: c.title, description: c.description || '', deployPlan: c.deploy_plan || '', rollbackPlan: c.rollback_plan || '', risks: c.risks || '', impact: c.impact || '',
+  id: c.id, title: c.title, description: c.description || '', reason: c.reason || '', deployPlan: c.deploy_plan || '', rollbackPlan: c.rollback_plan || '', risks: c.risks || '', impact: c.impact || '',
   risk: c.risk_level, status: c.status, assigneeId: c.assignee_id || null, assigneeName: c.assignee_name || null, teamId: c.team_id || null,
   startsAt: c.starts_at || null, endsAt: c.ends_at || null, createdAt: c.created_at,
   blackoutReason: c.blackout_reason || '',
 });
+
+// ── v15.4: changes planned at the same time ──
+const LIVE = ['draft', 'pending', 'approved', 'in_progress'];
+const windowOf = c => { const a = +new Date(c.startsAt), b = c.endsAt ? +new Date(c.endsAt) : 0; return [a, b > a ? b : a + 60000]; };
+// Each change with the ids of those of the list whose window crosses its own
+function withConflicts(list) {
+  const live = list.filter(c => c.startsAt && LIVE.includes(c.status)).map(c => ({ id: c.id, w: windowOf(c) }));
+  return list.map(c => {
+    const me = live.find(x => x.id === c.id);
+    return { ...c, conflicts: me ? live.filter(x => x.id !== c.id && x.w[0] < me.w[1] && me.w[0] < x.w[1]).map(x => x.id) : [] };
+  });
+}
+async function conflictsOf(db, c) {
+  if (!c.startsAt || !LIVE.includes(c.status)) return [];
+  const [from, to] = windowOf(c);
+  return (await db(`SELECT c.*, u.username AS assignee_name FROM changes c LEFT JOIN dashboard_users u ON u.user_id = c.assignee_id
+    WHERE c.id <> ? AND c.status IN (?) AND c.starts_at < ? AND GREATEST(COALESCE(c.ends_at, c.starts_at), c.starts_at + INTERVAL 1 MINUTE) > ? ORDER BY c.starts_at LIMIT 20`, [c.id, LIVE, new Date(to), new Date(from)]))
+    .map(shape).map(x => ({ id: x.id, title: x.title, status: x.status, startsAt: x.startsAt, endsAt: x.endsAt, assigneeName: x.assigneeName }));
+}
 async function listChanges(db) {
   return (await db(`SELECT c.*, u.username AS assignee_name FROM changes c LEFT JOIN dashboard_users u ON u.user_id = c.assignee_id
     ORDER BY c.status IN ('done', 'cancelled'), COALESCE(c.starts_at, c.created_at) DESC LIMIT 500`).catch(() => [])).map(shape);
+}
+// The list of the dashboard: how far the approvals are, whether this person's is awaited, windows that cross
+async function overview(db, userId) {
+  const votes = {};
+  for (const a of await db('SELECT change_id, approver_id, decision FROM change_approvals')) (votes[a.change_id] ||= []).push(a);
+  return withConflicts(await listChanges(db)).map(c => {
+    const v = votes[c.id] || [];
+    return { ...c, approvals: { total: v.length, approved: v.filter(a => a.decision === 'approved').length },
+      awaitsMe: c.status === 'pending' && v.some(a => a.decision === 'pending' && String(a.approver_id) === String(userId)) };
+  });
+}
+const MAX_DAYS = 62;
+async function calendar(db, from, to) {
+  const a = new Date(from || NaN), b = new Date(to || NaN);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b <= a || b - a > MAX_DAYS * 864e5) return { error: `Période invalide (${MAX_DAYS} jours au plus)` };
+  const rows = await db(`SELECT c.*, u.username AS assignee_name FROM changes c LEFT JOIN dashboard_users u ON u.user_id = c.assignee_id
+    WHERE c.status NOT IN ('cancelled', 'refused') AND c.starts_at < ? AND COALESCE(c.ends_at, c.starts_at) >= ? ORDER BY c.starts_at, c.id LIMIT 500`, [b, a]);
+  return { changes: withConflicts(rows.map(shape)).map(({ id, title, status, risk, assigneeId, assigneeName, startsAt, endsAt, conflicts }) => ({ id, title, status, risk, assigneeId, assigneeName, startsAt, endsAt, conflicts })), blackouts: await B.between(db, a, b) };
 }
 async function getChange(db, id, vis) {
   const [c] = await db('SELECT c.*, u.username AS assignee_name FROM changes c LEFT JOIN dashboard_users u ON u.user_id = c.assignee_id WHERE c.id = ?', [id]);
@@ -35,7 +87,8 @@ async function getChange(db, id, vis) {
   const problems = await db("SELECT p.id, p.title, p.status FROM change_links l JOIN problems p ON p.id = l.target_id WHERE l.change_id = ? AND l.kind = 'problem' ORDER BY p.id DESC", [id]).catch(() => []);
   const approvals = await db('SELECT a.id, a.approver_id, u.username, a.decision, a.comment, a.decided_at FROM change_approvals a LEFT JOIN dashboard_users u ON u.user_id = a.approver_id WHERE a.change_id = ? ORDER BY a.id', [id]);
   const tasks = await db('SELECT id, title, done FROM change_tasks WHERE change_id = ? ORDER BY id', [id]);
-  return { ...shape(c), blackouts: await B.between(db, c.starts_at, c.ends_at), tickets, problems,
+  const answers = riskAnswers(parseJsonField(c.risk_answers, null));
+  return { ...shape(c), riskAnswers: answers, riskSuggested: suggestRisk(answers), conflicts: await conflictsOf(db, shape(c)), blackouts: await B.between(db, c.starts_at, c.ends_at), tickets, problems,
     approvals: approvals.map(a => ({ id: a.id, approverId: a.approver_id, approverName: a.username || a.approver_id, decision: a.decision, comment: a.comment || '', decidedAt: a.decided_at })),
     tasks: tasks.map(k => ({ id: k.id, title: k.title, done: !!Number(k.done) })) };
 }
@@ -46,8 +99,15 @@ async function clean(db, input = {}, partial = false) {
     v.title = typeof input.title === 'string' ? input.title.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
     if (!v.title) return { error: 'Titre du changement requis' };
   }
-  for (const [k, c] of [['description', 'description'], ['deployPlan', 'deploy_plan'], ['rollbackPlan', 'rollback_plan'], ['risks', 'risks'], ['impact', 'impact']]) {
+  for (const [k, c] of [['description', 'description'], ['reason', 'reason'], ['deployPlan', 'deploy_plan'], ['rollbackPlan', 'rollback_plan'], ['risks', 'risks'], ['impact', 'impact']]) {
     if (!partial || input[k] !== undefined) v[c] = typeof input[k] === 'string' ? input[k].slice(0, MAX_TEXT) : '';
+  }
+  // The answers set the level they suggest, unless one is given with them
+  if (input.riskAnswers !== undefined) {
+    const a = riskAnswers(input.riskAnswers);
+    if (!a) return { error: 'Réponds à toutes les questions sur le risque' };
+    v.risk_answers = JSON.stringify(a);
+    v.risk_level = suggestRisk(a);
   }
   if (input.risk !== undefined) { if (!RISKS.includes(input.risk)) return { error: 'Niveau de risque invalide' }; v.risk_level = input.risk; }
   if (input.assigneeId !== undefined) {
@@ -92,7 +152,7 @@ async function updateChange(db, id, input, actor) {
   const [cur] = await db('SELECT status, starts_at, ends_at, blackout_reason FROM changes WHERE id = ?', [id]);
   if (!cur) return { error: 'Changement introuvable', status: 404 };
   // The plans are frozen once approved: changing them goes back through the approvals
-  if (['approved', 'in_progress', 'done'].includes(cur.status) && ['deployPlan', 'rollbackPlan', 'risks', 'risk'].some(k => input[k] !== undefined)) return { error: 'Plans et risques figés une fois validé : repasse en brouillon pour les changer', status: 409 };
+  if (['approved', 'in_progress', 'done'].includes(cur.status) && ['deployPlan', 'rollbackPlan', 'risks', 'risk', 'riskAnswers'].some(k => input[k] !== undefined)) return { error: 'Plans et risques figés une fois validé : repasse en brouillon pour les changer', status: 409 };
   const r = await clean(db, input, true);
   if (r.error) return r;
   const blocked = await checkWindow(db, r.value, input, cur);
@@ -129,13 +189,15 @@ async function addApprover(db, id, userId, actor) {
   if (!(await db("SELECT 1 FROM dashboard_users WHERE user_id = ? AND role IN ('support', 'fondateur')", [String(userId)])).length) return { error: 'Seul le staff valide un changement' };
   const [n] = await db('SELECT COUNT(*) AS n FROM change_approvals WHERE change_id = ?', [id]);
   if (Number(n.n) >= 10) return { error: '10 validations au plus' };
-  await db("INSERT IGNORE INTO change_approvals (change_id, approver_id, decision) VALUES (?, ?, 'pending')", [id, String(userId)]);
+  const r = await db("INSERT IGNORE INTO change_approvals (change_id, approver_id, decision) VALUES (?, ?, 'pending')", [id, String(userId)]);
+  if (r.affectedRows) await recordEvent(db, { actor, action: 'change_update', targetType: 'change', targetId: id, details: { approverAdded: String(userId) } });
   return { ok: true };
 }
-async function removeApprover(db, id, approvalId) {
+async function removeApprover(db, id, approvalId, actor) {
   const [cur] = await db('SELECT status FROM changes WHERE id = ?', [id]);
   if (!cur || !['draft', 'refused'].includes(cur.status)) return { error: 'Les validations se choisissent en brouillon', status: 409 };
-  await db('DELETE FROM change_approvals WHERE id = ? AND change_id = ?', [approvalId, id]);
+  const r = await db('DELETE FROM change_approvals WHERE id = ? AND change_id = ?', [approvalId, id]);
+  if (r.affectedRows) await recordEvent(db, { actor, action: 'change_update', targetType: 'change', targetId: id, details: { approverRemoved: approvalId } });
   return { ok: true };
 }
 async function decide(db, id, approverId, decision, comment, actor) {
@@ -188,4 +250,4 @@ async function inPeriod(db, userIds, teamId, from, to) {
     .map(c => ({ id: c.id, title: c.title, status: c.status, startsAt: c.starts_at, endsAt: c.ends_at }));
 }
 
-module.exports = { STATUSES, RISKS, enabled, listChanges, getChange, createChange, updateChange, setStatus, addApprover, removeApprover, decide, link, unlink, addTask, setTask, ofTicket, inPeriod };
+module.exports = { STATUSES, RISKS, RISK_QUESTIONS, suggestRisk, enabled, listChanges, overview, calendar, getChange, createChange, updateChange, setStatus, addApprover, removeApprover, decide, link, unlink, addTask, setTask, ofTicket, inPeriod };

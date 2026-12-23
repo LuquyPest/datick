@@ -24,7 +24,7 @@ export default function IncidentsPanel({ ticketId, panelCard, canLink }) {
       <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-4 mb-2 inline-flex items-center gap-1.5"><Megaphone size={12} aria-hidden="true" />Incidents</p>
       {list.map(i => (
         <div key={i.id} className="text-xs space-y-1 mb-2">
-          <Link to={`/incidents?incident=${i.id}`} className="text-ink-1 hover:underline">{i.title}</Link> <span className="text-ink-4">{`· ${STATES[i.state] || i.state}`}</span>
+          <Link to={`/incidents/${i.id}`} className="text-ink-1 hover:underline">{i.title}</Link> <span className="text-ink-4">{`· ${STATES[i.state] || i.state}`}</span>
           {i.lastUpdate && <div className="rounded-lg bg-overlay/4 p-2 text-ink-2"><p className="text-[11px] text-ink-4">{`Dernière mise à jour · ${fmtDate(i.lastUpdateAt)}`}</p><p className="whitespace-pre-wrap">{i.lastUpdate}</p></div>}
         </div>
       ))}

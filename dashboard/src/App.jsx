@@ -335,6 +335,7 @@ export default function App() {
                         <Route path="procedures" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Procedures /></ErrorBoundary></RequireRole>} />
                         <Route path="notifications" element={<ErrorBoundary><Notifications /></ErrorBoundary>} />
                         <Route path="incidents"  element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Incidents /></ErrorBoundary></RequireRole>} />
+                        <Route path="incidents/:id" element={<ErrorBoundary><Incidents /></ErrorBoundary>} />
                         <Route path="veille-ovh" element={<RequireDiscord><ErrorBoundary><EcoWatch /></ErrorBoundary></RequireDiscord>} />
                         <Route path="fields" element={<LegacySettings to="champs" />} />
                         <Route path="members" element={<LegacySettings to="membres" />} />

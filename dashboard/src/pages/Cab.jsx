@@ -1,146 +1,217 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
-import { Gavel, Loader2, Plus, X } from 'lucide-react';
-import api from '../api';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Gavel, Loader2, Plus, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import api from '../api';
 import { useAuth } from '../App';
+import DataList from '../components/DataList';
+import ObjectPicker, { INPUT } from '../components/ObjectPicker';
+import RecordPage, { ActivityTab, PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import { Pill } from '../components/StageTrack';
+import { windowText } from '../components/WindowField';
+import { useStaff } from '../hooks/useStaff';
+import { CAB_DECISION, CHANGE_STATUS, RISK, TONES, fromLocal, options, toLocal } from '../utils/changeLabels';
+import { searchChanges } from '../utils/searchChanges';
 import { fmtDate } from '../utils/format';
 
-// Comité des changements (v7, utils/cab.js): members, meetings, agenda, opinions and decisions
-const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
+// Comité des changements (v7, utils/cab.js): members, meetings, agenda, opinions and decisions.
+// v15.4: first what awaits the opinion of the person, then the meetings; a page for each
 const VOTE = { for: 'Pour', against: 'Contre', reserve: 'Réserve' };
-export const CAB_DECISION = { approved: 'Approuvé', refused: 'Refusé', postponed: 'Reporté' };
+const VOTE_TONE = { for: TONES.approved, against: TONES.refused, reserve: TONES.pending };
 const MEETING_STATUS = { planned: 'Prévue', held: 'Tenue', cancelled: 'Annulée' };
+const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
 const fmt = d => fmtDate(d, { dateStyle: 'medium', timeStyle: 'short' });
+const failed = err => { toast.error(err.response?.data?.error || 'Erreur'); return false; };
 
-function Meeting({ id, me, canRun, onChanged }) {
+// One's opinion on a change: a click gives it, with the comment written beside
+function Opinion({ mine, name, onVote }) {
+  const [comment, setComment] = useState(mine?.comment || '');
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Mon avis sur « ${name} »`}>
+      <span className="text-xs text-ink-3">Mon avis :</span>
+      {Object.entries(VOTE).map(([k, l]) => <button key={k} type="button" aria-pressed={mine?.vote === k} onClick={() => onVote(k, comment)}
+        className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${mine?.vote === k ? VOTE_TONE[k] : 'border-overlay/10 text-ink-2 hover:text-ink-1 hover:border-overlay/25'}`}>{l}</button>)}
+      <input value={comment} onChange={e => setComment(e.target.value)} maxLength={1000} placeholder="Commentaire, avant de cliquer" aria-label={`Commentaire sur « ${name} »`} className={`${INPUT} flex-1 min-w-48 w-auto!`} />
+    </div>
+  );
+}
+function Facts({ item }) {
+  return <p className="flex flex-wrap items-center gap-2 text-xs text-ink-3">{item.risk && <Pill tone={TONES[item.risk]}>{RISK[item.risk]}</Pill>}<Pill tone={TONES[item.changeStatus] || TONES.draft}>{CHANGE_STATUS[item.changeStatus]}</Pill>{item.startsAt && <span>{windowText(item.startsAt, item.endsAt)}</span>}{item.assigneeName && <span translate="no">{item.assigneeName}</span>}</p>;
+}
+function Decide({ item, onDecide }) {
+  const [note, setNote] = useState('');
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-overlay/6">
+      <span className="text-xs text-ink-3">Décision du comité :</span>
+      {Object.entries(CAB_DECISION).map(([k, l]) => <button key={k} type="button" onClick={() => window.confirm(`${l} : changement #${item.changeId} ?`) && onDecide(k, note)} className={SECONDARY}>{l}</button>)}
+      <input value={note} onChange={e => setNote(e.target.value)} maxLength={2000} placeholder="Note de la décision (facultatif)" aria-label={`Note de la décision sur « ${item.title} »`} className={`${INPUT} flex-1 min-w-48 w-auto!`} />
+    </div>
+  );
+}
+function DateField({ value, onSave }) {
+  const [v, setV] = useState(null);
+  if (!onSave) return <Property label="Date">{fmt(value)}</Property>;
+  if (v === null) return <Property label="Date"><button type="button" onClick={() => setV(toLocal(value))} className="text-left hover:text-primary-light"><span className="sr-only">Modifier la date : </span><span>{fmt(value)}</span></button></Property>;
+  return (
+    <div className="space-y-2 rounded-xl border border-overlay/8 p-2.5">
+      <label className="block text-[11px] text-ink-3">Date de la réunion<input type="datetime-local" autoFocus value={v} onChange={e => setV(e.target.value)} className={`${INPUT} mt-0.5`} /></label>
+      <div className="flex gap-1.5"><button type="button" disabled={!v} onClick={async () => { if (await onSave(fromLocal(v)) !== false) setV(null); }} className={PRIMARY}>Enregistrer</button><button type="button" onClick={() => setV(null)} className={SECONDARY}>Annuler</button></div>
+    </div>
+  );
+}
+
+function Meeting({ id, me, founder }) {
   const navigate = useNavigate();
   const [m, setM] = useState(null);
-  const [changeId, setChangeId] = useState('');
-  const [notes, setNotes] = useState({});
-  useEffect(() => { api.get(`/cab/meetings/${id}`).then(r => setM(r.data)).catch(() => setM(false)); }, [id]);
-  if (m === null) return <Loader2 size={16} className="animate-spin text-ink-4" />;
-  if (!m) return <p className="text-sm text-ink-4">Réunion introuvable.</p>;
-  const act = async (p, ok) => { try { const r = await p; setM(r.data); if (ok) toast.success(ok); onChanged?.(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  const save = patch => act(api.put(`/cab/meetings/${id}`, { title: m.title, startsAt: m.startsAt, status: m.status, notes: m.notes, ...patch }), 'Enregistré');
-  const del = async () => { if (!window.confirm(`Supprimer la réunion « ${m.title} » ?`)) return; try { await api.delete(`/cab/meetings/${id}`); onChanged?.(); navigate('/comite'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold text-ink-1">{m.title}</h2>
-        <span className="text-xs text-ink-4">{`${fmt(m.startsAt)} · ${MEETING_STATUS[m.status]}`}</span>
-        {canRun && m.status === 'planned' && <button type="button" onClick={() => save({ status: 'held' })} className="ml-auto px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:text-ink-1">Marquer comme tenue</button>}
-        {canRun && m.status === 'planned' && <button type="button" onClick={() => save({ status: 'cancelled' })} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-3 hover:text-red-400">Annuler</button>}
-      </div>
-      <section className="space-y-2">
-        <p className="text-[11px] font-semibold text-ink-3">{`Ordre du jour (${m.agenda.length})`}</p>
-        {m.agenda.length === 0 && <p className="text-xs text-ink-4">Aucun changement à l'ordre du jour.</p>}
-        {m.agenda.map(a => {
-          const mine = a.votes.find(v => String(v.userId) === String(me));
-          return (
-            <div key={a.changeId} className="rounded-xl border border-overlay/6 p-3 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Link to={`/changements/${a.changeId}`} className="font-medium text-ink-1 hover:underline">{`#${a.changeId} ${a.title}`}</Link>
-                {a.risk && <span className="text-ink-4">{`· risque ${a.risk === 'high' ? 'élevé' : a.risk === 'medium' ? 'moyen' : 'faible'}`}</span>}
-                {a.decision && <span className={`ml-auto px-2 py-0.5 rounded-full text-[11px] ${a.decision === 'approved' ? 'bg-emerald-500/15 text-emerald-300' : a.decision === 'refused' ? 'bg-red-500/15 text-red-300' : 'bg-overlay/6 text-ink-2'}`}>{CAB_DECISION[a.decision]}</span>}
-                {!a.decision && canRun && m.status === 'planned' && <button type="button" onClick={() => act(api.delete(`/cab/meetings/${id}/agenda/${a.changeId}`))} aria-label={`Retirer le changement #${a.changeId}`} className="ml-auto text-ink-4 hover:text-red-400"><X size={11} /></button>}
-              </div>
-              {a.votes.length > 0 && <ul className="text-[11px] text-ink-3 space-y-0.5">{a.votes.map(v => <li key={v.userId}>{`${v.username} : ${VOTE[v.vote]}${v.comment ? ` — ${v.comment}` : ''}`}</li>)}</ul>}
-              {!a.decision && m.status !== 'cancelled' && (
-                <div className="flex flex-wrap gap-1.5 items-center">
-                  <span className="text-[11px] text-ink-4">Mon avis :</span>
-                  {Object.entries(VOTE).map(([k, l]) => <button key={k} type="button" aria-pressed={mine?.vote === k} onClick={() => act(api.post(`/cab/meetings/${id}/agenda/${a.changeId}/vote`, { vote: k, comment: notes[a.changeId] || mine?.comment || '' }), 'Avis enregistré')}
-                    className={`px-2 py-0.5 rounded-md text-[11px] border ${mine?.vote === k ? 'border-primary/40 bg-primary/10 text-ink-1' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>{l}</button>)}
-                  <input value={notes[a.changeId] ?? ''} onChange={e => setNotes(n => ({ ...n, [a.changeId]: e.target.value }))} maxLength={1000} placeholder="Commentaire" aria-label={`Commentaire sur le changement #${a.changeId}`} className={`${INPUT} flex-1 min-w-40`} />
-                </div>
-              )}
-              {!a.decision && canRun && m.status !== 'cancelled' && (
-                <div className="flex flex-wrap gap-1.5 items-center">
-                  <span className="text-[11px] text-ink-4">Décision du comité :</span>
-                  {Object.entries(CAB_DECISION).map(([k, l]) => <button key={k} type="button" onClick={() => window.confirm(`${l} : changement #${a.changeId} ?`) && act(api.post(`/cab/meetings/${id}/agenda/${a.changeId}/decide`, { decision: k, note: notes[a.changeId] || '' }), l)}
-                    className="px-2 py-0.5 rounded-md text-[11px] border border-overlay/8 text-ink-2 hover:text-ink-1">{l}</button>)}
-                </div>
-              )}
-              {a.decision && (a.decisionNote || a.decidedBy) && <p className="text-[11px] text-ink-3">{[a.decisionNote, a.decidedBy && `par ${a.decidedBy}`].filter(Boolean).join(' · ')}</p>}
+  const [board, setBoard] = useState({ members: [], member: false });
+  const [seen, setSeen] = useState(0);
+  useEffect(() => { setM(null); api.get(`/cab/meetings/${id}`).then(r => setM(r.data)).catch(() => setM(false)); api.get('/cab').then(r => setBoard({ members: r.data.members || [], member: !!r.data.member })).catch(() => {}); }, [id]);
+  if (m === null) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
+  if (!m) return <div className="p-6 space-y-2"><p className="text-sm text-ink-3">Réunion introuvable.</p><Link to="/comite" className="text-xs text-primary-light underline">Retour à la liste</Link></div>;
+  const url = `/cab/meetings/${id}`, canRun = founder || board.member;
+  const act = async (call, ok) => { try { const r = await call; setM(r.data); setSeen(n => n + 1); if (ok) toast.success(ok); return r.data; } catch (err) { return failed(err); } };
+  const set = canRun ? k => v => act(api.patch(url, { [k]: v }), 'Enregistré') : () => undefined;
+  const del = async () => { if (!window.confirm(`Supprimer la réunion « ${m.title} » ?`)) return; try { await api.delete(url); navigate('/comite'); } catch (err) { failed(err); } };
+  const decided = m.agenda.filter(a => a.decision).length;
+  const agenda = (
+    <>
+      {canRun && m.status === 'planned' && <div className="max-w-md"><ObjectPicker search={searchChanges(c => !['in_progress', 'done', 'cancelled'].includes(c.status) && !m.agenda.some(a => a.changeId === c.id))} label="Ajouter un changement à l'ordre du jour" placeholder="Ajouter un changement à l'ordre du jour : titre ou numéro" onPick={c => c && act(api.post(`${url}/agenda`, { changeId: c.id }), 'Ajouté à l\'ordre du jour')} /></div>}
+      {m.agenda.length === 0 && <p className="text-sm text-ink-3">Aucun changement à l'ordre du jour.</p>}
+      {m.agenda.map(a => {
+        const mine = a.votes.find(v => String(v.userId) === String(me));
+        return (
+          <section key={a.changeId} className={`${CARD} space-y-2.5`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold mr-auto"><Link to={`/changements/${a.changeId}`} className="text-ink-1 hover:text-primary-light" translate="no">{`#${a.changeId} ${a.title}`}</Link></h2>
+              {a.decision && <Pill tone={TONES[a.decision]}>{CAB_DECISION[a.decision]}</Pill>}
+              {!a.decision && canRun && m.status === 'planned' && <button type="button" onClick={() => act(api.delete(`${url}/agenda/${a.changeId}`))} aria-label={`Retirer le changement #${a.changeId}`} title="Retirer" className="tap text-ink-4 hover:text-red-400"><X size={13} /></button>}
             </div>
-          );
-        })}
-        {canRun && m.status === 'planned' && (
-          <div className="flex gap-1.5"><input value={changeId} onChange={e => setChangeId(e.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="N° de changement" aria-label="Ajouter un changement à l'ordre du jour" className={`${INPUT} w-36!`} />
-            <button type="button" disabled={!changeId} onClick={() => act(api.post(`/cab/meetings/${id}/agenda`, { changeId: Number(changeId) }), 'Ajouté à l\'ordre du jour').then(() => setChangeId(''))} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:text-ink-1 disabled:opacity-50">Ajouter</button></div>
-        )}
-      </section>
-      <label className="block text-[11px] font-semibold text-ink-3">Compte rendu
-        <textarea defaultValue={m.notes} rows={4} maxLength={10000} disabled={!canRun} onBlur={e => canRun && e.target.value !== m.notes && save({ notes: e.target.value })} className={`${INPUT} mt-1 font-normal`} />
-      </label>
-      {canRun && <button type="button" onClick={del} className="text-[11px] text-ink-4 hover:text-red-400 underline">Supprimer la réunion</button>}
+            <Facts item={a} />
+            {a.votes.length > 0 && <ul className="space-y-1 text-xs">{a.votes.map(v => <li key={v.userId} className="flex flex-wrap items-center gap-2"><Pill tone={VOTE_TONE[v.vote]}>{VOTE[v.vote]}</Pill><span className="text-ink-1" translate="no">{v.username}</span>{v.comment && <span className="text-ink-3" translate="no">{v.comment}</span>}</li>)}</ul>}
+            {!a.decision && board.member && m.status !== 'cancelled' && <Opinion mine={mine} name={a.title} onVote={(vote, comment) => act(api.post(`${url}/agenda/${a.changeId}/vote`, { vote, comment }), 'Avis enregistré')} />}
+            {!a.decision && canRun && m.status !== 'cancelled' && <Decide item={a} onDecide={(decision, note) => act(api.post(`${url}/agenda/${a.changeId}/decide`, { decision, note }), CAB_DECISION[decision])} />}
+            {a.decision && (a.decisionNote || a.decidedBy) && <p className="text-xs text-ink-3" translate="no">{[a.decisionNote, a.decidedBy].filter(Boolean).join(' · ')}</p>}
+          </section>
+        );
+      })}
+    </>
+  );
+  return (
+    <RecordPage list="/comite" listLabel="Comité des changements" icon={Gavel} title={m.title} onTitle={set('title')} maxTitle={150} badge={<Pill tone={TONES[m.status]}>{MEETING_STATUS[m.status]}</Pill>}
+      subtitle={fmt(m.startsAt)}
+      actions={canRun && <>
+        {m.status === 'planned' && <button type="button" onClick={() => set('status')('held')} className={PRIMARY}>Marquer comme tenue</button>}
+        {m.status === 'planned' && <button type="button" onClick={() => set('status')('cancelled')} className={SECONDARY}>Annuler la réunion</button>}
+        <button type="button" onClick={del} aria-label="Supprimer la réunion" title="Supprimer" className={`${SECONDARY} hover:text-red-400!`}><Trash2 size={13} aria-hidden="true" /></button>
+      </>}
+      tabs={[
+        { id: 'ordre', label: 'Ordre du jour', count: m.agenda.length, content: agenda },
+        { id: 'compte-rendu', label: 'Compte rendu', content: <TextBlock title="Compte rendu" max={10000} value={m.notes} onSave={set('notes')} placeholder="Pas encore écrit." /> },
+        { id: 'activite', label: 'Activité', content: <ActivityTab key={seen} url={`${url}/activity`} /> },
+      ]}
+      side={<>
+        <DateField value={m.startsAt} onSave={set('startsAt')} />
+        <Property label="Statut" value={m.status} options={options(MEETING_STATUS)} onChange={set('status')} />
+        <Property label="Décisions">{`${decided} sur ${m.agenda.length}`}</Property>
+        <Property label="Membres"><span translate="no">{board.members.map(x => x.username).join(', ') || '—'}</span></Property>
+      </>} />
+  );
+}
+
+function Waiting({ list, onVoted }) {
+  if (!list.length) return null;
+  const vote = async (w, v, comment) => { try { await api.post(`/cab/meetings/${w.meetingId}/agenda/${w.changeId}/vote`, { vote: v, comment }); toast.success('Avis enregistré'); onVoted(); } catch (err) { failed(err); } };
+  return (
+    <section aria-label="En attente de ton avis" className="space-y-2">
+      <h2 className="text-sm font-semibold text-ink-1">{`${list.length} changement(s) attendent ton avis`}</h2>
+      {list.map(w => (
+        <div key={`${w.meetingId}-${w.changeId}`} className="rounded-2xl border border-primary/30 bg-primary/5 p-4 space-y-2.5">
+          <p className="flex flex-wrap items-baseline gap-x-3 -my-1 text-sm"><Link to={`/changements/${w.changeId}`} className="inline-block py-1 font-semibold text-ink-1 hover:text-primary-light" translate="no">{`#${w.changeId} ${w.title}`}</Link><Link to={`/comite/${w.meetingId}`} className="inline-block py-1 text-xs text-ink-3 hover:text-ink-1 underline"><span translate="no">{w.meeting}</span> · {fmt(w.meetingAt)}</Link></p>
+          <Facts item={w} />
+          <Opinion name={w.title} onVote={(v, comment) => vote(w, v, comment)} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Members({ members, staff, canMembers, onToggle }) {
+  const on = u => members.some(m => String(m.userId) === String(u));
+  return (
+    <section className={`${CARD} space-y-2`} aria-label="Membres du comité">
+      <h2 className="text-sm font-semibold text-ink-1">Membres du comité</h2>
+      <p className="text-xs text-ink-3">Chaque membre donne son avis sur les changements à l'ordre du jour.</p>
+      {canMembers ? (
+        <div className="flex flex-wrap gap-1.5">{staff.map(s => <button key={s.user_id} type="button" aria-pressed={on(s.user_id)} onClick={() => onToggle(String(s.user_id))} translate="no" className={`px-2.5 py-1.5 rounded-lg text-xs border ${on(s.user_id) ? 'border-primary/40 bg-primary/10 text-ink-1' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>{s.username}</button>)}</div>
+      ) : <p className="text-sm text-ink-1" translate="no">{members.map(m => m.username).join(', ') || '—'}</p>}
+    </section>
+  );
+}
+
+function NewMeeting({ onCreated, onCancel }) {
+  const [f, setF] = useState({ title: '', startsAt: '' });
+  const [busy, setBusy] = useState(false);
+  const create = async e => { e.preventDefault(); setBusy(true); try { onCreated((await api.post('/cab/meetings', { title: f.title, startsAt: fromLocal(f.startsAt) })).data.id); } catch (err) { failed(err); setBusy(false); } };
+  return (
+    <form onSubmit={create} className={`${CARD} space-y-2 max-w-2xl`}>
+      <h2 className="text-sm font-semibold text-ink-1">Nouvelle réunion</h2>
+      <input autoFocus value={f.title} onChange={e => setF(x => ({ ...x, title: e.target.value }))} maxLength={150} placeholder="Comité du mardi" aria-label="Titre de la nouvelle réunion" className={INPUT} />
+      <label className="block text-[11px] text-ink-3 max-w-xs">Date de la réunion<input type="datetime-local" value={f.startsAt} onChange={e => setF(x => ({ ...x, startsAt: e.target.value }))} className={`${INPUT} mt-0.5`} /></label>
+      <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim() || !f.startsAt} className={PRIMARY}>Planifier la réunion</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
+    </form>
+  );
+}
+
+function Board({ user, founder }) {
+  const navigate = useNavigate();
+  const staff = useStaff();
+  const [data, setData] = useState(null);
+  const [off, setOff] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const load = () => api.get('/cab').then(r => setData(r.data)).catch(err => { if (err.response?.status === 404) setOff(true); setData({ members: [], meetings: [], member: false }); });
+  useEffect(() => { load(); }, []);
+  const waiting = data?.waiting;
+  const columns = useMemo(() => {
+    const mine = m => (waiting || []).filter(w => w.meetingId === m.id).length;
+    return [
+      { id: 'title', label: 'Réunion', text: m => m.title },
+      { id: 'date', label: 'Date', text: m => fmt(m.startsAt), sort: m => new Date(m.startsAt).getTime() },
+      { id: 'status', label: 'Statut', text: m => MEETING_STATUS[m.status], sort: m => Object.keys(MEETING_STATUS).indexOf(m.status), render: m => <Pill tone={TONES[m.status]}>{MEETING_STATUS[m.status]}</Pill> },
+      { id: 'items', label: 'Changements', text: m => String(m.items), sort: m => m.items },
+      { id: 'mine', label: 'Avis à donner', text: m => (mine(m) ? String(mine(m)) : ''), sort: m => mine(m) || null },
+    ];
+  }, [waiting]);
+  const filters = useMemo(() => [{ id: 'statut', label: 'Statut', options: options(MEETING_STATUS), match: (m, v) => m.status === v }], []);
+  if (off) return (
+    <div className="p-6 space-y-2 max-w-2xl">
+      <h1 className="text-xl font-bold text-ink-1">Comité des changements</h1>
+      <p className="text-sm text-ink-3">Le comité examine les changements : active d'abord les changements (menu Changements).</p>
+    </div>
+  );
+  if (!data) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
+  const canRun = founder || data.member;
+  const toggle = async uid => {
+    const ids = data.members.map(m => String(m.userId));
+    try { await api.put('/cab/members', { members: ids.includes(uid) ? ids.filter(x => x !== uid) : [...ids, uid] }); await load(); } catch (err) { failed(err); }
+  };
+  return (
+    <div className="p-4 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-bold text-ink-1">Comité des changements</h1>
+        {canRun && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouvelle réunion</button>}
+      </div>
+      {adding && <NewMeeting onCreated={id => navigate(`/comite/${id}`)} onCancel={() => setAdding(false)} />}
+      <Waiting list={data.waiting || []} onVoted={load} />
+      <DataList id="meetings" label="Réunions du comité" rows={data.meetings} columns={columns} filters={filters} href={m => `/comite/${m.id}`} searchLabel="Chercher une réunion" defaultSort="date:desc"
+        empty="Aucune réunion. Le comité y examine les changements à l'ordre du jour, chaque membre donne son avis, puis il décide." />
+      <Members members={data.members} staff={staff} canMembers={founder || !!user?.permissions?.includes('manage_settings')} onToggle={toggle} />
     </div>
   );
 }
 
 export default function Cab() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [off, setOff] = useState(false);
-  const [staff, setStaff] = useState([]);
-  const [form, setForm] = useState({ title: '', startsAt: '' });
-  const load = () => api.get('/cab').then(r => setData(r.data)).catch(err => { if (err.response?.status === 404) setOff(true); setData({ members: [], meetings: [], member: false }); });
-  useEffect(() => { load(); api.get('/tickets/staff').then(r => setStaff(r.data || [])).catch(() => {}); }, []);
-  if (off) return (
-    <div className="p-6 space-y-2 max-w-2xl">
-      <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><Gavel size={20} className="text-primary-light" /> Comité des changements</h1>
-      <p className="text-sm text-ink-3">Le comité examine les changements : active d'abord les changements (menu Changements).</p>
-    </div>
-  );
-  if (!data) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
   const founder = user?.role === 'fondateur';
-  const canRun = founder || data.member;
-  const canMembers = founder || user?.permissions?.includes('manage_settings');
-  const toggleMember = async uid => {
-    const ids = data.members.map(m => m.userId);
-    try { const r = await api.put('/cab/members', { members: ids.includes(uid) ? ids.filter(x => x !== uid) : [...ids, uid] }); setData(d => ({ ...d, members: r.data.members, member: r.data.members.some(m => String(m.userId) === String(user?.id)) })); }
-    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-  const create = async () => {
-    try { const r = await api.post('/cab/meetings', { title: form.title, startsAt: new Date(form.startsAt).toISOString() }); setForm({ title: '', startsAt: '' }); load(); navigate(`/comite/${r.data.id}`); }
-    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-  return (
-    <div className="p-4 sm:p-6 grid gap-4 lg:grid-cols-[22rem_1fr]">
-      <div className="space-y-3">
-        <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><Gavel size={20} className="text-primary-light" /> Comité des changements</h1>
-        <section className="space-y-1">
-          <p className="text-[11px] font-semibold text-ink-3">Membres</p>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Membres du comité">
-            {(canMembers ? staff : data.members.map(m => ({ user_id: m.userId, username: m.username }))).map(s => {
-              const on = data.members.some(m => String(m.userId) === String(s.user_id));
-              return <button key={s.user_id} type="button" aria-pressed={on} disabled={!canMembers} onClick={() => toggleMember(String(s.user_id))}
-                className={`px-2 py-0.5 rounded-md text-[11px] border ${on ? 'border-primary/40 bg-primary/10 text-ink-1' : 'border-overlay/8 text-ink-3 hover:text-ink-1'} disabled:cursor-default`}>{s.username}</button>;
-            })}
-          </div>
-        </section>
-        {canRun && (
-          <div className="space-y-1.5">
-            <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} maxLength={150} placeholder="Comité du mardi" aria-label="Titre de la nouvelle réunion" className={INPUT} />
-            <div className="flex gap-1.5">
-              <input type="datetime-local" value={form.startsAt} onChange={e => setForm(f => ({ ...f, startsAt: e.target.value }))} aria-label="Date de la nouvelle réunion" className={INPUT} />
-              <button type="button" disabled={!form.title.trim() || !form.startsAt} onClick={create} aria-label="Planifier la réunion" className="px-2 rounded-lg bg-primary text-white disabled:opacity-50"><Plus size={13} /></button>
-            </div>
-          </div>
-        )}
-        <ul className="space-y-1.5">
-          {data.meetings.length === 0 && <li className="text-xs text-ink-4">Aucune réunion.</li>}
-          {data.meetings.map(m => (
-            <li key={m.id}><Link to={`/comite/${m.id}`} className={`block rounded-xl border px-3 py-2 ${String(m.id) === id ? 'border-primary/40 bg-primary/5' : 'border-overlay/6 bg-surface-card hover:border-overlay/12'}`}>
-              <p className="text-sm text-ink-1 truncate">{m.title}</p>
-              <p className="text-[11px] text-ink-4">{`${fmt(m.startsAt)} · ${MEETING_STATUS[m.status]} · ${m.items} changement(s)`}</p>
-            </Link></li>
-          ))}
-        </ul>
-      </div>
-      <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4">{id ? <Meeting key={id} id={id} me={user?.id} canRun={canRun} onChanged={load} /> : <p className="text-sm text-ink-4">Choisis une réunion.</p>}</div>
-    </div>
-  );
+  return id ? <Meeting key={id} id={id} me={user?.id} founder={founder} /> : <Board user={user} founder={founder} />;
 }

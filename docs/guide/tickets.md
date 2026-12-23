@@ -393,13 +393,22 @@ Les tickets s'y relient depuis le problème, **en cherchant** par numéro, sujet
 
 ![Un changement : plans, risques et validations](/images/changements.png)
 
-Menu **Changements** (coupé par défaut ; un fondateur l'active) : une modification planifiée (mise à jour, migration). Il a une description, un **plan de déploiement**, un **plan de retour arrière**, des **risques** et un niveau de risque, l'impact, un **créneau** (il apparaît dans le [planning](#le-planning) de qui le mène), des tâches, et les tickets et problèmes qu'il traite.
+Menu **Changements** (coupé par défaut ; un fondateur l'active) : une modification planifiée (mise à jour, migration). Il a une **raison**, une description, l'impact, un **plan de déploiement**, un **plan de retour arrière**, des **risques** et un niveau de risque, un **créneau** (il apparaît dans le [planning](#le-planning) de qui le mène), des tâches, et les tickets et problèmes qu'il traite.
 
-Il suit un circuit : **brouillon** → **en attente de validation** → **validé** (toutes les validations) ou **refusé** (au premier refus, avec son motif) → **en cours** → **terminé** ou **en échec** ; **annulé** à tout moment. Les **validations** sont données par les membres du staff choisis, chacun pour soi, dans le dashboard ; il ne démarre qu'une fois validé, et ses plans et risques sont figés dès qu'il l'est (repasser en brouillon remet les validations à zéro). Tout est au journal.
+La page montre d'abord les changements qui attendent **ta validation**, puis tous les autres, de deux façons :
+
+- **Liste** : recherche, filtres (statut, risque, responsable, créneau, validation), tri, colonnes, export CSV ; le responsable ou le risque de plusieurs changements à la fois.
+- **Calendrier** : le mois ou la semaine, avec les [périodes bloquées](#les-periodes-bloquees). Deux changements prévus **en même temps** sont signalés, ici, dans la liste et sur leur fiche. C'est un avertissement : rien n'est refusé pour autant.
+
+Sur la fiche, le circuit s'affiche en étapes au-dessus des onglets **Préparation**, **Validations**, **Tâches**, **Tickets et problèmes** (reliés **en cherchant**) et **Activité**. Chaque valeur se modifie sur place, une par une.
+
+**Niveau de risque** : **Évaluer en 5 questions** (qui peut être touché, coupure prévue, retour arrière, essais, habitude de l'équipe) propose un niveau : faible, moyen ou élevé. Il reste modifiable à la main.
+
+Il suit un circuit : **brouillon** → **en attente de validation** → **validé** (toutes les validations) ou **refusé** (au premier refus, avec son motif) → **en cours** → **terminé** ou **en échec** ; **annulé** à tout moment. Les **validations** sont données par les membres du staff choisis, chacun pour soi, dans le dashboard ; il ne démarre qu'une fois validé, et ses plans, ses risques et le questionnaire sont figés dès qu'il l'est (repasser en brouillon remet les validations à zéro). Tout est au journal.
 
 ### Les périodes bloquées
 
-Sous la liste des changements, **Périodes bloquées** (fondateurs et permission **Paramètres**) réserve des dates pendant lesquelles rien ne part en production : soldes, clôture comptable, congés. Elles s'affichent aussi dans le [planning](#le-planning).
+Dans **Changements → Calendrier**, **Périodes bloquées** (fondateurs et permission **Paramètres**) réserve des dates pendant lesquelles rien ne part en production : soldes, clôture comptable, congés. Elles s'affichent aussi dans le [planning](#le-planning).
 
 - Un changement **prévu dans une période bloquée** est refusé, sauf si son **exception** est expliquée. La raison s'affiche sur sa fiche, pour ceux qui le valident, et reste au journal. Déplacer le créneau hors de la période l'efface.
 - Une période ajoutée après coup compte aussi : la demande de validation est refusée tant que l'exception n'est pas expliquée.
@@ -409,7 +418,7 @@ Sous la liste des changements, **Périodes bloquées** (fondateurs et permission
 
 ![Une réunion du comité : ordre du jour, avis et décision](/images/comite.png)
 
-Menu **Comité des changements** (avec les changements) : le comité (CAB) examine les changements en réunion.
+Menu **Comité des changements** (avec les changements) : le comité (CAB) examine les changements en réunion. La page commence par ce qui attend **ton avis** : un membre le donne sans ouvrir la réunion. Les réunions sont listées en dessous ; la fiche de chacune a trois onglets : **Ordre du jour**, **Compte rendu**, **Activité**.
 
 - **Membres** : choisis parmi le staff par les fondateurs (et la permission **Paramètres**).
 - **Réunions** : planifiées par un membre ou un fondateur, avec un **ordre du jour** de changements (ni lancés, ni terminés, ni annulés), puis marquées **tenues** (l'ordre du jour est alors figé) ou annulées, avec un **compte rendu**.
@@ -422,7 +431,7 @@ La fiche d'un changement montre les décisions du comité et le décompte des av
 
 ![Une mise en production : changements, créneau et étapes](/images/mises-en-production.png)
 
-Menu **Mises en production** (avec les changements, permission **Répondre** pour écrire) : une mise en production regroupe des **changements** et les mène ensemble en production, étape par étape : **préparation → test → déploiement → vérification → terminée**.
+Menu **Mises en production** (avec les changements, permission **Répondre** pour écrire) : une mise en production regroupe des **changements** et les mène ensemble en production, étape par étape : **préparation → test → déploiement → vérification → terminée**. La liste montre l'étape, le créneau et les points cochés de chacune ; la fiche a quatre onglets : **Points à vérifier**, **Changements** (ajoutés en cherchant), **Plan et bilan**, **Activité**.
 
 - Chaque étape a ses **points à vérifier** (« sauvegarde vérifiée », « recette utilisateur ») : on ne passe à la suivante qu'une fois ceux de l'étape cochés (qui et quand sont notés).
 - Le **déploiement** demande que tous ses changements soient **approuvés** ; ils passent alors *en cours*. **Terminer** les passe à *fait* ; **revenir en arrière** (pendant le déploiement ou la vérification) les passe à *échoué*. Avant le déploiement, elle peut être **annulée**.

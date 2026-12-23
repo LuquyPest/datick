@@ -1,166 +1,129 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
-import { GitPullRequestArrow, Loader2, Plus, Check, Circle, X } from 'lucide-react';
-import { CAB_DECISION } from './Cab';
-import AssetLinksPanel, { ChangeImpact } from '../components/AssetLinksPanel';
-import api from '../api';
-import SignaturesPanel from '../components/SignaturesPanel';
-import ChangeBlackouts from '../components/ChangeBlackouts';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, CalendarDays, List as ListIcon, Loader2, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
+import api from '../api';
 import { useAuth } from '../App';
+import DataList, { eachRow } from '../components/DataList';
+import { INPUT } from '../components/ObjectPicker';
+import { PRIMARY, SECONDARY } from '../components/RecordPage';
+import { Pill } from '../components/StageTrack';
+import { useBlockedPeriod, windowBody, WindowInputs, windowText } from '../components/WindowField';
+import { useStaff } from '../hooks/useStaff';
+import { CHANGE_STATUS, RISK, TONES, options } from '../utils/changeLabels';
 import { fmtDate } from '../utils/format';
+import ChangeCalendar from './changes/ChangeCalendar';
+import ChangeRecord from './changes/ChangeRecord';
 
-// Changements (v5.5, utils/changes.js): planned changes, their plans, risks, approvals and window
-const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-hidden focus:border-primary';
-export const CHANGE_STATUS = { draft: 'Brouillon', pending: 'En attente de validation', approved: 'Validé', refused: 'Refusé', in_progress: 'En cours', done: 'Terminé', failed: 'En échec', cancelled: 'Annulé' };
-const NEXT = { draft: ['pending', 'cancelled'], pending: ['draft', 'cancelled'], approved: ['in_progress', 'cancelled'], refused: ['draft', 'cancelled'], in_progress: ['done', 'failed'], done: [], failed: ['draft'], cancelled: ['draft'] };
-const NEXT_LABEL = { pending: 'Demander la validation', draft: 'Repasser en brouillon', cancelled: 'Annuler', in_progress: 'Démarrer', done: 'Terminé', failed: 'En échec' };
-const local = d => (d ? new Date(new Date(d).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+// Changements (v5.5, utils/changes.js): planned changes, their plans, risks, approvals and window.
+// v15.4: a list or a calendar, and a page for each
+const ACTIVE = ['pending', 'approved', 'in_progress', 'draft', 'refused'];
+// What waits for someone first
+const ORDER = ['pending', 'in_progress', 'approved', 'draft', 'refused', 'failed', 'done', 'cancelled'];
+const RISKS = Object.keys(RISK);
+const failed = err => { toast.error(err.response?.data?.error || 'Erreur'); return false; };
 
-function Detail({ id, staff, onChanged }) {
-  const { user } = useAuth();
-  const [c, setC] = useState(null);
-  const [task, setTask] = useState('');
-  const [approver, setApprover] = useState('');
-  const [link, setLink] = useState('');
-  useEffect(() => { api.get(`/changes/${id}`).then(r => setC(r.data)).catch(() => setC(false)); }, [id]);
-  if (c === null) return <Loader2 size={16} className="animate-spin text-ink-4" />;
-  if (!c) return <p className="text-sm text-ink-4">Changement introuvable.</p>;
-  const act = async (p, ok) => { try { const r = await p; setC(r.data); if (ok) toast.success(ok); onChanged?.(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  // v14.2: refused by a blocked period → the exception is explained, then sent again with it
-  const actInPeriod = async (send, ok) => act((async () => {
-    try { return await send({}); }
-    catch (err) {
-      const b = err.response?.data?.blackout;
-      const blackoutReason = b && window.prompt(`Période bloquée : ${b.title}. Pourquoi faire une exception ?`)?.trim();
-      if (!blackoutReason) throw err;
-      return send({ blackoutReason });
-    }
-  })(), ok);
-  const frozen = ['approved', 'in_progress', 'done'].includes(c.status);
-  const text = (k, label) => (
-    <label className="block text-[11px] font-semibold text-ink-3">{label}
-      <textarea defaultValue={c[k]} rows={3} maxLength={5000} disabled={frozen && ['deployPlan', 'rollbackPlan', 'risks'].includes(k)} onBlur={e => e.target.value !== c[k] && act(api.patch(`/changes/${id}`, { [k]: e.target.value }), 'Enregistré')} className={`${INPUT} mt-1 font-normal disabled:opacity-60`} />
-    </label>
-  );
-  const mine = c.approvals.find(a => a.approverId === user?.id && a.decision === 'pending');
+function NewChange({ onCreated, onCancel }) {
+  const [f, setF] = useState({ title: '', reason: '', startsAt: '', endsAt: '' });
+  const [busy, setBusy] = useState(false);
+  const period = useBlockedPeriod(failed);
+  const create = async e => {
+    e.preventDefault(); setBusy(true);
+    const r = await period.run(x => api.post('/changes', { title: f.title, reason: f.reason, ...windowBody(f), ...x }));
+    if (r) onCreated(r.data.id); else setBusy(false);
+  };
   return (
-    <div className="space-y-3">
-      <input defaultValue={c.title} maxLength={200} aria-label="Titre du changement" onBlur={e => e.target.value.trim() && e.target.value !== c.title && act(api.patch(`/changes/${id}`, { title: e.target.value }), 'Enregistré')} className={`${INPUT} text-sm font-semibold`} />
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-ink-1">{CHANGE_STATUS[c.status]}</span>
-        {NEXT[c.status].map(s => <button key={s} type="button" onClick={() => actInPeriod(x => api.post(`/changes/${id}/status`, { status: s, ...x }), CHANGE_STATUS[s])} className="px-2.5 py-1 rounded-lg text-[11px] border border-overlay/8 text-ink-2 hover:text-ink-1">{NEXT_LABEL[s]}</button>)}
-      </div>
-      {mine && (
-        <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 flex flex-wrap items-center gap-2" role="group" aria-label="Ma validation">
-          <span className="text-xs text-ink-1 flex-1">Ta validation est demandée.</span>
-          <button type="button" onClick={() => act(api.post(`/changes/${id}/decide`, { decision: 'approved' }), 'Validé')} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white">Valider</button>
-          <button type="button" onClick={() => { const comment = window.prompt('Pourquoi ?') || ''; act(api.post(`/changes/${id}/decide`, { decision: 'refused', comment }), 'Refusé'); }} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-700 text-white">Refuser</button>
-        </div>
-      )}
-      <div className="grid gap-2 sm:grid-cols-4">
-        <select value={c.risk} disabled={frozen} onChange={e => act(api.patch(`/changes/${id}`, { risk: e.target.value }))} aria-label="Niveau de risque" className={INPUT}>
-          <option value="low">Risque faible</option><option value="medium">Risque moyen</option><option value="high">Risque élevé</option></select>
-        <select value={c.assigneeId || ''} onChange={e => act(api.patch(`/changes/${id}`, { assigneeId: e.target.value || null }))} aria-label="Qui le mène" className={INPUT}>
-          <option value="">Mené par : personne</option>{staff.map(s => <option key={s.user_id} value={s.user_id}>{`Mené par : ${s.username}`}</option>)}</select>
-        <input type="datetime-local" defaultValue={local(c.startsAt)} onBlur={e => { const at = e.target.value ? new Date(e.target.value).toISOString() : null; if (local(c.startsAt) !== local(at)) actInPeriod(x => api.patch(`/changes/${id}`, { startsAt: at, ...x })); }} aria-label="Début du créneau" className={INPUT} />
-        <input type="datetime-local" defaultValue={local(c.endsAt)} onBlur={e => { const at = e.target.value ? new Date(e.target.value).toISOString() : null; if (local(c.endsAt) !== local(at)) actInPeriod(x => api.patch(`/changes/${id}`, { endsAt: at, ...x })); }} aria-label="Fin du créneau" className={INPUT} />
-      </div>
-      {(c.blackouts || []).length > 0 && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-ink-1 space-y-0.5">
-          {c.blackouts.map(b => <p key={b.id}>{`Créneau dans une période bloquée : ${b.title}`}</p>)}
-          {c.blackoutReason ? <p><span className="font-semibold">Exception :</span> <span translate="no">{c.blackoutReason}</span></p> : <p>Aucune exception expliquée : ce changement ne pourra pas être validé ni démarré.</p>}
-        </div>
-      )}
-      {text('description', 'Description')}
-      {text('deployPlan', 'Plan de déploiement')}
-      {text('rollbackPlan', 'Plan de retour arrière')}
-      {text('risks', 'Risques')}
-      {text('impact', 'Impact (services, utilisateurs touchés)')}
-      <SignaturesPanel type="change" id={Number(id)} compact />
-      {c.cab?.length > 0 && (
-        <section className="space-y-0.5">
-          <p className="text-[11px] font-semibold text-ink-3">Comité des changements</p>
-          {c.cab.map(d => <p key={d.meetingId} className="text-xs text-ink-2"><Link to={`/comite/${d.meetingId}`} className="text-primary-light hover:underline">{d.title}</Link>{` · ${d.decision ? CAB_DECISION[d.decision] : 'à l\'ordre du jour'} · ${d.votes.for} pour, ${d.votes.against} contre, ${d.votes.reserve} réserve${d.note ? ` · ${d.note}` : ''}`}</p>)}
+    <div className="max-w-2xl space-y-3">
+      <form onSubmit={create} className="rounded-2xl border border-overlay/6 bg-surface-card p-4 space-y-2">
+        <h2 className="text-sm font-semibold text-ink-1">Nouveau changement</h2>
+        <input autoFocus value={f.title} onChange={e => setF(x => ({ ...x, title: e.target.value }))} maxLength={200} placeholder="Ce qui va changer, en quelques mots" aria-label="Titre du nouveau changement" className={INPUT} />
+        <textarea value={f.reason} onChange={e => setF(x => ({ ...x, reason: e.target.value }))} rows={2} maxLength={5000} placeholder="La raison (facultatif)" aria-label="Raison du nouveau changement" className={INPUT} />
+        <div className="grid gap-2 sm:grid-cols-2"><WindowInputs value={f} onChange={setF} /></div>
+        <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim()} className={PRIMARY}>Créer le changement</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
+      </form>
+      {period.box}
+    </div>
+  );
+}
+
+function ChangeList({ canEdit }) {
+  const staff = useStaff();
+  const [rows, setRows] = useState(null);
+  const load = () => api.get('/changes').then(r => setRows(r.data.changes || [])).catch(() => setRows([]));
+  useEffect(() => { load(); }, []);
+  const columns = useMemo(() => [
+    { id: 'title', label: 'Changement', text: c => c.title },
+    { id: 'status', label: 'Statut', text: c => CHANGE_STATUS[c.status], sort: c => ORDER.indexOf(c.status), render: c => <Pill tone={TONES[c.status]}>{CHANGE_STATUS[c.status]}</Pill> },
+    { id: 'risk', label: 'Risque', text: c => RISK[c.risk], sort: c => RISKS.indexOf(c.risk), render: c => <Pill tone={TONES[c.risk]}>{RISK[c.risk]}</Pill> },
+    { id: 'window', label: 'Créneau', text: c => windowText(c.startsAt, c.endsAt), sort: c => (c.startsAt ? new Date(c.startsAt).getTime() : null),
+      render: c => c.startsAt && <>{windowText(c.startsAt, c.endsAt)}{c.conflicts?.length > 0 && <span className="ml-1.5 inline-flex items-center gap-1 font-semibold text-amber-300 whitespace-nowrap"><AlertTriangle size={11} aria-hidden="true" />Conflit</span>}</> },
+    { id: 'assignee', label: 'Responsable', text: c => c.assigneeName || '' },
+    { id: 'approvals', label: 'Validations', text: c => (c.approvals?.total ? `${c.approvals.approved} / ${c.approvals.total}` : ''), sort: c => (c.approvals?.total ? c.approvals.approved / c.approvals.total : null) },
+    { id: 'created', label: 'Créé le', text: c => fmtDate(c.createdAt), sort: c => new Date(c.createdAt).getTime(), off: true },
+    { id: 'number', label: 'Numéro', text: c => `#${c.id}`, sort: c => c.id, off: true },
+  ], []);
+  const filters = useMemo(() => [
+    { id: 'statut', label: 'Statut', options: [{ value: 'actifs', label: 'À suivre' }, ...options(CHANGE_STATUS)], match: (c, v) => (v === 'actifs' ? ACTIVE.includes(c.status) : c.status === v) },
+    { id: 'risque', label: 'Risque', options: options(RISK), match: (c, v) => c.risk === v },
+    { id: 'responsable', label: 'Responsable', options: [{ value: 'aucun', label: 'Non attribué' }, ...staff.map(s => ({ value: s.user_id, label: s.username }))], match: (c, v) => (v === 'aucun' ? !c.assigneeId : c.assigneeId === v) },
+    { id: 'creneau', label: 'Créneau', options: [{ value: 'venir', label: 'À venir' }, { value: 'conflit', label: 'En conflit' }, { value: 'aucun', label: 'Sans créneau' }],
+      match: (c, v) => (v === 'aucun' ? !c.startsAt : v === 'conflit' ? c.conflicts?.length > 0 : !!c.startsAt && new Date(c.startsAt) > new Date()) },
+    { id: 'validation', label: 'Validation', options: [{ value: 'moi', label: 'J\'ai à valider' }], match: c => !!c.awaitsMe },
+  ], [staff]);
+  const each = field => async (list, v) => { await eachRow(list, c => api.patch(`/changes/${c.id}`, { [field]: v === 'aucun' ? null : v })); await load(); };
+  const actions = canEdit ? [
+    { id: 'assignee', label: 'Confier à', options: filters[2].options, run: each('assigneeId') },
+    { id: 'risk', label: 'Changer le risque', options: options(RISK), run: each('risk') },
+  ] : [];
+  const mine = (rows || []).filter(c => c.awaitsMe);
+  return (
+    <>
+      {mine.length > 0 && (
+        <section aria-label="À valider" className="rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm space-y-1">
+          <h2 className="font-semibold text-ink-1">{`${mine.length} changement(s) attendent ta validation`}</h2>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">{mine.slice(0, 6).map(c => <li key={c.id}><Link to={`/changements/${c.id}`} className="text-primary-light underline" translate="no">{c.title}</Link></li>)}</ul>
         </section>
       )}
-      {c.release && <p className="text-xs text-ink-3">Mise en production : <Link to={`/mises-en-production/${c.release.id}`} className="text-primary-light hover:underline">{`#${c.release.id} ${c.release.title}`}</Link></p>}
-      <AssetLinksPanel type="change" targetId={c.id} panelCard="space-y-1" />
-      <ChangeImpact key={`impact-${c.id}`} changeId={c.id} />
-      <section className="space-y-1">
-        <p className="text-[11px] font-semibold text-ink-3">Validations</p>
-        {c.approvals.map(a => (
-          <p key={a.id} className="text-xs text-ink-2 flex items-center gap-1.5">{a.decision === 'approved' ? <Check size={12} className="text-emerald-300" /> : a.decision === 'refused' ? <X size={12} className="text-red-300" /> : <Circle size={12} />}
-            {a.approverName}{a.comment ? ` — « ${a.comment} »` : ''}
-            {['draft', 'refused'].includes(c.status) && <button type="button" onClick={() => act(api.delete(`/changes/${id}/approvers/${a.id}`))} aria-label={`Retirer ${a.approverName}`} className="text-ink-4 hover:text-red-400"><X size={11} /></button>}</p>
-        ))}
-        {['draft', 'refused'].includes(c.status) && (
-          <div className="flex gap-1.5"><select value={approver} onChange={e => setApprover(e.target.value)} aria-label="Ajouter une validation" className={INPUT}><option value="">Ajouter une validation…</option>{staff.filter(s => !c.approvals.some(a => a.approverId === s.user_id)).map(s => <option key={s.user_id} value={s.user_id}>{s.username}</option>)}</select>
-            <button type="button" disabled={!approver} onClick={() => act(api.post(`/changes/${id}/approvers`, { userId: approver })).then(() => setApprover(''))} aria-label="Ajouter la validation" className="px-2 rounded-lg bg-primary text-white disabled:opacity-50"><Plus size={12} /></button></div>
-        )}
-      </section>
-      <section className="space-y-1">
-        <p className="text-[11px] font-semibold text-ink-3">Tâches</p>
-        {c.tasks.map(k => <button key={k.id} type="button" onClick={() => act(api.patch(`/changes/${id}/tasks/${k.id}`, { done: !k.done }))} className="flex items-center gap-1.5 text-xs text-ink-2">{k.done ? <Check size={12} className="text-emerald-300" /> : <Circle size={12} />}<span className={k.done ? 'line-through text-ink-4' : ''}>{k.title}</span></button>)}
-        <div className="flex gap-1.5"><input value={task} onChange={e => setTask(e.target.value)} maxLength={200} placeholder="Nouvelle tâche" aria-label="Nouvelle tâche du changement" className={INPUT} />
-          <button type="button" disabled={!task.trim()} onClick={() => act(api.post(`/changes/${id}/tasks`, { title: task })).then(() => setTask(''))} aria-label="Ajouter la tâche" className="px-2 rounded-lg bg-primary text-white disabled:opacity-50"><Plus size={12} /></button></div>
-      </section>
-      <section className="space-y-1">
-        <p className="text-[11px] font-semibold text-ink-3">Tickets et problèmes traités</p>
-        {c.tickets.map(t => <p key={`t${t.id}`} className="text-xs"><Link to={`/tickets/${t.id}`} className="text-ink-1 hover:underline">{`#${t.id} ${t.subject || ''}`}</Link></p>)}
-        {c.problems.map(p => <p key={`p${p.id}`} className="text-xs"><Link to={`/problemes/${p.id}`} className="text-ink-1 hover:underline">{`Problème : ${p.title}`}</Link></p>)}
-        <div className="flex gap-1.5"><input value={link} onChange={e => setLink(e.target.value)} inputMode="numeric" placeholder="N° de ticket" aria-label="Relier un ticket au changement" className={`${INPUT} w-28!`} />
-          <button type="button" disabled={!link} onClick={() => act(api.post(`/changes/${id}/links`, { kind: 'ticket', targetId: Number(link) }), 'Ticket relié').then(() => setLink(''))} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:text-ink-1">Relier</button></div>
-      </section>
+      <DataList id="changes" label="Changements" rows={rows} columns={columns} filters={filters} actions={actions} href={c => `/changements/${c.id}`} searchLabel="Chercher un changement" defaultSort="status:asc"
+        empty="Aucun changement. Une mise à jour ou une migration se prépare ici : son plan, son retour arrière, son créneau et les personnes qui la valident." />
+    </>
+  );
+}
+
+function Board({ canEdit, canBlock }) {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState(false);
+  const calendar = params.get('vue') === 'calendrier';
+  return (
+    <div className="p-4 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-xl font-bold text-ink-1 mr-auto">Changements</h1>
+        <div role="group" aria-label="Affichage" className="inline-flex rounded-lg border border-overlay/8 p-0.5">
+          {[[false, 'Liste', ListIcon], [true, 'Calendrier', CalendarDays]].map(([v, l, Icon]) => <button key={l} type="button" aria-pressed={calendar === v} onClick={() => setParams(v ? { vue: 'calendrier' } : {})} className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs ${calendar === v ? 'bg-primary/15 text-ink-1 font-medium' : 'text-ink-3 hover:text-ink-1'}`}><Icon size={12} aria-hidden="true" />{l}</button>)}
+        </div>
+        {canEdit && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouveau changement</button>}
+      </div>
+      {adding && <NewChange onCreated={id => navigate(`/changements/${id}`)} onCancel={() => setAdding(false)} />}
+      {calendar ? <ChangeCalendar canBlock={canBlock} /> : <ChangeList canEdit={canEdit} />}
     </div>
   );
 }
 
 export default function Changes() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const [enabled, setEnabled] = useState(null);
-  const [list, setList] = useState(null);
-  const [staff, setStaff] = useState([]);
-  const [title, setTitle] = useState('');
-  const load = () => api.get('/changes').then(r => setList(r.data.changes)).catch(() => setList([]));
-  useEffect(() => {
-    api.get('/changes/settings').then(r => { setEnabled(r.data.enabled); if (r.data.enabled) load(); }).catch(() => setEnabled(false));
-    api.get('/tickets/staff').then(r => setStaff(r.data || [])).catch(() => {});
-  }, []);
+  useEffect(() => { api.get('/changes/settings').then(r => setEnabled(r.data.enabled)).catch(() => setEnabled(false)); }, []);
   if (enabled === null) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
-  const toggle = async on => { await api.put('/changes/settings', { enabled: on }); setEnabled(on); if (on) load(); };
   if (!enabled) return (
     <div className="p-6 space-y-3 max-w-2xl">
-      <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><GitPullRequestArrow size={20} className="text-primary-light" /> Changements</h1>
+      <h1 className="text-xl font-bold text-ink-1">Changements</h1>
       <p className="text-sm text-ink-3">Un changement est une modification planifiée (mise à jour, migration) : plan de déploiement et de retour arrière, risques, validations par le staff, créneau dans le planning, tâches, tickets et problèmes qu'il traite. Coupé tant que l'espace ne l'active pas.</p>
-      {user?.role === 'fondateur' ? <button type="button" onClick={() => toggle(true)} className="px-3 py-2 rounded-lg text-xs font-semibold bg-primary text-white">Activer les changements</button>
-        : <p className="text-xs text-ink-4">Un fondateur peut les activer.</p>}
+      {user?.role === 'fondateur' ? <button type="button" onClick={() => api.put('/changes/settings', { enabled: true }).then(() => setEnabled(true)).catch(failed)} className={PRIMARY}>Activer les changements</button>
+        : <p className="text-xs text-ink-3">Un fondateur peut les activer.</p>}
     </div>
   );
-  const create = async () => { try { const r = await api.post('/changes', { title }); setTitle(''); load(); navigate(`/changements/${r.data.id}`); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  return (
-    <div className="p-4 sm:p-6 grid gap-4 lg:grid-cols-[22rem_1fr]">
-      <div className="space-y-3">
-        <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><GitPullRequestArrow size={20} className="text-primary-light" /> Changements</h1>
-        <div className="flex gap-1.5"><input value={title} onChange={e => setTitle(e.target.value)} maxLength={200} placeholder="Nouveau changement" aria-label="Titre du nouveau changement" className={INPUT} />
-          <button type="button" disabled={!title.trim()} onClick={create} aria-label="Créer le changement" className="px-2 rounded-lg bg-primary text-white disabled:opacity-50"><Plus size={13} /></button></div>
-        {!list ? <Loader2 size={16} className="animate-spin text-ink-4" /> : (
-          <ul className="space-y-1.5">
-            {list.length === 0 && <li className="text-xs text-ink-4">Aucun changement.</li>}
-            {list.map(c => (
-              <li key={c.id}><Link to={`/changements/${c.id}`} className={`block rounded-xl border px-3 py-2 ${String(c.id) === id ? 'border-primary/40 bg-primary/5' : 'border-overlay/6 bg-surface-card hover:border-overlay/12'}`}>
-                <p className="text-sm text-ink-1 truncate">{c.title}</p>
-                <p className="text-[11px] text-ink-4">{[CHANGE_STATUS[c.status], c.startsAt && fmtDate(c.startsAt, { dateStyle: 'short', timeStyle: 'short' })].filter(Boolean).join(' · ')}</p>
-              </Link></li>
-            ))}
-          </ul>
-        )}
-        <ChangeBlackouts canEdit={user?.role === 'fondateur' || !!user?.permissions?.includes('manage_settings')} />
-        {user?.role === 'fondateur' && <button type="button" onClick={() => toggle(false)} className="text-[11px] text-ink-4 hover:text-ink-2 underline">Couper les changements</button>}
-      </div>
-      <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4">{id ? <Detail key={id} id={id} staff={staff} onChanged={load} /> : <p className="text-sm text-ink-4">Choisis un changement.</p>}</div>
-    </div>
-  );
+  const can = p => user?.role === 'fondateur' || !!user?.permissions?.includes(p);
+  return id ? <ChangeRecord key={id} id={id} canEdit={can('reply_ticket')} /> : <Board canEdit={can('reply_ticket')} canBlock={can('manage_settings')} />;
 }

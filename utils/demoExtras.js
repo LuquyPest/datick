@@ -4,7 +4,7 @@
 // a row of `guilds`, which the public page requires). Every step is through the modules themselves,
 // so the data is what a real space would hold; a step that fails on an older schema is skipped.
 const TABLES = ['portal_homes', 'cab_votes', 'cab_agenda', 'cab_meetings', 'cab_members', 'release_steps', 'release_changes', 'releases', 'change_blackouts', 'change_links', 'change_tasks', 'change_approvals', 'changes',
-  'consumable_moves', 'consumables', 'asset_sightings', 'asset_sources', 'incident_actions', 'incident_reviews',
+  'consumable_moves', 'consumables', 'asset_sightings', 'asset_sources', 'incident_roles', 'incident_actions', 'incident_reviews',
   'asset_links', 'asset_relations', 'asset_history', 'assets', 'asset_types', 'contracts', 'organization_domains', 'organizations',
   'ticket_skills', 'subject_skills', 'staff_skills', 'skills', 'team_members', 'teams', 'status_component_events', 'status_components', 'status_subscribers', 'monitoring_alerts', 'monitoring_sources', 'extensions'];
 
@@ -81,8 +81,8 @@ async function seedExtras(db, { staff, tickets, founderId }) {
   // Changes, a release and a meeting of the change advisory board
   await step('changements', async () => {
     const C = require('./changes');
-    const c1 = (await C.createChange(db, { title: 'Mise à jour du moteur de jeu 2.4', risk: 'medium', assigneeId: lea, teamId: n2 }, actor)).id;
-    const c2 = (await C.createChange(db, { title: 'Migration de la base vers MariaDB 11', risk: 'high', assigneeId: hugo, teamId: n2 }, actor)).id;
+    const c1 = (await C.createChange(db, { title: 'Mise à jour du moteur de jeu 2.4', risk: 'medium', assigneeId: lea, teamId: n2, startsAt: at(48), endsAt: at(50) }, actor)).id;
+    const c2 = (await C.createChange(db, { title: 'Migration de la base vers MariaDB 11', risk: 'high', assigneeId: hugo, teamId: n2, startsAt: at(49), endsAt: at(52) }, actor)).id;
     const c3 = (await C.createChange(db, { title: 'Nouveau moyen de paiement', risk: 'low', assigneeId: lea }, actor)).id;
     if (assetIds.game) await require('./assetLinks').link(db, assetIds.game, 'change', c1);
     if (assetIds.db) await require('./assetLinks').link(db, assetIds.db, 'change', c2);
