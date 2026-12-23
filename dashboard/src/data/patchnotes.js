@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v16.5.0',
-    date: 'à venir',
+    date: '23 décembre 2026',
     title: 'Journal, clés API, tags et données : trouver par le nom, comprendre d\'un coup d\'œil',
     titleEn: 'Journal, API keys, tags and data: find by name, understand at a glance',
     changes: [
