@@ -1646,6 +1646,7 @@ async function pass(spec) {
     const seen = await page.locator('main tbody tr a').first().evaluate(e => e.getBoundingClientRect().bottom < innerHeight).catch(() => false);
     await page.screenshot({ path: path.join(OUT, 'faq-recherche.png') });
     await page.getByRole('button', { name: 'Effacer la recherche' }).click({ timeout: 4000 }).catch(() => {});
+    await page.getByText('4 sur 4').waitFor({ timeout: 4000 }).catch(() => {});
     const again = await titles();
     await page.goto(base + '/faq?article=3', { waitUntil: 'networkidle' });
     const one = await page.locator('h1').allInnerTexts();
