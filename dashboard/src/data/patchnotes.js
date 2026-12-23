@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v20.1.0',
+    date: 'à venir',
+    title: 'Clients et espace client',
+    titleEn: 'Clients and the client space',
+    changes: [
+      { type: 'new', text: 'Clients → Vue d\'ensemble : contacts en double, organisations sans responsable, contrats à renouveler, sociétés à créer d\'après les adresses. Tout se règle depuis la page.', en: 'Clients → Overview: duplicate contacts, organisations without an account manager, contracts to renew, companies to create from the addresses. Everything is handled from the page.' },
+      { type: 'new', text: 'Deux fiches qui semblent être la même personne se comparent côte à côte : garde l\'une, ou dis que ce sont deux personnes.', en: 'Two cards that seem to be the same person compare side by side: keep one, or say they are two people.' },
+      { type: 'new', text: 'Réglages → Espace client : une vue d\'ensemble de ce qui manque, et l\'apparence réglée avec, à côté, la page telle que le client la voit.', en: 'Settings → Client space: an overview of what is missing, and the appearance set beside the page as the client sees it.' },
+      { type: 'new', text: 'Fiche contact, onglet Espace client : comment la personne se connecte, ce qu\'elle y voit et pourquoi.', en: 'Contact card, Client space tab: how the person signs in, what they see there and why.' },
+      { type: 'impr', text: 'Fiche organisation : ce qui attend, chiffres, contrat, personnes clés et derniers échanges dès l\'ouverture. Un domaine dit combien de contacts il déplacera avant d\'être enregistré.', en: 'Organisation page: what waits, figures, contract, key people and latest exchanges at once. A domain says how many contacts it will move before it is saved.' },
+      { type: 'impr', text: 'Côté client : chaque ticket dit sa dernière nouvelle et marque les réponses non lues ; « Mon organisation » se lit par onglets, avec le vrai état des tickets.', en: 'On the client side: each ticket says its latest news and marks unread replies; « My organisation » reads by tabs, with the true state of the tickets.' },
+    ],
+  },
+  {
     version: 'v20.0.0',
     date: '24 décembre 2026',
     title: 'Le travail quotidien sur les tickets',

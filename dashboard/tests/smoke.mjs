@@ -61,6 +61,8 @@ const PAGES = [
   ['settings-slack-teams', '/reglages/messageries', 'Interactivity → Request URL'],
   ['organisations', '/organisations/1', 'Domaines d\'adresse e-mail'],
   ['organisation-contacts', '/organisations/1?onglet=contacts', 'Paul Martin'], // v15.1
+  ['organisation-portail', '/organisations/1?onglet=portail', 'Tel que le client le voit'], // v20.1
+  ['organisation-apercu', '/organisations/1', 'Personnes clés chez le client'],
   ['organisation-activite', '/organisations/1?onglet=activite', 'Organisation enregistrée'],
   ['probleme-tickets', '/problemes/1?onglet=tickets', '#1 '],
   ['probleme-activite', '/problemes/1?onglet=activite', 'Problème modifié'],
@@ -149,6 +151,8 @@ const PAGES = [
   ['objets-activite', '/objets/1?onglet=activite', 'Création'],
   ['objets-cite', '/objets/1?onglet=lies', 'CMD-1043'],
   ['settings-objets', '/reglages/objets', 'Réservé à'],
+  ['settings-espace-client', '/reglages/espace-client', 'Le lien par e-mail ne partira pas'], // v20.1
+  ['settings-apparence-clients', '/reglages/apparence-clients', 'Tel que le client le voit'],
   ['settings-accueil-clients', '/reglages/accueil-clients', 'Ajouter un bloc'], // v14
   ['appels', '/appels', '+33611110003'], // v13
   ['settings-telephonie', '/reglages/telephonie', 'Ouvrir un ticket pour un appel manqué'],
@@ -227,6 +231,9 @@ const PAGES = [
   ['profil-tickets', '/profils/200000000000000005?onglet=tickets', 'Facture introuvable'],
   ['profil-materiel', '/profils/200000000000000005?onglet=materiel', 'PC-COMPTA-07'],
   ['profil-objets', '/profils/200000000000000005?onglet=objets', 'CMD-1042'],
+  ['profil-espace', '/profils/200000000000000005?onglet=espace', 'Avec son compte Discord'], // v20.1
+  ['profil-doublon', '/profils/200000000000000005', 'Une autre fiche semble être la même personne :'],
+  ['clients', '/clients', 'Organisations sans responsable'],
   ['profil-activite', '/profils/200000000000000005?onglet=activite', 'Contact modifié'],
   ['procedures', '/procedures', 'Nouvelle procédure'],
   ['procedure', '/procedures/1', 'Procédure active'], // v16.4
@@ -275,8 +282,11 @@ const PAGES = [
   ['espace-aide', '/espace/aide', 'Comment changer mon mot de passe'],
   ['espace-mon-organisation', '/espace/organisation', 'Forfait annuel 40 h'],
   // v12 (ROADMAP 3.5): the delegated administrator manages the organisation's contacts
-  ['espace-admin-contacts', '/espace/organisation', 'julie@acme.example'],
-  ['espace-admin-ajout', '/espace/organisation', 'Le prévenir par e-mail'],
+  ['espace-org-tickets', '/espace/organisation?onglet=tickets', 'Accès au dossier partagé'], // v20.1
+  ['espace-org-contrats', '/espace/organisation?onglet=contrats', 'Il reste 27.5 h'],
+  ['espace-org-parc', '/espace/organisation?onglet=parc', '2e étage'],
+  ['espace-admin-contacts', '/espace/organisation?onglet=contacts', 'julie@acme.example'],
+  ['espace-admin-ajout', '/espace/organisation?onglet=contacts', 'Le prévenir par e-mail'],
   ['signature', '/signature#abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Serveur installé, sauvegardes vérifiées', true],
   ['espace-nouveau', '/espace/nouveau', 'Signaler une panne'],
   ['espace-nouveau-etiquette', '/espace/nouveau?guild=123456789012345678&element=AbCdEfGh23456789', 'IMP-2E · Imprimante'], // v12.4
@@ -1713,6 +1723,57 @@ async function pass(spec) {
   }
 
   // v15.5: member space — one search for services and answers, the steps of a request, what is left to do
+  // v20.1: what waits among the clients is done from the overview; the member space, its settings and the pages of a client
+  if (theme === 'dark' && wants('clients')) {
+    const ko = m => failures.push(`[${theme}] clients : ${m}`), count = failures.length, calls = [];
+    state.anonymous = false;
+    const watch = r => { const q = r.request(); if (q.method() !== 'GET') calls.push([q.method(), decodeURIComponent(new URL(q.url()).pathname), q.postDataJSON()]); return r.fallback(); };
+    await page.route('**/api/**', watch);
+    const sent = (method, p) => calls.find(c => c[0] === method && c[1] === p)?.[2];
+    const until = async (f, m) => { for (let i = 0; i < 40; i++) { if (await f()) return; await page.waitForTimeout(100); } ko(m); };
+    await page.goto(base + '/clients', { waitUntil: 'networkidle' });
+    const todo = page.getByRole('region', { name: 'À regarder' });
+    await todo.getByRole('button', { name: 'Garder cette fiche' }).first().click();
+    await page.getByRole('button', { name: 'Réunir', exact: true }).click();
+    await until(() => sent('POST', '/api/profiles/200000000000000005/merge')?.other === 'mail:0123456789abcdef01234569', 'la fiche gardée ne reçoit pas l\'autre');
+    await todo.getByRole('button', { name: 'Ce sont deux personnes' }).click();
+    await until(() => sent('PUT', '/api/clients/apart')?.apart === true, 'deux personnes : rien n\'est envoyé');
+    await todo.getByRole('button', { name: /^Organisations sans responsable/ }).click();
+    if (await todo.getByRole('button', { name: 'Garder cette fiche' }).count()) ko('deux sujets ouverts à la fois');
+    await todo.getByLabel('Responsable de Globex').selectOption({ index: 1 });
+    await until(() => !!sent('PATCH', '/api/organizations/3')?.managerId, 'responsable non désigné');
+    await todo.getByRole('button', { name: /^Contacts d'une même société/ }).click();
+    if (await todo.getByLabel('Nom de l\'organisation pour initech.example').inputValue() !== 'Initech') ko('pas de nom proposé');
+    await todo.getByRole('button', { name: 'Créer l\'organisation' }).click();
+    await until(() => sent('POST', '/api/organizations')?.domains === 'initech.example', 'organisation non créée');
+    await page.goto(base + '/organisations/1', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Modifier les domaines' }).click();
+    await page.getByLabel('Domaines', { exact: true }).fill('acme.example, acme.test');
+    await page.getByText('4 contact(s) rejoindront l\'organisation.').waitFor({ timeout: 4000 }).catch(() => ko('l\'effet des domaines n\'est pas annoncé'));
+    if (sent('PATCH', '/api/organizations/1')) ko('domaines enregistrés avant de le demander');
+    // The look of the member space: seen before it is saved, and only what changed is sent
+    await page.goto(base + '/reglages/apparence-clients', { waitUntil: 'networkidle' });
+    const seen = page.getByRole('region', { name: 'Aperçu' });
+    await page.getByLabel('Nom affiché').fill('Support Sunset');
+    await until(async () => await seen.getByText('Support Sunset').count() >= 2, 'le nom tapé n\'est pas dans l\'aperçu');
+    if (sent('PATCH', '/api/config')) ko('apparence envoyée avant « Enregistrer »');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await until(() => JSON.stringify(sent('PATCH', '/api/config')) === JSON.stringify({ portalName: 'Support Sunset' }), 'l\'apparence n\'envoie pas la seule valeur changée');
+    // A reply never seen on this device, then seen
+    await page.evaluate(() => localStorage.setItem('member-seen', JSON.stringify({ since: 0, at: {} })));
+    await page.goto(base + '/espace/tickets', { waitUntil: 'networkidle' });
+    if (await page.getByText('Nouvelle réponse').count() !== 1) ko('la nouvelle réponse n\'est pas marquée');
+    await page.goto(base + '/espace/123456789012345678/1', { waitUntil: 'networkidle' });
+    await page.goto(base + '/espace/tickets', { waitUntil: 'networkidle' });
+    if (await page.getByText('Nouvelle réponse').count()) ko('la réponse lue reste marquée');
+    await page.goto(base + '/espace/organisation', { waitUntil: 'networkidle' });
+    await page.getByRole('tab', { name: /^En bref/ }).press('ArrowRight');
+    await page.getByRole('button', { name: 'Terminés', exact: true }).click();
+    if (await page.getByRole('tabpanel').getByRole('link').count() !== 2) ko('le filtre des tickets de l\'organisation');
+    await page.unroute('**/api/**', watch);
+    if (failures.length > count) await page.screenshot({ path: path.join(OUT, 'echec-clients.png') });
+    console.log(`${failures.length > count ? 'FAIL' : 'PASS'}  ${theme} clients : doublons, responsables, domaines, apparence, réponse lue`);
+  }
   if (theme === 'dark' && wants('espace')) {
     const ko = m => failures.push(`[${theme}] espace, à faire et recherche : ${m}`), count = failures.length;
     state.anonymous = false;

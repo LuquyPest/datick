@@ -100,6 +100,11 @@ router.get('/:memberId/activity', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// v20.1: how this person enters the member space, what they find there and why (utils/portalView.js)
+router.get('/:memberId/portal', async (req, res, next) => {
+  try { res.json(await require('../../utils/portalView').viewOf(req.guildDb, req.card)); } catch (err) { next(err); }
+});
+
 router.get('/:memberId/posts', async (req, res, next) => {
   try { res.json(await mp.posts(req.guildDb, req.card.primary)); } catch (err) { next(err); }
 });

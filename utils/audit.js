@@ -160,6 +160,7 @@ const ACTIONS = {
   chat_link:                ['Compte Slack relié', 'integrations'],
   contact_add:              ['Contact créé', 'tickets'],
   contact_update:           ['Contact modifié', 'tickets'],
+  contact_not_duplicate:    ['Doublon écarté ou remis', 'tickets'],
   contact_organization:     ['Organisation d\'un contact changée', 'tickets'],
   contact_portal_manager:   ['Responsable côté client (portail)', 'tickets'],
   // v12 (ROADMAP 3.5): delegated administrator on the client side

@@ -256,7 +256,7 @@ export default function PortalHomePage() {
           {data?.home && <button type="button" onClick={remove} disabled={busy} className="tap ml-auto text-xs text-ink-3 underline hover:text-red-400 py-2">Supprimer la page</button>}
         </>}
       </div>
-      {ctx && !ctx.portalEnabled && <p className="text-xs text-amber-400">L'espace membre est désactivé : personne ne verra cette page. <Link to="/reglages/fonctions" className="underline">Ouvrir les fonctions facultatives</Link></p>}
+      {ctx && !ctx.portalEnabled && <p className="text-xs text-amber-400">L'espace client est fermé : personne ne voit cette page. <Link to="/reglages/espace-client" className="underline">Voir l'état de l'espace client</Link></p>}
 
       {!data ? <Loader2 className="animate-spin text-ink-4" /> : data.failed ? <p className="text-sm text-ink-3">Indisponible.</p> : !page ? (
         <div className="max-w-xl rounded-2xl border border-overlay/8 bg-surface-card p-5 space-y-3">

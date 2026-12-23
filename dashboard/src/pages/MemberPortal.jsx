@@ -12,6 +12,7 @@ import { Shell } from './portal/shell';
 import { StatusBadge, TicketView } from './portal/ticket';
 import Todo from './portal/Todo';
 import { TicketList } from './portal/TicketList';
+import { newsOf } from './portal/TicketRow';
 import api from '../api';
 import { keepScan, readForm, readScan, setFormToOpen } from './portal/kept';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -37,7 +38,7 @@ function HomePage({ guild, home, picker }) {
     <div className="space-y-6">
       {picker}
       <Todo groups={data.groups} />
-      <PortalHome page={home.page} ctx={{ guildId: guild.id, color: guild.color, status: home.status || null, badge: t => <StatusBadge ticket={t} />, ...data }} />
+      <PortalHome page={home.page} ctx={{ guildId: guild.id, color: guild.color, status: home.status || null, badge: t => <StatusBadge ticket={t} />, news: t => newsOf(t), ...data }} />
       <PortalLegal guild={guild} className="pt-2 border-t border-overlay/6" />
     </div>
   );

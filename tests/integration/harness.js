@@ -14290,6 +14290,7 @@ async function main() {
   await require('./boards').testBoards({ check, req, db, G, sessions, mkSession: mk });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
+  await require('./clientCare').testClientCare({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./knowledgePortal').testKnowledgePortal({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./kbAdmin').testKbAdmin({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./serviceForms').testServiceForms({ check, req, app, db, G, sessions, redis, mkSession: mk });

@@ -1,10 +1,13 @@
 # Member space
 
+The dashboard calls it the **client space**: the web page where everyone finds their tickets.
+
 Members sign in on **`/espace`** of your domain — with Discord, or **without a Discord account** through a link received by e-mail — and find all their tickets, open and closed, on each of your servers — including those where they were added as participants. The space comes in **six languages** — English, French, Spanish, German, Italian, Portuguese: the browser's language (English for any other), changeable at the bottom of the page. Error messages and the downloaded conversation follow the same language.
 
 - **Waiting for you**: at the very top, and only when there is something — reply to support, confirm a solution, give an agreement asked by e-mail at the sign-in address (the same answer as through the link received, once only).
 - **Search**: a single search finds the **services** of the catalogue and the help **articles**, on the list of tickets, the Help tab, the opening of a ticket and the home page. It only shows what the person can already see.
 - **Where your request stands**: simple steps at the top of each ticket — received, being handled, waiting for you, resolved. A custom status follows the built-in status it behaves like; its name stays within the team. When support is waiting for something other than the requester's reply, the step says « On hold » and that there is nothing to do.
+- **What is new**: each ticket of the list says its latest news (« Support replied on… »), with **New reply** until it has been read on this device. From six tickets on, a field searches them; finished tickets fold.
 - **Follow**: a status written for them (« waiting for your answer », « being handled »…), the conversation with the staff, the rating they gave, a download of the exchange.
 - **Reply** from the web, exactly as by DM (same limits, same channel on the staff side).
 - **Files**: when opening a ticket or answering, the member attaches up to 5 files, with the same rules as the [e-mail attachments](./integrations#tickets-by-e-mail) (size, total space, refused types, retention, copy in the Discord channel). The ticket's files can be downloaded again from its page. The member can also **record** from their browser a **screenshot**, a **video of their screen** (90 seconds at most) or a **voice message** (3 minutes at most): the recording joins the files and goes the same way; nothing leaves the browser before it is sent.
@@ -14,7 +17,7 @@ Members sign in on **`/espace`** of your domain — with Discord, or **without a
 
 ## The home page
 
-Without any setting, a client arrives on the list of their tickets. In **Settings → Client home page** (founders and the “Settings” permission), you compose the page they see instead. The blocks are set on the left; the preview on the right shows the result on a computer or a phone.
+Without any setting, a client arrives on the list of their tickets. In **Settings → Client space → Clients' home page** (founders and the “Settings” permission), you compose the page they see instead. The blocks are set on the left; the preview on the right shows the result on a computer or a phone.
 
 ![The home page as a client sees it: banner, search, requests, tickets and articles](/images/accueil-clients.png)
 
@@ -98,7 +101,7 @@ FAQ entries from before v4.2 are kept as they were, for signed-in members: nothi
 
 As soon as the **instance e-mail** is set up (Instance → Santé), the sign-in page offers « Get a sign-in link »: the person types their address and receives a link **valid for 15 minutes, single use**. No password, no account to create.
 
-- **Where they can open a ticket**: in the spaces **open to everyone by e-mail** (Settings → Optional features → Member web space → « Open to everyone by e-mail »). A space created without Discord is open from the start; a Discord server is not until a founder ticks it.
+- **Where they can open a ticket**: in the spaces **open to everyone by e-mail** (Settings → Client space → Access and appearance → « Open to everyone by e-mail »). A space created without Discord is open from the start; a Discord server is not until a founder ticks it.
 - **Staff answers** reach them through the instance e-mail, with a link to the conversation; they answer from the page (replies to the e-mail are not read).
 - **Browser notifications**: the bell at the top of the member space (instance with VAPID keys) shows a notification on each staff reply, without its content, that opens the conversation. Also works for a Discord account.
 - **Their tickets sent by e-mail** to the support mailbox from the same address show up too: the link proves they read that mailbox.
@@ -235,17 +238,25 @@ These tickets show under **My organisation's tickets**, with the name of the per
 
 ### My organisation
 
-The same people have a **My organisation** tab: its **contracts** (current, upcoming and ended, with their consumption), its **inventory** (the elements the organisation owns: type, name, state, serial number, location, read only) and its **history** (all its tickets, with the number open, resolved over 90 days and the average time). Nothing internal is shown: no notes, no costs, no inventory fields, no confidential ticket.
+The same people have a **My organisation** tab, one organisation at a time:
+
+- **At a glance**: tickets in progress, resolved over 90 days, average time, the current contract with what is left of it, latest tickets;
+- **Tickets**: all of them, with their true state and latest news, to filter (in progress or finished, by person) and to search;
+- **Contracts**: current, upcoming and ended, with their consumption;
+- **Inventory**: the elements the organisation owns (name, type, state, serial number, location), read only;
+- **Contacts**, for the delegated administrator.
+
+Nothing internal is shown: no notes, no costs, no inventory fields, no confidential ticket.
 
 ### The delegated administrator
 
-A founder, or the **Settings** permission, ticks **Delegated administrator** on the card of a contact attached to an organisation. In **My organisation**, that person then has a **Contacts of the organisation** block, for their organisation and its sub-organisations:
+A founder, or the **Settings** permission, ticks **Delegated administrator** on the card of a contact attached to an organisation. In **My organisation**, that person then has a **Contacts** tab, for their organisation and its sub-organisations:
 
 - **add a colleague** by their e-mail address (and name), told by e-mail if they wish. Their open tickets join the organisation. An address already attached to another organisation is refused: the support moves it;
 - **name a manager**, when the organisation shows its tickets to its managers;
 - **remove** someone who left: they leave the organisation, and their address no longer brings them back.
 
-They can neither change their own access, nor touch another administrator, nor change the organisation's settings. A colleague added this way, and the administrator themselves, can sign in to the member space by e-mail even when the space does not open e-mail sign-in to everyone. Each addition, removal or manager is written in the space's journal (**Journal** page), with the source **Member space**. An administrator who does not read the organisation's tickets sees only this block.
+They can neither change their own access, nor touch another administrator, nor change the organisation's settings. A colleague added this way, and the administrator themselves, can sign in to the member space by e-mail even when the space does not open e-mail sign-in to everyone. Each addition, removal or manager is written in the space's journal (**Journal** page), with the source **Member space**. An administrator who does not read the organisation's tickets sees only this tab.
 
 ## What is shown, and what never is
 
@@ -255,17 +266,22 @@ Signing in with Discord only asks for the identity (scope `identify`); signing i
 
 ## In the server's colours
 
-**Settings → Optional features → Member web space**: turn it on or off for this server (on by default), and choose its logo, its accent colour (text switches to black or white depending on contrast) and its welcome message.
+**Settings → Client space** gathers everything, in three tabs.
 
-In the same box (v12):
+- **Overview**: open or closed, how one signs in, what is missing (home page still a draft, e-mail link that would not leave, managers to name…) and what each organisation has of its own.
+- **Access and appearance** (founders): open or close the space, open it to all by e-mail, then its look. Beside it, the preview shows the page **as the client sees it**, on a computer or a phone, before saving.
+- **Clients' home page**: [the blocks of the page](#the-home-page).
 
-- **Displayed name**: replaces the server's name in the member space, the public knowledge base and the web form.
-- **Tab icon**: a small image (reduced to 64 px, 50 KB at most) that replaces the Datick icon in the browser tab when a page shows only this space.
-- **Links**: 5 at most, each with a label and an `https://` address (service status, website, contact…), shown at the foot of the space's pages.
-- **Terms of use** and **privacy policy**: an `https://` address (the portal shows a link) or the text itself, as plain text, which unfolds at the foot of the pages. They also appear under the button that opens a ticket and under the web form.
+The look is set one subject at a time:
+
+- **Name and logo**: the name replaces the server's in the client space, the public knowledge base and the web form. The **tab icon** (reduced to 64 px, 50 KB at most) replaces the Datick icon when a page shows only this space.
+- **Colour**: the text of the buttons switches to black or white depending on contrast.
+- **Welcome message**.
+- **Links**: 5 at most, each with a label and an `https://` address, shown at the foot of the pages.
+- **Terms of use** and **privacy policy**: an `https://` address, or the text itself, which unfolds at the foot of the pages. They also appear under the button that opens a ticket and under the web form.
 
 Only `https://` addresses are accepted, and no HTML is interpreted: what is typed is shown as is.
 
 ### An organisation's portal
 
-**Organisations → an organisation → Organisation portal** (founders and the **Settings** permission): the same set (name, logo, icon, colour, welcome, links, terms, privacy) for the members attached to this organisation. A field left empty keeps the space's value; a sub-organisation takes what its parent set, except what it sets itself. The public knowledge base and the web form, open to anyone without signing in, always keep the space's portal. Members see the change at most 5 minutes after it is saved.
+**Organisations → an organisation → Client space** (founders and the **Settings** permission): the same set (name, logo, icon, colour, welcome, links, terms, privacy) for the members attached to this organisation. A field left empty keeps the space's value; a sub-organisation takes what its parent set, except what it sets itself. The preview beside takes all this into account. The public knowledge base and the web form, open to anyone without signing in, always keep the space's portal. Members see the change at most 5 minutes after it is saved.

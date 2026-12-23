@@ -33,9 +33,23 @@ router.get('/:id/report', manage, async (req, res, next) => {
   }
 });
 
+// v20.1 (utils/clientCare.js): the organisation at a glance, with the reader's visibility; and what a
+// list of domains would change, before it is saved
+router.get('/:id/overview', manage, async (req, res, next) => {
+  try {
+    const { visibilityFilter } = require('../../utils/gradePermissions');
+    const o = await require('../../utils/clientCare').organization(req.guildDb, parseInt(req.params.id) || 0, await visibilityFilter(req, 't.visibility_grade_id'));
+    if (!o) return res.status(404).json({ error: 'Organisation introuvable' });
+    res.json(o);
+  } catch (err) { next(err); }
+});
+router.get('/:id/domain-effect', manage, async (req, res, next) => {
+  try { res.json(await require('../../utils/clientCare').domainEffect(req.guildDb, parseInt(req.params.id) || 0, typeof req.query.domains === 'string' ? req.query.domains.slice(0, 2000) : '')); } catch (err) { next(err); }
+});
+
 router.get('/:id/contacts', manage, async (req, res, next) => {
   try {
-    res.json(await req.guildDb(`SELECT c.id, c.display_name, c.email, c.org_manual, (SELECT ci.value FROM contact_identities ci WHERE ci.contact_id = c.id ORDER BY ci.value = c.seed DESC LIMIT 1) AS identity
+    res.json(await req.guildDb(`SELECT c.id, c.display_name, c.email, c.org_manual, c.org_portal_manager, c.org_admin, (SELECT ci.value FROM contact_identities ci WHERE ci.contact_id = c.id ORDER BY ci.value = c.seed DESC LIMIT 1) AS identity
       FROM contacts c WHERE c.organization_id = ? ORDER BY c.display_name LIMIT 500`, [parseInt(req.params.id) || 0]));
   } catch (err) { next(err); }
 });
@@ -83,7 +97,8 @@ router.get('/:id/portal', manage, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id) || 0;
     if (!(await req.guildDb('SELECT 1 FROM organizations WHERE id = ?', [id])).length) return res.status(404).json({ error: 'Organisation introuvable' });
-    res.json({ portal: await require('../../utils/portalBranding').getOrgPortal(req.guildDb, id) });
+    // under: what applies where the organisation says nothing (v20.1, for the preview)
+    res.json({ portal: await require('../../utils/portalBranding').getOrgPortal(req.guildDb, id), under: await require('../../utils/portalView').brand(req.guildDb, id, req.app.locals.client, req.guildId) });
   } catch (err) { next(err); }
 });
 router.put('/:id/portal', manage, async (req, res, next) => {

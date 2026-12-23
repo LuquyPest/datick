@@ -11,11 +11,15 @@ function todoOf(ticket, last) {
   if (ticket.resolved_at) return 'confirm';
   return ticket.stage === 'waiting' && last && last !== 'user' ? 'reply' : null;
 }
+// The last message the requester can read of each ticket: ticket id → { source, at }
+async function lastTalk(db, ids) {
+  return new Map(ids.length ? (await db(`SELECT n.ticket_id, n.source, n.created_at FROM ticket_notes n JOIN (SELECT MAX(id) AS id FROM ticket_notes
+    WHERE ticket_id IN (?) AND source IN (?) AND deleted_at IS NULL GROUP BY ticket_id) x ON x.id = n.id`, [ids, TALK])).map(r => [r.ticket_id, { source: r.source, at: r.created_at }]) : []);
+}
+// todo, and the latest news (v20.1): { from: 'client' | 'support', at }, null without any message
 async function withTodo(db, tickets) {
-  const waiting = tickets.filter(t => t.status === 'open' && t.stage === 'waiting').map(t => t.id);
-  const last = new Map(waiting.length ? (await db(`SELECT n.ticket_id, n.source FROM ticket_notes n JOIN (SELECT MAX(id) AS id FROM ticket_notes
-    WHERE ticket_id IN (?) AND source IN (?) AND deleted_at IS NULL GROUP BY ticket_id) x ON x.id = n.id`, [waiting, TALK])).map(r => [r.ticket_id, r.source]) : []);
-  return tickets.map(t => ({ ...t, todo: todoOf(t, last.get(t.id)) }));
+  const last = await lastTalk(db, tickets.map(t => t.id));
+  return tickets.map(t => { const l = last.get(t.id); return { ...t, todo: todoOf(t, l?.source), last: l ? { from: l.source === 'user' ? 'client' : 'support', at: l.at } : null }; });
 }
 
 // The agreements asked from this person by e-mail (utils/approvals.js), once their address is proven by

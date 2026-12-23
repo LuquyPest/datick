@@ -43,6 +43,11 @@ const CHANGES = [
   { id: 4, title: 'Changer le fournisseur d’accès', status: 'draft', risk: 'medium', startsAt: null, endsAt: null, assigneeId: null, assigneeName: null, createdAt: iso(60), approvals: { total: 0, approved: 0 }, awaitsMe: false, conflicts: [] },
   { id: 5, title: 'Mise à jour des postes', status: 'done', risk: 'low', startsAt: inDays(-6), endsAt: inDays(-6, 23), assigneeId: '1', assigneeName: 'Daryu', createdAt: iso(20000), approvals: { total: 1, approved: 1 }, awaitsMe: false, conflicts: [] },
 ];
+// v20.1: two cards of the same person, the look of the member space
+const CARD1 = { id: 1, memberId: '200000000000000005', name: 'membre1', email: 'membre1@example.com', kinds: ['discord', 'email'], organizationId: 1, organization: 'Acme', createdAt: iso(90000), notes: true, tickets: 4, open: 1, lastAt: iso(30) };
+const CARD2 = { id: 3, memberId: 'mail:0123456789abcdef01234569', name: 'Bruno Lefèvre', email: 'membre1@example.com', kinds: ['email'], organizationId: null, organization: null, createdAt: iso(9000), notes: false, tickets: 1, open: 0, lastAt: iso(8000) };
+const BRAND = { spaceName: 'Sunset FA', icon: null, name: null, logo: null, favicon: null, color: '#e67e22', welcome: 'Bienvenue sur le support Sunset, réponse sous 24 h.', links: [{ label: 'Statut du service', url: 'https://status.example.com' }], termsText: null, termsUrl: null, privacyText: null, privacyUrl: 'https://example.com/confidentialite' };
+
 export const MOCK = {
   '/api/eco-watch': {
     lastPollAt: iso(1), lastError: null, defaultChannelId: null, canManage: true, maxAlerts: 25, ranges: { kimsufi: 'Kimsufi' },
@@ -81,8 +86,27 @@ export const MOCK = {
     { id: 3, name: 'Globex', parentId: null, teamId: null, managerId: null, calendarId: null, domains: ['globex.example'], fields: {}, notes: '', contacts: 5, openTickets: 0 }],
   '/api/organizations/1/activity': [{ id: 2, actor: 'Daryu', action: 'organization_save', label: 'Organisation enregistrée', at: iso(90) }],
   '/api/organizations/1/contracts': { contracts: [{ id: 1, organizationId: 1, name: 'Support Or 2027', kind: 'hours', quota: 1200, startsOn: '2026-01-01', endsOn: '2026-12-31', slaPolicyId: 1, calendarId: 1, alertPercent: 80, alertDays: 30, autoRenew: true, renewalOf: null, notes: '', state: 'active', used: 450, remaining: 750, percent: 38 }], active: null },
-  '/api/organizations/1/portal': { portal: { name: 'Acme Support', logo: null, favicon: null, color: '#0b5394', welcome: null, links: [{ label: 'Intranet Acme', url: 'https://intranet.acme.example' }], termsText: null, termsUrl: 'https://acme.example/cgu', privacyText: null, privacyUrl: null } },
-  '/api/organizations/1/contacts': [{ id: 1, display_name: 'Paul Martin', email: 'paul@acme.example', org_manual: 0, identity: 'mail:000000000000000000000001' }],
+  '/api/organizations/1/portal': { portal: { name: 'Acme Support', logo: null, favicon: null, color: '#0b5394', welcome: null, links: [{ label: 'Intranet Acme', url: 'https://intranet.acme.example' }], termsText: null, termsUrl: 'https://acme.example/cgu', privacyText: null, privacyUrl: null }, under: BRAND },
+  '/api/organizations/1/contacts': [{ id: 1, display_name: 'Paul Martin', email: 'paul@acme.example', org_manual: 0, org_portal_manager: 1, org_admin: 0, identity: 'mail:000000000000000000000001' }, { id: 4, display_name: 'Julie Petit', email: 'julie@acme.example', org_manual: 1, org_portal_manager: 0, org_admin: 1, identity: 'mail:000000000000000000000002' }],
+  // v20.1: an organisation at a glance, what a domain changes, the clients overview
+  '/api/organizations/1/overview': { figures: { open: 3, late: 1, month: 8, before: 5, hours: 6.5, rating: 4.4, ratings: 9 }, unread: false,
+    tickets: [{ id: 1, subject: 'Imprimante du 2e étage', priority: 'urgent', by: 'Bruno', createdAt: iso(300), lastAt: iso(45), resolved: false }, { id: 9, subject: 'Nouveau poste pour Lina', priority: 'normal', by: 'Paul Martin', createdAt: iso(900), lastAt: iso(200), resolved: false }],
+    people: [{ id: 1, name: 'Paul Martin', email: 'paul@acme.example', identity: 'mail:000000000000000000000001', manager: true, admin: false }, { id: 4, name: 'Julie Petit', email: 'julie@acme.example', identity: 'mail:000000000000000000000002', manager: false, admin: true }],
+    contract: { id: 1, name: 'Support Or 2027', kind: 'hours', quota: 1200, used: 1020, percent: 85, endsOn: '2099-12-31', inherited: false } },
+  '/api/organizations/1/domain-effect': { domains: ['acme.example', 'acme.test'], join: 4, moved: 1, leave: 0, publicOnes: [], taken: [] },
+  '/api/organizations/0/domain-effect': { domains: ['gmail.com'], join: 6, moved: 0, leave: 0, publicOnes: ['gmail.com'], taken: [{ domain: 'globex.example', organization: 'Globex' }] },
+  '/api/clients': { figures: { contacts: 214, loose: 31, organizations: 3, open: 18 },
+    duplicates: [{ why: 'email', a: { ...CARD1, id: 1 }, b: CARD2 }, { why: 'name', a: { ...CARD2, id: 6, memberId: '200000000000000016', name: 'Paul Martin', email: null }, b: { ...CARD2, id: 7, memberId: '200000000000000017', name: 'Paul Martin', email: 'paul@acme.example' } }],
+    apart: [{ a: { id: 8, memberId: '200000000000000018', name: 'Marie Durand' }, b: { id: 9, memberId: '200000000000000019', name: 'Marie Durand' }, by: 'Daryu', at: iso(4000) }],
+    organizations: { unmanaged: [{ id: 2, name: 'Acme Lyon', contacts: 2, open: 1, gone: false }, { id: 3, name: 'Globex', contacts: 5, open: 0, gone: true }], unread: [{ id: 1, name: 'Acme', contacts: 12, open: 3 }], empty: [],
+      domains: [{ domain: 'initech.example', contacts: 4, example: 'Nadia Benali' }], contracts: [{ id: 1, organizationId: 1, organization: 'Acme', name: 'Support Or 2027', percent: 85, days: 12, endsOn: '2027-01-04' }] },
+    recent: [{ id: 5, actor: 'Daryu', action: 'contact_merge', label: 'Contacts fusionnés', at: iso(80), name: 'membre1', href: '/profils/200000000000000005' }, { id: 4, actor: 'Collègue', action: 'organization_save', label: 'Organisation enregistrée', at: iso(400), name: 'Acme', href: '/organisations/1' }] },
+  '/api/clients/duplicates/1': { duplicates: [{ why: 'email', a: { ...CARD1, id: 1 }, b: CARD2 }] },
+  '/api/profiles/200000000000000005/portal': { portal: true, blocked: false, organization: { id: 1, name: 'Acme', visibility: 'manager' }, ways: [
+    { way: 'discord', label: 'membre1', signIn: null, opens: 'onServer', open: 1, tickets: 4, reply: 1, confirm: 0, orgTickets: 0, readsOrg: false, admin: false, home: 'space' },
+    { way: 'email', label: 'membre1@example.com', signIn: 'mailOff', opens: null, open: 0, tickets: 1, reply: 0, confirm: 0, orgTickets: 11, readsOrg: true, admin: true, home: 'organization' }] },
+  '/api/portal-home/overview': { enabled: true, url: 'https://ticket.example.com/espace', emailOpen: true, discord: true, mail: false, color: '#e67e22', logo: false, legal: false, home: { online: false, at: iso(60), by: 'Daryu' }, brand: BRAND,
+    organizations: [{ id: 1, name: 'Acme', visibility: 'manager', managers: 0, admins: 1, branded: true, home: { online: true, at: iso(60), by: 'Daryu' } }, { id: 2, name: 'Acme Lyon', visibility: 'all', managers: 0, admins: 0, branded: false, home: null }] },
   '/api/chat': { slack: { configured: true, active: true, hasSecret: true, actionUrl: 'https://ticket.example.com/api/chat/slack/actions/1' }, teams: { configured: false, active: false, hasSecret: false } },
   '/api/notifications': { events: [], recipients: [], channels: [], rules: [
     { id: 1, event: 'member_reply', recipients: ['followers'], channels: ['dashboard'], emails: [], imposed: false, active: true },
@@ -174,7 +198,10 @@ export const MOCK = {
   '/api/resolution/link': { space: 'Sunset FA', ticketId: 42, subject: 'Remboursement', solution: 'Le remboursement de 50 € est parti ce matin.', by: 'Daryu', resolvedAt: new Date().toISOString() },
   '/api/signature/link': { space: 'Sunset FA', title: 'Livraison — ticket #42 (Serveur)', document: 'Ce qui a été fait\nServeur installé, sauvegardes vérifiées.', hash: 'a'.repeat(64), signer: 'Claire Client', requestedBy: 'Daryu', expiresAt: new Date(Date.now() + 864e5).toISOString() },
   '/api/member/guilds/123456789012345678/organization': { organizations: [{ id: 1, name: 'Acme', admin: true, canRead: true, portalVisibility: 'manager', contracts: [{ name: 'Forfait annuel 40 h', kind: 'hours', quota: 40, used: 12.5, remaining: 27.5, percent: 31, startsOn: '2026-01-01', endsOn: '2026-12-31', state: 'active' }],
-    assets: [{ id: 1, name: 'IMP-2E', type: 'Imprimante', status: 'in_use', serial: 'SN-1', location: '2e étage' }], tickets: [{ id: 5, subject: 'Imprimante bloquée', status: 'closed', createdAt: new Date(Date.now() - 864e5).toISOString(), closedAt: new Date().toISOString(), by: 'Paul' }],
+    assets: [{ id: 1, name: 'IMP-2E', type: 'Imprimante', status: 'in_use', serial: 'SN-1', location: '2e étage' }], tickets: [
+      { id: 7, subject: 'Imprimante du 2e étage', status: 'open', stage: 'in_progress', assigned: true, todo: null, last: { from: 'client', at: iso(45) }, createdAt: iso(300), closedAt: null, by: 'Bruno' },
+      { id: 5, subject: 'Imprimante bloquée', status: 'closed', stage: 'open', assigned: true, todo: null, last: { from: 'support', at: iso(20) }, createdAt: new Date(Date.now() - 864e5).toISOString(), closedAt: new Date().toISOString(), by: 'Paul' },
+      { id: 4, subject: 'Accès au dossier partagé', status: 'closed', stage: 'open', assigned: true, todo: null, last: { from: 'support', at: iso(20000) }, createdAt: iso(22000), closedAt: iso(20000), by: 'Paul' }],
     stats: { open: 1, closed90: 6, avgHours: 4.5 } }] },
   // v12 (ROADMAP 3.5): the delegated administrator's contacts
   '/api/member/guilds/123456789012345678/organization/contacts': { max: 500, organizations: [{ id: 1, name: 'Acme', parentId: null, portalVisibility: 'manager' }], contacts: [
@@ -692,9 +719,9 @@ export const MOCK = {
   '/api/member/me': { id: '9', username: 'membre9', avatar: null },
   '/api/member/login-options': { discord: true, email: true },
   '/api/member/tickets': [{ guild: { id: '123456789012345678', name: 'Sunset FA', icon: null }, tickets: [
-    { id: 1, subject: 'Problème de paiement', status: 'open', stage: 'waiting', todo: 'reply', created_at: iso(120), closed_at: null, assigned: true, participant: false },
+    { id: 1, subject: 'Problème de paiement', status: 'open', stage: 'waiting', todo: 'reply', last: { from: 'support', at: iso(60) }, created_at: iso(120), closed_at: null, assigned: true, participant: false },
     { id: 2, subject: 'Ancienne commande', status: 'closed', stage: 'open', created_at: iso(9000), closed_at: iso(8000), assigned: true, participant: false, rating: 5 },
-  ], orgTickets: [{ id: 7, subject: 'Imprimante du 2e étage', status: 'open', stage: 'in_progress', created_at: iso(300), closed_at: null, assigned: true, requester: 'Bruno' }] }],
+  ], orgTickets: [{ id: 7, subject: 'Imprimante du 2e étage', status: 'open', stage: 'in_progress', created_at: iso(300), closed_at: null, assigned: true, todo: null, last: { from: 'client', at: iso(45) }, requester: 'Bruno' }] }],
   '/api/member/approvals': [{ id: 4, guild: { id: '123456789012345678', name: 'Sunset FA' }, ticketId: 12, subject: 'Nouveau poste', requester: 'Julie', reason: 'Achat d\'un portable à 900 €', by: 'Lina', createdAt: iso(90) }],
   '/api/member/tickets/123456789012345678/1': { tasks: [{ title: 'Vérifier le paiement chez Stripe', state: 'done', dueAt: null }, { title: 'Rembourser la commande', state: 'todo', dueAt: null }], files: [{ id: 3, filename: 'facture-1287.pdf', size: 48213, created_at: new Date(Date.now() - 3600000).toISOString() }], upload: { enabled: true, maxMb: 10, maxFiles: 5, blocked: ['exe'] }, guild: { id: '123456789012345678', name: 'Sunset FA', icon: null, color: '#e67e22', welcome: 'Bienvenue sur le support Sunset, réponse sous 24 h.', links: [{ label: 'Statut du service', url: 'https://status.example.com' }], terms: { text: 'Le support répond du lundi au vendredi.', url: null }, privacy: { text: null, url: 'https://example.com/confidentialite' } },
     ticket: { id: 1, subject: 'Problème de paiement', status: 'open', stage: 'waiting', created_at: iso(120), assigned: true, participant: false, resolved_at: iso(30), resolution: 'Paiement validé de notre côté, réessaie maintenant.' },

@@ -8,9 +8,11 @@ import ContractsPanel from '../components/ContractsPanel';
 import DataList, { eachRow } from '../components/DataList';
 import { INPUT } from '../components/ObjectPicker';
 import PortalBranding, { PLAIN_KEYS, cleanLinks } from '../components/PortalBranding';
-import RecordPage, { ActivityTab, EditableText, PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import PortalPreview from '../components/PortalPreview';
+import RecordPage, { ActivityTab, PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
 import { fmtDate } from '../utils/format';
 import { ask } from '../utils/ask';
+import { DomainEffect, DomainsEditor, OrgContacts, OrgGlance } from './clients/OrgPanels';
 
 // Organisations (v5.3, utils/organizations.js): contacts grouped by e-mail domain or by hand,
 // with their own hours, SLA (Paramètres → Horaires → objectifs), team and account manager.
@@ -22,10 +24,11 @@ const failed = err => { toast.error(err.response?.data?.error || 'Erreur'); retu
 // v12 (ROADMAP 2.8): the portal of the organisation's members — loaded when opened, saved on its own
 function OrgPortalPanel({ orgId }) {
   const [portal, setPortal] = useState(null);
+  const [under, setUnder] = useState(null); // what applies where it says nothing
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
-    api.get(`/organizations/${orgId}/portal`).then(r => (r.data?.portal && typeof r.data.portal === 'object' ? setPortal(r.data.portal) : setFailed(true))).catch(() => setFailed(true));
+    api.get(`/organizations/${orgId}/portal`).then(r => { if (!r.data?.portal || typeof r.data.portal !== 'object') { setFailed(true); return; } setPortal(r.data.portal); setUnder(r.data.under || null); }).catch(() => setFailed(true));
   }, [orgId]);
   const save = async () => {
     setSaving(true);
@@ -34,25 +37,25 @@ function OrgPortalPanel({ orgId }) {
       for (const k of ['name', 'welcome', 'termsText', 'termsUrl', 'privacyText', 'privacyUrl']) body[k] = typeof body[k] === 'string' && body[k].trim() ? body[k].trim() : null;
       const r = await api.put(`/organizations/${orgId}/portal`, body);
       setPortal(r.data.portal);
-      toast.success('Portail de l\'organisation enregistré');
+      toast.success('Espace client enregistré');
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     finally { setSaving(false); }
   };
+  if (failed) return <p className="text-sm text-ink-3">Indisponible.</p>;
+  if (!portal) return <Loader2 size={16} className="animate-spin text-ink-4" aria-label="Chargement" />;
   return (
-    <section className={CARD}>
-      {failed ? <p className="text-xs text-ink-3">Indisponible.</p> : !portal ? <Loader2 size={14} className="animate-spin text-ink-4" /> : (
-        <div className="space-y-2">
-          <PortalBranding cfg={portal} set={(k, v) => setPortal(p => ({ ...p, [k]: v }))} keys={PLAIN_KEYS} org title="Ce que voient les membres de l'organisation" />
-          <button type="button" onClick={save} disabled={saving} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50 inline-flex items-center gap-1.5">
-            {saving && <Loader2 size={12} className="animate-spin" />}Enregistrer le portail
-          </button>
-          <Link to={`/reglages/accueil-clients?org=${orgId}`} className="tap ml-3 text-xs text-primary-light underline">Page d'accueil de cette organisation</Link>
+    <div className="grid gap-5 grid-cols-[minmax(0,1fr)] 2xl:grid-cols-2 items-start">
+      <div className="min-w-0 space-y-3">
+        <PortalBranding cfg={portal} set={(k, v) => setPortal(p => ({ ...p, [k]: v }))} keys={PLAIN_KEYS} org title="Ce que voient les membres de l'organisation" />
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={save} disabled={saving} className={PRIMARY}>{saving && <Loader2 size={12} className="animate-spin" aria-hidden="true" />}Enregistrer</button>
+          <Link to={`/reglages/accueil-clients?org=${orgId}`} className="tap text-xs text-primary-light underline">Page d'accueil de cette organisation</Link>
         </div>
-      )}
-    </section>
+      </div>
+      <PortalPreview value={portal} under={under} />
+    </div>
   );
 }
-
 
 // The free fields of the organisation (contract number, customer code…)
 function FieldsBlock({ fields, onSave }) {
@@ -108,27 +111,6 @@ function OrgTickets({ id }) {
   );
 }
 
-function OrgContacts({ id }) {
-  const [list, setList] = useState(null);
-  useEffect(() => { api.get(`/organizations/${id}/contacts`).then(r => setList(Array.isArray(r.data) ? r.data : [])).catch(() => setList(false)); }, [id]);
-  if (list === null) return <Loader2 size={16} className="animate-spin text-ink-4" />;
-  if (!list) return <p className="text-sm text-ink-3">Indisponible.</p>;
-  return (
-    <section className={CARD}>
-      {list.length === 0 && <p className="text-sm text-ink-3">Aucun contact. Un contact rejoint l'organisation par le domaine de son adresse e-mail, ou à la main depuis sa fiche.</p>}
-      <ul className="divide-y divide-overlay/5">
-        {list.map(c => (
-          <li key={c.id} className="flex flex-wrap items-center gap-x-3 py-2 text-sm">
-            <Link to={`/profils/${encodeURIComponent(c.identity)}`} className="text-ink-1 hover:text-primary-light" translate="no">{c.display_name}</Link>
-            {c.email && <span className="text-xs text-ink-3" translate="no">{c.email}</span>}
-            {!!Number(c.org_manual) && <span className="ml-auto text-xs text-ink-3">rattaché à la main</span>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 function Detail({ id, orgs, ctx, setOrgs, canManage }) {
   const navigate = useNavigate();
   const o = orgs.find(x => String(x.id) === id);
@@ -146,15 +128,16 @@ function Detail({ id, orgs, ctx, setOrgs, canManage }) {
   const tickets = { id: 'tickets', label: 'Tickets ouverts', count: o.openTickets, content: <OrgTickets id={o.id} /> };
   const tabs = !canManage ? [tickets] : [
     { id: 'apercu', label: 'Aperçu', content: <>
+      <OrgGlance org={o} />
       <TextBlock title="Notes internes" value={o.notes} onSave={set('notes')} placeholder="Ce que l'équipe doit savoir sur ce client." />
       <FieldsBlock key={JSON.stringify(o.fields)} fields={o.fields} onSave={set('fields')} />
       {children.length > 0 && <section className={CARD}><h2 className="text-sm font-semibold text-ink-1">Sous-organisations</h2>
         <ul className="mt-2 space-y-1.5 text-sm">{children.map(c => <li key={c.id} className="flex gap-3"><Link to={`/organisations/${c.id}`} className="text-ink-1 hover:text-primary-light" translate="no">{c.name}</Link><span className="text-xs text-ink-3">{`${c.openTickets} ticket(s) ouvert(s)`}</span></li>)}</ul></section>}
     </> },
     tickets,
-    { id: 'contacts', label: 'Contacts', count: o.contacts, content: <OrgContacts id={o.id} /> },
+    { id: 'contacts', label: 'Contacts', count: o.contacts, content: <OrgContacts org={o} /> },
     { id: 'contrats', label: 'Contrats', content: <section className={CARD}><ContractsPanel orgId={o.id} /></section> },
-    { id: 'portail', label: 'Portail', content: <OrgPortalPanel orgId={o.id} /> },
+    { id: 'portail', label: 'Espace client', content: <OrgPortalPanel orgId={o.id} /> },
     { id: 'activite', label: 'Activité', content: <ActivityTab url={`/organizations/${o.id}/activity`} /> },
   ];
   const parents = [{ value: '', label: 'Aucune' }, ...orgs.filter(x => !x.parentId && x.id !== o.id).map(x => ({ value: x.id, label: x.name }))];
@@ -174,14 +157,14 @@ function Detail({ id, orgs, ctx, setOrgs, canManage }) {
           <Property label="Parente" value={o.parentId} options={parents} onChange={children.length ? undefined : num('parentId')} />
           <div className="pt-3 border-t border-overlay/6 text-xs space-y-1">
             <p className="text-ink-3">Domaines d'adresse e-mail (rattachement automatique)</p>
-            <EditableText label="Domaines" value={(o.domains || []).join(', ')} onSave={set('domains')} placeholder="acme.fr, acme.com" />
+            <DomainsEditor org={o} onSave={set('domains')} />
           </div>
           <div className="pt-3 border-t border-overlay/6 text-xs space-y-1">
-            <p className="text-ink-3">Dans l'espace membre, qui voit les tickets de l'organisation</p>
+            <p className="text-ink-3">Dans l'espace client, qui voit les tickets de l'organisation</p>
             <select value={o.portalVisibility || 'none'} onChange={e => set('portalVisibility')(e.target.value)} aria-label="Qui voit les tickets de l'organisation" className={INPUT}>{VISIBILITY.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select>
           </div>
           <label className={`flex items-start gap-2 pt-3 border-t border-overlay/6 text-xs text-ink-2 ${o.managerId ? 'cursor-pointer' : 'opacity-60'}`}>
-            <input type="checkbox" checked={!!o.monthlyReport && !!o.managerId} disabled={!o.managerId} onChange={e => set('monthlyReport')(e.target.checked)} className="accent-primary mt-0.5" />
+            <input type="checkbox" checked={!!o.monthlyReport && !!o.managerId} disabled={!o.managerId} onChange={e => set('monthlyReport')(e.target.checked)} className="accent-primary mt-0.5 shrink-0" />
             Envoyer chaque mois le rapport de l'organisation à son responsable (e-mail, le 1er du mois)
           </label>
         </>}
@@ -203,6 +186,7 @@ function NewOrg({ orgs, setOrgs, onCancel }) {
       <h2 className="text-sm font-semibold text-ink-1">Nouvelle organisation</h2>
       <input autoFocus value={o.name} onChange={e => setO({ ...o, name: e.target.value })} maxLength={100} placeholder="Acme" aria-label="Nom de l'organisation" className={INPUT} />
       <input value={o.domains} onChange={e => setO({ ...o, domains: e.target.value })} placeholder="acme.fr, acme.com" aria-label="Domaines d'adresse e-mail" className={INPUT} />
+      {o.domains.trim() && <DomainEffect domains={o.domains} />}
       <select value={o.parentId} onChange={e => setO({ ...o, parentId: e.target.value })} aria-label="Organisation parente" className={INPUT}>
         <option value="">Pas de parente</option>{orgs.filter(x => !x.parentId).map(p => <option key={p.id} value={p.id}>{`Sous-organisation de ${p.name}`}</option>)}
       </select>

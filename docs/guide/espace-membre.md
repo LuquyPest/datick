@@ -1,5 +1,7 @@
 # Espace membre
 
+C'est l'**espace client** du dashboard : la page web où chacun retrouve ses tickets.
+
 Les membres se connectent sur **`/espace`** de ton domaine — avec Discord, ou **sans compte Discord** par un lien reçu par e-mail — et retrouvent tous leurs tickets, ouverts et fermés, sur chacun de tes serveurs — y compris ceux où ils ont été ajoutés comme participants.
 
 L'espace existe en **six langues** — français, anglais, espagnol, allemand, italien, portugais : celle du navigateur (anglais pour une autre langue), modifiable en bas de page. Les messages d'erreur et l'échange téléchargé suivent la même langue.
@@ -7,6 +9,7 @@ L'espace existe en **six langues** — français, anglais, espagnol, allemand, i
 - **À faire de ton côté** : tout en haut, et seulement quand il y a quelque chose — répondre au support, confirmer une solution, donner un accord demandé par e-mail à l'adresse de connexion (la même réponse que par le lien reçu, une seule fois).
 - **Chercher** : une seule recherche trouve les **services** du catalogue et les **articles** d'aide, sur la liste des tickets, l'onglet Aide, l'ouverture d'un ticket et la page d'accueil. Elle ne montre que ce que la personne peut déjà voir.
 - **Où en est ta demande** : des étapes simples en haut de chaque ticket — reçue, prise en charge, en attente de toi, résolue. Un statut personnalisé suit le statut de base dont il se comporte ; son nom reste dans l'équipe. Quand le support attend autre chose qu'une réponse du demandeur, l'étape dit « En attente » et qu'il n'y a rien à faire.
+- **Du nouveau** : chaque ticket de la liste dit sa dernière nouvelle (« Réponse du support le… »), avec **Nouvelle réponse** tant qu'elle n'a pas été lue sur cet appareil. À partir de six tickets, un champ les cherche ; les tickets terminés se replient.
 - **Suivre** : statut formulé pour eux (« en attente de ta réponse », « pris en charge »…), conversation avec le staff, note donnée, téléchargement de l'échange.
 - **Répondre** depuis le web, exactement comme en MP (mêmes limites, même salon côté staff).
 - **Fichiers** : en ouvrant un ticket ou en répondant, le membre joint jusqu'à 5 fichiers, avec les mêmes règles que les [pièces jointes des e-mails](./integrations#tickets-par-e-mail) (taille, espace total, types refusés, conservation, copie dans le salon Discord). Les fichiers du ticket se retéléchargent depuis sa page. Le membre peut aussi **enregistrer** depuis son navigateur une **capture d'écran**, une **vidéo de son écran** (90 secondes au plus) ou un **message vocal** (3 minutes au plus) : l'enregistrement rejoint les fichiers et part de la même façon ; rien ne quitte le navigateur avant l'envoi.
@@ -16,7 +19,7 @@ L'espace existe en **six langues** — français, anglais, espagnol, allemand, i
 
 ## La page d'accueil
 
-Sans réglage, un client arrive sur la liste de ses tickets. Dans **Réglages → Page d'accueil des clients** (fondateurs et permission « Paramètres »), tu composes la page qu'il voit à la place. Les blocs se règlent à gauche, l'aperçu à droite montre le résultat sur ordinateur ou sur téléphone.
+Sans réglage, un client arrive sur la liste de ses tickets. Dans **Réglages → Espace client → Page d'accueil des clients** (fondateurs et permission « Paramètres »), tu composes la page qu'il voit à la place. Les blocs se règlent à gauche, l'aperçu à droite montre le résultat sur ordinateur ou sur téléphone.
 
 ![La page d'accueil vue par un client : bandeau, recherche, demandes, tickets et articles](/images/accueil-clients.png)
 
@@ -100,7 +103,7 @@ Les entrées de FAQ d'avant la v4.2 sont reprises telles quelles, réservées au
 
 Dès que l'**e-mail de l'instance** est configuré (Instance → Santé), la page de connexion propose « Recevoir un lien de connexion » : la personne saisit son adresse et reçoit un lien **valable 15 minutes, à usage unique**. Pas de mot de passe, pas de compte à créer.
 
-- **Où elle peut ouvrir un ticket** : dans les espaces **ouverts à tous par e-mail** (Réglages → Fonctions facultatives → Espace membre web → « Ouvert à tous par e-mail »). Un espace créé sans Discord l'est d'office ; un serveur Discord ne l'est pas tant qu'un fondateur ne l'a pas coché.
+- **Où elle peut ouvrir un ticket** : dans les espaces **ouverts à tous par e-mail** (Réglages → Espace client → Accès et apparence → « Ouvert à tous par e-mail »). Un espace créé sans Discord l'est d'office ; un serveur Discord ne l'est pas tant qu'un fondateur ne l'a pas coché.
 - **Les réponses du staff** lui arrivent par l'e-mail de l'instance, avec un lien vers la conversation ; elle répond depuis la page (les réponses à l'e-mail ne sont pas lues).
 - **Notifications du navigateur** : la cloche en haut de l'espace membre (instance avec clés VAPID) affiche une notification à chaque réponse du staff, sans son contenu, qui ouvre la conversation. Valable aussi pour un compte Discord.
 - **Ses tickets envoyés par e-mail** à la boîte de support, depuis la même adresse, apparaissent aussi : le lien prouve qu'elle lit cette boîte.
@@ -237,17 +240,25 @@ Ces tickets apparaissent sous **Tickets de mon organisation**, avec le nom de la
 
 ### Mon organisation
 
-Les mêmes personnes ont un onglet **Mon organisation** : ses **contrats** (en cours, à venir et terminés, avec leur consommation), son **parc** (les éléments dont l'organisation est propriétaire : type, nom, état, numéro de série, lieu, en lecture) et son **historique** (tous ses tickets, avec le nombre d'ouverts, de résolus sur 90 jours et le délai moyen). Rien d'interne n'y figure : ni notes, ni coûts, ni champs du parc, ni ticket confidentiel.
+Les mêmes personnes ont un onglet **Mon organisation**, une organisation à la fois :
+
+- **En bref** : tickets en cours, résolus sur 90 jours, délai moyen, contrat en cours avec ce qu'il en reste, derniers tickets ;
+- **Tickets** : tous, avec leur vrai état et leur dernière nouvelle, à filtrer (en cours ou terminés, par personne) et à chercher ;
+- **Contrats** : en cours, à venir et terminés, avec leur consommation ;
+- **Parc** : les éléments dont l'organisation est propriétaire (nom, type, état, numéro de série, lieu), en lecture ;
+- **Contacts**, pour l'administrateur délégué.
+
+Rien d'interne n'y figure : ni notes, ni coûts, ni champs du parc, ni ticket confidentiel.
 
 ### L'administrateur délégué
 
-Un fondateur, ou la permission **Paramètres**, coche **Administrateur délégué** sur la fiche d'un contact rattaché à une organisation. Dans **Mon organisation**, cette personne a alors un bloc **Contacts de l'organisation**, pour son organisation et ses sous-organisations :
+Un fondateur, ou la permission **Paramètres**, coche **Administrateur délégué** sur la fiche d'un contact rattaché à une organisation. Dans **Mon organisation**, cette personne a alors un onglet **Contacts**, pour son organisation et ses sous-organisations :
 
 - **ajouter un collègue** par son adresse e-mail (et son nom), prévenu par e-mail s'il le souhaite. Ses tickets ouverts rejoignent l'organisation. Une adresse déjà rattachée à une autre organisation est refusée : c'est au support de la déplacer ;
 - **désigner un responsable**, quand l'organisation montre ses tickets à ses responsables ;
 - **retirer** quelqu'un qui est parti : il quitte l'organisation, et son adresse ne l'y ramène plus.
 
-Il ne peut ni modifier son propre accès, ni toucher un autre administrateur, ni changer les réglages de l'organisation. Un collègue ajouté ainsi, et l'administrateur lui-même, peuvent se connecter à l'espace membre par e-mail même si l'espace n'ouvre pas la connexion par e-mail à tout le monde. Chaque ajout, retrait ou responsable est inscrit au journal de l'espace (page **Journal**), avec la source **Espace membre**. Un administrateur qui ne lit pas les tickets de l'organisation ne voit que ce bloc.
+Il ne peut ni modifier son propre accès, ni toucher un autre administrateur, ni changer les réglages de l'organisation. Un collègue ajouté ainsi, et l'administrateur lui-même, peuvent se connecter à l'espace membre par e-mail même si l'espace n'ouvre pas la connexion par e-mail à tout le monde. Chaque ajout, retrait ou responsable est inscrit au journal de l'espace (page **Journal**), avec la source **Espace membre**. Un administrateur qui ne lit pas les tickets de l'organisation ne voit que cet onglet.
 
 ## Ce qui est montré, et ce qui ne l'est jamais
 
@@ -257,17 +268,22 @@ La connexion Discord ne demande que l'identité (scope `identify`) ; la connexio
 
 ## Aux couleurs du serveur
 
-**Réglages → Fonctions facultatives → Espace membre web** : l'activer ou le désactiver pour ce serveur (activé par défaut), et choisir son logo, sa couleur d'accent (le texte passe en noir ou en blanc selon le contraste) et son message d'accueil.
+**Réglages → Espace client** réunit tout, en trois onglets.
 
-Dans le même encadré (v12) :
+- **Vue d'ensemble** : ouvert ou fermé, comment on s'y connecte, ce qui manque (page d'accueil en brouillon, lien par e-mail qui ne partirait pas, responsables à désigner…) et ce que chaque organisation a de particulier.
+- **Accès et apparence** (fondateurs) : ouvrir ou fermer l'espace, l'ouvrir à tous par e-mail, puis son apparence. À côté, l'aperçu montre la page **telle que le client la voit**, sur ordinateur ou sur téléphone, avant d'enregistrer.
+- **Page d'accueil des clients** : [les blocs de la page](#la-page-d-accueil).
 
-- **Nom affiché** : remplace le nom du serveur dans l'espace membre, la base de connaissances publique et le formulaire web.
-- **Icône de l'onglet** : une petite image (réduite à 64 px, 50 Ko au plus) qui remplace l'icône Datick dans l'onglet du navigateur quand une page ne montre que cet espace.
-- **Liens** : 5 au plus, chacun avec un libellé et une adresse `https://` (statut du service, site, contact…), affichés au pied des pages de l'espace.
-- **Conditions d'utilisation** et **politique de confidentialité** : une adresse `https://` (le portail affiche un lien) ou le texte lui-même, en texte brut, qui se déplie au pied des pages. Elles apparaissent aussi sous le bouton d'ouverture d'un ticket et sous le formulaire web.
+L'apparence se règle un sujet à la fois :
+
+- **Nom et logo** : le nom remplace celui du serveur dans l'espace client, la base de connaissances publique et le formulaire web. L'**icône de l'onglet** (réduite à 64 px, 50 Ko au plus) remplace l'icône Datick quand une page ne montre que cet espace.
+- **Couleur** : le texte des boutons passe en noir ou en blanc selon le contraste.
+- **Message d'accueil**.
+- **Liens** : 5 au plus, chacun avec un libellé et une adresse `https://`, affichés au pied des pages.
+- **Conditions d'utilisation** et **politique de confidentialité** : une adresse `https://`, ou le texte lui-même, qui se déplie au pied des pages. Elles apparaissent aussi sous le bouton d'ouverture d'un ticket et sous le formulaire web.
 
 Seules les adresses `https://` sont acceptées, et aucun HTML n'est interprété : ce qui est saisi s'affiche tel quel.
 
 ### Le portail d'une organisation
 
-**Organisations → une organisation → Portail de l'organisation** (fondateurs et permission **Paramètres**) : le même ensemble (nom, logo, icône, couleur, accueil, liens, conditions, confidentialité) pour les membres rattachés à cette organisation. Un champ laissé vide garde la valeur de l'espace ; une sous-organisation reprend ce que sa parente a réglé, sauf ce qu'elle règle elle-même. La base de connaissances publique et le formulaire web, ouverts à tous sans connexion, gardent toujours le portail de l'espace. Les membres voient le changement au plus tard 5 minutes après l'enregistrement.
+**Organisations → une organisation → Espace client** (fondateurs et permission **Paramètres**) : le même ensemble (nom, logo, icône, couleur, accueil, liens, conditions, confidentialité) pour les membres rattachés à cette organisation. Un champ laissé vide garde la valeur de l'espace ; une sous-organisation reprend ce que sa parente a réglé, sauf ce qu'elle règle elle-même. L'aperçu à côté tient compte de tout cela. La base de connaissances publique et le formulaire web, ouverts à tous sans connexion, gardent toujours le portail de l'espace. Les membres voient le changement au plus tard 5 minutes après l'enregistrement.

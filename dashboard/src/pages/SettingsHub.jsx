@@ -14,6 +14,8 @@ import { ask } from '../utils/ask';
 // title and purpose, and a summary of its blocks. The pages are the same as before: nothing changes
 // in what they save.
 
+// The families shown as one page with tabs, and the name of these tabs
+
 function Tile({ icon: Icon, tone, size = 'md' }) {
   const box = size === 'lg' ? 'w-11 h-11 rounded-xl' : size === 'sm' ? 'w-6 h-6 rounded-md' : 'w-8 h-8 rounded-lg';
   const px = size === 'lg' ? 22 : size === 'sm' ? 14 : 17;
@@ -168,7 +170,7 @@ export default function SettingsHub() {
     );
   }
 
-  // ── v18.0: the automations; v19.0: the time limits. One place with its tabs instead of the menu of the settings ──
+  // ── v18.0: the automations; v19.0: the time limits, v20.1: the member space. One place with its tabs instead of the menu of the settings ──
   if (category.tabs) {
     return (
       <main ref={mainRef} className="p-4 md:p-6 space-y-5 max-w-6xl" aria-labelledby="settings-page-title">

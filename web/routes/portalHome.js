@@ -13,6 +13,14 @@ router.use((req, res, next) => {
   next();
 });
 
+// v20.1: the member space at a glance, and its look as a client receives it (utils/portalView.js)
+router.get('/overview', async (req, res, next) => {
+  try {
+    const V = require('../../utils/portalView');
+    res.json({ ...(await V.overview(req.guildDb)), brand: await V.brand(req.guildDb, null, req.app.locals.client, req.guildId) });
+  } catch (err) { next(err); }
+});
+
 async function send(req, res) {
   const db = req.guildDb, org = req.orgId;
   const [o] = org ? await db('SELECT id, name, parent_id FROM organizations WHERE id = ?', [org]) : [];
