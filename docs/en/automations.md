@@ -74,6 +74,20 @@ Each save of a rule keeps a **version** (the last 20): **Versions** lists them w
 
 **At most N times per ticket** limits how many times a rule acts on the same ticket (empty: no limit). Whatever happens, a rule does not act more than **20 times in one hour** on the same ticket (protection against loops, for example between two tools calling each other). The list shows how many times each rule acted and the last time; its page, on how many tickets. A **failure** is an action that could not be done (deleted team, refused e-mail…): the page says which one and on which ticket; the count starts again at zero at the next save.
 
+### The journal
+
+**Settings → Automations → Journal** (founders) lists each run: the automation, the ticket, the steps done and the result. It starts when version 18.3 is installed.
+
+| Result | What it means |
+|---|---|
+| **Done** | The steps are done |
+| **Skipped** | The rule did nothing, with the reason: the conditions not met, the limit per ticket, the loop protection, a rule already in progress, nothing to change |
+| **In progress** | The rule waits for what comes next |
+| **Stopped** | The rule stopped on the way, with the reason |
+| **Failed** | A step could not be done; **Fix the step** opens it |
+
+Filter by automation, result and period, and export to CSV. The journal keeps the type of the steps, never the text of messages nor addresses. It keeps 30 days, and 7 days for what was skipped. Rules, simple rules by subject, SLA escalations, the closing of resolved tickets, the requester's inactivity, the staff reminder, recurring tickets, monitoring alerts and scheduled reports are listed; the survey and the retention are not.
+
 ### An SLA deadline is close
 
 The rule plays when an objective (first response, resolution, next response) enters the **last quarter** of its time, once per deadline; the **SLA objective getting close** condition chooses which ones. For a precise delay (« 1 h before »), use **time passes** with an SLA deadline instead.

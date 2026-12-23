@@ -16,7 +16,7 @@ const MOMENTS = [['open', 'À l\'ouverture d\'un ticket'], ['during', 'Pendant l
 const hours = x => `Avertit après ${x.warn} h, ferme après ${x.close} h`;
 const schedule = x => { const day = x.frequency === 'weekly' ? DAYS[x.weekday] : x.frequency === 'monthly' ? `Le ${x.monthday}` : ''; return <><span>{FREQ.find(f => f[0] === x.frequency)?.[1]}</span>{day && <>, <span>{day}</span></>}, <span className="tabular-nums">{x.time}</span></>; };
 // label: its nature · title: its name when nobody typed one · text: what it does, in one line
-const KINDS = {
+export const KINDS = {
   rule: { label: 'Règle', icon: Zap, group: 'regles' },
   subjects: { label: 'Classement', icon: ListFilter, group: 'regles', title: 'Classement par sujet et mots-clés', text: x => `${x.count} règle(s) simple(s)` },
   sla: { label: 'SLA', icon: BellRing, group: 'delais', text: x => `Escalade de l'objectif : ${x.levels} niveau(x)` },
@@ -90,7 +90,7 @@ function Moment({ title, items, ctx }) {
                     </span>
                   </th>
                   <td className={`${TD} hidden lg:table-cell`}>{k.label}</td>
-                  <td className={`${TD} hidden md:table-cell tabular-nums`}>{x.week === null ? <span className="text-ink-3">Non compté</span> : x.week ? `${x.week} ticket(s)` : 'Aucun'}</td>
+                  <td className={`${TD} hidden md:table-cell tabular-nums`}>{x.week === null ? <span className="text-ink-3">Non compté</span> : x.week ? <Link to={`/reglages/journal-automatisations?automation=${encodeURIComponent(x.id)}&days=7`} className="text-primary-light hover:underline">{`${x.week} ticket(s)`}</Link> : 'Aucun'}</td>
                   <td className={`${TD} hidden md:table-cell`}>{x.lastAt ? <time>{fmtDate(x.lastAt)}</time> : x.nextAt ? <><span>Prochain :</span> <time>{fmtDate(x.nextAt)}</time></> : <span className="text-ink-3">{x.week === null ? '—' : 'Jamais'}</span>}</td>
                   <td className={`${TD} ml-8 sm:ml-0`}><State x={x} /></td>
                 </tr>

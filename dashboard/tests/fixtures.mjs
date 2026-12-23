@@ -92,6 +92,17 @@ export const MOCK = {
       conditions: [{ field: 'stage', not: false, values: ['waiting'] }], actions: [{ type: 'reply', value: 'Bonjour, as-tu pu essayer notre solution ?' }],
       // v16.0: a draft beside the rule that goes on
       draft: { name: 'Relance du demandeur', triggers: ['time'], timer: { basis: 'last_staff', minutes: 1440, direction: 'after', businessHours: true }, match: 'all', stop: false, conditions: [{ field: 'stage', not: false, values: ['waiting'] }], actions: [{ type: 'reply', value: 'Bonjour, as-tu pu essayer notre solution ?' }], elseActions: [], maxRuns: null } }] },
+  // v18.3: what they did
+  '/api/automations/runs': { total: 8, rows: [
+    ['rule', 1, 'Clients VIP', 'done', '2026-12-23T10:00:00Z', 1, 'Imprimante en panne', { trigger: 'created', branch: 'then', done: ['priority', 'tagAdd', 'note', 'notify'], failed: [] }],
+    ['subjects', 7, 'Mots-clés : imprimante', 'done', '2026-12-23T09:42:00Z', 2, 'Accès au VPN', { trigger: 'created', branch: 'then', done: ['priority'], failed: [] }],
+    ['rule', 1, 'Clients VIP', 'skipped', '2026-12-23T09:15:00Z', 3, 'Question de facture', { trigger: 'created', why: 'conditions', unmet: ['requester', 'text'] }],
+    ['resolved', null, null, 'done', '2026-12-23T06:00:00Z', 4, 'Mot de passe oublié', { done: ['close'] }],
+    ['sla', 1, 'Incidents urgents', 'done', '2026-12-22T16:20:00Z', 5, 'Serveur lent', { objective: 'ttr', percent: 80, done: ['notify'] }],
+    ['rule', 3, 'Alerte supervision', 'failed', '2026-12-21T08:00:00Z', 6, 'Disque plein', { trigger: 'webhook', branch: 'then', done: ['priority'], failed: [{ action: 'sideMail', step: 'actions:1', reason: null }] }],
+    ['rule', 4, 'Arrivée d\'un salarié', 'waiting', '2026-12-20T10:00:00Z', 7, 'Arrivée de Léa', { trigger: 'created', branch: 'then', done: ['approval', 'tasks'], failed: [] }],
+    ['rule', 4, 'Arrivée d\'un salarié', 'stopped', '2026-12-19T10:00:00Z', 8, 'Arrivée de Tom', { trigger: 'created', branch: 'then', done: ['approval'], failed: [], reason: 'validation refusée ou annulée' }],
+  ].map(([kind, refId, name, result, at, ticketId, subject, detail], i) => ({ id: 100 - i, kind, refId, name, result, at, ticketId, subject, detail, href: kind === 'rule' ? `/reglages/regles/${refId}` : null })) },
   // v18.0: everything the space does on its own
   '/api/automations': { automations: [
     ...[['1', 'Clients VIP', 'open', 12, '2026-12-23T10:00:00Z', [{ type: 'priority', value: 'urgent' }, { type: 'tagAdd', value: 1 }, { type: 'notify', value: ['1'] }]], ['4', 'Arrivée d\'un salarié', 'open', 4, '2026-12-20T10:00:00Z', [{ type: 'tasks', value: 1 }, { type: 'reply', value: 'Tout est prêt pour son arrivée.' }]]]

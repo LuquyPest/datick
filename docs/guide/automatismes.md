@@ -74,6 +74,20 @@ Chaque enregistrement d'une règle en garde une **version** (les 20 dernières) 
 
 **Au plus N fois par ticket** limite le nombre de fois où une règle agit sur un même ticket (vide : sans limite). Quoi qu'il arrive, une règle n'agit pas plus de **20 fois en une heure** sur le même ticket (protection contre les boucles, par exemple entre deux outils qui s'appellent). La liste montre combien de fois chaque règle a agi et la dernière fois ; sa page, sur combien de tickets. Un **échec** est une action qui n'a pas pu se faire (équipe supprimée, e-mail refusé…) : la page dit laquelle et sur quel ticket ; le compte repart de zéro au prochain enregistrement.
 
+### Le journal
+
+**Réglages → Automatisations → Journal** (fondateurs) liste chaque passage : l'automatisation, le ticket, les étapes faites et le résultat. Il commence à l'installation de la version 18.3.
+
+| Résultat | Ce que ça veut dire |
+|---|---|
+| **Fait** | Les étapes sont faites |
+| **Ignoré** | La règle n'a rien fait, avec la raison : les conditions non remplies, la limite par ticket, la protection contre les boucles, une règle déjà en cours, rien à changer |
+| **En cours** | La règle attend la suite |
+| **Arrêté** | La règle s'est arrêtée en route, avec la raison |
+| **Échec** | Une étape n'a pas pu se faire ; **Corriger l'étape** l'ouvre |
+
+On filtre par automatisation, résultat et période, et on exporte en CSV. Le journal garde le type des étapes, jamais le texte des messages ni les adresses. Il garde 30 jours, et 7 jours pour ce qui a été ignoré. Les règles, les règles simples par sujet, les escalades SLA, la fermeture des tickets résolus, l'inactivité du demandeur, le rappel au staff, les tickets récurrents, les alertes de supervision et les rapports programmés y figurent ; l'enquête et la conservation, non.
+
 ### Une échéance SLA approche
 
 La règle joue quand un objectif (prise en charge, résolution, prochaine réponse) entre dans le **dernier quart** de son temps, une fois par échéance ; la condition **Objectif SLA qui approche** choisit lesquels. Pour un délai précis (« 1 h avant »), utilise plutôt **le temps passe** avec une échéance SLA.

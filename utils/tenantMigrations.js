@@ -2998,6 +2998,27 @@ const MIGRATIONS = [
     name: 'Kanban : limite par colonne (v17)', // web/routes/tickets/board.js
     statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS board_limits TEXT DEFAULT NULL'],
   },
+  {
+    version: 165,
+    name: 'Journal des automatisations (v18.3)', // utils/automationJournal.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS automation_runs (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        kind VARCHAR(16) NOT NULL,
+        ref_id INT DEFAULT NULL,
+        name VARCHAR(120) DEFAULT NULL,
+        ticket_id INT DEFAULT NULL,
+        flow_id INT DEFAULT NULL,
+        result VARCHAR(10) NOT NULL,
+        detail JSON DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_ar_ref (kind, ref_id),
+        KEY idx_ar_created (created_at),
+        KEY idx_ar_flow (flow_id),
+        CONSTRAINT fk_ar_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

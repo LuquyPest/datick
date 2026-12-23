@@ -21,6 +21,7 @@ const { matchesSubject, norm } = require('./subjectMatch');
 const { CONFIDENTIAL } = require('./gradePermissions');
 const logger = require('./logger');
 const flows = require('./ruleFlows');
+const journal = require('./automationJournal');
 
 const TRIGGERS = ['created', 'member_reply', 'staff_reply', 'stage', 'priority', 'time', 'tag_added', 'tag_removed', 'assigned', 'unassigned', 'sla_warning', 'webhook'];
 // Triggers that cannot be combined with another one (their own moment: a timer, a call)
@@ -531,7 +532,7 @@ async function apply(env, a, rule) {
     case 'sideMail': {
       const r = await require('./sideConversations').start({ db, client, guildId, ticket: t, actor: RULE_ACTOR, input: require('./sideConversations').ruleMail(a.value, t) });
       if (r.error) logger.warn('Règle : e-mail à un tiers', { guildId, ticketId: t.id, rule: rule.name, err: r.error });
-      if (r.error) await noteFailure(db, rule.id, { action: a.type, ticketId: t.id, reason: r.error });
+      if (r.error) { await noteFailure(db, rule.id, { action: a.type, ticketId: t.id, reason: r.error }); env.failed?.push({ action: a.type, reason: r.error }); }
       if (!r.error) env.refs?.sides.push(r.id);
       return r.error ? null : `e-mail à ${a.value.address}`;
     }
@@ -541,6 +542,7 @@ async function apply(env, a, rule) {
       if (r.error) {
         logger.warn('Règle : validation', { guildId, ticketId: t.id, rule: rule.name, err: r.error });
         await noteFailure(db, rule.id, { action: a.type, ticketId: t.id, reason: r.raw ? null : r.error });
+        env.failed?.push({ action: a.type, reason: r.raw ? null : r.error });
         return null;
       }
       env.refs?.approvals.push(r.id);
@@ -600,37 +602,48 @@ async function runRules({ db, client, guildId, ticketId, trigger, actor = null, 
   const rules = only || (await listRules(db)).filter(r => r.active && r.triggers.includes(trigger));
   if (!rules.length) return [];
   const env = { db, client, guildId, ticketId, tm };
-  const applied = [];
+  const applied = [], passages = [];
+  // v18.3: the journal of the automations (utils/automationJournal.js). A simple rule by subject says what it
+  // did, not the tickets it left alone.
+  const say = (rule, result, detail, flowId) => { if (rule.id && !(rule.origin === 'subject' && result === 'skipped')) passages.push({ kind: rule.origin === 'subject' ? 'subjects' : 'rule', refId: rule.id, name: rule.name, ticketId, flowId, result, detail: { trigger, ...detail } }); };
   let budget = MAX_EVENT_ACTIONS;
   for (const rule of rules) {
     const ctx = await contextOf(db, guildId, ticketId, { message, address, event });
     if (!ctx || ctx.t.status !== 'open') break;
-    const { matched } = await evaluate(db, rule, ctx);
+    const { matched, results } = await evaluate(db, rule, ctx);
     // v12: SINON — the other branch when the conditions do not hold
     const branch = matched ? rule.actions : (rule.elseActions || []);
-    if (!branch.length) continue;
+    if (!branch.length) { if (!matched) say(rule, 'skipped', { why: 'conditions', unmet: journal.unmetOf(results) }); continue; }
+    const side = matched ? 'then' : 'else';
     // v12: limit of runs per ticket, and the guard against loops
     const may = rule.id ? await mayRun(db, rule, ticketId) : { ok: true };
     if (!may.ok) {
       if (may.why === 'guard') logger.warn('Règle : limite anti-boucle atteinte', { guildId, ticketId, rule: rule.id });
+      say(rule, 'skipped', { why: may.why, branch: side });
       continue;
     }
     // v14.7: a branch that waits goes on by itself, one flow at a time per rule and ticket
     const stepped = !!rule.id && flows.hasSteps(branch);
     const flow = stepped ? await flows.start({ db, client, guildId, ticketId, rule, actions: branch, trigger, branch: matched ? 'then' : 'else', tm }).catch(err => { logger.error('Règle : enchaînement', { guildId, ticketId, rule: rule.id, err: err.message }); return null; }) : null;
-    if (stepped && !flow) continue;
+    if (stepped && !flow) { say(rule, 'skipped', { why: 'running', branch: side }); continue; }
     if (flow) await countRun(db, rule.id, ticketId).catch(() => null);
-    const done = [];
-    for (const a of flow ? [] : branch) {
+    const done = [], types = [], failed = [];
+    for (const [i, a] of (flow ? [] : branch).entries()) {
       if (budget-- <= 0) break;
+      env.failed = [];
       try {
         const r = await apply(env, a, rule);
-        if (r) done.push(r);
+        if (r) { done.push(r); types.push(a.type); }
       } catch (err) {
+        env.failed.push({ action: a.type });
         logger.error('Règle : action', { guildId, ticketId, rule: rule.id, action: a.type, err: err.message });
         await noteFailure(db, rule.id, { action: a.type, ticketId });
       }
+      failed.push(...env.failed.map(x => ({ ...x, step: `${matched ? 'actions' : 'elseActions'}:${i}` })));
     }
+    if (flow) say(rule, flow.status === 'waiting' || flow.status === 'stopped' ? 'waiting' : flow.failed.length ? 'failed' : 'done', { branch: side, done: flow.types, failed: flow.failed }, flow.id);
+    else if (failed.length || types.length) say(rule, failed.length ? 'failed' : 'done', { branch: side, done: types, failed });
+    else say(rule, 'skipped', { why: 'nothing', branch: side });
     if (done.length) {
       await recordEvent(db, { actor: RULE_ACTOR, action: 'ticket_rule', ticketId, details: { rule: rule.name, trigger, actions: done, ...(matched ? {} : { branch: 'else' }) } });
       if (rule.id) await countRun(db, rule.id, ticketId).catch(() => null);
@@ -638,6 +651,7 @@ async function runRules({ db, client, guildId, ticketId, trigger, actor = null, 
     applied.push({ rule: rule.name, actions: flow ? flow.done : done, ...(flow ? { flow: flow.status } : {}), branch: matched ? 'then' : 'else' });
     if (rule.stop || budget <= 0) break;
   }
+  await journal.write(db, passages);
   return applied;
 }
 // For the event hooks (reply, status, priority): never blocks nor fails the change itself

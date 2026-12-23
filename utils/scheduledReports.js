@@ -93,8 +93,9 @@ async function runForGuild({ db, guildId }, now = Date.now()) {
   for (const rec of due) {
     const claim = await db('UPDATE scheduled_reports SET next_run_at = ? WHERE id = ? AND next_run_at = ?', [recurring.nextRun(rec, now), rec.id, rec.nextRunAt]);
     if (!claim.affectedRows) continue;
-    try { await sendNow(db, guildId, rec); await db('UPDATE scheduled_reports SET last_sent_at = NOW(), last_error = NULL WHERE id = ?', [rec.id]); n++; }
-    catch (err) { await db('UPDATE scheduled_reports SET last_error = ? WHERE id = ?', [String(err.message).slice(0, 300), rec.id]).catch(() => null); }
+    const journal = (result, detail) => require('./automationJournal').write(db, { kind: 'report', refId: rec.id, name: rec.name, result, detail });
+    try { await sendNow(db, guildId, rec); await db('UPDATE scheduled_reports SET last_sent_at = NOW(), last_error = NULL WHERE id = ?', [rec.id]); n++; await journal('done', { done: ['send'] }); }
+    catch (err) { await db('UPDATE scheduled_reports SET last_error = ? WHERE id = ?', [String(err.message).slice(0, 300), rec.id]).catch(() => null); await journal('failed', { failed: [{ action: 'send' }] }); }
   }
   return n;
 }

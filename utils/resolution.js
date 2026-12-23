@@ -116,7 +116,8 @@ async function runResolutionAutoClose(client) {
     const due = await db("SELECT * FROM tickets WHERE status = 'open' AND resolved_at IS NOT NULL AND resolved_at <= NOW() - INTERVAL ? DAY", [s.autoCloseDays]).catch(() => []);
     for (const ticket of due) {
       await note(db, ticket.id, AUTO_CLOSER, `🔒 Fermé automatiquement : résolu depuis ${s.autoCloseDays} jour(s), sans réponse du demandeur.`).catch(() => null);
-      await closeResolved({ db, client, guildId: guild_id, ticket, by: AUTO_CLOSER }).then(() => closed++).catch(e => console.error('résolution: clôture auto', guild_id, ticket.id, e.message));
+      await closeResolved({ db, client, guildId: guild_id, ticket, by: AUTO_CLOSER }).then(() => { closed++; return true; }).catch(e => { console.error('résolution: clôture auto', guild_id, ticket.id, e.message); return false; })
+        .then(ok => require('./automationJournal').write(db, { kind: 'resolved', ticketId: ticket.id, result: ok ? 'done' : 'failed', detail: ok ? { done: ['close'] } : { failed: [{ action: 'close' }] } }));
     }
   }
   return closed;

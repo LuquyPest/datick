@@ -18,6 +18,17 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v18.3.0',
+    date: 'à venir',
+    title: 'Le journal des automatisations',
+    titleEn: 'The automation journal',
+    changes: [
+      { type: 'new', text: 'Réglages → Automatisations → Journal : chaque passage, le ticket, les étapes faites et le résultat. On filtre par automatisation, résultat et période, et on exporte en CSV.', en: 'Settings → Automations → Journal: each run, the ticket, the steps done and the result. Filter by automation, result and period, and export to CSV.' },
+      { type: 'new', text: 'Une règle ignorée dit pourquoi : les conditions non remplies, la limite atteinte, ou rien à changer. Une étape en échec s\'ouvre d\'un clic pour être corrigée.', en: 'A skipped rule says why: the conditions not met, the limit reached, or nothing to change. A failed step opens in one click to be fixed.' },
+      { type: 'impr', text: 'Le journal commence à cette version. Il garde 30 jours (7 pour ce qui a été ignoré), sans le texte des messages ni les adresses.', en: 'The journal starts with this version. It keeps 30 days (7 for what was skipped), without the text of messages nor addresses.' },
+    ],
+  },
+  {
     version: 'v18.2.0',
     date: '23 décembre 2026',
     title: 'Neuf modèles d\'automatisations',

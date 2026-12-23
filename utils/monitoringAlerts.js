@@ -86,6 +86,7 @@ async function openTicket({ db, client, guildId, src, alert }) {
     if (row) await require('./teams').routeTicket({ db, tm, ticket: row, teamId: src.team_id, actor });
   }
   await recordEvent(db, { actor, action: 'monitoring_alert', ticketId: res.ticket.id, details: { source: src.name, alert: alert.title } });
+  await require('./automationJournal').write(db, { kind: 'monitoring', refId: src.id, name: src.name, ticketId: res.ticket.id, result: 'done', detail: { done: ['open'] } });
   return res.ticket.id;
 }
 
