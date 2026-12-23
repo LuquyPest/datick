@@ -111,7 +111,7 @@ export default function KbEditor({ kb: { data, reload, canManage, user }, id, on
   return (
     <div onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !e.defaultPrevented) { e.preventDefault(); save(); } }}>
       <div className="sticky top-0 z-10 glass-dark border-b border-overlay/6 pl-14 lg:pl-6 pr-3 sm:pr-6 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-sm min-w-0">
+        <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-1.5 text-sm min-w-0">
           <Link to="/faq" className="font-medium text-primary-light hover:underline">Base de connaissances</Link><ChevronRight size={14} className="text-ink-4 shrink-0" aria-hidden="true" />
           {entry && <><Link to={`/faq/${entry.id}`} translate="no" className="max-w-48 truncate text-primary-light hover:underline">{entry.question}</Link><ChevronRight size={14} className="text-ink-4 shrink-0" aria-hidden="true" /></>}
           <h1 aria-current="page" className="font-semibold text-ink-1 whitespace-nowrap">{entry ? 'Modifier' : 'Nouvel article'}</h1>
