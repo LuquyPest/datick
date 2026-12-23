@@ -286,6 +286,8 @@ const PAGES = [
   ['reglages-automatisations', '/reglages/automatisations', 'À l\'ouverture d\'un ticket'], // v18.0
   ['reglages-automatisations-arretees', '/reglages/automatisations?vue=arretees', 'Rappel à la personne en charge'],
   ['reglages-regles', '/reglages/regles', 'Règles'],
+  ['reglages-modeles', '/reglages/modeles', 'Enchaîner plusieurs étapes'],
+  ['regle-modele', '/reglages/regles/nouvelle?modele=arrivee', 'Matériel'],
   ['reglages-formulaires', '/reglages/formulaires', 'Signaler un problème'],
   ['reglages-formulaire', '/reglages/formulaires/1', 'Utilisé par'], // v16.2: one page per form, service and panel
   ['reglages-service', '/reglages/catalogue/1', 'Autres tickets ouverts par la même demande'],
@@ -898,6 +900,20 @@ async function pass(spec) {
     });
     await step('adresse d\'étape inconnue : le déclencheur', async () => { await go('/reglages/regles/1?etape=foo/1/2:0'); return chosen(card(/^Quand /)); });
     await step('nouvelle règle : vide, titre traduit', async () => { await go('/reglages/regles/nouvelle'); return await page.getByText('Ajoute au moins une étape').isVisible() && await page.getByRole('heading', { name: 'Nouvelle règle', exact: true }).getAttribute('translate') === null && await page.getByRole('button', { name: 'Activer', exact: true }).isDisabled(); });
+    // v18.2: a template, its two blanks, then the draft
+    await step('modèle : la règle est écrite, rien n\'est créé', async () => {
+      sent.length = 0; await go('/reglages/automatisations'); await page.getByRole('link', { name: 'Nouvelle automatisation' }).click({ timeout: 4000 });
+      await page.getByRole('link', { name: /^Donner à la bonne équipe/ }).click({ timeout: 4000 });
+      await page.getByText('Ouvre chaque carte « À compléter » pour finir ce modèle.').waitFor({ timeout: 4000 });
+      return await page.getByLabel('Nom de la règle').inputValue() === 'Donner à la bonne équipe' && await page.getByRole('button', { name: /À compléter$/ }).count() === 2 && await page.getByRole('button', { name: 'Enregistrer le brouillon', exact: true }).isDisabled() && !sent.length;
+    });
+    await step('modèle complété : enregistré éteint', async () => {
+      await card(/^Si /).click(); await page.getByRole('group', { name: 'Valeurs' }).getByRole('button').first().click({ timeout: 4000 });
+      await card(/^Étape 1 /).click(); await page.getByLabel('Équipe', { exact: true }).selectOption({ index: 1 });
+      await press('Enregistrer le brouillon'); await page.waitForTimeout(300);
+      const b = sent.find(c => c[0] === 'POST' && c[1] === '/api/rules')?.[2];
+      return b?.active === false && b.conditions[0].values.length === 1 && b.actions[0].type === 'team' && Number.isInteger(b.actions[0].value);
+    });
     await page.unroute(RULES, answers);
     if (wrong.length) failures.push(`[${theme}] automatisations et règle en schéma : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} automatisations et règle en schéma`);

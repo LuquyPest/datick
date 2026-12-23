@@ -31,6 +31,7 @@ const PortalHomePage = lazy(() => import('../pages/settings/PortalHomePage'));
 const ObjectTypes  = lazy(() => import('../pages/settings/ObjectTypes'));
 const Workflow     = lazy(() => import('../pages/settings/Workflow'));
 const Automations  = lazy(() => import('../pages/settings/Automations'));
+const RuleTemplates = lazy(() => import('../pages/settings/RuleTemplates'));
 const RulesEditor  = lazy(() => import('../components/RulesEditor'));
 
 // tone: the colour of the family's icon (text-*-400 is darkened by the light theme, index.css)
@@ -78,6 +79,7 @@ export const PAGES = [
 
   // v18.0: the pages of this family share a header and tabs (pages/SettingsHub.jsx)
   { id: 'automatisations', category: 'automatismes', label: 'Vue d\'ensemble', description: 'Tout ce que Datick fait tout seul, au même endroit.', icon: Zap, page: Automations, ...founder, keywords: 'automatisation automatique escalade délai inactivité récurrent relance sla' },
+  { id: 'modeles', category: 'automatismes', label: 'Modèles', description: 'Des automatisations déjà écrites, à compléter.', icon: LayoutTemplate, page: RuleTemplates, ...founder, keywords: 'modèle exemple règle automatisation' },
   { id: 'regles', category: 'automatismes', label: 'Règles', description: 'Ce qui se passe tout seul à l\'ouverture, à une réponse ou quand le temps passe.', icon: Repeat, page: RulesEditor, tab: 'regles', ...founder, keywords: 'automatisation règle déclencheur' },
   { id: 'workflow', category: 'automatismes', label: 'Workflow', description: 'Les changements de statut permis et leurs conditions (permission, personne assignée, champs à remplir).', icon: WorkflowIcon, page: Workflow, ...manage, keywords: 'transitions statuts étapes conditions circuit' },
 

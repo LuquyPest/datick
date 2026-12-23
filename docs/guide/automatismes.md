@@ -41,6 +41,8 @@ Toutes les tâches planifiées passent par **BullMQ** (Redis) : chacune ne s'ex�
 
 La liste montre chaque règle en une phrase (« Quand… Si… Alors… »), son état, son dernier passage, ses exécutions et ses **échecs**. Chaque règle a sa page : le schéma à gauche, une seule carte ouverte à droite avec l'**essai** dessous, et les **versions**. Clique une carte (*Quand*, *Si*, une étape, *Limites*) pour la régler ; « À compléter » signale une étape à laquelle il manque quelque chose. L'adresse garde la carte ouverte.
 
+**Partir d'un modèle** : **Réglages → Automatisations → Modèles** propose neuf départs, rangés par but (trier et attribuer, ne rien oublier, enchaîner plusieurs étapes). La règle s'ouvre déjà écrite ; ouvre les cartes « À compléter », essaie, puis enregistre. Rien n'est créé avant.
+
 **Brouillon** : **Enregistrer le brouillon** garde ton travail sans rien appliquer. Sur une règle active, la version publiée continue ; **Publier** la remplace, **Abandonner le brouillon** y revient. Une règle neuve ne fait rien avant **Activer**.
 
 Les règles passent **dans l'ordre** de la liste (flèches) ; **« arrêter après cette règle »** empêche les suivantes. Chaque règle appliquée est notée au **journal du ticket** (« règle *Clients VIP* appliquée : priorité urgente, tag VIP »). **Essayer** montre, sur un ticket existant, quelles conditions (et quels groupes) sont remplies, et marque sur le schéma les étapes qui se feraient (« Alors » ou « Sinon »), sans rien changer. **Simuler sur les 50 derniers tickets** compte, sans rien modifier, combien prendraient « Alors », « Sinon » ou rien (sans message ni événement : les conditions sur les mots du message, le tag de l'événement ou l'objectif SLA ne sont pas remplies dans la simulation).

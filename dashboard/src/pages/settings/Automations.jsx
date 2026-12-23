@@ -124,7 +124,7 @@ export default function Automations() {
         <div role="group" aria-label="Filtrer" className="flex flex-wrap gap-1.5">
           {VIEWS.map(v => <button key={v[0]} type="button" aria-pressed={v === view} onClick={() => set('vue', v[0])} className={`px-3 py-2 rounded-lg text-xs border ${v === view ? 'border-primary/50 bg-primary/10 text-ink-1 font-medium' : 'border-overlay/8 text-ink-3 hover:text-ink-1'}`}>{v[1]}</button>)}
         </div>
-        <Link to="/reglages/regles/nouvelle" className={`${PRIMARY} ml-auto`}><Plus size={13} aria-hidden="true" />Nouvelle règle</Link>
+        <Link to="/reglages/modeles" className={`${PRIMARY} ml-auto`}><Plus size={13} aria-hidden="true" />Nouvelle automatisation</Link>
       </div>
       {!q && !view[0] && <Attention items={known} />}
       <p role="status" className="sr-only">{`${shown.length} automatisation(s)`}</p>

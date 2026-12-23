@@ -10,8 +10,10 @@ import ObjectPicker, { INPUT, searchTickets } from '../components/ObjectPicker';
 import EditorPage from '../components/EditorPage';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import { ACTIONS } from '../components/rules/shared';
-import { PARTS, RuleFlow, RulePanel, TestTree, Versions, bodyOf, hasActions, opened } from '../components/rules/RuleForm';
+import { PARTS, RuleFlow, RulePanel, TestTree, Versions, bodyOf, hasActions, opened, unfilled } from '../components/rules/RuleForm';
 import { flat, missing } from '../components/rules/RuleSteps';
+import { templateOf } from '../components/rules/templates';
+import { translateText } from '../i18n';
 import { ask } from '../utils/ask';
 
 // Réglages → Règles → one rule (v16). v18.1: read as a diagram on the left, one part opened on the right
@@ -22,7 +24,7 @@ const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
 const NEW = { name: '', triggers: ['created'], match: 'all', conditions: [], actions: [], elseActions: [], maxRuns: null, stop: false, active: false };
 const startOf = r => ({ ...NEW, ...r, ...(r.draft || {}) });
 // What the server asks for before keeping or trying a rule
-const complete = r => !!r.name.trim() && r.triggers.length > 0 && hasActions(r) && !flat([...r.actions, ...(r.conditions.length ? r.elseActions || [] : [])]).some(missing);
+const complete = r => !!r.name.trim() && r.triggers.length > 0 && hasActions(r) && !unfilled(r.conditions) && !flat([...r.actions, ...(r.conditions.length ? r.elseActions || [] : [])]).some(missing);
 
 // Tried on a ticket, or on the last 50: nothing is changed. The answer is also written on the diagram
 function Trial({ rule, test, setTest }) {
@@ -81,20 +83,23 @@ export default function RulePage() {
   const ctx = useRuleContext();
   const [saved, setSaved] = useState(null);
   const [failed, setFailed] = useState('');
-  const [rule, setRule] = useState(isNew ? NEW : null);
-  const [start, setStart] = useState(() => JSON.stringify(bodyOf(NEW)));
+  const [params, setParams] = useSearchParams();
+  // v18.2: « modele » starts a new rule from one already written (components/rules/templates.js)
+  const template = isNew ? templateOf(params.get('modele')) : null;
+  const blank = () => (template ? { ...NEW, ...template.make(translateText) } : NEW);
+  const [rule, setRule] = useState(() => (isNew ? blank() : null));
+  const [start, setStart] = useState(() => JSON.stringify(bodyOf(isNew ? blank() : NEW)));
   const [busy, setBusy] = useState(false);
   const [test, setTest] = useState(null);
-  const [params, setParams] = useSearchParams();
   const panel = useRef(null), heading = useRef(null);
   const load = r => { const s = startOf(r); setSaved(r); setRule(s); setStart(JSON.stringify(bodyOf(s))); };
   useEffect(() => {
     setFailed('');
-    if (isNew) { setSaved(null); setRule(NEW); setStart(JSON.stringify(bodyOf(NEW))); return; }
+    if (isNew) { const s = blank(); setSaved(null); setRule(s); setStart(JSON.stringify(bodyOf(s))); return; }
     setRule(null);
     api.get('/rules').then(r => { const found = (r.data.rules || []).find(x => String(x.id) === ruleId); if (found) load(found); else setFailed('Règle introuvable'); })
       .catch(err => setFailed(err.response?.data?.error || 'Erreur'));
-  }, [ruleId, isNew]);
+  }, [ruleId, isNew, template]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = !!rule && JSON.stringify(bodyOf(rule)) !== start;
   useLeaveGuard(dirty);
 
@@ -189,7 +194,7 @@ export default function RulePage() {
         <label className="block space-y-1"><span className="block text-xs text-ink-3">Nom de la règle</span><input value={rule.name} onChange={e => setRule({ ...rule, name: e.target.value })} maxLength={80} placeholder="Clients VIP" className={INPUT} /></label>
         <RuleFlow rule={rule} ctx={ctx} open={part} test={test} onOpen={open} onChange={setRule} />
       </>)}
-      {isNew ? <p className="text-xs text-ink-3">Enregistre un brouillon pour y revenir plus tard, ou active la règle tout de suite.</p> : (
+      {isNew ? <p className="text-xs text-ink-3">{template && <><span>Ouvre chaque carte « À compléter » pour finir ce modèle.</span>{' '}</>}<span>Enregistre un brouillon pour y revenir plus tard, ou active la règle tout de suite.</span></p> : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-overlay/6 text-xs text-ink-3">
           <span>{saved.stats?.runs ? `${saved.stats.runs} fois, sur ${saved.stats.tickets} ticket(s)` : 'Pas encore appliquée'}</span>
           {saved.stats?.lastRunAt && <span><span>Dernier passage</span> <time>{fmtDate(saved.stats.lastRunAt)}</time></span>}

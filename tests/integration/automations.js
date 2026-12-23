@@ -8,6 +8,7 @@ module.exports.testAutomations = async function testAutomations({ check, req, ap
   const E = app('./utils/ruleEngine'), recurring = app('./utils/recurring');
   const made = [], tickets = [], [before] = await db('SELECT staff_reminder_enabled, resolution_enabled, resolution_autoclose_days FROM guild_config WHERE id = 1');
   const rule = async (name, more) => { const r = await E.saveRule(db, null, { name, match: 'all', conditions: [], actions: [{ type: 'priority', value: 'urgent' }], active: true, ...more }, { canGrade: true }); made.push(r.id); return r.id; };
+  const extra = [];
   let policy, rec;
   try {
     const open = await rule('V18 ouverture', { triggers: ['created', 'member_reply'] }), late = await rule('V18 temps', { triggers: ['time'], timer: { basis: 'created', minutes: 60, direction: 'after', businessHours: false }, active: false }), hook = await rule('V18 appel', { triggers: ['webhook'] });
@@ -37,11 +38,27 @@ module.exports.testAutomations = async function testAutomations({ check, req, ap
     const [{ hook_secret: secret }] = await db('SELECT hook_secret FROM ticket_rules WHERE id = ?', [hook]);
     const text = J(r.body);
     check(P + 'aucun secret dans la liste', !!secret && !text.includes(secret) && !text.includes('hookSecret') && !text.includes(recurring.ownerOf(G, rec)), String(text.length));
+    // v18.2: each template, its blanks filled in, is a rule the server accepts, and refuses before that
+    const { TEMPLATES } = await import('../../dashboard/src/components/rules/templates.js');
+    const team = (await db("INSERT INTO teams (name) VALUES ('V18 équipe')")).insertId, tag = (await db("INSERT INTO ticket_tags (name, color) VALUES ('V18 tag', '#6366f1')")).insertId, tasks = (await db("INSERT INTO task_templates (name, tasks) VALUES ('V18 tâches', '[]')")).insertId;
+    extra.push(['teams', team], ['ticket_tags', tag], ['task_templates', tasks]);
+    const fillStep = a => (a.type === 'parallel' ? { ...a, value: { branches: a.value.branches.map(b => ({ ...b, actions: b.actions.map(fillStep) })) } }
+      : a.type === 'approval' ? { ...a, value: { ...a.value, approverId: S } } : a.type === 'notify' ? { ...a, value: [S] } : { ...a, value: a.value === '' ? { team, tagAdd: tag, assign: S, tasks }[a.type] : a.value });
+    const wrong = [], rules = TEMPLATES.filter(x => x.make);
+    for (const x of rules) {
+      const blank = x.make(v => v), full = { ...blank, conditions: blank.conditions.map(c => (c.values.length ? c : { ...c, values: ['V18 valeur'] })), actions: blank.actions.map(fillStep) };
+      const refused = await E.saveRule(db, null, blank, { canGrade: true }), saved = await E.saveRule(db, null, full, { canGrade: true });
+      for (const r of [refused, saved]) if (r.id) made.push(r.id);
+      if (!saved.ok || saved.value.active || J(saved.value.actions) !== J(full.actions) || (!refused.error && x.id !== 'relance')) wrong.push([x.id, saved.error, refused.error]);
+    }
+    check(P + 'modèles : chacun donne une règle acceptée une fois complétée, éteinte', rules.length === 7 && TEMPLATES.length === 9 && !wrong.length, J(wrong));
+
     const s = await get('V18S');
     check(P + 'réservé aux fondateurs', s.status === 403, String(s.status));
   } finally {
     for (const id of made) await E.deleteRule(db, id);
     if (tickets.length) await db('DELETE FROM tickets WHERE id IN (?)', [tickets]);
+    for (const [table, id] of extra) await db(`DELETE FROM ${table} WHERE id = ?`, [id]);
     if (policy) { await db('DELETE FROM sla_escalations WHERE policy_id = ?', [policy]); await db('DELETE FROM sla_policies WHERE id = ?', [policy]); }
     if (rec) await db('DELETE FROM recurring_tickets WHERE id = ?', [rec]);
     await db('UPDATE guild_config SET staff_reminder_enabled = ?, resolution_enabled = ?, resolution_autoclose_days = ? WHERE id = 1', Object.values(before));

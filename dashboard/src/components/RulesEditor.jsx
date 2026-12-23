@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { fmtDate } from '../utils/format';
 import useRuleContext from '../hooks/useRuleContext';
 import FilterChips from './FilterChips';
-import { PRIMARY } from './RecordPage';
+import { PRIMARY, SECONDARY } from './RecordPage';
 import RulePhrase from './rules/RulePhrase';
 import Switch from './Switch';
 
@@ -42,6 +42,7 @@ export default function RulesEditor() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start gap-3">
         <p className="flex-1 min-w-60 text-sm text-ink-3">Quand quelque chose arrive à un ticket, si ses conditions sont remplies, la règle agit. Les règles passent dans l'ordre de la liste ; chacune est notée au journal du ticket.</p>
+        <Link to="/reglages/modeles" className={SECONDARY}>Partir d'un modèle</Link>
         <Link to="/reglages/regles/nouvelle" className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouvelle règle</Link>
       </div>
       {!rules.length ? (
