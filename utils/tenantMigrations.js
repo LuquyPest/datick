@@ -3044,6 +3044,47 @@ const MIGRATIONS = [
           AND NOT EXISTS (SELECT 1 FROM sla_escalation_log) ORDER BY r.id`,
     ],
   },
+  {
+    version: 171,
+    name: 'Rapports enregistrés (v19.1)', // utils/savedReports.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS saved_reports (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        owner_id VARCHAR(32) NOT NULL,
+        name VARCHAR(80) NOT NULL,
+        shared TINYINT(1) NOT NULL DEFAULT 0,
+        options JSON NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_svr_owner (owner_id)
+      )`,
+    ],
+  },
+  {
+    version: 172,
+    name: 'Rapports programmés : contenu au choix et historique des envois (v19.1)', // utils/scheduledReports.js, reportSendings.js
+    statements: [
+      // breakdown: what was sent before
+      "ALTER TABLE scheduled_reports ADD COLUMN IF NOT EXISTS content VARCHAR(10) NOT NULL DEFAULT 'breakdown'",
+      'ALTER TABLE scheduled_reports ADD COLUMN IF NOT EXISTS options JSON DEFAULT NULL',
+      `CREATE TABLE IF NOT EXISTS report_sendings (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        kind VARCHAR(10) NOT NULL,
+        ref_id INT DEFAULT NULL,
+        name VARCHAR(120) DEFAULT NULL,
+        owner_id VARCHAR(32) DEFAULT NULL,
+        mode VARCHAR(8) NOT NULL DEFAULT 'auto',
+        format VARCHAR(4) DEFAULT NULL,
+        recipients JSON DEFAULT NULL,
+        total INT DEFAULT NULL,
+        result VARCHAR(8) NOT NULL,
+        reason VARCHAR(16) DEFAULT NULL,
+        at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_rs_at (at),
+        KEY idx_rs_ref (kind, ref_id, id)
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

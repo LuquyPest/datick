@@ -10,14 +10,8 @@ function fmt(seconds) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-async function sendWeeklyReportForGuild(client, guildId) {
-  const db = getTenantDb(guildId);
-  const cfg = await getGuildConfig(db);
-  if (!cfg.weekly_report_channel_id) return;
-
-  const channel = await fetchGuildChannel(client, guildId, cfg.weekly_report_channel_id);
-  if (!channel?.isTextBased()) return;
-
+// The figures of the last 7 days, read before they leave too (GET /api/reports/weekly, v19.1)
+async function computeWeeklyStats(db) {
   const [[opened], [closed], [unclaimed], [avgResp], [avgRes], leaderboard] = await Promise.all([
     db("SELECT COUNT(*) as c FROM tickets WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)"),
     db("SELECT COUNT(*) as c FROM tickets WHERE closed_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) AND status = 'closed'"),
@@ -31,29 +25,45 @@ async function sendWeeklyReportForGuild(client, guildId) {
         ORDER BY tickets_closed DESC LIMIT 10`)
   ]);
 
+  const num = v => (v === null || v === undefined ? null : Number(v));
+  return { from: new Date(Date.now() - 7 * 86400000), to: new Date(), opened: Number(opened.c), closed: Number(closed.c), unclaimed: Number(unclaimed.c), responseSeconds: num(avgResp.v), resolutionSeconds: num(avgRes.v),
+    staff: leaderboard.map(s => ({ name: s.admin_tag, closed: Number(s.tickets_closed), claimed: Number(s.tickets_claimed), responseSeconds: num(s.avg_resp), rating: num(s.avg_rating) })) };
+}
+
+async function sendWeeklyReportForGuild(client, guildId) {
+  const db = getTenantDb(guildId);
+  const cfg = await getGuildConfig(db);
+  if (!cfg.weekly_report_channel_id) return;
+
+  const line = { kind: 'weekly', recipients: [{ channel: cfg.weekly_report_channel_id }] }, write = e => require('./reportSendings').write(db, { ...line, ...e });
+  const channel = await fetchGuildChannel(client, guildId, cfg.weekly_report_channel_id);
+  if (!channel?.isTextBased()) { await write({ result: 'failed', reason: 'channel' }); return; }
+
+  let stats;
+  try { stats = await computeWeeklyStats(db); } catch (err) { await write({ result: 'failed', reason: 'build' }); throw err; }
+  const { staff: leaderboard } = stats;
   const MEDALS = ['🥇', '🥈', '🥉'];
   const leaderboardStr = leaderboard.length > 0
     ? leaderboard.map((s, i) => {
         const medal = MEDALS[i] || `**${i + 1}.**`;
-        const rating = s.avg_rating ? ` · ⭐ ${s.avg_rating}` : '';
-        const resp = s.avg_resp ? ` · ⏱ ${fmt(s.avg_resp)}` : '';
-        return `${medal} **${s.admin_tag}** — ${s.tickets_closed} fermés · ${s.tickets_claimed} claims${resp}${rating}`;
+        const rating = s.rating ? ` · ⭐ ${s.rating}` : '';
+        const resp = s.responseSeconds ? ` · ⏱ ${fmt(s.responseSeconds)}` : '';
+        return `${medal} **${s.name}** — ${s.closed} fermés · ${s.claimed} claims${resp}${rating}`;
       }).join('\n')
     : '_Aucune activité cette semaine_';
 
-  const now = new Date();
-  const weekAgo = new Date(Date.now() - 7 * 86400000);
+  const { to: now, from: weekAgo } = stats;
 
   const statsEmbed = new EmbedBuilder()
     .setColor(0x6366f1)
     .setTitle('📊 Rapport hebdomadaire — Support')
     .setDescription(`Semaine du ${weekAgo.toLocaleDateString('fr-FR')} au ${now.toLocaleDateString('fr-FR')}`)
     .addFields(
-      { name: '🎫 Ouverts',            value: String(opened.c),   inline: true },
-      { name: '✅ Fermés',             value: String(closed.c),   inline: true },
-      { name: '⏳ Non claim',          value: String(unclaimed.c), inline: true },
-      { name: '⚡ Tps réponse moy.',   value: fmt(avgResp.v),     inline: true },
-      { name: '🏁 Tps résolution moy.', value: fmt(avgRes.v),     inline: true },
+      { name: '🎫 Ouverts',            value: String(stats.opened),   inline: true },
+      { name: '✅ Fermés',             value: String(stats.closed),   inline: true },
+      { name: '⏳ Non claim',          value: String(stats.unclaimed), inline: true },
+      { name: '⚡ Tps réponse moy.',   value: fmt(stats.responseSeconds),     inline: true },
+      { name: '🏁 Tps résolution moy.', value: fmt(stats.resolutionSeconds),     inline: true },
       { name: '​',                value: '​',            inline: true }
     )
     .setTimestamp();
@@ -65,7 +75,8 @@ async function sendWeeklyReportForGuild(client, guildId) {
     .setFooter({ text: 'Classement basé sur les tickets fermés' })
     .setTimestamp();
 
-  await channel.send({ embeds: [statsEmbed, leaderboardEmbed] }).catch(console.error);
+  const sent = await channel.send({ embeds: [statsEmbed, leaderboardEmbed] }).then(() => true, err => { console.error(err); return false; });
+  await write({ total: stats.opened, result: sent ? 'done' : 'failed', reason: sent ? null : 'discord' });
 }
 
 async function sendWeeklyReport(client) {
@@ -80,4 +91,4 @@ async function sendWeeklyReport(client) {
   }
 }
 
-module.exports = { sendWeeklyReport };
+module.exports = { sendWeeklyReport, sendWeeklyReportForGuild, computeWeeklyStats };

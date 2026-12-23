@@ -116,7 +116,7 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 - **Availability** (available, busy, away) under one's name in the menu, **holiday mode** and **planned absences** (Profile for oneself, Team for others).
 - **My activity**: one's figures over 7, 30 or 90 days compared with the team.
 - **Team → Statistics** (founders): everyone's figures for the current month or the last one, compared with the month before.
-- **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), [report builder](#the-report-builder), [NOC mode](#noc-mode), CSV exports and a monthly PDF report. The ten analyses are in four groups (**Activity**, **Deadlines and quality**, **Team**, **Reports**). The **period** is chosen once, at the top (today, this week, this month, 7, 30 or 90 days, 12 months, custom dates of a year at most): it applies to all of them, except the forecast and the current state of open tickets, and stays in the page's address.
+- **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), [report builder](#the-report-builder), [NOC mode](#noc-mode), exports, and weekly and monthly reports. The page opens on a [gallery](#the-report-gallery); the reports are in four groups (**Activity**, **Deadlines and quality**, **Team**, **Reports**). The **period** is chosen once, at the top (today, this week, this month, 7, 30 or 90 days, 12 months, custom dates of a year at most): it applies to all of them, except the forecast and the current state of open tickets, and stays in the page's address.
 
 ## Dashboards
 
@@ -128,7 +128,19 @@ A board is **personal**, **shared with a team** you belong to, or (founders) **w
 
 ![Reports: volume, times, satisfaction by team](/images/rapports.png)
 
-**Analytics → Reports** groups the tickets opened over the period chosen at the top of the page:
+### The report gallery
+
+**Analytics** first shows every report, each with the question it answers, and a search. You open one at a time; **All reports** goes back to the gallery. It also holds:
+
+- **Needs attention**: the scheduled sendings that did not leave, with the reason;
+- **Saved reports**: the tables of the report builder kept under a name, yours and those shared with the staff;
+- **Ready-made tables**: the load by team, times by priority, a year month after month, each organisation, the busiest days, the channels, the subjects that drag on.
+
+The **Weekly report** and the **Monthly report** (founders and the **Audit log** permission) can be read here before they leave in their channel; the monthly one also downloads as a PDF, for the month chosen.
+
+### Reports by group
+
+**Analytics → Reports → Reports by group** groups the tickets opened over the period chosen at the top of the page:
 
 | Group | |
 |---|---|
@@ -141,7 +153,7 @@ A board is **personal**, **shared with a team** you belong to, or (founders) **w
 | **By person** | The first assigned person, plus « Unassigned » |
 | **By priority** | Low, normal, urgent |
 
-For each group: tickets opened, closed, still open, median and **90th percentile** first response time, median and 90th percentile time to close, average rating (and number of ratings), time spent, escalated, and **first contact resolution**: the share of the closed tickets that were closed with **a single answer** of the staff (internal notes do not count) and never reopened, among the closed tickets that got at least one answer. The same table downloads as **CSV**, **XLSX** (Excel, LibreOffice, Numbers workbook) or **PDF**. **Scheduled reports** (founders and the **Audit log** permission) send it by e-mail **every Monday** or **on the 1st of the month**, at the chosen time, attached; computed with what their author sees; founders send them to any address, the others to their own verified address. The figures only count the tickets the person may see: a confidential ticket or one restricted to a grade stays out for the others; tickets merged into another are counted once.
+For each group: tickets opened, closed, still open, median and **90th percentile** first response time, median and 90th percentile time to close, average rating (and number of ratings), time spent, escalated, and **first contact resolution**: the share of the closed tickets that were closed with **a single answer** of the staff (internal notes do not count) and never reopened, among the closed tickets that got at least one answer. The same table downloads as **CSV**, **XLSX** (Excel, LibreOffice, Numbers workbook) or **PDF**. It can also [leave by itself by e-mail](#scheduled-reports). The figures only count the tickets the person may see: a confidential ticket or one restricted to a grade stays out for the others; tickets merged into another are counted once.
 - **Public statistics**: a message refreshed every hour in a channel of your choice — see [Automations](./automations#public-statistics).
 - **Log**: every action, with its author and its source (dashboard, Discord, automation, API), filterable and exportable.
 
@@ -154,7 +166,19 @@ For each group: tickets opened, closed, still open, median and **90th percentile
 - **Measures**: tickets opened, closed, still open, first response and resolution (**median** and **90th percentile**), average rating, response and resolution **on time** against the SLA, time spent.
 - **Compare with the previous period**: each figure shows its value over the period of the same length just before, and the change (green when it improves, red otherwise). Grouped by month, week or day, only the **Total** row is compared.
 
-The choice is in the page's address: **Copy link** shares or keeps the report. The table exports as **CSV**. Like the other reports, it only counts the tickets you may see.
+The choice is in the page's address: **Copy link** shares it. **Save this table** keeps it under a name in the gallery, for you only or, for founders and the **Audit log** permission, shared with the staff. Only the choices are kept: everyone sees the figures of the tickets they may see. The table exports as **CSV**, **XLSX** or **PDF**. Like the other reports, it only counts the tickets you may see.
+
+### Scheduled reports
+
+**Analytics → Scheduled reports** (founders and the **Audit log** permission) holds what leaves by itself by e-mail. A sending is written on its own page, in three parts:
+
+- **Content**: all the figures by group, a table of the report builder, or the monthly report as a PDF; the period covered and the format (**XLSX**, **PDF**, **CSV**);
+- **Sending**: every week on the day chosen, or every month from the 1st to the 28th, at the time and in the time zone chosen;
+- **Recipients**: 20 addresses at most. Founders write to any, the others to their own confirmed address.
+
+On the right, the e-mail and its attachment as they would leave now, and the next three dates. **Send me a test** sends it to your own address; **Send now** sends it to its recipients without changing the next date. A sending is **paused** from the list. The figures are those its **author** may see; the monthly report counts every ticket, and stops leaving if its author loses that right.
+
+**Sending history** keeps a year: when, to whom, and the result. If an address is refused, the others still get the report, and the reason is written. Founders also see the weekly and monthly reports posted in Discord and those of the organisations. The file sent is not stored.
 
 ### The tickets behind a figure
 

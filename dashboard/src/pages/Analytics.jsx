@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   BarChart2, Activity, Users, Shield, Clock, AlertTriangle,
-  TrendingUp, CheckCircle, RefreshCw, Star, Download, Timer, X, Table2, MonitorPlay
+  TrendingUp, CheckCircle, RefreshCw, Star, Download, Timer, Table2, MonitorPlay
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ReportBuilder, { CalculationMethods } from '../components/ReportBuilder';
@@ -11,7 +11,6 @@ import {
   Tooltip, ResponsiveContainer, Legend, LineChart, Line
 } from 'recharts';
 import api from '../api';
-import toast from 'react-hot-toast';
 import { useAuth } from '../App';
 import { fmtDay } from '../utils/format';
 import Badge from '../components/Badge';
@@ -22,6 +21,12 @@ import Figure from '../components/Figure';
 import ChartData from '../components/ChartData';
 import ForecastTab from '../components/ForecastTab';
 import PeriodBar, { readPeriod } from '../components/PeriodBar';
+import { GROUPS, REPORTS, groupOf } from '../components/reports/catalog';
+import { BY, canSchedule } from '../components/reports/shared';
+import Gallery from '../components/reports/Gallery';
+import Scheduled from '../components/reports/Scheduled';
+import Sendings from '../components/reports/Sendings';
+import { Monthly, Weekly } from '../components/reports/Recurring';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -611,24 +616,6 @@ function TabReopens({ period }) {
   );
 }
 
-function MonthlyReportDownload() {
-  const { user } = useAuth();
-  const now = new Date();
-  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const [month, setMonth] = useState(`${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`);
-  if (!(user?.role === 'fondateur' || user?.permissions?.includes('view_audit'))) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="text-ink-3">Rapport mensuel :</span>
-      <input type="month" value={month} max={`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`} onChange={e => setMonth(e.target.value)}
-        aria-label="Mois du rapport" className="bg-surface border border-overlay/[0.07] text-ink-1 rounded-lg px-2 py-1.5 text-xs" />
-      <a href={`/api/reports/monthly?month=${month}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-primary-light bg-primary/10 border border-primary/20 hover:bg-primary/20">
-        <Download size={12} /> Télécharger le PDF
-      </a>
-    </div>
-  );
-}
-
 // CSV of the per-member figures (only one's own row without fondateur / view_audit)
 function StatsCsvDownload({ period }) {
   return (
@@ -640,13 +627,12 @@ function StatsCsvDownload({ period }) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-// Reports by team, category, subject or channel (utils/breakdownReport.js), exportable as CSV
-const BREAKDOWN_BY = [['team', 'Par équipe'], ['category', 'Par catégorie'], ['subject', 'Par sujet'], ['channel', 'Par canal'], ['type', 'Par type'], ['organization', 'Par organisation'], ['assignee', 'Par personne'], ['priority', 'Par priorité']];
 // Response rate of the satisfaction survey and its extra questions (v5.6, utils/surveys.js)
 function SurveyStats({ period }) {
   const [d, setD] = useState(null);
-  useEffect(() => { api.get('/surveys/stats', { params: period.params }).then(r => setD(Array.isArray(r.data?.questions) ? r.data : null)).catch(() => setD(null)); }, [period.key]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!d) return null;
+  useEffect(() => { api.get('/surveys/stats', { params: period.params }).then(r => setD(Array.isArray(r.data?.questions) ? r.data : false)).catch(() => setD(false)); }, [period.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (d === null) return <SkeletonCard />;
+  if (!d) return <p className="text-sm text-ink-3">Impossible de charger les statistiques.</p>;
   return (
     <section className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-1.5">
       <h2 className="text-sm font-semibold text-ink-2">Enquête de satisfaction</h2>
@@ -656,36 +642,8 @@ function SurveyStats({ period }) {
   );
 }
 
-// Reports sent by e-mail on a schedule (v5.6, utils/scheduledReports.js)
-function ScheduledReports() {
-  const [list, setList] = useState(null);
-  const [form, setForm] = useState({ name: '', by: 'organization', days: 7, format: 'xlsx', frequency: 'weekly', weekday: 1, monthday: 1, time: '08:00', recipients: '' });
-  useEffect(() => { api.get('/analytics/scheduled').then(r => setList(Array.isArray(r.data?.reports) ? r.data.reports : false)).catch(() => setList(false)); }, []);
-  if (!list) return null;
-  const I = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs';
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const add = async () => { try { setList((await api.post('/analytics/scheduled', form)).data.reports); setForm(f => ({ ...f, name: '', recipients: '' })); toast.success('Rapport programmé'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  const del = async id => { try { setList((await api.delete(`/analytics/scheduled/${id}`)).data.reports); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  return (
-    <section className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-2">
-      <h2 className="text-sm font-semibold text-ink-2">Rapports programmés</h2>
-      {list.map(r => <p key={r.id} className="text-xs text-ink-2 flex items-center gap-2"><span className="flex-1">{`${r.name} · ${r.format.toUpperCase()} · ${r.frequency === 'weekly' ? 'chaque semaine' : 'chaque mois'} · ${r.recipients.join(', ')}`}</span>
-        <button type="button" onClick={() => del(r.id)} aria-label={`Supprimer le rapport ${r.name}`} className="text-ink-4 hover:text-red-400"><X size={12} /></button></p>)}
-      <div className="flex flex-wrap gap-1.5 items-center">
-        <input value={form.name} onChange={e => set('name', e.target.value)} maxLength={80} placeholder="Hebdo direction" aria-label="Nom du rapport" className={`${I} w-36`} />
-        <select value={form.by} onChange={e => set('by', e.target.value)} aria-label="Regrouper par" className={I}>{BREAKDOWN_BY.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
-        <select value={form.days} onChange={e => set('days', Number(e.target.value))} aria-label="Sur" className={I}>{[7, 30, 90].map(d => <option key={d} value={d}>{`${d} derniers jours`}</option>)}</select>
-        <select value={form.format} onChange={e => set('format', e.target.value)} aria-label="Format" className={I}><option value="xlsx">XLSX</option><option value="pdf">PDF</option><option value="csv">CSV</option></select>
-        <select value={form.frequency} onChange={e => set('frequency', e.target.value)} aria-label="Envoi" className={I}><option value="weekly">Chaque lundi</option><option value="monthly">Le 1er du mois</option></select>
-        <input type="time" value={form.time} onChange={e => set('time', e.target.value)} aria-label="Heure d'envoi" className={I} />
-        <input value={form.recipients} onChange={e => set('recipients', e.target.value)} placeholder="direction@exemple.fr, compta@exemple.fr" aria-label="Destinataires" className={`${I} flex-1 min-w-48`} />
-        <button type="button" onClick={add} disabled={!form.name.trim() || !form.recipients.trim()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Programmer</button>
-      </div>
-    </section>
-  );
-}
-
-function TabReports({ period }) {
+// Reports by team, category, subject or channel (utils/breakdownReport.js), with their exports
+function TabReports({ period, rights }) {
   const [by, setBy] = useState('team');
   const params = { by, ...period.params };
   const qs = new URLSearchParams(params).toString();
@@ -697,7 +655,7 @@ function TabReports({ period }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1 flex-1" role="tablist" aria-label="Regrouper">
-          {BREAKDOWN_BY.map(([id, label]) => (
+          {BY.map(([id, label]) => (
             <button key={id} role="tab" aria-selected={by === id} onClick={() => setBy(id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium border ${by === id ? 'bg-primary/15 text-primary-light border-primary/40' : 'bg-surface border-overlay/[0.07] text-ink-3 hover:text-ink-1'}`}>{label}</button>
           ))}
@@ -707,6 +665,7 @@ function TabReports({ period }) {
             <Download size={12} /> {f.toUpperCase()}
           </a>
         ))}
+        {rights && <Link to={`/analytics/programmes/nouveau?contenu=breakdown&by=${by}`} className="py-1 text-xs text-primary-light underline">Programmer l'envoi</Link>}
       </div>
       {data === false && <p className="text-sm text-red-400">Impossible de charger le rapport.</p>}
       {data === null && <SkeletonCard />}
@@ -747,59 +706,74 @@ function TabReports({ period }) {
   );
 }
 
-// v16.0: the ten reports in four groups; every ?tab= of before still opens its report
-const GROUPS = [
-  { id: 'activite', label: 'Activité', icon: BarChart2, tabs: [['volume', 'Volume & Tendances'], ['compare', 'Comparaison'], ['forecast', 'Prévision']] },
-  { id: 'qualite', label: 'Délais et qualité', icon: Shield, tabs: [['sla', 'Vue SLA'], ['quality', 'Qualité'], ['reopens', 'Réouvertures']] },
-  { id: 'equipe', label: 'Équipe', icon: Users, tabs: [['staff', 'Comparatif Staff'], ['time', 'Temps passé']] },
-  { id: 'rapports', label: 'Rapports', icon: Table2, tabs: [['reports', 'Rapports par groupe'], ['builder', 'Constructeur']] },
-];
-// What only the report builder keeps in the address
-const BUILDER_KEYS = ['rows', 'cols', 'measures', 'compare'];
+// v19.1 (conception/v19-rapports.md): the gallery first, then one report at a time; the scheduled reports and
+// their history beside it. Every ?tab= of before still opens its report (components/reports/catalog.js)
+const GROUP_ICONS = { activite: BarChart2, qualite: Shield, equipe: Users, rapports: Table2 };
+const PERIOD_KEYS = ['days', 'from', 'to', 'periode'];
 
 export default function Analytics() {
+  const { user } = useAuth();
+  const rights = canSchedule(user), founder = user?.role === 'fondateur';
   const [query, setQuery] = useSearchParams();
   const asked = query.get('tab');
-  const group = GROUPS.find(g => g.tabs.some(t => t[0] === asked)) || GROUPS[0];
-  const tab = group.tabs.some(t => t[0] === asked) ? asked : 'volume';
+  // An address with a period and no report opened the volume (v16.0)
+  const tab = REPORTS[asked] && (rights || !REPORTS[asked].rights) ? asked : rights && ['scheduled', 'sendings'].includes(asked) ? asked : PERIOD_KEYS.some(k => query.has(k)) ? 'volume' : null;
+  const report = REPORTS[tab], group = groupOf(tab);
   const base = readPeriod(query);
   const period = { ...base, key: `${base.id}:${base.from}:${base.to}`, qs: new URLSearchParams(base.params).toString() };
   const patch = changes => setQuery(prev => {
     const next = new URLSearchParams(prev);
+    if (!next.has('tab')) next.set('tab', 'volume');
     for (const [k, v] of Object.entries(changes)) { if (v === null) next.delete(k); else next.set(k, v); }
     return next;
   }, { replace: true });
-  const to = id => { const next = new URLSearchParams(query); BUILDER_KEYS.forEach(k => next.delete(k)); next.set('tab', id); return `/analytics?${next}`; };
+  const to = id => { const next = new URLSearchParams(); PERIOD_KEYS.forEach(k => { if (query.has(k)) next.set(k, query.get(k)); }); next.set('tab', id); return `/analytics?${next}`; };
+  const tabsOf = g => g.tabs.filter(t => rights || !REPORTS[t].rights);
+  const sections = [['/analytics', 'Tous les rapports', !['scheduled', 'sendings'].includes(tab)], ...(rights ? [['/analytics?tab=scheduled', 'Rapports programmés', tab === 'scheduled'], ['/analytics?tab=sendings', 'Historique des envois', tab === 'sendings']] : [])];
 
   return (
     <div className="p-4 sm:p-6 space-y-5 max-w-5xl">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-bold text-ink-1 flex-1">Analytiques</h1>
-        <PeriodBar period={period} onChange={patch} disabled={tab === 'forecast'} />
+        {report && report.period !== false && <PeriodBar period={period} onChange={patch} />}
         <Link to="/noc" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-ink-2 bg-surface border border-overlay/8 hover:text-ink-1">
           <MonitorPlay size={13} /> Mode NOC
         </Link>
       </div>
 
-      <div className="bg-surface-card border border-overlay/6 rounded-2xl">
-        <nav aria-label="Groupes d'analyses" className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1.5 border-b border-overlay/6">
-          {GROUPS.map(({ id, label, icon: Icon, tabs }) => (
-            <Link key={id} to={to(tabs[0][0])} aria-current={group.id === id ? 'true' : undefined}
-              className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${group.id === id ? 'bg-primary/15 text-primary-light' : 'text-ink-3 hover:text-ink-1 hover:bg-overlay/4'}`}>
-              <Icon size={14} aria-hidden="true" /><span>{label}</span>
-            </Link>
-          ))}
-        </nav>
-        <nav aria-label="Analyses" className="flex flex-wrap gap-x-5 gap-y-1 px-4">
-          {group.tabs.map(([id, label]) => (
-            <Link key={id} to={to(id)} aria-current={tab === id ? 'page' : undefined}
-              className={`py-2.5 text-xs font-medium border-b-2 -mb-px ${tab === id ? 'border-primary text-ink-1' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{label}</Link>
-          ))}
-        </nav>
-      </div>
+      <nav aria-label="Rubriques des analytiques" className="flex flex-wrap gap-x-1 border-b border-overlay/8">
+        {sections.map(([href, label, on]) => (
+          <Link key={href} to={href} aria-current={on ? (tab && report ? 'true' : 'page') : undefined}
+            className={`px-3 py-2 text-sm border-b-2 -mb-px ${on ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{label}</Link>
+        ))}
+      </nav>
 
-      {tab === 'forecast' && <p className="text-xs text-ink-3">La prévision regarde les semaines à venir : la période du haut ne s'y applique pas.</p>}
+      {report && (
+        <div className="bg-surface-card border border-overlay/6 rounded-2xl">
+          <nav aria-label="Groupes d'analyses" className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1.5 border-b border-overlay/6">
+            {GROUPS.map(g => {
+              const Icon = GROUP_ICONS[g.id];
+              return (
+                <Link key={g.id} to={to(tabsOf(g)[0])} aria-current={group.id === g.id ? 'true' : undefined}
+                  className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${group.id === g.id ? 'bg-primary/15 text-primary-light' : 'text-ink-3 hover:text-ink-1 hover:bg-overlay/4'}`}>
+                  <Icon size={14} aria-hidden="true" /><span>{g.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+          <nav aria-label="Analyses" className="flex flex-wrap gap-x-5 gap-y-1 px-4">
+            {tabsOf(group).map(id => (
+              <Link key={id} to={to(id)} aria-current={tab === id ? 'page' : undefined}
+                className={`py-2.5 text-xs font-medium border-b-2 -mb-px ${tab === id ? 'border-primary text-ink-1' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{REPORTS[id].label}</Link>
+            ))}
+          </nav>
+        </div>
+      )}
+      {report && tab !== 'builder' && <p className="text-xs text-ink-3">{report.text}</p>}
 
+      {!tab && <Gallery rights={rights} />}
+      {tab === 'scheduled' && <Scheduled founder={founder} />}
+      {tab === 'sendings' && <Sendings founder={founder} />}
       {tab === 'volume' && <TabVolume period={period} />}
       {tab === 'sla'    && <TabSLA period={period} />}
       {tab === 'quality' && <TabQuality period={period} />}
@@ -808,8 +782,11 @@ export default function Analytics() {
       {tab === 'compare' && <TabCompare period={period} />}
       {tab === 'forecast' && <ForecastTab />}
       {tab === 'reopens' && <TabReopens period={period} />}
-      {tab === 'reports' && <><MonthlyReportDownload /><TabReports period={period} /><SurveyStats period={period} /><ScheduledReports /><CalculationMethods /></>}
-      {tab === 'builder' && <ReportBuilder period={period} query={query} onQuery={patch} />}
+      {tab === 'survey' && <SurveyStats period={period} />}
+      {tab === 'weekly' && <Weekly founder={founder} />}
+      {tab === 'monthly' && <Monthly />}
+      {tab === 'reports' && <><TabReports period={period} rights={rights} /><CalculationMethods /></>}
+      {tab === 'builder' && <ReportBuilder key={query.get('saved') || 'new'} period={period} query={query} onQuery={patch} rights={rights} />}
     </div>
   );
 }

@@ -25,6 +25,7 @@ const InstanceApp = lazy(() => import('./pages/instance/InstanceApp'));
 const SettingsHub = lazy(() => import('./pages/SettingsHub'));
 const RulePage = lazy(() => import('./pages/RulePage'));
 const ObjectivePage = lazy(() => import('./pages/ObjectivePage'));
+const ScheduledReportPage = lazy(() => import('./pages/ScheduledReportPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
 const FormPage    = lazy(() => import('./pages/FormPage'));
 const PanelPage   = lazy(() => import('./pages/PanelPage'));
@@ -385,6 +386,7 @@ export default function App() {
                         <Route path="analytics"  element={
                           <RequireRole role={['support','fondateur']}><ErrorBoundary><Analytics /></ErrorBoundary></RequireRole>
                         } />
+                        <Route path="analytics/programmes/:reportId" element={<RequireRole role={['support','fondateur']} perm="view_audit"><ErrorBoundary><ScheduledReportPage /></ErrorBoundary></RequireRole>} />
                         <Route path="search"     element={<ErrorBoundary><Search /></ErrorBoundary>} />
                         <Route path="messages"   element={
                           <RequireRole role="fondateur" perm="reply_ticket"><ErrorBoundary><Messages /></ErrorBoundary></RequireRole>

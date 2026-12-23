@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Clock, Filter, Loader2, Timer, Trash2 } from 'lucide-react';
 import api from '../api';
@@ -6,13 +6,14 @@ import { translateText } from '../i18n';
 import { ask } from '../utils/ask';
 import useEditor from '../hooks/useEditor';
 import EditorPage, { StateBadge } from '../components/EditorPage';
+import { Panel, usePart } from '../components/EditorPart';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import { INPUT } from '../components/ObjectPicker';
 import { CHOICES } from '../components/rules/shared';
 import { LevelList, LevelPanel, levelAt, levelOk, newLevel } from '../components/sla/Levels';
 import Trial from '../components/sla/Trial';
 import { templateOf } from '../components/sla/templates';
-import { CARD, Chips, Criteria, Delays, Duration, EMPTY_C, FIELD, Part, TIMES, TODO, pct, rateCls, short, useSlaContext } from '../components/sla/shared';
+import { Chips, Criteria, Delays, Duration, EMPTY_C, FIELD, Part, TIMES, TODO, pct, rateCls, short, useSlaContext } from '../components/sla/shared';
 
 // Réglages → SLA et horaires → Objectifs → one objective, opened alone (v19.0): what it says on the left, the
 // part being set on the right (« partie » in the address), tried there on a ticket. « equipe-3 » is the
@@ -24,25 +25,6 @@ const levels = l => (l || []).map(({ objective, percent, notify, raisePriority, 
 const bodyOf = p => ({ name: p.name, ttoMinutes: p.ttoMinutes, ttrMinutes: p.ttrMinutes, nrtMinutes: p.nrtMinutes ?? null, businessHours: p.businessHours, active: p.active, conditions: { ...EMPTY_C, ...p.conditions }, escalations: levels(p.escalations) });
 const minutesOf = p => ({ tto: p.ttoMinutes, nrt: p.nrtMinutes, ttr: p.ttrMinutes });
 const LINK = <span className="block h-4 ml-6 w-px bg-overlay/25" aria-hidden="true" />;
-
-// The part opened: kept in the address, brought into view on a phone, the keyboard on its title
-function usePart(first, known) {
-  const [params, setParams] = useSearchParams();
-  const panel = useRef(null), heading = useRef(null), [asked, setAsked] = useState(null);
-  const key = params.get('partie'), part = known(key) ? key : first;
-  const open = (id, focus = false) => { setParams(p => { const n = new URLSearchParams(p); if (id === first) n.delete('partie'); else n.set('partie', id); return n; }, { replace: true }); setAsked({ focus }); };
-  useEffect(() => {
-    if (!asked) return;
-    if (window.innerWidth < 1024) panel.current?.scrollIntoView({ block: 'start' });
-    if (asked.focus || !document.activeElement || document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
-  }, [asked, part]);
-  return { part, open, params, panel, heading };
-}
-const Panel = ({ at, title, children }) => (
-  <section ref={at.panel} className={`${CARD} space-y-3 scroll-mt-40 lg:scroll-mt-20`} aria-labelledby="partie">
-    <h3 id="partie" ref={at.heading} tabIndex={-1} className="outline-hidden text-sm font-semibold text-ink-1">{title}</h3>{children}
-  </section>
-);
 
 // Of the last 30 days, and the open tickets (GET /api/sla/overview)
 function Results({ row, policy }) {

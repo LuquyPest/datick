@@ -116,7 +116,7 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 - **Disponibilité** (disponible, occupé, absent) sous son nom dans le menu, **mode vacances** et **absences planifiées** (Profil pour soi, Équipe pour les autres).
 - **Mon activité** : ses chiffres sur 7, 30 ou 90 jours comparés à l'équipe.
 - **Équipe → Statistiques** (fondateurs) : les chiffres de chacun pour le mois en cours ou le mois dernier, comparés au mois précédent.
-- **Analytiques** : volume, délais, satisfaction, comparaison de périodes, réouvertures, temps passé, [rapports](#les-rapports), [constructeur de rapports](#le-constructeur-de-rapports), [mode NOC](#le-mode-noc), exports CSV et rapport mensuel PDF. Les dix analyses sont rangées en quatre groupes (**Activité**, **Délais et qualité**, **Équipe**, **Rapports**). La **période** se choisit une fois, en haut (aujourd'hui, cette semaine, ce mois-ci, 7, 30 ou 90 jours, 12 mois, dates libres d'un an au plus) : elle vaut pour toutes, sauf la prévision et l'état actuel des tickets ouverts, et reste dans l'adresse de la page.
+- **Analytiques** : volume, délais, satisfaction, comparaison de périodes, réouvertures, temps passé, [rapports](#les-rapports), [constructeur de rapports](#le-constructeur-de-rapports), [mode NOC](#le-mode-noc), exports et rapports hebdomadaire et mensuel. La page s'ouvre sur une [galerie](#la-galerie-des-rapports) ; les rapports sont rangés en quatre groupes (**Activité**, **Délais et qualité**, **Équipe**, **Rapports**). La **période** se choisit une fois, en haut (aujourd'hui, cette semaine, ce mois-ci, 7, 30 ou 90 jours, 12 mois, dates libres d'un an au plus) : elle vaut pour toutes, sauf la prévision et l'état actuel des tickets ouverts, et reste dans l'adresse de la page.
 
 ## Les tableaux de bord
 
@@ -128,7 +128,19 @@ Un tableau est **personnel**, **partagé avec une équipe** dont on fait partie,
 
 ![Les rapports : volume, délais, satisfaction par équipe](/images/rapports.png)
 
-**Analytiques → Rapports** regroupe les tickets ouverts sur la période choisie en haut de la page :
+### La galerie des rapports
+
+**Analytiques** montre d'abord tous les rapports, chacun avec la question à laquelle il répond, et une recherche. On en ouvre un à la fois ; **Tous les rapports** ramène à la galerie. On y trouve aussi :
+
+- **À regarder** : les envois programmés qui ne sont pas partis, avec la raison ;
+- **Rapports enregistrés** : les tableaux du constructeur gardés sous un nom, les tiens et ceux partagés avec le staff ;
+- **Tableaux déjà écrits** : la charge par équipe, les délais par priorité, un an mois après mois, chaque organisation, les jours chargés, les canaux, les sujets qui traînent.
+
+Le **Rapport hebdomadaire** et le **Rapport mensuel** (fondateurs et permission **Journal d'audit**) se lisent ici avant de partir dans leur salon ; le mensuel se télécharge aussi en PDF, pour le mois choisi.
+
+### Les rapports par groupe
+
+**Analytiques → Rapports → Rapports par groupe** regroupe les tickets ouverts sur la période choisie en haut de la page :
 
 | Regrouper | |
 |---|---|
@@ -141,7 +153,7 @@ Un tableau est **personnel**, **partagé avec une équipe** dont on fait partie,
 | **Par personne** | La première personne attribuée, plus « Sans attribution » |
 | **Par priorité** | Basse, normale, urgente |
 
-Pour chaque groupe : tickets ouverts, fermés, encore ouverts, délai médian et **90e centile** de première réponse, durée médiane et 90e centile jusqu'à la fermeture, note moyenne (et nombre de notes), temps passé, escaladés, et **résolution au premier contact** : la part des tickets fermés qui l'ont été avec **une seule réponse** du staff (les notes internes ne comptent pas) et jamais rouverts, parmi les tickets fermés qui ont reçu au moins une réponse. Le même tableau se télécharge en **CSV**, **XLSX** (classeur Excel, LibreOffice, Numbers) ou **PDF**. Les **rapports programmés** (fondateurs et permission **Journal d'audit**) l'envoient par e-mail **chaque lundi** ou **le 1er du mois**, à l'heure choisie, en pièce jointe ; calculés avec ce que voit leur auteur ; les fondateurs les envoient à n'importe quelle adresse, les autres à leur propre adresse vérifiée. Les chiffres ne comptent que les tickets que la personne a le droit de voir : un ticket confidentiel ou restreint à un grade n'y entre pas pour les autres ; les tickets fusionnés dans un autre ne sont comptés qu'une fois.
+Pour chaque groupe : tickets ouverts, fermés, encore ouverts, délai médian et **90e centile** de première réponse, durée médiane et 90e centile jusqu'à la fermeture, note moyenne (et nombre de notes), temps passé, escaladés, et **résolution au premier contact** : la part des tickets fermés qui l'ont été avec **une seule réponse** du staff (les notes internes ne comptent pas) et jamais rouverts, parmi les tickets fermés qui ont reçu au moins une réponse. Le même tableau se télécharge en **CSV**, **XLSX** (classeur Excel, LibreOffice, Numbers) ou **PDF**. Il peut aussi [partir tout seul par e-mail](#les-rapports-programmes). Les chiffres ne comptent que les tickets que la personne a le droit de voir : un ticket confidentiel ou restreint à un grade n'y entre pas pour les autres ; les tickets fusionnés dans un autre ne sont comptés qu'une fois.
 - **Journal** : chaque action, avec son auteur et sa source (dashboard, Discord, automatisme, API), filtrable et exportable.
 
 ### Le constructeur de rapports
@@ -153,7 +165,19 @@ Pour chaque groupe : tickets ouverts, fermés, encore ouverts, délai médian et
 - **Mesures** : tickets ouverts, fermés, encore ouverts, première réponse et résolution (**médiane** et **90e centile**), note moyenne, prise en charge et résolution **dans le délai** SLA, temps passé.
 - **Comparer à la période précédente** : chaque chiffre montre sa valeur sur la période de même longueur juste avant, et l'écart (vert quand il s'améliore, rouge sinon). Avec un regroupement par mois, semaine ou jour, seule la ligne **Total** est comparée.
 
-Le choix est dans l'adresse de la page : **Copier le lien** partage ou garde le rapport. Le tableau s'exporte en **CSV**. Comme les autres rapports, il ne compte que les tickets que tu as le droit de voir.
+Le choix est dans l'adresse de la page : **Copier le lien** le partage. **Enregistrer ce tableau** le garde sous un nom dans la galerie, pour toi seul ou, pour les fondateurs et la permission **Journal d'audit**, partagé avec le staff. Seuls les choix sont gardés : chacun voit les chiffres des tickets qu'il a le droit de voir. Le tableau s'exporte en **CSV**, **XLSX** ou **PDF**. Comme les autres rapports, il ne compte que les tickets que tu as le droit de voir.
+
+### Les rapports programmés
+
+**Analytiques → Rapports programmés** (fondateurs et permission **Journal d'audit**) réunit ce qui part tout seul par e-mail. Un envoi s'écrit sur sa page, en trois parties :
+
+- **Contenu** : tous les chiffres par groupe, un tableau du constructeur, ou le rapport mensuel en PDF ; la période couverte et le format (**XLSX**, **PDF**, **CSV**) ;
+- **Envoi** : chaque semaine le jour choisi, ou chaque mois du 1 au 28, à l'heure et dans le fuseau choisis ;
+- **Destinataires** : 20 adresses au plus. Les fondateurs écrivent à toutes, les autres à leur propre adresse confirmée.
+
+À droite, l'e-mail et sa pièce jointe tels qu'ils partiraient maintenant, et les trois prochaines dates. **M'envoyer un essai** l'envoie à ta propre adresse ; **Envoyer maintenant** l'envoie à ses destinataires sans changer la prochaine date. Un envoi se met **en pause** depuis la liste. Les chiffres sont ceux que son **auteur** a le droit de voir ; le rapport mensuel compte tous les tickets, et ne part plus si son auteur perd ce droit.
+
+**Historique des envois** garde un an : quand, à qui, et le résultat. Si une adresse est refusée, les autres reçoivent quand même le rapport, et la raison est écrite. Les fondateurs y voient aussi les rapports hebdomadaire et mensuel publiés dans Discord et ceux des organisations. Le fichier envoyé n'est pas conservé.
 
 ### Les tickets derrière un chiffre
 

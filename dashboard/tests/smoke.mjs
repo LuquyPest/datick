@@ -146,7 +146,16 @@ const PAGES = [
   ['settings-widget', '/reglages/widget', 'Voir le formulaire'],
   ['settings-adresses', '/settings?tab=integrations', 'Autres adresses'],
   ['settings-signature', '/settings?tab=integrations', 'datick2612ab12._domainkey.example.com'], // v12.4
-  ['analytics', '/analytics', 'Analytiques'],
+  ['analytics', '/analytics', 'Qui porte la charge'], // v19.1: the gallery
+  ['analytics-volume', '/analytics?tab=volume', 'Répartition horaire'],
+  ['analytics-periode-seule', '/analytics?days=90', 'Répartition horaire'], // the address of before, without a report
+  ['analytics-hebdo', '/analytics?tab=weekly', 'Classement du staff'],
+  ['analytics-mensuel', '/analytics?tab=monthly', 'Sujets les plus fréquents'],
+  ['analytics-envois', '/analytics?tab=sendings', 'Adresse refusée par le serveur d\'e-mail'],
+  ['programme', '/analytics/programmes/1', 'L\'e-mail, s\'il partait maintenant'],
+  ['programme-nouveau', '/analytics/programmes/nouveau?modele=delais', 'Rien ne part avant l\'enregistrement.'],
+  ['programme-mensuel', '/analytics/programmes/nouveau?modele=direction', 'Le mois écoulé, en PDF'],
+  ['analytics-garde', '/analytics?tab=builder&saved=1&rows=organization&measures=opened,ttrMetPct&days=90', 'Délais des clients'],
   ['analytics-qualite', '/analytics?tab=quality', 'Temps de première réponse'], // v16.0: the ten addresses
   ['analytics-staff', '/analytics?tab=staff', 'Depuis le début'],
   ['analytics-temps', '/analytics?tab=time', 'Tickets les plus longs'],
@@ -154,10 +163,10 @@ const PAGES = [
   ['analytics-reouvertures', '/analytics?tab=reopens', 'Taux de réouverture'],
   ['analytics-rapports', '/analytics?tab=reports', 'Sans équipe'],
   ['analytics-sla-conformite', '/analytics?tab=sla', 'Conformité SLA'], // v12 (ROADMAP 2.3)
-  ['analytics-programmes', '/analytics?tab=reports', 'Hebdo direction'],
+  ['analytics-programmes', '/analytics?tab=scheduled', 'Hebdo direction'],
   ['analytics-constructeur', '/analytics?tab=builder', 'Période précédente :'], // v12 (ROADMAP 3.7)
   ['noc', '/noc', 'Panne de la messagerie'], // v12 (ROADMAP 3.7)
-  ['analytics-enquete', '/analytics?tab=reports', 'taux de réponse 65 %'],
+  ['analytics-enquete', '/analytics?tab=survey', 'taux de réponse 65 %'],
   ['settings-enquete', '/reglages/cloture', 'Ajouter une question'],
   
   ['settings-types', '/reglages/sujets', 'Nom des incidents'],
@@ -405,7 +414,7 @@ const STATES = [
   ['corbeille', '/tickets', button('Corbeille'), dialog],
   ['traiter-a-la-suite', '/tickets', button('Traiter à la suite', true), p => p.getByRole('region', { name: 'Traitement à la suite' }).getByText('2 sur 3')], // v15.2
   ['traiter-ma-file', '/queue', button('Traiter à la suite', true), p => p.getByRole('region', { name: 'Traitement à la suite' }).getByText('Mes tickets')],
-  ['chiffres', '/analytics', async p => { await p.locator('.recharts-bar-rectangle').first().waitFor({ timeout: 4000 }); await p.locator('summary').first().click({ timeout: 4000 }); }, p => p.locator('details[open] table').first()],
+  ['chiffres', '/analytics?tab=volume', async p => { await p.locator('.recharts-bar-rectangle').first().waitFor({ timeout: 4000 }); await p.locator('summary').first().click({ timeout: 4000 }); }, p => p.locator('details[open] table').first()],
   ['chiffre-tickets', '/analytics?tab=builder', async p => { await p.locator('button[title="Voir les tickets"]').first().click({ timeout: 4000 }); }, p => p.getByRole('dialog', { name: 'Les tickets de ce chiffre' }).getByRole('listitem').first()], // v14.5
   ['tag', '/reglages/tags', button('Nouveau tag'), dialog],
   ['grades-comparer', '/reglages/grades', button('Comparer', true), p => p.getByRole('region', { name: 'Comparaison des grades' })], // v16.3
@@ -1014,6 +1023,73 @@ async function pass(spec) {
     await page.unroute(API, record);
     if (wrong.length) failures.push(`[${theme}] SLA et horaires : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} SLA et horaires`);
+  }
+
+  // v19.1: the gallery, one report at a time, a report kept under a name, one scheduled with its preview
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('schema-rapports')))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], sent = [];
+    const step = async (what, fn) => { if (!await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; })) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v191-${theme}-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = p => page.goto(base + p, { waitUntil: 'networkidle' });
+    const press = name => page.getByRole('button', { name, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    const at = async re => { await page.waitForURL(re, { timeout: 4000 }); return true; };
+    const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const list = MOCK['/api/analytics/scheduled'], kept = MOCK['/api/analytics/saved'].reports;
+    const record = r => {
+      const q = r.request(), p = new URL(q.url()).pathname;
+      if (q.method() === 'GET' || !p.startsWith('/api/analytics/')) return r.fallback();
+      const body = q.postDataJSON(); sent.push([q.method(), p, body]);
+      if (p === '/api/analytics/scheduled') return r.fulfill(json({ ...list, id: 9, reports: [...list.reports, { ...body, id: 9, last: null }] }));
+      if (/\/scheduled\/\d+$/.test(p)) return r.fulfill(json({ ...list, reports: list.reports.map(x => (x.id === Number(p.split('/').at(-1)) ? { ...x, ...body } : x)) }));
+      if (/\/scheduled\/\d+\/send$/.test(p)) return r.fulfill(json({ sent: 1, failed: [{ to: 'compta@example.com', why: 'refused' }], result: 'partial', reason: 'refused' }));
+      if (p === '/api/analytics/scheduled/test') return r.fulfill(json({ sent: 1, failed: [], result: 'done', reason: null, to: 'moi@example.com' }));
+      if (p === '/api/analytics/saved') return r.fulfill(json({ id: 9, reports: [...kept, { ...body, id: 9, mine: true, ownerName: 'Daryu' }] }));
+      if (/\/saved\/\d+$/.test(p)) return r.fulfill(json({ id: 1, reports: q.method() === 'DELETE' ? kept.slice(1) : kept.map(x => (x.id === 1 ? { ...x, ...body } : x)) }));
+      return r.fallback();
+    };
+    await page.route(API, record);
+    const last = (m, p) => sent.filter(c => c[0] === m && c[1] === p).at(-1)?.[2];
+    await go('/analytics');
+    await step('galerie : chercher, puis un seul rapport ouvert', async () => {
+      await page.getByLabel('Chercher un rapport').fill('reouv'); if (await page.getByRole('main').getByRole('listitem').count() !== 1) return false;
+      await page.getByRole('link', { name: /^Réouvertures/ }).click({ timeout: 4000 }); await at(/tab=reopens/); await page.getByText('Taux de réouverture').waitFor({ timeout: 4000 });
+      return !await page.getByLabel('Chercher un rapport').count();
+    });
+    await step('l\'échec d\'un envoi mène à son rapport', async () => { await go('/analytics'); await page.getByRole('region', { name: 'À regarder' }).getByRole('link', { name: 'Bilan clients' }).click({ timeout: 4000 }); return at(/\/analytics\/programmes\/2$/); });
+    await step('tableau prêt : ouvert, puis gardé sous un nom', async () => {
+      await go('/analytics'); await page.getByRole('link', { name: /^Qui porte la charge/ }).click({ timeout: 4000 }); await at(/tab=builder/);
+      await press('Enregistrer ce tableau'); await page.getByLabel('Nom du rapport').fill('Charge du mois'); await page.getByLabel('Partager avec le staff').check(); await press('Enregistrer'); await at(/saved=9/);
+      const b = last('POST', '/api/analytics/saved'); return b.name === 'Charge du mois' && b.shared === true && b.options.measures.join() === 'opened,closed,stillOpen' && b.options.compare === true && b.options.days === 30;
+    });
+    await step('tableau gardé : un changement se voit, et s\'enregistre dessus', async () => {
+      await go('/analytics'); await page.getByRole('link', { name: /^Délais des clients/ }).click({ timeout: 4000 }); await at(/saved=1/); await page.getByRole('heading', { name: 'Délais des clients' }).waitFor({ timeout: 4000 });
+      if (await page.getByText('Modifié depuis l\'enregistrement').count()) return false;
+      await page.getByLabel('Lignes').selectOption('subject'); await page.getByText('Modifié depuis l\'enregistrement').waitFor({ timeout: 4000 }); await press('Enregistrer'); await page.getByText('Rapport enregistré').first().waitFor({ timeout: 4000 });
+      return last('PUT', '/api/analytics/saved/1').options.rows === 'subject';
+    });
+    await step('envoi prêt : une adresse demandée, rien n\'est créé', async () => {
+      sent.length = 0; await go('/analytics?tab=scheduled'); await page.getByRole('link', { name: /^Le point du lundi/ }).click({ timeout: 4000 });
+      const make = page.getByRole('button', { name: 'Programmer', exact: true }); await make.waitFor({ timeout: 4000 }); await page.getByText('L\'e-mail, s\'il partait maintenant').waitFor({ timeout: 4000 });
+      await page.waitForTimeout(700); return await make.isDisabled() && sent.every(c => c[1].endsWith('/preview')) && last('POST', '/api/analytics/scheduled/preview').by === 'team';
+    });
+    await step('l\'aperçu suit ce qui est écrit', async () => { await page.getByLabel('Regrouper').selectOption('priority'); await page.waitForTimeout(700); return last('POST', '/api/analytics/scheduled/preview').by === 'priority' && await page.getByText('rapport-team').first().isVisible(); });
+    await step('essai à soi', async () => { await press('M\'envoyer un essai'); await page.getByText('Essai envoyé à moi@example.com').first().waitFor({ timeout: 4000 }); return !!last('POST', '/api/analytics/scheduled/test'); });
+    await step('créé avec son jour et ses adresses', async () => {
+      await page.getByRole('button', { name: /^Envoi / }).click({ timeout: 4000 }); await page.getByRole('combobox', { name: 'Jour', exact: true }).selectOption('3');
+      await page.getByRole('button', { name: /^Destinataires / }).click({ timeout: 4000 }); const box = page.getByLabel('Ajouter une adresse');
+      await box.fill('pas-une-adresse'); if (!await page.getByRole('button', { name: 'Ajouter', exact: true }).isDisabled()) return false;
+      await box.fill('direction@example.com, compta@example.com'); await page.keyboard.press('Enter');
+      if (!mobile) await axe(page, `[${theme}] rapport programmé`); await page.screenshot({ path: path.join(OUT, `${theme}-programme-ecrit.png`), fullPage: mobile });
+      await press('Programmer'); await at(/\/programmes\/9$/); const b = last('POST', '/api/analytics/scheduled'); return b.weekday === 3 && b.recipients.length === 2 && b.by === 'priority' && b.content === 'breakdown';
+    });
+    await step('envoyé à la main, l\'adresse refusée est dite', async () => {
+      await go('/analytics/programmes/1'); await press('Envoyer maintenant'); await page.getByRole('button', { name: 'Confirmer' }).click({ timeout: 4000 }); await page.getByText('Envoyé à 1 adresse(s), 1 refusée(s)').first().waitFor({ timeout: 4000 });
+      return await page.getByText('Envoyé en partie').first().isVisible();
+    });
+    if (!mobile) await step('mis en pause depuis la liste', async () => { sent.length = 0; await go('/analytics?tab=scheduled'); await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check(); await press('Mettre en pause'); await page.waitForTimeout(500); const b = sent.filter(c => c[0] === 'PUT'); return b.length === 2 && b.every(c => c[2].active === false && c[2].recipients.length > 0); });
+    await page.unroute(API, record);
+    if (wrong.length) failures.push(`[${theme}] rapports : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} rapports`);
   }
 
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }

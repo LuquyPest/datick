@@ -382,7 +382,27 @@ export const MOCK = {
   '/api/ticket-retention': { mode: 'anonymize', months: 36, archiveMonths: 12, due: 42 },
   '/api/surveys/settings': { delayMinutes: 1440, mode: 'builtin', externalUrl: '', questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno' }] },
   '/api/surveys/stats': { days: 30, sent: 40, answered: 26, ratePct: 65, questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno', answers: 26, yesPct: 81 }] },
-  '/api/analytics/scheduled': { reports: [{ id: 1, name: 'Hebdo direction', by: 'organization', days: 7, format: 'xlsx', frequency: 'weekly', weekday: 1, monthday: 1, time: '08:00', timezone: 'Europe/Paris', recipients: ['direction@example.com'], active: true, nextRunAt: iso(-1440), lastSentAt: null, ownerId: '1' }] },
+  '/api/analytics/scheduled': { mail: true, reports: [
+    { id: 1, name: 'Hebdo direction', content: 'breakdown', options: null, by: 'organization', days: 7, format: 'xlsx', frequency: 'weekly', weekday: 1, monthday: 1, time: '08:00', timezone: 'Europe/Paris', recipients: ['direction@example.com', 'compta@example.com'], active: true, nextRunAt: iso(-1440), lastSentAt: iso(8640), ownerId: '1', ownerName: 'Daryu', last: { result: 'done', reason: null, mode: 'auto', at: iso(8640) } },
+    { id: 2, name: 'Bilan clients', content: 'builder', options: { rows: 'organization', cols: null, measures: ['opened', 'ttrMetPct'], compare: true }, by: 'team', days: 30, format: 'pdf', frequency: 'monthly', weekday: 1, monthday: 5, time: '09:30', timezone: 'Europe/Paris', recipients: ['client@example.com'], active: true, nextRunAt: iso(-20000), lastSentAt: null, ownerId: '1', ownerName: 'Daryu', last: { result: 'failed', reason: 'refused', mode: 'auto', at: iso(23000) } },
+  ], others: [
+    { kind: 'weekly', active: true, nextRunAt: iso(-1440), last: { result: 'done', reason: null, mode: 'auto', at: iso(8640) } }, { kind: 'monthly', active: false, nextRunAt: null, last: null }, { kind: 'org', active: true, count: 2, nextRunAt: iso(-12000), last: null },
+  ] },
+  '/api/analytics/scheduled/preview': { subject: 'Mon espace — Hebdo direction', text: 'Bonjour,\n\nVoici le rapport « Hebdo direction » des 7 derniers jours (31 ticket(s)), en pièce jointe.\n\nCe rapport programmé se règle dans Analytiques → Rapports programmés.\n\n— Envoyé par Datick', total: 31, period: { from: iso(10080), to: iso(0) }, month: null, next: [iso(-1440), iso(-11520), iso(-21600)], stats: null,
+    file: { name: 'rapport-team-2026-12-23.xlsx', size: 4821, format: 'xlsx' }, table: { header: ['Groupe', 'Tickets ouverts', 'Fermés', 'Encore ouverts', '1re réponse médiane (min)'], rows: [['Paiements', 14, 11, 3, 38], ['Technique', 10, 9, 1, 51], ['Sans équipe', 7, 3, 4, '']], more: 2 } },
+  '/api/analytics/sendings': { total: 4, rows: [
+    { id: 4, kind: 'scheduled', refId: 1, name: 'Hebdo direction', mode: 'auto', format: 'xlsx', recipients: [{ to: 'direction@example.com', ok: true }, { to: 'compta@example.com', ok: true }], total: 31, result: 'done', reason: null, at: iso(8640), known: true },
+    { id: 3, kind: 'weekly', refId: null, name: null, mode: 'auto', format: null, recipients: [{ channel: '1' }], total: 31, result: 'done', reason: null, at: iso(8700), known: false },
+    { id: 2, kind: 'scheduled', refId: 2, name: 'Bilan clients', mode: 'manual', format: 'pdf', recipients: [{ to: 'client@example.com', ok: false, why: 'refused' }], total: 90, result: 'failed', reason: 'refused', at: iso(23000), known: true },
+    { id: 1, kind: 'org', refId: 1, name: 'Acme', mode: 'auto', format: 'pdf', recipients: [], total: null, result: 'failed', reason: 'no_email', at: iso(33000), known: false },
+  ] },
+  '/api/analytics/saved': { reports: [
+    { id: 1, name: 'Délais des clients', shared: false, mine: true, ownerName: 'Daryu', options: { rows: 'organization', cols: null, measures: ['opened', 'ttrMetPct'], compare: false, days: 90 } },
+    { id: 2, name: 'Canaux par mois', shared: true, mine: false, ownerName: 'Collègue', options: { rows: 'channel', cols: 'month', measures: ['opened'], compare: false, days: 365 } },
+  ] },
+  '/api/reports/weekly': { from: iso(10080), to: iso(0), opened: 31, closed: 27, unclaimed: 4, responseSeconds: 2520, resolutionSeconds: 34200, staff: [{ name: 'Daryu', closed: 18, claimed: 21, responseSeconds: 2280, rating: 4.6 }, { name: 'Collègue', closed: 9, claimed: 12, responseSeconds: null, rating: null }] },
+  '/api/reports/monthly': { month: '2026-11', label: 'novembre 2026', opened: 128, closed: 119, daily: [], firstResponse: { answered: 120, unanswered: 8, medianMinutes: 42, avgMinutes: 95, within1h: 61 }, stages: [{ stage: 'open', label: 'Ouvert', slaHours: 4, measured: 128, breached: 9, medianMinutes: 38, compliance: 93 }],
+    satisfaction: { total: 26, average: 4.4, distribution: [] }, staff: [{ name: 'Daryu', closed: 71, rating: 4.6 }, { name: 'Collègue', closed: 48, rating: null }], subjects: [{ subject: 'Paiement', n: 52 }, { subject: 'Connexion', n: 31 }] },
   '/api/analytics/breakdown': { by: 'team', days: 30, total: 31, truncated: false, rows: [
     { key: '1', label: 'Facturation', opened: 18, closed: 15, stillOpen: 3, firstResponseMedianMin: 42, resolutionMedianHours: 6.5, avgRating: 4.6, ratings: 9, timeHours: 7.5 },
     { key: '', label: 'Sans équipe', opened: 13, closed: 9, stillOpen: 4, firstResponseMedianMin: null, resolutionMedianHours: null, avgRating: null, ratings: 0, timeHours: 0 }] },

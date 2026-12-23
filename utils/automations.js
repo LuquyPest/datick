@@ -66,7 +66,7 @@ async function opened(db, guildId) {
 }
 async function reports(db) {
   return (await require('./scheduledReports').list(db)).map(r => ({ id: `report:${r.id}`, kind: 'report', moment: 'date', name: r.name, active: r.active, frequency: r.frequency, weekday: r.weekday, monthday: r.monthday, time: r.time,
-    week: null, lastAt: r.lastSentAt || null, nextAt: r.active ? r.nextRunAt : null, href: '/analytics?tab=reports' }));
+    week: null, lastAt: r.lastSentAt || null, nextAt: r.active ? r.nextRunAt : null, href: `/analytics/programmes/${r.id}` }));
 }
 
 async function overview(db, guildId) {

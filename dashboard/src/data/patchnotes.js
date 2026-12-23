@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v19.1.0',
+    date: 'à venir',
+    title: 'Rapports : une galerie, des envois qu\'on suit',
+    titleEn: 'Reports: a gallery, and sendings you can follow',
+    changes: [
+      { type: 'new', text: 'Analytiques s\'ouvre sur une galerie : chaque rapport dit à quelle question il répond, une recherche les trouve, et on en ouvre un à la fois. Les adresses déjà partagées mènent au même rapport.', en: 'Analytics opens on a gallery: each report says which question it answers, a search finds them, and you open one at a time. The addresses already shared lead to the same report.' },
+      { type: 'new', text: 'Un tableau du constructeur se garde sous un nom, pour soi ou partagé avec le staff, et s\'exporte aussi en XLSX et en PDF. Sept tableaux déjà écrits pour commencer.', en: 'A table of the report builder is kept under a name, for yourself or shared with the staff, and also exports as XLSX and PDF. Seven ready-made tables to start with.' },
+      { type: 'new', text: 'Chaque rapport programmé a sa page, avec l\'e-mail et la pièce jointe tels qu\'ils partiraient maintenant et les trois prochaines dates. On peut le corriger, le mettre en pause, s\'envoyer un essai ou l\'envoyer tout de suite.', en: 'Each scheduled report has its page, with the e-mail and the attachment as they would leave now and the next three dates. You can correct it, pause it, send yourself a test or send it right away.' },
+      { type: 'new', text: 'Un envoi peut contenir un tableau du constructeur ou le rapport mensuel, et partir n\'importe quel jour. Quatre envois sont déjà écrits.', en: 'A sending can hold a table of the report builder or the monthly report, and leave on any day. Four sendings are ready-made.' },
+      { type: 'new', text: 'Un historique de tous les envois, y compris les rapports hebdomadaire, mensuel et d\'organisation : à qui, le résultat, et la raison d\'un échec.', en: 'A history of every sending, including the weekly, monthly and organisation reports: to whom, the result, and the reason of a failure.' },
+      { type: 'impr', text: 'Le rapport hebdomadaire et le rapport mensuel se lisent dans Analytiques avant de partir.', en: 'The weekly report and the monthly report can be read in Analytics before they leave.' },
+      { type: 'fix', text: 'Une adresse refusée n\'empêche plus les autres destinataires de recevoir le rapport.', en: 'A refused address no longer keeps the other recipients from getting the report.' },
+    ],
+  },
+  {
     version: 'v19.0.0',
     date: '24 décembre 2026',
     title: 'SLA et horaires, au même endroit',
