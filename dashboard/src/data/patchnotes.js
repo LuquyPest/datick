@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v16.4.0',
-    date: 'à venir',
+    date: '23 décembre 2026',
     title: 'Parcours du ticket : champs plus riches, une page par procédure, récurrence et modèle',
     titleEn: 'Ticket path: richer fields, a page per procedure, recurrence and template',
     changes: [
