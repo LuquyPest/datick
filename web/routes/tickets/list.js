@@ -122,6 +122,42 @@ async function ticketListWhere(req, q) {
   return { whereClause, params, slaCfg, text: subject };
 }
 
+const LIST_COLS = 'id, owner_id, owner_tag, channel_id, claimed_by, status, stage, stage_changed_at, subject, priority, priority_level, visibility_grade_id, team_id, ticket_type, resolved_at, first_response_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at, organization_id, last_message_at, created_at, closed_at, closed_by_tag';
+
+// The Kanban board (v16.1): every status with its real total and its first tickets, with the filters of
+// the list. ?column=<status>&offset=<n>: the next tickets of one column.
+const BOARD_STEP = 50;
+router.get('/board', async (req, res) => {
+  if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const { status: _s, stage: _g, ...filters } = req.query;
+    const w = await ticketListWhere(req, filters);
+    if (w.error) return res.status(400).json({ error: w.error });
+    const sort = require('../../../utils/ticketSort').parse(typeof req.query.sort === 'string' ? req.query.sort : '');
+    if (sort.error) return res.status(400).json({ error: sort.error });
+    const known = (await require('../../../utils/stages').listStages(req.guildDb)).map(s => s.key);
+    const keys = [...known, 'closed'];
+    const only = typeof req.query.column === 'string' ? req.query.column : '';
+    if (only && !keys.includes(only)) return res.status(400).json({ error: 'Étape invalide' });
+    const offset = only ? Math.max(0, parseInt(req.query.offset) || 0) : 0;
+    // A ticket whose own status was deleted stands under « open »
+    const columnOf = "CASE WHEN status = 'closed' THEN 'closed' WHEN stage IN (?) THEN stage ELSE 'open' END";
+    const totals = new Map((await req.guildDb(`SELECT col, COUNT(*) AS n FROM (SELECT ${columnOf} AS col FROM tickets ${w.whereClause}) x GROUP BY col`, [known, ...w.params])).map(r => [r.col, Number(r.n)]));
+    const columns = await Promise.all((only ? [only] : keys).map(async key => {
+      const total = totals.get(key) || 0;
+      const [sql, values] = key === 'closed' ? ["status = 'closed'", []] : key === 'open' ? ["status <> 'closed' AND (stage IS NULL OR stage = 'open' OR stage NOT IN (?))", [known]] : ["status <> 'closed' AND stage = ?", [key]];
+      const rows = total > offset ? await req.guildDb(
+        `SELECT ${LIST_COLS} FROM tickets ${w.whereClause} AND ${sql} ORDER BY ${require('../../../utils/ticketSort').orderBy(sort.keys)}, id DESC LIMIT ? OFFSET ?`,
+        [...w.params, ...values, BOARD_STEP, offset]) : [];
+      return { key, total, tickets: await attachAssignees(req, rows.map(t => ({ ...t, sla: slaStatus(t, w.slaCfg) }))) };
+    }));
+    res.json({ columns, step: BOARD_STEP });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 router.get('/', async (req, res) => {
   if (!hasPerm(req, 'view_tickets')) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
@@ -143,7 +179,7 @@ router.get('/', async (req, res) => {
 
     const [tickets, [{ total }]] = await Promise.all([
       req.guildDb(
-        `SELECT id, owner_id, owner_tag, channel_id, claimed_by, status, stage, stage_changed_at, subject, priority, priority_level, visibility_grade_id, team_id, ticket_type, resolved_at, first_response_at, sla_policy_id, tto_due_at, ttr_due_at, sla_paused_at, nrt_since, nrt_due_at, team_since, ola_due_at, organization_id, last_message_at, created_at, closed_at, closed_by_tag FROM tickets ${whereClause} ORDER BY ${require('../../../utils/ticketSort').orderBy(sort.keys)} LIMIT ? OFFSET ?`,
+        `SELECT ${LIST_COLS} FROM tickets ${whereClause} ORDER BY ${require('../../../utils/ticketSort').orderBy(sort.keys)} LIMIT ? OFFSET ?`,
         [...params, limit, offset]
       ),
       req.guildDb(`SELECT COUNT(*) as total FROM tickets ${whereClause}`, params)

@@ -41,9 +41,9 @@ Un grade est un ensemble de permissions. Chaque action du dashboard et des comma
 
 Un grade peut avoir un **parent** : les membres du parent voient aussi ce que voient les grades enfants. Un ticket **restreint à un grade** n'est visible que de ce grade, de ses parents et des fondateurs — sur Discord aussi, où son salon est fermé aux autres.
 
-## Les rôles rattachés à des tags
+## Réserver des tickets à une partie de l'équipe
 
-**Rôles** (fondateurs) : des groupes de membres du staff, rattachés à un ou plusieurs **tags**. Un ticket qui porte l'un de ces tags n'est plus visible que des membres du rôle et des fondateurs, partout : liste, fiche, recherche, statistiques, notifications, commandes Discord, salon du ticket. Utile pour une équipe Comptabilité, Modération, Partenariats…
+**Accès par tag** (fondateurs, *Réglages → Équipe et sécurité*) : des groupes de membres du staff, rattachés à un ou plusieurs **tags**. Un ticket qui porte l'un de ces tags n'est plus visible que des membres du groupe et des fondateurs, partout : liste, fiche, recherche, statistiques, notifications, commandes Discord, salon du ticket. Utile pour une équipe Comptabilité, Modération, Partenariats…
 
 ## Les équipes et leurs files
 

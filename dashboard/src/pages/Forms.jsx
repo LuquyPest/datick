@@ -1,4 +1,5 @@
 import React, { useId, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, Trash2, Save, X, GripVertical, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -76,7 +77,7 @@ function FieldEditor({ field, index, total, onChange, onRemove, onMove }) {
 function FormEditor({ form, onSave, onCancel }) {
   const [name, setName]       = useState(form?.name || '');
   const [subject, setSubject] = useState(form?.subject || '');
-  const [active, setActive]   = useState(form?.active !== false);
+  const [active, setActive]   = useState(form ? !!form.active : true);
   const [fields, setFields]   = useState(form?.fields?.map(f => ({ ...f })) || []);
   const [saving, setSaving]   = useState(false);
 
@@ -180,7 +181,11 @@ export default function Forms() {
     api.get('/forms').then(r => setForms(r.data)).catch(() => toast.error('Erreur de chargement')).finally(() => setLoading(false));
   };
 
-  useEffect(() => { load(); }, []);
+  const [off, setOff] = useState(false); // « Formulaires d'intake » switched off for the space
+  useEffect(() => {
+    load();
+    api.get('/config').then(r => setOff(!r.data?.intakeFormEnabled)).catch(() => {});
+  }, []);
 
   const deleteForm = async (f) => {
     if (!confirm(`Supprimer le formulaire "${f.name}" ?`)) return;
@@ -215,6 +220,13 @@ export default function Forms() {
         )}
       </div>
 
+      {off && (
+        <p className="rounded-xl border border-amber-500/25 bg-amber-500/8 px-4 py-3 text-sm text-ink-2">
+          <span>Les formulaires sont coupés pour cet espace : seuls ceux reliés à un bouton de panel sont posés.</span>{' '}
+          <Link to="/reglages/fonctions" className="underline text-primary-light">Les activer dans « Fonctions facultatives »</Link>
+        </p>
+      )}
+
       {editing && (
         <div className="bg-surface-card border border-overlay/6 rounded-2xl p-5">
           <h2 className="text-sm font-semibold text-ink-2 mb-4">
@@ -240,7 +252,7 @@ export default function Forms() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-ink-1">{f.name}</span>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${f.active ? 'bg-green-500/15 text-green-400' : 'bg-overlay/5 text-ink-4'}`}>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${f.active ? 'bg-green-500/10 text-green-400' : 'bg-overlay/5 text-ink-4'}`}>
                       {f.active ? 'Actif' : 'Inactif'}
                     </span>
                     {f.subject && <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary-light font-medium">{f.subject}</span>}

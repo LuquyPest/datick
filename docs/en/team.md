@@ -41,9 +41,9 @@ A grade is a set of permissions. Every action of the dashboard and of the Discor
 
 A grade can have a **parent**: members of the parent also see what the child grades see. A ticket **restricted to a grade** is only visible to that grade, its parents and the founders — on Discord too, where its channel is closed to the others.
 
-## Roles tied to tags
+## Reserve tickets for part of the team
 
-**Roles** (founders): groups of staff members, tied to one or more **tags**. A ticket carrying one of these tags is only visible to the members of the role and to the founders, everywhere: list, ticket view, search, statistics, notifications, Discord commands, ticket channel. Useful for an Accounting, Moderation or Partnerships team…
+**Access by tag** (founders, *Settings → Team and security*): groups of staff members, tied to one or more **tags**. A ticket carrying one of these tags is only visible to the members of the group and to the founders, everywhere: list, ticket view, search, statistics, notifications, Discord commands, ticket channel. Useful for an Accounting, Moderation or Partnerships team…
 
 ## Teams and their queues
 

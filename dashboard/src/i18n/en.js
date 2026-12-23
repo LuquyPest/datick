@@ -3953,6 +3953,24 @@ export const ENTRIES = [
   ["Semaine suivante", "Next week"],
   ["Monter", "Move up"],
   ["Descendre", "Move down"],
+  // v12 : v16.1
+  ["Accès par tag", "Access by tag"],
+  ["Des groupes de personnes : un ticket qui porte leur tag n'est vu que d'elles et des fondateurs.", "Groups of people: a ticket carrying their tag is seen only by them and the founders."],
+  ["Modifier le groupe", "Edit the group"],
+  ["Nouveau groupe", "New group"],
+  ["Groupe créé", "Group created"],
+  ["Groupe modifié", "Group updated"],
+  ["Groupe supprimé", "Group deleted"],
+  ["Aucun groupe : chacun voit les tickets selon son grade.", "No group: everyone sees the tickets according to their grade."],
+  ["Les formulaires sont coupés pour cet espace : seuls ceux reliés à un bouton de panel sont posés.", "Forms are switched off for this space: only those linked to a panel button are asked."],
+  ["Les activer dans « Fonctions facultatives »", "Switch them on in “Optional features”"],
+  ["Seul un fondateur peut changer la hiérarchie des grades.", "Only a founder can change the hierarchy of the grades."],
+  ["Couleur du bouton", "Button colour"],
+  ["Panel et message Discord mis à jour !", "Panel and Discord message updated!"],
+  // v12 : v16.1
+  ["Panel enregistré, mais le bot n'est pas connecté : publie-le de nouveau quand il le sera.", "Panel saved, but the bot is not connected: publish it again once it is."],
+  ["Panel enregistré, mais son message n'est plus sur Discord : publie-le de nouveau.", "Panel saved, but its message is no longer on Discord: publish it again."],
+  ["Panel enregistré, mais Discord a refusé la mise à jour : vérifie les droits du bot dans le salon, puis publie-le de nouveau.", "Panel saved, but Discord refused the update: check the bot's permissions in the channel, then publish it again."],
 ];
 
 export const TEMPLATES = [
@@ -4844,4 +4862,7 @@ export const TEMPLATES = [
   ["Activer « {} »", "Turn on “{1}”"],
   ["{} fois, sur {} ticket(s)", "{1} times, on {2} ticket(s)"],
   ["ticket #{}", "ticket #{1}"],
+  // v12 : v16.1
+  ["Supprimer le groupe « {} » ?", "Delete the group “{1}”?"],
+  ["Afficher la suite ({})", "Show more ({1})"],
 ];

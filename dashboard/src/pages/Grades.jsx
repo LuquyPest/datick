@@ -31,7 +31,7 @@ const PRESET_COLORS = [
   '#eab308','#22c55e','#14b8a6','#3b82f6','#64748b'
 ];
 
-function GradeModal({ grade, grades, onClose, onSave }) {
+function GradeModal({ grade, grades, founder, onClose, onSave }) {
   const dialogRef = useDialog(onClose);
   const [name, setName] = useState(grade?.name || '');
   const [color, setColor] = useState(grade?.color || '#6366f1');
@@ -113,15 +113,16 @@ function GradeModal({ grade, grades, onClose, onSave }) {
           <div>
             <label htmlFor="grades-2" className="block text-xs font-medium text-ink-2 mb-1.5">Grade parent (optionnel)</label>
             <select id="grades-2"
-              value={parentId}
+              value={parentId} disabled={!founder}
               onChange={e => setParentId(e.target.value)}
-              className="w-full bg-surface border border-overlay/8 rounded-lg px-3 py-2 text-sm text-ink-2 focus:outline-hidden focus:border-primary"
+              className="disabled:opacity-60 w-full bg-surface border border-overlay/8 rounded-lg px-3 py-2 text-sm text-ink-2 focus:outline-hidden focus:border-primary"
             >
               <option value="">— Aucun parent (grade racine)</option>
               {available.map(g => (
                 <option key={g.id} value={g.id}>{g.name}</option>
               ))}
             </select>
+            {!founder && <p className="mt-1 text-xs text-ink-3">Seul un fondateur peut changer la hiérarchie des grades.</p>}
           </div>
 
           <div>
@@ -174,7 +175,7 @@ function GradeModal({ grade, grades, onClose, onSave }) {
   );
 }
 
-function GradeCard({ grade, grades, onEdit, onDelete, onToggleDefault }) {
+function GradeCard({ grade, grades, founder, onEdit, onDelete, onToggleDefault }) {
   const parentGrade = grade.parent_id ? grades.find(g => g.id === grade.parent_id) : null;
 
   return (
@@ -220,12 +221,12 @@ function GradeCard({ grade, grades, onEdit, onDelete, onToggleDefault }) {
           >
             <Pencil size={13} />
           </button>
-          <button
+          {founder && <button
             onClick={() => onDelete(grade)} aria-label={`Supprimer le grade « ${grade.name} »`} title="Supprimer le grade"
             className="p-1.5 rounded-lg text-ink-4 hover:text-red-400 hover:bg-red-400/10 transition-colors"
           >
             <Trash2 size={13} />
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -273,8 +274,9 @@ export default function Grades() {
   };
 
   const handleEdit = async (grade, data) => {
-    // Update metadata
-    await api.patch(`/grades/${grade.id}`, { name: data.name, color: data.color, parent_id: data.parent_id });
+    // The hierarchy is the founders' (the server refuses it to anyone else): sent only when it changes
+    const moved = (data.parent_id ?? null) !== (grade.parent_id ?? null);
+    await api.patch(`/grades/${grade.id}`, { name: data.name, color: data.color, ...(moved ? { parent_id: data.parent_id } : {}) });
     // Update permissions
     await api.put(`/grades/${grade.id}/permissions`, { permissions: data.permissions });
     setGrades(prev => prev.map(g => g.id === grade.id
@@ -356,6 +358,7 @@ export default function Grades() {
               key={grade.id}
               grade={grade}
               grades={grades}
+              founder={user?.role === 'fondateur'}
               onEdit={g => setModal({ mode: 'edit', grade: g })}
               onDelete={handleDelete}
               onToggleDefault={handleToggleDefault}
@@ -368,6 +371,7 @@ export default function Grades() {
         <GradeModal
           grade={null}
           grades={grades}
+          founder={user?.role === 'fondateur'}
           onClose={() => setModal(null)}
           onSave={handleCreate}
         />
@@ -376,6 +380,7 @@ export default function Grades() {
         <GradeModal
           grade={modal.grade}
           grades={grades}
+          founder={user?.role === 'fondateur'}
           onClose={() => setModal(null)}
           onSave={data => handleEdit(modal.grade, data)}
         />

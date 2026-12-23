@@ -51,7 +51,7 @@ Dans **Réglages → Nom, langue et messages** :
 | **Champs** | Demander un n° de commande, un pseudo en jeu… à l'ouverture |
 | **Formulaires** | Un questionnaire étape par étape avant la création du ticket |
 | **Panels** | Publier dans un salon un message à boutons pour ouvrir un ticket sans passer par les MP |
-| **Tags** et **Rôles** | Classer les tickets, et réserver certains tags à une partie de l'équipe |
+| **Tags** et **Accès par tag** | Classer les tickets, et réserver certains tags à une partie de l'équipe |
 | **Réglages → Salons et catégories** | Garder une trace des ouvertures, fermetures et escalades dans des salons |
 | **Réglages → Connexion et sécurité** | Imposer la 2FA, déconnecter après inactivité, voir la clé des sauvegardes (propriétaire) |
 

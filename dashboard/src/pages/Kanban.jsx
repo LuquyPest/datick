@@ -1,21 +1,16 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Kanban as KanbanIcon, RefreshCw, Users } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../api';
 import { useSSE } from '../hooks/useSSE';
 import SlaBadge from '../components/SlaBadge';
 import { useStages, STAGE_CLS } from '../hooks/useStages';
 
-// Columns follow the ticket statuses of the space (built-in and custom, Paramètres → Tickets),
-// then the closed tickets. A ticket whose custom status was deleted shows under « Ouvert ».
-function columnsFor(stages) {
-  const known = new Set(stages.map(s => s.key));
-  return [
-    ...stages.map(s => ({ key: s.key, label: s.label, color: s.color,
-      filter: t => t.status === 'open' && ((t.stage || 'open') === s.key || (s.key === 'open' && !known.has(t.stage))) })),
-    { key: 'closed', label: 'Fermés', color: 'slate', filter: t => t.status === 'closed' },
-  ];
-}
+// Columns follow the ticket statuses of the space (built-in and custom, Paramètres → Tickets), then the
+// closed tickets. The server counts and sorts them (GET /tickets/board): a ticket whose custom status was
+// deleted stands under « Ouvert ».
+const CLOSED = { key: 'closed', label: 'Fermés', color: 'slate' };
 
 const PRIO_COLOR = {
   low:    'bg-sky-500/10 text-sky-400 border border-sky-500/20',
@@ -53,33 +48,52 @@ function TicketCard({ ticket, onClick }) {
 }
 
 export default function Kanban() {
-  const [tickets, setTickets] = useState([]);
+  const [board, setBoard] = useState(null); // { <status>: { total, tickets } }
   const [loading, setLoading] = useState(true);
+  const [more, setMore] = useState(null);
+  const shown = useRef({}); // how many tickets of each column were asked for
+  const timer = useRef(null);
   const navigate = useNavigate();
   const stages = useStages();
-  const COLUMNS = columnsFor(stages);
+  const COLUMNS = [...stages, CLOSED];
 
+  const next = async (key, offset) => (await api.get('/tickets/board', { params: { column: key, offset } })).data.columns[0];
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [open, closed] = await Promise.all([
-        api.get('/tickets', { params: { status: 'open', page: 1 } }),
-        api.get('/tickets', { params: { status: 'closed', page: 1 } })
-      ]);
-      setTickets([...open.data.tickets, ...closed.data.tickets]);
-    } catch { /* ignore */ } finally {
+      const { data } = await api.get('/tickets/board');
+      const out = {};
+      for (const c of data.columns) {
+        let tickets = c.tickets;
+        while (tickets.length < Math.min(shown.current[c.key] || 0, c.total)) {
+          const page = (await next(c.key, tickets.length)).tickets;
+          if (!page.length) break;
+          tickets = [...tickets, ...page];
+        }
+        out[c.key] = { total: c.total, tickets };
+      }
+      setBoard(out);
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur de chargement'); } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); return () => clearTimeout(timer.current); }, [load]);
 
-  useSSE({
-    ticket: (d) => setTickets(prev => prev.map(t => t.id === d.id ? { ...t, ...d } : t)),
-    new_ticket: load,
-    resync: load, // v12
-  });
+  const loadMore = async key => {
+    setMore(key);
+    try {
+      const c = await next(key, board[key].tickets.length);
+      const seen = new Set(board[key].tickets.map(t => t.id));
+      const tickets = [...board[key].tickets, ...c.tickets.filter(t => !seen.has(t.id))];
+      shown.current[key] = tickets.length;
+      setBoard(b => ({ ...b, [key]: { total: c.total, tickets } }));
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur de chargement'); } finally { setMore(null); }
+  };
 
+  // A change may move a ticket to another column: the board is read again, once for a burst of events
+  const soon = useCallback(() => { clearTimeout(timer.current); timer.current = setTimeout(load, 400); }, [load]);
+  useSSE({ ticket: soon, new_ticket: soon, resync: load });
 
   return (
     <div className="p-6 space-y-5 h-full flex flex-col">
@@ -99,7 +113,7 @@ export default function Kanban() {
 
       <div data-scroll-x className={`flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 min-h-0 ${COLUMNS.length > 4 ? 'xl:grid-cols-none xl:grid-flow-col xl:auto-cols-[minmax(16rem,1fr)] overflow-x-auto' : 'xl:grid-cols-4'}`}>
         {COLUMNS.map(col => {
-          const items = tickets.filter(col.filter);
+          const { total = 0, tickets: items = [] } = board?.[col.key] || {};
           const s = STAGE_CLS[col.color] || STAGE_CLS.slate;
           return (
             <div key={col.key}
@@ -110,17 +124,23 @@ export default function Kanban() {
                   <h3 className="text-sm font-semibold text-ink-1">{col.label}</h3>
                 </div>
                 <span className="text-xs font-bold text-ink-3 bg-overlay/5 px-2 py-0.5 rounded-full tabular-nums">
-                  {items.length}
+                  {total}
                 </span>
               </div>
               <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                {loading ? (
+                {!board ? (
                   <div className="text-center py-8 text-ink-4 text-sm">Chargement...</div>
                 ) : items.length === 0 ? (
                   <div className="text-center py-8 text-ink-4 text-sm">Aucun ticket</div>
                 ) : items.map(t => (
                   <TicketCard key={t.id} ticket={t} onClick={() => navigate(`/tickets/${t.id}`)} />
                 ))}
+                {items.length > 0 && items.length < total && (
+                  <button type="button" onClick={() => loadMore(col.key)} disabled={more === col.key}
+                    className="w-full rounded-xl border border-overlay/8 py-2 text-xs font-medium text-ink-2 hover:text-ink-1 hover:bg-overlay/4 disabled:opacity-50">
+                    {`Afficher la suite (${total - items.length})`}
+                  </button>
+                )}
               </div>
             </div>
           );

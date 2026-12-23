@@ -190,6 +190,17 @@ export const MOCK = {
   '/api/skills': { languages: ['fr', 'en', 'es', 'de', 'it', 'pt'], skills: [{ id: 1, name: 'Réseau', staff: 1 }, { id: 2, name: 'Comptabilité', staff: 0 }],
     staff: [{ userId: '1', username: 'Daryu', languages: ['fr', 'en'], skills: [1] }], subjects: { Paiement: [2] } },
   '/api/teams/options': { subjects: ['Paiement', 'Bug en jeu'], tags: [{ id: 1, name: 'Litige' }] },
+  // v16.1: the board counts every ticket of a status and gives the first ones
+  '/api/tickets/board': { step: 50, columns: [
+    { key: 'open', total: 128, tickets: [ticket(1), ticket(2)] }, { key: 'waiting', total: 1, tickets: [ticket(3, { stage: 'waiting' })] },
+    { key: 'in_progress', total: 1, tickets: [ticket(4, { stage: 'in_progress' })] }, { key: 's_1', total: 0, tickets: [] },
+    { key: 'closed', total: 640, tickets: [ticket(5, { status: 'closed' })] }] },
+  '/api/grades': [
+    { id: 1, name: 'Responsable', color: '#6366f1', parent_id: null, is_default: 0, permissions: ['view_tickets', 'claim_ticket', 'reply_ticket', 'close_ticket', 'manage_users'], user_count: 2 },
+    { id: 2, name: 'Support', color: '#22c55e', parent_id: 1, is_default: 1, permissions: ['view_tickets', 'claim_ticket', 'reply_ticket'], user_count: 5 }],
+  '/api/forms': [{ id: 1, name: 'Signaler un problème', description: '', active: 1, fields: [{ id: 1, label: 'Pseudo', style: 'short', placeholder: '', required: 1 }, { id: 2, label: 'Que se passe-t-il ?', style: 'paragraph', placeholder: '', required: 1 }] }],
+  '/api/panels': [{ id: 1, name: 'Accueil', title: 'Besoin d\'aide ?', description: 'Choisis un sujet.', color: '#6366f1', image_url: '', footer_text: '', channel_id: '10', message_id: '20',
+    buttons: [{ id: 1, label: 'Paiement', emoji: '💳', style: 'primary', subject: 'Paiement', form_id: 1 }, { id: 2, label: 'Autre', emoji: '', style: 'secondary', subject: '', form_id: null }] }],
   '/api/stages': [
     { key: 'open', label: 'Ouvert', color: 'sky', kind: 'open', builtin: true, categoryId: '1', slaHours: 4 },
     { key: 'waiting', label: 'En attente', color: 'amber', kind: 'waiting', builtin: true, categoryId: '2', slaHours: 24 },
@@ -373,7 +384,7 @@ export const MOCK = {
   '/api/incidents/2/review': { figures: { duration: 1000, firstUpdate: 12, identified: 45, updates: 3, tickets: 3, members: 3 }, published: true, publishedAt: iso(3000), updatedAt: iso(3000), updatedBy: 'Daryu', summary: 'Le routeur du site a redémarré en boucle.', impact: 'Tout le bureau de Lyon, pendant la matinée.', cause: 'Alimentation usée.', good: 'Annonce faite en 12 minutes.', bad: 'Aucun matériel de secours sur place.',
     problem: { id: 1, title: 'Passerelle VPN saturée', status: 'known_error' }, actions: [{ id: 1, title: 'Acheter un routeur de secours', ownerId: '1', ownerTag: 'Daryu', dueOn: '2026-01-15', doneAt: null, late: true }, { id: 2, title: 'Changer l’alimentation', ownerId: null, ownerTag: null, dueOn: null, doneAt: iso(2000), late: false }] },
   '/api/incidents/of-ticket/1': [{ id: 1, title: 'Paiements par carte indisponibles', state: 'identified', lastUpdate: 'Le prestataire a trouvé la cause, retour prévu vers 15 h.', lastUpdateAt: iso(30) }],
-  '/api/config': { aiEnabled: 1, aiInstructions: 'Vouvoie le demandeur.', ticketSubjects: ['Paiement', 'Paiement › Remboursement', 'Compte', 'Autre'], subjectSla: { Paiement: 4 }, ticketTypesEnabled: true, ticketTypeLabels: { incident: 'Panne', request: 'Demande' }, subjectTypes: { Paiement: 'incident' }, priorityMatrixEnabled: true, priorityMatrix: null },
+  '/api/config': { aiEnabled: 1, intakeFormEnabled: 1, aiInstructions: 'Vouvoie le demandeur.', ticketSubjects: ['Paiement', 'Paiement › Remboursement', 'Compte', 'Autre'], subjectSla: { Paiement: 4 }, ticketTypesEnabled: true, ticketTypeLabels: { incident: 'Panne', request: 'Demande' }, subjectTypes: { Paiement: 'incident' }, priorityMatrixEnabled: true, priorityMatrix: null },
   '/api/member/guilds': [{ id: '123456789012345678', name: 'Sunset FA', icon: null, color: '#e67e22', welcome: 'Bienvenue sur le support Sunset, réponse sous 24 h.', kb: true, links: [{ label: 'Statut du service', url: 'https://status.example.com' }], terms: { text: 'Le support répond du lundi au vendredi.', url: null }, privacy: { text: null, url: 'https://example.com/confidentialite' } }],
   '/api/kb/123456789012345678': { space: { id: '123456789012345678', name: 'Sunset FA', logo: null, color: '#e67e22', links: [{ label: 'Statut du service', url: 'https://status.example.com' }], terms: { text: 'Le support répond du lundi au vendredi.', url: null }, privacy: { text: null, url: 'https://example.com/confidentialite' } }, articles: [
     { id: 3, question: 'Comment suivre ma livraison ?', answer: 'Le lien de suivi arrive par e-mail.', category: 'Commandes', updated_at: iso(600), created_at: iso(9000) },

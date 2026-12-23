@@ -239,7 +239,7 @@ La **file d'envoi** garde les e-mails que le serveur d'envoi n'a pas pris (panne
 | | |
 |---|---|
 | **Sujet** | Le sujet du ticket (parmi ceux de Réglages → Sujets et priorités) ; l'objet de l'e-mail reste en tête du premier message. Sans sujet : l'objet de l'e-mail, comme pour l'adresse principale |
-| **Tag** | Ajouté au ticket à son ouverture : avec les [rôles rattachés à des tags](./equipe#les-roles-rattaches-a-des-tags), le ticket va à cette équipe |
+| **Tag** | Ajouté au ticket à son ouverture : avec les [accès par tag](./equipe#reserver-des-tickets-a-une-partie-de-l-equipe), le ticket est réservé à ce groupe |
 | **Répondre depuis cette adresse** | Les réponses du ticket partent de cette adresse, avec son nom affiché. Ton serveur d'envoi doit accepter cette adresse comme expéditeur ; sinon, laisse décoché : les réponses partent de l'adresse principale, dans le même fil |
 
 L'adresse de réception est reconnue dans `To`, `Cc`, ou les en-têtes ajoutés par la boîte (`Delivered-To`, `X-Original-To`) pour une redirection. Les règles par sujet s'appliquent ensuite comme d'habitude. Un e-mail venant d'une de ces adresses est ignoré (pas de boucle). Chaque ajout, modification ou retrait est au journal.
