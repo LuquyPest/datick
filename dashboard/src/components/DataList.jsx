@@ -147,7 +147,7 @@ export default function DataList({ id, label, rows, columns, filters = [], actio
           {q && <button type="button" onClick={() => { setParam('q', ''); box.current?.focus(); }} aria-label="Effacer la recherche" className="tap absolute right-2 top-1/2 -translate-y-1/2 text-ink-4 hover:text-ink-1"><X size={12} /></button>}
         </div>
         {chips.length > 0 && <FilterChips filters={chips} onClear={clearAll} />}
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
           <span role="status" className="text-xs text-ink-3 tabular-nums mr-1">{remote ? `${total} résultat(s)` : `${found.length} sur ${rows.length}`}</span>
           {tools?.({ ...view, total })}
           <Popover label="Colonnes de la liste" className={TOOL} button={<><Columns3 size={12} aria-hidden="true" />Colonnes</>}>

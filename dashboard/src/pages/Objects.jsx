@@ -230,7 +230,7 @@ function List({ type, types, orgs, meta, turn, again, choose }) {
         </div>
       </div>
       {types.length > 1 && (
-        <nav aria-label="Types d'objets" className="flex gap-1 border-b border-overlay/8 overflow-x-auto">
+        <nav aria-label="Types d'objets" className="flex flex-wrap gap-1 border-b border-overlay/8">
           {types.map(t => <Link key={t.id} to={`/objets?type=${t.id}`} onClick={() => choose(t.id)} aria-current={t.id === type.id ? 'page' : undefined} translate="no" className={`px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px ${t.id === type.id ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{`${t.icon ? `${t.icon} ` : ''}${t.plural}`}<span className="ml-1.5 text-[11px] text-ink-3 tabular-nums">{t.count}</span></Link>)}
         </nav>
       )}

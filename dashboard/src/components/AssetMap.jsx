@@ -7,17 +7,18 @@ import { ASSET_RELATIONS, ASSET_STATUS, withIcon } from '../utils/assets';
 // v15.3: the map of an element of the inventory (utils/assets.js, mapOf). On the left what rests on
 // it, on the right what it rests on, two steps each way. The list under it says the same in words.
 const W = 176, H = 46, GAP_X = 64, GAP_Y = 12, HEAD = 26;
+// Sizes follow the text: a reader with larger text gets larger boxes, and lines that still meet them
+const em = n => `${n / 16}em`;
 const DASH = { depends_on: undefined, installed_on: '7 4', part_of: '2 4' };
 const DOT = { in_use: 'bg-emerald-400', in_stock: 'bg-sky-400', maintenance: 'bg-amber-400', retired: 'bg-ink-4' };
 
 export default function AssetMap({ assetId, version }) {
   const [data, setData] = useState(null);
-  const box = useRef(null);
+  const box = useRef(null), self = useRef(null);
   useEffect(() => { let live = true; api.get(`/assets/${assetId}/map`).then(r => { if (live) setData(Array.isArray(r.data?.nodes) ? r.data : false); }).catch(() => { if (live) setData(false); }); return () => { live = false; }; }, [assetId, version]);
   const levels = data ? [...new Set(data.nodes.map(n => n.level))].sort((a, b) => a - b) : [];
-  const at = levels.indexOf(0);
   // On a narrow screen, the element itself is what is seen first
-  useEffect(() => { const b = box.current; if (b && at >= 0) b.scrollLeft = 12 + at * (W + GAP_X) + W / 2 - b.clientWidth / 2; }, [data, at]);
+  useEffect(() => { const b = box.current, s = self.current; if (b && s) b.scrollLeft = s.offsetLeft + s.parentElement.offsetLeft + s.offsetWidth / 2 - b.clientWidth / 2; }, [data]);
   if (data === null) return <Loader2 size={16} className="animate-spin text-ink-4" />;
   if (!data) return <p className="text-xs text-ink-3">Carte indisponible.</p>;
   if (data.nodes.length < 2) return null;
@@ -31,24 +32,25 @@ export default function AssetMap({ assetId, version }) {
     const [x1, x2] = a.x < b.x ? [a.x + W, b.x] : [a.x, b.x + W], half = (x2 - x1) / 2;
     return `M${x1} ${a.y} C${x1 + half} ${a.y} ${x2 - half} ${b.y} ${x2} ${b.y}`;
   };
+  const width = columns.length * (W + GAP_X) - GAP_X;
   const kinds = Object.keys(ASSET_RELATIONS).filter(k => data.edges.some(e => e.kind === k));
   return (
     <figure className="space-y-2">
-      <div ref={box} className="overflow-x-auto rounded-xl border border-overlay/6 bg-surface p-3" tabIndex={0} role="region" aria-label="Carte des relations">
-        <div className="relative mx-auto" style={{ width: columns.length * (W + GAP_X) - GAP_X, height: height + HEAD }}>
-          <svg aria-hidden="true" className="absolute inset-0 w-full h-full text-ink-4 overflow-visible">
+      <div ref={box} data-scroll-x className="relative overflow-x-auto rounded-xl border border-overlay/6 bg-surface p-3" tabIndex={0} role="region" aria-label="Carte des relations">
+        <div className="relative mx-auto text-base" style={{ width: em(width), height: em(height + HEAD) }}>
+          <svg aria-hidden="true" viewBox={`0 0 ${width} ${height + HEAD}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full text-ink-4 overflow-visible">
             {data.edges.map(e => <path key={`${e.from}-${e.to}-${e.kind}`} d={path(e)} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={DASH[e.kind]} />)}
           </svg>
           {levels.map((l, i) => (l === 0 || Math.abs(l) === 1) && (
-            <p key={l} className="absolute top-0 text-[11px] font-semibold text-ink-3 text-center" style={{ left: i * (W + GAP_X), width: W }}>{l === 0 ? 'Cet élément' : l < 0 ? 'En a besoin' : 'Ce dont il a besoin'}</p>
+            <div key={l} className="absolute top-0" style={{ left: em(i * (W + GAP_X)), width: em(W) }}><p className="text-[11px] font-semibold text-ink-3 text-center">{l === 0 ? 'Cet élément' : l < 0 ? 'En a besoin' : 'Ce dont il a besoin'}</p></div>
           ))}
           {data.nodes.map(n => {
-            const p = pos.get(n.id), self = n.level === 0;
+            const p = pos.get(n.id), mine = n.level === 0;
             const inside = <><span className="block truncate text-xs font-medium text-ink-1" translate="no">{withIcon(n)}</span>
               <span className="flex items-center gap-1.5 text-[11px] text-ink-3 min-w-0"><span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[n.status]}`} /><span className="shrink-0">{ASSET_STATUS[n.status]}</span><span className="truncate" translate="no">{n.typeName}</span></span></>;
-            const cls = `absolute flex flex-col justify-center rounded-lg border px-2.5 ${self ? 'border-primary bg-primary/10' : 'border-overlay/12 bg-surface-card hover:border-primary/50'}`;
-            const style = { left: p.x, top: p.y - H / 2, width: W, height: H };
-            return self ? <div key={n.id} className={cls} style={style}>{inside}</div> : <Link key={n.id} to={`/parc/${n.id}?onglet=relations`} className={cls} style={style}>{inside}</Link>;
+            const cls = `absolute flex flex-col justify-center rounded-lg border px-2.5 ${mine ? 'border-primary bg-primary/10' : 'border-overlay/12 bg-surface-card hover:border-primary/50'}`;
+            const style = { left: em(p.x), top: em(p.y - H / 2), width: em(W), height: em(H) };
+            return mine ? <div key={n.id} ref={self} className={cls} style={style}>{inside}</div> : <Link key={n.id} to={`/parc/${n.id}?onglet=relations`} className={cls} style={style}>{inside}</Link>;
           })}
         </div>
       </div>

@@ -151,7 +151,7 @@ export default function Assets() {
         <h1 className="text-xl font-bold text-ink-1">Parc</h1>
         {can('reply_ticket') && types.length > 0 && !view && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouvel élément</button>}
       </div>
-      <nav aria-label="Vues du parc" className="flex gap-1 border-b border-overlay/8 overflow-x-auto">
+      <nav aria-label="Vues du parc" className="flex flex-wrap gap-1 border-b border-overlay/8">
         {views.map(([v, l]) => <Link key={v} to={v ? `/parc?vue=${v}` : '/parc'} aria-current={v === view ? 'page' : undefined} className={`px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px ${v === view ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{l}</Link>)}
       </nav>
       {!view && adding && <NewAsset types={types} orgs={orgs} onCreated={d => { setAdding(false); again(); navigate(`/parc/${d.id}`); }} onCancel={() => setAdding(false)} />}
