@@ -1,389 +1,69 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import {
-  Plus, Pencil, Trash2, ChevronRight, Shield, RefreshCw,
-  Check, X, Star
-} from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Check, Loader2, Plus, Table2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import api from '../api';
-import toast from 'react-hot-toast';
-import { confirmToast } from '../utils/confirmToast';
 import { useAuth } from '../App';
-import useDialog from '../hooks/useDialog';
+import DataList from '../components/DataList';
+import { PRIMARY, SECONDARY } from '../components/RecordPage';
+import { DOMAINS, PERMISSIONS } from '../utils/permissions';
 
-const ALL_PERMISSIONS = [
-  { id: 'view_tickets',        label: 'Voir les tickets' },
-  { id: 'claim_ticket',        label: 'Prendre en charge' },
-  { id: 'reply_ticket',        label: 'Répondre aux utilisateurs' },
-  { id: 'create_ticket',       label: 'Ouvrir un ticket pour un membre' },
-  { id: 'close_ticket',        label: 'Fermer les tickets' },
-  { id: 'manage_participants', label: 'Gérer les participants' },
-  { id: 'view_transcripts',    label: 'Voir les transcripts' },
-  { id: 'manage_users',        label: 'Gérer les utilisateurs' },
-  { id: 'manage_grades',       label: 'Gérer les grades' },
-  { id: 'manage_settings',     label: 'Paramètres du bot' },
-  { id: 'view_audit',          label: 'Journal d\'audit' },
-  { id: 'manage_rules',        label: 'Gérer les règles automatiques' },
-  { id: 'manage_costs',        label: 'Voir et gérer les coûts' },
-  { id: 'approve_kb',          label: 'Valider les articles de la base de connaissances' }
-];
+// Réglages → Grades et permissions (v16.3): a list; each grade is written on its page (GradePage.jsx)
+const dot = g => <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: g.color }} aria-hidden="true" />;
 
-const PRESET_COLORS = [
-  '#6366f1','#8b5cf6','#ec4899','#ef4444','#f97316',
-  '#eab308','#22c55e','#14b8a6','#3b82f6','#64748b'
-];
-
-function GradeModal({ grade, grades, founder, onClose, onSave }) {
-  const dialogRef = useDialog(onClose);
-  const [name, setName] = useState(grade?.name || '');
-  const [color, setColor] = useState(grade?.color || '#6366f1');
-  const [parentId, setParentId] = useState(grade?.parent_id ?? '');
-  const [perms, setPerms] = useState(new Set(grade?.permissions || []));
-  const [saving, setSaving] = useState(false);
-
-  const toggle = (perm) => {
-    setPerms(prev => {
-      const next = new Set(prev);
-      next.has(perm) ? next.delete(perm) : next.add(perm);
-      return next;
-    });
-  };
-
-  const handleSave = async () => {
-    if (!name.trim()) return toast.error('Nom requis');
-    setSaving(true);
-    try {
-      await onSave({
-        name: name.trim(),
-        color,
-        parent_id: parentId ? parseInt(parentId) : null,
-        permissions: [...perms]
-      });
-      onClose();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const available = grades.filter(g => !grade || g.id !== grade.id);
-
+// Every grade next to the others, permission by permission
+function Compare({ grades }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div ref={dialogRef} className="bg-surface-card border border-overlay/8 rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-overlay/6">
-          <h2 className="font-bold text-ink-1">{grade ? 'Modifier le grade' : 'Nouveau grade'}</h2>
-          <button onClick={onClose} aria-label="Fermer" className="text-ink-3 hover:text-ink-2 p-1 rounded-lg hover:bg-surface transition-colors">
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="p-5 space-y-5">
-          <div>
-            <label htmlFor="grades-1" className="block text-xs font-medium text-ink-2 mb-1.5">Nom du grade</label>
-            <input id="grades-1"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Nom"
-              className="w-full bg-surface border border-overlay/8 rounded-lg px-3 py-2 text-sm text-ink-1 placeholder-ink-4 focus:outline-hidden focus:border-primary"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-ink-2 mb-1.5">Couleur</label>
-            <div className="flex items-center gap-2 flex-wrap">
-              {PRESET_COLORS.map(c => (
-                <button
-                  key={c} type="button" aria-label={`Couleur ${c}`} aria-pressed={color === c}
-                  onClick={() => setColor(c)}
-                  className={`w-7 h-7 rounded-full border-2 transition-all ${color === c ? 'border-white scale-110' : 'border-transparent'}`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-              <input
-                type="color"
-                value={color}
-                onChange={e => setColor(e.target.value)}
-                className="w-7 h-7 rounded-full cursor-pointer bg-transparent border-0 p-0"
-                title="Couleur personnalisée"
-              />
-              <span className="text-xs text-ink-3 font-mono">{color}</span>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="grades-2" className="block text-xs font-medium text-ink-2 mb-1.5">Grade parent (optionnel)</label>
-            <select id="grades-2"
-              value={parentId} disabled={!founder}
-              onChange={e => setParentId(e.target.value)}
-              className="disabled:opacity-60 w-full bg-surface border border-overlay/8 rounded-lg px-3 py-2 text-sm text-ink-2 focus:outline-hidden focus:border-primary"
-            >
-              <option value="">— Aucun parent (grade racine)</option>
-              {available.map(g => (
-                <option key={g.id} value={g.id}>{g.name}</option>
-              ))}
-            </select>
-            {!founder && <p className="mt-1 text-xs text-ink-3">Seul un fondateur peut changer la hiérarchie des grades.</p>}
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-ink-2 mb-2">Permissions</label>
-            <div className="grid grid-cols-1 gap-1.5">
-              {ALL_PERMISSIONS.map(p => (
-                <label
-                  key={p.id}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors border ${
-                    perms.has(p.id)
-                      ? 'bg-primary/15 border-primary/30 text-ink-1'
-                      : 'bg-surface/50 border-overlay/5 text-ink-3 hover:text-ink-2 hover:bg-surface'
-                  }`}
-                >
-                  <div className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-colors ${
-                    perms.has(p.id) ? 'bg-indigo-500 border-indigo-500' : 'border-overlay/10'
-                  }`}>
-                    {perms.has(p.id) && <Check size={10} className="text-white" />}
-                  </div>
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={perms.has(p.id)}
-                    onChange={() => toggle(p.id)}
-                  />
-                  <span className="text-xs font-medium">{p.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-overlay/6">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg text-sm text-ink-2 hover:text-ink-1 hover:bg-surface transition-colors"
-          >
-            Annuler
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving || !name.trim()}
-            className="px-4 py-2 rounded-lg text-sm bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-colors disabled:opacity-50"
-          >
-            {saving ? 'Enregistrement...' : (grade ? 'Modifier' : 'Créer')}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function GradeCard({ grade, grades, founder, onEdit, onDelete, onToggleDefault }) {
-  const parentGrade = grade.parent_id ? grades.find(g => g.id === grade.parent_id) : null;
-
-  return (
-    <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4 flex flex-col gap-3 hover:border-overlay/8 transition-colors">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-3.5 h-3.5 rounded-full shrink-0" style={{ backgroundColor: grade.color }} />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-bold text-ink-1 truncate">{grade.name}</p>
-              {grade.is_default === 1 && (
-                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-amber-600/20 border border-amber-600/30 text-amber-400 shrink-0">
-                  <Star size={8} fill="currentColor" /> Défaut
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-1 mt-0.5">
-              {parentGrade && (
-                <>
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: parentGrade.color }} />
-                  <p className="text-xs text-ink-4">{parentGrade.name}</p>
-                  <ChevronRight size={10} className="text-ink-4" />
-                </>
-              )}
-              {/* v12 (ROADMAP 3.8): the colour on a dot, the name in a readable colour (any colour can be chosen) */}
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: grade.color }} aria-hidden="true" />
-              <p className="text-xs text-ink-2">{grade.name}</p>
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            onClick={() => onToggleDefault(grade)}
-            title={grade.is_default ? 'Retirer le grade par défaut' : 'Définir comme grade par défaut'}
-            aria-label={grade.is_default ? `Retirer « ${grade.name} » comme grade par défaut` : `Définir « ${grade.name} » comme grade par défaut`}
-            className={`p-1.5 rounded-lg transition-colors ${grade.is_default ? 'text-amber-400 bg-amber-600/15' : 'text-ink-4 hover:text-amber-400 hover:bg-amber-600/10'}`}
-          >
-            <Star size={13} fill={grade.is_default ? 'currentColor' : 'none'} />
-          </button>
-          <button
-            onClick={() => onEdit(grade)} aria-label={`Modifier le grade « ${grade.name} »`} title="Modifier le grade"
-            className="p-1.5 rounded-lg text-ink-4 hover:text-ink-2 hover:bg-surface transition-colors"
-          >
-            <Pencil size={13} />
-          </button>
-          {founder && <button
-            onClick={() => onDelete(grade)} aria-label={`Supprimer le grade « ${grade.name} »`} title="Supprimer le grade"
-            className="p-1.5 rounded-lg text-ink-4 hover:text-red-400 hover:bg-red-400/10 transition-colors"
-          >
-            <Trash2 size={13} />
-          </button>}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-1">
-        {grade.permissions.length === 0 ? (
-          <span className="text-xs text-ink-4 italic">Aucune permission</span>
-        ) : grade.permissions.map(p => {
-          const def = ALL_PERMISSIONS.find(x => x.id === p);
-          return (
-            <span key={p} className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary/10 text-primary-light border border-indigo-600/20">
-              {def?.label || p}
-            </span>
-          );
-        })}
-      </div>
-
-      <div className="flex items-center justify-between text-xs text-ink-4">
-        <span className="flex items-center gap-1">
-          <Shield size={10} />
-          {grade.user_count} membre{grade.user_count !== 1 ? 's' : ''}
-        </span>
-      </div>
+    <div className="rounded-2xl border border-overlay/6 bg-surface-card overflow-x-auto" tabIndex={0} role="region" aria-label="Comparaison des grades">
+      <table className="w-full text-xs">
+        <thead><tr className="border-b border-overlay/8">
+          <th scope="col" className="text-left px-4 py-3 font-semibold text-ink-2 min-w-52">Permission</th>
+          {grades.map(g => <th key={g.id} scope="col" className="px-3 py-3 font-semibold text-ink-1"><Link to={`/reglages/grades/${g.id}`} translate="no" className="inline-flex items-center gap-1.5 hover:underline">{dot(g)}{g.name}</Link></th>)}
+        </tr></thead>
+        {DOMAINS.map(d => (
+          <tbody key={d.id}>
+            <tr><th scope="colgroup" colSpan={grades.length + 1} className="text-left px-4 pt-4 pb-1 font-semibold text-ink-3">{d.label}</th></tr>
+            {d.items.map(p => (
+              <tr key={p.id} className="border-t border-overlay/5">
+                <th scope="row" className="text-left px-4 py-2 font-normal text-ink-1">{p.label}</th>
+                {grades.map(g => <td key={g.id} className="px-3 py-2 text-center">{g.permissions.includes(p.id) ? <><Check size={14} className="inline text-emerald-400" aria-hidden="true" /><span className="sr-only">Oui</span></> : <><span className="text-ink-4" aria-hidden="true">—</span><span className="sr-only">Non</span></>}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
     </div>
   );
 }
 
 export default function Grades() {
   const { user } = useAuth();
-  const [grades, setGrades] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [modal, setModal] = useState(null);
+  const [grades, setGrades] = useState(null), [comparing, setComparing] = useState(false);
   const canManage = user?.role === 'fondateur' || user?.permissions?.includes('manage_grades');
-
-  const load = useCallback(() => {
-    setLoading(true);
-    api.get('/grades').then(r => setGrades(r.data)).catch(() => toast.error('Erreur chargement')).finally(() => setLoading(false));
-  }, []);
-
+  const load = useCallback(() => api.get('/grades').then(r => setGrades(Array.isArray(r.data) ? r.data : [])).catch(() => setGrades(false)), []);
   useEffect(() => { load(); }, [load]);
-
-  const handleCreate = async (data) => {
-    const r = await api.post('/grades', data);
-    setGrades(prev => [...prev, r.data]);
-    toast.success('Grade créé');
-  };
-
-  const handleEdit = async (grade, data) => {
-    // The hierarchy is the founders' (the server refuses it to anyone else): sent only when it changes
-    const moved = (data.parent_id ?? null) !== (grade.parent_id ?? null);
-    await api.patch(`/grades/${grade.id}`, { name: data.name, color: data.color, ...(moved ? { parent_id: data.parent_id } : {}) });
-    // Update permissions
-    await api.put(`/grades/${grade.id}/permissions`, { permissions: data.permissions });
-    setGrades(prev => prev.map(g => g.id === grade.id
-      ? { ...g, name: data.name, color: data.color, parent_id: data.parent_id, permissions: data.permissions }
-      : g
-    ));
-    toast.success('Grade mis à jour');
-  };
-
-  const handleDelete = async (grade) => {
-    if (!await confirmToast(`Supprimer le grade "${grade.name}" ?`)) return;
-    try {
-      await api.delete(`/grades/${grade.id}`);
-      setGrades(prev => prev.filter(g => g.id !== grade.id));
-      toast.success('Grade supprimé');
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur');
-    }
-  };
-
-  const handleToggleDefault = async (grade) => {
-    try {
-      await api.patch(`/grades/${grade.id}`, { is_default: grade.is_default ? 0 : 1 });
-      setGrades(prev => prev.map(g => ({
-        ...g,
-        is_default: g.id === grade.id ? (grade.is_default ? 0 : 1) : 0
-      })));
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur');
-    }
-  };
-
+  if (grades === false) return <p className="p-6 text-sm text-ink-3">Indisponible.</p>;
+  const parent = g => grades?.find(x => x.id === g.parent_id)?.name || '';
+  const columns = [
+    { id: 'name', label: 'Grade', text: g => g.name, render: g => <span className="inline-flex items-center gap-2">{dot(g)}<span translate="no">{g.name}</span>{!!g.is_default && <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-amber-500/10 text-amber-400">Défaut</span>}</span> },
+    { id: 'permissions', label: 'Permissions', text: g => `${g.permissions.length}/${PERMISSIONS.length}`, sort: g => g.permissions.length },
+    { id: 'members', label: 'Personnes', text: g => String(g.user_count), sort: g => g.user_count },
+    { id: 'parent', label: 'Sous le grade', text: parent, render: g => (parent(g) ? <span translate="no">{parent(g)}</span> : '—') },
+  ];
   return (
-    <div className="p-6 space-y-5">
-      <div className="flex items-start justify-between">
-        <div>
+    <div className="p-4 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold text-ink-1">Gestion des grades</h1>
-          <p className="text-sm text-ink-3 mt-0.5">
-            {grades.length} grade{grades.length !== 1 ? 's' : ''} configuré{grades.length !== 1 ? 's' : ''}
-          </p>
+          <p className="text-sm text-ink-3 mt-0.5">Un grade donne des droits aux personnes qui le portent. Plusieurs grades s'additionnent ; un fondateur a tous les droits sans grade.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={load} aria-label="Actualiser" title="Actualiser"
-            className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors"
-          >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-          </button>
-          {canManage && (
-            <button
-              onClick={() => setModal({ mode: 'create' })}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
-            >
-              <Plus size={15} /> Nouveau grade
-            </button>
-          )}
+        <div className="flex flex-wrap gap-2">
+          {grades?.length > 1 && <button type="button" aria-pressed={comparing} onClick={() => setComparing(c => !c)} className={SECONDARY}><Table2 size={13} aria-hidden="true" />Comparer</button>}
+          {canManage && <Link to="/reglages/grades/nouveau" className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouveau grade</Link>}
         </div>
       </div>
-
-      {loading ? (
-        <div className="text-center py-16 text-ink-4">Chargement...</div>
-      ) : grades.length === 0 ? (
-        <div className="text-center py-16 space-y-3">
-          <Shield size={36} className="text-ink-4 mx-auto" />
-          <p className="text-ink-3">Aucun grade configuré</p>
-          {canManage && (
-            <button
-              onClick={() => setModal({ mode: 'create' })}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors"
-            >
-              <Plus size={14} /> Créer le premier grade
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {grades.map(grade => (
-            <GradeCard
-              key={grade.id}
-              grade={grade}
-              grades={grades}
-              founder={user?.role === 'fondateur'}
-              onEdit={g => setModal({ mode: 'edit', grade: g })}
-              onDelete={handleDelete}
-              onToggleDefault={handleToggleDefault}
-            />
-          ))}
-        </div>
-      )}
-
-      {modal?.mode === 'create' && (
-        <GradeModal
-          grade={null}
-          grades={grades}
-          founder={user?.role === 'fondateur'}
-          onClose={() => setModal(null)}
-          onSave={handleCreate}
-        />
-      )}
-      {modal?.mode === 'edit' && (
-        <GradeModal
-          grade={modal.grade}
-          grades={grades}
-          founder={user?.role === 'fondateur'}
-          onClose={() => setModal(null)}
-          onSave={data => handleEdit(modal.grade, data)}
-        />
+      {grades === null ? <Loader2 size={18} className="animate-spin text-ink-4" /> : comparing ? <Compare grades={grades} /> : (
+        <DataList id="grades" label="Grades" rows={grades} columns={columns} href={g => `/reglages/grades/${g.id}`} searchLabel="Chercher un grade" empty="Aucun grade configuré"
+          filters={[{ id: 'droit', label: 'Donne le droit', options: PERMISSIONS.map(p => ({ value: p.id, label: p.label })), match: (g, v) => g.permissions.includes(v) }]} />
       )}
     </div>
   );

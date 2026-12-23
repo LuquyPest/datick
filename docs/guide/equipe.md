@@ -14,7 +14,19 @@ Le **fondateur** d'un serveur est la personne qui a invité le bot (à défaut, 
 
 À la connexion, un membre du staff qui n'a accès qu'à un serveur arrive directement sur son dashboard.
 
-**Inviter par e-mail** : **Équipe → Gestion → Inviter par e-mail**, avec le rôle (*Support* ou *Fondateur*) et, pour le support, un grade, puisque sans grade il n'a aucun droit. La personne reçoit un lien valable **7 jours**, qui ne sert qu'**une fois** :
+## La liste et la fiche d'une personne
+
+**Réglages → Équipe** liste les membres du staff, avec une recherche et des filtres. Elle est ouverte aux fondateurs et à la permission `manage_users`. Un clic ouvre la **fiche** de la personne :
+
+- ses **grades** et son **rôle** ; nommer quelqu'un **Fondateur** demande une confirmation, puisqu'il aura tous les droits ;
+- **Ce que voit cette personne** : ses droits, et le grade qui donne chacun d'eux ;
+- ses absences et, pour les fondateurs, son activité.
+
+![La fiche d'une personne : ce qu'elle voit et d'où viennent ses droits](/images/equipe-personne.png)
+
+## Inviter quelqu'un
+
+Le bouton **Inviter** de la page **Équipe** envoie une invitation par e-mail, avec le rôle (*Support* ou *Fondateur*) et, pour le support, un grade, puisque sans grade il n'a aucun droit. La personne reçoit un lien valable **7 jours**, qui ne sert qu'**une fois** :
 - sans compte, elle crée le sien (nom et mot de passe), l'adresse étant confirmée par le lien ;
 - avec un compte qui utilise déjà cette adresse, elle se connecte d'abord, puis revient à l'invitation ;
 - déjà connectée, c'est ce compte qui rejoint l'équipe.
@@ -28,8 +40,8 @@ Un grade est un ensemble de permissions. Chaque action du dashboard et des comma
 | Permission | Autorise |
 |---|---|
 | `view_tickets` | Voir les tickets, notes, historique, recherche, notifications |
-| `reply_ticket` | Répondre, noter, programmer, renommer, changer d'étape ou de sujet, tags |
-| `claim_ticket` | Prendre en charge ou libérer un ticket |
+| `reply_ticket` | Répondre, noter, programmer, renommer, changer la priorité, l'étape ou le sujet, tags |
+| `claim_ticket` | Prendre en charge ou libérer un ticket, l'attribuer, le confier à une équipe, l'escalader |
 | `close_ticket` | Fermer ou rouvrir un ticket |
 | `manage_participants` | Ajouter ou retirer des participants |
 | `create_ticket` | Ouvrir un ticket pour un membre |
@@ -37,7 +49,22 @@ Un grade est un ensemble de permissions. Chaque action du dashboard et des comma
 | `manage_users` | Attribuer des grades (pas à soi-même, ni un grade plus puissant que les siens), inviter au rôle support |
 | `manage_grades` | Créer et modifier des grades, restreindre la visibilité d'un ticket |
 | `manage_settings` | Tags, FAQ (la lire est ouvert à tout le staff), champs, procédures, incidents, santé du serveur |
-| `view_audit` | Consulter le journal |
+| `manage_rules` | Écrire les [règles automatiques](./automatismes#les-regles-automatiques) |
+| `approve_kb` | Accepter ou refuser un article avant sa publication |
+| `manage_costs` | Voir et modifier les coûts, les taux et les budgets |
+| `view_audit` | Consulter le journal et les chiffres de toute l'équipe |
+
+### Créer ou modifier un grade
+
+![Un grade : ses droits par domaine](/images/grade.png)
+
+**Réglages → Grades** ouvre la liste, puis chaque grade a sa page. Les droits y sont rangés par domaine (tickets, base de connaissances, suivi et coûts, administration), chacun avec une phrase qui dit ce qu'il ouvre.
+
+- **Partir d'un modèle** : *Lecture seule*, *Support*, *Référent* ou *Responsable d'équipe*. Rien n'est créé avant l'enregistrement.
+- **Copier** un grade existant, ou **comparer** tous les grades côte à côte.
+- **Avant d'enregistrer**, la page dit **qui gagne et qui perd quoi**. Un droit qu'une personne garde par un autre grade n'est pas compté comme perdu.
+
+Une mise à jour ne change jamais les droits de quelqu'un.
 
 Un grade peut avoir un **parent** : les membres du parent voient aussi ce que voient les grades enfants. Un ticket **restreint à un grade** n'est visible que de ce grade, de ses parents et des fondateurs — sur Discord aussi, où son salon est fermé aux autres.
 
@@ -88,6 +115,7 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 - **À faire maintenant**, en haut de la page d'accueil : tes tickets en retard ou bientôt, les réponses qui t'attendent, les tickets non attribués de tes équipes, les accords qu'on te demande (tickets, changements, comité, articles), tes tâches et tes rappels du jour. Chaque ligne mène au bon endroit ; un groupe vide n'est pas affiché. Les **statistiques** suivent.
 - **Disponibilité** (disponible, occupé, absent) sous son nom dans le menu, **mode vacances** et **absences planifiées** (Profil pour soi, Équipe pour les autres).
 - **Mon activité** : ses chiffres sur 7, 30 ou 90 jours comparés à l'équipe.
+- **Équipe → Statistiques** (fondateurs) : les chiffres de chacun pour le mois en cours ou le mois dernier, comparés au mois précédent.
 - **Analytiques** : volume, délais, satisfaction, comparaison de périodes, réouvertures, temps passé, [rapports](#les-rapports), [constructeur de rapports](#le-constructeur-de-rapports), [mode NOC](#le-mode-noc), exports CSV et rapport mensuel PDF. Les dix analyses sont rangées en quatre groupes (**Activité**, **Délais et qualité**, **Équipe**, **Rapports**). La **période** se choisit une fois, en haut (aujourd'hui, cette semaine, ce mois-ci, 7, 30 ou 90 jours, 12 mois, dates libres d'un an au plus) : elle vaut pour toutes, sauf la prévision et l'état actuel des tickets ouverts, et reste dans l'adresse de la page.
 
 ## Les tableaux de bord

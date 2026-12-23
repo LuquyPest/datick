@@ -80,7 +80,7 @@ export const PAGES = [
   { id: 'panels', category: 'discord', label: 'Panels', description: 'Les messages à boutons qui ouvrent un ticket.', icon: SquareMousePointer, page: Panels, ...founder, discord: true, keywords: 'bouton message ouverture' },
   { id: 'sante', category: 'discord', label: 'Santé du serveur', description: 'Ce qui manque au bot sur le serveur Discord.', icon: HeartPulse, page: Health, ...manage, discord: true, keywords: 'permissions diagnostic' },
 
-  { id: 'equipe', category: 'equipe', label: 'Équipe', description: 'Les membres du staff, leurs rôles et les invitations.', icon: UsersRound, page: Equipe, ...founder, keywords: 'staff invitation membre support fondateur équipes compétences' },
+  { id: 'equipe', category: 'equipe', label: 'Équipe', description: 'Les membres du staff, leurs rôles et les invitations.', icon: UsersRound, page: Equipe, roles: ['fondateur'], perm: 'manage_users', keywords: 'staff invitation membre support fondateur équipes compétences' },
   { id: 'grades', category: 'equipe', label: 'Grades et permissions', description: 'Ce que chaque grade du staff peut faire.', icon: KeyRound, page: Grades, roles: ['fondateur'], perm: 'manage_grades', keywords: 'permission droits' },
   { id: 'roles', category: 'equipe', label: 'Accès par tag', description: 'Des groupes de personnes : un ticket qui porte leur tag n\'est vu que d\'elles et des fondateurs.', icon: Shield, page: Roles, ...founder, keywords: 'rôle groupe tag visibilité réserver confidentiel' },
   { id: 'invites', category: 'equipe', label: 'Accès invités', description: 'Les accès en lecture donnés à des personnes extérieures.', icon: UserPlus, page: GuestInvites, ...founder, keywords: 'invité externe lecture' },

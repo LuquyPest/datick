@@ -155,7 +155,12 @@ const PAGES = [
   ['audit', '/audit', "Journal d'activité"],
   ['audit-integrite', '/audit?tab=integrity', 'Lignes modifiées hors de Datick'],
   ['audit-redemarrer', '/audit?tab=integrity', 'Redémarrer la chaîne'],
-  ['equipe', '/equipe', 'Équipe'],
+  ['equipe', '/equipe', 'Nouvel arrivant'],
+  ['personne', '/reglages/equipe/2', 'Compétences et langues'], // v16.3
+  ['personne-droits', '/reglages/equipe/2?onglet=droits', 'Ce que cette personne peut faire'],
+  ['personne-activite', '/reglages/equipe/2?onglet=activite', 'Derniers tickets fermés'],
+  ['grade-page', '/reglages/grades/2', 'Droits sensibles'],
+  ['grade-nouveau', '/reglages/grades/nouveau', 'Partir d\'un modèle'],
   ['activite', '/activite', 'Très rapide, merci'],
   ['incidents', '/incidents', '7 membre(s) touché(s)'],
   // v12 (ROADMAP 3.2): state, scope, follow-up (update, linked tickets, timeline), ticket view
@@ -279,7 +284,7 @@ const PAGES = [
   ['reglages-salons', '/reglages/salons', 'Salons et catégories'],
   ['reglages-roles', '/reglages/roles', 'Accès par tag'],
   ['reglages-sante', '/reglages/sante', 'Santé du serveur'],
-  ['reglages-grades', '/reglages/grades', 'Grades et permissions'],
+  ['reglages-grades', '/reglages/grades', 'Gestion des grades'],
   ['reglages-invites', '/reglages/invites', 'Accès invités'],
   ['reglages-integrations', '/reglages/integrations', 'Tickets par e-mail'],
   ['reglages-api', '/reglages/api', 'Clés API'],
@@ -361,12 +366,13 @@ const STATES = [
   ['chiffres', '/analytics', async p => { await p.locator('.recharts-bar-rectangle').first().waitFor({ timeout: 4000 }); await p.locator('summary').first().click({ timeout: 4000 }); }, p => p.locator('details[open] table').first()],
   ['chiffre-tickets', '/analytics?tab=builder', async p => { await p.locator('button[title="Voir les tickets"]').first().click({ timeout: 4000 }); }, p => p.getByRole('dialog', { name: 'Les tickets de ce chiffre' }).getByRole('listitem').first()], // v14.5
   ['tag', '/reglages/tags', button('Nouveau tag'), dialog],
-  ['grade', '/reglages/grades', button('Nouveau grade'), dialog],
+  ['grades-comparer', '/reglages/grades', button('Comparer', true), p => p.getByRole('region', { name: 'Comparaison des grades' })], // v16.3
+  ['invitation', '/reglages/equipe', button('Inviter', true), dialog],
   ['role', '/reglages/roles', button('Nouveau groupe'), dialog],
   ['blocage', '/reglages/blacklist', button('Ajouter', true), dialog],
   ['panel', '/reglages/panels', async p => { await p.getByRole('link', { name: 'Nouveau panel' }).click({ timeout: 4000 }); }, p => p.getByLabel('Nom interne')],
   ['formulaire', '/reglages/formulaires', async p => { await p.getByRole('link', { name: 'Nouveau formulaire' }).click({ timeout: 4000 }); }, p => p.getByLabel('Nom du formulaire')],
-  ['fiche-membre', '/equipe', async p => { await button('Statistiques', true)(p); await button('Daryu', true)(p); }, p => p.locator('summary', { hasText: 'Voir les chiffres' })],
+  ['fiche-membre', '/equipe', async p => { await button('Statistiques', true)(p); await p.getByRole('link', { name: 'Daryu' }).first().click({ timeout: 4000 }); }, p => p.locator('summary', { hasText: 'Voir les chiffres' })],
   ['article', '/faq', button('Nouvel article'), p => p.getByRole('textbox', { name: 'Texte de l\'article' })], // v15.5: a page, no longer a window
   ['message-programme', '/messages', button('Programmer', true), dialog],
   ['tableau', '/tableaux', button('Nouveau tableau'), p => p.getByRole('group', { name: /^Widget/ }).first()],
@@ -920,6 +926,52 @@ async function pass(spec) {
     console.log(`${failures.length > count ? 'FAIL' : 'PASS'}  ${theme} espace : à faire, étapes, recherche unique`);
   }
 
+  // v16.3: who gains and loses what is said before a grade is saved; « Fondateur » is only given after a
+  // confirmation; the rights of a person with the grade each comes from; /staff leads to the statistics
+  if (theme === 'dark' && wants('equipe')) {
+    state.anonymous = false;
+    const calls = [], wrong = [], asked = [];
+    const step = async (what, fn) => { calls.length = 0; asked.length = 0; if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v163-${wrong.length}.png`) }).catch(() => {}); } };
+    const record = r => { const q = r.request(); if (q.method() !== 'GET') calls.push([q.method(), new URL(q.url()).pathname, q.postDataJSON()]); return r.fallback(); };
+    let yes = false;
+    const answer = d => { if (d.type() === 'beforeunload') return d.accept(); asked.push(d.message()); return yes ? d.accept() : d.dismiss(); };
+    await page.route('**/api/**', record); page.on('dialog', answer);
+    await page.goto(base + '/reglages/grades/2', { waitUntil: 'networkidle' });
+    await step('grade : qui gagne et qui perd quoi, avant d\'enregistrer', async () => {
+      await page.getByLabel('Répondre aux utilisateurs').uncheck();
+      const side = page.getByRole('complementary', { name: 'Qui est concerné' });
+      await side.getByText('Lina').waitFor({ timeout: 4000 });
+      const text = await side.innerText(), q = calls.find(c => c[1] === '/api/grades/2/impact');
+      return /Perd[^]*Répondre aux utilisateurs/.test(text) && !q[2].permissions.includes('reply_ticket') && !calls.some(c => c[0] === 'PUT');
+    });
+    await step('modèle de départ et copie', async () => {
+      yes = true; await page.getByRole('link', { name: 'Grades', exact: true }).first().click({ timeout: 4000 }); yes = false;
+      await page.getByRole('link', { name: 'Nouveau grade' }).click({ timeout: 4000 });
+      await page.getByRole('button', { name: /^Lecture seule/ }).click({ timeout: 4000 });
+      return await page.getByLabel('Nom du grade').inputValue() === 'Lecture seule' && await page.getByLabel('Voir les transcripts').isChecked() && !await page.getByLabel('Fermer les tickets').isChecked();
+    });
+    await page.goto(base + '/reglages/equipe/2', { waitUntil: 'networkidle' });
+    await step('« Fondateur » : demandé, rien ne part sans confirmation', async () => {
+      await page.getByLabel('Rôle', { exact: true }).selectOption('fondateur'); await page.waitForTimeout(200);
+      const refused = !calls.some(c => c[1] === '/api/users/2/role') && asked.length === 1 && /tous les droits/.test(asked[0]);
+      yes = true; await page.getByLabel('Rôle', { exact: true }).selectOption('fondateur'); await page.waitForTimeout(200);
+      return refused && calls.find(c => c[1] === '/api/users/2/role')?.[2].role === 'fondateur';
+    });
+    await step('droits réels, avec le grade d\'où vient chacun', async () => {
+      await page.getByRole('tab', { name: 'Ce que voit cette personne' }).click({ timeout: 4000 });
+      const line = name => page.getByRole('listitem').filter({ hasText: name });
+      return (await line('Prendre en charge').innerText()).includes('Support') && (await line('Gérer les grades').textContent()).startsWith('Non') && (await line('réservés au grade Responsable').textContent()).startsWith('Non');
+    });
+    await step('/staff mène aux statistiques, comparées au mois d\'avant', async () => {
+      await page.goto(base + '/staff', { waitUntil: 'networkidle' });
+      const row = page.getByRole('row', { name: /Collègue/ });
+      return page.url().includes('/reglages/equipe?tab=stats') && (await row.textContent()).includes('avant : 9') && await page.getByText('Comparé aux mêmes jours du mois d\'avant.').isVisible();
+    });
+    page.off('dialog', answer); await page.unroute('**/api/**', record);
+    if (wrong.length) failures.push(`[${theme}] équipe et droits : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} équipe et droits : conséquences d'un grade, fondateur confirmé, droits réels, mois d'avant`);
+  }
+
   // v16.2: a form tried as on Discord and as on the site without opening a ticket, what Discord does not have
   // refused before saving, a copy; a panel shown as a list, its message known to be behind
   if (theme === 'dark' && wants('formulaires')) {
@@ -970,7 +1022,7 @@ async function pass(spec) {
   // message could not be changed; on a phone, the panel editor in the width and the settings page before the menu
   if (theme === 'dark' && wants('defauts')) {
     const me = state.me;
-    state.anonymous = false; state.me = { role: 'admin', isOwner: false, permissions: ['view_tickets', 'manage_grades', 'manage_settings'] };
+    state.anonymous = false; state.me = { role: 'admin', isOwner: false, permissions: ['view_tickets', 'claim_ticket', 'reply_ticket', 'create_ticket', 'manage_grades', 'manage_settings'] };
     const calls = [], wrong = [];
     const record = r => { const q = r.request(), u = new URL(q.url()); calls.push([q.method(), u.pathname, u.search, q.postDataJSON()]); return r.fallback(); };
     await page.route('**/api/**', record);
@@ -979,9 +1031,11 @@ async function pass(spec) {
     const json = body => r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     await page.goto(base + '/reglages/grades', { waitUntil: 'networkidle' });
     await step('grade modifié sans être fondateur : hiérarchie non envoyée', async () => {
-      await page.getByRole('button', { name: 'Modifier le grade « Support »' }).click({ timeout: 4000 });
+      await page.getByRole('link', { name: /^Support/ }).first().click({ timeout: 4000 });
       await page.getByLabel('Nom du grade').fill('Support N1');
-      await page.getByRole('dialog').getByRole('button', { name: 'Modifier', exact: true }).click({ timeout: 4000 }); await page.waitForTimeout(300);
+      if (!await page.getByLabel('Fermer les tickets').isDisabled()) return false; // a right one does not have
+      await page.getByLabel('Ouvrir un ticket pour un membre').check();
+      await page.getByRole('button', { name: 'Enregistrer', exact: true }).click({ timeout: 4000 }); await page.getByText('Grade mis à jour').first().waitFor({ timeout: 4000 });
       const b = sent('PATCH', '/api/grades/2')?.[3];
       return b?.name === 'Support N1' && !('parent_id' in b) && !!sent('PUT', '/api/grades/2/permissions');
     });

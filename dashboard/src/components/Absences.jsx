@@ -11,8 +11,9 @@ const fmt = d => fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric', h
 const localInput = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 // Planned absences: vacation mode turns on at the start and off at the end by itself.
-// team: the Équipe page (managers plan for anyone, and see everyone's)
-export default function Absences({ team = false, staff = [] }) {
+// team: the Équipe page (managers plan for anyone, and see everyone's); person: the record of one
+// person (v16.3), whose absences only are shown and planned
+export default function Absences({ team = false, staff = [], person = null }) {
   const [data, setData] = useState(null);
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); tomorrow.setHours(9, 0, 0, 0);
   const later = new Date(tomorrow); later.setDate(later.getDate() + 7); later.setHours(18, 0, 0, 0);
@@ -30,7 +31,7 @@ export default function Absences({ team = false, staff = [] }) {
     setBusy(true);
     try {
       await api.post('/absences', {
-        ...(team && form.userId ? { userId: form.userId } : {}),
+        ...(person ? { userId: person } : team && form.userId ? { userId: form.userId } : {}),
         startsAt: new Date(form.startsAt).toISOString(), endsAt: new Date(form.endsAt).toISOString(), reason: form.reason.trim() || null,
       });
       toast.success('Absence planifiée : le mode vacances s\'activera et se retirera tout seul');
@@ -44,7 +45,7 @@ export default function Absences({ team = false, staff = [] }) {
     try { await api.delete(`/absences/${a.id}`); load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
 
-  const rows = data ? data.current : [];
+  const rows = (data ? data.current : []).filter(a => !person || a.user_id === person);
   return (
     <div className="space-y-4">
       <form onSubmit={submit} className="flex flex-wrap items-end gap-3">

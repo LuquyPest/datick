@@ -79,4 +79,4 @@ async function myActivity(db, userId, days = 30) {
   };
 }
 
-module.exports = { myActivity };
+module.exports = { myActivity, STAFF_SOURCES };

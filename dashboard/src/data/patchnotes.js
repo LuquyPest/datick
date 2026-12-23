@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v16.3.0',
+    date: 'à venir',
+    title: 'Équipe et droits : une fiche par personne, des grades expliqués',
+    titleEn: 'Team and rights: a record per person, grades explained',
+    changes: [
+      { type: 'new', text: 'Équipe : une liste avec recherche et filtres, puis la fiche de chaque personne. « Ce que voit cette personne » montre ses droits et le grade qui les donne.', en: 'Team: a list with search and filters, then each person\'s record. What this person sees shows their rights and the grade that gives them.' },
+      { type: 'new', text: 'Grades : une page chacun, droits rangés par domaine et expliqués, modèles de départ, copie et comparaison.', en: 'Grades: a page each, rights sorted by domain and explained, starting templates, copy and comparison.' },
+      { type: 'new', text: 'Avant d\'enregistrer un grade, la page dit qui gagne et qui perd quoi. Aucun droit ne change avec cette mise à jour.', en: 'Before saving a grade, the page says who gains and who loses what. No right changes with this update.' },
+      { type: 'impr', text: 'Nommer quelqu\'un « Fondateur » demande une confirmation.', en: 'Making someone a Founder asks for a confirmation.' },
+      { type: 'impr', text: 'La page Équipe s\'ouvre aussi avec la permission « Gérer les utilisateurs », qui donnait déjà ces droits.', en: 'The Team page also opens with the Manage users permission, which already gave these rights.' },
+      { type: 'fix', text: 'Statistiques du staff : « Ce mois » affichait les chiffres depuis toujours. Il affiche le mois, comparé au précédent.', en: 'Staff statistics: This month showed all-time figures. It now shows the month, compared with the one before.' },
+    ],
+  },
+  {
     version: 'v16.2.0',
     date: '23 décembre 2026',
     title: 'Formulaires et panels : une page chacun, plus de types de questions',
