@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import api from '../../api';
 import toast from 'react-hot-toast';
+import { ask } from '../../utils/ask';
 import { resolveVars } from './parts';
 
 // Reply templates of the ticket: list, saving, applying
@@ -67,12 +68,12 @@ export default function useTicketTemplates({ user, ticket, composeMode, replyRef
     else api.post(`/templates/${tpl.id}/use`).catch(() => {});
   };
 
-  const deleteTemplate = async (tplId, e) => {
-    e.stopPropagation();
+  const deleteTemplate = async tpl => {
+    if (!await ask(`Supprimer le modèle « ${tpl.name} » ?`)) return;
     try {
-      await api.delete(`/templates/${tplId}`);
-      setTemplates(t => t.filter(x => x.id !== tplId));
-    } catch { toast.error('Erreur'); }
+      await api.delete(`/templates/${tpl.id}`);
+      setTemplates(t => t.filter(x => x.id !== tpl.id));
+    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
   };
 
   return {

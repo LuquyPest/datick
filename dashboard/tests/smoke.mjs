@@ -124,6 +124,9 @@ const PAGES = [
   ['parc-relations', '/parc/1?onglet=relations', 'BASE-PAIE'],
   ['parc-tickets', '/parc/1?onglet=tickets', 'Écran noir au démarrage'],
   ['parc-vue-csv', '/parc?vue=csv', 'Exporter le parc (CSV)'],
+  ['modeles', '/modeles', 'Partir d\'un exemple'], // v20
+  ['modeles-page', '/modeles/1', 'Ticket pour l\'essai'],
+  ['ticket-historique', '/tickets/1?onglet=historique', 'Changement de statut'],
   ['ticket-tiers', '/tickets/1?onglet=tiers', 'Le demandeur ne voit rien de ces échanges.'], // v14.3
   ['analytics-prevision', '/analytics?tab=forecast', 'Jour le plus chargé'],
   ['parc-releve', '/parc/1', 'Latitude 5450'], // v14.8
@@ -918,6 +921,83 @@ async function pass(spec) {
     await page.unroute(API, record);
     if (wrong.length) failures.push(`${label} travail quotidien : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${mobile ? 'mobile' : theme} travail quotidien : vues, Ma file, aperçu, sélection`);
+  }
+  // v20: the templates (from an example, tried on a ticket, saved), the macro seen before it leaves, a reply
+  // kept for later, and the history of a ticket
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('reponses')))) {
+    state.anonymous = false;
+    const calls = [], wrong = [], asked = [];
+    const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const later = [{ id: 41, ticket_id: 1, sender_id: '1', sender_tag: 'Daryu', content: 'Ton remboursement est parti.', send_at: new Date(Date.now() + 864e5).toISOString(), sent: 0, editable: true, ticket_status: 'open', subject: 'Problème de paiement 1' }];
+    const record = r => {
+      const q = r.request(), u = new URL(q.url());
+      if (q.method() === 'GET') {
+        if (u.pathname === '/api/messages') return r.fulfill(json(u.searchParams.get('ticket_id') === '1' ? later : []));
+        if (u.pathname.endsWith('/journal')) asked.push(u.searchParams.toString());
+        return r.fallback();
+      }
+      if (u.pathname.endsWith('/presence') || ['/api/tickets/counts', '/api/profile/prefs'].includes(u.pathname)) return r.fallback();
+      calls.push([q.method(), u.pathname, q.postDataJSON()]);
+      if (u.pathname === '/api/templates') return r.fulfill(json({ id: 9, ...q.postDataJSON(), use_count: 0 }));
+      if (u.pathname === '/api/tickets/1/apply-template') return r.fulfill(json({ applied: [], warnings: [] }));
+      return r.fallback();
+    };
+    await page.route(API, record);
+    const label = `[${mobile ? 'mobile' : theme}]`;
+    const step = async (what, fn) => { calls.length = 0; asked.length = 0; if (!await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; })) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v200b-${mobile ? 'mobile' : theme}-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = url => page.goto(base + url, { waitUntil: 'networkidle' });
+    const sent = (method, p) => calls.find(c => c[0] === method && c[1] === p);
+    const shot = name => page.screenshot({ path: path.join(OUT, `${mobile ? 'mobile' : theme}-reponses-${name}.png`) });
+    await step('modèle : parti d\'un exemple, essayé, enregistré', async () => {
+      await go('/modeles'); await page.getByRole('link', { name: /^Demander des précisions/ }).click({ timeout: 4000 });
+      const text = page.getByRole('textbox', { name: 'Réponse', exact: true });
+      if (!(await text.inputValue()).startsWith('Bonjour {{username}},')) return false;
+      await page.getByRole('region', { name: 'Le texte reçu' }).getByText('entre de bonnes mains').waitFor({ timeout: 5000 });
+      await text.press('Control+End'); await page.getByRole('button', { name: 'Numéro du ticket', exact: true }).click();
+      if (!(await text.inputValue()).endsWith('{{ticket_id}}')) return false;
+      await page.getByText('Ce changement de statut n\'est pas prévu').waitFor({ timeout: 4000 }); await axe(page, `${label} nouveau modèle`); await shot('modele');
+      if (sent('POST', '/api/templates')) return false;
+      await page.getByRole('button', { name: 'Créer le modèle' }).click(); await page.waitForTimeout(400);
+      const b = sent('POST', '/api/templates')?.[2];
+      return b?.scope === 'personal' && b.actions.stage === 'waiting' && b.actions.assignSelf === true && b.content.endsWith('{{ticket_id}}') && page.url().endsWith('/modeles/9');
+    });
+    await step('modèle d\'un autre : lu, essayé, dupliqué, pas changé', async () => {
+      await go('/modeles/2'); await page.getByText('Duplique-le pour avoir le tien.').waitFor({ timeout: 4000 });
+      if (!await page.getByRole('textbox', { name: 'Réponse', exact: true }).isDisabled() || await page.getByRole('button', { name: 'Enregistrer', exact: true }).count()) return false;
+      await page.getByRole('button', { name: 'Dupliquer' }).click(); await page.waitForTimeout(300);
+      return await page.getByLabel('Nom', { exact: true }).inputValue() === 'Dossier transmis (copie)' && page.url().endsWith('/modeles/nouveau');
+    });
+    await step('ticket : la macro montrée avant l\'envoi, retirée d\'un clic', async () => {
+      await go('/tickets/1'); const reply = page.getByRole('button', { name: 'Répondre', exact: true }).last(); if (mobile) await reply.click({ timeout: 4000 });
+      await page.getByRole('button', { name: 'Modèles', exact: true }).click({ timeout: 4000 });
+      if (await page.getByLabel('Nom du modèle').count()) return false;
+      await page.getByRole('button', { name: /^Dossier transmis/ }).click();
+      const strip = page.getByRole('region', { name: 'Ce que fera la macro à l\'envoi' }); await strip.getByText('Ne se fera pas').waitFor({ timeout: 4000 });
+      await axe(page, `${label} macro avant l'envoi`); await shot('macro');
+      const early = calls.filter(c => c[1].endsWith('/apply-template') || c[1].endsWith('/reply'));
+      if (early.length) { console.log(`      parti avant l'envoi : ${JSON.stringify(early)}`); return false; }
+      await strip.getByRole('button', { name: 'Envoyer sans les actions' }).click(); await strip.waitFor({ state: 'detached', timeout: 4000 }); return true;
+    });
+    await step('réponse gardée pour plus tard, et celles déjà prévues', async () => {
+      const planned = page.getByRole('region', { name: 'Messages programmés' }); await planned.getByText('Partira le').waitFor({ timeout: 4000 });
+      await page.getByRole('button', { name: 'Plus tard', exact: true }).click({ timeout: 4000 }); const d = page.getByRole('dialog');
+      if (!(await d.getByLabel('Message').inputValue()).startsWith('Bonjour')) return false;
+      await d.getByRole('button', { name: 'Demain 9 h' }).click(); await axe(page, `${label} envoyer plus tard`); await shot('plus-tard');
+      await d.getByRole('button', { name: 'Programmer', exact: true }).click(); await page.waitForTimeout(400);
+      const b = sent('POST', '/api/messages')?.[2];
+      return b?.ticket_id === 1 && new Date(b.send_at) > new Date() && b.content.startsWith('Bonjour') && await d.count() === 0;
+    });
+    await step('historique : avant et après, par nature, plus ancien', async () => {
+      await go('/tickets/1?onglet=historique'); const line = page.locator('[data-journal="ticket_stage"]'); await line.getByText('Attente fournisseur').waitFor({ timeout: 4000 });
+      if (!(await line.innerText()).includes('Ouvert') || !(await page.locator('[data-journal="ticket_priority"]').innerText()).includes('par la règle')) return false;
+      await axe(page, `${label} historique`); await shot('historique');
+      await page.getByRole('button', { name: 'Voir plus ancien' }).click(); await page.waitForTimeout(200);
+      await page.getByRole('button', { name: 'Personnes', exact: true }).click(); await page.waitForTimeout(300);
+      return asked.includes('before=71') && asked.includes('kind=people');
+    });
+    await page.unroute(API, record);
+    if (wrong.length) failures.push(`${label} réponses : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${mobile ? 'mobile' : theme} réponses : modèles, essai, macro, plus tard, historique`);
   }
   // v17: a card dragged with the mouse (Firefox has its own rules for that), moved from the keyboard with the
   // reason of a refusal, the groupings, the filters of the list, a limit; scheduled messages

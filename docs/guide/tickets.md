@@ -88,6 +88,18 @@ Dans la **liste des tickets** (n'importe quelle vue, avec ses filtres et son tri
 - **Envoyer et fermer**, à côté de **Envoyer**, envoie la réponse puis ferme le ticket. La zone de réponse s'agrandit avec le texte ; **Ctrl+Entrée** envoie.
 - **Annuler l'envoi** : la réponse attend **5 secondes** avant de partir ; **Annuler l'envoi** la remet dans la zone de texte, **Envoyer maintenant** n'attend pas. Le délai se choisit dans **Profil → Affichage** (aucun, 5, 10, 20 ou 30 secondes). Quitter le ticket l'envoie tout de suite ; les notes internes partent sans attendre.
 - **Densité** (Mon profil → Affichage → Densité de la fiche ticket) : *Compacte* réduit l'espace autour des messages et des propriétés, pratique avec plusieurs tickets côte à côte.
+- **Ce qui est attendu** s'affiche sous le titre : le demandeur attend votre réponse, ou vous attendez la sienne. Si personne n'a pris le ticket, **Prendre** est juste à côté.
+- **Plus tard**, à côté de **Envoyer**, garde la réponse écrite pour un jour et une heure. Les messages prévus sur le ticket restent affichés au-dessus de la zone de réponse, avec de quoi les modifier ou les annuler.
+- L'onglet **Historique** raconte ce qui s'est passé, jour par jour : qui, quand, et la valeur avant et après. Quatre filtres : échanges, changements, personnes, automatismes. Un champ réservé ou un ticket que tu ne peux pas voir n'y est pas nommé.
+
+### Modèles de réponse et macros
+
+**Contenu → Modèles de réponse** (permission **Répondre**) réunit les réponses prêtes. Une **macro** est un modèle qui fait aussi avancer le ticket : statut, priorité, tag, attribution, fermeture.
+
+- **Partir d'un exemple** : prise en charge, demande de précisions, relance, solution, clôture. Rien n'est créé avant l'enregistrement.
+- **Essai sur un ticket**, à droite : le texte tel que le demandeur le recevra, variables remplies, et pour chaque action si elle se fera, si c'est déjà le cas ou pourquoi elle est refusée. L'essai n'envoie et ne change rien.
+- **Pour qui** : toi seul, tout le staff, ou tous les espaces (propriétaire de l'instance). Seule la personne qui a écrit un modèle, ou un fondateur, le change ; les autres peuvent le **dupliquer**.
+- Dans la fiche, **Modèles** insère le texte. Pour une macro, un encadré dit ce que ses actions feront à l'envoi ; sa croix envoie le texte seul.
 
 ### Les couleurs des messages
 
@@ -729,5 +741,5 @@ Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît 
 Menu **Programmés** : des réponses écrites maintenant, envoyées au demandeur plus tard.
 
 - **Programmer** : cherche le ticket par son numéro, son sujet ou son demandeur, écris le message, choisis la date et l'heure.
-- **À envoyer** : les messages à venir, jour par jour. Tu peux modifier ou annuler les tiens jusqu'à leur départ.
+- **À envoyer** : les messages à venir, jour par jour. Tu peux modifier ou annuler les tiens jusqu'à leur départ. Les variables (`{{username}}`…) sont remplies à ce moment-là.
 - **Déjà passés** : les messages envoyés, et ceux qui ne sont pas partis parce que le ticket était fermé.

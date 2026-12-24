@@ -16,6 +16,18 @@ export function nextText(next) {
 }
 const ICONS = { reply: Reply, first: Reply, requester: UserRound, snoozed: Hourglass, confirm: CircleCheck };
 
+// The same on the open ticket, from the messages on the screen: right after an answer leaves or arrives,
+// without reading the ticket again. « next » (the server's) counts when no message says more
+const TALK = new Set(['user', 'reply', 'scheduled']);
+export function nextOf(ticket, notes) {
+  if (!ticket || ticket.status !== 'open') return null;
+  if (ticket.snoozed_until) return { type: 'snoozed', since: ticket.snoozed_until };
+  const talk = notes.filter(n => TALK.has(n.source)), last = talk.at(-1);
+  if (last?.source === 'user') return { type: talk.some(n => n.source !== 'user') ? 'reply' : 'first', since: last.created_at };
+  if (ticket.resolved_at) return { type: 'confirm', since: ticket.resolved_at };
+  return last ? { type: 'requester', since: last.created_at } : ticket.next || null;
+}
+
 export default function NextStep({ next, className = 'text-[11px]' }) {
   const Icon = next && ICONS[next.type];
   if (!Icon) return null;

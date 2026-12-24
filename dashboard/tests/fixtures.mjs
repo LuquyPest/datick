@@ -377,7 +377,16 @@ export const MOCK = {
   '/api/tickets/1/secrets/11/reveal': { value: 'Azerty12!' },
   '/api/secrets/link': { space: 'Sunset FA', kind: 'share', label: 'Accès VPN', expiresAt: new Date(Date.now() + 864e5).toISOString() },
   '/api/secrets/open': { value: 'Tournesol-2027' },
-  '/api/templates': [{ id: 1, name: 'Remboursement', content: 'Bonjour {{username}}', subject: 'paiement', scope: 'shared', suggested: true, mine: true, created_by_id: '1', created_by_tag: 'Daryu', use_count: 3 }],
+  '/api/templates': [{ id: 1, name: 'Remboursement', content: 'Bonjour {{username}}', subject: 'paiement', scope: 'shared', suggested: true, mine: true, created_by_id: '1', created_by_tag: 'Daryu', editable: true, use_count: 3 },
+    { id: 2, name: 'Dossier transmis', content: 'Bonjour {{username}}, ton dossier {{ticket_id}} est entre de bonnes mains.', subject: null, scope: 'shared', suggested: false, mine: false, editable: false, actions: { assignSelf: true, stage: 'waiting', tagId: 1 }, created_by_id: '2', created_by_tag: 'Lina', use_count: 12 }],
+  // v20: a template tried on a ticket, and what happened on it
+  '/api/tickets/1/template-preview': { text: 'Bonjour membre1, ton dossier 1 est entre de bonnes mains.', tooLong: false, actions: [{ type: 'assignSelf', state: 'same' }, { type: 'tag', value: 1, name: 'Litige', state: 'do' }, { type: 'stage', value: 'waiting', name: 'En attente', state: 'refused', reason: 'Ce changement de statut n\'est pas prévu par le workflow' }] },
+  '/api/tickets/1/journal': { more: true, entries: [
+    { id: 90, at: iso(4), action: 'ticket_stage', kind: 'change', label: 'Changement de statut', actor: 'Lina', auto: false, from: { text: 'Ouvert' }, to: { text: 'Attente fournisseur', own: true } },
+    { id: 89, at: iso(9), action: 'ticket_priority', kind: 'change', label: 'Priorité modifiée', actor: 'Règle automatique', auto: true, rule: 'Litige : prévenir la modération', from: { text: 'Normal' }, to: { text: 'Urgent' } },
+    { id: 85, at: iso(60), action: 'ticket_assign', kind: 'people', label: 'Attribution', actor: 'Daryu', auto: false, to: { text: 'Lina', own: true } },
+    { id: 80, at: iso(1500), action: 'ticket_snooze', kind: 'change', label: 'Ticket mis en attente', actor: 'Daryu', auto: false, until: iso(-900) },
+    { id: 71, at: iso(1600), action: 'ticket_open', kind: 'exchange', label: 'Ticket ouvert', actor: 'membre1', auto: false }] },
   '/api/dashboard/stats': { unclaimedTickets: 3, openTickets: 8, closedToday: 4, avgRating: 4.6, totalTickets: 120, priorityBreakdown: { low: 2, normal: 5, urgent: 1 } },
   '/api/dashboard/activity': { opened: days(14), closed: days(14), unclaimed: days(14) },
   '/api/dashboard/heatmap': Array.from({ length: 24 }, (_, hour) => ({ hour, count: (hour * 3) % 7 })),

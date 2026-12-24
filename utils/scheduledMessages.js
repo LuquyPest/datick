@@ -34,6 +34,8 @@ async function processPending(client) {
           // Closed in the meantime: nothing leaves, and the page says so (sent without a date, v17)
           if (!ticket || ticket.status !== 'open') { await db('UPDATE scheduled_messages SET sent_at = NULL WHERE id = ?', [id]); continue; }
 
+          // v20: the variables are filled in when it leaves, with what its author may see
+          msg.content = await require('./macroPlan').fillVars(db, ticket, msg.content, { staffName: msg.sender_tag, viewer: await require('./fieldAccess').viewerOfUser(db, msg.sender_id) });
           const text = `--- ${msg.sender_tag} (programmé) : ${msg.content}`;
 
           // Each member receives the reply in their language

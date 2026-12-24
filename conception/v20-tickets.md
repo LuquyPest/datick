@@ -1,6 +1,6 @@
 # v20 — Le travail quotidien sur les tickets
 
-**État : en construction, 23 décembre 2026.** Le style de la fiche ticket est validé, il ne change pas : seule l'ergonomie bouge. Ni « mode concentration », ni traduction automatique (refusés). Le module IA n'est pas concerné.
+**État : construit, en deux lots, 23 décembre 2026.** Le style de la fiche ticket est validé, il ne change pas : seule l'ergonomie bouge. Ni « mode concentration », ni traduction automatique (refusés). Le module IA n'est pas concerné.
 
 ## 1. Ce qui ne va pas aujourd'hui
 
@@ -42,6 +42,8 @@ Déjà complets, laissés tels quels : le Kanban (v17), le planning (v16), la re
 - **« Attend une réponse »** : le dernier message est du demandeur, le ticket est ouvert et n'est pas mis en attente jusqu'à une date. C'est la définition de Ma file, reprise partout.
 - L'aperçu d'une action groupée ne réserve rien : le serveur vérifie de nouveau chaque ticket au moment d'appliquer.
 - L'historique du ticket se lit avec le ticket. Il ne montre que des détails sans risque : ni extrait de message, ni numéro d'un ticket invisible pour le lecteur, ni nom d'un champ réservé.
+- La colonne de droite de la fiche garde ses groupes ouverts comme aujourd'hui : elle a été validée, et chacun les replie déjà pour lui.
+- Un message programmé pose la même question qu'une réponse quand il contient un secret.
 - Aucune migration : les numéros 186 à 189 restent libres.
 
 ## 5. Ce qui ne change pas

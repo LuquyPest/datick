@@ -1,10 +1,11 @@
 import React from 'react';
 import { X, Pencil, Check, AlertTriangle, Ticket as TicketIcon } from 'lucide-react';
 import { fmtDate } from '../../utils/format';
+import NextStep from '../../components/NextStep';
 import { DETAIL_TABS } from './parts';
 
 // Title, requester and tabs
-export default function TicketTitle({ properties, can, ticket, tab, chooseTab, loadUserHistory, isIncident, channel }) {
+export default function TicketTitle({ properties, can, ticket, tab, chooseTab, loadUserHistory, isIncident, channel, next, onTake }) {
   const { editingTitle, setEditingTitle, subjectInput, setSubjectInput, savingSubject, saveSubject } = properties;
 
   return (
@@ -46,6 +47,13 @@ export default function TicketTitle({ properties, can, ticket, tab, chooseTab, l
             {ticket.created_at && <span>{`a ouvert ce ticket le ${fmtDate(ticket.created_at, { dateStyle: 'medium', timeStyle: 'short' })}`}</span>}
             <span>{`· via ${channel}`}</span>
           </p>
+          {/* v20: what is expected now, and nobody on it: one click to take it */}
+          {(next || onTake) && (
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <NextStep next={next} className="text-xs" />
+              {onTake && <span className="inline-flex items-center gap-2 text-ink-3"><span>Personne ne s'en occupe</span><button type="button" onClick={onTake} className="tap px-2 py-1 rounded-lg border border-primary/20 bg-primary/10 text-primary-light font-semibold hover:bg-primary/20">Prendre</button></span>}
+            </p>
+          )}
         </div>
       </div>
 

@@ -107,6 +107,39 @@ module.exports.testDailyTickets = async function testDailyTickets({ check, req, 
     const [now] = await db('SELECT status, priority FROM tickets WHERE id = ?', [T.waits]);
     check(P + 'modèle envoyé : variables remplies, actions permises faites, fermeture refusée et dite', r.body.affected === 1 && sentNote?.content.includes('commande [valeur-commande20] []') && !sentNote.content.includes('{{') && now.priority === 'low' && now.status === 'open' && r.body.errors?.length === 1, say(r) + JSON.stringify([sentNote, now]));
     check(P + 'modèle : une utilisation comptée', (await db('SELECT use_count FROM reply_templates WHERE id = ?', [tpl]))[0].use_count === 1);
+
+    // ── A template tried on a ticket ──
+    const writes = await state();
+    r = await s('POST', `/api/tickets/${T.waits}/template-preview`, { content: 'Ticket {{ticket_id}} [{{commande20}}] [{{prive20}}]', actions: { assignSelf: true, priority: 'low', close: true } });
+    check(P + 'essai d un modèle pas encore enregistré : texte rempli, champ réservé vide, actions jugées', r.status === 200 && r.body.text === `Ticket ${T.waits} [valeur-commande20] []` && r.body.actions.map(y => y.state).join() === 'do,same,refused', say(r));
+    const tries = [await x('POST', `/api/tickets/${T.waits}/template-preview`, { content: 'x' }), await s('POST', `/api/tickets/${T.secret}/template-preview`, { content: 'x' }), await s('POST', `/api/tickets/${T.waits}/template-preview`, { templateId: 999999 }), await s('POST', `/api/tickets/${T.waits}/template-preview`, { content: 'x', actions: { priority: 'folle' } })].map(y => y.status);
+    check(P + 'essai : sans droit, ticket invisible, modèle ou action inconnus : refusés ; rien n est écrit', tries.join() === '403,403,404,400' && await state() === writes, tries.join());
+
+    // ── A message that leaves later ──
+    const at = new Date(Date.now() + 3600e3).toISOString();
+    r = await s('POST', '/api/messages', { ticket_id: T.waits, content: 'Commande [{{commande20}}] [{{prive20}}] {{staff_name}}', send_at: at });
+    const hush = { ticket_id: T.waits, content: 'Voici ton mot de passe : Zx9kLm2pQ7vT', send_at: at };
+    const [asked, forced] = [await s('POST', '/api/messages', hush), await s('POST', '/api/messages', { ...hush, secrets: 'send' })];
+    check(P + 'message programmé avec un secret : la même question qu avant une réponse', asked.status === 409 && !!asked.body.secret?.types?.length && forced.status === 200, [say(asked), say(forced)].join());
+    await db('DELETE FROM scheduled_messages WHERE id = ?', [forced.body.id]);
+    await db('UPDATE scheduled_messages SET send_at = NOW() - INTERVAL 1 MINUTE WHERE id = ?', [r.body.id]);
+    await require('../../utils/scheduledMessages').processPending({ channels: { fetch: async () => null }, users: { fetch: async () => null } });
+    const [gone] = await db("SELECT content FROM ticket_notes WHERE ticket_id = ? AND source = 'scheduled'", [T.waits]);
+    check(P + 'message programmé : variables remplies au départ, selon les droits de son auteur', gone?.content === 'Commande [valeur-commande20] [] v20s', JSON.stringify(gone));
+
+    // ── The page and the history of a ticket ──
+    r = await s('GET', `/api/tickets/${T.waits}`);
+    check(P + 'fiche : ce qui est attendu', r.body.next?.type === 'requester', JSON.stringify(r.body.next));
+    await f('PUT', `/api/tickets/${T.waits}/fields`, { values: { [fields[0]]: 'neuf', [fields[1]]: 'caché' } });
+    await require('../../utils/audit').recordEvent(db, { actor: { id: F, tag: 'v20f' }, action: 'ticket_link', ticketId: T.waits, details: { with: T.secret, relation: 'related' } });
+    await require('../../utils/audit').recordEvent(db, { actor: { id: F, tag: 'v20f' }, action: 'secret_read', ticketId: T.waits, details: { label: 'coffre' } });
+    const [seen, whole] = [await s('GET', `/api/tickets/${T.waits}/journal`), await f('GET', `/api/tickets/${T.waits}/journal`)], line20 = (y, action) => (y.body.entries || []).find(e => e.action === action);
+    check(P + 'historique : la priorité avant et après, l équipe par son nom', line20(seen, 'ticket_priority')?.from?.text === 'Normal' && line20(seen, 'ticket_priority').to.text === 'Faible' && line20(seen, 'ticket_team')?.to?.text === 'Équipe v20', say(seen));
+    check(P + 'historique : ni champ réservé, ni numéro d un ticket invisible, pour qui n y a pas droit', line20(seen, 'ticket_fields_update')?.to?.text === 'commande20' && line20(whole, 'ticket_fields_update')?.to?.text.includes('prive20') && !line20(seen, 'ticket_link').to && line20(whole, 'ticket_link').to?.text === `#${T.secret}`, say(whole));
+    check(P + 'historique : aucun texte de message, aucune lecture de secret', !/Bonjour nadia|Commande \[|secret_|coffre/.test(JSON.stringify([seen.body, whole.body])));
+    const people = await s('GET', `/api/tickets/${T.waits}/journal?kind=people`), first = seen.body.entries.at(-1), older = await s('GET', `/api/tickets/${T.waits}/journal?before=${seen.body.entries[0].id}`);
+    check(P + 'historique : par nature, et plus ancien', people.body.entries.length > 0 && people.body.entries.every(e => e.kind === 'people') && older.body.entries.length === seen.body.entries.length - 1 && older.body.entries.at(-1).id === first.id, say(people));
+    check(P + 'historique d un ticket invisible : refusé', (await s('GET', `/api/tickets/${T.secret}/journal`)).status === 403);
   } finally {
     await db('DELETE FROM tickets WHERE owner_id = ?', [M]);
     if (policy) await db('DELETE FROM sla_policies WHERE id = ?', [policy]);

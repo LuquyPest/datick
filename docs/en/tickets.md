@@ -88,6 +88,18 @@ In the **ticket list** (any view, with its filters and its sort) and in **My que
 - **Send and close**, next to **Send**, sends the reply, then closes the ticket. The reply box grows with the text; **Ctrl+Enter** sends.
 - **Undo sending**: the reply waits **5 seconds** before leaving; **Undo sending** puts it back in the box, **Send now** does not wait. The time is chosen in **Profile → Display** (none, 5, 10, 20 or 30 seconds). Leaving the ticket sends it at once; internal notes leave without waiting.
 - **Density** (My profile → Display → Ticket view density): *Compact* reduces the room around messages and properties, handy with several tickets side by side.
+- **What is expected** shows under the title: the requester is waiting for your reply, or you are waiting for theirs. If nobody took the ticket, **Take** is right next to it.
+- **Later**, next to **Send**, keeps the written reply for a day and a time. The messages planned on the ticket stay in sight above the reply box, where they can be edited or cancelled.
+- The **History** tab tells what happened, day by day: who, when, and the value before and after. Four filters: conversation, changes, people, automations. A reserved field, or a ticket you cannot see, is not named there.
+
+### Reply templates and macros
+
+**Content → Reply templates** (**Reply** permission) gathers the ready-made replies. A **macro** is a template that also moves the ticket forward: status, priority, tag, assignment, closing.
+
+- **Start from an example**: taking charge, asking for details, reminder, solution, closing. Nothing is created before you save.
+- **Trial on a ticket**, on the right: the text as the requester will receive it, variables filled in, and for each action whether it will be done, is already so, or why it is refused. The trial sends and changes nothing.
+- **For whom**: you alone, the whole staff, or all spaces (owner of the instance). Only the person who wrote a template, or a founder, changes it; the others can **duplicate** it.
+- On the ticket, **Templates** inserts the text. For a macro, a box says what its actions will do on sending; its cross sends the text alone.
 
 ### Message colours
 
@@ -729,5 +741,5 @@ A ticket keeps its requester's organisation at the opening: it shows on the tick
 **Scheduled** menu: replies written now, sent to the requester later.
 
 - **Schedule**: find the ticket by its number, subject or requester, write the message, choose the date and time.
-- **To send**: the messages to come, day by day. You can edit or cancel yours until they leave.
+- **To send**: the messages to come, day by day. You can edit or cancel yours until they leave. Variables (`{{username}}`…) are filled in at that moment.
 - **Past**: the messages sent, and those that did not leave because the ticket was closed.
