@@ -144,6 +144,11 @@ const PAGES = [
   ['comite', '/comite/1', 'Décision du comité :'],
   ['file-equipe', '/queue', 'Équipe Paiements'],
   ['settings-sauvegarde', '/reglages/import', 'Importer depuis un autre bot'],
+  ['donnees-etat', '/reglages/etat-donnees', 'La dernière sauvegarde ne s\'ouvre pas'], // v20.4
+  ['donnees-imports', '/reglages/import?etape=historique', '540 ajouté(s)'],
+  ['donnees-destination', '/reglages/sauvegarde?etape=destination', 'Tester la destination'],
+  ['donnees-horaire', '/reglages/sauvegarde?etape=horaire', 'Relire l\'archive une fois par mois'],
+  ['donnees-essai', '/reglages/sauvegarde?etape=essai', 'Vérifier la dernière sauvegarde'],
   ['settings-import-outil', '/reglages/import', 'Importer depuis un autre outil'],
   ['settings-sauvegarde-espace', '/settings?tab=sauvegarde', 'Télécharger la sauvegarde'],
   ['objets', '/objets/1', 'CMD-1042'], // v13
@@ -251,6 +256,9 @@ const PAGES = [
   ['instance-extensions', '/instance/extensions', 'Le matériel du demandeur'], // v14.6
   ['instance-sante', '/instance/health', 'Mettre à jour'],
   ['instance-discord', '/instance/health', 'Serveurs Discord'],
+  ['instance-sauvegardes', '/instance/health?partie=sauvegardes', 'Essai de restauration'],
+  ['instance-services', '/instance/health?partie=services', 'Stockage des fichiers'],
+  ['instance-taches', '/instance/health?partie=taches', 'backup-watch'],
   ['tous-mes-espaces', '/tous-mes-espaces', 'Panne VPN siège'],
   ['instance-connexion', '/instance/login', 'Adresse de retour à déclarer'],
   ['instance-boites-email', '/instance/login', 'Enregistrer les applications e-mail'],
@@ -271,7 +279,7 @@ const PAGES = [
   ['ticket-traduction', '/tickets/1', 'Traduction affichée sous le message'], // v12.4
   ['settings-ia', '/reglages/ia', 'Consignes de rédaction (facultatif)'],
   ['settings-ia-traduction', '/reglages/ia', 'Traduire automatiquement les messages reçus'],
-  ['instance-ia', '/instance/health', 'Les demandes sont facturées'],
+  ['instance-ia', '/instance/health?partie=services', 'Les demandes sont facturées'],
   ['espace-login', '/espace', 'Recevoir un lien de connexion', true],
   ['espace', '/espace', 'Ancienne commande'],
   ['espace-accueil', '/espace?guild=123456789012345678', 'Paiements par carte ralentis'], // v14
@@ -729,7 +737,16 @@ async function pass(spec) {
       ['parc-vue-csv', '/parc?vue=csv', ['The file', 'The columns', 'Past imports', 'Undone: 12 element(s) deleted', 'Download a template'], ['Le fichier', 'Imports passés', 'Défaire', 'refusée(s)']],
       ['veille-ovh', '/veille-ovh', ['New alert', 'In stock only', 'Pause', 'Order on OVH', 'Full sheet', 'Watch this server'], ['Nouvelle alerte', 'Disponibles seulement', 'Mettre en pause', 'Surveiller ce serveur']],
       // sentences with a value inside (number, size): they only translate if their template matches
-      ['instance-sante', '/instance/health', ['File storage', '214 file(s)', '85 % of 2000 MB', '45.0 GB free on the disk', 'Last cleaning on', '1 file(s) not found on the disk', 'Attachments and images', '128 files', 'Restore drill', 'databases restored in 42 s', 'Last update succeeded', 'Last restore: Sunset FA'], ['Stockage des fichiers', 'libres sur', 'introuvable', 'Sans limite', 'Pièces jointes et images', 'fichiers ·', 'bases restaurées', 'il y a', 'latence', 'prêt', 'a échoué']],
+      // v20.4: the page shows one part at a time; what was checked on it is checked on its parts
+      ['instance-sante', '/instance/health', ['State', 'Jobs and databases', 'Last update succeeded'], ['Tâches et bases', 'il y a', 'latence', 'prêt', 'a échoué']],
+      ['instance-sauvegardes', '/instance/health?partie=sauvegardes', ['Attachments and images', '128 files', 'Restore drill', 'databases restored in 42 s', 'Last restore: Sunset FA'], ['Pièces jointes et images', 'fichiers ·', 'bases restaurées', 'il y a', 'a échoué']],
+      ['instance-services', '/instance/health?partie=services', ['File storage', '214 file(s)', '85 % of 2000 MB', '45.0 GB free on the disk', 'Last cleaning on', '1 file(s) not found on the disk'], ['Stockage des fichiers', 'libres sur', 'introuvable', 'Sans limite', 'il y a']],
+      ['instance', '/instance/overview', ['The copy outside the server failed', 'A new version is available'], ['La copie hors du serveur a échoué\n', 'Une nouvelle version', 'Regarde le message']],
+      ['donnees-etat', '/reglages/etat-donnees', ['The last backup does not open', 'Ticket retention', 'after 36 months', '118 added, 2 refused'], ['ne s\'ouvre pas', 'Conservation des tickets', 'ajouté(s)', 'Dernier envoi']],
+      ['donnees-imports', '/reglages/import?etape=historique', ['Choose the tool it comes from', '540 added, 0 updated, 12 already there', '2 refused'], ['ajouté(s)', 'Imports précédents', 'Complet\n']],
+      ['donnees-essai', '/reglages/sauvegarde?etape=essai', ['Check the last backup', '48210 line(s) and 214 file(s) read', 'readable'], ['Vérifier la dernière', 'ligne(s)', 'lisible']],
+      ['mise-en-route', '/reglages/mise-en-route', ['Client space on the web', 'Not for us', '4 of 8'], ['Pas pour nous', 'Espace client', 'À faire']],
+      ['audit', '/audit', ['Access and rights', 'What failed', 'added: 118'], ['Accès et droits', 'Ce qui a échoué', 'ajoutés']],
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
       ['branchements', '/reglages/branchements', ['The keys are refused', 'Repair', 'Prometheus production', '3 e-mail(s) in quarantine'], ['Réparer', 'en quarantaine', 'Pas branché']],
       ['echanges', '/reglages/echanges', ['Unreadable content', 'Prometheus production', 'Kept for 30 days'], ['Contenu illisible', 'Gardé 30 jours']],
@@ -765,7 +782,7 @@ async function pass(spec) {
       const missing = wanted.filter(w => !text.includes(w));
       const left = absent.filter(a => text.includes(a));
       // texts of the fields (placeholder, label) are translated too; what is typed in them is not
-      if (name === 'instance-sante' && !(await page.evaluate(() => [...document.querySelectorAll('input')].some(i => i.placeholder.includes('(unchanged)'))))) missing.push('placeholder (unchanged)');
+      if (name === 'instance-services' && !(await page.evaluate(() => [...document.querySelectorAll('input')].some(i => i.placeholder.includes('(unchanged)'))))) missing.push('placeholder (unchanged)');
       if (missing.length || left.length) failures.push(`[en] ${name}: manquant ${JSON.stringify(missing)}, encore en français ${JSON.stringify(left)}`);
       await page.screenshot({ path: path.join(OUT, `en-${name}.png`) });
       console.log(`${missing.length || left.length ? 'FAIL' : 'PASS'}  en ${name}`);
@@ -1478,6 +1495,94 @@ async function pass(spec) {
     await page.unroute(API, answers);
     if (wrong.length) failures.push(`[${theme}] base de connaissances : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} base de connaissances : à regarder, modèles, brouillon, versions, recherches, avis, côté client`);
+  }
+
+  // v20.4: from what waits to its step, a backup checked, a file seen line by line before anything is written,
+  // a setup step left aside, settings of retention seen before they are saved
+  if (!engine && (!SOME.length || 'donnees-parcours'.startsWith(SOME.find(x => x.startsWith('donnees')) || '-'))) {
+    state.anonymous = false;
+    const wrong = [], sent = [];
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) { wrong.push(label); await page.screenshot({ path: path.join(OUT, `echec-donnees-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = async p => { await page.goto(base + p, { waitUntil: 'networkidle' }); await page.waitForTimeout(200); };
+    const press = n => page.getByRole('button', { name: n, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    // answers as late as those of a real server: a step that closes or opens too soon shows here
+    const json = async (r, b) => { await new Promise(ok => setTimeout(ok, Number(process.env.LENT || 300))); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }); };
+    const CALLS = u => /^\/api\/(imports|space-backup|config|ticket-retention)(\/|$)/.test(u.pathname);
+    const answers = r => {
+      const q = r.request(), u = new URL(q.url());
+      if (q.method() === 'GET') { if (u.pathname.endsWith('/preview')) sent.push(['GET', u.pathname, Object.fromEntries(u.searchParams)]); return r.fallback(); }
+      const b = q.postDataJSON(); sent.push([q.method(), u.pathname, b]);
+      if (u.pathname === '/api/imports') return json(r, b.dryRun ? MOCK['/api/imports'] : { ...MOCK['/api/imports'], dryRun: false, sample: undefined, analysis: undefined });
+      if (u.pathname === '/api/space-backup/schedule/check') return json(r, MOCK['/api/space-backup/schedule'].lastCheck);
+      if (u.pathname.startsWith('/api/config/setup-status/')) return json(r, { ...MOCK['/api/config/setup-status'], total: 7, items: MOCK['/api/config/setup-status'].items.map(i => (u.pathname.endsWith(`/${i.id}`) ? { ...i, skipped: b.skipped } : i)) });
+      return r.fallback();
+    };
+    await page.route(CALLS, answers);
+    await step('état des données : ce qui attend mène à l\'étape qui répare', async () => {
+      await go('/reglages/etat-donnees'); await axe(page, `[${theme}] état des données`);
+      await page.getByRole('listitem').filter({ hasText: 'La dernière sauvegarde ne s\'ouvre pas' }).getByRole('link', { name: 'Réparer' }).click({ timeout: 4000 });
+      await page.waitForURL(/\/reglages\/sauvegarde\?etape=essai$/, { timeout: 4000 });
+      if (!await page.getByRole('button', { name: /^Envoyer une sauvegarde/ }).evaluate(b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })) return false;
+      await press('Vérifier la dernière sauvegarde'); await page.getByText('Sauvegarde lisible jusqu\'à la dernière ligne').waitFor({ timeout: 4000 });
+      return sent.some(c => c[0] === 'POST' && c[1] === '/api/space-backup/schedule/check');
+    });
+    await step('import : les lignes vues, les colonnes corrigées, rien d\'écrit avant « Importer »', async () => {
+      sent.length = 0; await go('/reglages/import');
+      await page.getByText('Zendesk', { exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+      // a step opens by itself once the one before is done: a click is only for a step that stays closed
+      const open = async (title, target) => {
+        const head = page.getByRole('button', { name: title });
+        for (let i = 0; i < 40 && !await target.isVisible(); i++) { if (i % 10 === 5 && await head.getAttribute('aria-expanded') === 'false') await head.click({ timeout: 4000 }); await page.waitForTimeout(100); }
+        await target.waitFor({ timeout: 1000 });
+      };
+      const what = page.getByLabel('Ce que contient le fichier'); await open(/Donner le fichier exporté/, what);
+      await what.selectOption('contacts');
+      await page.locator('input[type="file"][accept*=".ndjson"]').setInputFiles({ name: 'contacts.csv', mimeType: 'text/csv', buffer: Buffer.from('Ref;Courriel\n1001;alice@example.com\n') });
+      const name = page.getByRole('combobox', { name: 'Nom', exact: true });
+      await page.getByText(/colonne\(s\) dans le fichier/).waitFor({ timeout: 4000 }); await open(/Vérifier les colonnes/, name);
+      await page.getByText('Colonnes laissées de côté :').waitFor({ timeout: 4000 }); await axe(page, `[${theme}] colonnes d'un import`);
+      await name.selectOption('Nom complet'); await page.waitForTimeout(300);
+      const mapped = sent.at(-1)[2];
+      await open(/Voir ce qui serait importé/, page.getByRole('cell', { name: 'Alice Martin' })); await page.getByText('Ligne 4', { exact: true }).waitFor({ timeout: 4000 });
+      await axe(page, `[${theme}] aperçu d'un import`); await page.screenshot({ path: path.join(OUT, `${theme}-donnees-apercu.png`) });
+      const before = sent.length && sent.every(c => c[2].dryRun === true);
+      await press('Importer 2 ligne(s)'); await page.getByText('Import terminé : 2 ajouté(s)').waitFor({ timeout: 4000 });
+      const written = sent.filter(c => c[2].dryRun === false);
+      return before && mapped.mapping.name === 'Nom complet' && mapped.format === 'csv' && written.length === 1 && written[0][2].mapping.name === 'Nom complet' && written[0][2].kind === 'contacts';
+    });
+    await step('configuration : ce que le fichier changerait, puis rien sans « Importer »', async () => {
+      sent.length = 0; await go('/reglages/sauvegarde');
+      await page.locator('input[type="file"][accept*="json"]:not([accept*="ndjson"])').first().setInputFiles({ name: 'config.json', mimeType: 'application/json', buffer: Buffer.from('{"version":1}') });
+      const seen = page.getByRole('region', { name: 'Ce que le fichier changerait' });
+      await seen.getByText('Retour colis').waitFor({ timeout: 4000 }); await axe(page, `[${theme}] aperçu d'une configuration`);
+      await seen.getByRole('button', { name: 'Annuler' }).click();
+      return !sent.some(c => c[1] === '/api/config/import') && !await seen.count();
+    });
+    await step('conservation : une durée changée, son effet demandé, rien d\'enregistré', async () => {
+      await go('/reglages/cloture'); await page.waitForTimeout(500); sent.length = 0;
+      await page.getByLabel('Durée de conservation en mois').fill('48'); await page.getByText('Aperçu de ce qui est à l\'écran').waitFor({ timeout: 4000 }); await page.waitForTimeout(600);
+      return sent.at(-1)?.[1] === '/api/ticket-retention/preview' && sent.at(-1)[2].months === '48' && sent.every(c => c[0] === 'GET') && !await page.getByRole('button', { name: 'Appliquer maintenant' }).count();
+    });
+    await step('mise en route : une étape laissée de côté', async () => {
+      sent.length = 0; await go('/reglages/mise-en-route'); await press('Pas pour nous'); await page.getByRole('button', { name: /^Délais de traitement/, expanded: true }).waitFor({ timeout: 4000 });
+      const put = sent.find(c => c[0] === 'PUT');
+      return put?.[1] === '/api/config/setup-status/kb' && put[2].skipped === true;
+    });
+    await step('journal : une vue rapide, gardée dans l\'adresse', async () => {
+      await go('/audit'); const asked = page.waitForRequest(q => q.url().includes('/api/audit?') && q.url().includes('view=alertes'), { timeout: 4000 }); asked.catch(() => {});
+      await press('Ce qui a échoué'); await asked;
+      if (!(await page.getByRole('link', { name: 'CSV' }).getAttribute('href')).includes('view=alertes')) return false;
+      return new URL(page.url()).searchParams.get('view') === 'alertes' && await page.getByRole('button', { name: 'Ce qui a échoué', exact: true }).getAttribute('aria-pressed') === 'true';
+    });
+    await step('santé de l\'instance : ses parties, dans l\'adresse', async () => {
+      await go('/instance/overview'); await page.getByRole('region', { name: 'Ce qui attend une action' }).getByRole('link').first().click({ timeout: 4000 });
+      await page.waitForURL(/\/instance\/health\?partie=sauvegardes/, { timeout: 4000 }); await press('Tâches et bases');
+      await page.getByText('backup-watch').waitFor({ timeout: 4000 });
+      return new URL(page.url()).searchParams.get('partie') === 'taches';
+    });
+    await page.unroute(CALLS, answers);
+    if (wrong.length) failures.push(`[${theme}] données et administration : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} données, de ce qui attend à l'import vu avant d'écrire`);
   }
 
   // v20.3: from what is broken to the step that repairs it, a key checked, an alert tried, an extension read
@@ -3109,7 +3214,7 @@ async function pass(spec) {
     const one = await page.locator('h1').allInnerTexts();
     const searchOk = seen && all.length === 4 && hits.join('|') === 'Code promo des membres|Comment suivre ma livraison ?' && again.length === 4 && one.length === 1 && one[0].includes('Comment suivre ma livraison ?') && page.url().endsWith('/faq/3');
     if (!searchOk) { failures.push(`[${theme}] recherche d'articles : ${JSON.stringify({ seen, all, hits, again, one })}`); await page.screenshot({ path: path.join(OUT, 'echec-recherche.png') }); }
-    for (const [url, file] of [['/instance/health', 'sens-instance'], ['/reglages/ia', 'sens-espace']]) {
+    for (const [url, file] of [['/instance/health?partie=services', 'sens-instance'], ['/reglages/ia', 'sens-espace']]) {
       await page.goto(base + url, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Recherche par le sens' }).locator('xpath=ancestor::*[contains(@class,"rounded-2xl")][1]').screenshot({ path: path.join(OUT, `${file}.png`), timeout: 4000 }).catch(() => {});
     }

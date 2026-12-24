@@ -1,0 +1,25 @@
+// What waits for the owner of the instance (v20.4, utils/instanceAttention.js): words, and the way there
+const SAVE = '/instance/health?partie=sauvegardes', SERVER = '/instance/health', BOX = '/instance/health?partie=sauvegardes&etape=';
+export const INSTANCE_WAITING = {
+  'backup-none':    ['Aucune sauvegarde', 'Rien ne protège encore les données de l\'instance. Ajoute le service de sauvegarde, ou planifie un envoi vers S3 ou SFTP.', `${BOX}destination`, 'Régler'],
+  'backup-failed':  ['La dernière sauvegarde a échoué', 'Regarde le message, puis relance le service de sauvegarde.', SAVE, 'Regarder'],
+  'backup-stale':   ['La sauvegarde est en retard', 'Le service de sauvegarde ne répond plus comme prévu.', SAVE, 'Regarder'],
+  'files-failed':   ['Des fichiers ne sont pas sauvegardés', 'Les tickets restaurés n\'auraient plus ces pièces jointes.', SAVE, 'Regarder'],
+  'drill-failed':   ['L\'essai de restauration a échoué', 'La sauvegarde existe, mais elle n\'a pas pu être remise en place.', SAVE, 'Regarder'],
+  'drill-none':     ['Aucun essai de restauration', 'Active BACKUP_DRILL : la dernière archive est restaurée à part, et le temps qu\'il faudrait est mesuré.', SAVE, 'Regarder'],
+  'verify-failed':  ['La dernière archive ne se lit pas', 'Relance une sauvegarde, puis vérifie-la.', SAVE, 'Regarder'],
+  'offsite-failed': ['La copie hors du serveur a échoué', 'Les sauvegardes ne sont plus que sur ce serveur.', SAVE, 'Regarder'],
+  'offsite-stale':  ['La copie hors du serveur est en retard', 'Les sauvegardes récentes ne sont que sur ce serveur.', SAVE, 'Regarder'],
+  'instance-backup-failed':     ['La sauvegarde planifiée de l\'instance a échoué', 'La destination a refusé l\'envoi. Essaie-la, puis relance une sauvegarde.', `${BOX}destination`, 'Réparer'],
+  'instance-backup-unreadable': ['La sauvegarde de l\'instance ne s\'ouvre pas', 'Elle ne pourrait pas être restaurée. Relance une sauvegarde, puis vérifie-la.', `${BOX}essai`, 'Réparer'],
+  'instance-backup-unchecked':  ['La sauvegarde de l\'instance n\'a pas été vérifiée récemment', 'La vérification la relit en entier, sans rien restaurer.', `${BOX}essai`, 'Vérifier'],
+  'disk-low':       ['Le disque se remplit', 'Sans place, les pièces jointes sont refusées et la base peut s\'arrêter. Libère de la place ou agrandis le disque.', '/instance/health?partie=services', 'Regarder'],
+  'jobs-failed':    ['Des tâches planifiées ont échoué', 'Leur dernier passage n\'est pas allé au bout.', `${SERVER}?partie=taches`, 'Regarder'],
+  'jobs-late':      ['Des tâches planifiées sont en retard', 'Le bot est peut-être surchargé, ou vient de redémarrer.', `${SERVER}?partie=taches`, 'Regarder'],
+  'schemas-behind': ['Des bases ne sont pas à jour', 'Redémarre le bot pour relancer les migrations.', `${SERVER}?partie=taches`, 'Regarder'],
+  errors:           ['Des erreurs dans les dernières 24 heures', 'Regarde si la même revient.', '/instance/errors', 'Regarder'],
+  'update-available': ['Une nouvelle version est disponible', 'Lis ce qui change, puis mets à jour quand tu veux.', SERVER, 'Voir'],
+  'update-failed':  ['La dernière mise à jour a échoué', 'La version d\'avant est revenue seule.', SERVER, 'Regarder'],
+  'spaces-pending': ['Des espaces attendent', 'Ils ne sont pas encore actifs.', '/instance/guilds', 'Regarder'],
+  unread:           ['Une partie de l\'état n\'a pas pu être lue', 'Regarde la page Santé.', SERVER, 'Regarder'],
+};

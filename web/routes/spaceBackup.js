@@ -5,6 +5,7 @@
 //   PUT  /api/space-backup/schedule        → saves them
 //   POST /api/space-backup/schedule/test   → writes then removes a small file at the destination
 //   POST /api/space-backup/schedule/run    → one backup now
+//   POST /api/space-backup/schedule/check  → the last archive fetched, decrypted and read to its end (v20.4)
 // Restoring is in the Instance section (owner of the instance): POST /api/instance/guilds/:id/restore
 const express = require('express');
 const router = express.Router();
@@ -51,6 +52,12 @@ router.post('/schedule/run', async (req, res, next) => {
     if (!r.ok) return res.status(400).json({ error: r.error });
     res.json(r);
   } catch (err) { next(err); }
+});
+router.post('/schedule/check', async (req, res, next) => {
+  try {
+    if (!(await allowBurst(`spacebackupcheck:${req.guildId}`, 10, 60 * 60 * 1000))) return res.status(429).json({ error: 'Dix vérifications au plus par heure' });
+    res.json(await require('../../utils/backupCheck').check(SB().spaceScope(req.guildId, req.guildDb), dashboardActor(req)));
+  } catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); next(err); }
 });
 
 module.exports = router;

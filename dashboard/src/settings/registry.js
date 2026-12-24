@@ -42,6 +42,7 @@ const SlaCalendars = lazy(() => import('../pages/settings/SlaCalendars'));
 const SlaTrial = lazy(() => import('../pages/settings/SlaTrial'));
 const SlaHistory = lazy(() => import('../pages/settings/SlaHistory'));
 const Integrations = lazy(() => import('../pages/settings/Integrations'));
+const DataHealth   = lazy(() => import('../pages/settings/DataHealth'));
 const Exchanges    = lazy(() => import('../pages/settings/Exchanges'));
 const RulesEditor  = lazy(() => import('../components/RulesEditor'));
 const Catalog      = lazy(() => import('../pages/settings/Catalog'));
@@ -145,6 +146,7 @@ export const PAGES = [
   { id: 'extensions', category: 'integrations', label: 'Extensions et webhooks', description: 'Les extensions installées et les adresses prévenues à chaque événement.', icon: Puzzle, blocks: [['integrations', 'extensions'], ['integrations', 'webhooks']], ...founder, keywords: 'extension webhook événement hmac' },
   { id: 'api', category: 'integrations', label: 'Clés API', description: 'Les clés de l\'API publique.', icon: KeySquare, page: ApiKeys, ...founder, keywords: 'api clé jeton' },
 
+  { id: 'etat-donnees', category: 'donnees', label: 'État des données', description: 'Sauvegardes, imports, conservation, journal et fichiers : ce qui va, et ce qui attend une action.', icon: Activity, page: DataHealth, ...founder, keywords: 'santé vue d\'ensemble sauvegarde vérification stockage' },
   { id: 'sauvegarde', category: 'donnees', label: 'Sauvegardes', description: 'Télécharger une sauvegarde de l\'espace, en planifier une, ou transférer la configuration.', icon: Archive, blocks: [['sauvegarde', 'complete'], ['sauvegarde', 'planifiee'], ['sauvegarde', 'transfert']], ...founder, keywords: 'export archive s3 sftp restauration transfert' },
   { id: 'essai', category: 'donnees', label: 'Espace d\'essai', description: 'Tester des réglages dans une copie de l\'espace, puis appliquer ceux que tu gardes.', icon: FlaskConical, blocks: [['sauvegarde', 'essai']], ...founder, keywords: 'test essai copie bac à sable sandbox comparer appliquer' },
   { id: 'import', category: 'donnees', label: 'Importer', description: 'Reprendre les tickets d\'un autre outil ou d\'un autre bot.', icon: Upload, blocks: [['sauvegarde', 'import'], ['sauvegarde', 'bot']], ...founder, keywords: 'import zendesk freshdesk glpi osticket zammad csv json bot' },

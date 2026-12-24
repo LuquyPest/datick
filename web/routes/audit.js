@@ -1,7 +1,7 @@
 // Guild event journal: list with filters, metadata (labels) and analytics.
 const express = require('express');
 const router = express.Router();
-const { ACTIONS, CATEGORIES, SOURCES, recordEvent, dashboardActor } = require('../../utils/audit');
+const { ACTIONS, CATEGORIES, SOURCES, VIEWS, recordEvent, dashboardActor } = require('../../utils/audit');
 const { csvCell } = require('../../utils/csv');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,6 +29,11 @@ function buildFilters(req, res) {
     const actions = Object.keys(ACTIONS).filter(a => ACTIONS[a][1] === category);
     if (!actions.length) { res.status(400).json({ error: 'Catégorie inconnue' }); return null; }
     where.push('action IN (?)'); params.push(actions);
+  }
+  const view = q('view'); // v20.4: a quick view
+  if (view) {
+    if (!Object.hasOwn(VIEWS, view)) { res.status(400).json({ error: 'Vue inconnue' }); return null; }
+    where.push('action IN (?)'); params.push(VIEWS[view][1]);
   }
   if (source) {
     if (!SOURCES[source]) { res.status(400).json({ error: 'Source inconnue' }); return null; }
@@ -128,6 +133,7 @@ router.get('/meta', (req, res) => {
     actions: Object.fromEntries(Object.entries(ACTIONS).map(([k, [label, category]]) => [k, { label, category }])),
     categories: CATEGORIES,
     sources: SOURCES,
+    views: Object.fromEntries(Object.entries(VIEWS).map(([k, [label]]) => [k, label])),
   });
 });
 

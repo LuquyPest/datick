@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v20.4.0',
+    date: 'à venir',
+    title: 'Tes données à l\'abri, et vérifiées avant d\'écrire',
+    titleEn: 'Your data safe, and checked before anything is written',
+    changes: [
+      { type: 'new', text: 'Réglages → Données → État des données : sauvegardes, fichiers, journal, conservation des tickets, imports et espace d\'essai sur une page, avec en tête ce qui attend une action. La vue d\'ensemble de l\'instance fait de même pour son propriétaire.', en: 'Settings → Data → State of the data: backups, files, journal, ticket retention, imports and test space on one page, with what needs an action at the top. The instance overview does the same for its owner.' },
+      { type: 'new', text: '« Vérifier la dernière sauvegarde » relit l\'archive envoyée jusqu\'à la dernière ligne, sans rien restaurer. Une case à cocher le fait chaque mois.', en: '“Check the last backup” reads the archive sent to its last line, without restoring anything. A box to tick does it every month.' },
+      { type: 'new', text: 'L\'import depuis un autre outil se fait par étapes : colonnes à corriger, aperçu des lignes, lignes refusées avec leur raison, puis l\'historique des imports.', en: 'The import from another tool goes step by step: columns to correct, preview of the lines, refused lines with their reason, then the history of the imports.' },
+      { type: 'new', text: 'Un fichier de configuration et une durée de conservation montrent ce qu\'ils changeraient avant d\'être enregistrés.', en: 'A configuration file and a retention period show what they would change before they are saved.' },
+      { type: 'impr', text: 'Le journal se lit en phrases, avec quatre vues rapides : accès et droits, suppressions, exports et sauvegardes, ce qui a échoué.', en: 'The journal reads in sentences, with four quick views: access and rights, deletions, exports and backups, what failed.' },
+      { type: 'impr', text: 'Mise en route : chaque étape dit pourquoi elle compte, et « Pas pour nous » écarte celle qui ne te concerne pas. Instance → Santé montre une partie à la fois.', en: 'Getting started: each step says why it matters, and “Not for us” leaves aside one that does not concern you. Instance → Health shows one part at a time.' },
+    ],
+  },
+  {
     version: 'v20.3.0',
     date: '24 décembre 2026',
     title: 'Tout ce qui est branché, son état et comment le réparer',

@@ -90,17 +90,24 @@ Depuis la v9, la même archive peut partir **toute seule**, chaque jour ou chaqu
 - Les archives s'appellent `datick-<espace>-<date>.datick`. Au-delà du **nombre gardé** (7 par défaut), les plus anciennes **de cet espace** sont supprimées ; les autres fichiers de la destination ne sont jamais touchés.
 - Chaque archive est écrite dans un fichier temporaire, envoyée, puis effacée : rien ne reste sur le serveur. Les réglages de la sauvegarde planifiée (clés, phrase de passe) ne sont jamais mis dans une archive.
 - **Tester la destination** écrit puis supprime un petit fichier. **Sauvegarder maintenant** fait un envoi tout de suite. Les derniers envois sont listés avec leur taille ou leur erreur ; un échec prévient les fondateurs et va au journal.
+- **Vérifier la dernière sauvegarde** (v20.4) va chercher la dernière archive envoyée, la déchiffre et la lit jusqu'à la dernière ligne, puis oublie le fichier. Rien n'est restauré et rien ne change dans l'espace. Cochée, la case **Relire l'archive une fois par mois** le fait toute seule. Dix vérifications à la main par heure au plus.
 - Les destinations doivent avoir une adresse publique. Pour un MinIO ou un serveur SFTP sur ton réseau local, mets `BACKUP_ALLOW_PRIVATE_HOSTS=true` dans `.env` (ce qui autorise aussi `http://` pour S3).
 
 ::: warning La phrase de passe reste sur le serveur
 Pour chiffrer sans personne devant l'écran, le serveur doit garder la phrase de passe. Elle est scellée par la clé de l'instance, comme les autres secrets. Quelqu'un qui prend **le serveur entier** peut donc lire ces archives ; quelqu'un qui ne prend que **la destination** ne le peut pas. Choisis une phrase propre à cette sauvegarde, différente de celles de tes téléchargements.
 :::
 
+### L'état des données
+
+**Réglages → Données → État des données** (fondateurs, v20.4) réunit l'état des sauvegardes, des fichiers, du journal, de la conservation des tickets, des imports et de l'espace d'essai. En tête, ce qui attend une action, le plus urgent d'abord : sauvegarde absente, en échec, en retard ou illisible, lignes d'import refusées, tickets sur le point d'être supprimés, place presque pleine. Chaque ligne mène à la page qui règle le problème. La page ne change rien.
+
 ### Sauvegarde de l'instance entière
 
 Depuis la v11, **Instance → Santé → Sauvegarde planifiée de l'instance** (propriétaire de l'instance) envoie **toute l'instance dans une seule archive** : la base commune (comptes, réglages de l'instance, journal de l'instance) et **chaque espace** avec ses fichiers. Mêmes destinations (S3, SFTP), même fréquence, même rétention et mêmes garanties que la sauvegarde planifiée d'un espace. Les archives s'appellent `datick-instance-<date>.datick`.
 
 Le format reprend celui d'un espace avec ses propres 8 premiers octets (`DATICKI1`) : une ligne d'en-tête (`format: "datick-instance"`, liste des espaces et des tables communes), puis `{ g: table, r: ligne }` pour la base commune, puis pour chaque espace une ligne `{ space: "<id>" }` suivie des lignes de son archive d'espace, et enfin `{ end: true, spaces, globalRows }`. Les secrets scellés restent scellés, et les réglages de cette sauvegarde n'y sont jamais.
+
+La vérification et la relecture mensuelle marchent aussi pour cette archive (cinq vérifications à la main par heure au plus). Elles ne remplacent pas l'essai de restauration, qui remet vraiment les bases en place à part.
 
 ### Restaurer depuis la destination
 

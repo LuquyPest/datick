@@ -114,6 +114,7 @@ const ACTIONS = {
   space_backup_schedule:    ['Sauvegarde planifiée réglée', 'config'],
   space_backup_sent:        ['Sauvegarde planifiée envoyée', 'config'],
   space_backup_failed:      ['Sauvegarde planifiée en échec', 'config'],
+  space_backup_checked:     ['Sauvegarde relue', 'config'], // v20.4
   email_bounced:            ['E-mail non remis', 'tickets'],
   attachment_virus:         ['Pièce jointe refusée par l\'antivirus', 'tickets'],
   space_restore:            ['Espace restauré depuis une sauvegarde', 'config'],
@@ -404,4 +405,14 @@ async function recordEvent(db, { actor, action, ticketId = null, targetType = nu
 // Acting user of a dashboard request.
 const dashboardActor = req => ({ id: req.session.user.id, tag: req.session.user.username, username: req.session.user.username, source: 'dashboard' });
 
-module.exports = { ACTIONS, CATEGORIES, SOURCES, SYSTEM, recordEvent, dashboardActor };
+// Quick views of the journal (v20.4): what one usually looks for, across the categories
+const pickActions = test => Object.keys(ACTIONS).filter(test);
+const VIEWS = {
+  acces: ['Accès et droits', pickActions(a => /^(dashboard_login|user_role_change|grade_|access_role_|founder_|staff_access_|guest_|api_key_|identity_|chat_link|contact_portal_manager|contact_org_admin)/.test(a))],
+  suppressions: ['Suppressions', pickActions(a => /(_delete|_remove|_purge|_revoke|_trash|_erase|_drop)$/.test(a) || ['ticket_retention', 'member_data_delete', 'reply_retract'].includes(a))],
+  donnees: ['Exports, imports et sauvegardes', pickActions(a => /(_export|_import)$/.test(a) || /^space_(backup|export|restore)/.test(a) || ['config_restore', 'member_data_export', 'member_data_delete', 'ticket_retention', 'ticket_retention_update'].includes(a))],
+  alertes: ['Ce qui a échoué', pickActions(a => ['space_backup_failed', 'health_alert', 'quota_warning', 'attachment_virus', 'email_bounced', 'identity_refused', 'agent_limit_reached', 'audit_chain_broken'].includes(a))],
+};
+
+module.exports = {
+  VIEWS, ACTIONS, CATEGORIES, SOURCES, SYSTEM, recordEvent, dashboardActor };

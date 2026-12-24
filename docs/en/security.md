@@ -55,6 +55,10 @@ Datick does not encrypt these texts: they are protected like the rest of the dev
 | **IP allowlist** | Per server (IPv4, IPv6, CIDR ranges) |
 | **Log** | Every action of the dashboard, Discord, the API and the instance, with its author |
 
+### Reading the log of a space
+
+**Activity log** lists what each person did, in sentences. Four quick views go straight to the point (v20.4): **Access and rights**, **Deletions**, **Exports, imports and backups**, **What failed**. The view and the filters stay in the address, and the CSV export follows them. A line leads to what it speaks of when the page still exists.
+
 ### A log that shows whether it was changed
 
 Each row of a space's **activity log** is linked to the previous one by a hash, and the end of the chain is signed with a key derived from the encryption key, which is not in the database. This does not prevent a row from being changed, deleted or moved straight in the database, but it **shows**: at the check run every night (the founders get one notification) or when you click **Check now** (**Activity log → Integrity**).

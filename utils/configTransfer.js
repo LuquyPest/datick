@@ -243,8 +243,9 @@ const int = (v, d = 0) => (Number.isInteger(v) ? v : d);
 // applyConfig(updates by column) → { error } | { ok }: writes the settings through the same
 // validation as the Settings page (values, channels and roles of this server only, history).
 // It runs first, so a refused file changes nothing.
+const checkFile = data => { if (!data || data.format !== FORMAT || data.version !== VERSION) throw Object.assign(new Error('Fichier de configuration invalide ou d\'une autre version'), { status: 400 }); };
 async function importConfig(db, data, { includeDiscordIds = false, actor = null, applyConfig } = {}) {
-  if (!data || data.format !== FORMAT || data.version !== VERSION) throw Object.assign(new Error('Fichier de configuration invalide ou d\'une autre version'), { status: 400 });
+  checkFile(data);
   if (typeof applyConfig !== 'function') throw new Error('importConfig: applyConfig requis');
   const report = {};
 
@@ -461,4 +462,4 @@ async function importConfig(db, data, { includeDiscordIds = false, actor = null,
   return report;
 }
 
-module.exports = { exportConfig, importConfig };
+module.exports = { exportConfig, importConfig, checkFile };

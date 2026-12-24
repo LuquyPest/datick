@@ -12,6 +12,7 @@ import InstanceSiemCard from '../../components/InstanceSiemCard';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../../utils/format';
 import { ask } from '../../utils/ask';
+import { useParam } from '../../components/Connections';
 
 const card = 'glass-dark rounded-2xl border border-overlay/8 p-5';
 const fmtDur = s => (s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.floor(s / 86400)} j ${Math.floor((s % 86400) / 3600)} h`);
@@ -315,7 +316,12 @@ function DiscordServersCard() {
   );
 }
 
+// v20.4: one part at a time, named in the address (?partie=): the page had fifteen cards in a row
+const PARTS = [['etat', 'État'], ['sauvegardes', 'Sauvegardes'], ['services', 'Services'], ['taches', 'Tâches et bases']];
+
 export default function Health() {
+  const [wanted, setPart] = useParam('partie');
+  const part = PARTS.some(([id]) => id === wanted) ? wanted : 'etat';
   const [h, setH] = useState(null);
   const load = useCallback(() => {
     api.get('/instance/health').then(r => setH(r.data)).catch(err => toast.error(err.response?.data?.error || 'Erreur chargement'));
@@ -337,19 +343,15 @@ export default function Health() {
         <button onClick={load} className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-overlay/5" title="Actualiser"><RefreshCw size={15} /></button>
       </div>
 
+      <nav aria-label="Parties de la page Santé" className="flex flex-wrap gap-0.5 bg-surface rounded-xl p-1 border border-overlay/6 w-fit max-w-full">
+        {PARTS.map(([id, label]) => (
+          <button key={id} type="button" aria-current={part === id ? 'page' : undefined} onClick={() => setPart(id === 'etat' ? '' : id, { etape: '' })}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium ${part === id ? 'bg-primary/15 text-primary-light' : 'text-ink-3 hover:text-ink-1'}`}>{label}</button>
+        ))}
+      </nav>
+
+      {part === 'etat' && <>
       <VersionCard />
-
-      <DemoCard />
-
-      <MetricsCard />
-
-      <InstanceEmailCard />
-      <InstanceAntivirusCard />
-      <InstanceStorageCard />
-      <SmsGatewayCard />
-      <InstanceAiCard />
-      <InstanceSearchCard />
-
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <div className={card}>
           <p className="text-[11px] text-ink-4 mb-1">Discord</p>
@@ -378,7 +380,29 @@ export default function Health() {
           <p className="text-[11px] text-ink-3 mt-1">{`mémoire ${h.process.rssMb} Mo (tas ${h.process.heapMb} Mo) · Node ${h.process.node}`}</p>
         </div>
       </div>
+      <DiscordServersCard />
+      </>}
+      {part === 'sauvegardes' && <>
+      <BackupsCard b={h.backups} />
+      <div className={card}>
+        <h2 className="text-sm font-semibold text-ink-1 mb-3 inline-flex items-center gap-2"><HardDriveDownload size={15} aria-hidden="true" />Sauvegarde planifiée de l'instance</h2>
+        <ScheduledBackupCard base="/instance/backup" instance />
+      </div>
 
+      <RestoreCard />
+      </>}
+      {part === 'services' && <>
+      <InstanceEmailCard />
+      <InstanceAntivirusCard />
+      <InstanceStorageCard />
+      <SmsGatewayCard />
+      <InstanceAiCard />
+      <InstanceSearchCard />
+      <MetricsCard />
+      <InstanceSiemCard className={card} />
+      <DemoCard />
+      </>}
+      {part === 'taches' && <>
       <div className={`${card} overflow-x-auto`} tabIndex={0} role="region" aria-label="Tâches planifiées">
         <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
           <h2 className="text-sm font-semibold text-ink-1">Tâches planifiées</h2>
@@ -416,19 +440,6 @@ export default function Health() {
           </table>
         )}
       </div>
-
-      <BackupsCard b={h.backups} />
-      <div className={card}>
-        <h2 className="text-sm font-semibold text-ink-1 mb-3 inline-flex items-center gap-2"><HardDriveDownload size={15} aria-hidden="true" />Sauvegarde planifiée de l'instance</h2>
-        <ScheduledBackupCard base="/instance/backup" instance />
-      </div>
-
-      <RestoreCard />
-
-      <InstanceSiemCard className={card} />
-
-      <DiscordServersCard />
-
       <div className={card}>
         <h2 className="text-sm font-semibold text-ink-1 mb-1">Schéma des bases</h2>
         <p className="text-[11px] text-ink-3 mb-3">Version attendue : {h.schemas.latest}. {outdated.length ? `${outdated.length} base(s) pas à jour (redémarre le bot pour relancer les migrations).` : 'Toutes les bases sont à jour.'}</p>
@@ -441,6 +452,7 @@ export default function Health() {
           ))}
         </ul>
       </div>
+      </>}
     </div>
   );
 }

@@ -93,7 +93,8 @@ async function row(scope) {
 async function settings(dbOrScope) {
   const scope = asScope(dbOrScope) || spaceScope(null, dbOrScope);
   const r = (await row(scope)) || {};
-  const runs = await scope.db(`SELECT id, kind, started_at, finished_at, ok, name, size, removed, error FROM ${scope.runs} ORDER BY id DESC LIMIT 20`).catch(() => []);
+  const runs = await scope.db(`SELECT id, kind, started_at, finished_at, ok, name, size, removed, error, checked_at, check_ok FROM ${scope.runs} ORDER BY id DESC LIMIT 20`).catch(() => []);
+  const checked = await require('./backupCheck').last(scope);
   return {
     enabled: !!Number(r.enabled), frequency: r.frequency || 'daily', weekday: r.weekday ?? 1, hour: r.hour ?? 3, keep: r.keep_count ?? 7,
     target: r.target || 's3',
@@ -104,7 +105,10 @@ async function settings(dbOrScope) {
     passphraseKey: { env: !!passKey(), sealed: !!r.passphrase && isKeyed(r.passphrase) },
     updatedBy: r.updated_by_tag || null, updatedAt: r.updated_at || null,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-    runs,
+    // v20.4: the last archive read back (utils/backupCheck.js), and the monthly check
+    verifyMonthly: !!Number(r.verify_monthly),
+    lastCheck: checked ? { at: checked.checked_at, ok: !!Number(checked.check_ok), rows: Number(checked.check_rows) || 0, files: Number(checked.check_files) || 0, error: checked.check_error || null } : null,
+    runs: runs.map(({ checked_at, check_ok, ...x }) => ({ ...x, check: checked_at ? { at: checked_at, ok: !!Number(check_ok) } : null })),
   };
 }
 
@@ -124,6 +128,7 @@ function clean(input, current) {
   v.weekday = int(input.weekday, [0, 6], 1);
   v.hour = int(input.hour, [0, 23], 3);
   v.keep_count = int(input.keep, KEEP, 7);
+  v.verify_monthly = input.verifyMonthly === undefined ? Number(current?.verify_monthly) || 0 : input.verifyMonthly ? 1 : 0;
   v.target = input.target === 'sftp' ? 'sftp' : 's3';
   const s3 = input.s3 || {}, sftp = input.sftp || {};
   v.s3_endpoint = str(s3.endpoint, 255).replace(/\/+$/, '');
@@ -281,13 +286,13 @@ async function runDueBackups(now = new Date(), client = null) {
     const scope = spaceScope(guild_id);
     const r = await row(scope);
     if (!r || !(await due(scope, r, now).catch(() => false))) continue;
-    await runBackup(scope, 'scheduled');
+    if ((await runBackup(scope, 'scheduled')).ok) await require('./backupCheck').monthly(scope, now);
     n++;
   }
   // v11: the whole instance
   const inst = instanceScope(client);
   const ri = await row(inst);
-  if (ri && (await due(inst, ri, now).catch(() => false))) { await runBackup(inst, 'scheduled'); n++; }
+  if (ri && (await due(inst, ri, now).catch(() => false))) { if ((await runBackup(inst, 'scheduled')).ok) await require('./backupCheck').monthly(inst, now); n++; }
   return n;
 }
 

@@ -228,6 +228,7 @@ async function syncNow({ force = false } = {}) {
     for (const gid of s.syncSpaces) {
       const db = getTenantDb(gid);
       const r = await H.importRows(db, { source: 'ldap', kind: 'contacts', rows: got.rows, update: true }).catch(err => ({ error: err.message }));
+      if (r.error || r.created || r.updated) await require('./importRuns').record(db, { source: 'ldap', kind: 'contacts', update: true, startedAt: new Date(), result: r.error ? null : r, error: r.error ? 'L\'annuaire n\'a pas pu être importé' : r.stopped ? require('./importRuns').STOPPED : null }).catch(() => null);
       results[gid] = r.error ? { error: r.error } : { created: r.created, updated: r.updated, unchanged: r.skipped, errors: r.errors.length };
       if (!r.error && (r.created || r.updated)) await require('./audit').recordEvent(db, { actor: { id: 'system', tag: 'Annuaire' }, action: 'helpdesk_import', details: { source: 'ldap', kind: 'contacts', created: r.created, updated: r.updated, scheduled: !force } }).catch(() => null);
     }

@@ -554,6 +554,8 @@ Seules les adresses des panneaux installés peuvent être affichées en cadre pa
 
 **Réglages → Sauvegardes** : export JSON de la configuration (paramètres, grades, tags, formulaires, panels, champs, FAQ et articles, modèles et macros, règles, procédures, statuts personnalisés, équipes) et import sur ce serveur ou un autre. Les secrets ne sont jamais exportés.
 
+Depuis la v20.4, choisir un fichier montre d'abord **ce qu'il changerait** : chaque élément nouveau ou modifié, et chaque réglage avant et après. Rien n'est écrit avant **Importer la configuration**. La double authentification exigée, les salons et les rôles Discord ne sont pas dans cette liste.
+
 Depuis la v6, l'export contient aussi les **objectifs SLA** (sans leurs niveaux d'escalade, qui nomment des personnes), le **catalogue de services** et les **modèles de tâches** ; les organisations, champs et objectifs cités par les règles le sont par leur nom. L'import fusionne par nom et ne supprime rien. Une macro qui change le statut retrouve le statut du même nom dans l'espace d'arrivée. La catégorie Discord d'un statut n'est reprise que si tu coches la reprise des salons. Les équipes arrivent avec leurs réglages, leurs sujets et leurs tags, mais sans membres : ce sont des comptes propres à chaque espace, et une équipe déjà présente garde les siens.
 
 ### Espace d'essai
@@ -589,10 +591,13 @@ Les anciens tickets **déjà fermés** ne sont pas importés : aucun de ces bots
 
 **Réglages → Importer → Importer depuis un autre outil** (fondateurs) reprend un export de **Zendesk, Freshdesk, GLPI, osTicket, Zammad**, ou n'importe quel CSV / JSON aux colonnes courantes :
 
-1. exporte depuis l'autre outil (CSV, JSON, ou un objet JSON par ligne) ; découpe les exports de plus de 10 Mo ou 5 000 lignes ;
-2. choisis l'outil et ce que contient le fichier : **tickets**, **contacts**, **organisations** ou **articles** de la base ;
-3. **Essai à blanc** : rien n'est écrit, le dashboard compte les lignes et montre comment il a compris la première (sujet, demandeur, statut…) ;
-4. **Importer**.
+1. exporte depuis l'autre outil (CSV, JSON, ou un objet JSON par ligne) ; découpe les exports de plus de 10 Mo ou 20 000 lignes ;
+2. choisis l'outil d'origine (la page dit où il range son export), puis le fichier et ce qu'il contient : **tickets**, **contacts**, **organisations** ou **articles** de la base ;
+3. **Vérifier les colonnes** : chaque champ montre la colonne reconnue et sa première valeur ; choisis-en une autre si ce n'est pas la bonne ;
+4. **Voir ce qui serait importé** : les vingt premières lignes telles qu'elles seraient écrites, le nombre d'ajouts, de mises à jour, de lignes déjà là et de lignes refusées, avec leur numéro et la raison. Rien n'est écrit avant ;
+5. **Importer**.
+
+**Imports précédents** (v20.4) garde chaque import : quand, par qui, combien de lignes ajoutées, mises à jour ou refusées. Seuls les nombres, les numéros des lignes refusées et la raison sont gardés, jamais le contenu du fichier.
 
 Les colonnes sont reconnues par leur nom, en anglais ou en français, majuscules et accents ignorés (`subject`, `Titre`, `requester.email`, `Demandeur`, `Statut`…). Le demandeur est retrouvé par son **adresse e-mail** : il retrouve ses tickets dans l'espace membre comme pour un ticket par e-mail. Les statuts résolus ou fermés (y compris les codes de GLPI et Freshdesk) donnent des tickets fermés, les autres des tickets ouverts ; la priorité, les dates et l'organisation sont reprises, l'organisation créée si besoin. Quand l'export contient la conversation (`comments`, `conversations`, `articles`), les messages publics deviennent l'historique du ticket et les notes privées des notes internes. Les articles arrivent **en brouillon**, sans HTML, à relire avant publication. Chaque ligne déjà importée est retenue par son identifiant d'origine (`ID`, `Contact ID`, `Company ID`…, ou, sans colonne d'identifiant, par son contenu) : reprendre le même export ne crée pas de doublon. Coche **Mettre à jour ce qui est déjà importé** pour reprendre un export plus récent : les noms et organisations des contacts, les domaines des organisations, le texte des articles (l'ancien reste dans les versions précédentes) et, pour un ticket, son statut et sa priorité seulement (sa conversation reste celle importée la première fois). Chaque import est inscrit au journal d'audit.
 

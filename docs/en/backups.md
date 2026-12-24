@@ -90,17 +90,24 @@ Since v9, the same archive can leave **on its own**, every day or every week at 
 - The archives are named `datick-<space>-<date>.datick`. Beyond the **number kept** (7 by default), the oldest ones **of this space** are removed; the other files of the destination are never touched.
 - Each archive is written to a temporary file, sent, then erased: nothing stays on the server. The settings of the scheduled backup (keys, passphrase) never go into an archive.
 - **Test the destination** writes then removes a small file. **Back up now** sends one at once. The last sends are listed with their size or their error; a failure tells the founders and goes to the log.
+- **Check the last backup** (v20.4) fetches the last archive sent, decrypts it and reads it to its last line, then forgets the file. Nothing is restored and nothing changes in the space. When ticked, **Read the archive back once a month** does it on its own. Ten checks by hand per hour at most.
 - Destinations must have a public address. For a MinIO or an SFTP server on your local network, set `BACKUP_ALLOW_PRIVATE_HOSTS=true` in `.env` (which also allows `http://` for S3).
 
 ::: warning The passphrase stays on the server
 To encrypt with nobody in front of the screen, the server has to keep the passphrase. It is sealed with the instance key, like the other secrets. Someone who takes **the whole server** can therefore read these archives; someone who only takes **the destination** cannot. Choose a passphrase only for this backup, different from the ones of your downloads.
 :::
 
+### State of the data
+
+**Settings → Data → State of the data** (founders, v20.4) brings together the state of the backups, files, journal, ticket retention, imports and test space. At the top, what needs an action, most urgent first: no backup, or one that failed, is late or cannot be read, import lines refused, tickets about to be deleted, space almost full. Each line leads to the page that fixes it. The page changes nothing.
+
 ### Backup of the whole instance
 
 Since v11, **Instance → Health → Scheduled backup of the instance** (owner of the instance) sends **the whole instance in one archive**: the shared database (accounts, instance settings, instance journal) and **every space** with its files. Same destinations (S3, SFTP), frequency, retention and guarantees as a space's scheduled backup. The archives are named `datick-instance-<date>.datick`.
 
 The format is a space's with its own first 8 bytes (`DATICKI1`): a header line (`format: "datick-instance"`, list of spaces and shared tables), then `{ g: table, r: row }` for the shared database, then for each space a `{ space: "<id>" }` line followed by the lines of its space archive, and finally `{ end: true, spaces, globalRows }`. Sealed secrets stay sealed, and the settings of this backup are never in it.
+
+The check and the monthly reading also work for this archive (five checks by hand per hour at most). They do not replace the restore drill, which really puts the databases back in place apart.
 
 ### Restore from the destination
 

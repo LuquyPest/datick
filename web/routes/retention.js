@@ -11,6 +11,15 @@ router.use((req, res, next) => (req.userIsFondateur ? next() : res.status(403).j
 router.get('/', async (req, res, next) => {
   try { const s = await R.settings(req.guildDb); res.json({ ...s, due: await R.due(req.guildDb, s) }); } catch (err) { next(err); }
 });
+// GET /preview?mode=&months=&archiveMonths= — what these settings would treat today; nothing is changed (v20.4)
+router.get('/preview', async (req, res, next) => {
+  try {
+    const { mode, months, archiveMonths } = req.query;
+    const r = await R.preview(req.guildDb, { mode, months, archiveMonths });
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { next(err); }
+});
 router.put('/', async (req, res, next) => {
   try {
     const r = await R.save(req.guildDb, req.body);

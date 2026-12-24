@@ -4,6 +4,9 @@
 // The columns are found by their usual names in each tool (aliases); statuses and priorities are
 // translated. An import can be replayed: what was already taken (import_refs, by source and
 // external ID) is skipped, never duplicated. A dry run counts without writing.
+// v20.4: a column may be chosen by hand (withMapping), a dry run says what each of the first lines
+// would become (« sample ») and counts the updates too, and a refused line is told by its number and
+// a reason (« refused »).
 const { parseJsonField } = require('./jsonField');
 
 const SOURCES = ['zendesk', 'freshdesk', 'glpi', 'osticket', 'zammad', 'generic', 'ldap', 'hubspot', 'salesforce'];
@@ -74,13 +77,48 @@ const ALIASES = {
   question: ['question', 'title', 'titre', 'subject', 'sujet', 'name'],
   comments: ['comments', 'conversations', 'messages', 'articles', 'thread', 'followups', 'suivis'],
 };
+// { « requester.email »: value } → also the names of the columns as the file writes them
+function cells(row) {
+  const out = [];
+  const walk = (o, pre) => { for (const [k, v] of Object.entries(o || {})) { if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, [...pre, k]); else out.push([[...pre, k].join('.'), v]); } };
+  walk(row, []);
+  return out;
+}
+const MAP = Symbol('columns'); // on a row: out of its JSON, so of its fingerprint
+const filled = v => v !== undefined && v !== null && v !== '';
 function pick(row, key) {
-  const want = ALIASES[key];
-  const flat = {};
-  const walk = (o, pre = '') => { for (const [k, v] of Object.entries(o || {})) { if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, `${pre}${k}`); else flat[norm(`${pre}${k}`)] = v; } };
-  walk(row);
-  for (const a of want) if (flat[a] !== undefined && flat[a] !== null && flat[a] !== '') return flat[a];
+  const chosen = row?.[MAP]?.[key];
+  if (chosen !== undefined) { const v = chosen === '' ? null : cells(row).find(([name]) => name === chosen)?.[1]; return filled(v) ? v : null; }
+  const flat = Object.fromEntries(cells(row).map(([name, v]) => [norm(name), v]));
+  for (const a of ALIASES[key]) if (filled(flat[a])) return flat[a];
   return null;
+}
+
+// What each kind reads: its fields as the page names them → their name above
+const FIELDS = {
+  tickets: { id: 'id', subject: 'subject', email: 'email', name: 'name', status: 'status', priority: 'priority', organization: 'organization', created: 'created', closed: 'closed', description: 'description', comments: 'comments' },
+  contacts: { id: 'contactid', email: 'email', name: 'personname', organization: 'organization' },
+  organizations: { id: 'organizationid', name: 'organization', domains: 'domains' },
+  articles: { id: 'articleid', question: 'question', answer: 'answer', category: 'category' },
+};
+const REQUIRED = { tickets: ['email'], contacts: ['email'], organizations: ['name'], articles: ['question', 'answer'] };
+// Columns chosen by hand: { field: « name of a column », or '' for none }; the others stay found by name
+function withMapping(rows, kind, mapping) {
+  const map = {};
+  for (const [field, key] of Object.entries(FIELDS[kind] || {})) if (typeof mapping?.[field] === 'string') map[key] = mapping[field].slice(0, 200);
+  if (Object.keys(map).length) for (const row of rows) if (row && typeof row === 'object') row[MAP] = map;
+  return rows;
+}
+// The columns of the file, with a first value, and the one each field is read from
+function analyse(rows, kind) {
+  const columns = new Map();
+  for (const row of rows.slice(0, 200)) for (const [name, v] of cells(row)) if (!columns.get(name)) columns.set(name, filled(v) ? String(typeof v === 'object' ? JSON.stringify(v) : v).slice(0, 80) : '');
+  const names = [...columns.keys()].slice(0, 200);
+  const found = key => { for (const a of ALIASES[key]) { const c = names.find(n => norm(n) === a && columns.get(n)); if (c) return c; } return null; };
+  return {
+    columns: names.map(name => ({ name, sample: columns.get(name) })),
+    fields: Object.entries(FIELDS[kind] || {}).map(([id, key]) => ({ id, column: found(key) || (kind === 'organizations' && id === 'name' ? found('subject') : null), required: REQUIRED[kind].includes(id) })),
+  };
 }
 const text = (v, max) => (v === null || v === undefined ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v)).replace(/\r\n/g, '\n').trim().slice(0, max));
 
@@ -114,11 +152,12 @@ async function seen(db, source, kind, extId) {
 }
 const remember = (db, source, kind, extId, localId) => (extId ? db('INSERT IGNORE INTO import_refs (source, kind, external_id, local_id) VALUES (?, ?, ?, ?)', [source, kind, String(extId).slice(0, 64), localId]) : null);
 
-async function orgId(db, name, cache) {
+async function orgId(db, name, cache, dryRun = false) {
   const n = text(name, 100);
   if (!n) return null;
   if (cache.has(n)) return cache.get(n);
   let [o] = await db('SELECT id FROM organizations WHERE name = ?', [n]);
+  if (!o && dryRun) return -1; // would be created
   if (!o) o = { id: (await db('INSERT INTO organizations (name) VALUES (?)', [n])).insertId };
   cache.set(n, o.id);
   return o.id;
@@ -134,9 +173,10 @@ async function requester(db, email, name) {
 
 // v6 « update what is already imported »: what the export says now replaces what was kept, without
 // touching what only exists here (a ticket keeps its conversation: only status and priority follow)
-async function updateExisting(db, { source, kind, row, localId, orgs }) {
+async function updateExisting(db, { source, kind, row, localId, orgs, dryRun = false }) {
   if (kind === 'organizations') {
     const domains = text(pick(row, 'domains'), 500).split(/[\s,;]+/).map(d => d.toLowerCase().replace(/^@/, '')).filter(d => /^([a-z0-9-]+\.)+[a-z]{2,63}$/.test(d)).slice(0, 20);
+    if (dryRun) return domains.length > 0 && Number((await db('SELECT COUNT(*) AS n FROM organization_domains WHERE domain IN (?)', [domains]))[0].n) < domains.length;
     let n = 0;
     for (const d of domains) n += (await db('INSERT IGNORE INTO organization_domains (domain, organization_id) VALUES (?, ?)', [d, localId])).affectedRows;
     return n > 0;
@@ -146,8 +186,9 @@ async function updateExisting(db, { source, kind, row, localId, orgs }) {
     if (!c) return false;
     const name = text(pick(row, 'personname'), 100);
     const org = pick(row, 'organization');
-    const orgIdNow = org ? await orgId(db, org, orgs) : c.organization_id;
+    const orgIdNow = org ? await orgId(db, org, orgs, dryRun) : c.organization_id;
     if ((!name || name === c.display_name) && Number(orgIdNow) === Number(c.organization_id)) return false;
+    if (dryRun) return true;
     await db('UPDATE contacts SET display_name = ?, organization_id = ?, org_manual = IF(? IS NULL, org_manual, 1) WHERE id = ?', [name || c.display_name, orgIdNow || null, org ? 1 : null, localId]);
     return true;
   }
@@ -158,6 +199,7 @@ async function updateExisting(db, { source, kind, row, localId, orgs }) {
     const answer = (text(pick(row, 'answer'), 5000) || a.answer).replace(/<[^>]+>/g, '');
     const category = text(pick(row, 'category'), 80) || a.category;
     if (question === a.question && answer === a.answer && category === (a.category || '')) return false;
+    if (dryRun) return true;
     // The text before stays in « Previous versions »
     await db('INSERT INTO faq_revisions (faq_id, question, answer, category, edited_by_tag) VALUES (?, ?, ?, ?, ?)', [localId, a.question, a.answer, a.category || '', `Import ${source}`]);
     await db('UPDATE faq_entries SET question = ?, answer = ?, category = ? WHERE id = ?', [question, answer, category, localId]);
@@ -168,30 +210,47 @@ async function updateExisting(db, { source, kind, row, localId, orgs }) {
   const status = isClosed(source, pick(row, 'status')) ? 'closed' : 'open';
   const priority = pick(row, 'priority') == null ? t.priority : priorityOf(pick(row, 'priority'));
   if (status === t.status && priority === t.priority) return false;
+  if (dryRun) return true;
   await db(`UPDATE tickets SET status = ?, priority = ?, closed_at = ${status === 'closed' ? 'COALESCE(closed_at, NOW())' : 'NULL'}, closed_by_tag = ${status === 'closed' ? 'COALESCE(closed_by_tag, ?)' : 'NULL'} WHERE id = ?`,
     status === 'closed' ? [status, priority, `Import ${source}`, localId] : [status, priority, localId]);
   return true;
 }
 
+// A line as it would be written here, for the preview
+const SAMPLE = 20;
+function shown(source, kind, row) {
+  const org = text(pick(row, 'organization'), 100) || null;
+  if (kind === 'organizations') return { title: org || text(pick(row, 'subject'), 100), domains: text(pick(row, 'domains'), 200) || null };
+  if (kind === 'contacts') return { title: text(pick(row, 'personname'), 100), who: text(pick(row, 'email'), 254), organization: org };
+  if (kind === 'articles') return { title: text(pick(row, 'question'), 200), category: text(pick(row, 'category'), 80) || null };
+  return { title: text(pick(row, 'subject'), 100) || '(sans sujet)', who: text(pick(row, 'email'), 254), status: isClosed(source, pick(row, 'status')) ? 'closed' : 'open', priority: priorityOf(pick(row, 'priority')), organization: org, created: dateOf(pick(row, 'created')) };
+}
+
 async function importRows(db, { source, kind, rows, dryRun = false, update = false }) {
   if (!SOURCES.includes(source)) return { error: 'Outil inconnu' };
   if (!KINDS.includes(kind)) return { error: 'Type d\'import inconnu' };
-  const out = { rows: rows.length, created: 0, skipped: 0, updated: 0, errors: [] };
+  const out = { rows: rows.length, created: 0, skipped: 0, updated: 0, errors: [], refused: [], refusedCount: 0, ...(dryRun ? { sample: [] } : {}) };
+  const twice = new Set(); // the same record written twice in the file: the second one is skipped, a dry run says so
+  const refuse = (i, why, message) => { out.refusedCount++; if (out.refused.length < 100) out.refused.push({ line: i + 1, why }); out.errors.push(`Ligne ${i + 1} : ${message}`); };
   const orgs = new Map();
   const { newVirtualChannelId } = require('./virtualChannel');
   for (const [i, row] of rows.entries()) {
+    let key = null;
+    const before = { created: out.created, updated: out.updated, skipped: out.skipped };
     try {
       // Without an identifier column, the row is recognised by a fingerprint of its content (#76)
       const extId = text(pick(row, { contacts: 'contactid', organizations: 'organizationid', articles: 'articleid' }[kind] || 'id'), 64) || `h:${require('crypto').createHash('sha256').update(JSON.stringify(row)).digest('hex').slice(0, 40)}`;
       const localId = await seen(db, source, kind, extId);
+      if (dryRun && !localId && twice.has(extId)) { out.skipped++; continue; }
+      key = extId;
       if (localId) {
-        if (update && !dryRun && await updateExisting(db, { source, kind, row, localId, orgs })) out.updated++;
+        if (update && await updateExisting(db, { source, kind, row, localId, orgs, dryRun })) out.updated++;
         else out.skipped++;
         continue;
       }
       if (kind === 'organizations') {
         const name = text(pick(row, 'organization') || pick(row, 'subject'), 100);
-        if (!name) { out.errors.push(`Ligne ${i + 1} : nom manquant`); continue; }
+        if (!name) { refuse(i, 'name', 'nom manquant'); continue; }
         if (dryRun) { out.created++; continue; }
         const id = await orgId(db, name, orgs);
         const domains = text(pick(row, 'domains'), 500).split(/[\s,;]+/).map(d => d.toLowerCase().replace(/^@/, '')).filter(d => /^([a-z0-9-]+\.)+[a-z]{2,63}$/.test(d)).slice(0, 20);
@@ -199,7 +258,7 @@ async function importRows(db, { source, kind, rows, dryRun = false, update = fal
         await remember(db, source, kind, extId, id); out.created++;
       } else if (kind === 'contacts') {
         const email = pick(row, 'email');
-        if (!EMAIL_RE.test(String(email || '').trim())) { out.errors.push(`Ligne ${i + 1} : adresse e-mail manquante ou invalide`); continue; }
+        if (!EMAIL_RE.test(String(email || '').trim())) { refuse(i, 'email', 'adresse e-mail manquante ou invalide'); continue; }
         if (dryRun) { out.created++; continue; }
         const who = await requester(db, email, pick(row, 'personname'));
         const [ci] = await db('SELECT contact_id FROM contact_identities WHERE value = ?', [who.owner]);
@@ -213,7 +272,7 @@ async function importRows(db, { source, kind, rows, dryRun = false, update = fal
         await remember(db, source, kind, extId, cid); out.created++;
       } else if (kind === 'articles') {
         const question = text(pick(row, 'question'), 200), answer = text(pick(row, 'answer'), 5000);
-        if (!question || !answer) { out.errors.push(`Ligne ${i + 1} : titre ou contenu manquant`); continue; }
+        if (!question || !answer) { refuse(i, 'article', 'titre ou contenu manquant'); continue; }
         if (dryRun) { out.created++; continue; }
         // Imported as drafts: the staff checks them before anyone reads them
         const id = (await db("INSERT INTO faq_entries (question, answer, keywords, category, visibility, status, created_by_tag) VALUES (?, ?, '', ?, 'members', 'draft', ?)",
@@ -221,7 +280,7 @@ async function importRows(db, { source, kind, rows, dryRun = false, update = fal
         await remember(db, source, kind, extId, id); out.created++;
       } else {
         const subject = text(pick(row, 'subject'), 100) || '(sans sujet)';
-        if (!EMAIL_RE.test(String(pick(row, 'email') || '').trim().toLowerCase())) { out.errors.push(`Ligne ${i + 1} : adresse du demandeur manquante ou invalide`); continue; }
+        if (!EMAIL_RE.test(String(pick(row, 'email') || '').trim().toLowerCase())) { refuse(i, 'requester', 'adresse du demandeur manquante ou invalide'); continue; }
         if (dryRun) { out.created++; continue; }
         const who = await requester(db, pick(row, 'email'), pick(row, 'name'));
         const closed = isClosed(source, pick(row, 'status'));
@@ -247,12 +306,16 @@ async function importRows(db, { source, kind, rows, dryRun = false, update = fal
         }
         await remember(db, source, kind, extId, id); out.created++;
       }
-    } catch (err) { out.errors.push(`Ligne ${i + 1} : ${err.message}`); }
-    if (out.errors.length > 50) { out.errors.push('Trop d\'erreurs : import arrêté'); break; }
+    } catch (err) { refuse(i, 'write', err.message); }
+    finally {
+      if (dryRun && out.created > before.created) twice.add(key);
+      if (out.sample && out.sample.length < SAMPLE) out.sample.push({ line: i + 1, ...shown(source, kind, row), result: out.created > before.created ? 'create' : out.updated > before.updated ? 'update' : out.skipped > before.skipped ? 'skip' : 'refuse' });
+    }
+    if (out.errors.length > 50) { out.errors.push('Trop d\'erreurs : import arrêté'); out.stopped = i + 1; break; }
   }
   if (!dryRun && kind === 'contacts') await require('./organizations').attachByDomain(db).catch(() => null);
   out.errors = out.errors.slice(0, 50);
   return out;
 }
 
-module.exports = { SOURCES, KINDS, parse, parseCsv, parseJson, pick, isClosed, priorityOf, importRows };
+module.exports = { SOURCES, KINDS, FIELDS, withMapping, analyse, parse, parseCsv, parseJson, pick, isClosed, priorityOf, importRows };

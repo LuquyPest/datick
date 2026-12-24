@@ -317,6 +317,10 @@ async function ensureGlobalTables(config) {
         error       VARCHAR(500) DEFAULT NULL,
         INDEX idx_instance_backup_runs_started (started_at)
       )`,
+      // The last archive read back (v20.4, utils/backupCheck.js)
+      `ALTER TABLE instance_backup_runs ADD COLUMN IF NOT EXISTS checked_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS check_ok TINYINT(1) DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS check_rows INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS check_files INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS check_error VARCHAR(500) DEFAULT NULL`,
+      `ALTER TABLE instance_backup_schedule ADD COLUMN IF NOT EXISTS verify_monthly TINYINT(1) NOT NULL DEFAULT 0`,
       // Push notifications of the requesters (v11, utils/memberPush.js)
       `CREATE TABLE IF NOT EXISTS member_push_subscriptions (
         id          INT AUTO_INCREMENT PRIMARY KEY,

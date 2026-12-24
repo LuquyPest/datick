@@ -46,6 +46,16 @@ async function save(db, input) {
   return { settings: r.value };
 }
 
+// What other settings would treat today, before they are saved (v20.4): the count and the oldest ones
+async function preview(db, input) {
+  const r = clean(input, await settings(db));
+  if (r.error) return r;
+  const n = await due(db, r.value);
+  const rows = n ? await db(`SELECT id, closed_at FROM tickets WHERE status = 'closed' AND closed_at < DATE_SUB(NOW(), INTERVAL ? MONTH)${r.value.mode === 'anonymize' ? ' AND anonymized_at IS NULL' : ''} ORDER BY closed_at LIMIT 5`, [r.value.months]) : [];
+  const [{ n: archived }] = r.value.archiveMonths ? await db("SELECT COUNT(*) AS n FROM tickets WHERE status = 'closed' AND closed_at < DATE_SUB(NOW(), INTERVAL ? MONTH)", [r.value.archiveMonths]) : [{ n: 0 }];
+  return { due: n, oldest: rows.map(x => ({ id: x.id, closedAt: x.closed_at })), archived: Number(archived) };
+}
+
 // How many tickets the next run would treat (Paramètres: « N tickets concernés aujourd'hui »)
 async function due(db, s) {
   const st = s || await settings(db);
@@ -114,4 +124,4 @@ async function archiveSql(db) {
   return { sql: "NOT (status = 'closed' AND closed_at < DATE_SUB(NOW(), INTERVAL ? MONTH))", params: [s.archiveMonths], onlySql: "status = 'closed' AND closed_at < DATE_SUB(NOW(), INTERVAL ? MONTH)" };
 }
 
-module.exports = { MODES, BATCH, ANON, settings, save, due, applyRetention, applyAll, archiveSql, anonymize };
+module.exports = { MODES, BATCH, ANON, settings, preview, save, due, applyRetention, applyAll, archiveSql, anonymize };
