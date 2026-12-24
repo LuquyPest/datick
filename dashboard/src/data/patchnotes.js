@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v21.4.0',
-    date: 'à venir',
+    date: '24 décembre 2026',
     title: 'Tableaux, écrans muraux et coûts',
     titleEn: 'Boards, wall screens and costs',
     changes: [
