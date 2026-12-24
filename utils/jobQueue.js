@@ -13,6 +13,7 @@ const JOBS = {
   // OVH Eco stock: only reads OVH when a space has turned the watch on
   'eco-watch':           { discord: true, every: 60 * 1000, run: client => require('./ecoWatch').runEcoWatch(client) },
   'scheduled-messages':  { every: 60 * 1000,      run: client => require('./scheduledMessages').processPending(client) },
+  'newsletters':         { discord: true, every: 60 * 1000, run: client => require('./newsletters').run(client) }, // v21.3
   'email-fetch':         { every: 60 * 1000,      run: client => require('./emailTickets').runEmailFetch(client) },
   'email-outbox':        { every: 60 * 1000,      run: () => require('./emailOutbox').runOutbox() },
   'webhook-retry':       { every: 60 * 1000,      run: () => require('./webhookDeliveries').runRetries() },

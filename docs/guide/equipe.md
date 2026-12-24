@@ -137,6 +137,17 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 - **Équipe → Statistiques** (fondateurs) : les chiffres de chacun pour le mois en cours ou le mois dernier, comparés au mois précédent.
 - **Analytiques** : volume, délais, satisfaction, comparaison de périodes, réouvertures, temps passé, [rapports](#les-rapports), [constructeur de rapports](#le-constructeur-de-rapports), [mode NOC](#le-mode-noc), exports et rapports hebdomadaire et mensuel. La page s'ouvre sur une [galerie](#la-galerie-des-rapports) ; les rapports sont rangés en quatre groupes (**Activité**, **Délais et qualité**, **Équipe**, **Rapports**). La **période** se choisit une fois, en haut (aujourd'hui, cette semaine, ce mois-ci, 7, 30 ou 90 jours, 12 mois, dates libres d'un an au plus) : elle vaut pour toutes, sauf la prévision et l'état actuel des tickets ouverts, et reste dans l'adresse de la page.
 
+## Écrire à toute l'équipe
+
+Menu **Newsletter** (fondateurs, espace relié à Discord) : un message privé Discord à toute l'équipe présente. Les personnes en vacances ne sont pas prévenues, et un compte sans Discord ne peut pas le recevoir : la page les nomme avant l'envoi.
+
+- **Écrire un message** : le texte à gauche, le message comme il arrivera à droite. **M'envoyer un essai** n'écrit qu'à toi.
+- **Maintenant** demande une confirmation, avec le nombre de personnes. **Plus tard** le programme ; tu peux le modifier ou l'annuler jusqu'au départ, et la liste des destinataires est faite à ce moment-là.
+- **La fiche d'un message** dit qui l'a reçu, qui l'a manqué et pourquoi. **Reprendre les échecs** n'écrit qu'à ceux qui ne l'ont pas reçu. **Arrêter l'envoi** laisse le message à ceux qui l'ont déjà.
+- Si Datick redémarre pendant un envoi, la suite part toute seule et personne ne reçoit deux fois le message. Celui à qui Datick écrivait à cet instant est marqué **Incertain** et n'est pas recontacté.
+
+Un envoi par minute au plus, 2000 caractères titre compris.
+
 ## Les tableaux de bord
 
 Menu **Tableaux** : chacun compose ses **tableaux de bord** de **widgets** — un **compteur** (tickets ouverts, ouverts sans attribution, mes tickets, créés ou fermés sur la période, objectifs SLA dépassés, en attente du demandeur), une **courbe** des tickets créés et fermés par jour, une **liste** de tickets ouverts (urgents d'abord), le taux d'**objectifs SLA tenus**, la **satisfaction** (moyenne, part de 4 ou 5, répartition), la **résolution au premier contact** (voir ci-dessous). Chaque widget a ses **filtres** : équipe, organisation (sous-organisations comprises), priorité, période.

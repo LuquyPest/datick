@@ -359,7 +359,12 @@ export const MOCK = {
     { id: 2, direction: 'in', status: 'voicemail', phone: null, name: null, member: null, callee: null, agent: null, agentId: null, startedAt: iso(60), seconds: null, ticketId: 1 },
     { id: 1, direction: 'out', status: 'ended', phone: '+33611110001', name: null, member: null, callee: null, agent: 'Daryu', agentId: '1', startedAt: iso(300), seconds: 185, ticketId: null },
   ] },
-  '/api/calls/3': { id: 3, direction: 'in', status: 'missed', phone: '+33611110003', name: 'Léa Martin', member: '200000000000000005', callee: null, agent: null, agentId: null, startedAt: iso(5), seconds: null, ticketId: null, tickets: [{ id: 1, subject: 'Problème de paiement 1', status: 'open' }] },
+  '/api/calls/3': { id: 3, direction: 'in', status: 'missed', phone: '+33611110003', name: 'Léa Martin', member: '200000000000000005', callee: null, agent: null, agentId: null, startedAt: iso(5), seconds: null, ticketId: null, tickets: [{ id: 1, subject: 'Problème de paiement 1', status: 'open' }],
+    ticket: null, answeredAt: null, endedAt: iso(5), others: { total: 2, calls: [
+      { id: 12, direction: 'in', status: 'ended', phone: '+33611110003', name: 'Léa Martin', member: '200000000000000005', callee: null, agent: 'Daryu', agentId: '1', startedAt: iso(3000), seconds: 312, ticketId: 8 },
+      { id: 11, direction: 'in', status: 'missed', phone: '+33611110003', name: 'Léa Martin', member: '200000000000000005', callee: null, agent: null, agentId: null, startedAt: iso(9000), seconds: null, ticketId: null }] } },
+  '/api/calls/agents': [{ id: '1', name: 'Daryu' }],
+  '/api/calls/12': { id: 12, direction: 'in', status: 'ended', phone: '+33611110003', name: 'Léa Martin', member: '200000000000000005', callee: '+33644600000', agent: 'Daryu', agentId: '1', startedAt: iso(3000), answeredAt: iso(2999), endedAt: iso(2994), seconds: 312, ticketId: 8, tickets: [], ticket: { id: 8, subject: 'Commande 1287', status: 'open' }, others: { total: 0, calls: [] } },
   '/api/calls/4': { id: 4, direction: 'in', status: 'ringing', phone: '+33611110004', name: 'Paul Appelant', member: '200000000000000005', callee: null, agent: null, agentId: null, startedAt: iso(0), seconds: null, ticketId: null, tickets: [{ id: 1, subject: 'Problème de paiement 1', status: 'open' }] },
   '/api/messaging-settings': {
     whatsapp: { enabled: true, ack: true, reopenHours: 24, phoneNumberId: '106540352242922', url: 'https://ticket.example.com/api/messaging/whatsapp/123456789012345678.exemple', verifyToken: 'mot-de-verification', accessTokenSet: true, appSecretSet: true, lastInboundAt: '2026-12-20T09:00:00.000Z', lastError: null },
@@ -970,7 +975,24 @@ Object.assign(MOCK, {
   '/api/staff': [{ admin_id: '1', admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgRating: '4.6', avgResponseSeconds: 1260, updated_at: iso(60), previous: { tickets_closed: 45, tickets_claimed: 41, avgRating: '4.4', avgResponseSeconds: 1500 } }, { admin_id: '2', admin_tag: 'Collègue', tickets_closed: 17, tickets_claimed: 20, avgRating: null, avgResponseSeconds: null, updated_at: iso(900), previous: { tickets_closed: 9, tickets_claimed: 12, avgRating: null, avgResponseSeconds: null } }],
   '/api/staff/1': { admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgResponseSeconds: 1260, avgRating: '4.6', activity: [3, 0, 5, 2].map((count, i) => ({ day: `2026-12-0${i + 1}`, count })), recentTickets: [{ id: 8, subject: 'Commande 1287', owner_tag: 'client@ext.test' }] },
   '/api/transcripts': { total: 1, pages: 1, snapshots: [{ id: 1, ticket_id: 8, owner_tag: 'client@ext.test', subject: 'Commande 1287', message_count: 12, created_by_tag: 'Daryu', created_at: iso(300) }] },
-  '/api/login-logs': { logs: [{ id: 1, user_id: '1', username: 'Daryu', status: 'success', ip_address: '192.0.2.10', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0', created_at: iso(20) }, { id: 2, user_id: '3', username: 'inconnu', status: 'blocked', ip_address: '192.0.2.77', user_agent: null, created_at: iso(90) }] },
+  '/api/transcripts/authors': ['Daryu', 'Lina'],
+  '/api/login-logs': [
+    { id: 6, user_id: '1', username: 'Daryu', status: 'success', ip: '192.0.2.10', device: 'Firefox sur Linux', flags: [], created_at: iso(20) },
+    { id: 5, user_id: '3', username: 'Lina', status: 'blocked', ip: '192.0.2.77', device: 'Chrome sur Windows', flags: ['blocked', 'repeated'], created_at: iso(90) },
+    { id: 4, user_id: '3', username: 'Lina', status: '2fa_required', ip: '192.0.2.77', device: 'Chrome sur Windows', flags: ['unfinished'], created_at: iso(120) },
+    { id: 3, user_id: '1', username: 'Daryu', status: 'success', ip: '192.0.2.11', device: 'Safari sur iPhone', flags: ['device'], created_at: iso(1500) },
+    { id: 2, user_id: '3', username: 'Lina', status: 'success', ip: '192.0.2.12', device: 'Firefox sur Windows', flags: [], created_at: iso(20000) },
+  ],
+  '/api/newsletter/audience': { total: 5, reachable: 4, noDiscord: ['support@exemple.test'], away: ['Marc'] },
+  '/api/newsletter': { total: 3, rows: [
+    { id: 2, subject: 'Réunion de lundi', message: 'Rendez-vous lundi à 10 h dans le salon vocal.', status: 'scheduled', sendAt: iso(-4000), by: 'Daryu', createdAt: iso(30), startedAt: null, finishedAt: null, total: 0, sent: 0, failed: 0, retryable: 0, unsure: 0, remaining: 0 },
+    { id: 1, subject: 'Nouveaux horaires', message: 'À partir de janvier, le support ouvre à 9 h.', status: 'done', sendAt: null, by: 'Daryu', createdAt: iso(2000), startedAt: iso(2000), finishedAt: iso(1999), total: 5, sent: 2, failed: 2, retryable: 1, unsure: 1, remaining: 0 },
+    { id: 3, subject: null, message: 'Merci à tous pour cette année.', status: 'cancelled', sendAt: iso(5000), by: 'Lina', createdAt: iso(6000), startedAt: null, finishedAt: null, total: 0, sent: 0, failed: 0, retryable: 0, unsure: 0, remaining: 0 },
+  ] },
+  '/api/newsletter/1': { id: 1, subject: 'Nouveaux horaires', message: 'À partir de janvier, le support ouvre à **9 h**.', status: 'done', sendAt: null, by: 'Daryu', createdAt: iso(2000), startedAt: iso(2000), finishedAt: iso(1999), total: 5, sent: 2, failed: 2, retryable: 1, unsure: 1, remaining: 0, people: [
+    { id: '2', name: 'Collègue', status: 'failed', error: 'closed', attempts: 1, at: iso(2000) }, { id: 'u_1', name: 'support@exemple.test', status: 'failed', error: 'no-discord', attempts: 1, at: iso(2000) },
+    { id: '4', name: 'Nadia', status: 'unsure', error: null, attempts: 1, at: iso(1990) }, { id: '1', name: 'Daryu', status: 'sent', error: null, attempts: 1, at: iso(2000) }, { id: '3', name: 'Lina', status: 'sent', error: null, attempts: 1, at: iso(2000) }] },
+  '/api/newsletter/2': { id: 2, subject: 'Réunion de lundi', message: 'Rendez-vous lundi à 10 h dans le salon vocal.', status: 'scheduled', sendAt: iso(-4000), by: 'Daryu', createdAt: iso(30), startedAt: null, finishedAt: null, total: 0, sent: 0, failed: 0, retryable: 0, unsure: 0, remaining: 0, people: [] },
   '/api/messages': [
     { id: 1, ticket_id: 8, subject: 'Suivi de commande', owner_tag: 'membre8', ticket_status: 'open', content: 'Votre colis est parti ce matin.', send_at: iso(-60), sender_tag: 'Daryu', sent: 0, editable: true },
     { id: 2, ticket_id: 1, subject: 'Problème de paiement 1', owner_tag: 'membre1', ticket_status: 'open', content: 'Le remboursement est-il bien arrivé ?', send_at: iso(-4320), sender_tag: 'Lina', sent: 0, editable: false },

@@ -431,7 +431,9 @@ These calls are not signed: keep the address secret. If it leaked, **Change the 
 ### Every day
 
 - **The call card** shows at the bottom right for whoever can see the tickets. It goes away when somebody else answers. From it you can link the call to an open ticket, or open one with what the person asks for.
-- **Calls** (menu): the journal of one year, with a search and the missed calls without a ticket. A click on a number dials it with the phone or the calling software of your computer.
+- **Calls** (menu): the journal of one year, with the missed calls without a ticket at the top. The list can be searched, sorted and filtered (direction, team member, period), and the filter stays in the address. The CSV file needs **manage settings**, like the one of the contacts.
+- **The page of a call** (a click on its line): the person, the length, the time before it was answered, the linked ticket or a way to open one, and the **other calls from the same number**. A hidden number has no other calls: nothing says it is the same person.
+- **Calling back**: a click on a number dials it with the phone or the calling software of your computer.
 - **Who is calling?** Datick recognises a number already seen by WhatsApp or SMS, or a phone identity merged with a contact. Otherwise, a contact is created for the number.
 - **Answering**: an answer written in a ticket opened by phone does not reach the person. The ticket says so and gives the number to call back. When the caller also has a known e-mail address or account, the ticket is opened in that name and the answer goes there.
 - **Rules and SLA**: the **Phone** channel can be chosen like the others.

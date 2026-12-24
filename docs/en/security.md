@@ -17,6 +17,7 @@ The project has been through several audits, including an OWASP Top 10 audit, al
 | **Passkeys** | WebAuthn (v11): sign in without a password, or second factor instead of the code; origin and signature counter checked; a passkey that does not check the person does not replace the TOTP code |
 | **Antivirus** | ClamAV, when connected, scans every file: kept, sent by the staff (dashboard, API) and relayed from Discord (v11) |
 | **New device** | DM to the account holder: device, IP address, date |
+| **Sign-ins** (menu) | What is unusual is said: repeated failures, a sign-in given up at the code, a new device. Everyone sees their own; a founder, those of the members of their space |
 | **Inactivity** | Adjustable automatic sign-out, also checked on the server side, with a duration **of their own for the founders** (v11) |
 | **Limits** | 20 sign-in attempts per 15 minutes and per address, 200 requests per minute on the API, DM anti-flood |
 

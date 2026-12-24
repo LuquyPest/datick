@@ -3356,6 +3356,45 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 206,
+    name: 'Appels du même numéro',
+    statements: ['ALTER TABLE calls ADD INDEX IF NOT EXISTS idx_call_phone (phone)'],
+  },
+  {
+    // v21.3 (utils/newsletters.js): a message to the team, and one row per person it goes to
+    version: 207,
+    name: 'Messages à l\'équipe : programmation, historique et destinataires',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS newsletters (
+        id               INT AUTO_INCREMENT PRIMARY KEY,
+        subject          VARCHAR(100) DEFAULT NULL,
+        message          TEXT NOT NULL,
+        status           VARCHAR(12) NOT NULL,
+        send_at          DATETIME DEFAULT NULL,
+        created_by_id    VARCHAR(80) NOT NULL,
+        created_by_tag   VARCHAR(100) NOT NULL,
+        created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        started_at       DATETIME DEFAULT NULL,
+        finished_at      DATETIME DEFAULT NULL,
+        cancelled_at     DATETIME DEFAULT NULL,
+        cancelled_by_tag VARCHAR(100) DEFAULT NULL,
+        INDEX idx_nl_status (status, send_at)
+      ) ENGINE=InnoDB`,
+      `CREATE TABLE IF NOT EXISTS newsletter_recipients (
+        newsletter_id INT NOT NULL,
+        user_id       VARCHAR(80) NOT NULL,
+        username      VARCHAR(100) NOT NULL,
+        status        VARCHAR(10) NOT NULL DEFAULT 'waiting',
+        error         VARCHAR(20) DEFAULT NULL,
+        attempts      INT NOT NULL DEFAULT 0,
+        claimed_at    DATETIME DEFAULT NULL,
+        done_at       DATETIME DEFAULT NULL,
+        PRIMARY KEY (newsletter_id, user_id), INDEX idx_nr_status (newsletter_id, status),
+        CONSTRAINT fk_nr_newsletter FOREIGN KEY (newsletter_id) REFERENCES newsletters(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

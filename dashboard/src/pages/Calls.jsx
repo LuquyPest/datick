@@ -1,70 +1,55 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Loader2, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Voicemail } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Phone } from 'lucide-react';
 import api from '../api';
 import { useAuth } from '../App';
+import DataList from '../components/DataList';
+import Waiting from '../components/Waiting';
 import { useSSE } from '../hooks/useSSE';
 import { fmtDate } from '../utils/format';
-import { CallTicket } from '../components/CallPopup';
+import CallRecord from './calls/CallRecord';
+import { CallIcon, DIRECTION, Dial, STATUS, Who, length } from './calls/shared';
 
-// Journal of the phone calls (v13, utils/telephony.js)
-const PAGE = 50;
-const STATUS = { ringing: 'Sonne', answered: 'En communication', ended: 'Terminé', missed: 'Manqué', voicemail: 'Message vocal' };
-const FILTERS = [['', 'Tous'], ['missed', 'Manqués et messages'], ['todo', 'Manqués sans ticket']];
-const length = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-function Icon({ call }) {
-  const I = call.status === 'voicemail' ? Voicemail : call.status === 'missed' ? PhoneMissed : call.direction === 'out' ? PhoneOutgoing : PhoneIncoming;
-  return <I size={15} aria-hidden="true" className={`shrink-0 ${call.status === 'missed' || call.status === 'voicemail' ? 'text-amber-400' : 'text-ink-3'}`} />;
-}
+// Journal of the phone calls (v13, utils/telephony.js). v21.3: a list like the others, and a page for each call
+const COLUMNS = [
+  { id: 'person', label: 'Personne', text: c => c.name || c.phone || 'Numéro masqué', render: c => <span className="inline-flex items-center gap-2"><CallIcon call={c} /><Who call={c} /></span> },
+  { id: 'status', label: 'État', text: c => STATUS[c.status] },
+  { id: 'phone', label: 'Numéro', sort: false, text: c => c.phone || '', render: c => c.phone && <Dial phone={c.phone} /> },
+  { id: 'direction', label: 'Sens', sort: false, off: true, text: c => DIRECTION[c.direction] },
+  { id: 'agent', label: 'Membre de l\'équipe', text: c => c.agent || '', render: c => c.agent && <span translate="no" className="wrap-anywhere">{c.agent}</span> },
+  { id: 'seconds', label: 'Durée', text: c => length(c.seconds), render: c => length(c.seconds) && <span className="tabular-nums">{length(c.seconds)}</span> },
+  { id: 'date', label: 'Date', text: c => fmtDate(c.startedAt), render: c => <time className="tabular-nums whitespace-nowrap">{fmtDate(c.startedAt)}</time> },
+  { id: 'ticket', label: 'Ticket', sort: false, text: c => (c.ticketId ? `#${c.ticketId}` : ''), render: c => c.ticketId && <Link to={`/tickets/${c.ticketId}`} className="text-primary-light hover:underline tabular-nums">{`#${c.ticketId}`}</Link> },
+];
+const load = ({ q, filters, sort, limit, offset }) => api.get('/calls', { params: { q: q || undefined, ...filters, sort: sort || undefined, limit, offset } }).then(r => ({ rows: r.data.calls, total: r.data.total }));
+const WORDS = { todo: ['Appels manqués sans ticket', 'Rappelle la personne, ou ouvre un ticket depuis la fiche de l\'appel.', '/appels?filter=todo', 'Voir ces appels'] };
 
-export default function Calls() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const [filter, setFilter] = useState('');
-  const [q, setQ] = useState('');
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState(null);
-  const [open, setOpen] = useState(null); // the call whose ticket is being written
-  const can = p => user?.role === 'fondateur' || !!user?.permissions?.includes(p);
-  const load = useCallback(() => api.get('/calls', { params: { filter: filter || undefined, q: q.trim() || undefined, page } }).then(r => setData(r.data)).catch(() => setData({ total: 0, calls: [] })), [filter, q, page]);
-  useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
-  useSSE({ call: () => load() });
-  const show = async c => { if (open?.id === c.id) return setOpen(null); try { setOpen((await api.get(`/calls/${c.id}`)).data); } catch { setOpen(null); } };
+function Journal({ can }) {
+  const [tick, setTick] = useState(0), [todo, setTodo] = useState(null), [agents, setAgents] = useState([]);
+  useSSE({ call: useCallback(() => setTick(n => n + 1), []) });
+  useEffect(() => { let on = true; api.get('/calls', { params: { filter: 'todo', limit: 1 } }).then(r => on && setTodo(r.data)).catch(() => null); return () => { on = false; }; }, [tick]);
+  useEffect(() => { api.get('/calls/agents').then(r => setAgents(Array.isArray(r.data) ? r.data : [])).catch(() => null); }, []);
+  const filters = useMemo(() => [
+    { id: 'filter', label: 'À rappeler', options: [{ value: 'missed', label: 'Manqués et messages' }, { value: 'todo', label: 'Manqués sans ticket' }] },
+    { id: 'direction', label: 'Sens', options: Object.entries(DIRECTION).map(([value, label]) => ({ value, label })) },
+    { id: 'agent', label: 'Membre de l\'équipe', options: agents.map(a => ({ value: a.id, label: a.name || a.id })) },
+    { id: 'days', label: 'Période', options: [{ value: '1', label: 'Dernières 24 heures' }, { value: '7', label: '7 derniers jours' }, { value: '30', label: '30 derniers jours' }, { value: '90', label: '90 derniers jours' }] },
+  ], [agents]);
   return (
-    <div className="p-4 sm:p-6 space-y-4 max-w-5xl">
+    <div className="p-4 sm:p-6 space-y-4">
       <div>
         <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><Phone size={20} className="text-primary-light" aria-hidden="true" /> Appels</h1>
         <p className="text-sm text-ink-3 mt-1">Les appels de l'année. Un clic sur un numéro le compose avec le téléphone ou le logiciel d'appel de ton ordinateur.</p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <input value={q} onChange={e => { setQ(e.target.value); setPage(1); }} placeholder="Nom ou numéro…" aria-label="Rechercher un appel" className="flex-1 min-w-48 bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary" />
-        <select value={filter} onChange={e => { setFilter(e.target.value); setPage(1); }} aria-label="Filtrer les appels" className="bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary">{FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-      </div>
-      {!data ? <Loader2 size={16} className="animate-spin text-ink-4" /> : data.calls.length === 0 ? <p className="text-sm text-ink-4">Aucun appel.</p> : (
-        <ul className="space-y-1.5">
-          {data.calls.map(c => (
-            <li key={c.id} className="rounded-xl border border-overlay/6 bg-surface-card px-3 py-2.5 space-y-2">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Icon call={c} />
-                <div className="min-w-0 flex-1 basis-48">
-                  <p className="text-sm text-ink-1 wrap-break-word">{c.name ? (c.member ? <Link to={`/profils/${encodeURIComponent(c.member)}`} translate="no" className="hover:underline">{c.name}</Link> : <span translate="no">{c.name}</span>) : !c.phone && 'Numéro masqué'} {c.phone && <a href={`tel:${c.phone}`} translate="no" className={c.name ? 'text-xs text-ink-3 hover:underline' : 'hover:underline'}>{c.phone}</a>}</p>
-                  <p className="text-[11px] text-ink-4"><span>{STATUS[c.status]}</span>{' · '}<span translate="no">{[fmtDate(c.startedAt), c.seconds !== null && length(c.seconds), c.agent].filter(Boolean).join(' · ')}</span></p>
-                </div>
-                {c.ticketId ? <Link to={`/tickets/${c.ticketId}`} translate="no" className="text-xs text-primary-light hover:underline">{`#${c.ticketId}`}</Link>
-                  : (can('create_ticket') || can('reply_ticket')) && <button type="button" onClick={() => show(c)} aria-expanded={open?.id === c.id} className="px-2.5 py-1 rounded-lg text-xs border border-overlay/8 text-ink-2 hover:text-ink-1">Ticket…</button>}
-              </div>
-              {open?.id === c.id && <CallTicket call={open} can={can} onDone={id => navigate(`/tickets/${id}`)} />}
-            </li>
-          ))}
-        </ul>
-      )}
-      {data?.total > PAGE && (
-        <div className="flex items-center gap-2 text-xs text-ink-3">
-          <button type="button" disabled={page === 1} onClick={() => setPage(p => p - 1)} className="px-2 py-1 rounded-lg border border-overlay/8 disabled:opacity-50">Précédent</button>
-          <span>{`${page} / ${Math.ceil(data.total / PAGE)}`}</span>
-          <button type="button" disabled={page * PAGE >= data.total} onClick={() => setPage(p => p + 1)} className="px-2 py-1 rounded-lg border border-overlay/8 disabled:opacity-50">Suivant</button>
-        </div>
-      )}
+      {todo && <Waiting items={todo.total ? [{ id: 'todo', level: 'warn', n: todo.total, at: todo.calls?.[0]?.startedAt }] : []} words={WORDS} calm="Aucun appel manqué n'attend un ticket." />}
+      <DataList id="calls" label="Appels" columns={COLUMNS} filters={filters} remote={{ load, key: String(tick) }} href={c => `/appels/${c.id}`} csv={can('manage_settings')} searchLabel="Nom ou numéro"
+        empty={<p>Aucun appel pour l'instant. Le prochain s'écrit ici.</p>} />
     </div>
   );
+}
+
+export default function Calls() {
+  const { user } = useAuth(), { id } = useParams();
+  const can = p => user?.role === 'fondateur' || !!user?.permissions?.includes(p);
+  return id ? <CallRecord key={id} id={id} can={can} /> : <Journal can={can} />;
 }

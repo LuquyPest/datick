@@ -431,7 +431,9 @@ Ces appels ne sont pas signés : garde l'adresse secrète. Si elle a fuité, **C
 ### Au quotidien
 
 - **La fiche d'appel** s'affiche en bas à droite pour qui peut voir les tickets. Elle disparaît quand quelqu'un d'autre répond. Tu peux y relier l'appel à un ticket ouvert, ou en ouvrir un avec ce que la personne demande.
-- **Appels** (menu) : le journal d'un an, avec une recherche et les appels manqués sans ticket. Un clic sur un numéro le compose avec le téléphone ou le logiciel d'appel de ton ordinateur.
+- **Appels** (menu) : le journal d'un an, avec en tête les appels manqués sans ticket. La liste se cherche, se trie et se filtre (sens, membre de l'équipe, période), et le filtre reste dans l'adresse. Le fichier CSV demande **gérer les paramètres**, comme celui des contacts.
+- **La fiche d'un appel** (un clic sur la ligne) : la personne, la durée, le temps avant de décrocher, le ticket lié ou de quoi en ouvrir un, et les **autres appels du même numéro**. Un numéro masqué n'a pas d'autres appels : rien ne dit que c'est la même personne.
+- **Rappeler** : un clic sur un numéro le compose avec le téléphone ou le logiciel d'appel de ton ordinateur.
 - **Qui appelle ?** Datick reconnaît un numéro déjà vu par WhatsApp ou SMS, ou une identité téléphone fusionnée avec une fiche contact. Sinon, une fiche est créée pour le numéro.
 - **Répondre** : une réponse écrite dans un ticket ouvert par téléphone n'arrive pas à la personne. Le ticket le dit et donne le numéro à rappeler. Si l'appelant a aussi une adresse e-mail ou un compte connu, le ticket est ouvert à ce nom et la réponse part par là.
 - **Règles et SLA** : le canal **Téléphone** se choisit comme les autres.

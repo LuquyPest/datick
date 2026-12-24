@@ -31,6 +31,7 @@ Une sous-catégorie **hérite** de ce qui est réglé sur sa catégorie : règle
 - **Format des tickets** : un salon par ticket, avec des catégories de débordement au-delà de 50 salons et des fils privés au-delà de 500 ; ou salons uniquement ; ou fils privés uniquement ; ou **aucun salon** : les tickets ne vivent que dans le dashboard (le staff y répond, les membres continuent en MP ou dans l'espace membre, le transcript est tiré de l'historique) — pratique pour un petit serveur ou un staff qui ne travaille que sur le web.
 - **Salon vocal temporaire** (bouton **Vocal** ou `/vocal`), réservé au membre et au staff qui voit le ticket, supprimé à la fermeture.
 - **Fermer** depuis le salon ou le dashboard : le transcript est généré automatiquement.
+- **Transcripts** (menu, avec `view_transcripts`) : les conversations gardées, à chercher, trier, filtrer par auteur, période ou ticket, et exporter en CSV.
 
 ### Tous mes espaces
 

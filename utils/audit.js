@@ -345,6 +345,9 @@ const ACTIONS = {
   audit_chain_broken:       ['Journal modifié hors de Datick', 'config'],
   audit_chain_restart:      ['Chaîne du journal redémarrée', 'config'],
   newsletter_send:          ['Newsletter envoyée', 'integrations'],
+  newsletter_schedule:      ['Newsletter programmée', 'integrations'],
+  newsletter_cancel:        ['Newsletter annulée', 'integrations'],
+  newsletter_retry:         ['Newsletter : échecs repris', 'integrations'],
 };
 
 const CATEGORIES = {

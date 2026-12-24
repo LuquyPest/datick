@@ -31,6 +31,7 @@ A sub-category **inherits** what is set on its category: subject rules, custom f
 - **Ticket format**: one channel per ticket, with overflow categories beyond 50 channels and private threads beyond 500; or channels only; or private threads only; or **no channel**: tickets live only in the dashboard (the staff replies there, members carry on by DM or in the member space, the transcript comes from the history) — handy for a small server or a staff that only works on the web.
 - **Temporary voice channel** (**Voice** button or `/vocal`), reserved to the member and the staff who can see the ticket, deleted when it closes.
 - **Close** from the channel or the dashboard: the transcript is generated automatically.
+- **Transcripts** (menu, with `view_transcripts`): the conversations kept, to search, sort, filter by author, period or ticket, and export as CSV.
 
 ### All my spaces
 
