@@ -55,6 +55,10 @@ Ces textes ne sont pas chiffrés par Datick : ils sont protégés comme le reste
 | **Allowlist IP** | Par serveur (IPv4, IPv6, plages CIDR) |
 | **Journal** | Chaque action du dashboard, de Discord, de l'API et de l'instance, avec son auteur. Les filtres (personne par son nom, catégorie, ticket, dates) restent dans l'adresse de la page, et l'export CSV les suit |
 
+### Lire le journal d'un espace
+
+**Journal** liste ce que chacun a fait, en phrases. Quatre vues rapides vont droit au but (v20.4) : **Accès et droits**, **Suppressions**, **Exports, imports et sauvegardes**, **Ce qui a échoué**. La vue et les filtres restent dans l'adresse, et l'export CSV les suit. Une ligne mène à ce dont elle parle quand la page existe encore.
+
 ### Un journal qui montre s'il a été modifié
 
 Chaque ligne du **journal d'activité** d'un espace est liée à la précédente par une empreinte, et la fin de la chaîne est signée avec une clé dérivée de la clé de chiffrement, qui n'est pas dans la base. Une ligne changée, supprimée ou déplacée directement dans la base ne l'empêche pas, mais **se voit** : à la vérification de chaque nuit (les fondateurs reçoivent une notification, une seule fois) ou quand tu cliques sur **Vérifier maintenant** (**Journal → Intégrité**).

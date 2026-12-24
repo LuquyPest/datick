@@ -10,7 +10,7 @@ import DataList, { chipsOf } from '../components/DataList';
 import FilterChips from '../components/FilterChips';
 import ObjectPicker, { INPUT } from '../components/ObjectPicker';
 import { useStages } from '../hooks/useStages';
-import { describe, STAGE } from '../utils/auditText';
+import { describe, STAGE, targetHref } from '../utils/auditText';
 import { fmtDate, fmtDay } from '../utils/format';
 
 // Journal (v16.5): the common list, its filters as pills kept in the address, a person chosen by name;
@@ -24,8 +24,8 @@ const SOURCE_STYLE = {
 };
 const TOOL = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-overlay/8 text-xs text-ink-3 hover:text-ink-1';
 const searchActors = q => api.get('/audit/actors', { params: { q } }).then(r => (r.data || []).map(a => ({ id: a.id, name: a.name, detail: `${a.n} action(s)` })));
-const load = ({ q, filters, limit, offset }) => api.get('/audit', { params: { ...filters, q: q || undefined, limit, offset } }).then(r => r.data);
-const queryOf = ({ q, filters }) => new URLSearchParams({ ...filters, ...(q ? { q } : {}) }).toString();
+const load = quick => ({ q, filters, limit, offset }) => api.get('/audit', { params: { ...filters, view: quick || undefined, q: q || undefined, limit, offset } }).then(r => r.data);
+const queryOf = ({ q, filters }, quick) => new URLSearchParams({ ...filters, ...(quick ? { view: quick } : {}), ...(q ? { q } : {}) }).toString();
 const time = { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' };
 
 const DayBox = ({ value, onChange, close, label }) => (
@@ -76,7 +76,8 @@ export default function Audit() {
   ], [meta]);
   const chips = chipsOf(filters, params, put);
   const clear = () => setParams(p => { const n = new URLSearchParams(p); for (const f of filters) n.delete(f.id); return n; }, { replace: true });
-  const values = Object.fromEntries([...filters.map(f => f.id), 'q'].map(k => [k, params.get(k)]).filter(([, v]) => v));
+  const quick = params.get('view') || '';
+  const values = Object.fromEntries([...filters.map(f => f.id), 'q', 'view'].map(k => [k, params.get(k)]).filter(([, v]) => v));
 
   return (
     <div className="p-4 sm:p-6 space-y-5">
@@ -94,14 +95,18 @@ export default function Audit() {
       {tab === 'confidential' && <ConfidentialAccess />}
       {tab === 'integrity' && <AuditIntegrity founder={founder} />}
       {tab === 'analytics' && <><FilterChips filters={chips} onClear={clear} /><AuditAnalytics filters={values} meta={meta} /></>}
-      {tab === 'journal' && (
-        <DataList id="journal" label="Journal d'audit" columns={columns} filters={filters} csv={false} href={() => null} searchLabel="Rechercher dans les détails"
-          remote={{ load, key: String(again) }} empty={<p>Rien dans le journal pour l'instant.</p>}
+      {(tab === 'journal' || tab === 'analytics') && Object.keys(meta.views || {}).length > 0 && <div role="group" aria-label="Vues rapides" className="flex flex-wrap gap-2">{Object.entries(meta.views).map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={quick === id} onClick={() => put('view', quick === id ? '' : id)}
+            className={`px-3 py-1.5 rounded-full border text-xs ${quick === id ? 'border-primary bg-primary/10 text-ink-1' : 'border-overlay/8 text-ink-2 hover:text-ink-1'}`}>{label}</button>
+        ))}</div>}
+      {tab === 'journal' && <>
+        <DataList id="journal" label="Journal d'audit" columns={columns} filters={filters} csv={false} href={targetHref} searchLabel="Rechercher dans les détails"
+          key={quick} remote={{ load: load(quick), key: String(again) }} empty={<p>Rien dans le journal pour l'instant.</p>}
           tools={view => <>
-            <a href={`/api/audit/export?${queryOf(view)}`} className={TOOL}><Download size={12} aria-hidden="true" />CSV</a>
+            <a href={`/api/audit/export?${queryOf(view, quick)}`} className={TOOL}><Download size={12} aria-hidden="true" />CSV</a>
             <button type="button" onClick={() => setAgain(n => n + 1)} aria-label="Actualiser" title="Actualiser" className={TOOL}><RefreshCw size={12} /></button>
           </>} />
-      )}
+      </>}
     </div>
   );
 }

@@ -554,6 +554,8 @@ Only the addresses of the installed panels can be framed by the dashboard (conte
 
 **Settings → Backups**: JSON export of the configuration (settings, grades, tags, forms, panels, fields, FAQ and articles, templates and macros, rules, checklists, custom statuses, teams) and import on this server or another. Secrets are never exported.
 
+Since v20.4, choosing a file first shows **what it would change**: each new or changed item, and each setting before and after. Nothing is written before **Import the configuration**. Required two-factor authentication, Discord channels and roles are not in this list.
+
 Since v6, the export also holds the **SLA objectives** (without their escalation levels, which name people), the **service catalogue** and the **task templates**; organisations, fields and objectives named by rules are named by name. The import merges by name and deletes nothing. A macro that changes the status finds the status with the same name in the target space. A status's Discord category is only carried over if you tick the channels option. Teams come with their settings, subjects and tags, but without members: those are accounts of each space, and a team already there keeps its own.
 
 ### Test space
@@ -589,9 +591,12 @@ Old tickets **already closed** are not imported: none of these bots lets you exp
 
 **Settings → Import → Import from another tool** (founders) takes an export from **Zendesk, Freshdesk, GLPI, osTicket, Zammad**, or any CSV / JSON with the usual columns:
 
-1. export from the other tool (CSV, JSON, or one JSON object per line); split exports over 10 MB or 5,000 rows;
-2. pick the tool and what the file holds: **tickets**, **contacts**, **organisations** or knowledge base **articles**;
-3. **Dry run**: nothing is written, the dashboard counts the rows and shows how it understood the first one (subject, requester, status…);
-4. **Import**.
+1. export from the other tool (CSV, JSON, or one JSON object per line); split exports over 10 MB or 20,000 rows;
+2. pick the tool it comes from (the page says where that tool keeps its export), then the file and what it holds: **tickets**, **contacts**, **organisations** or knowledge base **articles**;
+3. **Check the columns**: each field shows the column it recognised and its first value; pick another one if it is wrong;
+4. **See what would be imported**: the first twenty lines as they would be written, the number of additions, updates, lines already there and lines refused, with their number and the reason. Nothing is written before that;
+5. **Import**.
+
+**Previous imports** (v20.4) keeps each import: when, by whom, how many lines were added, updated or refused. Only the counts, the numbers of the refused lines and the reason are kept, never what the file contains.
 
 Columns are recognised by name, in English or French, ignoring case and accents (`subject`, `Titre`, `requester.email`, `Demandeur`, `Status`…). The requester is matched by **e-mail address**: they find their tickets in the member space as for an e-mail ticket. Solved or closed statuses (including GLPI and Freshdesk codes) give closed tickets, the others open ones; priority, dates and organisation are kept, the organisation created if needed. When the export holds the conversation (`comments`, `conversations`, `articles`), public messages become the ticket history and private notes internal notes. Articles arrive **as drafts**, without HTML, to review before publishing. Each imported row is remembered by its original identifier (`ID`, `Contact ID`, `Company ID`…, or, without an identifier column, by its content): importing the same export again creates no duplicate. Tick **Update what is already imported** to take a more recent export: contacts' names and organisations, organisations' domains, articles' text (the old one stays in the previous versions) and, for a ticket, only its status and priority (its conversation stays the one imported the first time). Each import is written to the audit log.

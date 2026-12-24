@@ -5,6 +5,8 @@ import { RefreshCw, Loader2, WrenchIcon } from 'lucide-react';
 import api from '../../api';
 import toast from 'react-hot-toast';
 import ChartData from '../../components/ChartData';
+import Waiting from '../../components/Waiting';
+import { INSTANCE_WAITING } from '../../utils/instanceWaiting';
 
 const STATUS_LABEL = { active: 'Actif', suspended: 'Suspendu' };
 const card = 'glass-dark rounded-2xl border border-overlay/8';
@@ -37,8 +39,10 @@ function ChartTooltip({ active, payload, label }) {
 
 export default function Overview() {
   const [stats, setStats] = useState(null);
+  const [waiting, setWaiting] = useState(null); // v20.4: what waits for the owner
 
   const load = useCallback(() => {
+    api.get('/instance/attention').then(r => setWaiting(r.data.waiting || [])).catch(() => setWaiting(null));
     api.get('/instance/stats').then(r => setStats(r.data)).catch(err => toast.error(err.response?.data?.error || 'Erreur chargement'));
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -58,6 +62,8 @@ export default function Overview() {
           <RefreshCw size={15} />
         </button>
       </div>
+
+      {waiting && <Waiting items={waiting} words={INSTANCE_WAITING} calm="Rien n'attend : l'instance va bien." />}
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
         <Kpi label="Espaces actifs" value={guilds.active} sub={guilds.suspended ? `${guilds.suspended} suspendu(s)` : `${guilds.total} au total`} to="/instance/guilds" />

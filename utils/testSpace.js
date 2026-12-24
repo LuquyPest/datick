@@ -30,13 +30,13 @@ const sorted = v => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'objec
 const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 const columns = () => Object.fromEntries(Object.entries(require('../web/routes/config').FIELD_MAP).map(([api, col]) => [col, api]));
 
-// Export → { « section:name »: value }
-function flat(data) {
+// Export → { « section:name »: value }; all: also what stays each to its space
+function flat(data, all = false) {
   const out = {};
   const byColumn = columns();
   for (const [col, v] of Object.entries(data.config || {})) {
     const api = col === 'support_grade' ? 'supportGradeId' : col === 'chief_grade' ? 'chiefGradeId' : byColumn[col];
-    if (api && !APART.includes(api) && !/_channel_id$|_category_id$|_role_ids$/.test(col)) out[`config:${api}`] = v ?? null;
+    if (api && (all || !APART.includes(api)) && !/_channel_id$|_category_id$|_role_ids$/.test(col)) out[`config:${api}`] = v ?? null;
   }
   for (const [section, nameOf] of Object.entries(SECTIONS)) {
     for (const x of data[section] || []) {
@@ -46,6 +46,15 @@ function flat(data) {
   }
   for (const [subject, names] of Object.entries(data.subjectSkills || {})) if (names.length) out[`subjectSkills:${subject}`] = [...names].sort();
   return out;
+}
+
+// What a file of configuration would change here, element by element (v20.4: the import shows it first)
+function incoming(data, current) {
+  const there = flat(data, true), here = flat(current, true);
+  return Object.keys(there).filter(id => !same(there[id], here[id])).map(id => {
+    const cut = id.indexOf(':'), section = id.slice(0, cut);
+    return { id, section, name: id.slice(cut + 1), kind: id in here && section !== 'config' ? 'changed' : section === 'config' ? 'changed' : 'added', ...(section === 'config' ? { before: here[id] ?? null, after: there[id] ?? null } : {}) };
+  });
 }
 
 // The rules that name people: those people are accounts of one space, the export leaves them out.
@@ -193,4 +202,4 @@ function guard(req, res, next) {
   next();
 }
 
-module.exports = { create, remove, drop, of, compare, apply, guard, APART, SECTIONS };
+module.exports = { incoming, create, remove, drop, of, compare, apply, guard, APART, SECTIONS };

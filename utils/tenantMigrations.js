@@ -3291,6 +3291,50 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 195,
+    name: 'Sauvegardes relues',
+    statements: [
+      `ALTER TABLE backup_runs ADD COLUMN IF NOT EXISTS checked_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS check_ok TINYINT(1) DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS check_rows INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS check_files INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS check_error VARCHAR(500) DEFAULT NULL`,
+      `ALTER TABLE backup_schedule ADD COLUMN IF NOT EXISTS verify_monthly TINYINT(1) NOT NULL DEFAULT 0`,
+    ],
+  },
+  {
+    version: 196,
+    name: 'Imports faits',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS import_runs (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        source        VARCHAR(20) NOT NULL,
+        kind          VARCHAR(20) NOT NULL,
+        format        VARCHAR(10) DEFAULT NULL,
+        with_update   TINYINT(1) NOT NULL DEFAULT 0,
+        by_id         VARCHAR(80) DEFAULT NULL,
+        by_tag        VARCHAR(100) DEFAULT NULL,
+        started_at    DATETIME NOT NULL,
+        finished_at   DATETIME DEFAULT NULL,
+        rows_read     INT NOT NULL DEFAULT 0,
+        created       INT NOT NULL DEFAULT 0,
+        updated       INT NOT NULL DEFAULT 0,
+        skipped       INT NOT NULL DEFAULT 0,
+        refused       INT NOT NULL DEFAULT 0,
+        refused_lines TEXT DEFAULT NULL,
+        error         VARCHAR(200) DEFAULT NULL
+      )`,
+    ],
+  },
+  {
+    version: 197,
+    name: 'Mise en route : étapes qui ne concernent pas l\'espace',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS setup_skipped (
+        item       VARCHAR(30) PRIMARY KEY,
+        by_tag     VARCHAR(100) DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

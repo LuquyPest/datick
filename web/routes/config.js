@@ -252,6 +252,19 @@ router.get('/export', async (req, res) => {
 });
 
 // POST /api/config/import { data, includeDiscordIds } — merges by name, never deletes
+// v20.4: the same file, read and compared with the space; nothing is written
+router.post('/import/preview', async (req, res) => {
+  if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const T = require('../../utils/configTransfer'), data = req.body?.data;
+    T.checkFile(data);
+    res.json({ from: String(data.guildName || '').slice(0, 100) || null, items: require('../../utils/testSpace').incoming(data, await T.exportConfig(req.guildDb)) });
+  } catch (err) {
+    if (err.status === 400 || err instanceof TypeError) return res.status(400).json({ error: err.status ? err.message : 'Ce fichier n\'est pas une configuration exportée' });
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
 router.post('/import', async (req, res) => {
   try {
     // Imported settings go through the same checks as the Settings page: valid values, channels
@@ -449,27 +462,52 @@ router.patch('/', async (req, res) => {
 });
 
 // GET /api/config/setup-status — the setting-up checklist of Réglages (v11), from the real state
-router.get('/setup-status', async (req, res) => {
+const SETUP_ITEMS = ['discord', 'subjects', 'email', 'portal', 'team', 'sla', 'kb', 'backup', 'security'];
+router.get('/setup-status', (req, res) => setupStatus(req, res));
+async function setupStatus(req, res) {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
     const db = req.guildDb;
     const one = async (sql, params = []) => (await db(sql, params).catch(() => [{}]))[0] || {};
-    const cfg = await one('SELECT support_role_ids, ticket_category_id, require_2fa, sla_open_hours FROM guild_config WHERE id = 1');
+    const cfg = await one('SELECT support_role_ids, ticket_category_id, require_2fa, sla_open_hours, ticket_subjects, member_portal_enabled FROM guild_config WHERE id = 1');
     const discord = await require('../../utils/spaces').hasDiscord(req.guildId);
     const roles = (() => { try { return JSON.parse(cfg.support_role_ids || '[]').length > 0; } catch { return false; } })();
     const email = !!Number((await one('SELECT enabled FROM email_settings WHERE id = 1')).enabled);
     const staff = Number((await one("SELECT COUNT(*) AS n FROM dashboard_users WHERE role IN ('support','fondateur')")).n) || 0;
     const sla = Number((await one('SELECT COUNT(*) AS n FROM sla_policies')).n) > 0 || Number(cfg.sla_open_hours) > 0;
+    const subjects = (() => { try { return JSON.parse(cfg.ticket_subjects || '[]').length > 0; } catch { return false; } })();
+    const kb = Number((await one("SELECT COUNT(*) AS n FROM faq_entries WHERE status = 'published'")).n) > 0;
     const backup = !!Number((await one('SELECT enabled FROM backup_schedule WHERE id = 1')).enabled);
     const items = [
       discord ? { id: 'discord', label: 'Discord : rôles du staff et catégorie des tickets', done: roles && !!cfg.ticket_category_id, page: 'salons' } : null,
+      { id: 'subjects', label: 'Sujets des tickets', done: subjects, page: 'sujets' },
       { id: 'email', label: 'Tickets par e-mail', done: email, page: 'integrations' },
+      { id: 'portal', label: 'Espace client sur le web', done: !!Number(cfg.member_portal_enabled), page: 'fonctions' },
       { id: 'team', label: 'Au moins deux personnes dans l\'équipe', done: staff >= 2, page: 'equipe' },
       { id: 'sla', label: 'Délais de traitement (SLA)', done: sla, page: 'tickets' },
+      { id: 'kb', label: 'Un article dans la base de connaissances', done: kb, page: null, href: '/faq' },
       { id: 'backup', label: 'Sauvegarde planifiée hors du serveur', done: backup, page: 'sauvegarde' },
       { id: 'security', label: 'Double authentification exigée', done: (cfg.require_2fa || 'none') !== 'none', page: 'acces' },
     ].filter(Boolean);
-    res.json({ items, done: items.filter(i => i.done).length, total: items.length });
+    // v20.4: a step that does not concern the space no longer counts, unless it is done anyway
+    const out = new Set((await db('SELECT item FROM setup_skipped').catch(() => [])).map(x => x.item));
+    for (const i of items) if (out.has(i.id)) i.skipped = true;
+    const counted = items.filter(i => i.done || !i.skipped);
+    res.json({ items, done: counted.filter(i => i.done).length, total: counted.length });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+}
+
+// PUT /api/config/setup-status/:item { skipped } — « pas pour nous », or back in the list (v20.4)
+router.put('/setup-status/:item', async (req, res) => {
+  if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    if (!SETUP_ITEMS.includes(req.params.item)) return res.status(404).json({ error: 'Étape inconnue' });
+    if (req.body?.skipped === true) await req.guildDb('INSERT IGNORE INTO setup_skipped (item, by_tag) VALUES (?, ?)', [req.params.item, String(req.session.user.username || '').slice(0, 100) || null]);
+    else await req.guildDb('DELETE FROM setup_skipped WHERE item = ?', [req.params.item]);
+    await setupStatus(req, res);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

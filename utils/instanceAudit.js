@@ -39,6 +39,7 @@ const ACTIONS = {
   'POST /siem/test': 'siem_test',
   'POST /backup/test': 'instance_backup_test',
   'POST /backup/run': 'instance_backup_run',
+  'POST /backup/check': 'instance_backup_check',
   'POST /guilds/:guildId/restore-remote': 'guild_restore_remote',
   'POST /restore/:guildId/rollback': 'guild_restore_rollback',
   'DELETE /restore/:guildId/previous': 'guild_restore_drop_prev',

@@ -3,6 +3,7 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import api from '../../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../../utils/format';
+import { sayDetails } from '../../utils/auditText';
 
 const LABELS = {
   space_create: 'Espace créé', space_discord_link: 'Liaison à un serveur Discord demandée', space_discord_unlink: 'Serveur Discord délié', guild_suspend: 'Espace suspendu', guild_reactivate: 'Espace réactivé', guild_delete: 'Serveur supprimé', guild_maintenance: 'Maintenance',
@@ -10,13 +11,13 @@ const LABELS = {
   error_delete: 'Erreur supprimée', errors_clear: 'Journal d\'erreurs vidé', error_alert_update: 'Alerte d\'erreurs modifiée', error_alert_test: 'Test de l\'alerte',
   demo_toggle: 'Démonstration activée ou désactivée', demo_reset: 'Démonstration remise à zéro', storage_default: 'Limite de stockage par défaut modifiée', storage_limit: 'Limite de stockage d\'un espace modifiée', storage_clean: 'Fichiers sans usage nettoyés',
   extension_catalog_add: 'Extension ajoutée au catalogue', extension_catalog_remove: 'Extension retirée du catalogue',
-  metrics_toggle: 'Métriques Prometheus activées ou coupées', instance_email_update: 'E-mail de l\'instance modifié', login_providers_update: 'Moyens de connexion modifiés', instance_email_test: 'E-mail de test envoyé', guild_restore_request: 'Restauration d\'un serveur demandée', guild_restore_done: 'Serveur restauré', guild_restore_failed: 'Restauration échouée', guild_restore_rollback: 'Restauration annulée', guild_restore_drop_prev: 'Copie d\'avant restauration supprimée', backup_key_view: 'Clé des sauvegardes affichée', instance_backup_schedule: 'Sauvegarde de l\'instance réglée', instance_backup_test: 'Destination de la sauvegarde de l\'instance testée', instance_backup_run: 'Sauvegarde de l\'instance lancée', instance_backup_sent: 'Sauvegarde de l\'instance envoyée', instance_backup_failed: 'Sauvegarde de l\'instance en échec', guild_restore_remote: 'Espace restauré depuis la destination', siem_update: 'Journal vers un SIEM réglé', siem_test: 'Événement de test envoyé au SIEM',
+  metrics_toggle: 'Métriques Prometheus activées ou coupées', instance_email_update: 'E-mail de l\'instance modifié', login_providers_update: 'Moyens de connexion modifiés', instance_email_test: 'E-mail de test envoyé', guild_restore_request: 'Restauration d\'un serveur demandée', guild_restore_done: 'Serveur restauré', guild_restore_failed: 'Restauration échouée', guild_restore_rollback: 'Restauration annulée', guild_restore_drop_prev: 'Copie d\'avant restauration supprimée', backup_key_view: 'Clé des sauvegardes affichée', instance_backup_schedule: 'Sauvegarde de l\'instance réglée', instance_backup_test: 'Destination de la sauvegarde de l\'instance testée', instance_backup_check: 'Sauvegarde de l\'instance vérifiée', instance_backup_checked: 'Sauvegarde de l\'instance relue', instance_backup_run: 'Sauvegarde de l\'instance lancée', instance_backup_sent: 'Sauvegarde de l\'instance envoyée', instance_backup_failed: 'Sauvegarde de l\'instance en échec', guild_restore_remote: 'Espace restauré depuis la destination', siem_update: 'Journal vers un SIEM réglé', siem_test: 'Événement de test envoyé au SIEM',
 };
 const fmt = d => fmtDate(d, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const detailsText = d => {
   if (!d) return '';
   const obj = typeof d === 'string' ? JSON.parse(d) : d;
-  return Object.entries(obj).map(([k, v]) => `${k} : ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ');
+  return sayDetails(obj);
 };
 
 export default function Journal() {

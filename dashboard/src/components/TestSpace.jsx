@@ -9,12 +9,12 @@ import { FIELD_LABELS, useFormatter } from './ConfigHistory';
 
 // Réglages → Espace d'essai (v13, utils/testSpace.js): a copy of the settings to try things out, and
 // the changes made there, to bring back one by one.
-const SECTION = {
+export const SECTION = {
   config: 'Réglages', grades: 'Grades', tags: 'Tags', forms: 'Formulaires', panels: 'Panels', fields: 'Champs personnalisés', faq: 'Base de connaissances',
   templates: 'Modèles de réponse', procedures: 'Procédures', subjectRules: 'Règles par sujet', stages: 'Statuts', rules: 'Règles', skills: 'Compétences',
   subjectSkills: 'Compétences par sujet', slaPolicies: 'Objectifs SLA', services: 'Catalogue de services', taskTemplates: 'Modèles de tâches', teams: 'Équipes', objectTypes: 'Types d\'objets', homePages: 'Page d\'accueil des clients',
 };
-const KIND = { added: ['Nouveau', 'bg-emerald-500/10 text-emerald-400'], changed: ['Modifié', 'bg-sky-500/10 text-sky-400'], removed: ['Supprimé', 'bg-red-500/10 text-red-400'] };
+export const KIND = { added: ['Nouveau', 'bg-emerald-500/10 text-emerald-400'], changed: ['Modifié', 'bg-sky-500/10 text-sky-400'], removed: ['Supprimé', 'bg-red-500/10 text-red-400'] };
 const BLOCKED = {
   removed: 'Rien n\'est supprimé dans l\'espace réel : à supprimer à la main.',
   people: 'Cette règle nomme des personnes de l\'espace : à reporter à la main.',

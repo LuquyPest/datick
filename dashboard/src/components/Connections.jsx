@@ -130,6 +130,8 @@ export function Steps({ steps, numbered = true, label, active = true }) {
     setShut(false); if (mine) setWanted('');
     jump.current = used.current;
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Come by a link that names its step (« Réparer »): brought on the screen, whatever is above
+  useEffect(() => { if (mine) ref.current?.querySelector(`[aria-controls="etape-${mine}"]`)?.scrollIntoView({ block: 'center' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The keyboard follows once the next step is open: the address may change a moment after the save
   useEffect(() => {
     if (jump.current && open && open !== was.current) { jump.current = false; ref.current?.querySelector('button[aria-expanded="true"]')?.focus(); }

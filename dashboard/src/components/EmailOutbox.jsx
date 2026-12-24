@@ -54,7 +54,7 @@ export default function EmailOutbox() {
                   <p className="text-ink-1 font-medium truncate" translate="no">{m.subject || '(sans objet)'}</p>
                   <p className="text-ink-3 truncate">
                     <span translate="no">{m.to_address}</span>{' · '}{when(m.created_at)}
-                    {m.ticket_id ? <>{' · '}<Link to={`/tickets/${m.ticket_id}`} className="text-primary-light hover:underline">{`#${m.ticket_id}`}</Link></> : null}
+                    {m.ticket_id ? <>{' · '}<Link to={`/tickets/${m.ticket_id}`} className="text-primary-light underline">{`#${m.ticket_id}`}</Link></> : null}
                   </p>
                   <p className={`${st.cls} mt-0.5 flex flex-wrap gap-x-1.5`}>
                     <span>{st.label}</span>

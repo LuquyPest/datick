@@ -614,6 +614,9 @@ router.post('/blocked/ips/unblock', async (req, res) => {
 // ─── GLOBAL STATS ────────────────────────────────────────────────────────────
 
 // GET /api/instance/stats — overview of every server of the instance
+// GET /api/instance/attention — what waits for the owner, worst first (v20.4, utils/instanceAttention.js)
+router.get('/attention', async (req, res, next) => { try { res.json(await require('../../utils/instanceAttention').attention()); } catch (err) { next(err); } });
+
 router.get('/stats', async (req, res) => {
   try {
     const guilds = await globalQuery(
@@ -804,6 +807,14 @@ router.post('/siem/test', async (req, res, next) => {
     if (!r.ok) return res.status(400).json({ error: r.error });
     res.json({ ok: true });
   } catch (err) { next(err); }
+});
+
+// v20.4: the last archive sent, fetched, decrypted and read to its end; nothing is restored
+router.post('/backup/check', async (req, res, next) => {
+  try {
+    if (!(await require('../../utils/rateLimit').allowBurst('instancebackupcheck', 5, 60 * 60 * 1000))) return res.status(429).json({ error: 'Cinq vérifications au plus par heure' });
+    res.json(await require('../../utils/backupCheck').check(SBK().instanceScope(req.app.locals.client), ownerActor(req)));
+  } catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); next(err); }
 });
 
 // GET /api/instance/backup/remote?from=instance|<space id> — the archives at that schedule's destination

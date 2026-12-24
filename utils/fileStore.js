@@ -313,6 +313,10 @@ async function sweepAll() {
 }
 
 // Instance → Santé → Stockage
+// Free space where the files are kept, or null
+function disk() {
+  try { const d = fs.statfsSync(fs.existsSync(baseDir()) ? baseDir() : path.dirname(baseDir())); return { freeBytes: d.bavail * d.bsize, totalBytes: d.blocks * d.bsize }; } catch { return null; }
+}
 async function overview() {
   const s = await instanceSettings();
   const last = await require('./instanceSettings').getSetting('storage_last');
@@ -322,10 +326,8 @@ async function overview() {
     const own = g.storage_quota_mb === null ? null : Number(g.storage_quota_mb);
     spaces.push({ id: g.guild_id, name: g.guild_name, files: u.files, bytes: u.bytes, quotaMb: own, limitMb: own === null ? Number(s.defaultMb) || 0 : own });
   }
-  let disk = null;
-  try { const d = fs.statfsSync(fs.existsSync(baseDir()) ? baseDir() : path.dirname(baseDir())); disk = { freeBytes: d.bavail * d.bsize, totalBytes: d.blocks * d.bsize }; } catch { /* folder absent */ }
-  return { defaultMb: Number(s.defaultMb) || 0, spaces: spaces.sort((a, b) => b.bytes - a.bytes), last: last.at ? last : null, disk };
+  return { defaultMb: Number(s.defaultMb) || 0, spaces: spaces.sort((a, b) => b.bytes - a.bytes), last: last.at ? last : null, disk: disk() };
 }
 async function setDefault(mb) { await require('./instanceSettings').setSetting('storage', { defaultMb: mb }); }
 
-module.exports = { MB, STORED, LIMIT, baseDir, dirs, withLock, usage, limitMb, cleanLimit, reserve, release, warn, filesOf, filesOfTickets, removeSpace, moveSpace, sweepOrphans, sweepImages, checkTypes, sweepSpace, sweepUnknown, sweepAll, saveReport, overview, setDefault };
+module.exports = { MB, STORED, LIMIT, baseDir, dirs, withLock, usage, limitMb, cleanLimit, reserve, release, warn, filesOf, filesOfTickets, removeSpace, moveSpace, sweepOrphans, sweepImages, checkTypes, sweepSpace, sweepUnknown, sweepAll, saveReport, disk, overview, setDefault };
