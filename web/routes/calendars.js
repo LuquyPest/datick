@@ -1,5 +1,5 @@
 // Calendars of the space (utils/calendars.js). Read: the staff (open now, next opening);
-// write: founders. GET / ; POST / ; PUT /:id ; DELETE /:id ; GET /holidays?country=&year= (preset)
+// write: founders. GET / ; POST / ; POST /preview ; PUT /:id ; DELETE /:id ; GET /holidays?country=&year= (preset)
 const express = require('express');
 const router = express.Router();
 const cal = require('../../utils/calendars');
@@ -8,13 +8,14 @@ const { recordEvent, dashboardActor } = require('../../utils/audit');
 const founders = (req, res, next) => (req.userIsFondateur ? next() : res.status(403).json({ error: 'Réservé aux fondateurs' }));
 const withState = c => {
   const k = cal.asCal(c);
-  return { ...c, openNow: cal.isOpen(k), nextOpening: cal.nextOpening(k) ? new Date(cal.nextOpening(k)).toISOString() : null };
+  return { ...c, weekMinutes: cal.weekMinutes(c.hours), openNow: cal.isOpen(k), nextOpening: cal.nextOpening(k) ? new Date(cal.nextOpening(k)).toISOString() : null };
 };
 
 router.get('/', async (req, res, next) => {
   try {
     const [cfg] = await req.guildDb('SELECT calendar_id FROM guild_config WHERE id = 1');
-    res.json({ calendars: (await cal.listCalendars(req.guildDb)).map(withState), spaceCalendarId: cfg?.calendar_id || null, countries: Object.keys(cal.HOLIDAYS) });
+    const used = await cal.usage(req.guildDb), none = { space: false, teams: [], organizations: [], contracts: [] };
+    res.json({ calendars: (await cal.listCalendars(req.guildDb)).map(c => ({ ...withState(c), usedBy: used[c.id] || none })), spaceCalendarId: cfg?.calendar_id || null, countries: Object.keys(cal.HOLIDAYS) });
   } catch (err) { next(err); }
 });
 
@@ -24,6 +25,14 @@ router.get('/holidays', founders, (req, res) => {
   const list = Number.isInteger(year) && year >= 2000 && year <= 2100 ? cal.holidaysFor(String(req.query.country || ''), year) : null;
   if (!list) return res.status(400).json({ error: 'Pays ou année inconnus' });
   res.json(list);
+});
+
+// v19.0: a calendar as written, saved or not: a month, and when a time limit would be over. Nothing is kept
+router.post('/preview', founders, (req, res) => {
+  const { calendar, month, from, minutes } = req.body || {};
+  const r = cal.preview(calendar || {}, { month, from, minutes });
+  if (r.error) return res.status(400).json({ error: r.error });
+  res.json(r.value);
 });
 
 router.post('/', founders, async (req, res, next) => {

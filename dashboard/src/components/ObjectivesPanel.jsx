@@ -10,7 +10,7 @@ import { fmtDate } from '../utils/format';
 // 2.4): the objective's name and the contract that gave it
 const STATE = {
   ok: ['Dans les temps', 'text-emerald-300'], warning: ['Bientôt dépassé', 'text-amber-300'], breached: ['Dépassé', 'text-red-300'],
-  met: ['Tenu', 'text-emerald-300'], missed: ['Manqué', 'text-red-300'], paused: ['En pause (en attente du demandeur)', 'text-ink-3'],
+  met: ['Tenu', 'text-emerald-300'], missed: ['Dépassé', 'text-red-300'], paused: ['En pause (en attente du demandeur)', 'text-ink-3'],
 };
 function Line({ label, o }) {
   if (!o) return null;
@@ -24,7 +24,7 @@ function Line({ label, o }) {
   );
 }
 
-const BREACH = { tto: 'Prise en charge dépassée', ttr: 'Résolution dépassée', nrt: 'Prochaine réponse dépassée', ola: 'Objectif interne dépassé' };
+const BREACH = { tto: 'Prise en charge dépassée', ttr: 'Résolution dépassée', nrt: 'Prochaine réponse dépassée', ola: 'Délai interne dépassé' };
 const label = e => (e.kind === 'pause' ? 'Pause (en attente du demandeur)'
   : e.kind === 'resume' ? (e.minutes ? `Reprise après ${fmtMinutes(e.minutes)} de pause` : 'Reprise')
   : e.kind === 'met' ? 'Prochaine réponse dans les temps' : BREACH[e.objective] || 'Objectif dépassé');
@@ -112,7 +112,7 @@ export default function ObjectivesPanel({ objectives, panelCard, ticketId }) {
         <Line label="Prise en charge" o={objectives.tto} />
         <Line label="Prochaine réponse" o={objectives.nrt} />
         <Line label="Résolution" o={objectives.ttr} />
-        <Line label="Objectif interne (équipe)" o={objectives.ola} />
+        <Line label="Délai interne (équipe)" o={objectives.ola} />
         {ticketId && <History key={ticketId} ticketId={ticketId} />}
       </div>
     </div>

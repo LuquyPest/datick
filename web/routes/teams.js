@@ -43,6 +43,14 @@ router.put('/:id', founders, async (req, res, next) => {
     await done(req, res, 'team_update', { id: parseInt(req.params.id), name: req.body?.name, mode: req.body?.assignMode });
   } catch (err) { next(err); }
 });
+// v19.0: { olaMinutes, calendarId, escalations } alone (Réglages → SLA et horaires)
+router.put('/:id/ola', founders, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id) || 0, r = await teams.updateOla(req.guildDb, id, req.body || {});
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    await done(req, res, 'team_update', { id, name: (await teams.teamOf(req.guildDb, id))?.name });
+  } catch (err) { next(err); }
+});
 router.delete('/:id', founders, async (req, res, next) => {
   try {
     const r = await teams.deleteTeam(req.guildDb, parseInt(req.params.id) || 0);

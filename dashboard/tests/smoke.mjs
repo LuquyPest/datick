@@ -43,8 +43,8 @@ const PAGES = [
   ['ticket-resoudre', '/tickets/1', 'Résoudre', false, true],
   ['ticket-matrice', '/tickets/1', 'Forcer la priorité', false, true],
   ['settings-matrice', '/reglages/sujets', 'Calculer la priorité'],
-  ['settings-horaires', '/settings?tab=horaires', 'Ajouter les jours fériés'],
-  ['settings-sla-tableau', '/settings?tab=horaires', 'Délais par priorité'], // v16.0; « Monter la priorité » : états sla-critere et sla-escalade
+  ['settings-horaires', '/settings?tab=horaires', 'Horaires de l\'espace'],
+  ['settings-sla-tableau', '/reglages/objectifs-sla', 'Délais par priorité'], // v16.0, v19.0 (its own tab); « Monter la priorité » : états sla-critere et sla-escalade
   ['settings-regles', '/reglages/regles/1?etape=limites', 'Arrêter après cette règle'],
   ['regles-liste', '/settings?tab=regles', 'Brouillon à publier'], // v16.0: the list, one page per rule
   ['regle-statut', '/reglages/regles/2', 'En attente'], // the statuses of the space, in the sentence and the form
@@ -92,7 +92,7 @@ const PAGES = [
   ['ticket-sla', '/tickets/1', 'Historique SLA', false, true], // v12 (ROADMAP 2.3)
   ['tickets-colonnes', '/tickets', 'Organisation', false, true],
   ['espace-taches', '/espace/123456789012345678/1', 'Rembourser la commande'],
-  ['equipes-ola', '/equipe?tab=equipes', 'Objectif interne (OLA)'],
+  ['equipes-ola', '/equipe?tab=equipes', 'Délai interne (OLA)'],
   ['ticket-resolu', '/tickets/8', 'Accès rétabli sur le partage Compta', false, true],
   ['settings', '/settings', 'Réglages'],
   ['reglages-recherche', '/reglages/equipe', 'Rechercher un réglage'],
@@ -280,6 +280,17 @@ const PAGES = [
   ['reglages-profil', '/reglages/profil', 'Profil et connexion'],
   ['reglages-acces', '/reglages/acces', 'Connexion et sécurité'],
   ['reglages-horaires', '/reglages/horaires', 'Horaires'],
+  // v19.0: the time limits, one page per tab, then one per objective, team and calendar
+  ['reglages-sla', '/reglages/sla', 'Tickets à regarder'],
+  ['reglages-sla-modeles', '/reglages/modeles-sla', 'Incidents urgents, jour et nuit'],
+  ['reglages-sla-essai', '/reglages/essai-sla', 'Un ticket imaginé'],
+  ['reglages-sla-historique', '/reglages/historique-sla', 'Panne du fournisseur'],
+  ['sla-tableau-modele', '/reglages/objectifs-sla?modele=serre', 'Le modèle est écrit dans le tableau'],
+  ['objectif', '/reglages/objectifs-sla/1', 'Les tickets concernés'],
+  ['objectif-modele', '/reglages/objectifs-sla/nouveau?modele=nuit&partie=delais', 'Pas encore créé'],
+  ['objectif-equipe', '/reglages/objectifs-sla/equipe-1', 'Le délai interne'],
+  ['calendrier', '/reglages/horaires/1', 'Ajouter les jours fériés'],
+  ['calendrier-modele', '/reglages/horaires/nouveau?modele=pause', 'Quand tombe un délai ?'],
   ['reglages-notifications', '/reglages/notifications', 'Notifications'],
   ['reglages-fonctions', '/reglages/fonctions', 'Fonctions facultatives'],
   ['reglages-tickets', '/reglages/tickets', 'Inactivité et limites'],
@@ -377,8 +388,10 @@ const button = (name, exact = false) => p => p.getByRole('button', { name, exact
 const link = name => p => p.getByRole('link', { name, exact: true }).locator('visible=true').first().click({ timeout: SLOW });
 const dialog = p => p.locator('[role="dialog"]').locator('visible=true').last();
 const STATES = [
-  ['sla-critere', '/reglages/horaires', button('Modifier Incidents urgents'), p => p.getByText('Monter la priorité').locator('visible=true').first()], // v16.0
-  ['sla-escalade', '/reglages/horaires', button(/^Escalade ?1/), p => p.getByRole('combobox', { name: 'Objectif', exact: true }).locator('visible=true').first()],
+  ['sla-critere', '/reglages/objectifs-sla/1', button(/^100 %/), p => p.getByText('Monter la priorité').locator('visible=true').first()], // v16.0
+  ['sla-escalade', '/reglages/objectifs-sla', p => p.getByRole('link', { name: /^Escalade ?1/ }).first().click({ timeout: SLOW }), p => p.getByRole('combobox', { name: 'Objectif', exact: true }).locator('visible=true').first()],
+  ['sla-essai', '/reglages/essai-sla', button('Essayer', true), p => p.getByText('Rempli, mais moins précis')], // v19.0
+  ['sla-justifier', '/reglages/historique-sla', async p => { await p.getByRole('checkbox', { name: 'Tout sélectionner' }).check({ timeout: SLOW }); await p.getByRole('button', { name: 'Justifier', exact: true }).click({ timeout: SLOW }); }, p => p.getByLabel('Motif du dépassement'), true],
   ['tache-planifiee', '/planning', button(/^10:00 · Préparer le poste/), dialog],
   ['evenements-webhook', '/reglages/extensions', p => p.getByRole('switch', { name: /^Webhooks sortants/ }).click({ timeout: 4000 }), p => p.getByText('Changement qui avance')], // v14.6
   ['cle-droits', '/reglages/api/4', button('Modifier les droits', true), p => p.getByRole('checkbox', { name: /^Lire les statistiques/ })], // v16.5
@@ -636,7 +649,7 @@ async function pass(spec) {
     {
       const made = [], record = r => { if (r.request().method() === 'POST') made.push(r.request().postDataJSON()); return r.fallback(); };
       const SLA = u => u.pathname === '/api/sla-policies';
-      await page.route(SLA, record); await page.goto(base + '/reglages/horaires', { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
+      await page.route(SLA, record); await page.goto(base + '/reglages/objectifs-sla', { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
       try { await page.locator('input[aria-label^="Low"]').last().fill('72', { timeout: 4000 }); await page.getByRole('button', { name: 'Save the table' }).click({ timeout: 4000 }); await page.waitForTimeout(400); } catch (e) { console.log(`      ${e.message.split('\n')[0]}`); }
       await page.unroute(SLA, record);
       if (made[0]?.name !== 'Low priority') failures.push(`[en] objectif SLA créé depuis le tableau : nom ${JSON.stringify(made[0]?.name)}`);
@@ -846,7 +859,7 @@ async function pass(spec) {
   }
   // v18.0-18.1: the automations in one view, then a rule as a diagram: one part opened beside it (kept
   // in the address), steps moved, added and removed, the try-out written on the cards
-  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('schema')))) {
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => 'schema'.startsWith(x)))) {
     state.anonymous = false; state.me = null;
     const wrong = [], sent = [];
     const step = async (what, fn) => { if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v18-${theme}-${wrong.length}.png`) }).catch(() => {}); } };
@@ -927,6 +940,80 @@ async function pass(spec) {
     await page.unroute(RULES, answers);
     if (wrong.length) failures.push(`[${theme}] automatisations et règle en schéma : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} automatisations et règle en schéma`);
+  }
+
+  // v19.0: from the overview to one objective, its levels, the try-out with what is written, a ready-made
+  // start, the internal limit of a team, a calendar, and a miss justified from the history
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('schema-sla')))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], sent = [];
+    const step = async (what, fn) => { if (!await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; })) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v19-${theme}-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = p => page.goto(base + p, { waitUntil: 'networkidle' });
+    const press = name => page.getByRole('button', { name, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    const card = name => page.getByRole('button', { name }).locator('visible=true').first();
+    const at = async re => { await page.waitForURL(re, { timeout: 4000 }); return true; };
+    const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const record = r => {
+      const q = r.request(), p = new URL(q.url()).pathname;
+      if (q.method() === 'GET') return r.fallback();
+      if (!/^\/api\/((sla|sla-policies|teams|calendars)(\/|$)|tickets\/\d+\/sla\/)/.test(p)) return r.fallback(); // the rest leaves by itself (presence, drafts)
+      const body = q.postDataJSON(); sent.push([q.method(), p, body]);
+      if (p === '/api/sla-policies') return r.fulfill(json({ id: 9, policies: [...MOCK['/api/sla-policies'].policies, { ...body, id: 9, position: 9 }] }));
+      if (/^\/api\/sla-policies\/\d+$/.test(p)) return r.fulfill(json({ policies: MOCK['/api/sla-policies'].policies.map(x => (x.id === Number(p.split('/').at(-1)) ? { ...x, ...body } : x)) }));
+      if (p === '/api/teams/1/ola') return r.fulfill(json(MOCK['/api/teams'].map(x => ({ ...x, ...body }))));
+      return r.fallback();
+    };
+    await page.route(API, record);
+    const last = (m, p) => sent.filter(c => c[0] === m && c[1] === p).at(-1)?.[2];
+    await go('/reglages/sla');
+    await step('vue d\'ensemble : ce qui manque mène à la bonne page', async () => { await page.getByRole('link', { name: 'Ajouter une escalade' }).click({ timeout: 4000 }); return at(/\/reglages\/objectifs-sla\/3$/); });
+    await step('vue d\'ensemble : un objectif ouvert seul', async () => { await go('/reglages/sla'); await page.getByRole('link', { name: 'Incidents urgents', exact: true }).click({ timeout: 4000 }); await at(/\/objectifs-sla\/1$/); return await card(/^Tickets concernés/).getAttribute('aria-pressed') === 'true' && await page.getByRole('heading', { name: 'Les délais', exact: true }).count() === 0; });
+    await step('niveau ajouté : ouvert, au clavier, sans pourcentage en double', async () => {
+      await press('Ajouter un niveau'); await at(/partie=niveau%3A2$/);
+      const p = page.getByLabel('Pourcentage du délai'); if (await p.inputValue() !== '75') return false;
+      await p.fill('100'); await page.getByText('Un autre niveau est déjà à ce pourcentage.').waitFor({ timeout: 4000 });
+      const shut = await page.getByRole('button', { name: 'Enregistrer', exact: true }).isDisabled();
+      await p.fill('90'); return shut && await page.getByRole('button', { name: 'Enregistrer', exact: true }).isEnabled() && await card(/^90 % .*après 7 h 12 min$/).isVisible();
+    });
+    await step('essai avec ce qui est écrit, effacé dès que l\'objectif change', async () => {
+      await press('Essayer'); await page.getByText('Rempli, mais moins précis').waitFor({ timeout: 4000 });
+      const b = last('POST', '/api/sla/test'); if (!mobile) await axe(page, `[${theme}] objectif essayé`); await page.screenshot({ path: path.join(OUT, `${theme}-objectif-essaye.png`), fullPage: mobile });
+      await page.getByLabel('Nom de l\'objectif').fill('Incidents graves'); await page.waitForTimeout(200);
+      return b.policy.id === 1 && b.policy.escalations.length === 3 && b.ticket.priority === 'normal' && !await page.getByText('Rempli, mais moins précis').count() && !sent.some(c => c[0] === 'PUT');
+    });
+    await step('objectif enregistré en entier', async () => { await press('Enregistrer'); await page.getByText('Objectif enregistré').first().waitFor({ timeout: 4000 }); const b = last('PUT', '/api/sla-policies/1'); return b.name === 'Incidents graves' && b.escalations.map(l => l.percent).join() === '50,100,90' && b.escalations[1].teamId === 1 && !await page.getByText('Modifications non enregistrées').count(); });
+    await step('modèle : un choix demandé avant de créer, rien n\'est envoyé', async () => {
+      sent.length = 0; await go('/reglages/modeles-sla'); await page.getByRole('link', { name: /^Un sujet sensible/ }).click({ timeout: 4000 });
+      const make = page.getByRole('button', { name: 'Créer l\'objectif', exact: true }); await make.waitFor({ timeout: 4000 });
+      if (!await make.isDisabled() || sent.length) return false;
+      await page.getByRole('group', { name: /^Sujets/ }).getByRole('button', { name: 'Paiement', exact: true }).click({ timeout: 4000 }); await make.click({ timeout: 4000 }); await at(/\/objectifs-sla\/9$/).catch(() => null);
+      const b = last('POST', '/api/sla-policies'); return b.conditions.subjects.join() === 'Paiement' && b.escalations.length === 2 && b.name === 'Sujet sensible';
+    });
+    await step('tableau prêt : écrit, puis enregistré ligne par ligne', async () => {
+      sent.length = 0; await go('/reglages/objectifs-sla?modele=serre'); if (await page.getByLabel('Urgente — Résolution : heures').inputValue() !== '4' || sent.length) return false;
+      await press('Enregistrer le tableau'); await page.getByText('Tableau enregistré').first().waitFor({ timeout: 4000 });
+      return sent.filter(c => c[0] === 'POST').map(c => c[2].conditions.priorities.join()).join() === 'normal,low' && last('PUT', '/api/sla-policies/3')?.ttoMinutes === 15 && last('PUT', '/api/sla-policies/2')?.ttrMinutes === 1620;
+    });
+    await step('délai interne : l\'équipe garde le reste', async () => {
+      sent.length = 0; await go('/equipe?tab=equipes'); await page.getByRole('link', { name: /^Régler le délai interne/ }).first().click({ timeout: 4000 }); await at(/equipe-1$/);
+      await page.getByLabel('Délai interne : heures').fill('6'); await press('Enregistrer'); await page.getByText('Délai interne enregistré').first().waitFor({ timeout: 4000 });
+      const b = last('PUT', '/api/teams/1/ola'); return b.olaMinutes === 360 && Object.keys(b).sort().join() === 'calendarId,escalations,olaMinutes' && b.escalations.length === 1;
+    });
+    await step('horaires : lundi copié, aperçu demandé avec ce qui est écrit', async () => {
+      await go('/reglages/horaires'); await page.getByRole('link', { name: 'Support Paris', exact: true }).click({ timeout: 4000 }); await at(/\/horaires\/1$/);
+      await page.waitForTimeout(500); sent.length = 0; await press('Copier du mardi au vendredi'); await page.waitForTimeout(700);
+      const b = last('POST', '/api/calendars/preview'); await page.getByText('se termine le').waitFor({ timeout: 4000 });
+      return b.calendar.hours.fri.length === 2 && b.calendar.hours.sat.length === 0 && b.minutes === 480 && !sent.some(c => c[0] === 'PUT');
+    });
+    await step('modifications non enregistrées : demandé avant de partir', async () => { await page.getByRole('navigation', { name: 'Fil d\'Ariane' }).getByRole('link', { name: 'Horaires' }).click({ timeout: 4000 }); await page.getByRole('button', { name: 'Abandonner' }).click({ timeout: 4000 }); return at(/\/reglages\/horaires$/); });
+    if (!mobile) await step('historique : les dépassements justifiés, pas les escalades', async () => {
+      sent.length = 0; const asked = page.waitForRequest(q => q.url().includes('/api/sla/history') && q.url().includes('policy=equipe-1') && q.url().includes('days=30'), { timeout: 4000 }); await go('/reglages/historique-sla?policy=equipe-1&days=30'); await asked;
+      await page.getByRole('checkbox', { name: 'Tout sélectionner' }).check(); await press('Justifier'); await page.getByLabel('Motif du dépassement').fill('Panne générale'); await page.getByRole('dialog').getByRole('button', { name: 'Justifier' }).click({ timeout: 4000 }); await page.waitForTimeout(500);
+      return sent.map(c => c[1]).sort().join() === '/api/tickets/12/sla/events/28/justification,/api/tickets/8/sla/events/31/justification,/api/tickets/9/sla/events/20/justification' && sent.every(c => c[2].reason === 'Panne générale');
+    });
+    await page.unroute(API, record);
+    if (wrong.length) failures.push(`[${theme}] SLA et horaires : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} SLA et horaires`);
   }
 
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }
@@ -2068,7 +2155,7 @@ async function pass(spec) {
     await step('brouillon enregistré à côté de la règle active', async () => { await page.getByLabel('Nom de la règle').fill('Clients VIP 2'); await press('Enregistrer le brouillon'); await page.waitForTimeout(400); return sent('PUT', '/api/rules/1/draft')?.[3].name === 'Clients VIP 2' && !sent('PUT', '/api/rules/1'); });
     await go('/reglages/regles/2');
     await step('brouillon publié', async () => { await press('Publier'); await page.waitForTimeout(400); const b = sent('PUT', '/api/rules/2')?.[3]; return b?.active === true && b.timer.minutes === 1440; });
-    await go('/reglages/horaires');
+    await go('/reglages/objectifs-sla');
     await step('délais par priorité : une ligne ajoutée, les autres intactes', async () => { await page.getByLabel('Basse — Résolution : heures').fill('72'); await press('Enregistrer le tableau'); await page.waitForTimeout(400); const b = sent('POST', '/api/sla-policies')?.[3]; return b?.ttrMinutes === 4320 && b.conditions.priorities.join() === 'low' && !calls.some(c => c[0] === 'PUT'); });
     await go('/analytics?tab=quality');
     await step('période choisie une fois, gardée d\'un onglet à l\'autre', async () => {

@@ -32,7 +32,7 @@ module.exports.testAutomations = async function testAutomations({ check, req, ap
     check(P + 'règles rangées par moment, brouillon, échec et état', r.status === 200 && o?.moment === 'open' && o.draft === true && o.name === 'V18 ouverture' && t?.moment === 'time' && t.active === false && h?.moment === 'during' && h.failures === 1 && h.lastFailure.action === 'priority', J([r.status, o, t, h]));
     check(P + 'tickets touchés dans les 7 derniers jours', o?.week === 2 && !!o.lastAt && h?.week === 0 && h.lastAt === null, J([o?.week, h?.week]));
     const p = of(`sla:${policy}`), m = of(`recurring:${rec}`);
-    check(P + 'escalade SLA et ticket récurrent', p?.levels === 2 && p.week === 1 && p.href === '/reglages/horaires' && m?.moment === 'date' && m.week === 1 && !!m.nextAt && m.href === `/reglages/recurrents/${rec}`, J([p, m]));
+    check(P + 'escalade SLA et ticket récurrent', p?.levels === 2 && p.week === 1 && p.href === `/reglages/objectifs-sla/${policy}` && m?.moment === 'date' && m.week === 1 && !!m.nextAt && m.href === `/reglages/recurrents/${rec}`, J([p, m]));
     check(P + 'réglages de l\'espace : rappel, fermeture des résolus', of('reminder')?.active === true && of('resolved')?.active === true && of('resolved').days === 5 && of('survey')?.moment === 'closed', J([of('reminder'), of('resolved')]));
     // Neither the address of a rule's webhook nor the identities of the schedules
     const [{ hook_secret: secret }] = await db('SELECT hook_secret FROM ticket_rules WHERE id = ?', [hook]);

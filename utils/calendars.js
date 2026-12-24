@@ -194,20 +194,58 @@ async function deleteCalendar(db, id) {
 
 // The calendar that applies to a ticket: its team's, else the space's; null = always open
 // The organisation's hours (its contract) come first, then the team's, then the space's
-async function calendarForTicket(db, ticket) {
+const calendarForTicket = async (db, ticket) => (await calendarSource(db, ticket)).calendar;
+// …and whose hours they are: { calendar, from: 'organization' | 'team' | 'space' | null }
+async function calendarSource(db, ticket) {
   if (ticket?.organization_id) {
     const [o] = await db('SELECT calendar_id FROM organizations WHERE id = ?', [ticket.organization_id]).catch(() => []);
     const c = await calendarOf(db, o?.calendar_id);
-    if (c) return c;
+    if (c) return { calendar: c, from: 'organization' };
   }
   if (ticket?.team_id) {
     const [t] = await db('SELECT calendar_id FROM teams WHERE id = ?', [ticket.team_id]).catch(() => []);
     const c = await calendarOf(db, t?.calendar_id);
-    if (c) return c;
+    if (c) return { calendar: c, from: 'team' };
   }
   const [cfg] = await db('SELECT calendar_id FROM guild_config WHERE id = 1').catch(() => []);
-  return calendarOf(db, cfg?.calendar_id);
+  const c = await calendarOf(db, cfg?.calendar_id);
+  return { calendar: c, from: c ? 'space' : null };
 }
+
+// ── v19.0: where each calendar is used, and what it gives, for its page ──
+// { [calendar id]: { space, teams: [name], organizations: [name], contracts: [name] } }
+async function usage(db) {
+  const out = {}, of = id => (out[id] ||= { space: false, teams: [], organizations: [], contracts: [] });
+  const [cfg] = await db('SELECT calendar_id FROM guild_config WHERE id = 1').catch(() => []);
+  if (cfg?.calendar_id) of(cfg.calendar_id).space = true;
+  for (const table of ['teams', 'organizations', 'contracts']) for (const r of await db(`SELECT calendar_id, name FROM ${table} WHERE calendar_id IS NOT NULL ORDER BY name LIMIT 200`).catch(() => [])) of(r.calendar_id)[table].push(r.name);
+  return out;
+}
+const minutesOf = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const weekMinutes = hours => DAYS.reduce((n, d) => n + (hours?.[d] || []).reduce((x, [a, b]) => x + minutesOf(b) - minutesOf(a), 0), 0);
+// A calendar as written, saved or not: the days of a month, whether it is open, and when a time
+// limit started at a moment (local time of the calendar) would be over
+function preview(input = {}, { month, from, minutes } = {}, now = Date.now()) {
+  const r = clean({ ...input, name: input.name || '-' });
+  if (r.error) return r;
+  const k = asCal(r.value), p = parts(now, k.tz);
+  const [y, m] = (/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '') ? month : dateKey(p.y, p.m, p.d).slice(0, 7)).split('-').map(Number);
+  const days = Array.from({ length: new Date(Date.UTC(y, m, 0)).getUTCDate() }, (_, i) => {
+    const date = dateKey(y, m, i + 1), shut = k.closed.find(c => date >= c.from && date <= c.to);
+    return { date, closed: shut ? shut.label || '' : null, ranges: shut ? [] : k.hours[DAYS[new Date(Date.UTC(y, m - 1, i + 1)).getUTCDay()]] };
+  });
+  const at = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(from || ''), wanted = Number(minutes);
+  const start = at ? zoned(+at[1], +at[2], +at[3], +at[4], +at[5], k.tz) : now;
+  const next = nextOpening(k, now);
+  return { value: {
+    month: `${y}-${String(m).padStart(2, '0')}`, today: dateKey(p.y, p.m, p.d), days, weekMinutes: weekMinutes(k.hours), openNow: isOpen(k, now), nextOpening: next ? new Date(next).toISOString() : null,
+    due: Number.isInteger(wanted) && wanted > 0 && wanted <= 525600 ? dueAt(k, start, wanted) : null,
+  } };
+}
+const dueAt = (k, start, minutes) => {
+  const end = addBusinessMinutes(k, start, minutes), counted = hasHours(k) ? nextOpening(k, start) : start;
+  return { startsAt: new Date(start).toISOString(), countsFrom: counted ? new Date(counted).toISOString() : null, dueAt: end ? new Date(end).toISOString() : null };
+};
 
 // At the opening of a ticket outside the hours: « we are closed, back on … » (if the calendar says so)
 async function outsideHoursReply({ db, client, guildId, ticket }) {
@@ -226,4 +264,4 @@ async function outsideHoursReply({ db, client, guildId, ticket }) {
 }
 
 module.exports = { DAYS, DEFAULT_HOURS, HOLIDAYS, validTz, isOpen, nextOpening, businessMinutes, addBusinessMinutes, holidaysFor, easter, clean, shape, asCal,
-  listCalendars, calendarOf, saveCalendar, deleteCalendar, calendarForTicket, outsideHoursReply, zoned };
+  listCalendars, calendarOf, saveCalendar, deleteCalendar, calendarForTicket, calendarSource, usage, preview, weekMinutes, hasHours, outsideHoursReply, zoned };

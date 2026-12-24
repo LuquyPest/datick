@@ -22,7 +22,7 @@ Ce guide reprend l'assistance d'un GLPI (tickets, utilisateurs, entités, base d
 
 1. **Instance → Espaces → Créer un espace** (ou ton espace Discord existant).
 2. **Réglages → Sujets et priorités** : recrée tes **catégories ITIL** comme sujets, avec la même arborescence.
-3. **Réglages → Horaires** : ton calendrier (heures ouvrées, jours fériés), puis tes [objectifs SLA](./mettre-en-place-un-sla).
+3. **Réglages → SLA et horaires → Horaires** : ton calendrier (heures ouvrées, jours fériés), puis tes [objectifs SLA](./mettre-en-place-un-sla).
 4. **Équipe → Équipes** : un groupe de techniciens = une équipe.
 
 ## 2. Exporter depuis GLPI

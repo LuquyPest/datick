@@ -7,9 +7,9 @@ const sla = require('../../utils/slaPolicies');
 const { recordEvent, dashboardActor } = require('../../utils/audit');
 
 const founders = (req, res, next) => (req.userIsFondateur ? next() : res.status(403).json({ error: 'Réservé aux fondateurs' }));
-const answer = async (req, res) => {
+const answer = async (req, res, more = {}) => {
   const refreshed = await sla.refreshOpenTickets(req.guildDb);
-  res.json({ policies: await sla.listPolicies(req.guildDb, { escalations: true }), refreshed });
+  res.json({ policies: await sla.listPolicies(req.guildDb, { escalations: true }), refreshed, ...more });
 };
 
 router.get('/', async (req, res, next) => {
@@ -20,7 +20,7 @@ router.post('/', founders, async (req, res, next) => {
     const r = await sla.savePolicy(req.guildDb, null, req.body || {});
     if (r.error) return res.status(400).json({ error: r.error });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'sla_policy_save', targetType: 'sla_policy', targetId: r.id, details: { name: req.body?.name } });
-    await answer(req, res);
+    await answer(req, res, { id: r.id });
   } catch (err) { next(err); }
 });
 router.put('/order', founders, async (req, res, next) => {

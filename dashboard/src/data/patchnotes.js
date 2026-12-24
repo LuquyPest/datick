@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v19.0.0',
+    date: 'à venir',
+    title: 'SLA et horaires, au même endroit',
+    titleEn: 'SLA and hours, in one place',
+    changes: [
+      { type: 'new', text: 'Réglages → SLA et horaires : une vue d\'ensemble dit ce qui est tenu, dépassé ou bientôt dépassé, quels tickets regarder et ce qu\'il reste à régler, comme des tickets sans objectif ou un calendrier sans jour férié à venir.', en: 'Settings → SLA and hours: an overview says what is met, overdue or about to be, which tickets to look at and what is left to set, such as tickets without an objective or a calendar with no public holiday ahead.' },
+      { type: 'new', text: 'Chaque objectif s\'ouvre sur sa page, une partie à la fois, avec l\'escalade lue le long du délai. Le délai interne d\'une équipe a la même page.', en: 'Each objective opens on its own page, one part at a time, with the escalation read along the time limit. The internal time limit of a team has the same page.' },
+      { type: 'new', text: 'Un essai, sur un vrai ticket ou un ticket imaginé : quel objectif, quelles échéances, quand part chaque escalade, et pourquoi pas les autres objectifs. Il marche avant d\'enregistrer.', en: 'A try-out, on a real ticket or an imagined one: which objective, which deadlines, when each escalation leaves, and why not the other objectives. It works before saving.' },
+      { type: 'new', text: 'Des modèles : trois tableaux de délais, cinq objectifs et quatre horaires déjà écrits, à ajuster.', en: 'Templates: three tables of time limits, five objectives and four sets of hours already written, to be adjusted.' },
+      { type: 'new', text: 'La page d\'un calendrier montre le mois qu\'il donne, où il sert, et le jour où tombe un délai.', en: 'The page of a calendar shows the month it gives, where it is used, and the day a time limit ends.' },
+      { type: 'new', text: 'Un historique de tous les dépassements et de toutes les escalades, à filtrer, à exporter en CSV et à justifier par lot.', en: 'A history of every breach and every escalation, to filter, export as CSV and justify in bulk.' },
+      { type: 'impr', text: 'Un seul mot : « délai interne » remplace « objectif interne » pour une équipe. Il se règle avec les objectifs, et la page de l\'équipe y mène.', en: 'One word: « internal time limit » replaces « internal objective » for a team. It is set with the objectives, and the team\'s page leads there.' },
+    ],
+  },
+  {
     version: 'v18.4.0',
     date: '23 décembre 2026',
     title: 'Les statuts et leurs passages, au même endroit',

@@ -233,6 +233,8 @@ async function runForGuild(ctx, now = Date.now()) {
       const [owner] = await db(`SELECT name FROM ${l.policyId ? 'sla_policies' : 'teams'} WHERE id = ?`, [l.policyId || l.ownerTeamId]);
       await require('./automationJournal').write(db, { kind: l.policyId ? 'sla' : 'ola', refId: l.policyId || l.ownerTeamId, name: owner?.name, ticketId: t.id, result: !types ? 'failed' : types.length ? 'done' : 'skipped',
         detail: { objective: l.objective, percent: l.percent, ...(types ? { done: types, ...(types.length ? {} : { why: 'nothing' }) } : { failed: [{ action: 'escalation' }] }) } });
+      await db('INSERT INTO sla_escalation_log (ticket_id, policy_id, team_id, objective, percent, result, done) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [t.id, l.policyId || null, l.ownerTeamId || fresh?.team_id || null, l.objective, l.percent, !types ? 'failed' : types.length ? 'done' : 'skipped', JSON.stringify(types || [])]).catch(err => console.error('sla: escalade', t.id, err.message));
       n++;
     }
   }

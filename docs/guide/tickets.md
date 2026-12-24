@@ -234,7 +234,7 @@ Les **3 priorités** d'avant (basse, normale, urgente) restent et suivent le niv
 
 ## Les horaires d'ouverture
 
-**Réglages → Horaires** : les **calendriers** du support. Sans calendrier, le support est ouvert tout le temps (comme avant).
+**Réglages → SLA et horaires → Horaires** : les **calendriers** du support. Sans calendrier, le support est ouvert tout le temps (comme avant).
 
 | Réglage | |
 |---|---|
@@ -247,7 +247,7 @@ L'espace choisit son calendrier ; une **équipe** peut avoir le sien (**Équipe 
 
 ## Les objectifs de délai (SLA)
 
-**Réglages → Horaires → Objectifs SLA** : trois délais par ticket, comptés en heures ouvrées du calendrier de son équipe (sinon de l'espace) ou en heures pleines.
+**Réglages → SLA et horaires → Objectifs** : trois délais par ticket, comptés en heures ouvrées du calendrier de son équipe (sinon de l'espace) ou en heures pleines.
 
 | Objectif | |
 |---|---|
@@ -271,7 +271,7 @@ Chaque objectif a jusqu'à 6 **niveaux d'escalade**, à un pourcentage de son d�
 | **Observateur** | Ajoute des membres du staff aux abonnés du ticket |
 | **Salon d'escalade** | Une alerte dans le salon d'escalade Discord (sans le sujet d'un ticket confidentiel) |
 
-La vérification tourne toutes les 5 minutes ; chaque niveau ne joue **qu'une fois** par ticket (pour la prochaine réponse, une fois par attente du demandeur), et c'est noté dans son journal. Une résolution en pause n'escalade pas. Les équipes ont aussi leur **objectif interne** (OLA), avec ses propres niveaux : voir [Équipe](./equipe#les-equipes-et-leurs-files).
+La vérification tourne toutes les 5 minutes ; chaque niveau ne joue **qu'une fois** par ticket (pour la prochaine réponse, une fois par attente du demandeur), et c'est noté dans son journal. Une résolution en pause n'escalade pas. Les équipes ont aussi leur **délai interne** (OLA), avec ses propres niveaux : voir [Équipe](./equipe#les-equipes-et-leurs-files).
 
 ## Les statuts
 
@@ -609,7 +609,7 @@ La page est une **liste** : recherche, filtres, colonnes au choix, tri, export C
 | **Rattachement** | Par les **domaines** d'adresse e-mail de l'organisation (`acme.fr` : tout contact `@acme.fr` la rejoint) ; **à la main** depuis la fiche du contact (le domaine ne le déplace plus ; « Par le domaine » revient à l'automatique) ; ou par **import** (`nom;domaines`, une ligne par organisation). Les messageries publiques (gmail.com, outlook.com…) sont refusées comme domaine |
 | **Sous-organisations** | Un niveau (« Acme » → « Acme Lyon ») : ce qui vise une organisation couvre ses sous-organisations |
 | **Horaires** | Un calendrier propre (son contrat), qui passe avant celui de l'équipe et de l'espace pour les délais en heures ouvrées |
-| **SLA** | Un objectif avec le critère **organisation** (Réglages → Horaires → Objectifs SLA) |
+| **SLA** | Un objectif avec le critère **organisation** (Réglages → SLA et horaires → Objectifs) |
 | **Équipe, responsable** | Ses tickets vont à son équipe (si ni le sujet ni un tag n'en désignent une) ; son responsable de compte peut être prévenu (destinataire « le responsable de l'organisation » des notifications) |
 | **Champs et notes** | Contrat, téléphone… (20 champs libres) et des notes internes |
 | **Portail** | Qui voit les tickets de l'organisation dans l'[espace membre](./espace-membre#les-tickets-de-son-organisation) : personne, ses responsables ou tous ses membres |

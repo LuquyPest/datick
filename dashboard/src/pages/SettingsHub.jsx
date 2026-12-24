@@ -168,8 +168,8 @@ export default function SettingsHub() {
     );
   }
 
-  // ── v18.0: the automations, one place with its tabs instead of the menu of the settings ──
-  if (current.category === 'automatismes') {
+  // ── v18.0: the automations; v19.0: the time limits. One place with its tabs instead of the menu of the settings ──
+  if (category.tabs) {
     return (
       <main ref={mainRef} className="p-4 md:p-6 space-y-5 max-w-6xl" aria-labelledby="settings-page-title">
         <header className="space-y-3">
@@ -181,8 +181,8 @@ export default function SettingsHub() {
             <h1 id="settings-page-title" className="text-xl font-bold text-ink-1"><span>{category.label}</span><span className="sr-only">{' : '}</span><span className="sr-only">{current.label}</span></h1>
             <p className="text-sm text-ink-3">{current.description}</p>
           </div>
-          <nav aria-label="Automatisations" className="flex flex-wrap gap-x-1 border-b border-overlay/8">
-            {pages.filter(p => p.category === 'automatismes').map(p => (
+          <nav aria-label={category.label} className="flex flex-wrap gap-x-1 border-b border-overlay/8">
+            {pages.filter(p => p.category === category.id).map(p => (
               <NavLink key={p.id} to={`/reglages/${p.id}`} onClick={leave} className={({ isActive }) => `px-3 py-2.5 text-sm border-b-2 -mb-px ${isActive ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{p.label}</NavLink>
             ))}
           </nav>
