@@ -153,7 +153,7 @@ router.put('/:id/permissions', async (req, res) => {
   if (!canManageGrades(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
     const gradeId = parseInt(req.params.id);
-    const [grade] = await req.guildDb('SELECT id FROM grades WHERE id = ?', [gradeId]);
+    const [grade] = await req.guildDb('SELECT id, name FROM grades WHERE id = ?', [gradeId]);
     if (!grade) return res.status(404).json({ error: 'Grade introuvable' });
 
     if (await holdsGrade(req, gradeId)) return res.status(403).json({ error: 'Impossible de modifier un grade que tu possèdes' });
@@ -171,7 +171,7 @@ router.put('/:id/permissions', async (req, res) => {
     await logAudit(
       req.session.user.id, req.session.user.username,
       'grade_permissions_update', 'grade', gradeId,
-      { permissions: validPerms }, req.guildDb
+      { name: grade.name, permissions: validPerms, added: validPerms.filter(p => !current.includes(p)), removed: current.filter(p => !validPerms.includes(p)) }, req.guildDb
     );
 
     scheduleResync(req.guildDb, req.app.locals.client, req.guildId);

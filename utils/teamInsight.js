@@ -108,4 +108,4 @@ async function teamFigures(db, period, now = new Date()) {
     .filter(r => did(r) || did(r.previous)).sort((a, b) => b.tickets_closed - a.tickets_closed);
 }
 
-module.exports = { personOf, gradeImpact, teamFigures, monthBounds };
+module.exports = { below, personOf, gradeImpact, teamFigures, monthBounds };

@@ -179,7 +179,7 @@ The dashboard **installs like an app** (PWA), on Android, iPhone and desktop: br
 
 ## Guest access
 
-**Guest access** (founders): a temporary read-only link to chosen tickets, for an outside person without a Discord account (a partner's moderator, an adviser…). From one hour to 30 days, internal notes included or not, each view written to the log, revocable at any time.
+**Guest access** (founders): a temporary read-only link to chosen tickets, for an outside person without a Discord account (a partner's moderator, an adviser…). From one hour to 30 days, internal notes included or not, each view written to the log, revocable at any time. Tickets are found by title, person or numbers (« 12, 45 »); beside it, the page says what the person will see. An expired or revoked access is **made again** in one click, with a new link.
 
 ## Tickets by e-mail
 

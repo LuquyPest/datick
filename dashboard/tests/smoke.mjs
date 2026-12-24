@@ -191,6 +191,9 @@ const PAGES = [
   ['equipe', '/equipe', 'Nouvel arrivant'],
   ['personne', '/reglages/equipe/2', 'Compétences et langues'], // v16.3
   ['personne-droits', '/reglages/equipe/2?onglet=droits', 'Ce que cette personne peut faire'],
+  // v20.2: the team at a glance, its absences, what was changed; a group of « Accès par tag »
+  ['equipe-ensemble', '/reglages/equipe?tab=ensemble', 'À regarder'], ['equipe-absences', '/reglages/equipe?tab=absences', 'Absences planifiées'], ['equipe-historique', '/reglages/equipe?tab=historique', 'Permissions du grade changées'],
+  ['personne-historique', '/reglages/equipe/2?onglet=historique', 'Grade donné'], ['roles-groupe', '/reglages/roles/1', 'Qui verra quoi'], ['roles-nouveau', '/reglages/roles/nouveau', 'Nom du groupe'],
   ['personne-activite', '/reglages/equipe/2?onglet=activite', 'Derniers tickets fermés'],
   ['grade-page', '/reglages/grades/2', 'Droits sensibles'],
   ['grade-nouveau', '/reglages/grades/nouveau', 'Partir d\'un modèle'],
@@ -464,7 +467,7 @@ const STATES = [
   ['tag', '/reglages/tags', button('Nouveau tag'), dialog],
   ['grades-comparer', '/reglages/grades', button('Comparer', true), p => p.getByRole('region', { name: 'Comparaison des grades' })], // v16.3
   ['invitation', '/reglages/equipe', button('Inviter', true), dialog],
-  ['role', '/reglages/roles', button('Nouveau groupe'), dialog],
+  ['role', '/reglages/roles', link('Nouveau groupe'), p => p.getByLabel('Nom du groupe')], // v20.2: a page, no longer a window
   ['blocage', '/reglages/blacklist', button('Bloquer une personne', true), p => p.getByLabel('Personne à bloquer')],
   ['panel', '/reglages/panels', async p => { await p.getByRole('link', { name: 'Nouveau panel' }).click({ timeout: 4000 }); }, p => p.getByLabel('Nom interne')],
   ['formulaire', '/reglages/formulaires', async p => { await p.getByRole('link', { name: 'Nouveau formulaire' }).click({ timeout: 4000 }); }, p => p.getByLabel('Nom du formulaire')],
@@ -1839,6 +1842,70 @@ async function pass(spec) {
     quiet(); page.off('dialog', answer); await page.unroute(API, record);
     if (wrong.length) failures.push(`[${theme}] équipe et droits : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} équipe et droits : conséquences d'un grade, fondateur confirmé, droits réels, mois d'avant`);
+  }
+
+  // v20.2: what waits in the team is done from the overview; a grade and a group are tried before they are
+  // given; why a ticket is not seen; ready grades; several numbers for a guest
+  if (theme === 'dark' && wants('equipe')) {
+    const ko = m => failures.push(`[${theme}] équipe et accès : ${m}`), count = failures.length, calls = [], asked = [];
+    state.anonymous = false;
+    const watch = r => { const q = r.request(); if (q.method() !== 'GET') calls.push([q.method(), new URL(q.url()).pathname, q.postDataJSON()]); return r.fallback(); };
+    await page.route(API, watch);
+    const quiet = answering(page, m => { asked.push(m); return true; });
+    const sent = (method, p) => calls.find(c => c[0] === method && c[1] === p);
+    const until = async (f, m) => { for (let i = 0; i < 40; i++) { if (await f()) return; await page.waitForTimeout(100); } ko(m); };
+    await page.goto(base + '/reglages/equipe?tab=ensemble', { waitUntil: 'networkidle' });
+    const todo = page.getByRole('region', { name: 'À regarder' });
+    await todo.getByRole('button', { name: 'Accepter' }).click();
+    await until(() => sent('PATCH', '/api/users/4/role')?.[2].role === 'support' && /sans aucun droit/.test(asked[0]), 'la personne en attente n\'est pas acceptée');
+    await todo.getByRole('button', { name: /^Invitations restées sans réponse/ }).click();
+    if (await todo.getByRole('button', { name: 'Accepter' }).count()) ko('deux sujets ouverts à la fois');
+    await todo.getByRole('button', { name: 'Renvoyer' }).click();
+    await until(() => !!sent('POST', '/api/invitations/5/resend'), 'l\'invitation n\'est pas renvoyée');
+    await todo.getByRole('button', { name: /^Comptes sans double authentification/ }).click();
+    if (!await todo.getByText('bloqué jusqu\'à ce qu\'elle soit activée').isVisible()) ko('compte bloqué non signalé');
+    await page.goto(base + '/reglages/equipe/2', { waitUntil: 'networkidle' });
+    calls.length = 0;
+    await page.getByLabel('Attribuer un grade').selectOption({ label: 'Responsable' });
+    await page.getByRole('button', { name: 'Retirer le grade « Support »' }).click();
+    const draft = page.getByRole('region', { name: 'Avant d\'appliquer' });
+    await until(() => JSON.stringify(calls.filter(c => c[2]?.grades).at(-1)?.[2].grades) === '[1]', 'l\'aperçu ne porte pas sur les grades voulus');
+    await until(async () => /Ne pourra plus[^]*Répondre aux utilisateurs/.test(await draft.innerText()), 'ce que la personne perd n\'est pas dit');
+    if (calls.some(c => c[1].startsWith('/api/users/'))) ko('un grade change avant « Appliquer »');
+    await page.screenshot({ path: path.join(OUT, 'dark-personne-apercu.png') });
+    await draft.getByRole('button', { name: 'Appliquer' }).click();
+    await until(() => !!sent('DELETE', '/api/users/2/grades/2'), 'grade non retiré');
+    const order = calls.filter(c => c[1].startsWith('/api/users/')).map(c => c[0]).join();
+    if (order !== 'POST,DELETE') ko(`ordre des changements : ${order}`);
+    await page.getByRole('tab', { name: 'Ce que voit cette personne' }).click();
+    await page.getByLabel('Chercher un ticket').fill('paiement');
+    await page.getByRole('button', { name: /^#8 / }).click();
+    await until(async () => await page.getByText('Non, cette personne ne voit pas').isVisible() && await page.getByText('Ce ticket est réservé à un grade que cette personne n\'a pas :').isVisible(), 'la raison n\'est pas dite');
+    await page.goto(base + '/reglages/roles/1', { waitUntil: 'networkidle' });
+    calls.length = 0;
+    await page.getByRole('group', { name: 'Personnes' }).getByRole('button', { name: 'Malo' }).click();
+    await until(() => page.getByRole('complementary', { name: 'Qui verra quoi' }).getByText('Ne verra plus 5 ticket(s) ouvert(s)').isVisible(), 'groupe : la conséquence n\'est pas dite');
+    if (calls.some(c => c[1].startsWith('/api/roles'))) ko('groupe changé avant d\'enregistrer');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await until(() => sent('PUT', '/api/roles/1/members')?.[2].userIds.join() === '2,3', 'groupe non enregistré');
+    if (sent('PUT', '/api/roles/1/tags')) ko('tags renvoyés sans changement');
+    await page.goto(base + '/reglages/invites', { waitUntil: 'networkidle' });
+    await page.getByLabel('Nom de l\'invité').fill('Cabinet Exemple');
+    await page.getByLabel('Chercher un ticket').fill('12, 45');
+    await page.getByRole('button', { name: '#12, #45' }).click();
+    if (!await page.getByText('2 ticket(s), et aucun autre').isVisible()) ko('accès invité : ce qui sera vu n\'est pas dit');
+    await page.getByRole('button', { name: 'Créer le lien' }).click();
+    await until(() => sent('POST', '/api/guest-invites')?.[2].ticketIds.join() === '12,45', 'accès invité non créé');
+    await page.route('**/api/grades', r => (r.request().method() === 'GET' ? r.fulfill({ json: [] }) : r.fallback()));
+    await page.goto(base + '/reglages/grades', { waitUntil: 'networkidle' });
+    calls.length = 0;
+    await page.getByRole('checkbox', { name: /^Responsable d'équipe/ }).uncheck();
+    await page.getByRole('button', { name: 'Créer ces grades' }).click();
+    await until(() => calls.filter(c => c[1] === '/api/grades').map(c => c[2].name).join() === 'Lecture seule,Support', 'grades de départ non créés');
+    await page.screenshot({ path: path.join(OUT, 'dark-grades-depart.png') });
+    await page.unroute('**/api/grades'); quiet(); await page.unroute(API, watch);
+    if (failures.length > count) await page.screenshot({ path: path.join(OUT, 'echec-equipe-acces.png') });
+    console.log(`${failures.length > count ? 'FAIL' : 'PASS'}  ${theme} équipe et accès : à regarder, aperçu d'un grade et d'un groupe, pourquoi un ticket, grades de départ, invité`);
   }
 
   // v16.2: a form tried as on Discord and as on the site without opening a ticket, what Discord does not have

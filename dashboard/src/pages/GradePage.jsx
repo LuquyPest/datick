@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Copy, Loader2, Trash2 } from 'lucide-react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
@@ -47,6 +47,7 @@ function Impact({ people, isNew }) {
 
 export default function GradePage() {
   const { gradeId } = useParams(), navigate = useNavigate(), given = useLocation().state?.copy, isNew = gradeId === 'nouveau';
+  const [params] = useSearchParams(), model = STARTERS.find(s => s.id === params.get('modele'));
   const { user } = useAuth(), founder = user?.role === 'fondateur', holds = id => founder || user?.permissions?.includes(id);
   const [saved, setSaved] = useState(null), [g, setG] = useState(null), [grades, setGrades] = useState([]), [failed, setFailed] = useState(''), [busy, setBusy] = useState(false), [people, setPeople] = useState(null);
   useEffect(() => {
@@ -54,7 +55,7 @@ export default function GradePage() {
     api.get('/grades').then(r => {
       const list = Array.isArray(r.data) ? r.data : [], found = isNew ? NEW : list.find(x => String(x.id) === gradeId);
       setGrades(list);
-      if (found) { setSaved(found); setG(isNew && given ? { ...NEW, ...given } : found); } else setFailed('Grade introuvable');
+      if (found) { setSaved(found); setG(isNew && given ? { ...NEW, ...given } : isNew && model ? { ...NEW, name: model.name, color: model.color, permissions: model.permissions.filter(holds) } : found); } else setFailed('Grade introuvable');
     }).catch(err => setFailed(err.response?.data?.error || 'Erreur'));
   }, [gradeId, isNew]);
   const dirty = !!g && key(g) !== key(saved);

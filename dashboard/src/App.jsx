@@ -31,6 +31,7 @@ const FormPage    = lazy(() => import('./pages/FormPage'));
 const PanelPage   = lazy(() => import('./pages/PanelPage'));
 const GradePage   = lazy(() => import('./pages/GradePage'));
 const PersonPage  = lazy(() => import('./pages/PersonPage'));
+const RolePage    = lazy(() => import('./pages/RolePage'));
 const ServicePage = lazy(() => import('./pages/ServicePage'));
 const Login       = lazy(() => import('./pages/Login'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
@@ -381,6 +382,7 @@ export default function App() {
                         <Route path="reglages/objectifs-sla/:objectiveId" element={<RequireRole role="fondateur"><ErrorBoundary><ObjectivePage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/horaires/:calendarId" element={<RequireRole role="fondateur"><ErrorBoundary><CalendarPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/equipe/:userId" element={<RequireRole role="fondateur" perm="manage_users"><ErrorBoundary><PersonPage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/roles/:roleId" element={<RequireRole role="fondateur"><ErrorBoundary><RolePage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/grades/:gradeId" element={<RequireRole role="fondateur" perm="manage_grades"><ErrorBoundary><GradePage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/formulaires/:formId" element={<RequireRole role="fondateur"><ErrorBoundary><FormPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/champs/:fieldId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><FieldPage /></ErrorBoundary></RequireRole>} />
