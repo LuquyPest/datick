@@ -6,6 +6,16 @@ const ticket = (id, o = {}) => ({ id, owner_id: '2000000000000000' + String(id).
   last_message_at: iso(10 * id), created_at: iso(60 * id), closed_at: null, assignees: [{ user_id: '1', username: 'Daryu', avatar: null }],
   sla: id % 2 ? { hours: 2, elapsedMinutes: 150, state: 'breached', since: iso(150) } : { hours: 4, elapsedMinutes: 60, state: 'ok', since: iso(60) }, ...o });
 export const days = n => Array.from({ length: n }, (_, i) => ({ date: new Date(now - (n - 1 - i) * 864e5).toISOString().slice(0, 10), count: (i * 7) % 5 + 1 }));
+// v21.4: the cost of a ticket at a rate, and the figures of a block of a dashboard
+const costOf = rate => ({ currency: 'EUR', ticket: { id: 1, subject: 'Problème de paiement 1', status: 'open', team: 'Paiements', createdAt: iso(60) }, fixedCents: 500, totalCents: rate / 2 + 500 + 890,
+  time: [{ userId: '1', userTag: 'Daryu', seconds: 1800, rateCents: rate, cents: rate / 2, source: 'user', rates: { user: rate, team: null, space: 4500 }, entries: [{ id: 1, at: iso(50), seconds: 1800, running: false, manual: true, note: 'Appel avec la banque' }] }],
+  extras: [{ id: 1, label: 'Remboursement des frais de port', amountCents: 890, by: 'Daryu', createdAt: iso(20) }] });
+const boardFigures = w => ({
+  count: { kind: 'count', metric: w.metric, count: { open: 27, unassigned: 6, mine: 4, waiting: 5, breached: 2, created: 31, closed: 28 }[w.metric] },
+  chart: { kind: 'chart', days: days(w.filters?.days || 30).map(d => ({ day: d.date, created: d.count, closed: Math.max(0, d.count - 1) })) },
+  list: { kind: 'list', tickets: [{ id: 1, subject: 'Problème de paiement 1', priority: 'urgent', created_at: iso(60) }, { id: 2, subject: 'Imprimante du 2e étage hors service', priority: 'normal', created_at: iso(3000) }] },
+  sla: { kind: 'sla', ttoPct: 92, ttrPct: 81, tickets: 24 }, satisfaction: { kind: 'satisfaction', count: 9, average: 4.6, goodPct: 89, distribution: [0, 0, 1, 2, 6] }, fcr: { kind: 'fcr', pct: 46, first: 13, answered: 28 },
+}[w.kind] || { error: 'Bloc inconnu' });
 // Form of a service of the catalogue (v14): two steps, a condition, a help text, a colleague
 const FORM = [{ key: 'kind', label: 'Matériel', type: 'radio', choices: ['Portable', 'Écran'], required: true, default: '', showIf: null },
   { key: 'model', label: 'Modèle souhaité', type: 'text', choices: [], required: true, default: '', showIf: { key: 'kind', equals: 'Portable' }, help: 'La référence, si tu la connais.' },
@@ -747,11 +757,25 @@ export const MOCK = {
     assigneeId: '1', assigneeName: 'Daryu', teamId: null, tickets: 2, openTickets: 2, createdAt: iso(600), resolvedAt: null, tasks: [{ id: 1, title: 'Commander 50 licences de plus', done: false }],
     linked: [{ id: 1, subject: 'Problème de paiement', status: 'open', owner_tag: 'Membre', resolved_at: null, created_at: iso(120) }] },
   '/api/problems/ticket/1': { problems: [{ id: 1, title: 'Passerelle VPN saturée', status: 'known_error', workaround: 'Se reconnecter sur vpn2.example.com' }] },
-  '/api/dashboards': { boards: [{ id: 1, name: 'Suivi du support', sharing: 'team', teamId: 1, ownerId: '1', ownerName: 'Daryu', mine: true,
-    widgets: [{ kind: 'count', metric: 'open', title: '', filters: { days: 30 } }, { kind: 'count', metric: 'unassigned', title: '', filters: { days: 30 } }, { kind: 'satisfaction', title: '', filters: { days: 30 } }, { kind: 'list', title: 'Urgent à traiter', limit: 5, filters: { days: 30 } }] }] },
-  '/api/costs/settings': { currency: 'EUR', defaultRateCents: 4500, fixedCents: 500, userRates: { '1': 6000 }, teamRates: {} },
-  '/api/costs/report': { currency: 'EUR', by: 'organization', totalCents: 41250, rows: [{ key: '1', label: 'Acme', tickets: 4, seconds: 21600, timeCents: 36000, fixedCents: 2000, extraCents: 3250, totalCents: 41250 }] },
-  '/api/costs/tickets/1': { currency: 'EUR', time: [{ userId: '1', userTag: 'Daryu', seconds: 1800, rateCents: 6000, cents: 3000 }], fixedCents: 500, extras: [{ id: 1, label: 'Remboursement des frais de port', amountCents: 890, by: 'Daryu', createdAt: iso(20) }], totalCents: 4390 },
+  '/api/dashboards': { boards: [{ id: 1, name: 'Suivi du support', description: 'Pour le point du lundi', sharing: 'team', teamId: 1, ownerId: '1', ownerName: 'Daryu', mine: true, updatedAt: iso(2000), issues: [],
+    widgets: [{ kind: 'count', metric: 'open', title: '', filters: { days: 30 } }, { kind: 'count', metric: 'unassigned', title: '', filters: { days: 30 } }, { kind: 'satisfaction', title: '', filters: { days: 30 } }, { kind: 'list', title: 'Urgent à traiter', limit: 5, filters: { days: 30 } }] },
+  { id: 2, name: 'Vue de la direction', description: null, sharing: 'space', teamId: null, ownerId: '2', ownerName: 'Lina', mine: false, updatedAt: iso(9000), widgets: [{ kind: 'sla', title: '', filters: { days: 30 } }, { kind: 'chart', title: '', filters: { days: 14 } }] },
+  { id: 3, name: 'Ancienne équipe', description: null, sharing: 'private', teamId: null, ownerId: '1', ownerName: 'Daryu', mine: true, updatedAt: iso(90000), issues: [{ what: 'team', block: 0 }], widgets: [{ kind: 'count', metric: 'open', title: '', filters: { team: 99, days: 30 } }] }] },
+  // v21.4: the figures follow the blocks asked for
+  '/api/dashboards/data': q => ({ data: (q.postDataJSON()?.widgets || []).map(boardFigures) }),
+  '/api/dashboards/tickets': { total: 2, tickets: [{ id: 1, subject: 'Problème de paiement 1', owner_tag: 'membre1', status: 'open', created_at: iso(60), assignees: 'Daryu' }, { id: 2, subject: 'Imprimante', owner_tag: 'membre2', status: 'open', created_at: iso(120), assignees: null }] },
+  '/api/dashboards/1/versions': { versions: [{ id: 12, by: 'Daryu', at: iso(2000), name: 'Suivi du support', widgets: [{}, {}, {}, {}] }, { id: 11, by: 'Daryu', at: iso(9000), name: 'Suivi', widgets: [{ kind: 'count', metric: 'open', title: '', filters: { days: 30 } }] }] },
+  '/api/dashboards/screens': { screens: [{ id: 5, name: 'Mur de l\'accueil', description: null, sharing: 'space', teamId: null, ownerId: '1', ownerName: 'Daryu', mine: true, updatedAt: iso(300), issues: [], widgets: [],
+    settings: { views: [{ name: 'En ce moment', team: 1, blocks: ['open', 'waiting', 'breached', 'incidents', 'oldest'] }, { name: '', board: 1 }], seconds: 30, size: 'normal', levels: { waiting: { warn: 2, bad: 4 }, breached: { warn: null, bad: 1 } }, hideSubjects: true } }] },
+  '/api/dashboards/screens/5/versions': { versions: [] },
+  '/api/costs/settings': { currency: 'EUR', defaultRateCents: 4500, fixedCents: 500, userRates: { '1': 6000, '9': 4000 }, teamRates: {}, people: { '1': 'Daryu', '9': 'Ancien collègue' } },
+  '/api/costs/settings/history': { history: [
+    { id: 2, by: 'Daryu', at: iso(3000), settings: { currency: 'EUR', defaultRateCents: 4500, fixedCents: 500, userRates: { '1': 6000 }, teamRates: {} }, changes: [{ what: 'user', id: '1', name: 'Daryu', from: 5500, to: 6000 }, { what: 'fixed', from: 0, to: 500 }] },
+    { id: 1, by: 'Lina', at: iso(90000), settings: { currency: 'EUR', defaultRateCents: 4500, fixedCents: 0, userRates: { '1': 5500 }, teamRates: {} }, changes: [{ what: 'default', from: 0, to: 4500 }] }] },
+  '/api/costs/report': q => { const by = new URL(q.url()).searchParams.get('by') || 'organization', user = by === 'user'; return { currency: 'EUR', by, totalCents: 41250, sums: { seconds: 28800, timeCents: 36000, fixedCents: 2000, extraCents: 3250, unratedSeconds: user ? 7200 : 0 }, unrated: user ? [{ userId: '2', name: 'Lina', seconds: 7200, tickets: 2 }] : [],
+    rows: [{ key: '1', label: { organization: 'Acme', ticket: '#1 Problème de paiement 1', user: 'Daryu', team: 'Paiements' }[by], tickets: 4, seconds: 28800, timeCents: 36000, fixedCents: 2000, extraCents: 3250, unratedSeconds: user ? 7200 : 0, totalCents: 41250 }] }; },
+  '/api/costs/tickets/1': costOf(6000),
+  '/api/costs/settings/try': { currency: { before: 'EUR', after: 'EUR' }, before: { totalCents: 41250, unratedSeconds: 7200 }, after: { totalCents: 48750, unratedSeconds: 0 }, changed: 3, read: 14, changes: [], people: [{ key: '2', label: 'Lina', before: 0, after: 7500 }], tickets: [{ key: '1', label: '#1 Problème de paiement 1', before: 4390, after: 5390 }], ticket: null },
   '/api/profile/ui-prefs': { listColumns: ['user', 'status', 'priority', 'assignee', 'team', 'organization', 'created'], ticketTabs: [8, 1, 2] },
   // v12.2: a tab tells the SLA state and the last message (preview on hover)
   '/api/tickets/brief': [{ id: 8, subject: 'Accès au partage', status: 'open', owner_tag: 'claire@ext.test', priority: 'urgent', sla: 'breached', last_message_at: iso(1), last: { source: 'user', author_tag: 'claire@ext.test', created_at: iso(1), excerpt: 'Toujours pas accès au partage Compta' } },

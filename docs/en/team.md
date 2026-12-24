@@ -150,9 +150,31 @@ One sending a minute at most, 2000 characters title included.
 
 ## Dashboards
 
-**Boards** menu: everyone builds their **dashboards** out of **widgets** — a **counter** (open tickets, open and unassigned, my tickets, created or closed over the period, SLA objectives breached, waiting for the requester), a **curve** of tickets created and closed per day, a **list** of open tickets (urgent first), the rate of **SLA objectives met**, **satisfaction** (average, share of 4 or 5, distribution), **first contact resolution** (see below). Each widget has its **filters**: team, organisation (sub-organisations included), priority, period.
+**Boards** menu: it opens on the last board looked at on this device. **All boards** lists them, with who sees them and what is wrong (a block aimed at a deleted team, for instance); **Wall screens** sets the screens of the [NOC mode](#noc-mode).
 
-A board is **personal**, **shared with a team** you belong to, or (founders) **with all the staff**; only its author changes it. Figures are always computed for **whoever looks**, through what they are allowed to see: the same shared board does not show a confidential ticket to someone who cannot see it.
+### Composing a board
+
+**New board** offers six boards ready to use: **My day**, **Following a team**, **Following a client**, **Urgent matters**, **Support quality**, **Outages and requests**; you can also start from nothing. The board shows at once with your real figures, and nothing exists before you save it.
+
+| Block | What it shows |
+|---|---|
+| **A number** | Open tickets, open and unassigned, my open tickets, waiting for the requester, SLA objectives breached, tickets created or closed over the period |
+| **Curve** | Tickets created and closed, day by day |
+| **List** | Open tickets, urgent first |
+| **SLA objectives met** | The share of times met, for first response and resolution |
+| **Satisfaction** | The average, the share of 4 or 5, the distribution |
+| **First contact resolution** | See [the calculation methods](#calculation-methods) |
+
+- **Move**: by the handle with the mouse, by the two arrows of the block with a finger, or with the arrow keys when the handle is focused.
+- **Set a block**: click its title. You choose what it shows, its title, its width, its period and which tickets it covers (team, organisation and its sub-organisations, priority, type, subject).
+- **For every block**: one team, one organisation or one period given to the whole board at once.
+- **Previous versions**: every save keeps the version before (the last 20); taking one back puts it in the editor, to be saved.
+
+Under a number, **See tickets** shows the ones behind it.
+
+### Sharing
+
+A board is **for you**, **shared with a team** you belong to, or (founders) **with all the staff**; the editor says who will see it. Only its author changes it; the others can make a copy of their own. Figures are always computed for **whoever looks**: a ticket someone may not see is neither counted nor listed for them.
 
 ## Reports
 
@@ -232,6 +254,17 @@ The calculation is simple: the average of each day of the week over the last 12 
 ### NOC mode
 
 **Analytics → NOC mode** opens a screen without the menu, readable from a distance, for a wall screen: open tickets and those with nobody assigned, **without a first response** (and how long the oldest has waited), **SLA objective missed** and less than an hour from the deadline, urgent priorities, tickets opened and closed **today** with today's median and 90th percentile first response, **major incidents** in progress, load **per team** and the tickets waiting the longest. It refreshes every 30 seconds and a few seconds after a ticket changes. **Full screen** (or the **F** key) fills the screen; **Esc** leaves it.
+
+**Setting a screen**: **Boards → Wall screens** (or the button in NOC mode). The preview shows the screen with the figures of the moment.
+
+| Setting | What it does |
+|---|---|
+| **Views** | Up to 8, shown one after the other: the figures of the moment, for the whole support or one team, with the chosen blocks in the order you want, or one of your boards |
+| **Levels** | From which number a figure turns orange, then red, with a sign |
+| **Display** | The text size, how long each view stays, and hiding ticket subjects if visitors walk past |
+| **Name and sharing** | For you, a team, or (founders) all the staff |
+
+Each screen has its address (`/noc?ecran=…`), to open on the wall computer; a change made from a desk gets there by itself within five minutes. The arrow keys go from one view to the next, and the rotation can be stopped on the current view. With no screen chosen, `/noc` shows the display described above. A screen shows what **the account signed in on it** can see: use an account without access to confidential tickets.
 
 ### Calculation methods
 

@@ -338,7 +338,7 @@ export default function App() {
                         <Route path="planning" element={<ErrorBoundary><Planning /></ErrorBoundary>} />
                         <Route path="boite" element={<ErrorBoundary><Inbox /></ErrorBoundary>} />
                         <Route path="tous-mes-espaces" element={<ErrorBoundary><AllSpaces /></ErrorBoundary>} />
-                        <Route path="couts" element={<ErrorBoundary><Costs /></ErrorBoundary>} />
+                        <Route path="couts/*" element={<ErrorBoundary><Costs /></ErrorBoundary>} />
                         <Route path="services" element={<ErrorBoundary><Services /></ErrorBoundary>} />
                         <Route path="problemes" element={<ErrorBoundary><Problems /></ErrorBoundary>} />
                         <Route path="problemes/:id" element={<ErrorBoundary><Problems /></ErrorBoundary>} />
@@ -353,7 +353,7 @@ export default function App() {
                         <Route path="objets" element={<ErrorBoundary><Objects /></ErrorBoundary>} />
                         <Route path="objets/:id" element={<ErrorBoundary><Objects /></ErrorBoundary>} />
                         <Route path="changements" element={<ErrorBoundary><Changes /></ErrorBoundary>} />
-                        <Route path="tableaux" element={<ErrorBoundary><Boards /></ErrorBoundary>} />
+                        <Route path="tableaux/*" element={<ErrorBoundary><Boards /></ErrorBoundary>} />
                         <Route path="changements/:id" element={<ErrorBoundary><Changes /></ErrorBoundary>} />
                         <Route path="modeles" element={<RequireRole role="fondateur" perm="reply_ticket"><ErrorBoundary><Templates /></ErrorBoundary></RequireRole>} />
                         <Route path="modeles/:templateId" element={<RequireRole role="fondateur" perm="reply_ticket"><ErrorBoundary><TemplatePage /></ErrorBoundary></RequireRole>} />

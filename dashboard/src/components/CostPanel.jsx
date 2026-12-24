@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Coins, Trash2, Plus } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { Link } from 'react-router-dom';
 import { uiLocale } from '../i18n';
 
 // Fiche ticket → Coût (v5.4): founders and the manage_costs permission
@@ -26,6 +27,8 @@ export default function CostPanel({ ticketId, panelCard }) {
             <button type="button" onClick={() => act(api.delete(`/costs/tickets/${ticketId}/${x.id}`))} aria-label={`Retirer le frais ${x.label}`} className="text-ink-4 hover:text-red-400"><Trash2 size={11} /></button></span></li>
         ))}
       </ul>
+      {c.time.some(t => t.source === 'none') && <p className="mt-1 text-xs text-amber-400">Du temps n'a aucun taux : il compte pour zéro.</p>}
+      <Link to={`/couts/tickets/${ticketId}`} className="inline-block py-1 text-xs text-primary-light hover:underline">D'où vient ce coût</Link>
       <div className="flex gap-1.5 mt-2">
         <input value={label} onChange={e => setLabel(e.target.value)} maxLength={120} placeholder="Déplacement" aria-label="Libellé du frais" className="flex-1 min-w-0 bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1 text-xs" />
         <input value={amount} onChange={e => setAmount(e.target.value)} inputMode="decimal" placeholder="0,00" aria-label="Montant du frais" className="w-16 bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1 text-xs" />

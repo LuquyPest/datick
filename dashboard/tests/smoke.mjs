@@ -89,7 +89,18 @@ const PAGES = [
   ['planning-mois', '/planning?vue=mois', 'Planning'],
   ['planning-communs-gestion', '/planning', 'Plannings communs'],
   ['couts', '/couts', 'Acme'],
+  ['couts-sans-taux', '/couts?par=user', '2 h sans taux, comptées à zéro'], // v21.4
+  ['couts-taux', '/couts/taux', 'Taux horaire de l\'espace'],
+  ['couts-taux-personnes', '/couts/taux?personne=2', 'Passe avant tous les autres'],
+  ['couts-ticket', '/couts/tickets/1', 'Équipe du ticket'],
   ['tableaux', '/tableaux', 'Ouverts sans attribution'],
+  ['tableaux-tous', '/tableaux/tous', 'Vue de la direction'], // v21.4
+  ['tableaux-modeles', '/tableaux/modeles', 'Suivi d\'une équipe'],
+  ['tableaux-modifier', '/tableaux/1/modifier', 'Chacun y voit ses propres chiffres'],
+  ['tableaux-nouveau', '/tableaux/nouveau?modele=equipe', 'Un choix fait ici remplace celui de chaque bloc.'],
+  ['tableaux-ecrans', '/tableaux/ecrans', 'Mur de l\'accueil'],
+  ['tableaux-ecran', '/tableaux/ecrans/5', '2 vues, 30 s chacune'],
+  ['noc-ecran', '/noc?ecran=5', 'Vue 1 sur 2'],
   ['problemes', '/problemes/1?onglet=taches', 'Commander 50 licences de plus'],
   ['changements', '/changements/1', 'Ta validation est demandée'],
   ['ticket-changement', '/tickets/1?onglet=liens', 'Migration de la base de données', false, true],
@@ -522,7 +533,10 @@ const STATES = [
   ['fiche-membre', '/equipe', async p => { await button('Statistiques', true)(p); await p.getByRole('link', { name: 'Daryu' }).first().click({ timeout: 4000 }); }, p => p.locator('summary', { hasText: 'Voir les chiffres' })],
   ['article', '/faq', button('Nouvel article'), p => p.getByRole('textbox', { name: 'Texte de l\'article' })], // v15.5: a page, no longer a window
   ['message-programme', '/messages', button('Programmer', true), dialog],
-  ['tableau', '/tableaux', button('Nouveau tableau'), p => p.getByRole('group', { name: /^Widget/ }).first()],
+  ['tableau', '/tableaux', async p => { await link('Nouveau tableau')(p); await link(/^Ma journée/)(p); }, p => p.getByRole('button', { name: /^Déplacer : Mes tickets ouverts/ })], // v21.4: a page, from a board ready to use
+  ['tableau-bloc', '/tableaux/1/modifier', button(/^Régler : Tickets ouverts/), p => p.getByLabel('Ce que le bloc montre')],
+  ['tableau-tickets', '/tableaux', button('Voir les tickets', true), p => p.getByRole('dialog').getByText('Imprimante').first()],
+  ['ecran-seuils', '/tableaux/ecrans/5', button(/^Seuils/), p => p.getByLabel('Sans première réponse : seuil rouge')],
   ['organisation', '/organisations', button('Nouvelle organisation'), p => p.getByLabel('Domaines d\'adresse e-mail')],
   ['tickets-types', '/tickets', async p => { await button('Filtrer', true)(p); await button('Type', true)(p); }, p => p.getByRole('button', { name: 'Panne', exact: true })], // v15.1: in « Filtrer »
   ['tickets-dates', '/tickets', async p => { await button('Filtrer', true)(p); await button('Créé', true)(p); }, p => p.getByLabel('Du', { exact: true })],
@@ -639,6 +653,7 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
     const body = u.pathname.endsWith('/presence') && route.request().method() === 'POST'
       ? { viewers: [{ userId: '2', username: 'Collègue', avatar: null, since: now }] }
       : u.pathname.endsWith('/home') && !page.url().includes('guild=') ? { home: null } // without a home page: the list of tickets
+      : typeof MOCK[u.pathname] === 'function' ? MOCK[u.pathname](route.request()) // v21.4: an answer that follows what is asked
       : MOCK[u.pathname] ?? (route.request().method() === 'GET' ? [] : { ok: true });
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
@@ -782,6 +797,12 @@ async function pass(spec) {
       ['newsletter-nouveau', '/newsletter/nouveau', ['As it will arrive', '4 recipient(s)', 'When it leaves'], ['Comme il', 'destinataire', 'Quand', 'Maintenant', 'Absents', 'Sujet']],
       ['newsletter-fiche', '/newsletter/1', ['Their private messages are closed on Discord.', 'Retry the failures (1)'], ['Ses messages', 'Reprendre', 'Envoyé', 'Échec', 'Incertain', 'Pourquoi', 'Écrit par']],
       ['profil-evenement', '/reglages/profil?partie=notifications&volet=evenements&evenement=assigned', ['You receive it when:', 'the ticket is assigned to you now', 'None of your browsers is turned on in this space.', 'Send me a test', 'The space requires it.', 'Arrives through', 'Quiet hours: 22:00 – 07:00', 'Does not concern you today'], ['Arrive par', 'on t\'attribue', 'Pas prévu', 'en pause', 'M\'envoyer', 'Heures calmes']],
+      // v21.4: the boards, the wall screens and the costs
+      ['tableaux', '/tableaux', ['New board', 'See tickets', 'Refresh'], ['Nouveau tableau', 'Voir les tickets', 'Chiffres de']],
+      ['tableaux-modifier', '/tableaux/1/modifier', ['Name and sharing', 'Add a block'], ['Nom et partage', 'Ajouter un bloc', 'Chacun y voit']],
+      ['tableaux-ecran', '/tableaux/ecrans/5', ['2 views, 30 s each', 'Levels'], ['Seuils', 'chacune', 'Aperçu, avec']],
+      ['couts', '/couts?par=user', ['2 h without a rate', 'Set a rate'], ['sans taux', 'Donner un taux', 'par rapport à']],
+      ['couts-ticket', '/couts/tickets/1', ['Fixed amount per ticket', '1 time entry(ies)'], ['Forfait', 'Le premier taux', 'temps noté']],
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
       ['branchements', '/reglages/branchements', ['The keys are refused', 'Repair', 'Prometheus production', '3 e-mail(s) in quarantine'], ['Réparer', 'en quarantaine', 'Pas branché']],
       ['echanges', '/reglages/echanges', ['Unreadable content', 'Prometheus production', 'Kept for 30 days'], ['Contenu illisible', 'Gardé 30 jours']],
@@ -1610,6 +1631,93 @@ async function pass(spec) {
     await page.unroute(API, answers);
     if (wrong.length) failures.push(`[${theme}] base de connaissances : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} base de connaissances : à regarder, modèles, brouillon, versions, recherches, avis, côté client`);
+  }
+
+  // v21.4: a board composed from a template and put in order with the keyboard then the mouse, a wall screen
+  // read and set, a rate tried before it is saved, the cost of a ticket followed from the report
+  if (!engine && (!SOME.length || SOME.some(x => /^(tableaux|couts|noc)/.test(x)))) {
+    state.anonymous = false;
+    const wrong = [], sent = [];
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) { wrong.push(label); await page.screenshot({ path: path.join(OUT, `echec-tableaux-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = async p => { await page.goto(base + p, { waitUntil: 'networkidle' }); };
+    const press = n => page.getByRole('button', { name: n, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    const json = async (r, b) => { await new Promise(ok => setTimeout(ok, Number(process.env.LENT || 300))); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }).catch(() => {}); };
+    const CALLS = u => /^\/api\/(dashboards|costs|analytics\/noc)(\/|$)/.test(u.pathname);
+    const { boards } = MOCK['/api/dashboards'], { screens } = MOCK['/api/dashboards/screens'];
+    const answers = r => {
+      const q = r.request(), u = new URL(q.url()), m = MOCK[u.pathname], b = q.method() === 'GET' ? null : q.postDataJSON();
+      sent.push([q.method(), u.pathname, b || Object.fromEntries(u.searchParams)]);
+      if (q.method() === 'POST' && u.pathname === '/api/dashboards') return json(r, { id: 9, boards: [...boards, { ...boards[0], ...b, id: 9, issues: [] }] });
+      if (q.method() === 'PUT' && u.pathname === '/api/dashboards/screens/5') return json(r, { id: 5, screens: [{ ...screens[0], ...b }] });
+      if (q.method() === 'PUT' && u.pathname === '/api/costs/settings') return json(r, { ...MOCK[u.pathname], ...b });
+      return m === undefined ? r.fallback() : json(r, typeof m === 'function' ? m(q) : m);
+    };
+    await page.route(CALLS, answers);
+    const wrote = () => sent.filter(c => ['PUT', 'POST', 'DELETE'].includes(c[0]) && !/\/(data|tickets|try)$/.test(c[1]));
+    const order = () => page.locator('[data-block]').evaluateAll(l => l.map(x => x.getAttribute('aria-label')));
+    await step('tableau : composé depuis un modèle, rangé au clavier puis à la souris', async () => {
+      await go('/tableaux/modeles'); await page.getByRole('link', { name: /^Ma journée/ }).click({ timeout: 4000 });
+      const grip = n => page.getByRole('button', { name: `Déplacer : ${n} (flèches du clavier)` });
+      await grip('Mes tickets ouverts').focus({ timeout: 4000 }); await page.keyboard.press('ArrowRight');
+      await page.getByText('Mes tickets ouverts : place 2 sur 5').waitFor({ state: 'attached', timeout: 4000 });
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label')?.startsWith('Déplacer : Mes tickets ouverts'), null, { timeout: 4000 });
+      // The figures first: the list grows with its tickets, and what is under it moves
+      await page.waitForFunction(() => !document.querySelector('[data-block] [aria-label="Chargement"]'), null, { timeout: 5000 });
+      if (!mobile) { await grip('En attente du demandeur').dragTo(page.locator('[data-block="0"]')); if ((await order())[0] !== 'En attente du demandeur') return false; }
+      const kept = await order();
+      await press('Ajouter un bloc'); await page.getByRole('button', { name: /^Satisfaction/ }).click({ timeout: 4000 });
+      await page.getByLabel('Titre du bloc (facultatif)').fill('Notes du mois'); await page.getByText('4.6').waitFor({ timeout: 4000 });
+      await axe(page, `[${theme}] tableau en cours d'écriture`); await page.screenshot({ path: path.join(OUT, `${theme}-tableaux-ecriture.png`) });
+      await press('Nom et partage'); await page.getByLabel('Nom du tableau').fill('Le matin');
+      if (wrote().length) return false;
+      await press('Enregistrer le tableau'); await page.waitForURL(/\/tableaux\/9$/, { timeout: 4000 });
+      const [made, ...more] = wrote(); if (more.length || made[1] !== '/api/dashboards') return false;
+      const w = made[2].widgets, names = { mine: 'Mes tickets ouverts', unassigned: 'Ouverts sans attribution', breached: 'Objectifs SLA dépassés', waiting: 'En attente du demandeur' };
+      return made[2].name === 'Le matin' && made[2].sharing === 'private' && w.length === 6 && w[5].title === 'Notes du mois' && w.every(x => !('_k' in x)) && JSON.stringify(w.slice(0, 5).map(x => names[x.metric] || 'Liste de tickets')) === JSON.stringify(kept);
+    });
+    await step('écran mural : ses vues l\'une après l\'autre, arrêtées, et l\'affichage de toujours', async () => {
+      await go('/noc?ecran=5'); await page.getByRole('heading', { level: 1, name: /Mur de l'accueil/ }).waitFor({ timeout: 4000 });
+      if (!sent.some(c => c[1] === '/api/analytics/noc' && c[2].team === '1')) return false;
+      await page.getByRole('region', { name: /Attendent une réponse/ }).or(page.getByRole('heading', { name: /Attendent une réponse/ })).first().waitFor({ timeout: 4000 });
+      if (await page.getByText('Problème de paiement').count()) return false; // the subjects are hidden
+      await press('Arrêter la rotation'); await page.getByRole('button', { name: 'Reprendre la rotation' }).waitFor({ timeout: 4000 });
+      await page.keyboard.press('ArrowRight'); await page.getByText('Vue 2 sur 2').waitFor({ timeout: 4000 }); await page.getByText('Urgent à traiter').waitFor({ timeout: 4000 });
+      await page.getByText('#2', { exact: true }).waitFor({ timeout: 4000 }); await axe(page, `[${theme}] écran mural, un tableau`);
+      if (await page.getByText('Imprimante du 2e étage').count()) return false;
+      await page.getByLabel('Écran mural affiché').selectOption(''); await page.getByRole('heading', { level: 1, name: 'Mode NOC' }).waitFor({ timeout: 4000 });
+      return !new URL(page.url()).searchParams.has('ecran');
+    });
+    await step('écran mural : un seuil à l\'envers refusé, puis enregistré', async () => {
+      sent.length = 0; await go('/tableaux/ecrans/5'); await page.getByRole('button', { name: /^Seuils/ }).click({ timeout: 4000 });
+      const warn = page.getByLabel('Sans première réponse : seuil orange'), save = page.getByRole('button', { name: 'Enregistrer l\'écran' });
+      await warn.fill('9'); await page.getByRole('alert').getByText('Le seuil orange doit venir avant le rouge.').waitFor({ timeout: 4000 });
+      if (!await save.isDisabled()) return false;
+      await warn.fill('3'); await save.click({ timeout: 4000 }); await page.getByText('Écran enregistré').waitFor({ timeout: 4000 });
+      const [put, ...more] = wrote();
+      return !more.length && put[2].settings.levels.waiting.warn === 3 && put[2].settings.levels.waiting.bad === 4 && put[2].settings.views.length === 2 && put[2].settings.views[1].board === 1;
+    });
+    await step('coûts : un taux essayé, rien d\'enregistré, puis enregistré', async () => {
+      sent.length = 0; await go('/couts/taux?personne=2');
+      const lina = page.getByLabel('Lina', { exact: true }); await lina.fill('75', { timeout: 4000 }); await press('Essayer ces taux');
+      await page.getByText('3 ticket(s) sur 14 changent de coût.').waitFor({ timeout: 4000 }); await axe(page, `[${theme}] taux essayés`); await page.screenshot({ path: path.join(OUT, `${theme}-couts-essai.png`), fullPage: true });
+      const tried = sent.find(c => c[1].endsWith('/try'));
+      if (tried?.[2].settings.userRates['2'] !== 7500 || wrote().length) return false;
+      await lina.fill('80'); await page.getByText('Les taux ont changé depuis le dernier essai.').waitFor({ timeout: 4000 });
+      await lina.fill('abc'); if (!await page.getByRole('button', { name: 'Enregistrer les taux' }).isDisabled()) return false;
+      await lina.fill('80,50'); await press('Enregistrer les taux'); await page.getByText('Taux enregistrés').waitFor({ timeout: 4000 });
+      const [put, ...more] = wrote();
+      return !more.length && put[1] === '/api/costs/settings' && put[2].userRates['2'] === 8050 && put[2].userRates['1'] === 6000 && put[2].defaultRateCents === 4500;
+    });
+    await step('coûts : du rapport au ticket, jusqu\'au taux retenu', async () => {
+      sent.length = 0; await go('/couts'); await page.getByRole('link', { name: 'Acme' }).click({ timeout: 4000 });
+      await page.getByRole('link', { name: '#1 Problème de paiement 1' }).click({ timeout: 4000 });
+      await page.waitForURL(/\/couts\/tickets\/1$/, { timeout: 4000 });
+      await page.getByRole('region', { name: 'Daryu' }).getByRole('listitem').filter({ hasText: 'Personne' }).getByRole('img', { name: 'Retenu' }).waitFor({ timeout: 4000 });
+      return sent.some(c => c[1] === '/api/costs/report' && c[2].in === 'organization:1' && c[2].by === 'ticket');
+    });
+    await page.unroute(CALLS, answers);
+    if (wrong.length) failures.push(`[${theme}] tableaux, écrans et coûts : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} tableaux composés, écrans muraux réglés, taux essayés`);
   }
 
   // v20.4: from what waits to its step, a backup checked, a file seen line by line before anything is written,

@@ -439,15 +439,18 @@ In the list, **Columns** chooses what shows (type, team, organisation, last mess
 
 ### Costs
 
-**Costs** menu (founders and a grade's **See and manage costs** permission): what support costs, to invoice a client or a department.
+**Costs** menu (founders and a grade's **See and manage costs** permission): what support costs internally. It is not an invoicing tool: no selling price, margin or invoice.
 
 | | |
 |---|---|
-| **Time** | The time spent on a ticket (stopwatch and time added by hand), at the hourly rate of the **person**, else of the ticket's **team**, else of the **space** (rates set by the founders) |
+| **Time** | The time spent on a ticket (stopwatch and time added by hand), at the hourly rate of the **person**, else of the ticket's **team**, else of the **space** |
 | **Fixed amount** | A fixed amount per ticket opened |
 | **Costs** | Costs added to a ticket from its view (travel, a part…), in the ticket's journal |
 
-The ticket view shows its cost; the report groups by **organisation**, **ticket**, **person** or **team** over a free period (time counts on its date, costs on theirs, the fixed amount on the opening day), and exports to **CSV**. It only counts the tickets the person can see.
+- **The report** groups by **organisation**, **ticket**, **person** or **team** over a free period, compared with the one before (time counts on its date, costs on theirs, the fixed amount on the opening day). A line opens its tickets, a ticket opens its detail. It exports to **CSV** and only counts the tickets the person can see.
+- **The cost of a ticket** (link on its view) shows, for each person, the time logged, the three possible rates and the one used, then the fixed amount and the costs.
+- **Time without a rate** counts as zero: the report points it out, with the people concerned.
+- **The rates** have their own page. Founders change them, the others read them. A trial recomputes the last 30 days, and one ticket of your choice, without saving anything. A changed rate also applies to time already spent; the previous changes keep who changed what and let you take old rates back.
 
 ## Services, together
 

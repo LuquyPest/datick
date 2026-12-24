@@ -56,6 +56,6 @@ Le **délai interne** d'une équipe (OLA) se règle au même endroit, sous **Dé
 - **Historique SLA** (fiche ticket → Objectifs SLA) : chaque pause et reprise (avec le temps passé en attente), chaque dépassement daté à son échéance, chaque prochaine réponse donnée à temps.
 - **Exception justifiée** : un dépassement qui ne dépend pas de l'équipe (panne d'un fournisseur, demandeur injoignable) se marque **Justifier** dans l'historique, avec un motif. Il faut la permission « Paramètres » ; la justification va au journal et peut être retirée.
 - **Analytiques → Vue SLA → Conformité SLA** : sur la période choisie (et par objectif, équipe ou contrat), les objectifs tenus, dépassés et justifiés. Conformité = tenus ÷ (tenus + dépassés − justifiés) : un dépassement justifié ne compte pas contre l'équipe. Le tableau **Par contrat** ventile les tickets selon le contrat qui a fourni leur objectif (« Sans contrat » pour les autres) ; le délai interne d'équipe (OLA) n'y est pas compté.
-- **Tableaux** : un widget « Objectifs SLA tenus » par équipe ou organisation.
+- **Tableaux** : un bloc « Objectifs SLA tenus » par équipe ou organisation.
 - **Analytiques → Rapports** : taux tenu par sujet, équipe, organisation, sur la période de ton choix, en XLSX ou PDF, et programmé chaque semaine par e-mail.
 - Le [rapport public](./espace-membre) peut afficher la part des tickets traités dans les délais.
