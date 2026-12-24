@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v19.0.0',
-    date: 'à venir',
+    date: '24 décembre 2026',
     title: 'SLA et horaires, au même endroit',
     titleEn: 'SLA and hours, in one place',
     changes: [
