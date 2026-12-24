@@ -179,7 +179,7 @@ Le dashboard **s'installe comme une application** (PWA), sur Android, iPhone et 
 
 ## Accès invités
 
-**Accès invités** (fondateurs) : un lien temporaire en lecture seule vers des tickets choisis, pour une personne extérieure sans compte Discord (modérateur d'un partenaire, conseil…). Durée d'une heure à 30 jours, notes internes incluses ou non, chaque consultation inscrite au journal, révocable à tout moment.
+**Accès invités** (fondateurs) : un lien temporaire en lecture seule vers des tickets choisis, pour une personne extérieure sans compte Discord (modérateur d'un partenaire, conseil…). Durée d'une heure à 30 jours, notes internes incluses ou non, chaque consultation inscrite au journal, révocable à tout moment. Les tickets se cherchent par titre, par personne ou par numéros (« 12, 45 ») ; à côté, la page dit ce que la personne verra. Un accès expiré ou révoqué se **refait** en un clic, avec un nouveau lien.
 
 ## Tickets par e-mail
 

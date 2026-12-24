@@ -18,6 +18,22 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v20.2.0',
+    date: 'à venir',
+    title: 'Équipe et accès',
+    titleEn: 'Team and access',
+    changes: [
+      { type: 'new', text: 'Réglages → Équipe → Vue d\'ensemble : personnes qui attendent d\'entrer, sans grade ou sans équipe, invitations à renvoyer, comptes sans double authentification, absences des 14 prochains jours.', en: 'Settings → Team → Overview: people waiting to get in, without a grade or a team, invitations to send again, accounts without two-factor authentication, absences of the next 14 days.' },
+      { type: 'new', text: 'Un grade donné ou retiré est d\'abord montré : ce que la personne pourra faire en plus ou en moins, et combien de tickets elle verra.', en: 'A grade given or removed is shown first: what the person will be able to do or no longer do, and how many tickets they will see.' },
+      { type: 'new', text: 'Fiche d\'une personne : ses droits en bref, et « Voit-elle ce ticket ? » qui répond et dit pourquoi.', en: 'A person\'s record: their rights in short, and “Can they see this ticket?”, which answers and says why.' },
+      { type: 'new', text: 'Historique des droits : rôles, grades, permissions, groupes, invitations et équipes, pour tout l\'espace ou une seule personne.', en: 'History of rights: roles, grades, permissions, groups, invitations and teams, for the whole space or one person.' },
+      { type: 'impr', text: 'Accès par tag : une page par groupe, qui dit avant d\'enregistrer qui verra plus de tickets et qui en verra moins.', en: 'Access by tag: one page per group, which says before saving who will see more tickets and who will see fewer.' },
+      { type: 'impr', text: 'Grades : des modèles prêts, créés d\'un coup dans un nouvel espace. Équipes : une seule ouverte à la fois, résumée quand elle est fermée.', en: 'Grades: ready-made templates, created at once in a new space. Teams: one open at a time, summed up when closed.' },
+      { type: 'impr', text: 'Accès invités : les tickets se cherchent, la page dit ce que la personne verra, un accès expiré se refait.', en: 'Guest access: tickets are looked up, the page says what the person will see, an expired access can be made again.' },
+      { type: 'fix', text: 'Un compte créé par invitation e-mail peut entrer dans un groupe d\'accès par tag et avoir des absences planifiées par l\'équipe.', en: 'An account created through an e-mail invitation can join an access by tag group and have absences planned by the team.' },
+    ],
+  },
+  {
     version: 'v20.1.0',
     date: '24 décembre 2026',
     title: 'Clients et espace client',

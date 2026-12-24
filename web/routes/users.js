@@ -69,12 +69,13 @@ router.patch('/:id/role', async (req, res) => {
     if ([req.guild?.owner_discord_id, req.guild?.inviter_discord_id].includes(req.params.id)) {
       return res.status(400).json({ error: 'Impossible de modifier le rôle du fondateur du serveur' });
     }
+    const [was] = await req.guildDb('SELECT role, username FROM dashboard_users WHERE user_id = ?', [req.params.id]);
     await req.guildDb('UPDATE dashboard_users SET role = ? WHERE user_id = ?', [role, req.params.id]);
 
     await logAudit(
       req.session.user.id, req.session.user.username,
       'user_role_change', 'user', req.params.id,
-      { role }, req.guildDb
+      { role, from: was?.role, username: was?.username }, req.guildDb
     );
 
     scheduleResync(req.guildDb, req.app.locals.client, req.guildId);

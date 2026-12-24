@@ -7410,6 +7410,13 @@ async function main() {
     r = await pub('POST', '/api/auth/invitation/accept', { body: { token: tok3, displayName: 'Trois', password: 'Une-phrase-longue 84' } }); // ggignore
     const list3 = await req('GET', '/api/invitations', { sid: sessions.F });
     check('invitations: expirée (7 jours) → refusée, listée comme expirée', r.status === 410 && /expiré/.test(r.body.error) && list3.body.find(i => i.email === 'invite3@example.com')?.status === 'expired', JSON.stringify(r.body));
+    // v20.2: sent again from the list, with a new link; the one it replaces stops working
+    mails.length = 0;
+    r = await req('POST', `/api/invitations/${list3.body.find(i => i.email === 'invite3@example.com')?.id}/resend`, { sid: sessions.F });
+    const tok3b = tokenOf(mails[0]);
+    await req('POST', `/api/invitations/${r.body.id}/resend`, { sid: sessions.F });
+    const [first3, second3] = [await pub('GET', '/api/auth/invitation', { query: { token: tok3b } }), await pub('GET', '/api/auth/invitation', { query: { token: tokenOf(mails[1]) } })];
+    check('invitations: renvoyée → nouveau lien valable, l ancien refusé', r.status === 201 && mails.length === 2 && mails[0].to === 'invite3@example.com' && !!tok3b && tok3b !== tok3 && first3.status === 410 && second3.status === 200, JSON.stringify([r.body, first3.body, second3.body]));
     const forged = `${G}.${'A'.repeat(43)}`;
     const other = `${'1'.repeat(18)}.${tok3.split('.')[1]}`;
     r = await pub('GET', '/api/auth/invitation', { query: { token: forged } });
@@ -14291,6 +14298,7 @@ async function main() {
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./clientCare').testClientCare({ check, req, app, db, G, sessions, redis, mkSession: mk });
+  await require('./teamCare').testTeamCare({ check, req, app, db, gq: globalQuery, G, sessions, mkSession: mk });
   await require('./knowledgePortal').testKnowledgePortal({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./kbAdmin').testKbAdmin({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./serviceForms').testServiceForms({ check, req, app, db, G, sessions, redis, mkSession: mk });

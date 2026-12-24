@@ -1,217 +1,44 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, X, UserCog } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Loader2, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import api from '../api';
-import toast from 'react-hot-toast';
-import { confirmToast } from '../utils/confirmToast';
-import useDialog from '../hooks/useDialog';
+import DataList from '../components/DataList';
+import { PRIMARY } from '../components/RecordPage';
+import TagPill from '../components/TagPill';
 
-const PRESET_COLORS = [
-  '#6366f1','#8b5cf6','#ec4899','#ef4444','#f97316',
-  '#eab308','#22c55e','#14b8a6','#3b82f6','#64748b'
-];
-
-const selectCls = 'bg-surface border border-overlay/8 text-ink-2 rounded-lg px-2 py-1 text-xs focus:outline-hidden focus:border-primary/50';
-
-function Chip({ color, children, onRemove, label }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium border border-overlay/8 bg-overlay/4 text-ink-1"
-      style={color ? { borderColor: `${color}60` } : undefined}>
-      {color && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />}
-      {children}
-      <button onClick={onRemove} aria-label={label} className="opacity-60 hover:opacity-100"><X size={11} /></button>
-    </span>
-  );
-}
-
-function RoleModal({ role, onClose, onSave }) {
-  const dialogRef = useDialog(onClose);
-  const [name, setName] = useState(role?.name || '');
-  const [color, setColor] = useState(role?.color || '#6366f1');
-  const [saving, setSaving] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    try { await onSave({ name: name.trim(), color }); onClose(); }
-    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-    finally { setSaving(false); }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4" onClick={onClose}>
-      <form ref={dialogRef} onSubmit={submit} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="role-modal-title"
-        className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 id="role-modal-title" className="text-sm font-semibold text-ink-1">{role ? 'Modifier le groupe' : 'Nouveau groupe'}</h2>
-          <button type="button" onClick={onClose} aria-label="Fermer" className="text-ink-3 hover:text-ink-2"><X size={16} /></button>
-        </div>
-        <div>
-          <label htmlFor="role-name" className="text-xs text-ink-3 mb-1.5 block">Nom</label>
-          <input id="role-name" value={name} onChange={e => setName(e.target.value)} maxLength={80} autoFocus
-            className="w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary" />
-        </div>
-        <div>
-          <span className="text-xs text-ink-3 mb-1.5 block">Couleur</span>
-          <div className="flex items-center gap-2 flex-wrap">
-            {PRESET_COLORS.map(c => (
-              <button type="button" key={c} onClick={() => setColor(c)} aria-label={c}
-                className={`w-7 h-7 rounded-full border-2 transition-all ${color === c ? 'border-white scale-110' : 'border-transparent'}`}
-                style={{ backgroundColor: c }} />
-            ))}
-            <input type="color" value={color} onChange={e => setColor(e.target.value)} aria-label="Autre couleur"
-              className="w-7 h-7 rounded-full cursor-pointer bg-transparent border-0 p-0" />
-          </div>
-        </div>
-        <div className="flex gap-2 pt-1">
-          <button type="button" onClick={onClose} className="flex-1 py-2 rounded-lg bg-surface text-ink-2 text-sm hover:bg-surface-hover transition-colors">Annuler</button>
-          <button type="submit" disabled={saving || !name.trim()}
-            className="flex-1 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-500 transition-colors disabled:opacity-50">
-            {role ? 'Enregistrer' : 'Créer'}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
+// Réglages → Accès par tag: groups of people attached to tags. v20.2: a list that says what is wrong with
+// each; a group is written on its page (RolePage.jsx), with who sees more or fewer tickets beside it
+const stateOf = r => (!r.tags.length ? 'tags' : !r.members.length ? 'people' : 'ok');
+const STATE = { ok: ['En service', 'text-emerald-400'], tags: ['Aucun tag : ne limite rien', 'text-ink-3'], people: ['Personne dedans : seuls les fondateurs voient ces tickets', 'text-amber-400'] };
 
 export default function Roles() {
-  const [roles, setRoles] = useState([]);
-  const [staff, setStaff] = useState([]);
-  const [tags, setTags] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [modal, setModal] = useState(null);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    Promise.all([api.get('/roles'), api.get('/users'), api.get('/tags')])
-      .then(([r, u, t]) => {
-        setRoles(r.data);
-        setStaff(u.data.filter(x => x.role === 'support'));
-        setTags(t.data);
-      })
-      .catch(() => toast.error('Erreur de chargement'))
-      .finally(() => setLoading(false));
-  }, []);
-  useEffect(() => { load(); }, [load]);
-
-  const patchRole = (id, data) => setRoles(prev => prev.map(r => (r.id === id ? { ...r, ...data } : r)));
-
-  const create = async (data) => {
-    const { data: role } = await api.post('/roles', data);
-    setRoles(prev => [...prev, role]);
-    toast.success('Groupe créé');
-  };
-  const update = async (role, data) => {
-    await api.patch(`/roles/${role.id}`, data);
-    patchRole(role.id, data);
-    toast.success('Groupe modifié');
-  };
-  const remove = async (role) => {
-    if (!await confirmToast(`Supprimer le groupe « ${role.name} » ?`)) return;
-    try {
-      await api.delete(`/roles/${role.id}`);
-      setRoles(prev => prev.filter(r => r.id !== role.id));
-      toast.success('Groupe supprimé');
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-
-  const setMembers = async (role, userIds) => {
-    try {
-      await api.put(`/roles/${role.id}/members`, { userIds });
-      patchRole(role.id, { members: staff.filter(s => userIds.includes(s.user_id)).map(s => ({ user_id: s.user_id, username: s.username, avatar: s.avatar })) });
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-  const setRoleTags = async (role, tagIds) => {
-    try {
-      await api.put(`/roles/${role.id}/tags`, { tagIds });
-      patchRole(role.id, { tags: tags.filter(t => tagIds.includes(t.id)) });
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-  };
-
+  const [roles, setRoles] = useState(null);
+  useEffect(() => { api.get('/roles').then(r => setRoles(Array.isArray(r.data) ? r.data : [])).catch(() => setRoles(false)); }, []);
+  if (roles === false) return <p className="p-6 text-sm text-ink-3">Indisponible.</p>;
+  const names = list => list.map(x => x.username || x.name).join(', ');
+  const columns = [
+    { id: 'name', label: 'Groupe', text: r => r.name, render: r => <span className="inline-flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: r.color }} aria-hidden="true" /><span translate="no">{r.name}</span></span> },
+    { id: 'tags', label: 'Tags réservés', text: r => names(r.tags), sort: r => r.tags.length, render: r => (r.tags.length ? <span className="inline-flex flex-wrap gap-1">{r.tags.map(t => <TagPill key={t.id} name={t.name} color={t.color} />)}</span> : '—') },
+    { id: 'people', label: 'Personnes', text: r => names(r.members), sort: r => r.members.length, render: r => (r.members.length ? <span translate="no">{names(r.members)}</span> : '—') },
+    { id: 'state', label: 'État', text: r => STATE[stateOf(r)][0], render: r => <span className={STATE[stateOf(r)][1]}>{STATE[stateOf(r)][0]}</span> },
+  ];
   return (
-    <div className="p-6 space-y-5">
-      {modal?.mode === 'create' && <RoleModal role={null} onClose={() => setModal(null)} onSave={create} />}
-      {modal?.mode === 'edit' && <RoleModal role={modal.role} onClose={() => setModal(null)} onSave={data => update(modal.role, data)} />}
-
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <UserCog size={20} className="text-primary-light" />
+    <div className="p-4 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold text-ink-1">Accès par tag</h1>
+          <p className="text-sm text-ink-3 mt-0.5">Un ticket qui porte le tag d'un groupe n'est vu que des personnes du groupe et des fondateurs. Un ticket sans ces tags reste vu selon les grades.</p>
         </div>
-        <button onClick={() => setModal({ mode: 'create' })}
-          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors">
-          <Plus size={14} /> Nouveau groupe
-        </button>
+        {roles?.length > 0 && <Link to="/reglages/roles/nouveau" className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouveau groupe</Link>}
       </div>
-
-      {loading ? (
-        <div className="text-center py-16 text-ink-4 text-sm">Chargement...</div>
-      ) : roles.length === 0 ? (
-        <div className="text-center py-16 space-y-3">
-          <UserCog size={36} className="text-ink-4 mx-auto" />
-          <p className="text-ink-3 text-sm">Aucun groupe : chacun voit les tickets selon son grade.</p>
-        </div>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {roles.map(role => {
-            const memberIds = role.members.map(m => m.user_id);
-            const tagIds = role.tags.map(t => t.id);
-            const freeStaff = staff.filter(s => !memberIds.includes(s.user_id));
-            const freeTags = tags.filter(t => !tagIds.includes(t.id));
-            return (
-              <div key={role.id} className="bg-surface-card border border-overlay/6 rounded-2xl p-4 space-y-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: role.color }} />
-                  <h2 className="flex-1 min-w-0 truncate text-sm font-semibold text-ink-1">{role.name}</h2>
-                  <button onClick={() => setModal({ mode: 'edit', role })} aria-label={`Modifier ${role.name}`}
-                    className="p-1.5 rounded-lg text-ink-4 hover:text-ink-2 hover:bg-overlay/6"><Pencil size={13} /></button>
-                  <button onClick={() => remove(role)} aria-label={`Supprimer ${role.name}`}
-                    className="p-1.5 rounded-lg text-ink-4 hover:text-red-400 hover:bg-red-400/10"><Trash2 size={13} /></button>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-4">Membres ({role.members.length})</p>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {role.members.map(m => (
-                      <Chip key={m.user_id} label={`Retirer ${m.username}`} onRemove={() => setMembers(role, memberIds.filter(id => id !== m.user_id))}>
-                        {m.avatar
-                          ? <img src={`https://cdn.discordapp.com/avatars/${m.user_id}/${m.avatar}.webp?size=32`} alt="" className="w-4 h-4 rounded-full" />
-                          : null}
-                        <span className="text-ink-2" translate="no">{m.username}</span>
-                      </Chip>
-                    ))}
-                    {freeStaff.length > 0 && (
-                      <select value="" onChange={e => e.target.value && setMembers(role, [...memberIds, e.target.value])}
-                        aria-label={`Ajouter un membre à ${role.name}`} className={selectCls}>
-                        <option value="">+ Ajouter</option>
-                        {freeStaff.map(s => <option key={s.user_id} value={s.user_id}>{s.username}</option>)}
-                      </select>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-4">Tags ({role.tags.length})</p>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {role.tags.map(t => (
-                      <Chip key={t.id} color={t.color} label={`Retirer ${t.name}`} onRemove={() => setRoleTags(role, tagIds.filter(id => id !== t.id))}>
-                        {t.name}
-                      </Chip>
-                    ))}
-                    {freeTags.length > 0 && (
-                      <select value="" onChange={e => e.target.value && setRoleTags(role, [...tagIds, Number(e.target.value)])}
-                        aria-label={`Rattacher un tag à ${role.name}`} className={selectCls}>
-                        <option value="">+ Ajouter</option>
-                        {freeTags.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                      </select>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {roles === null ? <Loader2 size={18} className="animate-spin text-ink-4" aria-label="Chargement" /> : !roles.length ? (
+        <section className="rounded-2xl border border-overlay/6 bg-surface-card p-5 space-y-3 max-w-3xl">
+          <h2 className="text-sm font-semibold text-ink-1">Aucun groupe : chacun voit les tickets selon son grade</h2>
+          <ol className="list-decimal pl-5 space-y-1 text-sm text-ink-2"><li>Choisis un tag, par exemple « Paie » ou « Litige ».</li><li>Choisis les personnes qui peuvent voir ses tickets.</li><li>Vérifie à côté qui ne les verra plus, puis enregistre.</li></ol>
+          <Link to="/reglages/roles/nouveau" className={PRIMARY}><Plus size={13} aria-hidden="true" />Créer un premier groupe</Link>
+        </section>
+      ) : <DataList id="accessgroups" label="Groupes" rows={roles} columns={columns} href={r => `/reglages/roles/${r.id}`} searchLabel="Chercher un groupe" empty="Aucun groupe"
+        filters={[{ id: 'etat', label: 'État', options: Object.entries(STATE).map(([value, [label]]) => ({ value, label })), match: (r, v) => stateOf(r) === v }]} />}
     </div>
   );
 }

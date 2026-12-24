@@ -14,13 +14,26 @@ The **founder** of a server is the person who invited the bot (failing that, the
 
 At sign-in, a staff member with access to only one server lands straight on its dashboard.
 
+## The overview
+
+**Settings → Team → Overview** says what is waiting for someone, one subject open at a time, and lets you deal with it there:
+
+- people **waiting to get in**, and those in the team **without any grade**, so without any right;
+- pending or unanswered **invitations**, to **send again** (new link, valid for 7 days) or revoke;
+- accounts **without two-factor authentication**, and those the space's requirement already blocks (founders);
+- **access by tag** groups and **teams** where someone is missing (founders);
+- people without a team, and accounts that have not come for **90 days**;
+- the **absences** of the next 14 days, with how many open tickets each person keeps in their name.
+
+The **Absences** tab plans them. The **History** tab says who changed what in the rights: roles, grades, permissions added or removed, groups, invitations, teams. It needs the `view_audit` permission, like the log it comes from.
+
 ## The list and a person's record
 
-**Settings → Team** lists the staff, with a search and filters. It is open to founders and to the `manage_users` permission. A click opens the person's **record**:
+**Settings → Team → People** lists the staff, with a search and filters. It is open to founders and to the `manage_users` permission. A click opens the person's **record**:
 
-- their **grades** and **role**; making someone a **Founder** asks for a confirmation, since they will have every right;
-- **What this person sees**: their rights, and the grade that gives each of them;
-- their absences and, for founders, their activity.
+- their **grades** and **role**; a grade given or removed is **shown** first: what the person will be able to do or no longer do, and how many open tickets they will see. Nothing changes before **Apply**; making someone a **Founder** asks for a confirmation, since they will have every right;
+- **What this person sees**: their rights in short, then one by one with the grade that gives them. **Can they see this ticket?** answers for a given ticket, and says why: missing right, grade, reserved tag or confidential ticket;
+- their absences, the history of their rights and, for founders, their activity.
 
 ![A person's record: what they see and where their rights come from](/images/equipe-personne.png)
 
@@ -60,7 +73,7 @@ A grade is a set of permissions. Every action of the dashboard and of the Discor
 
 **Settings → Grades** opens the list, then each grade has its page. Rights are sorted by domain (tickets, knowledge base, follow-up and costs, administration), each with a sentence saying what it opens.
 
-- **Start from a template**: *Read only*, *Support*, *Senior* or *Team manager*. Nothing is created until it is saved.
+- **Start from a template**: *Read only*, *Support*, *Senior* or *Team manager*. Nothing is created until it is saved. Without any grade, the list offers to create at once those you tick; no one receives them automatically.
 - **Copy** an existing grade, or **compare** all the grades side by side.
 - **Before saving**, the page says **who gains and who loses what**. A right a person keeps through another grade is not counted as lost.
 
@@ -71,6 +84,8 @@ A grade can have a **parent**: members of the parent also see what the child gra
 ## Reserve tickets for part of the team
 
 **Access by tag** (founders, *Settings → Team and security*): groups of staff members, tied to one or more **tags**. A ticket carrying one of these tags is only visible to the members of the group and to the founders, everywhere: list, ticket view, search, statistics, notifications, Discord commands, ticket channel. Useful for an Accounting, Moderation or Partnerships team…
+
+The list says how each group stands: without a tag it limits nothing, without anyone only the founders see its tickets. Each group has its page: its tags and people on the left; on the right, before saving, **who will see more tickets and who will see fewer**.
 
 ## Teams and their queues
 

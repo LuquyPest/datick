@@ -14,13 +14,26 @@ Le **fondateur** d'un serveur est la personne qui a invité le bot (à défaut, 
 
 À la connexion, un membre du staff qui n'a accès qu'à un serveur arrive directement sur son dashboard.
 
+## La vue d'ensemble
+
+**Réglages → Équipe → Vue d'ensemble** dit ce qui attend quelqu'un, un sujet ouvert à la fois, et permet de le traiter sur place :
+
+- les personnes qui **attendent d'entrer**, et celles qui sont dans l'équipe **sans aucun grade**, donc sans aucun droit ;
+- les **invitations** en attente ou restées sans réponse, à **renvoyer** (nouveau lien, valable 7 jours) ou à révoquer ;
+- les comptes **sans double authentification**, et ceux que l'exigence de l'espace bloque déjà (fondateurs) ;
+- les groupes d'**accès par tag** et les **équipes** où il manque quelqu'un (fondateurs) ;
+- les personnes sans équipe, et les comptes qui ne sont pas venus depuis **90 jours** ;
+- les **absences** des 14 prochains jours, avec le nombre de tickets ouverts que chaque personne garde à son nom.
+
+L'onglet **Absences** les planifie. L'onglet **Historique** dit qui a changé quoi dans les droits : rôles, grades, permissions ajoutées ou retirées, groupes, invitations, équipes. Il demande la permission `view_audit`, comme le journal dont il vient.
+
 ## La liste et la fiche d'une personne
 
-**Réglages → Équipe** liste les membres du staff, avec une recherche et des filtres. Elle est ouverte aux fondateurs et à la permission `manage_users`. Un clic ouvre la **fiche** de la personne :
+**Réglages → Équipe → Personnes** liste les membres du staff, avec une recherche et des filtres. Elle est ouverte aux fondateurs et à la permission `manage_users`. Un clic ouvre la **fiche** de la personne :
 
-- ses **grades** et son **rôle** ; nommer quelqu'un **Fondateur** demande une confirmation, puisqu'il aura tous les droits ;
-- **Ce que voit cette personne** : ses droits, et le grade qui donne chacun d'eux ;
-- ses absences et, pour les fondateurs, son activité.
+- ses **grades** et son **rôle** ; un grade donné ou retiré est d'abord **montré** : ce que la personne pourra faire en plus ou en moins, et combien de tickets ouverts elle verra. Rien ne change avant **Appliquer** ; nommer quelqu'un **Fondateur** demande une confirmation, puisqu'il aura tous les droits ;
+- **Ce que voit cette personne** : ses droits en bref, puis un par un avec le grade qui les donne. **Voit-elle ce ticket ?** répond pour un ticket précis, et dit pourquoi : droit manquant, grade, tag réservé ou ticket confidentiel ;
+- ses absences, l'historique de ses droits et, pour les fondateurs, son activité.
 
 ![La fiche d'une personne : ce qu'elle voit et d'où viennent ses droits](/images/equipe-personne.png)
 
@@ -60,7 +73,7 @@ Un grade est un ensemble de permissions. Chaque action du dashboard et des comma
 
 **Réglages → Grades** ouvre la liste, puis chaque grade a sa page. Les droits y sont rangés par domaine (tickets, base de connaissances, suivi et coûts, administration), chacun avec une phrase qui dit ce qu'il ouvre.
 
-- **Partir d'un modèle** : *Lecture seule*, *Support*, *Référent* ou *Responsable d'équipe*. Rien n'est créé avant l'enregistrement.
+- **Partir d'un modèle** : *Lecture seule*, *Support*, *Référent* ou *Responsable d'équipe*. Rien n'est créé avant l'enregistrement. Sans aucun grade, la liste propose de créer d'un coup ceux que tu coches ; personne ne les reçoit tout seul.
 - **Copier** un grade existant, ou **comparer** tous les grades côte à côte.
 - **Avant d'enregistrer**, la page dit **qui gagne et qui perd quoi**. Un droit qu'une personne garde par un autre grade n'est pas compté comme perdu.
 
@@ -71,6 +84,8 @@ Un grade peut avoir un **parent** : les membres du parent voient aussi ce que vo
 ## Réserver des tickets à une partie de l'équipe
 
 **Accès par tag** (fondateurs, *Réglages → Équipe et sécurité*) : des groupes de membres du staff, rattachés à un ou plusieurs **tags**. Un ticket qui porte l'un de ces tags n'est plus visible que des membres du groupe et des fondateurs, partout : liste, fiche, recherche, statistiques, notifications, commandes Discord, salon du ticket. Utile pour une équipe Comptabilité, Modération, Partenariats…
+
+La liste dit l'état de chaque groupe : sans tag il ne limite rien, sans personne seuls les fondateurs voient ses tickets. Chaque groupe a sa page : à gauche ses tags et ses personnes, à droite, avant d'enregistrer, **qui verra plus de tickets et qui en verra moins**.
 
 ## Les équipes et leurs files
 

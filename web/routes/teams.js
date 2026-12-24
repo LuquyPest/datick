@@ -53,9 +53,10 @@ router.put('/:id/ola', founders, async (req, res, next) => {
 });
 router.delete('/:id', founders, async (req, res, next) => {
   try {
+    const gone = await teams.teamOf(req.guildDb, parseInt(req.params.id) || 0);
     const r = await teams.deleteTeam(req.guildDb, parseInt(req.params.id) || 0);
     if (r.error) return res.status(r.status || 400).json({ error: r.error });
-    await done(req, res, 'team_delete', { id: parseInt(req.params.id) });
+    await done(req, res, 'team_delete', { id: parseInt(req.params.id), name: gone?.name });
   } catch (err) { next(err); }
 });
 

@@ -5,7 +5,8 @@ const router = express.Router();
 const { applyAbsences } = require('../../utils/absences');
 const { recordEvent, dashboardActor } = require('../../utils/audit');
 
-const SNOWFLAKE_RE = /^\d{17,20}$/;
+// A Discord account, or one opened with an e-mail address (utils/invitations.js)
+const ACCOUNT_RE = /^(\d{17,20}|u_[0-9a-f]{24})$/;
 const MAX_DAYS = 366;
 const canManage = req => req.userIsFondateur || req.userPermissions?.has('manage_users');
 
@@ -32,7 +33,7 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   try {
     const userId = req.body.userId ? String(req.body.userId) : req.session.user.id;
-    if (!SNOWFLAKE_RE.test(userId)) return res.status(400).json({ error: 'Membre invalide' });
+    if (!ACCOUNT_RE.test(userId)) return res.status(400).json({ error: 'Membre invalide' });
     if (userId !== req.session.user.id && !canManage(req)) return res.status(403).json({ error: 'Tu ne peux planifier que tes propres absences' });
     const [member] = await req.guildDb("SELECT user_id, username FROM dashboard_users WHERE user_id = ? AND role IN ('support', 'fondateur')", [userId]);
     if (!member) return res.status(404).json({ error: 'Membre du staff introuvable' });

@@ -5,7 +5,8 @@ const router = express.Router();
 const { logAudit } = require('../../utils/gradePermissions');
 const { scheduleTagsResync } = require('../../utils/channelVisibility');
 
-const SNOWFLAKE_RE = /^\d{17,20}$/;
+// A Discord account, or one opened with an e-mail address (utils/invitations.js)
+const ACCOUNT_RE = /^(\d{17,20}|u_[0-9a-f]{24})$/;
 
 // Founders only: being in a role widens what one sees, so the staff cannot grant it to themselves
 function canManage(req) {
@@ -27,6 +28,14 @@ async function loadRoles(db) {
     members: members.filter(m => m.role_id === r.id).map(({ user_id, username, avatar }) => ({ user_id, username: username || user_id, avatar })),
     tags: tags.filter(t => t.role_id === r.id).map(({ id, name, color }) => ({ id, name, color })),
   }));
+}
+
+// What entered and what left, with the names of the day, for the history (utils/teamCare.js)
+async function changed(db, table, key, name, before, after) {
+  const addedIds = after.filter(x => !before.includes(x)), removedIds = before.filter(x => !after.includes(x)), all = [...addedIds, ...removedIds];
+  const rows = all.length ? await db(`SELECT ${key} AS id, ${name} AS name FROM ${table} WHERE ${key} IN (?)`, [all]) : [];
+  const names = list => list.map(x => rows.find(r => r.id === x)?.name || String(x));
+  return { added: names(addedIds), removed: names(removedIds), addedIds, removedIds };
 }
 
 async function tagIdsOf(db, roleId) {
@@ -83,13 +92,14 @@ router.put('/:id/members', async (req, res) => {
     const id = parseInt(req.params.id);
     const [role] = await req.guildDb('SELECT id, name FROM access_roles WHERE id = ?', [id]);
     if (!role) return res.status(404).json({ error: 'Rôle introuvable' });
-    const wanted = [...new Set((Array.isArray(req.body.userIds) ? req.body.userIds : []).map(String).filter(u => SNOWFLAKE_RE.test(u)))];
+    const wanted = [...new Set((Array.isArray(req.body.userIds) ? req.body.userIds : []).map(String).filter(u => ACCOUNT_RE.test(u)))];
     const staff = wanted.length
       ? (await req.guildDb("SELECT user_id FROM dashboard_users WHERE user_id IN (?) AND role IN ('support', 'fondateur')", [wanted])).map(u => u.user_id)
       : [];
+    const was = (await req.guildDb('SELECT user_id FROM access_role_members WHERE role_id = ?', [id])).map(r => r.user_id);
     await req.guildDb('DELETE FROM access_role_members WHERE role_id = ?', [id]);
     for (const userId of staff) await req.guildDb('INSERT IGNORE INTO access_role_members (role_id, user_id) VALUES (?, ?)', [id, userId]);
-    await logAudit(req.session.user.id, req.session.user.username, 'access_role_members', 'access_role', id, { name: role.name, members: staff }, req.guildDb);
+    await logAudit(req.session.user.id, req.session.user.username, 'access_role_members', 'access_role', id, { name: role.name, members: staff, ...await changed(req.guildDb, 'dashboard_users', 'user_id', 'username', was, staff) }, req.guildDb);
     scheduleTagsResync(req.guildDb, req.app.locals.client, req.guildId, await tagIdsOf(req.guildDb, id));
     res.json({ ok: true, userIds: staff });
   } catch (err) {
@@ -109,7 +119,7 @@ router.put('/:id/tags', async (req, res) => {
     const before = await tagIdsOf(req.guildDb, id);
     await req.guildDb('DELETE FROM access_role_tags WHERE role_id = ?', [id]);
     for (const tagId of tags) await req.guildDb('INSERT IGNORE INTO access_role_tags (role_id, tag_id) VALUES (?, ?)', [id, tagId]);
-    await logAudit(req.session.user.id, req.session.user.username, 'access_role_tags', 'access_role', id, { name: role.name, tags }, req.guildDb);
+    await logAudit(req.session.user.id, req.session.user.username, 'access_role_tags', 'access_role', id, { name: role.name, tags, ...await changed(req.guildDb, 'ticket_tags', 'id', 'name', before, tags) }, req.guildDb);
     scheduleTagsResync(req.guildDb, req.app.locals.client, req.guildId, [...new Set([...before, ...tags])]);
     res.json({ ok: true, tagIds: tags });
   } catch (err) {
