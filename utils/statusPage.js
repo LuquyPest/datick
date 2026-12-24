@@ -140,6 +140,14 @@ async function spaceName(db, guildId) {
   const [g] = await require('./globalDb').globalQuery('SELECT guild_name FROM guilds WHERE guild_id = ?', [guildId]).catch(() => []);
   return g?.guild_name || 'Datick';
 }
+// The e-mail of a subscriber (v19.5: the same for the sending and for its preview)
+const TEMPLATE = { opened: 'statusIncident', updated: 'statusUpdate', resolved: 'statusResolved' };
+const mailVars = (space, guildId, incident, kind, lang, token) => ({ space, title: incident.title, body: kind === 'resolved' ? (incident.resolved_message || incident.message) : incident.message,
+  link: `${base()}/statut/${guildId}?lang=${lang || 'fr'}`, unsubscribe: token ? `${base()}/statut/${guildId}/desabonner?t=${token}&lang=${lang || 'fr'}` : '…' });
+async function mailOf(db, guildId, incident, kind, lang) {
+  const { subject, text } = require('./instanceMail').renderMail(TEMPLATE[kind], lang, mailVars(await spaceName(db, guildId), guildId, incident, kind, lang));
+  return { subject, text };
+}
 // A published incident opened, has an update (v12) or ended: each confirmed subscriber gets an e-mail (with a link to leave)
 async function notify(db, guildId, incident, kind) {
   if (!(await settings(db)).enabled) return 0;
@@ -147,10 +155,7 @@ async function notify(db, guildId, incident, kind) {
   const space = await spaceName(db, guildId);
   let sent = 0;
   for (const s of subs) {
-    const token = s.unsub_token;
-    const body = kind === 'resolved' ? (incident.resolved_message || incident.message) : incident.message;
-    await require('./instanceMail').sendInstanceMail({ to: s.email, template: kind === 'resolved' ? 'statusResolved' : kind === 'updated' ? 'statusUpdate' : 'statusIncident', lang: s.lang,
-      vars: { space, title: incident.title, body, link: `${base()}/statut/${guildId}?lang=${s.lang || 'fr'}`, unsubscribe: `${base()}/statut/${guildId}/desabonner?t=${token}&lang=${s.lang || 'fr'}` } })
+    await require('./instanceMail').sendInstanceMail({ to: s.email, template: TEMPLATE[kind] || TEMPLATE.opened, lang: s.lang, vars: mailVars(space, guildId, incident, kind, s.lang, s.unsub_token) })
       .then(() => { sent++; }).catch(err => console.error('statut: envoi', err.message));
   }
   return sent;
@@ -160,4 +165,4 @@ async function subscriberCount(db) {
   return { total: Number(r.n), confirmed: Number(r.ok) };
 }
 
-module.exports = { STATES, settings, saveSettings, listComponents, saveComponent, deleteComponent, setComponentStatus, availability, publicView, summary, subscribe, confirm, unsubscribe, notify, subscriberCount };
+module.exports = { STATES, settings, saveSettings, listComponents, saveComponent, deleteComponent, setComponentStatus, availability, publicView, summary, subscribe, confirm, unsubscribe, notify, mailOf, subscriberCount };

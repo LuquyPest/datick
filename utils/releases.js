@@ -122,28 +122,43 @@ async function deleteStep(db, id, stepId) {
   return { ok: true };
 }
 
+// v19.5: what keeps a release from its next stage, in the order it is told. The status, the page of the
+// release and the overview (utils/serviceNext.js, utils/serviceOverview.js) read the same list.
+const FORWARD = { preparation: 'test', test: 'deployment', deployment: 'verification', verification: 'done' };
+const list = l => l.map(x => `#${x.id ?? x}`).join(', ');
+const REFUSAL = {
+  points: b => `Il reste ${b.count} point(s) à cocher dans cette étape`,
+  empty: () => 'Ajoute d\'abord au moins un changement',
+  blackout: b => `Période bloquée : ${b.title}. Changements sans exception expliquée : ${list(b.changes)}`,
+  unapproved: b => `Changements pas encore approuvés : ${list(b.changes)}`,
+  review: () => 'Écris d\'abord le bilan',
+};
+async function blockers(db, rel, status = FORWARD[rel.status]) {
+  if (!STAGES.includes(rel.status)) return [];
+  const out = [], left = rel.steps.filter(s => s.stage === rel.status && !s.done).length;
+  if (left) out.push({ code: 'points', count: left });
+  if (status === 'deployment') {
+    if (!rel.changes.length) return [...out, { code: 'empty' }];
+    // v14.2: during a blocked period, only the changes whose exception is explained go to production
+    const [running] = await require('./changeBlackouts').between(db, new Date());
+    const bare = running ? (await db('SELECT id FROM changes WHERE id IN (?) AND blackout_reason IS NULL ORDER BY id', [rel.changes.map(c => c.id)])).map(c => c.id) : [];
+    if (bare.length) out.push({ code: 'blackout', title: running.title, changes: rel.changes.filter(c => bare.includes(c.id)) });
+    const notReady = rel.changes.filter(c => !['approved', 'in_progress'].includes(c.status));
+    if (notReady.length) out.push({ code: 'unapproved', changes: notReady });
+  }
+  if (status === 'done' && !rel.review.trim()) out.push({ code: 'review' });
+  return out;
+}
+
 // ── Status ──
 async function setStatus(db, id, status, actor) {
   const rel = await getRelease(db, id);
   if (!rel) return { error: 'Mise en production introuvable', status: 404 };
   if (!STATUSES.includes(status) || !NEXT[rel.status].includes(status)) return { error: `On ne passe pas de « ${rel.status} » à « ${status} »`, status: 409 };
   const forward = STAGES.indexOf(status) > STAGES.indexOf(rel.status) || status === 'done';
-  if (forward && STAGES.includes(rel.status)) {
-    const left = rel.steps.filter(s => s.stage === rel.status && !s.done).length;
-    if (left) return { error: `Il reste ${left} point(s) à cocher dans cette étape`, status: 409 };
-  }
-  if (status === 'deployment') {
-    if (!rel.changes.length) return { error: 'Ajoute d\'abord au moins un changement', status: 409 };
-    const notReady = rel.changes.filter(c => !['approved', 'in_progress'].includes(c.status));
-    // v14.2: during a blocked period, only the changes whose exception is explained go to production
-    const B = require('./changeBlackouts'), running = await B.between(db, new Date());
-    if (running.length) {
-      const left = await db('SELECT id FROM changes WHERE id IN (?) AND blackout_reason IS NULL ORDER BY id', [rel.changes.map(c => c.id)]);
-      if (left.length) return { error: `Période bloquée : ${running[0].title}. Changements sans exception expliquée : ${left.map(c => `#${c.id}`).join(', ')}`, status: 409 };
-    }
-    if (notReady.length) return { error: `Changements pas encore approuvés : ${notReady.map(c => `#${c.id}`).join(', ')}`, status: 409 };
-  }
-  if (['done', 'rolled_back'].includes(status) && !rel.review.trim()) return { error: 'Écris d\'abord le bilan', status: 409 };
+  const [stop] = forward && STAGES.includes(rel.status) ? await blockers(db, rel, status) : [];
+  if (stop) return { error: REFUSAL[stop.code](stop), status: 409 };
+  if (['done', 'rolled_back'].includes(status) && !rel.review.trim()) return { error: REFUSAL.review(), status: 409 };
   await db(`UPDATE releases SET status = ?, finished_at = ${['done', 'rolled_back', 'cancelled'].includes(status) ? 'NOW()' : 'NULL'} WHERE id = ?`, [status, id]);
   // The changes follow
   const ids = rel.changes.map(c => c.id);
@@ -166,4 +181,4 @@ async function ofChange(db, changeId) {
   return r || null;
 }
 
-module.exports = { STAGES, STATUSES, NEXT, listReleases, getRelease, createRelease, updateRelease, deleteRelease, addChange, removeChange, addStep, setStep, deleteStep, setStatus, ofChange };
+module.exports = { STAGES, STATUSES, NEXT, FORWARD, blockers, listReleases, getRelease, createRelease, updateRelease, deleteRelease, addChange, removeChange, addStep, setStep, deleteStep, setStatus, ofChange };

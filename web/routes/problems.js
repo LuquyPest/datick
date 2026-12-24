@@ -28,7 +28,14 @@ const visibleTicket = async (req, id) => {
   const [t] = await req.guildDb(`SELECT id FROM tickets WHERE id = ? AND ${vis.sql}`, [id, ...vis.params]);
   return t || null;
 };
-const one = async (req, id) => P.getProblem(req.guildDb, id, await visibilityFilter(req, 't.visibility_grade_id'));
+const one = async (req, id) => {
+  const p = await P.getProblem(req.guildDb, id, await visibilityFilter(req, 't.visibility_grade_id'));
+  if (!p) return null;
+  // v19.5: what to do next (utils/serviceNext.js), with the changes that deal with it
+  const L = require('../../utils/serviceLinks'), on = (await L.reader(req)).changes;
+  const changes = on ? await req.guildDb("SELECT c.id, c.title, c.status FROM change_links l JOIN changes c ON c.id = l.change_id WHERE l.kind = 'problem' AND l.target_id = ? ORDER BY c.id DESC", [id]) : [];
+  return { ...p, next: require('../../utils/serviceNext').ofProblem(p, { changes }) };
+};
 
 router.get('/', async (req, res, next) => { try { res.json({ problems: await P.listProblems(req.guildDb, { status: P.STATUSES.includes(req.query.status) ? req.query.status : null }) }); } catch (err) { next(err); } });
 router.get('/ticket/:ticketId', async (req, res, next) => {
@@ -43,12 +50,22 @@ router.get('/:id/activity', async (req, res, next) => { try { res.json(await req
 router.get('/:id', async (req, res, next) => {
   try { const p = await one(req, parseInt(req.params.id) || 0); return p ? res.json(p) : res.status(404).json({ error: 'Problème introuvable' }); } catch (err) { next(err); }
 });
+// The incident is written with « Paramètres »; its tickets, those this person sees
+async function fromIncident(req, problemId, incidentId) {
+  const L = require('../../utils/serviceLinks'), who = await L.reader(req);
+  if (!who.manage || (await L.linkIncident(req.guildDb, incidentId, 'problem', problemId, req.session.user).catch(() => ({ error: true }))).error) return;
+  for (const t of await req.guildDb(`SELECT t.id FROM incident_tickets it JOIN tickets t ON t.id = it.ticket_id WHERE it.incident_id = ? AND ${who.vis.sql} LIMIT 500`, [incidentId, ...who.vis.params])) await P.link(req.guildDb, problemId, t.id, dashboardActor(req));
+}
 router.post('/', async (req, res, next) => {
   try {
     const r = await P.createProblem(req.guildDb, req.body || {}, dashboardActor(req));
     if (r.error) return res.status(400).json({ error: r.error });
     // Created from a ticket: linked to it
     if (req.body?.ticketId && await visibleTicket(req, parseInt(req.body.ticketId) || 0)) await P.link(req.guildDb, r.id, parseInt(req.body.ticketId), dashboardActor(req));
+    // v19.5: the tasks of its template; created from an incident: linked to it, with its tickets
+    await require('../../utils/serviceTemplates').addLines(req.guildDb, 'problem', r.id, req.body);
+    const incidentId = parseInt(req.body?.incidentId) || 0;
+    if (incidentId) await fromIncident(req, r.id, incidentId);
     res.json(await one(req, r.id));
   } catch (err) { next(err); }
 });

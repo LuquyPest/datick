@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, Megaphone, Plus, Settings2 } from 'lucide-react';
+import { ArrowLeft, Eye, Loader2, Megaphone, Plus, Settings2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../App';
@@ -8,8 +8,13 @@ import DataList from '../components/DataList';
 import { INPUT } from '../components/ObjectPicker';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
 import { Pill } from '../components/StageTrack';
+import AnnouncePreview from '../components/services/AnnouncePreview';
+import TemplatePicker from '../components/services/TemplatePicker';
 import StatusPageSettings from '../components/StatusPageSettings';
 import { INCIDENT_ROLES, INCIDENT_STATE, TONES } from '../utils/changeLabels';
+import useCreateFrom from '../hooks/useCreateFrom';
+import { staffOptions, useStaff } from '../hooks/useStaff';
+import { blanksOf } from '../utils/serviceTemplates';
 import { fmtDate, fmtSpan } from '../utils/format';
 import IncidentRecord from './incidents/IncidentRecord';
 import ScopeFields, { useScopeOptions } from './incidents/IncidentScope';
@@ -17,26 +22,37 @@ import ScopeFields, { useScopeOptions } from './incidents/IncidentScope';
 // Incidents (utils/incidents.js): known issues, whose message goes to every new ticket concerned.
 // v15.4: those in progress first, a page for each, the status page apart (?vue=page-de-statut)
 const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
-const EMPTY = { title: '', message: '', subjects: [], notifyOnResolve: true, public: false, organizationIds: [], serviceIds: [], componentIds: [] };
+const EMPTY = { title: '', message: '', subjects: [], notifyOnResolve: true, public: false, organizationIds: [], serviceIds: [], componentIds: [], leadId: '' };
 
 function NewIncident({ onCreated, onCancel }) {
   const [f, setF] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
-  const scope = useScopeOptions();
+  const [seen, setSeen] = useState(null); // v19.5: the message, read as members will receive it
+  const scope = useScopeOptions(), staff = useStaff();
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
-  const create = async e => {
-    e.preventDefault(); setBusy(true);
-    try {
-      const { data } = await api.post('/incidents', { ...f, subjects: f.subjects.length ? f.subjects : null });
-      toast.success('Incident ouvert : il sera annoncé à chaque nouveau ticket concerné');
-      onCreated(data.id);
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); setBusy(false); }
+  const [holes, setHoles] = useState([]); // the blanks of the start chosen
+  const pick = v => { setHoles(blanksOf(v.title, v.message)); setF(x => ({ ...EMPTY, leadId: x.leadId, ...v })); };
+  const body = { ...f, subjects: f.subjects.length ? f.subjects : null }, blanks = holes.filter(b => f.title.includes(b) || f.message.includes(b));
+  const run = async call => { setBusy(true); try { return (await call()).data; } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); return null; } finally { setBusy(false); } };
+  const show = async e => { e.preventDefault(); const r = await run(() => api.post('/incidents/preview', body)); if (r) setSeen(r); };
+  const create = async () => {
+    const r = await run(() => api.post('/incidents', body));
+    if (r) { toast.success('Incident ouvert : il sera annoncé à chaque nouveau ticket concerné'); onCreated(r.id); }
   };
+  // Hidden, not removed, while it is read: what was written, and the start chosen, stay as they are
   return (
-    <form onSubmit={create} className={`${CARD} space-y-3 max-w-3xl`}>
+    <>
+    {seen && <div className="max-w-4xl"><AnnouncePreview p={seen}>
+      <button type="button" autoFocus onClick={create} disabled={busy} className={PRIMARY}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Megaphone size={13} aria-hidden="true" />}Ouvrir l'incident</button>
+      <button type="button" onClick={() => setSeen(null)} disabled={busy} className={SECONDARY}>Modifier le texte</button>
+    </AnnouncePreview></div>}
+    <form hidden={!!seen} onSubmit={show} className={`${CARD} space-y-3 max-w-3xl`}>
       <h2 className="text-sm font-semibold text-ink-1">Nouvel incident</h2>
+      <TemplatePicker kind="incident" onPick={pick} />
       <label className="block text-xs font-medium text-ink-2">Titre<input autoFocus value={f.title} onChange={e => set('title', e.target.value)} maxLength={120} placeholder="Paiements par carte indisponibles" className={`${INPUT} mt-1 font-normal`} /></label>
       <label className="block text-xs font-medium text-ink-2">Message aux membres<textarea value={f.message} onChange={e => set('message', e.target.value)} maxLength={1500} rows={3} placeholder="Ce qui ne marche pas, et ce qu'ils peuvent faire en attendant" className={`${INPUT} mt-1 font-normal`} /></label>
+      {blanks.length > 0 && <p role="status" className="text-xs text-amber-300"><span>À compléter avant d'ouvrir :</span> <span translate="no">{blanks.join(' · ')}</span></p>}
+      <label className="block text-xs font-medium text-ink-2 max-w-xs">Pilote<select value={f.leadId} onChange={e => set('leadId', e.target.value)} className={`${INPUT} mt-1 font-normal`}>{staffOptions(staff, 'Non attribué').map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
       <details className="text-xs">
         <summary className="cursor-pointer text-ink-2 hover:text-ink-1">Limiter à des sujets, des organisations ou des services</summary>
         <div className="mt-3"><ScopeFields options={scope} value={f} onChange={setF} /></div>
@@ -45,8 +61,9 @@ function NewIncident({ onCreated, onCancel }) {
         <label className="flex items-start gap-2 py-1"><input type="checkbox" checked={f.notifyOnResolve} onChange={e => set('notifyOnResolve', e.target.checked)} className="accent-primary shrink-0 mt-0.5" /><span>Prévenir les membres touchés quand l'incident est résolu</span></label>
         <label className="flex items-start gap-2 py-1"><input type="checkbox" checked={f.public} onChange={e => set('public', e.target.checked)} className="accent-primary shrink-0 mt-0.5" /><span>Publier sur la page de statut (titre et message seulement ; ses abonnés sont prévenus)</span></label>
       </div>
-      <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim() || !f.message.trim()} className={PRIMARY}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Megaphone size={13} aria-hidden="true" />}Ouvrir l'incident</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
+      <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim() || !f.message.trim() || blanks.length > 0} className={PRIMARY}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Eye size={13} aria-hidden="true" />}Voir l'aperçu</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
     </form>
+    </>
   );
 }
 
@@ -76,7 +93,7 @@ function OpenCard({ inc, canManage }) {
 function Board({ canManage }) {
   const navigate = useNavigate();
   const [list, setList] = useState(null);
-  const [adding, setAdding] = useState(false);
+  const from = useCreateFrom();
   useEffect(() => { api.get('/incidents').then(r => setList(Array.isArray(r.data) ? r.data : [])).catch(() => setList([])); }, []);
   const open = list?.filter(i => !i.resolved_at) || [];
   const past = useMemo(() => list?.filter(i => i.resolved_at) || null, [list]);
@@ -99,9 +116,9 @@ function Board({ canManage }) {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-xl font-bold text-ink-1 mr-auto">Incidents</h1>
         <Link to="/incidents?vue=page-de-statut" className={SECONDARY}><Settings2 size={13} aria-hidden="true" />Page de statut</Link>
-        {canManage && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouvel incident</button>}
+        {canManage && !from.adding && <button type="button" onClick={from.start} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouvel incident</button>}
       </div>
-      {adding && <NewIncident onCreated={id => navigate(`/incidents/${id}`)} onCancel={() => setAdding(false)} />}
+      {canManage && from.adding && <NewIncident onCreated={id => navigate(`/incidents/${id}`)} onCancel={from.stop} />}
       <section className="space-y-2" aria-label="Incidents en cours">
         <h2 className="text-sm font-semibold text-ink-1">En cours</h2>
         {!list && <Loader2 size={16} className="animate-spin text-ink-4" />}

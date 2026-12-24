@@ -23,7 +23,7 @@ router.use(async (req, res, next) => {
   return (await canWrite(req)) ? next() : res.status(403).json({ error: 'Permission « Répondre » requise' });
 });
 
-const one = async (req, id) => { const c = await C.getChange(req.guildDb, id, await visibilityFilter(req, 't.visibility_grade_id')); return c && { ...c, release: await require('../../utils/releases').ofChange(req.guildDb, id), cab: await require('../../utils/cab').ofChange(req.guildDb, id) }; };
+const one = async (req, id) => { const c = await C.getChange(req.guildDb, id, await visibilityFilter(req, 't.visibility_grade_id')); if (!c) return null; const release = await require('../../utils/releases').ofChange(req.guildDb, id); return { ...c, release, cab: await require('../../utils/cab').ofChange(req.guildDb, id), next: require('../../utils/serviceNext').ofChange(c, { release, userId: req.session.user.id }) }; };
 const visibleTicket = async (req, id) => {
   const vis = await visibilityFilter(req, 'visibility_grade_id');
   const [t] = await req.guildDb(`SELECT id FROM tickets WHERE id = ? AND ${vis.sql}`, [id, ...vis.params]);
@@ -59,6 +59,11 @@ router.post('/', async (req, res, next) => {
     const r = await C.createChange(req.guildDb, req.body || {}, dashboardActor(req));
     if (r.error) return refuse(res, r);
     if (req.body?.ticketId && await visibleTicket(req, parseInt(req.body.ticketId) || 0)) await C.link(req.guildDb, r.id, 'ticket', parseInt(req.body.ticketId), dashboardActor(req));
+    // v19.5: the tasks of its template; created from a problem or an incident: linked to it
+    await require('../../utils/serviceTemplates').addLines(req.guildDb, 'change', r.id, req.body);
+    const L = require('../../utils/serviceLinks'), who = await L.reader(req), [problemId, incidentId] = [parseInt(req.body?.problemId) || 0, parseInt(req.body?.incidentId) || 0];
+    if (problemId && who.problems) await C.link(req.guildDb, r.id, 'problem', problemId, dashboardActor(req));
+    if (incidentId && who.manage) await L.linkIncident(req.guildDb, incidentId, 'fix', r.id, req.session.user).catch(() => null);
     res.json(await one(req, r.id));
   } catch (err) { next(err); }
 });

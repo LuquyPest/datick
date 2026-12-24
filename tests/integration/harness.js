@@ -14276,6 +14276,7 @@ async function main() {
   await require('./assetLife').testAssetLife({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./assetImport').testAssetImport({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./changesPages').testChangesPages({ check, req, app, db, G, sessions, mkSession: mk });
+  await require('./services').testServices({ check, req, app, db, G, sessions, mkSession: mk, memberDms });
   await require('./automations').testAutomations({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./slaBoard').testSlaBoard({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./reports').testReports({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, globalQuery });

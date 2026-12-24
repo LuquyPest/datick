@@ -199,6 +199,17 @@ const PAGES = [
   ['incidents-suivi-resolu', '/incidents/2?onglet=suivi', 'Acheter un routeur de secours'],
   ['incidents-tickets-lies', '/incidents/1?onglet=tickets', 'Lier les tickets ouverts concernés'],
   ['incidents-revue', '/incidents?incident=2', 'Aucun matériel de secours sur place.'], // v14.8
+  // v19.5: the services together, and each record read as a way
+  ['services-ensemble', '/services', 'Ce qui attend une action'],
+  ['services-moi', '/services?filtre=moi', 'Ton avis est attendu'],
+  ['services-modeles', '/services?vue=modeles', 'Analyse des causes'],
+  ['services-historique', '/services?vue=historique', 'Plan de déploiement'],
+  ['incidents-etape', '/incidents/1', 'Appliquer le correctif'],
+  ['incidents-liens', '/incidents/1', 'Remplacement du pare-feu'],
+  ['incidents-activite', '/incidents/1?onglet=activite', 'Mise à jour diffusée'],
+  ['probleme-etape', '/problemes/1', 'Préparer la correction'],
+  ['comite-etape', '/comite/1', '1 changement(s) attendent la décision du comité.'],
+  ['mises-en-production-etape', '/mises-en-production/1', '1 point(s) restent à vérifier avant la suite.'],
   ['ticket-incident', '/tickets/1?onglet=liens', 'retour prévu vers 15 h', false, true],
   // v12 (ROADMAP 3.4): notification centre (history, grouped by ticket)
   ['notifications', '/notifications', 'Les notifications sont gardées 90 jours.'],
@@ -469,6 +480,13 @@ const STATES = [
   ['changement-nouveau', '/changements', button('Nouveau changement'), p => p.getByLabel('Titre du nouveau changement')],
   ['mise-en-production-nouvelle', '/mises-en-production', button('Nouvelle mise en production'), p => p.getByLabel('Titre de la nouvelle mise en production')],
   ['reunion-nouvelle', '/comite', button('Nouvelle réunion'), p => p.getByLabel('Titre de la nouvelle réunion')],
+  ['services-delais', '/services', p => p.getByText('Régler les délais d\'alerte').click({ timeout: 4000 }), p => p.getByLabel(/^Problème sans cause après/)],
+  ['incident-modele', '/incidents?nouveau=1&modele=majeur', async () => {}, p => p.getByText('[Service] · [heure]')],
+  ['incident-apercu', '/incidents/1', async p => { await p.getByLabel('Texte de la mise à jour').fill('Retour à la normale en cours.'); await button('Voir l\'aperçu')(p); }, p => p.getByRole('region', { name: 'Aperçu du message' }).getByRole('button', { name: 'Diffuser', exact: true })],
+  ['incident-relier', '/incidents/1', button('Relier une fiche'), p => p.getByLabel('Le changement qui l\'a causé')],
+  ['probleme-modele', '/problemes?nouveau=1&modele=causes&incident=1', async () => {}, p => p.getByText('Vérifier la cause : la reproduire, ou la faire disparaître')],
+  ['changement-modele', '/changements?nouveau=1&modele=e5', async () => {}, p => p.getByText('Basculer sur le second')],
+  ['mise-en-production-modele', '/mises-en-production?nouveau=1&modele=version', async () => {}, p => p.getByText('Retour arrière essayé')],
   ['incident-nouveau', '/incidents', async p => { await button('Nouvel incident')(p); await p.getByText('Limiter à des sujets').click({ timeout: 4000 }); }, p => p.getByRole('group', { name: /^Sujets concernés/ })],
   ['incident-resoudre', '/incidents/1', button('Résoudre', true), p => p.getByLabel('Message de résolution')],
   ['incident-perimetre', '/incidents/1?onglet=annonce', button('Modifier', true), p => p.getByRole('group', { name: /^Organisations touchées/ })],
@@ -687,6 +705,14 @@ async function pass(spec) {
       ['ticket', '/tickets/1', ['Reply', 'Switch to Markdown', 'Note interne : vérifier Stripe'], ['Répondre']],
       // sidebar labels (group titles are shown in capitals; the « What's new » card quotes the release notes as written: not checked)
       ['dashboard', '/', ['ADMINISTRATION', 'My queue', 'TRACKING'], ['Ma file', 'SUIVI']],
+      // v19.5: the services read together; sentences that carry a number, a date or a name included
+      ['services-ensemble', '/services', ['Incidents, problems, changes and releases, in one place.', 'Right now', 'What awaits an action', 'Incident without news', 'Blocked period', 'member(s) affected, ', 'Planned end: '], ['En ce moment', 'Ce qui attend', 'sans nouvelle', 'touché(s)', 'Fin prévue', 'Depuis', 'Pour moi']],
+      ['services-modeles', '/services?vue=modeles', ['Root cause analysis', 'Standard change'], ['Analyse des causes', 'Changement standard', 'Incident majeur', 'Panne d\'un prestataire']],
+      ['services-historique', '/services?vue=historique', ['Update sent', 'Record linked', 'Release stage', 'Deployment plan', 'Problem behind it'], ['Mise à jour diffusée', 'Fiche reliée', 'Changement modifié', 'Étape de', 'Plan de', 'à l\'origine']],
+      ['incidents-etape', '/incidents/1', ['Next action', 'Apply the fix', 'Write an update', 'Linked records'], ['Prochaine action', 'Appliquer', 'Fiches reliées', 'relié(s)']],
+      ['probleme-etape', '/problemes/1', ['Next action', 'Prepare the fix'], ['Prochaine action', 'Préparer la correction']],
+      ['comite-etape', '/comite/1', ["1 change(s) await the board's decision."], ['Prochaine action', 'attendent la décision']],
+      ['mises-en-production-etape', '/mises-en-production/1', ['1 point(s) are still to be checked before going on.'], ['Prochaine action', 'restent à vérifier']],
     ];
     // v17.0.1: an objective created from the table carries a name in the language of the person who creates it
     {
@@ -1426,10 +1452,55 @@ async function pass(spec) {
     await capture('**/api/incidents/1/updates', r => json(r, 200, { ok: true, tickets: 5, members: 5, subscribers: 12 }));
     await page.getByLabel('Texte de la mise à jour').fill('Retour à la normale en cours.');
     await page.getByLabel('Texte de la mise à jour').press('Control+Enter');
+    // v19.5: read first; nothing has left before « Diffuser »
+    const preview = page.getByRole('region', { name: 'Aperçu du message' });
+    await shows(preview.getByText('5 demandeur(s), sur 5 ticket(s) ouverts'), 'aperçu de la mise à jour');
+    if (sent.length) ko('mise à jour partie avant d\'avoir été relue');
+    await preview.getByRole('button', { name: 'Diffuser', exact: true }).click().catch(() => ko('« Diffuser » absent de l\'aperçu'));
     await shows(page.getByText(/^Mise à jour diffusée/).first(), 'mise à jour non diffusée');
     if (JSON.stringify(sent) !== '[{"message":"Retour à la normale en cours.","state":"identified","toTickets":true,"toStatusPage":true}]') ko(`mise à jour envoyée : ${JSON.stringify(sent)}`);
     await page.unroute('**/api/incidents/1/updates');
     console.log(`${failures.length > before ? 'FAIL' : 'PASS'}  ${theme} gestes changements, comité, incidents`);
+  }
+
+  // v19.5: the overview filtered, a new incident written from a start and read before it opens, a problem
+  // and a change created with the lines of their start and linked, an incident linked, a record kept as a start
+  if (theme === 'dark' && (!SOME.length || SOME.some(x => 'gestes-services'.startsWith(x)))) {
+    state.anonymous = false;
+    const wrong = [], calls = [];
+    const step = async (name, fn) => { try { if (await fn() === false) wrong.push(name); } catch (e) { wrong.push(`${name} (${e.message.split('\n')[0]})`); } };
+    const spy = async r => { const m = r.request().method(), p = new URL(r.request().url()).pathname; if (m === 'GET') return r.fallback(); calls.push([m, p, r.request().postDataJSON()]); if (p === '/api/services/settings') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ silence: 30, causeDays: 7 }) }); if (['/api/incidents', '/api/problems', '/api/changes', '/api/releases'].includes(p)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"id":1}' }); return p === '/api/incidents/1/links' ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK['/api/services/links/incident/1']) }) : r.fallback(); };
+    const body = path => calls.find(([m, p]) => m !== 'GET' && p === path)?.[2];
+    const click = (name, o = {}) => page.getByRole('button', { name, exact: true, ...o }).first().click({ timeout: 4000 });
+    await page.route(API, spy);
+    await page.goto(base + '/services', { waitUntil: 'networkidle' });
+    const wait = page.getByRole('region', { name: 'Ce qui attend une action' });
+    await step('tout ce qui attend, l\'urgent d\'abord', async () => await wait.getByRole('listitem').count() === 7 && (await wait.getByRole('listitem').first().innerText()).includes('Incident sans nouvelle'));
+    await step('« Pour moi »', async () => { await wait.getByRole('button', { name: /^Pour moi/ }).click(); await page.waitForTimeout(200); return await wait.getByRole('listitem').count() === 4 && page.url().includes('filtre=moi'); });
+    await step('un seul type', async () => { await wait.getByRole('button', { name: /^Mises en production/ }).click(); await page.waitForTimeout(200); return await wait.getByRole('listitem').count() === 1; });
+    await step('la ligne mène à la fiche', async () => { await wait.getByRole('link', { name: /^Voir ce qui bloque/ }).click(); await page.waitForURL(/\/mises-en-production\/1$/, { timeout: 4000 }); });
+    await page.goto(base + '/services', { waitUntil: 'networkidle' });
+    await step('délai réglé', async () => { await page.getByText('Régler les délais d\'alerte').click(); await page.getByLabel(/^Incident sans nouvelle après/).fill('30'); await click('Enregistrer'); await page.waitForTimeout(200); return JSON.stringify(body('/api/services/settings')) === '{"silence":30,"causeDays":7}'; });
+    await step('modèle ouvert depuis la page des modèles', async () => { await page.goto(base + '/services?vue=modeles', { waitUntil: 'networkidle' }); await page.getByRole('link', { name: /^Incident majeur/ }).click(); await page.getByLabel('Titre', { exact: true }).waitFor({ timeout: 4000 }); return await page.getByLabel('Titre', { exact: true }).inputValue() === '[Service] indisponible'; });
+    await step('blancs à compléter avant d\'ouvrir', async () => page.getByRole('button', { name: 'Voir l\'aperçu' }).isDisabled());
+    await step('relu, puis ouvert', async () => {
+      await page.getByLabel('Titre', { exact: true }).fill('Messagerie indisponible');
+      await page.getByLabel('Message aux membres').fill('La messagerie ne répond plus depuis 9 h. [INFO]'); // brackets of the person are not a blank
+      await page.getByLabel('Pilote').selectOption({ index: 1 });
+      await click('Voir l\'aperçu'); await click('Modifier le texte');
+      if (body('/api/incidents')) return false; // nothing opened by the preview
+      await click('Voir l\'aperçu'); await click('Ouvrir l\'incident'); await page.waitForURL(/\/incidents\/1$/, { timeout: 4000 });
+      const b = body('/api/incidents'); return b.title === 'Messagerie indisponible' && b.public === true && !!b.leadId;
+    });
+    await step('fiche reliée à l\'incident', async () => { await click('Relier une fiche'); await page.getByLabel('Le changement qui l\'a causé').check(); await page.getByPlaceholder('Titre ou numéro').fill('pare-feu'); await page.getByText('#2 Remplacement du pare-feu').click({ timeout: 4000 }); await page.waitForTimeout(200); return JSON.stringify(body('/api/incidents/1/links')) === '{"relation":"cause","targetId":2}'; });
+    await step('gardée comme modèle', async () => { await click('En faire un modèle'); await page.getByRole('dialog').getByRole('textbox').fill('Panne de paiement'); await page.getByRole('dialog').getByRole('button', { name: 'Valider' }).click(); await page.waitForTimeout(200); return JSON.stringify(body('/api/services/templates')) === '{"kind":"incident","id":1,"name":"Panne de paiement"}'; });
+    await step('problème créé depuis l\'incident, avec les tâches du modèle', async () => { await page.getByRole('link', { name: 'Créer un problème' }).click(); await page.getByRole('button', { name: /^Analyse des causes/ }).click({ timeout: 4000 }); await page.getByLabel('Titre du nouveau problème').fill('Prestataire instable'); await click('Créer le problème'); await page.waitForURL(/\/problemes\/1$/, { timeout: 4000 }); const b = body('/api/problems'); return b.incidentId === 1 && b.tasks.length === 5 && b.cause === undefined; });
+    await step('de l\'étape du problème au changement qui le corrige', async () => { await page.getByRole('region', { name: 'Prochaine action' }).getByRole('link', { name: 'Préparer un changement' }).click(); await page.getByRole('button', { name: /^Changement standard/ }).click({ timeout: 4000 }); await page.getByLabel('Titre du nouveau changement').fill('Plus de licences'); await click('Créer le changement'); await page.waitForURL(/\/changements\/1$/, { timeout: 4000 }); const b = body('/api/changes'); return b.problemId === 1 && b.risk === 'low' && /^1\. /.test(b.rollbackPlan) && b.tasks.length === 2; });
+    await step('ce qui manque s\'ouvre au bon endroit', async () => { await page.goto(base + '/changements/4?onglet=taches', { waitUntil: 'networkidle' }); await page.getByRole('region', { name: 'Prochaine action' }).getByRole('button', { name: 'Compléter' }).click(); await page.getByRole('textbox', { name: 'Plan de déploiement' }).waitFor({ timeout: 4000 }); });
+    await step('historique avec les fiches reliées', async () => { await page.goto(base + '/incidents/1?onglet=activite', { waitUntil: 'networkidle' }); const asked = page.waitForRequest(q => /\/api\/services\/history\?.*linked=1/.test(q.url()), { timeout: 4000 }); await click('Avec les fiches reliées'); await asked; });
+    await page.unroute(API, spy);
+    if (wrong.length) failures.push(`[${theme}] services : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} gestes services`);
   }
 
   const wants = n => !SOME.length || SOME.some(x => x.startsWith(n));

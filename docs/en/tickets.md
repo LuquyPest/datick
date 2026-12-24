@@ -421,6 +421,23 @@ In the list, **Columns** chooses what shows (type, team, organisation, last mess
 
 The ticket view shows its cost; the report groups by **organisation**, **ticket**, **person** or **team** over a free period (time counts on its date, costs on theirs, the fixed amount on the opening day), and exports to **CSV**. It only counts the tickets the person can see.
 
+## Services, together
+
+**Services → Overview**: incidents, problems, changes, the board and releases in one place. Everyone only sees there what their permissions and the modules turned on already show them elsewhere.
+
+- **Right now**: open incidents, changes and releases in progress, a blocked period.
+- **What awaits an action**: an incident without news or without a lead, a review to write, a problem without a cause, a change to approve, a window that has passed or overlaps another, an opinion or a decision of the board, a blocked release, with the reason. Urgent lines come first; **For me** only keeps what awaits you. Each line opens the record where the action is done.
+- **The next 7 days**: changes, meetings and blocked periods.
+- **Set the alert delays** (**Settings** permission): after how many minutes an incident is “without news” (60 by default), after how many days a problem is “without a cause” (7 by default).
+
+**The next action.** On each record, under the steps, Datick says what to do now, why, and gives the button. For a release, it says what blocks it before you click.
+
+**Templates.** Each creation form offers starting points: *major incident*, *outage at a provider*, *root cause analysis*, *standard change*, *urgent fix*, *new version*… They are all gathered in the **Templates** tab. Nothing is created before you confirm. On a record, **Make it a template** (**Settings** permission) keeps it as a start for the whole space: its texts, tasks and points, never the people, the dates or the tickets.
+
+**Linked records.** Beside each record: the incident, the problem behind it, the change that fixes it, the release that carries it, even when linked step by step. **Create a problem**, **Prepare a change** and **Create a release** open a form that is already linked. An incident can also be linked to an existing problem or change (the one that caused it, or that fixes it), even once resolved. A problem created from an incident takes over its tickets.
+
+**The history.** The **Activity** tab of a record says, day by day, who did what; **With the linked records** adds the others. The **History** tab of the overview gathers the whole space. Tickets and their requesters are not in it.
+
 ## Problems
 
 ![The page of a problem](/images/probleme.png)
@@ -429,7 +446,7 @@ The ticket view shows its cost; the report groups by **organisation**, **ticket*
 
 The page is a list (search, filters, sorting, columns, CSV export, status or person of several problems at once). The page of a problem has tabs: **Analysis**, **Tickets**, **Tasks**, **Activity**.
 
-Tickets are linked to it from the problem, **by searching** for a number, a subject or a person, or from their view (**Reply** permission), only those you can see; the cross of a ticket unlinks it. On the view of a linked ticket, the workaround is **offered**: **Insert into the reply** puts it into the reply area. **Resolve** records its solution and can **propose it on all its open tickets** at once (like a ticket's [resolution](#resolution-and-closing), the requester confirms). Each creation, link and resolution is in the journal.
+Tickets are linked to it from the problem, **by searching** for a number, a subject or a person, or from their view (**Reply** permission), which can also **create a problem from this ticket**, only those you can see; the cross of a ticket unlinks it. On the view of a linked ticket, the workaround is **offered**: **Insert into the reply** puts it into the reply area. **Resolve** records its solution and can **propose it on all its open tickets** at once (like a ticket's [resolution](#resolution-and-closing), the requester confirms). Each creation, link and resolution is in the journal.
 
 ## Changes
 

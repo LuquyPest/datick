@@ -7,8 +7,10 @@ import { useAuth } from '../App';
 import DataList, { eachRow } from '../components/DataList';
 import { INPUT } from '../components/ObjectPicker';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
+import TemplatePicker, { TemplateContent } from '../components/services/TemplatePicker';
 import { Pill } from '../components/StageTrack';
 import { useBlockedPeriod, windowBody, WindowInputs, windowText } from '../components/WindowField';
+import useCreateFrom from '../hooks/useCreateFrom';
 import { useStaff } from '../hooks/useStaff';
 import { CHANGE_STATUS, RISK, TONES, options } from '../utils/changeLabels';
 import { fmtDate } from '../utils/format';
@@ -23,23 +25,28 @@ const ORDER = ['pending', 'in_progress', 'approved', 'draft', 'refused', 'failed
 const RISKS = Object.keys(RISK);
 const failed = err => { toast.error(err.response?.data?.error || 'Erreur'); return false; };
 
-function NewChange({ onCreated, onCancel }) {
+function NewChange({ from, onCreated }) {
   const [f, setF] = useState({ title: '', reason: '', startsAt: '', endsAt: '' });
+  const [start, setStart] = useState({});
   const [busy, setBusy] = useState(false);
+  const pick = v => { setStart(v); setF(x => ({ ...x, title: v.title || x.title, reason: v.reason || '' })); };
   const period = useBlockedPeriod(failed);
   const create = async e => {
     e.preventDefault(); setBusy(true);
-    const r = await period.run(x => api.post('/changes', { title: f.title, reason: f.reason, ...windowBody(f), ...x }));
+    const r = await period.run(x => api.post('/changes', { ...start, title: f.title, reason: f.reason, ...from.body, ...windowBody(f), ...x }));
     if (r) onCreated(r.data.id); else setBusy(false);
   };
   return (
-    <div className="max-w-2xl space-y-3">
-      <form onSubmit={create} className="rounded-2xl border border-overlay/6 bg-surface-card p-4 space-y-2">
+    <div className="max-w-3xl space-y-3">
+      <form onSubmit={create} className="rounded-2xl border border-overlay/6 bg-surface-card p-4 space-y-3">
         <h2 className="text-sm font-semibold text-ink-1">Nouveau changement</h2>
+        {from.note && <p className="text-xs text-ink-2">{from.note}</p>}
+        <TemplatePicker kind="change" onPick={pick} />
         <input autoFocus value={f.title} onChange={e => setF(x => ({ ...x, title: e.target.value }))} maxLength={200} placeholder="Ce qui va changer, en quelques mots" aria-label="Titre du nouveau changement" className={INPUT} />
         <textarea value={f.reason} onChange={e => setF(x => ({ ...x, reason: e.target.value }))} rows={2} maxLength={5000} placeholder="La raison (facultatif)" aria-label="Raison du nouveau changement" className={INPUT} />
         <div className="grid gap-2 sm:grid-cols-2"><WindowInputs value={f} onChange={setF} /></div>
-        <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim()} className={PRIMARY}>Créer le changement</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
+        <TemplateContent values={start} />
+        <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim()} className={PRIMARY}>Créer le changement</button><button type="button" onClick={from.stop} className={SECONDARY}>Annuler</button></div>
       </form>
       {period.box}
     </div>
@@ -93,7 +100,7 @@ function ChangeList({ canEdit }) {
 function Board({ canEdit, canBlock }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [adding, setAdding] = useState(false);
+  const from = useCreateFrom();
   const calendar = params.get('vue') === 'calendrier';
   return (
     <div className="p-4 sm:p-6 space-y-4">
@@ -102,9 +109,9 @@ function Board({ canEdit, canBlock }) {
         <div role="group" aria-label="Affichage" className="inline-flex rounded-lg border border-overlay/8 p-0.5">
           {[[false, 'Liste', ListIcon], [true, 'Calendrier', CalendarDays]].map(([v, l, Icon]) => <button key={l} type="button" aria-pressed={calendar === v} onClick={() => setParams(v ? { vue: 'calendrier' } : {})} className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs ${calendar === v ? 'bg-primary/15 text-ink-1 font-medium' : 'text-ink-3 hover:text-ink-1'}`}><Icon size={12} aria-hidden="true" />{l}</button>)}
         </div>
-        {canEdit && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouveau changement</button>}
+        {canEdit && !from.adding && <button type="button" onClick={from.start} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouveau changement</button>}
       </div>
-      {adding && <NewChange onCreated={id => navigate(`/changements/${id}`)} onCancel={() => setAdding(false)} />}
+      {canEdit && from.adding && <NewChange from={from} onCreated={id => navigate(`/changements/${id}`)} />}
       {calendar ? <ChangeCalendar canBlock={canBlock} /> : <ChangeList canEdit={canEdit} />}
     </div>
   );
@@ -125,5 +132,5 @@ export default function Changes() {
     </div>
   );
   const can = p => user?.role === 'fondateur' || !!user?.permissions?.includes(p);
-  return id ? <ChangeRecord key={id} id={id} canEdit={can('reply_ticket')} /> : <Board canEdit={can('reply_ticket')} canBlock={can('manage_settings')} />;
+  return id ? <ChangeRecord key={id} id={id} canEdit={can('reply_ticket')} canManage={can('manage_settings')} /> : <Board canEdit={can('reply_ticket')} canBlock={can('manage_settings')} />;
 }

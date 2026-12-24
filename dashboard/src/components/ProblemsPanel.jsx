@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bug } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { PROBLEM_STATUS } from '../pages/Problems';
+import { PROBLEM_STATUS } from '../utils/changeLabels';
 
 // Fiche ticket → Problèmes (v5.5): the problems it is linked to, and their workaround to insert
 export default function ProblemsPanel({ ticketId, panelCard, onInsert, canEdit }) {
@@ -30,6 +30,7 @@ export default function ProblemsPanel({ ticketId, panelCard, onInsert, canEdit }
           <option value="">Relier à un problème…</option>{all.filter(p => !list.some(x => x.id === p.id) && p.status !== 'closed').map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
         </select>
       )}
+      {canEdit && <Link to={`/problemes?nouveau=1&ticket=${ticketId}`} className="mt-2 inline-block py-1 text-xs text-primary-light hover:underline">Créer un problème depuis ce ticket</Link>}
     </div>
   );
 }

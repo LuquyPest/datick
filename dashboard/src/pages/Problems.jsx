@@ -7,33 +7,49 @@ import { useAuth } from '../App';
 import AssetLinksPanel from '../components/AssetLinksPanel';
 import DataList, { eachRow } from '../components/DataList';
 import ObjectPicker, { INPUT } from '../components/ObjectPicker';
-import RecordPage, { ActivityTab, PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import RecordPage, { PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import { HistoryTab } from '../components/services/History';
+import NextStep, { openField } from '../components/services/NextStep';
+import RecordLinks from '../components/services/RecordLinks';
+import TemplatePicker, { KeepAsTemplate, TemplateContent } from '../components/services/TemplatePicker';
+import StageTrack from '../components/StageTrack';
+import useCreateFrom from '../hooks/useCreateFrom';
 import { staffOptions, useStaff } from '../hooks/useStaff';
+import { PROBLEM_STATUS } from '../utils/changeLabels';
 import { fmtDate } from '../utils/format';
 
 // Problèmes (v5.5, utils/problems.js): the common cause of several tickets.
 // v15.1: a list and a page, like the tickets (components/DataList.jsx, components/RecordPage.jsx)
-export const PROBLEM_STATUS = { open: 'Ouvert', known_error: 'Erreur connue', resolved: 'Résolu', closed: 'Fermé' };
+// v19.5: its way (open, known error, resolved, closed), what to do next, and what it is linked to
 const TONE = { open: 'text-sky-300 border-sky-500/25 bg-sky-500/8', known_error: 'text-amber-300 border-amber-500/25 bg-amber-500/8', resolved: 'text-emerald-300 border-emerald-500/25 bg-emerald-500/8', closed: 'text-ink-3 border-overlay/10 bg-overlay/4' };
 const Status = ({ of }) => <span className={`inline-flex px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${TONE[of] || TONE.closed}`}>{PROBLEM_STATUS[of] || of}</span>;
 const STATUS_OPTIONS = Object.entries(PROBLEM_STATUS).map(([value, label]) => ({ value, label }));
+const STEPS = STATUS_OPTIONS.map(o => ({ id: o.value, label: o.label }));
 const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
 const failed = err => { toast.error(err.response?.data?.error || 'Erreur'); return false; };
 const searchTickets = q => api.get('/search', { params: { q } }).then(r => (r.data?.tickets || []).map(t => ({ id: t.id, name: `#${t.id} ${t.subject || ''}`, detail: t.owner_tag })));
 
-function Detail({ id, canEdit }) {
+function Detail({ id, canEdit, canManage }) {
   const staff = useStaff();
   const [p, setP] = useState(null);
   const [task, setTask] = useState('');
   const [solving, setSolving] = useState(false);
   const [solution, setSolution] = useState('');
   const [all, setAll] = useState(true);
+  const [seen, setSeen] = useState(0); // the history and the links are read again after a change
   useEffect(() => { setP(null); api.get(`/problems/${id}`).then(r => setP(r.data)).catch(() => setP(false)); }, [id]);
   if (p === null) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
   if (!p) return <div className="p-6 space-y-2"><p className="text-sm text-ink-3">Problème introuvable.</p><Link to="/problemes" className="text-xs text-primary-light underline">Retour à la liste</Link></div>;
-  const act = async (prom, ok) => { try { const r = await prom; setP(r.data); if (ok) toast.success(ok); return r.data; } catch (err) { return failed(err); } };
+  const act = async (prom, ok) => { try { const r = await prom; setP(r.data); setSeen(n => n + 1); if (ok) toast.success(ok); return r.data; } catch (err) { return failed(err); } };
   const set = canEdit ? k => v => act(api.patch(`/problems/${id}`, { [k]: v }), 'Enregistré') : () => undefined;
   const done = p.status === 'resolved' || p.status === 'closed';
+
+  const solve = () => { setSolving(true); openField('analyse'); };
+  const next = canEdit ? {
+    problem_cause: ['Écrire la cause', () => openField('analyse', 'probleme-cause')], problem_known: ['Passer en erreur connue', () => set('status')('known_error')],
+    problem_workaround: ['Écrire le contournement', () => openField('analyse', 'probleme-contournement')], problem_fix: ['Préparer un changement', `/changements?nouveau=1&probleme=${id}`],
+    problem_change: ['Voir le changement', `/changements/${p.next?.change?.id}`], problem_resolve: ['Écrire la solution', solve], problem_close: ['Fermer', () => set('status')('closed')],
+  } : {};
 
   const analysis = (
     <>
@@ -54,8 +70,8 @@ function Detail({ id, canEdit }) {
       {p.solution && <TextBlock title="Solution" value={p.solution} />}
       <TextBlock title="Description" value={p.description} onSave={set('description')} placeholder="Ce qui se passe, et pour qui." />
       <TextBlock title="Symptômes" value={p.symptoms} onSave={set('symptoms')} placeholder="À quoi on le reconnaît." />
-      <TextBlock title="Cause" value={p.cause} onSave={set('cause')} placeholder="Pas encore trouvée." />
-      <TextBlock title="Contournement" hint="Proposé sur les tickets reliés, en attendant la solution." value={p.workaround} onSave={set('workaround')} placeholder="Aucun pour le moment." />
+      <TextBlock id="probleme-cause" title="Cause" value={p.cause} onSave={set('cause')} placeholder="Pas encore trouvée." />
+      <TextBlock id="probleme-contournement" title="Contournement" hint="Proposé sur les tickets reliés, en attendant la solution." value={p.workaround} onSave={set('workaround')} placeholder="Aucun pour le moment." />
     </>
   );
   const tickets = (
@@ -92,12 +108,13 @@ function Detail({ id, canEdit }) {
   return (
     <RecordPage list="/problemes" listLabel="Problèmes" icon={Bug} title={p.title} onTitle={canEdit ? set('title') : undefined} badge={<Status of={p.status} />}
       subtitle={`Problème #${p.id} · créé le ${fmtDate(p.createdAt)}`}
-      actions={canEdit && !done && <button type="button" onClick={() => { setSolving(true); navigateToFirst(); }} className={PRIMARY}><Check size={13} aria-hidden="true" />Résoudre</button>}
+      actions={canEdit && !done && <button type="button" onClick={solve} className={PRIMARY}><Check size={13} aria-hidden="true" />Résoudre</button>}
+      banner={<><StageTrack steps={STEPS} current={p.status} done={p.status === 'closed'} />{!solving && <NextStep next={p.next} actions={next} />}</>}
       tabs={[
         { id: 'analyse', label: 'Analyse', content: analysis },
         { id: 'tickets', label: 'Tickets', count: p.linked.length, content: tickets },
         { id: 'taches', label: 'Tâches', count: p.tasks.filter(k => !k.done).length, content: tasks },
-        { id: 'activite', label: 'Activité', content: <ActivityTab url={`/problems/${id}/activity`} /> },
+        { id: 'activite', label: 'Activité', content: <HistoryTab type="problem" id={id} seen={seen} /> },
       ]}
       side={<>
         <Property label="Statut" value={p.status} options={STATUS_OPTIONS} onChange={canEdit ? set('status') : undefined} />
@@ -105,26 +122,30 @@ function Detail({ id, canEdit }) {
         <Property label="Tickets ouverts">{`${p.openTickets} sur ${p.tickets}`}</Property>
         {p.resolvedAt && <Property label="Résolu le">{fmtDate(p.resolvedAt)}</Property>}
         <AssetLinksPanel type="problem" targetId={p.id} panelCard="pt-3 border-t border-overlay/6" canEdit={canEdit} />
+        <RecordLinks type="problem" id={p.id} seen={seen} create={canEdit && !done ? [['Préparer un changement', `/changements?nouveau=1&probleme=${id}`]] : []} />
+        {canManage && <KeepAsTemplate kind="problem" id={id} name={p.title} />}
       </>} />
   );
 }
-// « Résoudre » writes in the first tab, whichever is open
-const navigateToFirst = () => document.getElementById('onglet-analyse')?.click();
 
-function NewProblem({ onCreated, onCancel }) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+function NewProblem({ from, onCreated }) {
+  const [f, setF] = useState({ title: '', description: '' });
+  const [start, setStart] = useState({});
   const [busy, setBusy] = useState(false);
+  const pick = v => { setStart(v); setF(x => ({ title: v.title || x.title, description: v.description || '' })); };
   const create = async e => {
     e.preventDefault(); setBusy(true);
-    try { onCreated((await api.post('/problems', { title, description })).data.id); } catch (err) { failed(err); setBusy(false); }
+    try { onCreated((await api.post('/problems', { ...start, ...f, ...from.body })).data.id); } catch (err) { failed(err); setBusy(false); }
   };
   return (
-    <form onSubmit={create} className={`${CARD} space-y-2 max-w-2xl`}>
+    <form onSubmit={create} className={`${CARD} space-y-3 max-w-3xl`}>
       <h2 className="text-sm font-semibold text-ink-1">Nouveau problème</h2>
-      <input autoFocus value={title} onChange={e => setTitle(e.target.value)} maxLength={200} placeholder="La panne en quelques mots" aria-label="Titre du nouveau problème" className={INPUT} />
-      <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} maxLength={5000} placeholder="Description (facultatif)" aria-label="Description du nouveau problème" className={INPUT} />
-      <div className="flex gap-1.5"><button type="submit" disabled={busy || !title.trim()} className={PRIMARY}>Créer le problème</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
+      {from.note && <p className="text-xs text-ink-2"><span>{from.note}</span>{from.body.incidentId && <> <span>Ses tickets le seront aussi.</span></>}</p>}
+      <TemplatePicker kind="problem" onPick={pick} />
+      <input autoFocus value={f.title} onChange={e => setF(x => ({ ...x, title: e.target.value }))} maxLength={200} placeholder="La panne en quelques mots" aria-label="Titre du nouveau problème" className={INPUT} />
+      <textarea value={f.description} onChange={e => setF(x => ({ ...x, description: e.target.value }))} rows={4} maxLength={5000} placeholder="Description (facultatif)" aria-label="Description du nouveau problème" className={INPUT} />
+      <TemplateContent values={start} hide={['description']} />
+      <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim()} className={PRIMARY}>Créer le problème</button><button type="button" onClick={from.stop} className={SECONDARY}>Annuler</button></div>
     </form>
   );
 }
@@ -133,7 +154,7 @@ function List({ canEdit }) {
   const navigate = useNavigate();
   const staff = useStaff();
   const [rows, setRows] = useState(null);
-  const [adding, setAdding] = useState(false);
+  const from = useCreateFrom();
   const load = () => api.get('/problems').then(r => setRows(r.data.problems || [])).catch(() => setRows([]));
   useEffect(() => { load(); }, []);
   const columns = useMemo(() => [
@@ -161,9 +182,9 @@ function List({ canEdit }) {
     <div className="p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold text-ink-1">Problèmes</h1>
-        {canEdit && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouveau problème</button>}
+        {canEdit && !from.adding && <button type="button" onClick={from.start} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouveau problème</button>}
       </div>
-      {adding && <NewProblem onCreated={id => navigate(`/problemes/${id}`)} onCancel={() => setAdding(false)} />}
+      {canEdit && from.adding && <NewProblem from={from} onCreated={id => navigate(`/problemes/${id}`)} />}
       <DataList id="problems" label="Problèmes" rows={rows} columns={columns} filters={filters} actions={actions} href={p => `/problemes/${p.id}`} searchLabel="Chercher un problème" defaultSort="status:asc"
         empty="Aucun problème. Quand plusieurs tickets ont la même cause, crée un problème et relie-les : tu les résoudras ensemble." />
     </div>
@@ -184,6 +205,6 @@ export default function Problems() {
         : <p className="text-xs text-ink-3">Un fondateur peut les activer.</p>}
     </div>
   );
-  const canEdit = user?.role === 'fondateur' || !!user?.permissions?.includes('reply_ticket');
-  return id ? <Detail key={id} id={id} canEdit={canEdit} /> : <List canEdit={canEdit} />;
+  const can = x => user?.role === 'fondateur' || !!user?.permissions?.includes(x), canEdit = can('reply_ticket');
+  return id ? <Detail key={id} id={id} canEdit={canEdit} canManage={can('manage_settings')} /> : <List canEdit={canEdit} />;
 }

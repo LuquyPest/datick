@@ -6,7 +6,11 @@ import api from '../../api';
 import { useAuth } from '../../App';
 import AssetLinksPanel, { ChangeImpact } from '../../components/AssetLinksPanel';
 import ObjectPicker, { INPUT } from '../../components/ObjectPicker';
-import RecordPage, { ActivityTab, PRIMARY, Property, SECONDARY, TextBlock } from '../../components/RecordPage';
+import RecordPage, { PRIMARY, Property, SECONDARY, TextBlock } from '../../components/RecordPage';
+import { HistoryTab } from '../../components/services/History';
+import NextStep, { openField } from '../../components/services/NextStep';
+import RecordLinks from '../../components/services/RecordLinks';
+import { KeepAsTemplate } from '../../components/services/TemplatePicker';
 import SignaturesPanel from '../../components/SignaturesPanel';
 import StageTrack, { Pill } from '../../components/StageTrack';
 import WindowField, { useBlockedPeriod, windowText } from '../../components/WindowField';
@@ -55,7 +59,7 @@ function MyApproval({ onDecide }) {
   );
 }
 
-export default function ChangeRecord({ id, canEdit }) {
+export default function ChangeRecord({ id, canEdit, canManage }) {
   const { user } = useAuth();
   const staff = useStaff();
   const [c, setC] = useState(null);
@@ -77,11 +81,21 @@ export default function ChangeRecord({ id, canEdit }) {
   const mine = c.status === 'pending' && c.approvals.some(a => String(a.approverId) === String(user?.id) && a.decision === 'pending');
   const approved = c.approvals.filter(a => a.decision === 'approved').length;
   const conflicts = c.conflicts || [], blackouts = c.blackouts || [];
-  const ready = [['Plan de déploiement', !!c.deployPlan], ['Plan de retour arrière', !!c.rollbackPlan], ['Risque évalué', !!c.riskAnswers || !!c.risks], ['Créneau choisi', !!c.startsAt], ['Au moins une validation', c.approvals.length > 0]];
+
+  // v19.5: the button of the next action is under the steps; the others stay at the top
+  const to = canEdit && { change_ask: 'pending', change_start: 'in_progress', change_finish: 'done' }[c.next?.code];
+  const FIELD = { deployPlan: ['preparation', 'changement-deploiement'], rollbackPlan: ['preparation', 'changement-retour'], risk: ['preparation', 'changement-risque'], window: [null, 'changement-creneau'], approver: ['validations', 'changement-validation'] };
+  const next = canEdit ? {
+    ...(to ? { [c.next.code]: [NEXT_LABEL[to], () => move(to)] } : {}),
+    change_prepare: ['Compléter', () => openField(...FIELD[c.next.missing[0]])], change_window: ['Changer le créneau', () => openField(null, 'changement-creneau')],
+    change_tasks: ['Voir les tâches', () => openField('taches')], change_revise: c.status === 'refused' ? ['Voir le motif', () => openField('validations')] : undefined,
+    change_release: ['Voir la mise en production', `/mises-en-production/${c.next?.release?.id}`], change_problem: ['Voir le problème', `/problemes/${c.next?.problem?.id}`],
+  } : {};
 
   const banner = (
     <>
       <StageTrack steps={STEPS} current={AT[c.status] || c.status} done={c.status === 'done'} stopped={['refused', 'failed', 'cancelled'].includes(c.status) ? CHANGE_STATUS[c.status] : null} />
+      {!mine && <NextStep next={c.next} actions={next} />}
       {period.box}
       {mine && <MyApproval onDecide={(decision, comment) => act(api.post(`${url}/decide`, { decision, comment }), decision === 'approved' ? 'Validé' : 'Refusé')} />}
       {blackouts.length > 0 && (
@@ -100,20 +114,14 @@ export default function ChangeRecord({ id, canEdit }) {
   );
   const preparation = (
     <>
-      {canEdit && c.status === 'draft' && ready.some(([, ok]) => !ok) && (
-        <section className={CARD}>
-          <h2 className="text-sm font-semibold text-ink-1">Avant de demander la validation</h2>
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">{ready.map(([label, ok]) => <li key={label} className={`inline-flex items-center gap-1.5 ${ok ? 'text-ink-3' : 'text-ink-1'}`}>{ok ? <Check size={12} aria-hidden="true" className="text-emerald-300" /> : <Circle size={12} aria-hidden="true" />}<span>{label}</span>{ok && <span className="sr-only"> (fait)</span>}</li>)}</ul>
-        </section>
-      )}
       <TextBlock title="Raison" value={c.reason} onSave={edit('reason')} placeholder="Pourquoi ce changement est nécessaire." />
       <TextBlock title="Description" value={c.description} onSave={edit('description')} placeholder="Ce qui change." />
       <TextBlock title="Impact" value={c.impact} onSave={edit('impact')} placeholder="Les services et les personnes touchés." />
       <ChangeImpact changeId={c.id} />
-      <RiskForm change={c} onSave={frozen || !canEdit ? undefined : a => act(api.patch(url, { riskAnswers: a }), 'Niveau de risque proposé')} />
+      <div id="changement-risque"><RiskForm change={c} onSave={frozen || !canEdit ? undefined : a => act(api.patch(url, { riskAnswers: a }), 'Niveau de risque proposé')} /></div>
       <TextBlock title="Risques" hint={frozen ? FROZEN : undefined} value={c.risks} onSave={plan('risks')} placeholder="Ce qui peut mal se passer." />
-      <TextBlock title="Plan de déploiement" hint={frozen ? FROZEN : undefined} value={c.deployPlan} onSave={plan('deployPlan')} placeholder="Les étapes, dans l'ordre." />
-      <TextBlock title="Plan de retour arrière" hint={frozen ? FROZEN : undefined} value={c.rollbackPlan} onSave={plan('rollbackPlan')} placeholder="Comment revenir à l'état d'avant." />
+      <TextBlock id="changement-deploiement" title="Plan de déploiement" hint={frozen ? FROZEN : undefined} value={c.deployPlan} onSave={plan('deployPlan')} placeholder="Les étapes, dans l'ordre." />
+      <TextBlock id="changement-retour" title="Plan de retour arrière" hint={frozen ? FROZEN : undefined} value={c.rollbackPlan} onSave={plan('rollbackPlan')} placeholder="Comment revenir à l'état d'avant." />
     </>
   );
   const approvals = (
@@ -133,7 +141,7 @@ export default function ChangeRecord({ id, canEdit }) {
           ))}
         </ul>
         {choosing && (
-          <select value="" onChange={e => e.target.value && act(api.post(`${url}/approvers`, { userId: e.target.value }), 'Validation ajoutée')} aria-label="Ajouter une validation" className={`${INPUT} max-w-xs`}>
+          <select value="" onChange={e => e.target.value && act(api.post(`${url}/approvers`, { userId: e.target.value }), 'Validation ajoutée')} id="changement-validation" aria-label="Ajouter une validation" className={`${INPUT} max-w-xs`}>
             <option value="">Ajouter une validation…</option>{staff.filter(s => !c.approvals.some(a => String(a.approverId) === String(s.user_id))).map(s => <option key={s.user_id} value={s.user_id}>{s.username}</option>)}
           </select>
         )}
@@ -184,22 +192,24 @@ export default function ChangeRecord({ id, canEdit }) {
   return (
     <RecordPage list="/changements" listLabel="Changements" icon={GitPullRequestArrow} title={c.title} onTitle={edit('title')} badge={<Pill tone={TONES[c.status]}>{CHANGE_STATUS[c.status]}</Pill>}
       subtitle={`Changement #${c.id} · créé le ${fmtDate(c.createdAt)}`}
-      actions={canEdit && NEXT[c.status].map(s => <button key={s} type="button" onClick={() => move(s)} className={FORWARD.includes(s) ? PRIMARY : SECONDARY}>{NEXT_LABEL[s]}</button>)}
+      actions={canEdit && NEXT[c.status].filter(s => s !== to).map(s => <button key={s} type="button" onClick={() => move(s)} className={FORWARD.includes(s) ? PRIMARY : SECONDARY}>{NEXT_LABEL[s]}</button>)}
       banner={banner}
       tabs={[
         { id: 'preparation', label: 'Préparation', content: preparation },
         { id: 'validations', label: 'Validations', count: c.approvals.length, content: approvals },
         { id: 'taches', label: 'Tâches', count: c.tasks.filter(k => !k.done).length, content: tasks },
         { id: 'liens', label: 'Tickets et problèmes', count: c.tickets.length + c.problems.length, content: links },
-        { id: 'activite', label: 'Activité', content: <ActivityTab key={seen} url={`${url}/activity`} /> },
+        { id: 'activite', label: 'Activité', content: <HistoryTab type="change" id={id} seen={seen} /> },
       ]}
       side={<>
-        <WindowField startsAt={c.startsAt} endsAt={c.endsAt} onSave={canEdit ? async v => took(await period.run(x => api.patch(url, { ...v, ...x })), 'Enregistré') : undefined} />
+        <div id="changement-creneau"><WindowField startsAt={c.startsAt} endsAt={c.endsAt} onSave={canEdit ? async v => took(await period.run(x => api.patch(url, { ...v, ...x })), 'Enregistré') : undefined} /></div>
         <Property label="Niveau de risque" value={c.risk} options={options(RISK)} onChange={plan('risk')} />
         <Property label="Responsable" value={c.assigneeId} options={staffOptions(staff, 'Non attribué')} onChange={canEdit ? v => set('assigneeId')(v || null) : undefined} />
         <Property label="Validations">{`${approved} sur ${c.approvals.length}`}</Property>
         {c.release && <Property label="Mise en production"><Link to={`/mises-en-production/${c.release.id}`} className="text-primary-light hover:underline" translate="no">{c.release.title}</Link> <span className="text-ink-3">· <span>{RELEASE_STATUS[c.release.status]}</span></span></Property>}
         <AssetLinksPanel type="change" targetId={c.id} panelCard="pt-3 border-t border-overlay/6" canEdit={canEdit} />
+        <RecordLinks type="change" id={c.id} seen={seen} create={canEdit && !c.release && ['draft', 'pending', 'approved'].includes(c.status) ? [['Créer une mise en production', `/mises-en-production?nouveau=1&changement=${id}`]] : []} />
+        {canManage && <KeepAsTemplate kind="change" id={id} name={c.title} />}
       </>} />
   );
 }

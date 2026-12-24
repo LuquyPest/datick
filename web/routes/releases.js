@@ -14,14 +14,18 @@ const id = req => parseInt(req.params.id) || 0;
 const send = async (req, res, r, relId = id(req)) => {
   if (r?.error) return res.status(r.status || 400).json({ error: r.error });
   const rel = await R.getRelease(req.guildDb, relId);
-  return rel ? res.json(rel) : res.status(404).json({ error: 'Mise en production introuvable' });
+  return rel ? res.json({ ...rel, next: require('../../utils/serviceNext').ofRelease(rel, await R.blockers(req.guildDb, rel)) }) : res.status(404).json({ error: 'Mise en production introuvable' });
 };
 
 router.get('/', async (req, res, next) => { try { res.json({ releases: await R.listReleases(req.guildDb), stages: R.STAGES }); } catch (err) { next(err); } });
 router.get('/:id/activity', async (req, res, next) => { try { res.json(await require('../../utils/recordActivity').recordActivity(req.guildDb, 'release', id(req))); } catch (err) { next(err); } });
 router.get('/:id', async (req, res, next) => { try { await send(req, res, null); } catch (err) { next(err); } });
 router.post('/', async (req, res, next) => {
-  try { const r = await R.createRelease(req.guildDb, req.body || {}, dashboardActor(req)); await send(req, res, r, r.id); } catch (err) { next(err); }
+  try { const r = await R.createRelease(req.guildDb, req.body || {}, dashboardActor(req));
+    // v19.5: the points of its template, the change it was created from
+    if (r.ok) await require('../../utils/serviceTemplates').addLines(req.guildDb, 'release', r.id, req.body);
+    if (r.ok && req.body?.changeId) await R.addChange(req.guildDb, r.id, parseInt(req.body.changeId) || 0, dashboardActor(req));
+    await send(req, res, r, r.id); } catch (err) { next(err); }
 });
 router.patch('/:id', async (req, res, next) => { try { await send(req, res, await R.updateRelease(req.guildDb, id(req), req.body || {}, dashboardActor(req))); } catch (err) { next(err); } });
 router.delete('/:id', async (req, res, next) => {

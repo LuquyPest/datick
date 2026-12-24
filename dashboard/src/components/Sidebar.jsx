@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import LanguageToggle from './LanguageToggle';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Rocket, Gavel,
+import { Rocket, Gavel, Activity,
   LayoutDashboard, Ticket, FileText, Settings, LogOut, Bot, ScrollText, ClipboardList,
   Kanban, BarChart2, Menu, X, Command, Sun, Moon,
   Search, TrendingUp, Mail, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes, Phone,
@@ -43,6 +43,7 @@ const NAV_GROUPS = [
     { to: '/organisations', label: 'Organisations', icon: Building2,     roles: ['support','fondateur'] },
   ] },
   { id: 'services', label: 'Services', items: [
+    { to: '/services',    label: 'Vue d\'ensemble', icon: Activity,     roles: ['support','fondateur'] },
     { to: '/incidents',   label: 'Incidents',    icon: Megaphone,       roles: ['fondateur'], perm: 'manage_settings' },
     { to: '/problemes',   label: 'Problèmes',    icon: Bug,             roles: ['support','fondateur'] },
     { to: '/changements', label: 'Changements',  icon: GitPullRequestArrow, roles: ['support','fondateur'] },
