@@ -430,6 +430,8 @@ These calls are not signed: keep the address secret. If it leaked, **Change the 
 
 ### Every day
 
+![The page of a call, with the other calls from the same number](/images/appel.png)
+
 - **The call card** shows at the bottom right for whoever can see the tickets. It goes away when somebody else answers. From it you can link the call to an open ticket, or open one with what the person asks for.
 - **Calls** (menu): the journal of one year, with the missed calls without a ticket at the top. The list can be searched, sorted and filtered (direction, team member, period), and the filter stays in the address. The CSV file needs **manage settings**, like the one of the contacts.
 - **The page of a call** (a click on its line): the person, the length, the time before it was answered, the linked ticket or a way to open one, and the **other calls from the same number**. A hidden number has no other calls: nothing says it is the same person.

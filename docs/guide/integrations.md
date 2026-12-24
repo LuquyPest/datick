@@ -430,6 +430,8 @@ Ces appels ne sont pas signés : garde l'adresse secrète. Si elle a fuité, **C
 
 ### Au quotidien
 
+![La fiche d'un appel, avec les autres appels du même numéro](/images/appel.png)
+
 - **La fiche d'appel** s'affiche en bas à droite pour qui peut voir les tickets. Elle disparaît quand quelqu'un d'autre répond. Tu peux y relier l'appel à un ticket ouvert, ou en ouvrir un avec ce que la personne demande.
 - **Appels** (menu) : le journal d'un an, avec en tête les appels manqués sans ticket. La liste se cherche, se trie et se filtre (sens, membre de l'équipe, période), et le filtre reste dans l'adresse. Le fichier CSV demande **gérer les paramètres**, comme celui des contacts.
 - **La fiche d'un appel** (un clic sur la ligne) : la personne, la durée, le temps avant de décrocher, le ticket lié ou de quoi en ouvrir un, et les **autres appels du même numéro**. Un numéro masqué n'a pas d'autres appels : rien ne dit que c'est la même personne.

@@ -119,6 +119,8 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 
 ## Double authentification
 
+![Profil, Sécurité : les moyens de connexion, la double authentification et les sessions](/images/profil-securite.png)
+
 - Chacun peut activer la **2FA** (application TOTP) dans son **Profil**, avec 10 codes de secours, et y ajouter des **passkeys** (v11) : empreinte, visage, code de l'appareil ou clé de sécurité, pour se connecter sans mot de passe ou à la place du code.
 - **Profil → Vue d'ensemble → Sécurité de mon compte** dit ce qui manque et y mène : double authentification absente, codes de secours bientôt épuisés, un seul moyen de connexion, sessions inutilisées depuis 30 jours, connexions arrêtées au code. Ce sont des conseils, visibles de la personne seule. **Profil → Sécurité** réunit les moyens de connexion, la double authentification, les passkeys et les sessions.
 - Un fondateur peut l'**imposer** aux fondateurs ou à tout le staff (**Réglages → Connexion et sécurité**).
@@ -137,9 +139,13 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 - **Équipe → Statistiques** (fondateurs) : les chiffres de chacun pour le mois en cours ou le mois dernier, comparés au mois précédent.
 - **Analytiques** : volume, délais, satisfaction, comparaison de périodes, réouvertures, temps passé, [rapports](#les-rapports), [constructeur de rapports](#le-constructeur-de-rapports), [mode NOC](#le-mode-noc), exports et rapports hebdomadaire et mensuel. La page s'ouvre sur une [galerie](#la-galerie-des-rapports) ; les rapports sont rangés en quatre groupes (**Activité**, **Délais et qualité**, **Équipe**, **Rapports**). La **période** se choisit une fois, en haut (aujourd'hui, cette semaine, ce mois-ci, 7, 30 ou 90 jours, 12 mois, dates libres d'un an au plus) : elle vaut pour toutes, sauf la prévision et l'état actuel des tickets ouverts, et reste dans l'adresse de la page.
 
+![Mon activité : ses chiffres, semaine par semaine](/images/activite.png)
+
 ## Écrire à toute l'équipe
 
 Menu **Newsletter** (fondateurs, espace relié à Discord) : un message privé Discord à toute l'équipe présente. Les personnes en vacances ne sont pas prévenues, et un compte sans Discord ne peut pas le recevoir : la page les nomme avant l'envoi.
+
+![La fiche d'un message : qui l'a reçu, qui l'a manqué et pourquoi](/images/newsletter.png)
 
 - **Écrire un message** : le texte à gauche, le message comme il arrivera à droite. **M'envoyer un essai** n'écrit qu'à toi.
 - **Maintenant** demande une confirmation, avec le nombre de personnes. **Plus tard** le programme ; tu peux le modifier ou l'annuler jusqu'au départ, et la liste des destinataires est faite à ce moment-là.
@@ -153,6 +159,8 @@ Un envoi par minute au plus, 2000 caractères titre compris.
 Menu **Tableaux** : il s'ouvre sur le dernier tableau regardé sur cet appareil. **Tous les tableaux** les liste, avec qui les voit et ce qui cloche (un bloc qui vise une équipe supprimée, par exemple) ; **Écrans muraux** règle les écrans du [mode NOC](#le-mode-noc).
 
 ### Composer un tableau
+
+![Un tableau en cours de composition, avec les vrais chiffres](/images/tableau-modifier.png)
 
 **Nouveau tableau** propose six tableaux prêts à l'emploi : **Ma journée**, **Suivi d'une équipe**, **Suivi d'un client**, **Urgences**, **Qualité du support**, **Pannes et demandes** ; on peut aussi partir de rien. Le tableau s'affiche tout de suite avec tes vrais chiffres, et rien n'existe avant **Enregistrer le tableau**.
 
@@ -255,6 +263,8 @@ Le calcul est simple : la moyenne de chaque jour de la semaine sur les 12 derni�
 **Analytiques → Mode NOC** ouvre un écran sans menu, lisible de loin, pour un écran mural : tickets ouverts et sans personne attribuée, **sans première réponse** (et depuis quand attend le plus ancien), **objectif SLA dépassé** et à moins d'une heure de l'échéance, priorités urgentes, tickets ouverts et fermés **aujourd'hui** avec la médiane et le 90e centile de première réponse du jour, **incidents majeurs** en cours, charge **par équipe** et les tickets qui attendent depuis le plus longtemps. Il se met à jour toutes les 30 secondes et quelques secondes après un changement de ticket. **Plein écran** (ou la touche **F**) occupe tout l'écran ; **Échap** en sort.
 
 **Régler un écran** : **Tableaux → Écrans muraux** (ou **Créer un écran** depuis le mode NOC). L'aperçu montre l'écran avec les chiffres du moment.
+
+![Un écran mural : ses réglages et son aperçu](/images/ecran-mural.png)
 
 | Réglage | Ce qu'il fait |
 |---|---|

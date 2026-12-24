@@ -119,6 +119,8 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 
 ## Two-factor authentication
 
+![Profile, Security: ways to sign in, two-factor authentication and sessions](/images/profil-securite.png)
+
 - Everyone can turn on **2FA** (TOTP app) in their **Profile**, with 10 backup codes, and add **passkeys** there (v11): fingerprint, face, device PIN or security key, to sign in without a password or instead of the code.
 - **Profile → Overview → Security of my account** says what is missing and leads there: no two-factor authentication, recovery codes running out, only one way to sign in, sessions unused for 30 days, sign-ins stopped at the code. It is advice, seen by the person alone. **Profile → Security** holds the ways to sign in, two-factor authentication, passkeys and sessions.
 - A founder can **enforce** it for founders or for all the staff (**Settings → Sign-in and security**).
@@ -137,9 +139,13 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 - **Team → Statistics** (founders): everyone's figures for the current month or the last one, compared with the month before.
 - **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), [report builder](#the-report-builder), [NOC mode](#noc-mode), exports, and weekly and monthly reports. The page opens on a [gallery](#the-report-gallery); the reports are in four groups (**Activity**, **Deadlines and quality**, **Team**, **Reports**). The **period** is chosen once, at the top (today, this week, this month, 7, 30 or 90 days, 12 months, custom dates of a year at most): it applies to all of them, except the forecast and the current state of open tickets, and stays in the page's address.
 
+![My activity: one's own figures, week by week](/images/activite.png)
+
 ## Writing to the whole team
 
 **Newsletter** menu (founders, space linked to Discord): a Discord private message to the whole team present. People on holiday are not told, and an account without Discord cannot receive it: the page names them before the sending.
+
+![The page of a message: who received it, who missed it and why](/images/newsletter.png)
 
 - **Write a message**: the text on the left, the message as it will arrive on the right. **Send me a test** writes to you alone.
 - **Now** asks for a confirmation, with the number of people. **Later** schedules it; you can change or cancel it until it leaves, and the list of recipients is made at that moment.
@@ -153,6 +159,8 @@ One sending a minute at most, 2000 characters title included.
 **Boards** menu: it opens on the last board looked at on this device. **All boards** lists them, with who sees them and what is wrong (a block aimed at a deleted team, for instance); **Wall screens** sets the screens of the [NOC mode](#noc-mode).
 
 ### Composing a board
+
+![A board being composed, with the real figures](/images/tableau-modifier.png)
 
 **New board** offers six boards ready to use: **My day**, **Following a team**, **Following a client**, **Urgent matters**, **Support quality**, **Outages and requests**; you can also start from nothing. The board shows at once with your real figures, and nothing exists before you save it.
 
@@ -256,6 +264,8 @@ The calculation is simple: the average of each day of the week over the last 12 
 **Analytics → NOC mode** opens a screen without the menu, readable from a distance, for a wall screen: open tickets and those with nobody assigned, **without a first response** (and how long the oldest has waited), **SLA objective missed** and less than an hour from the deadline, urgent priorities, tickets opened and closed **today** with today's median and 90th percentile first response, **major incidents** in progress, load **per team** and the tickets waiting the longest. It refreshes every 30 seconds and a few seconds after a ticket changes. **Full screen** (or the **F** key) fills the screen; **Esc** leaves it.
 
 **Setting a screen**: **Boards → Wall screens** (or the button in NOC mode). The preview shows the screen with the figures of the moment.
+
+![A wall screen: its settings and its preview](/images/ecran-mural.png)
 
 | Setting | What it does |
 |---|---|

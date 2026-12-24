@@ -54,6 +54,8 @@ Dans le portail Discord, onglet *Bot*, décoche **Public Bot** : sinon n'importe
 
 ### La fiche d'un espace
 
+![Instance, Espaces : ceux qui attendent quelque chose d'abord](/images/instance-espaces.png)
+
 **Instance → Espaces** met en premier les espaces qui attendent quelque chose : aucun fondateur, bot absent du serveur Discord, base pas à jour, place presque pleine, maintenance en cours, erreurs à traiter, plus d'activité depuis trois mois. Un clic ouvre la fiche :
 
 - **En ce moment** : ce qui attend et comment le régler, les tickets ouverts, l'équipe, les tickets par jour sur 30 jours ;
@@ -68,6 +70,8 @@ La fiche ne montre que des nombres, des dates et des réglages : ni sujet, ni me
 
 ### Les erreurs
 
+![Une erreur : sa fréquence, les espaces touchés et ses occurrences](/images/instance-erreur.png)
+
 La même erreur n'apparaît qu'une fois, avec la première et la dernière fois, le nombre d'occurrences et les espaces touchés. Ouvre-la pour lire ses occurrences et leur trace.
 
 Une fois la cause corrigée, **Marquer comme traitée** (avec une note si tu veux) : l'erreur quitte la liste « À traiter », ses occurrences restent. Si elle revient, elle se rouvre d'elle-même, notée « Revenue ». **Vider** ne supprime que ce que la liste montre.
@@ -75,6 +79,8 @@ Une fois la cause corrigée, **Marquer comme traitée** (avec une note si tu veu
 Les clés, les jetons, les adresses e-mail et les textes écrits dans les tickets sont masqués avant l'enregistrement. Relis quand même une trace avant de la donner à quelqu'un.
 
 ## Moyens de connexion
+
+![Les moyens de connexion, chacun avec son état réel](/images/instance-connexion.png)
 
 **Instance → Connexion** choisit comment on se connecte au dashboard. **L'adresse e-mail et le mot de passe** restent toujours possibles : c'est le secours si un fournisseur tombe.
 

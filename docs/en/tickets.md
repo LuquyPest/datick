@@ -749,6 +749,8 @@ A ticket keeps its requester's organisation at the opening: it shows on the tick
 - **My queue**: your tickets in three groups — a deadline missed or near, those waiting for a reply, then the rest —, from most to least urgent in each, with the preview beside (**p**); **Kanban**: tickets in columns ([details](#kanban)).
 - **Team inbox**: the open tickets of one or more teams (yours; a founder picks among all) in four columns — not taken, mine, waiting, late on the SLA — with the ticket shown on the right. From the keyboard: **h**/**l** changes column, **j**/**k** ticket, **Enter** shows it, **a** assigns it to you, **o** opens the full view.
 
+![The Search page: results by type](/images/recherche.png)
+
 ## Kanban
 
 ![The Kanban board, with a limit exceeded](/images/kanban.png)
