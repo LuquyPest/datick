@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v21.0.0',
-    date: 'à venir',
+    date: '24 décembre 2026',
     title: 'Un accueil centré sur la journée, ses chiffres sur une page',
     titleEn: 'A home page about the day, your figures on one page',
     changes: [
