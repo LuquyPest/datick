@@ -33,7 +33,7 @@ async function getAccount(id) {
   return row ? { ...row, has_password: !!Number(row.has_password), disabled: !!Number(row.disabled), email_verified: !!Number(row.email_verified) } : null;
 }
 
-// Sign-in methods of an account, for Profil → Connexion
+// Sign-in methods of an account, for Profil → Sécurité
 async function loginMethods(accountId) {
   const account = await getAccount(accountId);
   const identities = await globalQuery('SELECT provider, subject, created_at, last_used_at FROM account_identities WHERE account_id = ? ORDER BY created_at', [String(accountId)]);

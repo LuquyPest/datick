@@ -3,6 +3,7 @@
 // Each one: subject, then the text (the HTML version is built from it).
 module.exports = {
   fr: {
+    notificationTrial: { subject: '{title}', text: 'Bonjour,\n\n{body}\n\nLes notifications se règlent ici : {link}' },
     test: { subject: 'Test de l\'e-mail de {app}', text: 'Bonjour,\n\nCet e-mail confirme que {app} peut envoyer des e-mails depuis {url}.\n\nRien d\'autre à faire.' },
     invitation: { subject: 'Invitation à rejoindre {space} sur {app}', text: 'Bonjour,\n\n{by} t\'invite à rejoindre l\'équipe de {space} sur {app}.\n\nAccepter l\'invitation : {link}\n\nCe lien est valable {days} jours et ne sert qu\'une fois. Si tu ne t\'attendais pas à cette invitation, ignore cet e-mail.' },
     loginLink: { subject: 'Ton lien de connexion à {app}', text: 'Bonjour,\n\nPour te connecter à {app}, ouvre ce lien :\n\n{link}\n\nIl est valable {minutes} minutes et ne sert qu\'une fois. Si tu n\'as rien demandé, ignore cet e-mail : personne ne peut se connecter sans ce lien.' },
@@ -27,6 +28,7 @@ module.exports = {
     footer: 'E-mail envoyé automatiquement par {app} ({url}).',
   },
   en: {
+    notificationTrial: { subject: '{title}', text: 'Hello,\n\n{body}\n\nNotifications are set here: {link}' },
     test: { subject: '{app} e-mail test', text: 'Hello,\n\nThis e-mail confirms that {app} can send e-mails from {url}.\n\nNothing else to do.' },
     invitation: { subject: 'Invitation to join {space} on {app}', text: 'Hello,\n\n{by} invites you to join the team of {space} on {app}.\n\nAccept the invitation: {link}\n\nThis link is valid for {days} days and works only once. If you did not expect this invitation, ignore this e-mail.' },
     loginLink: { subject: 'Your sign-in link to {app}', text: 'Hello,\n\nTo sign in to {app}, open this link:\n\n{link}\n\nIt is valid for {minutes} minutes and works only once. If you did not ask for it, ignore this e-mail: nobody can sign in without this link.' },
@@ -52,6 +54,7 @@ module.exports = {
   },
   // v12.3: only what the public receives (status page); the rest goes out in French or English
   es: {
+    notificationTrial: { subject: '{title}', text: 'Hola:\n\n{body}\n\nLas notificaciones se ajustan aquí: {link}' },
     statusConfirm: { subject: '{space} — confirme su suscripción al estado de los servicios', text: 'Hola:\n\nPara recibir avisos de los incidentes de {space}, confirme su suscripción:\n\n{link}\n\nEste enlace es válido durante 7 días. Si no ha solicitado nada, ignore este correo.' },
     statusIncident: { subject: '{space} — incidente: {title}', text: 'Hola:\n\n{title}\n\n{body}\n\nSeguir el estado de los servicios: {link}\n\nDarse de baja: {unsubscribe}' },
     statusUpdate: { subject: '{space} — actualización: {title}', text: 'Hola:\n\nNovedades sobre el incidente « {title} »:\n\n{body}\n\nSeguir el estado de los servicios: {link}\n\nDarse de baja: {unsubscribe}' },
@@ -59,6 +62,7 @@ module.exports = {
     footer: 'Correo enviado automáticamente por {app} ({url}).',
   },
   de: {
+    notificationTrial: { subject: '{title}', text: 'Hallo,\n\n{body}\n\nBenachrichtigungen werden hier eingestellt: {link}' },
     statusConfirm: { subject: '{space} — bestätigen Sie Ihr Abonnement des Dienststatus', text: 'Guten Tag,\n\nUm über Störungen von {space} informiert zu werden, bestätigen Sie Ihr Abonnement:\n\n{link}\n\nDieser Link ist 7 Tage gültig. Wenn Sie nichts angefordert haben, ignorieren Sie diese E-Mail.' },
     statusIncident: { subject: '{space} — Störung: {title}', text: 'Guten Tag,\n\n{title}\n\n{body}\n\nDienststatus verfolgen: {link}\n\nAbmelden: {unsubscribe}' },
     statusUpdate: { subject: '{space} — Aktualisierung: {title}', text: 'Guten Tag,\n\nNeues zur Störung « {title} »:\n\n{body}\n\nDienststatus verfolgen: {link}\n\nAbmelden: {unsubscribe}' },
@@ -66,6 +70,7 @@ module.exports = {
     footer: 'Automatisch von {app} gesendete E-Mail ({url}).',
   },
   it: {
+    notificationTrial: { subject: '{title}', text: 'Ciao,\n\n{body}\n\nLe notifiche si regolano qui: {link}' },
     statusConfirm: { subject: '{space} — conferma la tua iscrizione allo stato dei servizi', text: 'Buongiorno,\n\nper essere avvisato degli incidenti di {space}, confermi la sua iscrizione:\n\n{link}\n\nQuesto link è valido 7 giorni. Se non ha richiesto nulla, ignori questa e-mail.' },
     statusIncident: { subject: '{space} — incidente: {title}', text: 'Buongiorno,\n\n{title}\n\n{body}\n\nSeguire lo stato dei servizi: {link}\n\nAnnullare l\'iscrizione: {unsubscribe}' },
     statusUpdate: { subject: '{space} — aggiornamento: {title}', text: 'Buongiorno,\n\nnovità sull\'incidente « {title} »:\n\n{body}\n\nSeguire lo stato dei servizi: {link}\n\nAnnullare l\'iscrizione: {unsubscribe}' },
@@ -73,6 +78,7 @@ module.exports = {
     footer: 'E-mail inviata automaticamente da {app} ({url}).',
   },
   pt: {
+    notificationTrial: { subject: '{title}', text: 'Olá,\n\n{body}\n\nAs notificações são definidas aqui: {link}' },
     statusConfirm: { subject: '{space} — confirme a sua subscrição do estado dos serviços', text: 'Bom dia,\n\nPara ser avisado dos incidentes de {space}, confirme a sua subscrição:\n\n{link}\n\nEsta ligação é válida durante 7 dias. Se não pediu nada, ignore este e-mail.' },
     statusIncident: { subject: '{space} — incidente: {title}', text: 'Bom dia,\n\n{title}\n\n{body}\n\nAcompanhar o estado dos serviços: {link}\n\nCancelar a subscrição: {unsubscribe}' },
     statusUpdate: { subject: '{space} — atualização: {title}', text: 'Bom dia,\n\nNovidades sobre o incidente « {title} »:\n\n{body}\n\nAcompanhar o estado dos serviços: {link}\n\nCancelar a subscrição: {unsubscribe}' },

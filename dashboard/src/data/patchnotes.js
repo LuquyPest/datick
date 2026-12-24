@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v21.2.0',
+    date: 'à venir',
+    title: 'Ton profil et tes notifications, expliqués',
+    titleEn: 'Your profile and your notifications, explained',
+    changes: [
+      { type: 'new', text: 'Profil → Vue d\'ensemble : la sécurité de ton compte dit ce qui manque (double authentification, codes de secours, moyens de connexion, sessions) et mène à ce qui le règle. Toi seul la vois.', en: 'Profile → Overview: the security of your account says what is missing (two-factor authentication, recovery codes, ways to sign in, sessions) and leads to what fixes it. Only you see it.' },
+      { type: 'new', text: 'Pour chaque événement, tes notifications disent par où il t\'arrive vraiment et, sinon, pourquoi : adresse non confirmée, navigateur non activé, heures calmes… « M\'envoyer un essai » part à toi seul.', en: 'For each event, your notifications say how it really reaches you and, if not, why: address not confirmed, browser not turned on, quiet hours… “Send me a test” goes to you alone.' },
+      { type: 'impr', text: 'Le profil montre une partie à la fois, chacune avec son adresse : identité, sécurité, notifications, affichage, absences.', en: 'The profile shows one part at a time, each with its address: identity, security, notifications, display, absences.' },
+      { type: 'impr', text: 'Retirer une passkey ou fermer toutes tes autres sessions demande d\'abord une confirmation ; tes nouveaux codes de secours restent affichés jusqu\'à ce que tu dises les avoir sauvegardés.', en: 'Removing a passkey or closing all your other sessions asks first; your new recovery codes stay on screen until you say they are saved.' },
+      { type: 'fix', text: '« Ne pas déranger » retient aussi les messages privés Discord des validations demandées, des rappels et des notes basses : ils restent dans le centre.', en: '“Do not disturb” also holds the Discord messages of requested approvals, reminders and low ratings: they stay in the centre.' },
+      { type: 'fix', text: 'Activer les notifications du navigateur vaut maintenant aussi pour un deuxième espace, et un compte à qui l\'espace demande la double authentification reste sur la page qui l\'active.', en: 'Turning on browser notifications now also works for a second space, and an account the space asks for two-factor authentication stays on the page that turns it on.' },
+    ],
+  },
+  {
     version: 'v21.1.0',
     date: '24 décembre 2026',
     title: 'Une recherche pour tout ce que tu peux lire',

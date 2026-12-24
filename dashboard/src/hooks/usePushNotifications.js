@@ -32,7 +32,8 @@ export default function usePushNotifications() {
       await navigator.serviceWorker.ready;
 
       const existing = await reg.pushManager.getSubscription();
-      if (existing) { setSubscribed(true); setLoading(false); return; }
+      // Already on in another space of this browser: this space still has to know it
+      if (existing) { await api.post('/push/subscribe', existing.toJSON()); setSubscribed(true); return; }
 
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,

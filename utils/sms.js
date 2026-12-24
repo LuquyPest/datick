@@ -87,6 +87,11 @@ async function underLimit(guildId, limit) {
   if (n === 1) await redis.expire(key, 2 * 86400).catch(() => null);
   return n <= limit;
 }
+// The day's SMS of the space are used up (read only: nothing is counted)
+async function limitReached(guildId) {
+  const n = await require('./redis').getRedis().get(`sms:${guildId || 'instance'}:${new Date().toISOString().slice(0, 10)}`).catch(() => 0);
+  return Number(n) >= (Number((await rawSettings()).dailyLimit) || 200);
+}
 async function send(guildId, to, text) {
   if (require('./demo').isolated(guildId)) return { error: 'Indisponible dans un espace d\'essai : rien n\'en sort' };
   const s = await rawSettings();
@@ -158,4 +163,4 @@ async function notifyUser(guildId, userId, text) {
   return !(await send(guildId, phone, text)).error;
 }
 
-module.exports = { todayStats, PROVIDERS, PHONE_RE, settings, saveSettings, send, phoneOf, startVerification, confirmVerification, removePhone, notifyUser };
+module.exports = { limitReached, todayStats, PROVIDERS, PHONE_RE, settings, saveSettings, send, phoneOf, startVerification, confirmVerification, removePhone, notifyUser };

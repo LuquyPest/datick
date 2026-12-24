@@ -26,12 +26,12 @@ A v3 instance moves to v4 **without doing anything**: update as usual (**Update*
 
 | What | Where |
 |---|---|
-| A password on your account, so you no longer depend on Discord | Profile → Sign-in |
+| A password on your account, so you no longer depend on Discord | Profile → Security |
 | The instance e-mail (invitations, sign-in links, resets) | Instance → Health → E-mail of the instance |
 | Invite colleagues by e-mail, with a role and a grade | Team → Management → Invitations |
 | Create a space without Discord | Instance → Spaces → Create a space |
 | Link a space to a Discord server, or unlink it | Instance → Spaces → Link to Discord / Unlink from Discord |
-| Sign in with Google, Microsoft or an OpenID Connect provider (Keycloak, Authentik…) | Instance → Sign-in, then Profile → Sign-in → Link |
+| Sign in with Google, Microsoft or an OpenID Connect provider (Keycloak, Authentik…) | Instance → Sign-in, then Profile → Security → Link |
 | Turn off the Discord sign-in (the bot stays) | Instance → Sign-in |
 | One card per person, gathering their Discord account and e-mail address | Support → Contacts |
 | Let people without Discord open tickets | Settings → Client space → Access and appearance → « Open to everyone by e-mail » |
@@ -46,5 +46,5 @@ Linking the space to a Discord server later brings everything back, without losi
 ## After the update
 
 1. Open **Instance → Health**: the version shown is v4 and the migrations ran (the bot log lists them at startup).
-2. To stop depending on Discord to sign in: **Profile → Sign-in → password**, and set up the instance e-mail so you can reset it.
+2. To stop depending on Discord to sign in: **Profile → Security → password**, and set up the instance e-mail so you can reset it.
 3. Plan the instance e-mail if you want to invite colleagues by e-mail or open the member space to people without Discord.

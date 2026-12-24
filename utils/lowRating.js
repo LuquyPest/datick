@@ -25,7 +25,8 @@ async function notifyLowRating(db, client, guildId, ticketId, rating) {
       require('../web/routes/push').sendPushToUser(guildId, r.user_id, {
         type: 'low_rating', title: `Note ${rating}/5 · ticket #${ticket.id}`, body: `${ticket.owner_tag} — à recontacter`, ticketId: ticket.id,
       }).catch(() => null);
-      const user = await client?.users.fetch(r.user_id).catch(() => null);
+      // No DM while this person is not to be disturbed (it stays in their centre)
+      const user = await require('./notificationCenter').isQuiet(db, r.user_id).catch(() => false) ? null : await client?.users.fetch(r.user_id).catch(() => null);
       if (!user) continue;
       const embed = new EmbedBuilder()
         .setColor(0xed4245)

@@ -6,7 +6,7 @@ Le projet a fait l'objet de plusieurs audits, dont un audit OWASP Top 10, tous c
 
 | | |
 |---|---|
-| **Comptes** | Un compte par personne, créé à sa première connexion et désactivable ; **Profil → Connexion** liste ses moyens de connexion |
+| **Comptes** | Un compte par personne, créé à sa première connexion et désactivable ; **Profil → Sécurité** liste ses moyens de connexion |
 | **Connexion** | Discord OAuth2, avec vérification de l'état (anti-CSRF du retour OAuth) ; adresse e-mail et mot de passe (voir ci-dessous) ; Google, Microsoft ou OpenID Connect ([moyens de connexion](./instance#moyens-de-connexion)) |
 | **Annuaire LDAP / AD** | LDAPS ou StartTLS seulement, certificat du serveur vérifié (autorité système ou fournie) ; mot de passe vérifié par l'annuaire (liaison sous l'identité de la personne), jamais gardé ; mot de passe vide refusé (pas de liaison anonyme) ; valeurs échappées dans les filtres (RFC 4515) ; même réponse pour un identifiant inconnu et un mauvais mot de passe, 10 échecs en 15 minutes bloquent l'identifiant ; aucun compte créé à la connexion |
 | **OpenID Connect** | Flux *authorization code* avec `state`, `nonce` et PKCE (S256) ; jeton d'identité reçu directement du fournisseur, émetteur, application, expiration et nonce vérifiés ; liaison automatique à un compte seulement sur une adresse e-mail **vérifiée** par le fournisseur ; aucun compte créé à la connexion |
@@ -22,7 +22,7 @@ Le projet a fait l'objet de plusieurs audits, dont un audit OWASP Top 10, tous c
 
 ## Se connecter sans Discord
 
-Un compte peut aussi se connecter avec une **adresse e-mail et un mot de passe**, depuis **Profil → Connexion** :
+Un compte peut aussi se connecter avec une **adresse e-mail et un mot de passe**, depuis **Profil → Sécurité** :
 
 1. **Adresse e-mail** : saisis-la, puis ouvre le lien de confirmation reçu (valable 24 heures, une seule fois).
 2. **Mot de passe** : 10 caractères au moins. Le changer ferme tes autres sessions ; changer d'adresse le retire.

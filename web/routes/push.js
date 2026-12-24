@@ -93,7 +93,7 @@ router.post('/unsubscribe', guildMiddleware, async (req, res) => {
 });
 
 // Utility — send a push notification to the guild's subscribers allowed to see payload.ticketId
-// (only to `onlyUserId` when given)
+// (only to `onlyUserId` when given). → { arrived }: how many browsers took it, once they answered
 async function sendPushToGuild(guildId, payload, onlyUserId = null) {
   if (require('../../utils/demo').isolated(guildId)) return;
   initVapid();
@@ -110,7 +110,7 @@ async function sendPushToGuild(guildId, payload, onlyUserId = null) {
     const [t] = await db('SELECT id, visibility_grade_id FROM tickets WHERE id = ?', [payload.ticketId]).catch(() => []);
     ticket = t || null;
   }
-  const allowed = new Map();
+  const allowed = new Map(), sent = [];
   const { isQuiet } = require('../../utils/notificationCenter');
   for (const sub of subs) {
     if (!allowed.has(sub.user_id)) {
@@ -119,13 +119,15 @@ async function sendPushToGuild(guildId, payload, onlyUserId = null) {
     }
     if (!allowed.get(sub.user_id)) continue;
     const subscription = { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } };
-    webpush.sendNotification(subscription, JSON.stringify(payload)).catch(async err => {
+    sent.push(webpush.sendNotification(subscription, JSON.stringify(payload), { timeout: 10000 }).then(() => 1).catch(async err => {
       // Remove expired/invalid subscriptions (410 Gone)
       if (err.statusCode === 410 || err.statusCode === 404) {
         await globalQuery('DELETE FROM push_subscriptions WHERE endpoint = ?', [sub.endpoint]).catch(() => null);
       }
-    });
+      return 0;
+    }));
   }
+  return { arrived: Promise.all(sent).then(list => list.reduce((a, b) => a + b, 0)) };
 }
 
 module.exports = router;

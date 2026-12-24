@@ -8,7 +8,7 @@ const fmt = d => (d ? fmtDate(d, { dateStyle: 'medium', timeStyle: 'short' }) : 
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary/50';
 const BTN = 'px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50';
 
-// Profil → Connexion: the ways this account signs in — Discord, Google, Microsoft or OpenID Connect
+// Profil → Sécurité: the ways this account signs in — Discord, Google, Microsoft or OpenID Connect
 // (linked from here, unlinked if another way remains), and an e-mail address (confirmed by a link)
 // with a password.
 const LINK_RESULT = {
@@ -19,28 +19,27 @@ const LINK_RESULT = {
   oidc_invalid: ['error', 'Réponse du fournisseur refusée'],
   oauth_failed: ['error', 'La liaison a échoué, réessaie'],
 };
-export default function LoginMethods() {
+// Back from the confirmation link of an address, or from a provider just linked (Profile.jsx reads the address)
+export function announceReturn(params) {
+  const state = params.get('email'), link = Object.hasOwn(LINK_RESULT, params.get('link') || '') && LINK_RESULT[params.get('link')];
+  if (state === 'verified') toast.success('Adresse e-mail confirmée');
+  else if (state === 'expired') toast.error('Lien de confirmation expiré ou déjà utilisé');
+  else if (state === 'taken') toast.error('Adresse déjà utilisée par un autre compte');
+  if (link) toast[link[0]](link[1]);
+}
+export default function LoginMethods({ onChange }) {
   const [data, setData] = useState(null);
   const [email, setEmail] = useState('');
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const load = () => api.get('/profile/login-methods').then(r => setData(Array.isArray(r.data?.identities) ? r.data : false)).catch(() => setData(false));
-  useEffect(() => {
-    load();
-    // Back from the confirmation link
-    const state = new URLSearchParams(window.location.search).get('email');
-    if (state === 'verified') toast.success('Adresse e-mail confirmée');
-    else if (state === 'expired') toast.error('Lien de confirmation expiré ou déjà utilisé');
-    else if (state === 'taken') toast.error('Adresse déjà utilisée par un autre compte');
-    const link = LINK_RESULT[new URLSearchParams(window.location.search).get('link')];
-    if (link) toast[link[0]](link[1]);
-  }, []);
+  useEffect(() => { load(); }, []);
   if (data === null) return <Loader2 size={16} className="animate-spin text-ink-4" />;
   if (data === false) return <p className="text-xs text-ink-4">Indisponible.</p>;
   const act = async (fn, ok) => {
     setBusy(true);
-    try { await fn(); if (ok) toast.success(ok); setCurrent(''); setPassword(''); await load(); }
+    try { await fn(); if (ok) toast.success(ok); setCurrent(''); setPassword(''); await load(); onChange?.(); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setBusy(false);
   };

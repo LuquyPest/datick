@@ -1,5 +1,5 @@
 // Sign-in with an e-mail address and a password (v4 PR 5, conception/v4.md §3.3 and §5).
-// An account gets a password from Profil → Connexion, once its address is confirmed by a link.
+// An account gets a password from Profil → Sécurité, once its address is confirmed by a link.
 //   POST /api/auth/password-login           { email, password }
 //   POST /api/auth/password-reset           { email }            → always the same answer
 //   POST /api/auth/password-reset/confirm   { token, password }
@@ -115,7 +115,7 @@ router.post('/password-reset/confirm', async (req, res) => {
   }
 });
 
-// Link of the e-mail sent from Profil → Connexion
+// Link of the e-mail sent from Profil → Sécurité
 router.get('/verify-email', async (req, res) => {
   const data = await consumeToken('verifyemail', String(req.query.token || '')).catch(() => null);
   if (!data) return res.redirect('/profile?email=expired');

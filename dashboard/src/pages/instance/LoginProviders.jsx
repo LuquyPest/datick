@@ -135,7 +135,7 @@ export default function LoginProviders() {
         <h1 className="text-xl font-bold text-ink-1 inline-flex items-center gap-2"><KeyRound size={18} aria-hidden="true" />Connexion</h1>
         <p className="text-sm text-ink-3 mt-1">
           Les moyens de se connecter au dashboard. L'adresse e-mail et le mot de passe restent toujours possibles. Un compte Google, Microsoft ou OpenID Connect
-          se relie à un compte existant par son adresse e-mail si le fournisseur la garantit, ou depuis Profil → Connexion. Personne ne reçoit de compte en se connectant :
+          se relie à un compte existant par son adresse e-mail si le fournisseur la garantit, ou depuis Profil → Sécurité. Personne ne reçoit de compte en se connectant :
           les comptes viennent des invitations.
         </p>
       </div>
@@ -159,7 +159,7 @@ export default function LoginProviders() {
           </div>
           <CopyField label="Adresse de retour à déclarer chez le fournisseur" value={s[k].callbackUrl} />
           {k === 'microsoft' && (
-            <p className="text-xs text-ink-4">Microsoft ne garantit pas l'adresse e-mail de ses comptes : chacun relie Microsoft depuis Profil → Connexion, sauf si l'application renvoie la revendication facultative <code translate="no">xms_edov</code>.</p>
+            <p className="text-xs text-ink-4">Microsoft ne garantit pas l'adresse e-mail de ses comptes : chacun relie Microsoft depuis Profil → Sécurité, sauf si l'application renvoie la revendication facultative <code translate="no">xms_edov</code>.</p>
           )}
         </div>
       ))}

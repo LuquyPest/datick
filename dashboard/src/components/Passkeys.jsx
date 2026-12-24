@@ -3,10 +3,11 @@ import { Fingerprint, Trash2, Loader2 } from 'lucide-react';
 import { startRegistration, startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { ask } from '../utils/ask';
 import { fmtDate } from '../utils/format';
 
 // Passkeys (v11, utils/passkeys.js): Réglages → Profil lists, adds and removes them
-export default function Passkeys() {
+export default function Passkeys({ onChange }) {
   const [list, setList] = useState(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -14,13 +15,17 @@ export default function Passkeys() {
   useEffect(() => { load(); }, []);
   if (!browserSupportsWebAuthn()) return <p className="text-xs text-ink-4">Ce navigateur ne gère pas les passkeys.</p>;
   if (!Array.isArray(list)) return null;
+  const remove = async p => {
+    if (!await ask('Retirer cette passkey ? L\'appareil ne pourra plus s\'en servir pour te connecter.', 'Retirer')) return;
+    try { await api.delete(`/profile/passkeys/${encodeURIComponent(p.id)}`); await load(); onChange?.(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+  };
   const add = async () => {
     setBusy(true);
     try {
       const { data: optionsJSON } = await api.post('/profile/passkeys/options');
       const response = await startRegistration({ optionsJSON });
       await api.post('/profile/passkeys', { response, name });
-      setName(''); toast.success('Passkey ajoutée'); load();
+      setName(''); toast.success('Passkey ajoutée'); await load(); onChange?.();
     } catch (err) { if (err?.name !== 'NotAllowedError') toast.error(err.response?.data?.error || err.message || 'Erreur'); }
     setBusy(false);
   };
@@ -33,7 +38,7 @@ export default function Passkeys() {
             <li key={p.id} className="flex items-center justify-between gap-2 text-sm text-ink-2 border border-overlay/6 rounded-lg px-3 py-1.5">
               <span className="inline-flex items-center gap-2"><Fingerprint size={14} aria-hidden="true" /><span translate="no">{p.name}</span>
                 <span className="text-[11px] text-ink-4">{p.lastUsedAt ? <>· <span>Dernière utilisation</span> {fmtDate(p.lastUsedAt)}</> : <>· <span>Jamais utilisée</span></>}</span></span>
-              <button type="button" onClick={() => api.delete(`/profile/passkeys/${encodeURIComponent(p.id)}`).then(load).catch(() => toast.error('Erreur'))} aria-label="Retirer la passkey" className="p-1 text-ink-4 hover:text-red-400"><Trash2 size={13} /></button>
+              <button type="button" onClick={() => remove(p)} aria-label="Retirer la passkey" className="p-1 text-ink-4 hover:text-red-400"><Trash2 size={13} /></button>
             </li>
           ))}
         </ul>

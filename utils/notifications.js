@@ -127,6 +127,7 @@ async function notify(db, guildId, event, ticket, opts = {}) {
     const body = confidential ? '' : String(opts.excerpt || ticket.subject || '').slice(0, 160);
     const { canUserSeeTicket } = require('./gradePermissions');
     const { sendToUser } = require('./sse');
+    const { gate } = require('./delivery');
     const told = new Set();
     const done = new Set(); // user:channel already sent for this event
     const prefs = new Map();
@@ -145,8 +146,8 @@ async function notify(db, guildId, event, ticket, opts = {}) {
         if (!quiet.has(uid)) quiet.set(uid, await require('./notificationCenter').isQuiet(db, uid).catch(() => false));
         for (const channel of rule.channels.filter(c => !TEAM_CHANNELS.includes(c))) {
           if (done.has(`${uid}:${channel}`)) continue;
-          if (!rule.imposed && prefs.get(uid)[event]?.[channel] === false) continue;
-          if (quiet.get(uid) && (channel === 'discord' || channel === 'sms')) continue;
+          // utils/delivery.js: the same decision explains it to the person (Profil → Notifications)
+          if (gate({ way: channel, imposed: rule.imposed, off: prefs.get(uid)[event]?.[channel] === false, quiet: quiet.get(uid) }) !== 'on') continue;
           done.add(`${uid}:${channel}`);
           if (channel === 'dashboard') {
             if (event === 'assigned') sendToUser(guildId, uid, 'assigned', { ticketId: ticket.id, subject: confidential ? null : ticket.subject, ownerTag: confidential ? null : ticket.owner_tag, by: opts.by });

@@ -6,7 +6,7 @@ The project has been through several audits, including an OWASP Top 10 audit, al
 
 | | |
 |---|---|
-| **Accounts** | One account per person, created at their first sign-in and can be disabled; **Profile → Sign-in** lists its sign-in methods |
+| **Accounts** | One account per person, created at their first sign-in and can be disabled; **Profile → Security** lists its sign-in methods |
 | **Sign-in** | Discord OAuth2, with state verification (CSRF protection of the OAuth return); e-mail address and password (see below); Google, Microsoft or OpenID Connect ([ways to sign in](./instance#ways-to-sign-in)) |
 | **LDAP / AD directory** | LDAPS or StartTLS only, server certificate checked (system or given authority); password checked by the directory (bind as the person), never kept; empty password refused (no anonymous bind); values escaped in filters (RFC 4515); same answer for an unknown login and a wrong password, 10 failures in 15 minutes lock the login; no account created at sign-in |
 | **OpenID Connect** | *Authorization code* flow with `state`, `nonce` and PKCE (S256); ID token received straight from the provider, issuer, application, expiry and nonce checked; automatic link to an account only on an e-mail address **verified** by the provider; no account created at sign-in |
@@ -22,7 +22,7 @@ The project has been through several audits, including an OWASP Top 10 audit, al
 
 ## Signing in without Discord
 
-An account can also sign in with an **e-mail address and a password**, from **Profile → Sign-in**:
+An account can also sign in with an **e-mail address and a password**, from **Profile → Security**:
 
 1. **E-mail address**: enter it, then open the confirmation link you receive (valid 24 hours, once).
 2. **Password**: at least 10 characters. Changing it closes your other sessions; changing the address removes it.
