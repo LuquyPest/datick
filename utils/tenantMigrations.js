@@ -3335,6 +3335,15 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 200,
+    name: 'Mon activité : objectif du mois choisi par la personne, index des messages par auteur',
+    statements: [
+      'ALTER TABLE dashboard_users ADD COLUMN IF NOT EXISTS monthly_target SMALLINT UNSIGNED DEFAULT NULL',
+      // One's own figures read the messages of one person over a period, never those of the whole space
+      'ALTER TABLE ticket_notes ADD INDEX IF NOT EXISTS idx_tn_author (author_id, created_at)',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

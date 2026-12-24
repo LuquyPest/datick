@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v21.0.0',
+    date: 'à venir',
+    title: 'Un accueil centré sur la journée, ses chiffres sur une page',
+    titleEn: 'A home page about the day, your figures on one page',
+    changes: [
+      { type: 'new', text: 'Accueil : « Prévu aujourd\'hui » montre ce que la journée tient encore, heure par heure (tâches, rappels, échéances, messages programmés, changements, comités, créneaux), et qui est absent dans tes équipes.', en: 'Home: “Planned for today” shows what the day still holds, hour by hour (tasks, reminders, deadlines, scheduled messages, changes, board meetings, slots), and who is away in your teams.' },
+      { type: 'new', text: 'Accueil : « Ce qui a bougé » dit ce que les autres ont fait depuis trois jours sur les tickets que tu as ou que tu suis.', en: 'Home: “What moved” says what the others did over the last three days on the tickets you have or follow.' },
+      { type: 'new', text: 'Mon activité réunit tous tes chiffres : 7, 30 ou 90 jours, ce mois-ci, le mois dernier ou depuis le début, comparés à la période d\'avant et à l\'équipe. « Mes stats » y mène.', en: 'My activity gathers all your figures: 7, 30 or 90 days, this month, last month or since the beginning, compared with the period before and with the team. “My stats” leads there.' },
+      { type: 'new', text: 'Objectif du mois : garde celui de l\'espace ou choisis le tien, que toi seul vois.', en: 'Goal of the month: keep that of the space or choose your own, which only you see.' },
+      { type: 'impr', text: 'Les chiffres de l\'espace sont regroupés en bas de l\'accueil, par sujet, un seul ouvert à la fois. Aucun n\'a disparu.', en: 'The figures of the space are gathered at the bottom of the home page, by subject, one open at a time. None has gone.' },
+      { type: 'fix', text: 'Tags, compétences, visibilité et escalade d\'un ticket : quand un collègue les a changés entre-temps, tu es prévenu et la fiche montre la valeur actuelle, au lieu d\'écraser la sienne.', en: 'Tags, skills, visibility and escalation of a ticket: when a colleague changed them in the meantime, you are told and the ticket shows the current value, instead of overwriting theirs.' },
+    ],
+  },
+  {
     version: 'v20.4.0',
     date: '24 décembre 2026',
     title: 'Tes données à l\'abri, et vérifiées avant d\'écrire',

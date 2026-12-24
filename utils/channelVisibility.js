@@ -133,6 +133,9 @@ function scheduleResync(db, client, guildId) {
 
 // A tag was added to or removed from a ticket: its visibility changes when the tag belongs to a staff role
 async function syncAfterTagChange(db, client, guildId, ticketId, tagId) {
+  // v21: the pages open on the ticket show its tags as they are now (each change goes with the list shown)
+  await db('SELECT t.id, t.name, t.color FROM ticket_tag_assignments a JOIN ticket_tags t ON t.id = a.tag_id WHERE a.ticket_id = ? ORDER BY t.name, t.id', [ticketId])
+    .then(tags => require('./sse').broadcast('ticket', { id: Number(ticketId), ticket_tags: tags }, guildId)).catch(() => null);
   if (!client) return;
   const [linked] = await db('SELECT 1 FROM access_role_tags WHERE tag_id = ? LIMIT 1', [tagId]);
   if (!linked) return;

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
-// GET /api/staff/me/activity?days=7|30|90 — the signed-in member's own figures
+// GET /api/staff/me/activity?days=7|30|90 (or ?period=, v21) — the signed-in member's own figures
 // GET / PUT /api/staff/me/signature { signature } — my signature under my e-mail replies in this
 // space (markdown, 1000 characters at most; never under an anonymous reply)
 router.get('/me/signature', async (req, res) => {
@@ -19,6 +19,11 @@ router.put('/me/signature', async (req, res) => {
 
 router.get('/me/activity', async (req, res) => {
   try {
+    // v21: ?period=7|30|90|month|last|all — everything of the « Mon activité » page, next to the period before
+    const own = require('../../utils/myActivity');
+    if (own.PERIODS.includes(req.query.period)) {
+      return res.json(await own.overview(req.guildDb, req.session.user.id, req.query.period, await require('../../utils/gradePermissions').visibilityFilter(req, 't.visibility_grade_id')));
+    }
     const days = [7, 30, 90].includes(parseInt(req.query.days)) ? parseInt(req.query.days) : 30;
     res.json(await require('../../utils/myActivity').myActivity(req.guildDb, req.session.user.id, days));
   } catch (err) {

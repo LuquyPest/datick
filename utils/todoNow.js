@@ -4,6 +4,7 @@
 const { workQueue, MINE, NOBODY } = require('./ticketQueue');
 
 const SHOWN = 20; // of each kind
+const QUIET_HOURS = 4;
 const has = (req, p) => req.userIsFondateur || !!req.userPermissions?.has(p);
 const group = (key, list, extra = {}) => ({ key, total: list.length, items: list.slice(0, SHOWN), ...extra });
 const ticketItem = t => ({ id: t.id, subject: t.subject, owner: t.owner_tag, reasons: t.reasons });
@@ -48,14 +49,22 @@ async function todo(req, vis) {
     const teams = await require('./teams').teamIdsOf(db, me);
     const free = await workQueue(db, teams.length ? { sql: `${NOBODY} AND team_id IN (?)`, params: [teams] } : { sql: NOBODY, params: [] }, vis);
     groups.push(group('unassigned', free.map(ticketItem), { ids: free.map(t => t.id), teams: teams.length > 0 }));
+    // v21: a support member's tickets without any new message for 4 h (they were in a block of their own)
+    if (!req.userIsFondateur) {
+      const known = new Set([...late, ...waiting].map(t => t.id));
+      const quiet = (await db(`SELECT id, subject, owner_tag, COALESCE(last_message_at, created_at) AS since FROM tickets WHERE status = 'open' AND claimed_by = ?
+        AND (last_message_at IS NULL OR last_message_at < NOW() - INTERVAL ${QUIET_HOURS} HOUR) AND ${vis.sql} ORDER BY since LIMIT 200`, [me, ...vis.params])).filter(t => !known.has(t.id));
+      groups.push(group('quiet', quiet.map(t => ({ id: t.id, subject: t.subject, owner: t.owner_tag, since: t.since, reasons: [] })), { ids: quiet.map(t => t.id) }));
+    }
   }
   groups.push(group('approvals', await approvals(req, vis)));
   if (has(req, 'view_tickets')) {
+    // v21: whose time has come; the rest of the day is under « Prévu aujourd'hui » (utils/myDay.js)
     const tasks = await db(`SELECT k.id, k.title, k.due_at, k.due_at < NOW() AS late, k.ticket_id, tickets.subject FROM ticket_tasks k JOIN tickets ON tickets.id = k.ticket_id
-      WHERE k.assignee_id = ? AND k.state = 'todo' AND k.due_at < CURDATE() + INTERVAL 1 DAY AND tickets.status = 'open' AND ${vis.sql} ORDER BY k.due_at LIMIT 100`, [me, ...vis.params]);
+      WHERE k.assignee_id = ? AND k.state = 'todo' AND k.due_at <= NOW() AND tickets.status = 'open' AND ${vis.sql} ORDER BY k.due_at LIMIT 100`, [me, ...vis.params]);
     groups.push(group('tasks', tasks.map(k => ({ id: k.id, title: k.title, dueAt: k.due_at, late: !!Number(k.late), ticketId: k.ticket_id, subject: k.subject }))));
     const reminders = await db(`SELECT r.id, r.note, r.remind_at, r.ticket_id, tickets.subject FROM ticket_reminders r JOIN tickets ON tickets.id = r.ticket_id
-      WHERE r.user_id = ? AND r.sent_at IS NULL AND r.remind_at < CURDATE() + INTERVAL 1 DAY AND ${vis.sql} ORDER BY r.remind_at LIMIT 100`, [me, ...vis.params]);
+      WHERE r.user_id = ? AND r.sent_at IS NULL AND r.remind_at <= NOW() AND ${vis.sql} ORDER BY r.remind_at LIMIT 100`, [me, ...vis.params]);
     groups.push(group('reminders', reminders.map(r => ({ id: r.id, title: r.note, dueAt: r.remind_at, ticketId: r.ticket_id, subject: r.subject }))));
   }
   return { groups };

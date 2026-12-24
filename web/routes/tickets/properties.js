@@ -15,6 +15,7 @@ router.put('/:id/skills', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
+    if (!(await require('../../../utils/ticketEditGuard').claimList(req, res, ticket, 'skills'))) return;
     const S = require('../../../utils/skills');
     const r = await S.setTicketSkills(req.guildDb, ticket.id, req.body?.skillIds);
     if (r.error) return res.status(400).json({ error: r.error });
@@ -117,11 +118,13 @@ router.patch('/:id/team', async (req, res) => {
   }
 });
 
-// POST /api/tickets/:id/escalate { reason, keepAssignees } — to the team of the next level (v7)
+// POST /api/tickets/:id/escalate { reason, keepAssignees, expected? } — to the team of the next level (v7).
+// v21: « expected », the team shown: two people escalating at the same moment do not climb two levels
 router.post('/:id/escalate', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res, 'claim_ticket');
     if (!ticket) return;
+    if (!(await require('../../../utils/ticketEditGuard').claimField(req, res, ticket, 'team'))) return;
     const r = await require('../../../utils/supportLevels').escalate({ db: req.guildDb, tm: getManager(req), ticket, reason: req.body?.reason, keepAssignees: !!req.body?.keepAssignees, actor: dashboardActor(req) });
     if (r.error) return res.status(r.status || 400).json({ error: r.error });
     broadcast('ticket', { id: ticket.id, team_id: r.team.id }, req.guildId);
@@ -204,6 +207,7 @@ router.patch('/:id/visibility', async (req, res) => {
       if (!grade) return res.status(400).json({ error: 'Grade introuvable' });
     }
 
+    if (!(await require('../../../utils/ticketEditGuard').claimField(req, res, ticket, 'visibility'))) return;
     await req.guildDb('UPDATE tickets SET visibility_grade_id = ? WHERE id = ?', [gradeId, ticket.id]);
     await logAudit(
       req.session.user.id, req.session.user.username,

@@ -213,6 +213,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
       if (data.id !== ticketId) return;
       setTicket(prev => prev ? { ...prev, ...data } : prev);
       if (data.subject !== undefined) setSubjectInput(data.subject || '');
+      if (Array.isArray(data.ticket_tags)) setTicketTags(data.ticket_tags); // v21
     },
     participant_add: (data) => {
       if (data.ticketId !== ticketId) return;

@@ -114,6 +114,7 @@ Dans une **note interne**, `@pseudo` (ou `<@identifiant Discord>`) prévient un 
 Deux personnes du staff peuvent travailler sur un ticket en même temps sans s'écraser :
 
 - **Priorité, statut, équipe, type, titre** : si quelqu'un d'autre l'a changé depuis l'affichage de la fiche, la modification est refusée avec le nom de la personne, et la fiche se met à jour. Deux champs différents changés au même moment sont gardés tous les deux.
+- **Tags, compétences, visibilité, escalade** : même règle. Si la liste des tags a changé depuis l'affichage, ton ajout ou ton retrait est refusé et la fiche montre la liste d'aujourd'hui ; deux escalades au même moment ne montent que d'un niveau. Un appel d'API qui ne dit pas la valeur attendue (`expected`) garde son comportement.
 - **Champs personnalisés** : si l'un des champs que tu enregistres a changé entre-temps, sa valeur actuelle s'affiche et tu choisis de la remplacer ou non.
 - **Réponse** : si le demandeur ou un collègue a écrit pendant que tu rédigeais, la fiche montre son message et demande « Envoyer quand même ? ». Deux réponses envoyées à la même seconde au même message ne partent pas toutes les deux : la seconde reçoit cette question.
 - **Fermer, rouvrir, fusionner** : un seul geste compte quand deux personnes le font au même moment (un transcript, un message au demandeur, une enquête, une fermeture dans les statistiques). Deux fusions croisées (#1 dans #2 pendant que #2 va dans #1) ne ferment jamais les deux tickets.

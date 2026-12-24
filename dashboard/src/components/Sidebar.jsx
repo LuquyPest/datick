@@ -3,7 +3,7 @@ import LanguageToggle from './LanguageToggle';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Rocket, Gavel, Activity,
   LayoutDashboard, Ticket, FileText, Settings, LogOut, Bot, ScrollText, ClipboardList,
-  Kanban, BarChart2, Menu, X, Command, Sun, Moon,
+  Kanban, Menu, X, Command, Sun, Moon,
   Search, TrendingUp, Mail, MessageSquareText, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes, Phone,
 } from 'lucide-react';
 import { useAuth } from '../App';
@@ -21,7 +21,7 @@ import GlobalShortcuts from './GlobalShortcuts';
 import api from '../api';
 import toast from 'react-hot-toast';
 
-const HOME = { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['support','fondateur'] };
+const HOME = { to: '/', label: 'Accueil', icon: LayoutDashboard, end: true, roles: ['support','fondateur'] };
 // v10: every setting, in one place (pages/SettingsHub.jsx)
 const SETTINGS = { to: '/reglages', label: 'Réglages', icon: Settings, roles: ['support','fondateur'] };
 
@@ -58,7 +58,6 @@ const NAV_GROUPS = [
   ] },
   { id: 'suivi', label: 'Suivi', items: [
     { to: '/activite',    label: 'Mon activité', icon: Gauge,           roles: ['support','fondateur'] },
-    { to: '/staff',       label: 'Mes stats',    icon: BarChart2,       roles: ['support'] },
     { to: '/tableaux',    label: 'Tableaux',     icon: LayoutDashboard, roles: ['support','fondateur'] },
     { to: '/analytics',   label: 'Analytiques',  icon: TrendingUp,      roles: ['support','fondateur'] },
     { to: '/couts',       label: 'Coûts',        icon: Coins,           roles: ['fondateur'], perm: 'manage_costs' },

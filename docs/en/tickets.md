@@ -114,6 +114,7 @@ In an **internal note**, `@name` (or `<@Discord ID>`) notifies a staff member, `
 Two staff members can work on a ticket at the same time without overwriting each other:
 
 - **Priority, status, team, type, title**: if someone else changed it since the ticket was displayed, the change is refused with that person's name, and the ticket view refreshes. Two different fields changed at the same moment are both kept.
+- **Tags, skills, visibility, escalation**: same rule. If the list of tags changed since it was displayed, your addition or removal is refused and the ticket shows the current list; two escalations at the same moment climb one level only. An API call that does not give the expected value (`expected`) behaves as before.
 - **Custom fields**: if one of the fields you save changed in the meantime, its current value is shown and you choose whether to replace it.
 - **Reply**: if the requester or a colleague wrote while you were typing, the view shows their message and asks "Send anyway?". Two replies sent in the same second to the same message do not both go out: the second one gets that question.
 - **Close, reopen, merge**: only one action counts when two people do it at the same moment (one transcript, one message to the requester, one survey, one closing in the statistics). Two crossed merges (#1 into #2 while #2 goes into #1) never close both tickets.
