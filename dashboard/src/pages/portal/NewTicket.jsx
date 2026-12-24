@@ -9,6 +9,7 @@ import PortalLegal, { usePortalHead } from '../../components/PortalLegal';
 import { STR } from '../../i18n/member';
 import { FieldInput } from '../../components/TicketField';
 import ServiceForm, { useScreens } from '../../components/ServiceForm';
+import ServiceFacts from '../../components/catalog/ServiceFacts';
 import api from '../../api';
 import { defaultsOf, shownField } from '../../utils/serviceForm';
 import { dropScan, readScan } from './kept';
@@ -150,6 +151,7 @@ export function NewTicket({ me }) {
           <button type="button" onClick={() => pick(null)} className="text-xs text-primary-light underline">{STR.changeService}</button>
         </div>
       )}
+      {usingService && <ServiceFacts service={service} />}
       {usingService && <div ref={formRef} tabIndex={-1} className="outline-hidden scroll-mt-4"><ServiceForm screens={screens} at={at} answers={catalogAnswers} setAnswers={setCatalogAnswers} ctx={{ assets: myAssets, people, files: formFiles, setFiles: setFormFiles, rules: uploadRules }} /></div>}
       {!usingService && (subjects === null ? <Loader2 className="animate-spin text-ink-4" /> : (
         <label className="block">

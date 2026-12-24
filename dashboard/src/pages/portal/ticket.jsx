@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MEMBER_LANG, STR } from '../../i18n/member';
 import MessageContent from '../../components/MessageContent';
 import PortalLegal, { usePortalHead } from '../../components/PortalLegal';
+import ServiceFacts from '../../components/catalog/ServiceFacts';
 import Recorder from '../../components/Recorder';
 import toast from 'react-hot-toast';
 import api from '../../api';
@@ -166,6 +167,7 @@ export function TicketView({ guildId, ticketId, me, followed = false }) {
           <StatusBadge ticket={t} />
         </div>
         <Progress ticket={t} />
+        {t.status === 'open' && !t.resolved_at && t.service && (t.service.asked ? <p role="note" className="text-sm text-ink-2">{STR.service.waiting}</p> : <ServiceFacts service={t.service} />)}
         <div className="flex flex-wrap items-center gap-3">
           {t.rating && (
             <span className="inline-flex items-center gap-1 text-xs text-ink-2" aria-label={`${STR.rating} : ${t.rating}/5`}>

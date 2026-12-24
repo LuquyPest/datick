@@ -126,7 +126,29 @@ Les pages de la base publique (`/aide/<espace>` et chaque article) sont envoyée
 
 ## Le catalogue de services
 
-**Réglages → Catalogue de services** (fondateurs et permission **Paramètres**) : ce que les demandeurs peuvent demander, rangé par catégorie (« Matériel », « Accès »…), chaque **service** avec son icône et sa description. Dans l'espace membre, **Nouveau ticket** commence par ce catalogue ; **Autre demande** garde le formulaire libre d'avant.
+**Réglages → Catalogue et formulaires** (fondateurs) : ce que les demandeurs peuvent demander, rangé par catégorie (« Matériel », « Accès »…), chaque **service** avec son icône et sa description. Dans l'espace membre, **Nouveau ticket** commence par ce catalogue ; **Autre demande** garde le formulaire libre d'avant.
+
+La première page est une **vue d'ensemble** (v19.2). Elle commence par ce qui attend quelqu'un : un service à corriger (équipe supprimée, objectif SLA désactivé, personne partie…), des demandes que personne n'a prises, des accords à donner, un brouillon à publier. Vient ensuite la liste des services avec leurs demandes sur 30 jours, celles en cours et à prendre, la durée moyenne ; la note et le délai annoncé s'ajoutent avec **Colonnes**. Les nombres suivent le droit de voir les tickets. **Vu par le demandeur** montre le catalogue comme un client, d'une organisation ou non ; **Changer l'ordre** y range les services de chaque catégorie. L'onglet **Demandes reçues** liste chaque demande avec son service, son demandeur et son état.
+
+### Créer un service
+
+**Nouveau service** ouvre des **modèles** déjà écrits : arrivée ou départ d'un salarié, matériel, accès, logiciel, panne, mot de passe, question. Rien n'est créé avant l'enregistrement. La page d'un service se lit comme un parcours ; une seule partie s'ouvre à la fois :
+
+| Partie | Ce qui s'y règle |
+|---|---|
+| **Ce qu'il voit dans le catalogue** | Nom, icône, description, catégorie |
+| **Qui peut le demander** | Tout le monde ou des organisations, et l'adresse du formulaire |
+| **Ce qu'on lui demande** | Le formulaire. Une réponse peut aussi être **recopiée dans un champ personnalisé** du ticket |
+| **L'accord avant de commencer** | Personne, le responsable de l'organisation, ou une personne de l'équipe |
+| **Le ticket ouvert** | Sujet, type, priorité, équipe, et les autres tickets de la même demande |
+| **Les tâches à faire** | Un [modèle de tâches](./tickets#les-taches), ajouté à l'ouverture, ou une fois l'accord donné |
+| **Le délai** | Le délai annoncé au demandeur en jours ouvrés (une indication, qui ne déclenche rien), et l'objectif SLA suivi par l'équipe |
+
+À côté, l'**aperçu** montre ce que lit le client. **Essayer** dit ce que l'équipe recevrait avec les réponses données : ticket, accord, tâches, autres tickets. Rien n'est ouvert ni envoyé.
+
+**Enregistrer le brouillon** garde le travail sans rien changer pour les demandeurs ; **Publier** le met en place. L'onglet **Versions** garde les 20 dernières publications, dit ce qui a changé de l'une à l'autre et permet d'en **restaurer** une. **Retirer du catalogue** cache le service sans le supprimer.
+
+### Le formulaire
 
 | | |
 |---|---|
@@ -149,7 +171,7 @@ Un formulaire très long dépasse ce que Discord affiche en un message : la suit
 - Le client reçoit une seule confirmation, voit tous ses tickets dans son espace, et l'ensemble compte pour une demande dans la limite par jour.
 - Un ticket qui n'a pas pu s'ouvrir est signalé par une note interne sur le premier.
 
-Ce n'est pas possible avec l'accord du responsable de l'organisation, qui ne porte que sur un ticket.
+Ce n'est pas possible quand un accord est demandé : il ne porte que sur un ticket.
 
 ### Une adresse par formulaire
 
@@ -181,9 +203,13 @@ Quiconque a ce lien peut lire le ticket : préviens tes clients de ne pas le tra
 
 ### Pour qui, et avec quel accord
 
+Le délai annoncé et l'accord demandé sont écrits avant le formulaire. Sur sa demande, le client lit qu'un accord est attendu, sans voir à qui il est demandé.
+
 Un service peut être **réservé à des organisations** (cases « Réservé à ces organisations ») : seuls leurs contacts le voient dans le catalogue et peuvent l'ouvrir ; les services d'une organisation parente valent pour ses sous-organisations. Aucune case cochée : tout le monde le voit.
 
 **Accord du responsable de l'organisation d'abord** : la demande ouverte depuis ce service passe **En attente**, et le responsable côté client (contact coché « responsable » sur sa fiche, avec une adresse e-mail ; celui de l'organisation parente à défaut) reçoit une [validation](./tickets#les-validations) par e-mail. Accordée, la demande revient **Ouverte** pour le support ; refusée, elle se ferme avec son commentaire. Sans responsable joignable, la demande suit son cours avec une note dans le ticket.
+
+**Une personne de l'équipe** (v19.2) : la même chose, avec quelqu'un du staff qui répond depuis le ticket. Dans les deux cas, les tâches du service ne s'ajoutent qu'une fois l'accord donné. Si l'équipe annule la demande d'accord, le travail commence sans lui.
 
 Les réponses arrivent dans le premier message du ticket, sous le nom du service. Le serveur vérifie chaque réponse (champ obligatoire, liste, date, nombre) ; un service retiré du catalogue ne s'ouvre plus. Les **formulaires d'ouverture** d'avant ont été repris comme services ; ils restent utilisés sur Discord.
 

@@ -142,11 +142,16 @@ async function exportServiceDesk(db) {
   const sla = await require('./slaPolicies').listPolicies(db).catch(() => []);
   const services = await require('./catalog').listServices(db).catch(() => []);
   const tpls = await require('./tasks').listTemplates(db).catch(() => []);
+  // v19.2: named, never numbered; the person who agrees belongs to this space and stays out of the file
+  const tplName = new Map(tpls.map(t => [t.id, t.name])), slaName = new Map(sla.map(p => [p.id, p.name]));
+  const fieldLabel = new Map((await db('SELECT id, label FROM ticket_fields').catch(() => [])).map(f => [f.id, f.label]));
   return {
     slaPolicies: sla.map(p => ({ name: p.name, ttoMinutes: p.ttoMinutes, ttrMinutes: p.ttrMinutes, nrtMinutes: p.nrtMinutes, businessHours: p.businessHours, active: p.active,
       conditions: { priorities: p.conditions.priorities, types: p.conditions.types, subjects: p.conditions.subjects, channels: p.conditions.channels } })),
-    services: services.map(s => ({ name: s.name, description: s.description, icon: s.icon, category: s.category, active: s.active, askMessage: s.askMessage, fields: s.fields,
-      address: s.address, addressOpen: s.addressOpen, followLink: s.followLink, extraTickets: s.extraTickets.map(({ teamId, ...x }) => ({ ...x, team: teamName.get(teamId) || null })),
+    services: services.map(s => ({ name: s.name, description: s.description, icon: s.icon, category: s.category, active: s.active, askMessage: s.askMessage, delayDays: s.delayDays,
+      taskTemplate: tplName.get(s.taskTemplateId) || null, slaPolicy: slaName.get(s.slaPolicyId) || null,
+      fields: s.fields.map(({ fieldId, ...f }) => (fieldLabel.has(fieldId) ? { ...f, customField: fieldLabel.get(fieldId) } : f)),
+      address: s.address, addressOpen: s.addressOpen, followLink: s.followLink, extraTickets: s.extraTickets.map(({ teamId, taskTemplateId, ...x }) => ({ ...x, team: teamName.get(teamId) || null, ...(tplName.has(taskTemplateId) ? { taskTemplate: tplName.get(taskTemplateId) } : {}) })),
       template: { subject: s.template.subject, type: s.template.type, priority: s.template.priority, team: teamName.get(s.template.teamId) || null } })),
     taskTemplates: tpls.map(t => ({ name: t.name, tasks: t.tasks.map(({ teamId, ...x }) => ({ ...x, team: teamName.get(teamId) || null })) })),
   };
@@ -162,30 +167,37 @@ async function importServiceDesk(db, data, count) {
     const r = await require('./slaPolicies').savePolicy(db, id, { ...p, nrtMinutes: nrt, escalations: undefined }); // the levels of this space stay
     if (r && !r.error) count('slaPolicies', id ? 'updated' : 'created');
   }
+  // The templates of tasks first (v19.2): the services name them
+  for (const tpl of Array.isArray(data.taskTemplates) ? data.taskTemplates.slice(0, 50) : []) {
+    if (!tpl || typeof tpl.name !== 'string') continue;
+    const id = await byName('task_templates', tpl.name.slice(0, 80));
+    const r = await require('./tasks').saveTemplate(db, id, { name: tpl.name, tasks: (Array.isArray(tpl.tasks) ? tpl.tasks : []).map(({ team, ...x }) => ({ ...x, teamId: teamId.get(team) || null })) });
+    if (r && !r.error) count('taskTemplates', id ? 'updated' : 'created');
+  }
+  const idsBy = async (sql, key) => new Map((await db(sql).catch(() => [])).map(r => [r[key], r.id]));
+  const tplId = await idsBy('SELECT id, name FROM task_templates', 'name'), slaId = await idsBy('SELECT id, name FROM sla_policies', 'name'), fieldId = await idsBy('SELECT id, label FROM ticket_fields', 'label');
   for (const s of Array.isArray(data.services) ? data.services.slice(0, 100) : []) {
     if (!s || typeof s.name !== 'string') continue;
     const id = await byName('catalog_services', s.name.slice(0, 80));
     const t = s.template || {};
     // Who sees the service and its approval name organisations of this space: kept as they are
     const cur = id ? await require('./catalog').serviceOf(db, id) : null;
-    const own = cur ? { organizationIds: cur.organizationIds, orgApproval: cur.orgApproval, ...(s.address === undefined ? { address: cur.address, addressOpen: cur.addressOpen } : {}), ...(s.followLink === undefined ? { followLink: cur.followLink } : {}) } : {};
-    const input = { ...s, ...own, extraTickets: s.extraTickets === undefined ? cur?.extraTickets : (Array.isArray(s.extraTickets) ? s.extraTickets : []).map(x => ({ ...x, teamId: teamId.get(x?.team) || null })),
+    const own = cur ? { organizationIds: cur.organizationIds, orgApproval: cur.orgApproval, approverId: cur.approverId, ...(s.address === undefined ? { address: cur.address, addressOpen: cur.addressOpen } : {}), ...(s.followLink === undefined ? { followLink: cur.followLink } : {}) } : {};
+    const input = { ...s, approverId: null, ...own, active: s.active,
+      // A file from before v19.2 says nothing of these: the space's own stay
+      delayDays: s.delayDays === undefined ? cur?.delayDays : s.delayDays, taskTemplateId: s.taskTemplate === undefined ? cur?.taskTemplateId : tplId.get(s.taskTemplate) || null, slaPolicyId: s.slaPolicy === undefined ? cur?.slaPolicyId : slaId.get(s.slaPolicy) || null,
+      fields: (Array.isArray(s.fields) ? s.fields : []).map(f => (f && typeof f === 'object' ? { ...f, fieldId: fieldId.get(f.customField) || cur?.fields.find(x => x.key === f.key && s.delayDays === undefined)?.fieldId || null } : f)),
+      extraTickets: s.extraTickets === undefined ? cur?.extraTickets : (Array.isArray(s.extraTickets) ? s.extraTickets : []).map(x => ({ ...x, teamId: teamId.get(x?.team) || null, taskTemplateId: tplId.get(x?.taskTemplate) || null })),
       template: { subject: t.subject || null, type: t.type || null, priority: t.priority || null, teamId: teamId.get(t.team) || null } };
     // What this space cannot take is left out: a subject it does not have, an address another form
     // has, the opening without signing in or the other tickets of a form kept for an organisation here
-    if (own.orgApproval) input.extraTickets = [];
+    if (own.orgApproval || own.approverId) input.extraTickets = [];
     if (own.orgApproval || own.organizationIds?.length) input.addressOpen = false;
     const save = () => require('./catalog').saveService(db, id, input);
     let r = await save();
     if (r.error && /Sujet inconnu/.test(r.error)) { input.template.subject = null; r = await save(); }
     if (r.taken) { input.address = ''; r = await save(); }
     if (!r.error) count('services', id ? 'updated' : 'created');
-  }
-  for (const tpl of Array.isArray(data.taskTemplates) ? data.taskTemplates.slice(0, 50) : []) {
-    if (!tpl || typeof tpl.name !== 'string') continue;
-    const id = await byName('task_templates', tpl.name.slice(0, 80));
-    const r = await require('./tasks').saveTemplate(db, id, { name: tpl.name, tasks: (Array.isArray(tpl.tasks) ? tpl.tasks : []).map(({ team, ...x }) => ({ ...x, teamId: teamId.get(team) || null })) });
-    if (r && !r.error) count('taskTemplates', id ? 'updated' : 'created');
   }
 }
 

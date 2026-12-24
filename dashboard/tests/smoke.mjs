@@ -304,6 +304,9 @@ const PAGES = [
   ['reglages-fonctions', '/reglages/fonctions', 'Fonctions facultatives'],
   ['reglages-tickets', '/reglages/tickets', 'Inactivité et limites'],
   ['reglages-catalogue', '/reglages/catalogue', 'Catalogue de services'],
+  ['reglages-catalogue-client', '/reglages/catalogue?vue=demandeur', 'Changer l\'ordre'], // v19.2
+  ['reglages-catalogue-demandes', '/reglages/catalogue-demandes', 'Panne de l\'imprimante du deuxième étage'],
+  ['reglages-catalogue-modeles', '/reglages/catalogue-modeles', 'Arrivée d\'un salarié'],
   ['reglages-automatisations', '/reglages/automatisations', 'À l\'ouverture d\'un ticket'], // v18.0
   ['reglages-automatisations-arretees', '/reglages/automatisations?vue=arretees', 'Rappel à la personne en charge'],
   ['reglages-regles', '/reglages/regles', 'Règles'],
@@ -312,7 +315,13 @@ const PAGES = [
   ['regle-modele', '/reglages/regles/nouvelle?modele=arrivee', 'Matériel'],
   ['reglages-formulaires', '/reglages/formulaires', 'Signaler un problème'],
   ['reglages-formulaire', '/reglages/formulaires/1', 'Utilisé par'], // v16.2: one page per form, service and panel
-  ['reglages-service', '/reglages/catalogue/1', 'Autres tickets ouverts par la même demande'],
+  ['reglages-service', '/reglages/catalogue/1', 'Côté demandeur'],
+  ['reglages-service-ticket', '/reglages/catalogue/1?etape=ticket', 'Autres tickets ouverts par la même demande'],
+  ['reglages-service-questions', '/reglages/catalogue/1?etape=questions', 'Demander aussi un message libre'],
+  ['reglages-service-acces', '/reglages/catalogue/1?etape=acces', 'Adresse du formulaire (facultative)'],
+  ['reglages-service-brouillon', '/reglages/catalogue/3?etape=accord', 'Abandonner le brouillon'],
+  ['reglages-service-versions', '/reglages/catalogue/1?onglet=versions', 'La plus ancienne gardée'],
+  ['reglages-service-modele', '/reglages/catalogue/nouveau?modele=arrivee', 'Un brouillon n\'est vu par aucun demandeur.'],
   ['reglages-panel', '/reglages/panels/1', 'Le panel a changé depuis sa publication'],
   ['reglages-champs', '/reglages/champs', 'Nouveau champ'],
   ['champ', '/reglages/champs/3', 'Nom dans les modèles de réponse'], // v16.4
@@ -1382,6 +1391,7 @@ async function pass(spec) {
     await step('copie ouverte sur sa page', async () => { await page.getByRole('button', { name: 'Copier', exact: true }).click({ timeout: 4000 }); await page.waitForURL(/formulaires\/2$/, { timeout: 4000 }); return true; });
     await page.goto(base + '/reglages/formulaires/1', { waitUntil: 'networkidle' });
     await step('choix manquants : dits avant d\'enregistrer', async () => {
+      await page.getByRole('button', { name: /Boutons, un seul choix/ }).click({ timeout: 4000 });
       await page.getByLabel('Choix (un par ligne)').fill('Carte');
       return await page.getByRole('alert').filter({ hasText: 'il faut de 2 à 25 choix' }).isVisible() && await save.isDisabled();
     });
@@ -1659,12 +1669,86 @@ async function pass(spec) {
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} grades, Kanban, panels, réglages sur téléphone`);
   }
 
+  // v19.2: the catalogue — what waits for someone, a template, one part opened at a time, a draft beside
+  // what is published, a try that opens nothing, an older version, the order seen by the requester
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('parcours-service')))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], sent = [];
+    const step = async (what, fn) => { if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v192-${theme}-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = p => page.goto(base + p, { waitUntil: 'networkidle' });
+    const button = (name, exact = true) => page.getByRole('button', { name, exact }).locator('visible=true').first();
+    const part = name => page.getByRole('button', { name }).first();
+    const opened = () => page.locator('[id^="partie-"]').count();
+    const services = MOCK['/api/catalog'].services;
+    const CAT = u => /^\/api\/catalog(\/|$)/.test(u.pathname);
+    const answers = r => {
+      const q = r.request(), p = new URL(q.url()).pathname;
+      if (q.method() === 'GET') return r.fallback();
+      const body = q.postDataJSON(); sent.push([q.method(), p, body]);
+      const reply = p.endsWith('/try') ? { ok: true, content: '', ticket: { subject: 'Matériel', type: 'request', priority: 'urgent', team: 'Paiements', tasks: { name: 'Arrivée', titles: ['Préparer le poste'] } }, extra: [], approval: null, sla: 'Incidents urgents', delayDays: 5, fields: [] }
+        : p.endsWith('/draft') && q.method() === 'PUT' ? { id: 1, services: services.map(s => (s.id === 1 ? { ...s, draft: body } : s)) } : { id: p === '/api/catalog' ? 4 : 1, services };
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reply) });
+    };
+    await page.route(CAT, answers);
+    await go('/reglages/catalogue');
+    await step('à regarder : le problème mène à la bonne partie', async () => { await page.getByRole('region', { name: 'À regarder' }).getByRole('link', { name: 'Corriger' }).first().click({ timeout: 4000 }); await page.waitForURL(/catalogue\/1\?etape=acces$/, { timeout: 4000 }); return page.getByLabel('Fin de l\'adresse').waitFor({ timeout: 4000 }).then(() => true, () => false); });
+    await step('une seule partie ouverte, gardée dans l\'adresse', async () => {
+      await part(/^\d? ?Le délai/).click({ timeout: 4000 }); await page.waitForURL(/etape=delai$/, { timeout: 4000 });
+      return await opened() === 1 && await page.getByLabel(/^Délai annoncé au demandeur/).inputValue() === '5';
+    });
+    await step('un délai impossible est dit et bloque la publication', async () => {
+      await page.getByLabel(/^Délai annoncé au demandeur/).fill('120');
+      return await page.getByRole('alert').filter({ hasText: 'de 1 à 90 jours' }).isVisible() && await button('Publier').isDisabled();
+    });
+    await step('brouillon enregistré à côté de la version publiée', async () => {
+      await page.getByLabel(/^Délai annoncé au demandeur/).fill('8'); await button('Enregistrer le brouillon').click({ timeout: 4000 });
+      await page.getByText('Tu vois le brouillon.', { exact: false }).waitFor({ timeout: 4000 });
+      const [method, p, body] = sent.at(-1);
+      return method === 'PUT' && p === '/api/catalog/1/draft' && body.delayDays === 8 && body.taskTemplateId === 1 && await page.getByText('Brouillon à publier', { exact: true }).isVisible();
+    });
+    await step('essai : ce que l\'équipe recevrait, rien d\'ouvert', async () => {
+      await page.getByRole('radio', { name: 'Portable' }).check(); await button('Essayer').click({ timeout: 4000 });
+      await page.getByText('La demande serait acceptée.').waitFor({ timeout: 4000 });
+      return sent.at(-1)[1] === '/api/catalog/try' && sent.at(-1)[2].answers.kind === 'Portable' && await page.getByText('Préparer le poste').last().isVisible();
+    });
+    await go('/reglages/catalogue/1?onglet=versions');
+    await step('une version dit ce qui a changé et se remet en place', async () => {
+      const line = page.getByRole('listitem').filter({ hasText: 'Lina' }).first(), says = (await line.innerText()).includes('Ce qu\'il voit dans le catalogue');
+      await page.getByRole('button', { name: 'Restaurer' }).first().click({ timeout: 4000 }); await page.getByRole('alertdialog').getByRole('button').last().click({ timeout: 4000 });
+      await page.waitForTimeout(300); return says && sent.at(-1)[1] === '/api/catalog/1/versions/2/restore';
+    });
+    await go('/reglages/catalogue-modeles');
+    await step('modèle : rien de créé avant l\'enregistrement, puis un brouillon complet', async () => {
+      const before = sent.length;
+      await page.getByRole('link', { name: /^Demander du matériel/ }).click({ timeout: 4000 }); await page.waitForURL(/modele=materiel/, { timeout: 4000 });
+      await part(/Le ticket ouvert/).waitFor({ timeout: 4000 });
+      const review = await page.getByText('À relire', { exact: true }).count(); if (sent.length !== before || review !== 1) return false;
+      await part(/Le ticket ouvert/).click({ timeout: 4000 }); if (await page.getByText('À relire', { exact: true }).count()) return false;
+      await button('Enregistrer le brouillon').click({ timeout: 4000 }); await page.waitForURL(/catalogue\/4/, { timeout: 4000 });
+      const [method, p, body] = sent.at(-1);
+      return method === 'POST' && p === '/api/catalog' && body.active === false && body.fields.length === 4 && body.fields[1].showIf.equals === body.fields[0].choices[3] && body.orgApproval;
+    });
+    await go('/reglages/catalogue?vue=demandeur');
+    await step('ordre des services changé au clavier', async () => {
+      await button('Changer l\'ordre').click({ timeout: 4000 }); await page.getByRole('button', { name: 'Descendre : Signaler une panne' }).press('Enter'); await button('Enregistrer l\'ordre').click({ timeout: 4000 });
+      await page.waitForTimeout(200); return sent.at(-1)[1] === '/api/catalog/order' && sent.at(-1)[2].ids.join() === '1,5,3,4,2';
+    });
+    await step('les anciennes vues mènent à leur page', async () => { await go('/reglages/catalogue?vue=taches'); await page.waitForURL(/reglages\/modeles-taches$/, { timeout: 4000 }); return true; });
+    await page.unroute(CAT, answers);
+    if (wrong.length) failures.push(`[${theme}] catalogue de services : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} catalogue de services : à regarder, parties, brouillon, essai, versions, modèles, ordre`);
+  }
+
   // v14: a form of the catalogue — opened in the settings, then filled in step by step by the client
   if (theme === 'dark' && wants('catalogue')) {
     const ko = m => failures.push(`[${theme}] formulaire du catalogue : ${m}`);
     state.anonymous = false;
     await page.goto(base + '/reglages/catalogue', { waitUntil: 'networkidle' });
     await page.getByRole('link', { name: /Demander du matériel/ }).first().click();
+    // v19.2: the form is one of the parts of the service, and one field opens at a time
+    await page.getByRole('button', { name: /Ce qu'on lui demande/ }).click({ timeout: 4000 }).catch(() => ko('partie « Ce qu\'on lui demande » introuvable'));
+    await page.getByRole('button', { name: /^Modèle souhaité/ }).click({ timeout: 4000 }).catch(() => ko('champ introuvable'));
+    if (await page.getByLabel('Type du champ').count() !== 1) ko('plusieurs champs ouverts à la fois');
     await page.getByText('Afficher seulement si').first().waitFor({ timeout: 4000 }).catch(() => {});
     if (!await page.getByText('Afficher seulement si').first().isVisible().catch(() => false)) ko('conditions introuvables');
     if (!await page.getByText('Étape 1 sur 2').isVisible().catch(() => false)) ko('aperçu par étapes introuvable');

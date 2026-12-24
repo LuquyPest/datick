@@ -22,6 +22,16 @@ async function request({ db, client, guildId, ticketId, service, tm }) {
   const [ticket] = await db('SELECT * FROM tickets WHERE id = ?', [ticketId]);
   if (!ticket || ticket.status !== 'open') return { ok: false };
   const actor = { id: 'system', tag: `Catalogue · ${service.name}`, username: `Catalogue · ${service.name}`, source: 'system' };
+  // v19.2: or someone of the staff, chosen on the service
+  if (service.approverId) {
+    try {
+      await require('./approvals').requestApproval({ db, client, guildId, ticket, actor, input: { approverId: service.approverId, nextStage: 'open', reason: `Demande « ${service.name} » : elle est traitée après ton accord.` } });
+    } catch (err) {
+      await note(db, ticketId, actor, `🛂 L'accord prévu pour ce service n'a pas pu être demandé (${err.message}) : la demande suit son cours.`);
+      return { ok: false, reason: err.message };
+    }
+    return hold({ db, ticketId, service, tm, actor, kind: 'service' });
+  }
   if (!ticket.organization_id) return { ok: false, reason: 'no-org' };
   const [manager] = await managersOf(db, ticket.organization_id, ticket.owner_id);
   if (!manager) {
@@ -35,9 +45,13 @@ async function request({ db, client, guildId, ticketId, service, tm }) {
     await note(db, ticketId, actor, `🛂 Accord du responsable de l'organisation impossible à demander (${err.message}) : la demande suit son cours.`);
     return { ok: false, reason: err.message };
   }
-  await db("UPDATE ticket_approvals SET kind = 'org' WHERE ticket_id = ? AND status = 'pending'", [ticketId]);
+  return hold({ db, ticketId, service, tm, actor, kind: 'org' });
+}
+// Until the answer: the ticket waits, and so do the tasks of the service
+async function hold({ db, ticketId, service, tm, actor, kind }) {
+  await db("UPDATE ticket_approvals SET kind = ?, task_template_id = ? WHERE ticket_id = ? AND status = 'pending'", [kind, service.taskTemplateId || null, ticketId]);
   if (tm) await tm.moveToStage(ticketId, 'waiting', actor).catch(() => null);
-  return { ok: true, approver: manager.display_name || manager.email };
+  return { ok: true };
 }
 
 module.exports = { managersOf, request };

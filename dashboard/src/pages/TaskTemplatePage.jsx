@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, Loader2, Plus, Square, Trash2 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import EditorPage from '../components/EditorPage';
 import { PRIMARY, SECONDARY } from '../components/RecordPage';
@@ -8,9 +8,11 @@ import SortableList, { moved } from '../components/SortableList';
 import useEditor from '../hooks/useEditor';
 import { fmtDay } from '../utils/format';
 import { ask } from '../utils/ask';
+import { translateText } from '../i18n';
+import { TASKS, templateOf } from '../components/catalog/templates';
 
 // Catalogue → Modèles de tâches → one of them (v16.4), with what it adds to a ticket today
-const LIST = '/reglages/catalogue?vue=taches', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
+const LIST = '/reglages/modeles-taches', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
 const BOX = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary', SMALL = `${BOX} text-xs! py-1.5!`;
 const task = (t = {}) => ({ title: '', description: '', teamId: null, plannedMinutes: null, dueInDays: null, visible: false, ...t, key: Math.random().toString(36).slice(2) });
 const withKeys = t => t && { ...t, tasks: t.tasks.map(task) };
@@ -45,8 +47,11 @@ export default function TaskTemplatePage() {
   const [teams, setTeams] = useState([]);
   useEffect(() => { api.get('/teams').then(r => setTeams(Array.isArray(r.data) ? r.data : [])).catch(() => {}); }, []);
   const [empty] = useState(() => ({ name: '', tasks: [task()] }));
+  // v19.2: « modele » starts from one already written
+  const [params] = useSearchParams();
+  const [start] = useState(() => (templateId === 'nouveau' ? withKeys(templateOf(TASKS, params.get('modele'))?.make(translateText)) : null));
   const find = (data, id) => withKeys(data.templates.find(t => String(t.id) === String(id)));
-  const { isNew, saved, form, failed, busy, dirty, open, act, set } = useEditor({ id: templateId, empty, bodyOf, missing: 'Modèle introuvable', read: () => api.get('/task-templates').then(r => find(r.data, templateId)) });
+  const { isNew, saved, form, failed, busy, dirty, open, act, set } = useEditor({ id: templateId, empty, start, bodyOf, missing: 'Modèle introuvable', read: () => api.get('/task-templates').then(r => find(r.data, templateId)) });
   if (failed) return <p role="alert" className="p-6 text-sm text-ink-3">{failed}</p>;
   if (!form) return <div className="p-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
   const tasks = l => set({ tasks: l }), put = (i, patch) => tasks(form.tasks.map((k, j) => (j === i ? { ...k, ...patch } : k)));
@@ -59,6 +64,7 @@ export default function TaskTemplatePage() {
         {!isNew && <button type="button" onClick={remove} disabled={busy} className={`${SECONDARY} hover:text-red-400`}><Trash2 size={12} aria-hidden="true" />Supprimer</button>}
         <button type="button" onClick={save} disabled={busy || !form.name.trim() || !form.tasks.some(k => k.title.trim()) || (!isNew && !dirty)} className={PRIMARY}>{busy && <Loader2 size={12} className="animate-spin" />}{isNew ? 'Créer le modèle' : 'Enregistrer'}</button>
       </>}>
+      {saved.usedBy?.length > 0 && <p className="text-xs text-ink-3"><span>Utilisé par</span>{' '}{saved.usedBy.map((u, i) => <React.Fragment key={`${u.kind}${u.id}`}>{i > 0 && ', '}<Link to={u.kind === 'service' ? `/reglages/catalogue/${u.id}?etape=taches` : `/reglages/regles/${u.id}`} translate="no" className="text-primary-light hover:underline">{u.name}</Link></React.Fragment>)}</p>}
       <section className={CARD}>
         <label className="block space-y-1"><span className="block text-xs text-ink-3">Nom du modèle</span><input value={form.name} onChange={e => set({ name: e.target.value })} maxLength={80} placeholder="Arrivée d'un salarié" className={BOX} /></label>
       </section>

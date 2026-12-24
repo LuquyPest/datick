@@ -3085,6 +3085,34 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 174,
+    name: 'Catalogue : accord, tâches, délai, brouillon et versions d\'un service (v19.2)', // utils/catalog.js, utils/catalogAdmin.js
+    statements: [
+      `ALTER TABLE catalog_services
+        ADD COLUMN IF NOT EXISTS approver_id VARCHAR(32) DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS task_template_id INT DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS sla_policy_id INT DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS delay_days INT DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS draft JSON DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS draft_at DATETIME DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS draft_by VARCHAR(100) DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS published_at DATETIME DEFAULT NULL`,
+      // The services of before were all offered, or have been: none is a draft
+      'UPDATE catalog_services SET published_at = created_at WHERE published_at IS NULL',
+      `CREATE TABLE IF NOT EXISTS catalog_service_versions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        service_id INT NOT NULL,
+        data JSON NOT NULL,
+        created_by_tag VARCHAR(100) DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_csv_service (service_id, id)
+      )`,
+      'CREATE INDEX IF NOT EXISTS idx_tickets_service ON tickets (catalog_service_id, created_at)',
+      // The tasks of a service wait for its agreement
+      'ALTER TABLE ticket_approvals ADD COLUMN IF NOT EXISTS task_template_id INT DEFAULT NULL',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

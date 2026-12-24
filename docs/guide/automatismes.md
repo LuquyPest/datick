@@ -125,7 +125,7 @@ Les **règles par sujet et par mots-clés** d'avant (**Réglages → Sujets et p
 
 ## Les tickets récurrents
 
-**Réglages → Catalogue de services → Tickets récurrents** (fondateurs et permission **Paramètres**) : des tickets ouverts tout seuls selon une périodicité, comme « contrôle des sauvegardes, chaque lundi à 9 h ».
+**Réglages → Catalogue et formulaires → Tickets récurrents** (fondateurs) : des tickets ouverts tout seuls selon une périodicité, comme « contrôle des sauvegardes, chaque lundi à 9 h ». L'onglet **Modèles prêts à l'emploi** en propose trois.
 
 | | |
 |---|---|

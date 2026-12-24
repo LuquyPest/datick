@@ -6,7 +6,11 @@ const tasks = require('../../utils/tasks');
 const { recordEvent, dashboardActor } = require('../../utils/audit');
 
 const manage = (req, res, next) => (req.userIsFondateur || req.userPermissions?.has('manage_settings') ? next() : res.status(403).json({ error: 'Réservé aux fondateurs et à la permission « Paramètres »' }));
-const list = async req => ({ templates: await tasks.listTemplates(req.guildDb) });
+// v19.2: the services and the rules that use each one, for who may change them
+const list = async req => {
+  const uses = req.userIsFondateur || req.userPermissions?.has('manage_settings') ? await require('../../utils/catalogAdmin').taskUses(req.guildDb).catch(() => null) : null;
+  return { templates: (await tasks.listTemplates(req.guildDb)).map(t => ({ ...t, ...(uses ? { usedBy: uses.get(t.id) || [] } : {}) })) };
+};
 router.get('/', async (req, res, next) => { try { res.json(await list(req)); } catch (err) { next(err); } });
 router.post('/', manage, async (req, res, next) => {
   try {

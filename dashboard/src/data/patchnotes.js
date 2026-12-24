@@ -18,6 +18,22 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v19.2.0',
+    date: 'à venir',
+    title: 'Le catalogue de services, de la demande à la réponse',
+    titleEn: 'The service catalogue, from the request to the answer',
+    changes: [
+      { type: 'new', text: 'Réglages → Catalogue et formulaires : le catalogue, les demandes reçues, les modèles, les tickets récurrents, les tâches, les formulaires et les champs, au même endroit.', en: 'Settings → Catalogue and forms: the catalogue, the requests received, the templates, the recurring tickets, the tasks, the forms and the fields, in one place.' },
+      { type: 'new', text: 'La vue d\'ensemble dit ce qui attend quelqu\'un (service à corriger, demandes à prendre, accords, brouillons) et ce que chaque service reçoit. « Vu par le demandeur » montre le catalogue comme lui, et règle son ordre.', en: 'The overview says what waits for someone (service to fix, requests to pick up, approvals, drafts) and what each service receives. « Seen by the requester » shows the catalogue as they see it, and sets its order.' },
+      { type: 'new', text: 'Un service se lit comme un parcours : ce que voit le demandeur, ce qu\'on lui demande, l\'accord, le ticket, les tâches, le délai. L\'aperçu et l\'essai sont à côté, sans rien ouvrir.', en: 'A service reads as a journey: what the requester sees, what they are asked, the approval, the ticket, the tasks, the delay. The preview and the try-out are beside it, and open nothing.' },
+      { type: 'new', text: 'Brouillon et versions : les demandeurs gardent le service publié pendant que tu prépares le suivant, et une ancienne version se remet en place.', en: 'Draft and versions: requesters keep the published service while you prepare the next one, and an older version can be put back.' },
+      { type: 'new', text: 'Quatorze modèles prêts : arrivée et départ d\'un salarié, matériel, accès, logiciel, panne, mot de passe, tâches et tickets récurrents.', en: 'Fourteen ready-made templates: employee arriving or leaving, equipment, access, software, breakdown, password, tasks and recurring tickets.' },
+      { type: 'new', text: 'Un service peut demander l\'accord d\'une personne de l\'équipe, ajouter ses tâches une fois l\'accord donné, suivre un objectif SLA et remplir les champs personnalisés du ticket.', en: 'A service can ask for the approval of someone from the team, add its tasks once approved, follow an SLA objective and fill the ticket\'s custom fields.' },
+      { type: 'impr', text: 'Le demandeur lit le délai habituel et l\'accord attendu avant de remplir le formulaire, puis sur sa demande.', en: 'Requesters read the usual delay and the approval needed before filling the form, then on their request.' },
+      { type: 'impr', text: 'Dans tous les formulaires, un seul champ s\'ouvre à la fois ; il se duplique et se déplace à la souris ou au clavier.', en: 'In every form, one field opens at a time; it can be duplicated, and moved with the mouse or the keyboard.' },
+    ],
+  },
+  {
     version: 'v19.1.0',
     date: '24 décembre 2026',
     title: 'Rapports : une galerie, des envois qu\'on suit',
