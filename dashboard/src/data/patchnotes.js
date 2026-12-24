@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v20.4.0',
-    date: 'à venir',
+    date: '24 décembre 2026',
     title: 'Tes données à l\'abri, et vérifiées avant d\'écrire',
     titleEn: 'Your data safe, and checked before anything is written',
     changes: [
