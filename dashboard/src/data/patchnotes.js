@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v19.4.0',
-    date: 'à venir',
+    date: '24 décembre 2026',
     title: 'Le parc : ce qui attend, la vie d\'un élément, un import sûr',
     titleEn: 'Inventory: what is waiting, the life of an element, a safe import',
     changes: [
