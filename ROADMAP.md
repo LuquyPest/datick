@@ -2,7 +2,7 @@
 
 > Suivi de la mission du 9 décembre 2026. Ce qui a été publié, version par version : [`dashboard/src/data/patchnotes.js`](dashboard/src/data/patchnotes.js).
 > Les grandes évolutions restent décrites dans `conception/` avant d'être codées (règle du dépôt) ; cette roadmap en est l'index d'avancement.
-> Dernier plan terminé : [`conception/v17.md`](conception/v17.md), l'administration au niveau du reste (v16.1 à v17.0, 23 décembre 2026). Avant lui : [`conception/v16.md`](conception/v16.md), l'ergonomie de chaque fonction (v15.1 à v16.0).
+> Dernier plan terminé : la v20 (24 décembre 2026), les fonctions du quotidien et de l'administration au niveau des automatisations : [tickets](conception/v20-tickets.md), [espace client](conception/v20-portail.md), [équipe et accès](conception/v20-equipe.md), [branchements](conception/v20-integrations.md), [données et administration](conception/v20-administration.md). Avant lui : la v19 ([objectifs SLA](conception/v19-sla.md), [rapports](conception/v19-rapports.md), [catalogue](conception/v19-catalogue.md), [connaissances](conception/v19-connaissances.md), [parc](conception/v19-parc.md), [incidents et changements](conception/v19-incidents.md)), les automatisations ([`conception/v18.md`](conception/v18.md)), puis [`conception/v17.md`](conception/v17.md), l'administration au niveau du reste (v16.1 à v17.0, 23 décembre 2026). Avant lui : [`conception/v16.md`](conception/v16.md), l'ergonomie de chaque fonction (v15.1 à v16.0).
 
 États : EXISTING · PARTIAL · MISSING · IN_PROGRESS · IMPLEMENTED · TESTED · BLOCKED.
 Une ligne passe à **TESTED** seulement quand le code, l'interface si besoin, les traductions, les tests d'intégration et la documentation sont faits et que la suite passe.
