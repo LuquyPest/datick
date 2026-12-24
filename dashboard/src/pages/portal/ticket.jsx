@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Download, FileText, Loader2, Paperclip, Send, Star, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Check, Download, FileText, Loader2, MessageCircleReply, Paperclip, Send, Star, X } from 'lucide-react';
 import { GuildBanner, accent, fmt } from './shell';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { MEMBER_LANG, STR } from '../../i18n/member';
+import { MEMBER_LANG, STR, memberLocale } from '../../i18n/member';
+import { markSeen } from './seen';
 import MessageContent from '../../components/MessageContent';
 import PortalLegal, { usePortalHead } from '../../components/PortalLegal';
 import ServiceFacts from '../../components/catalog/ServiceFacts';
@@ -88,9 +89,11 @@ export function stepsOf(t) {
   const now = closed || resolved ? steps.length - 1 : waiting ? 2 : taken ? 1 : 0;
   // Told only while there is something to add; « confirm it » is for who may
   const hint = closed || (resolved && t.todo === null) ? null : steps[now];
-  return { steps, now, over: closed, hint };
+  const at = { received: t.created_at, resolved: t.resolved_at, closed: t.closed_at };
+  return { steps, now, over: closed, hint, at };
 }
-export function Progress({ ticket }) {
+// onReply: takes to the box where the awaited answer is written (v20.1)
+export function Progress({ ticket, onReply }) {
   const p = stepsOf(ticket);
   if (!p) return null;
   return (
@@ -101,12 +104,14 @@ export function Progress({ ticket }) {
           return (
             <li key={k} aria-current={now ? 'step' : undefined} className={`flex flex-1 items-center gap-2 rounded-lg border-l-4 sm:border-l-0 sm:border-t-4 bg-overlay/3 px-3 py-2 text-xs ${now ? 'border-primary font-semibold text-ink-1' : done ? 'border-emerald-600 text-ink-2' : 'border-overlay/15 text-ink-3'}`}>
               {done ? <Check size={13} className="text-emerald-400 shrink-0" aria-hidden="true" /> : <span className={`w-2 h-2 rounded-full shrink-0 ${now ? 'bg-primary' : 'border border-ink-4'}`} aria-hidden="true" />}
-              {STR.track[k]}{done && !now && <span className="sr-only"> ({STR.track.done})</span>}
+              <span className="min-w-0">{STR.track[k]}{done && !now && <span className="sr-only"> ({STR.track.done})</span>}
+                {p.at[k] && done && !now && <span className="block text-[11px] font-normal text-ink-3">{STR.news.stepOn.replace('{date}', new Date(p.at[k]).toLocaleDateString(memberLocale, { day: 'numeric', month: 'short' }))}</span>}</span>
             </li>
           );
         })}
       </ol>
-      {p.hint && <p className="text-sm text-ink-2">{STR.track.hint[p.hint]}</p>}
+      {p.hint && <div className="flex flex-wrap items-center gap-3"><p className="text-sm text-ink-2">{STR.track.hint[p.hint]}</p>{p.steps[p.now] === 'resolved' && !p.over && p.at.resolved && <span className="text-xs text-ink-3">{fmt(p.at.resolved)}</span>}
+        {onReply && ticket.todo === 'reply' && <button type="button" onClick={onReply} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-sm font-semibold"><MessageCircleReply size={14} aria-hidden="true" />{STR.news.replyNow}</button>}</div>}
     </section>
   );
 }
@@ -118,7 +123,8 @@ export function TicketView({ guildId, ticketId, me, followed = false }) {
   const filesFailed = arrived?.filesFailed === true, extra = Array.isArray(arrived?.extra) ? arrived.extra : [];
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
-  const load = () => api.get(`/member/tickets/${guildId}/${ticketId}`).then(r => setData(r.data)).catch(() => setError(true));
+  const load = () => api.get(`/member/tickets/${guildId}/${ticketId}`).then(r => { setData(r.data); if (document.visibilityState === 'visible') markSeen(guildId, ticketId, r.data.messages || []); }).catch(() => setError(true));
+  const box = useRef(null);
   useEffect(() => {
     load();
     // New staff answers show up without reloading
@@ -166,7 +172,7 @@ export function TicketView({ guildId, ticketId, me, followed = false }) {
           </div>
           <StatusBadge ticket={t} />
         </div>
-        <Progress ticket={t} />
+        <Progress ticket={t} onReply={readOnly ? undefined : () => { box.current?.scrollIntoView({ block: 'center' }); box.current?.focus(); }} />
         {t.status === 'open' && !t.resolved_at && t.service && (t.service.asked ? <p role="note" className="text-sm text-ink-2">{STR.service.waiting}</p> : <ServiceFacts service={t.service} />)}
         <div className="flex flex-wrap items-center gap-3">
           {t.rating && (
@@ -233,7 +239,7 @@ export function TicketView({ guildId, ticketId, me, followed = false }) {
       </ol>
       {readOnly ? null : t.status === 'open' && !t.merged_into ? (
         <div className="bg-surface-card border border-overlay/6 rounded-2xl p-3 space-y-2">
-          <textarea value={reply} onChange={e => setReply(e.target.value)} rows={3} maxLength={2000} aria-label={STR.replyPh} placeholder={STR.replyPh}
+          <textarea ref={box} value={reply} onChange={e => setReply(e.target.value)} rows={3} maxLength={2000} aria-label={STR.replyPh} placeholder={STR.replyPh}
             onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && (reply.trim() || files.length)) send(); }}
             className="w-full bg-surface border border-overlay/8 rounded-xl px-3 py-2 text-sm text-ink-1 placeholder-ink-4 focus:outline-hidden focus:border-primary/50 resize-y" />
           <FilePicker files={files} setFiles={setFiles} rules={data.upload} />

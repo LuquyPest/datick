@@ -353,12 +353,26 @@ Une seule validation en attente par ticket ; la personne qui l'a demandée, ou u
 
 Sur un **changement**, une **mise en production** ou un **ticket** (une livraison), **Signatures → Demander une signature** (permission **Répondre**) envoie à une personne, par e-mail, un lien valable 14 jours. Le **document est figé** à l'envoi : son texte (description et plans du changement, changements et retour arrière de la mise en production, dernière réponse du ticket, plus les précisions ajoutées) et son **empreinte SHA-256**. La personne le lit, tape son nom et coche « je valide » — ou refuse en disant pourquoi. Sont gardés le nom tapé, l'heure, l'adresse IP, le navigateur et l'empreinte ; une signature ne change plus. Un **certificat PDF** se télécharge pour chaque document signé ; sur un ticket, une note le dit. C'est une signature électronique **simple** au sens du règlement eIDAS, pas une signature qualifiée. Il faut l'e-mail de l'instance (Instance → Santé).
 
+## Les clients d'un coup d'œil
+
+**Clients → Vue d'ensemble** dit combien de contacts, d'organisations et de tickets ouverts il y a, et surtout **ce qui attend quelqu'un**, un sujet ouvert à la fois :
+
+- **Contacts en double** : même adresse e-mail, ou même nom complet. Les deux fiches se comparent côte à côte : **Garder cette fiche** réunit l'autre dans celle-ci, **Ce sont deux personnes** retire la paire de la liste (elle se retrouve en bas, et peut y revenir).
+- **Organisations sans responsable**, ou confiées à quelqu'un qui n'est plus dans l'équipe : le choix se fait sur place.
+- **Contrats** à renouveler ou presque épuisés, selon leurs alertes.
+- **Contacts d'une même société, sans organisation** : créer l'organisation avec leur domaine, ou donner ce domaine à une organisation existante.
+- **Organisations dont personne ne voit les tickets**, et organisations **vides**.
+
+En dessous, ce qui a été fait récemment, et par qui. Les organisations et l'historique demandent la permission **Paramètres** ; sans elle, on ne voit que les doublons parmi les contacts des tickets que l'on peut lire.
+
 ## Les contacts
 
-**Contacts** (menu Support) : une fiche par personne, quel que soit le canal. Chaque fiche regroupe ses **identités** : son compte Discord, son adresse pour les [tickets par e-mail](./integrations#tickets-par-e-mail), plus tard le portail web. Les fiches se créent d'elles-mêmes à partir des tickets, rien à saisir.
+**Contacts** (menu Clients) : une fiche par personne, quel que soit le canal. Chaque fiche regroupe ses **identités** : son compte Discord, son adresse pour les [tickets par e-mail](./integrations#tickets-par-e-mail), plus tard le portail web. Les fiches se créent d'elles-mêmes à partir des tickets, rien à saisir.
 
 - **La liste** : nom, e-mail, organisation, tickets ouverts, tickets en tout et dernière activité. Elle se cherche, se trie par colonne et se filtre (organisation, canal, avec ou sans ticket ouvert). Coche plusieurs contacts pour changer leur organisation d'un coup ; **CSV** (fondateurs et permission **Paramètres**) exporte ce qui est affiché.
 - **La fiche** : un clic sur une valeur la modifie (nom, e-mail, organisation, notes). Ses onglets montrent l'**aperçu** (note moyenne, temps passé, derniers champs remplis, identités), les **tickets**, la **discussion de l'équipe**, le **matériel**, les **objets** et l'**activité** (qui a changé quoi, et quand). Les étiquettes (*VIP*, *à surveiller*…) sont à droite.
+- **Espace client**, sur la fiche : comment cette personne se connecte, sur quoi elle arrive, combien de tickets elle y trouve, si elle voit ceux de son organisation, et pourquoi. La réponse vient des règles de l'espace client lui-même.
+- **Un doublon possible** s'annonce en haut de la fiche, avec la comparaison.
 - **Bloquer** un contact Discord, ou le débloquer, se fait en haut de sa fiche (fondateurs).
 - **Fusionner** : quand `@pseudo` sur Discord et `marie@exemple.fr` sont la même personne, cherche l'autre contact depuis la fiche puis fusionne. Les identités, la discussion et les étiquettes rejoignent la fiche gardée ; les tickets ne bougent pas.
 - **Détacher** une identité, pour corriger une fusion par erreur : elle retrouve une fiche à elle. L'identité principale (celle d'origine de la fiche) reste.
@@ -677,13 +691,15 @@ La page est une **liste** : recherche, filtres, colonnes au choix, tri, export C
 
 | | |
 |---|---|
+| **Aperçu** | Ce qui attend (responsable, contrat, retards), les chiffres des 90 derniers jours, le contrat en cours, les personnes clés, les derniers échanges |
 | **Rattachement** | Par les **domaines** d'adresse e-mail de l'organisation (`acme.fr` : tout contact `@acme.fr` la rejoint) ; **à la main** depuis la fiche du contact (le domaine ne le déplace plus ; « Par le domaine » revient à l'automatique) ; ou par **import** (`nom;domaines`, une ligne par organisation). Les messageries publiques (gmail.com, outlook.com…) sont refusées comme domaine |
 | **Sous-organisations** | Un niveau (« Acme » → « Acme Lyon ») : ce qui vise une organisation couvre ses sous-organisations |
 | **Horaires** | Un calendrier propre (son contrat), qui passe avant celui de l'équipe et de l'espace pour les délais en heures ouvrées |
 | **SLA** | Un objectif avec le critère **organisation** (Réglages → SLA et horaires → Objectifs) |
 | **Équipe, responsable** | Ses tickets vont à son équipe (si ni le sujet ni un tag n'en désignent une) ; son responsable de compte peut être prévenu (destinataire « le responsable de l'organisation » des notifications) |
 | **Champs et notes** | Contrat, téléphone… (20 champs libres) et des notes internes |
-| **Portail** | Qui voit les tickets de l'organisation dans l'[espace membre](./espace-membre#les-tickets-de-son-organisation) : personne, ses responsables ou tous ses membres |
+| **Contacts** | L'onglet rattache un contact et désigne le **responsable** côté client et l'**administrateur délégué** |
+| **Espace client** | Qui voit les tickets de l'organisation dans l'[espace membre](./espace-membre#les-tickets-de-son-organisation) : personne, ses responsables ou tous ses membres |
 | **Rapport mensuel** | Le rapport d'un mois (tickets ouverts et fermés, première réponse, résolution, satisfaction, sujets, contrat ; sous-organisations comprises) se télécharge en PDF depuis sa fiche ; coché, il part **le 1er de chaque mois par e-mail** à son responsable (adresse vérifiée de son compte), calculé avec ce qu'il voit |
 
 ### Les contrats

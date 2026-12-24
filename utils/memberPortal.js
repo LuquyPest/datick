@@ -85,7 +85,7 @@ async function listMemberTickets(member, client) {
       out.push({
         guild: await guildView(db, { id: guild_id, name: g?.name || guild_name || guild_id, icon: g?.iconURL?.({ size: 64 }) || null }, ids),
         tickets: (await require('./memberTodo').withTodo(db, tickets)).map(({ owner_id, ...t }) => ({ ...t, assigned: !!Number(t.assigned), participant: !ids.includes(owner_id) })),
-        orgTickets: orgTickets.map(({ owner_tag, ...t }) => ({ ...t, todo: null, assigned: !!Number(t.assigned), requester: owner_tag })),
+        orgTickets: (await require('./memberTodo').withTodo(db, orgTickets)).map(({ owner_tag, ...t }) => ({ ...t, todo: null, assigned: !!Number(t.assigned), requester: owner_tag })),
       });
     } catch { /* tenant DB unavailable */ }
   }
@@ -251,4 +251,4 @@ async function openingForm(guildId, subject) {
     questions: (form?.fields || []).filter(q => q.type !== 'info').map(q => q.label), intake: form?.fields || [] };
 }
 
-module.exports = { guildView, orgScope, memberIds, emailOpen, portalEnabled, ticketWebUrl, listMemberTickets, memberTicket, memberTranscriptHtml, portalUrl, memberGuilds, isMemberGuild, guildFaq, openingForm };
+module.exports = { STAGE_KIND, guildView, orgScope, memberIds, emailOpen, portalEnabled, ticketWebUrl, listMemberTickets, memberTicket, memberTranscriptHtml, portalUrl, memberGuilds, isMemberGuild, guildFaq, openingForm };

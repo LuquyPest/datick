@@ -39,6 +39,7 @@ const NAV_GROUPS = [
   ] },
   // v15.1: « Support » held eighteen pages; it keeps the tickets
   { id: 'clients', label: 'Clients', items: [
+    { to: '/clients',     label: 'Vue d\'ensemble', icon: LayoutDashboard, roles: ['support','fondateur'] },
     { to: '/profils',     label: 'Contacts',      icon: Contact,         roles: ['support','fondateur'] },
     { to: '/organisations', label: 'Organisations', icon: Building2,     roles: ['support','fondateur'] },
   ] },

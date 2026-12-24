@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import {
   UserRound, Rocket, Building2, Ticket, Zap, Hash, Users, Plug, Database, Server,
-  Languages, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
+  Languages, MonitorSmartphone, Palette, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
   Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target, Inbox, ListTodo } from 'lucide-react';
@@ -27,6 +27,8 @@ const Members      = lazy(() => import('../pages/Members'));
 const Blacklist    = lazy(() => import('../pages/Blacklist'));
 const Health       = lazy(() => import('../pages/Health'));
 const SetupChecklist = lazy(() => import('../pages/settings/SetupChecklist'));
+const PortalOverview = lazy(() => import('../pages/settings/PortalOverview'));
+const PortalAccess = lazy(() => import('../pages/settings/PortalAccess'));
 const PortalHomePage = lazy(() => import('../pages/settings/PortalHomePage'));
 const ObjectTypes  = lazy(() => import('../pages/settings/ObjectTypes'));
 const Workflow     = lazy(() => import('../pages/settings/Workflow'));
@@ -56,6 +58,7 @@ export const CATEGORIES = [
   { id: 'sla',          label: 'SLA et horaires',        description: 'Les délais à tenir, les heures d\'ouverture et ce qui se passe en cas de retard.', icon: Gauge, tone: 'teal', tabs: true },
   { id: 'automatismes', label: 'Automatisations',        description: 'Ce qui se fait tout seul, sans action de l\'équipe.', icon: Zap, tone: 'orange', tabs: true },
   { id: 'services',     label: 'Catalogue et formulaires', description: 'Ce que les demandeurs peuvent demander, et ce qu\'on leur demande.', icon: LayoutGrid, tone: 'violet', tabs: true },
+  { id: 'clients',      label: 'Espace client',          description: 'Ce que voient et font tes clients sur le web : connexion, apparence, page d\'accueil.', icon: MonitorSmartphone, tone: 'emerald', tabs: true },
   { id: 'discord',      label: 'Discord',                description: 'Les salons, les rôles et les boutons du serveur.', icon: Hash, tone: 'blue' },
   { id: 'equipe',       label: 'Équipe et sécurité',     description: 'Qui travaille dans l\'espace, avec quels droits, et comment on s\'y connecte.', icon: Users, tone: 'teal' },
   { id: 'integrations', label: 'Autres outils',          description: 'E-mail, site web, messageries et services à brancher.', icon: Plug, tone: 'rose' },
@@ -77,8 +80,7 @@ export const PAGES = [
   { id: 'mise-en-route', category: 'demarrer', label: 'Mise en route', description: 'Ce qui est réglé et ce qui reste à faire, d\'après l\'état réel de l\'espace.', icon: Rocket, page: SetupChecklist, ...founder, keywords: 'démarrer installation checklist premiers pas' },
 
   { id: 'general', category: 'espace', label: 'Nom, langue et messages', description: 'L\'apparence du bot, la langue de ses messages, le nom des tickets et les messages de bienvenue et de fermeture.', icon: Languages, blocks: [['general', 'bot'], ['general', 'langue'], ['general', 'messages'], ['general', 'couleurs']], ...founder, keywords: 'nom langue bot apparence avatar pseudo préfixe bienvenue fermeture message couleur couleurs note' },
-  { id: 'fonctions', category: 'espace', label: 'Fonctions facultatives', description: 'Les fonctions de l\'espace à activer ou non : espace membre, notes internes, classement, rappels.', icon: ToggleRight, blocks: [['fonctions']], ...founder, keywords: 'activer veille ovh objectifs classement notes internes portail espace membre rappel' },
-  { id: 'accueil-clients', category: 'espace', label: 'Page d\'accueil des clients', description: 'Ce que voit un client en arrivant : bandeau, recherche, demandes, articles, liens, pour tous ou par organisation.', icon: LayoutTemplate, page: PortalHomePage, ...manage, keywords: 'portail accueil bandeau personnaliser espace membre organisation blocs' },
+  { id: 'fonctions', category: 'espace', label: 'Fonctions facultatives', description: 'Les fonctions de l\'espace à activer ou non : espace client, notes internes, classement, rappels.', icon: ToggleRight, blocks: [['fonctions']], ...founder, keywords: 'activer veille ovh objectifs classement notes internes portail espace membre rappel' },
   { id: 'notifications', category: 'espace', label: 'Notifications', description: 'Ce que le bot envoie aux membres et à l\'équipe, et ses textes.', icon: BellRing, blocks: [['notifications']], ...founder, keywords: 'messages modèles textes alertes' },
 
   { id: 'sujets', category: 'tickets', label: 'Sujets et priorités', description: 'Les sujets proposés à l\'ouverture, les types de tickets et le calcul de la priorité.', icon: ListTree, blocks: [['general', 'sujets'], ['general', 'types'], ['general', 'priorite']], ...founder, keywords: 'sujet catégorie sous-catégorie type incident demande priorité urgence impact matrice' },
@@ -112,6 +114,11 @@ export const PAGES = [
   { id: 'modeles-taches', category: 'services', label: 'Modèles de tâches', description: 'Des tâches ajoutées d\'un coup à un ticket.', icon: ListTodo, page: TaskTemplatesEditor, ...founder, keywords: 'tâches modèle liste étapes' },
   { id: 'formulaires', category: 'services', label: 'Formulaires d\'ouverture', description: 'Les questions posées à l\'ouverture d\'un ticket, sur Discord et sur le site.', icon: ClipboardList, page: Forms, ...founder, keywords: 'questions ouverture' },
   { id: 'champs', category: 'services', label: 'Champs personnalisés', description: 'Les champs ajoutés aux tickets.', icon: TextCursorInput, page: Fields, ...manage, keywords: 'champ personnalisé' },
+
+  // v20.1: one family for the member space; « accueil-clients » keeps its address
+  { id: 'espace-client', category: 'clients', label: 'Vue d\'ensemble', description: 'Où en est l\'espace client, comment on s\'y connecte et ce qui manque.', icon: LayoutGrid, page: PortalOverview, ...manage, keywords: 'portail espace membre client état connexion organisation' },
+  { id: 'apparence-clients', category: 'clients', label: 'Accès et apparence', description: 'Qui entre, le nom, le logo, la couleur, les liens et les conditions, avec l\'aperçu à côté.', icon: Palette, page: PortalAccess, ...founder, keywords: 'portail logo couleur nom liens conditions confidentialité espace membre e-mail favicon' },
+  { id: 'accueil-clients', category: 'clients', label: 'Page d\'accueil des clients', description: 'Ce que voit un client en arrivant : bandeau, recherche, demandes, articles, liens, pour tous ou par organisation.', icon: LayoutTemplate, page: PortalHomePage, ...manage, keywords: 'portail accueil bandeau personnaliser espace membre organisation blocs' },
 
   { id: 'salons', category: 'discord', label: 'Salons et catégories', description: 'Où le bot crée les tickets, sous quelle forme, et où il publie ses journaux.', icon: FolderTree, blocks: [['tickets', 'discord'], ['salons', 'journaux'], ['salons', 'automatisation'], ['salons', 'stats']], ...founder, discord: true, keywords: 'catégorie salon journal fil threads format logs statistiques' },
   { id: 'panels', category: 'discord', label: 'Panels', description: 'Les messages à boutons qui ouvrent un ticket.', icon: SquareMousePointer, page: Panels, ...founder, discord: true, keywords: 'bouton message ouverture' },

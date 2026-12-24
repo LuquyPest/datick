@@ -178,7 +178,7 @@ function Tickets({ b, ctx }) {
         {list.map(t => (
           <li key={t.id}>
             <Link to={`/espace/${ctx.guildId}/${t.id}`} className={`${CARD} flex items-center gap-3 px-4 py-3 hover:border-primary/40 transition-colors`}>
-              <span className="min-w-0 flex-1 text-sm text-ink-1 truncate"><span className="font-mono text-ink-4 mr-1.5">#{t.id}</span>{t.subject || '—'}</span>
+              <span className="min-w-0 flex-1 text-sm text-ink-1"><span className="block truncate"><span className="font-mono text-ink-4 mr-1.5">#{t.id}</span>{t.subject || '—'}</span>{ctx.news?.(t) && <span className="block text-xs text-ink-3">{ctx.news(t)}</span>}</span>
               {ctx.badge?.(t)}
             </Link>
           </li>

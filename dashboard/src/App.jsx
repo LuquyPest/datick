@@ -76,6 +76,7 @@ const ApiKeyPage   = lazy(() => import('./pages/ApiKeyPage'));
 const RecurringPage = lazy(() => import('./pages/RecurringPage'));
 const TaskTemplatePage = lazy(() => import('./pages/TaskTemplatePage'));
 const Profiles    = lazy(() => import('./pages/Profiles'));
+const Clients = lazy(() => import('./pages/Clients'));
 const Organizations = lazy(() => import('./pages/Organizations'));
 const Planning    = lazy(() => import('./pages/Planning'));
 const Inbox       = lazy(() => import('./pages/Inbox'));
@@ -328,6 +329,7 @@ export default function App() {
                         <Route path="activite"   element={<ErrorBoundary><Activity /></ErrorBoundary>} />
                         <Route path="acces-invites" element={<LegacySettings to="invites" />} />
                         <Route path="sante" element={<LegacySettings to="sante" />} />
+                        <Route path="clients" element={<ErrorBoundary><Clients /></ErrorBoundary>} />
                         <Route path="profils" element={<ErrorBoundary><Profiles /></ErrorBoundary>} />
                         <Route path="profils/:memberId" element={<ErrorBoundary><Profiles /></ErrorBoundary>} />
                         <Route path="organisations" element={<ErrorBoundary><Organizations /></ErrorBoundary>} />

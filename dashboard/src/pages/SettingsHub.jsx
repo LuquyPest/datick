@@ -168,7 +168,7 @@ export default function SettingsHub() {
     );
   }
 
-  // ── v18.0: the automations; v19.0: the time limits. One place with its tabs instead of the menu of the settings ──
+  // ── v18.0: the automations; v19.0: the time limits, v20.1: the member space. One place with its tabs instead of the menu of the settings ──
   if (category.tabs) {
     return (
       <main ref={mainRef} className="p-4 md:p-6 space-y-5 max-w-6xl" aria-labelledby="settings-page-title">

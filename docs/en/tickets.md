@@ -353,13 +353,27 @@ One pending approval per ticket; the person who asked, or a founder, can **cance
 
 On a **change**, a **release** or a **ticket** (a delivery), **Signatures → Ask for a signature** (**Reply** permission) sends a person, by e-mail, a link valid for 14 days. The **document is frozen** when sent: its text (description and plans of the change, changes and rollback of the release, last reply of the ticket, plus the details added) and its **SHA-256 fingerprint**. The person reads it, types their name and ticks « I approve » — or refuses, saying why. Kept: the name typed, the time, the IP address, the browser and the fingerprint; a signature never changes again. A **PDF certificate** can be downloaded for each signed document; on a ticket, a note says so. It is a **simple** electronic signature in the sense of the eIDAS regulation, not a qualified one. The instance e-mail is needed (Instance → Health).
 
+## Clients at a glance
+
+**Clients → Overview** says how many contacts, organisations and open tickets there are, and above all **what waits for someone**, one subject open at a time:
+
+- **Duplicate contacts**: same e-mail address, or same full name. The two cards compare side by side: **Keep this card** merges the other into it, **These are two people** takes the pair off the list (it stays at the bottom, and can come back).
+- **Organisations without an account manager**, or entrusted to someone who left the team: the choice is made on the spot.
+- **Contracts** to renew or almost used up, according to their alerts.
+- **Contacts of a same company, without an organisation**: create the organisation with their domain, or give that domain to an existing one.
+- **Organisations whose tickets nobody sees**, and **empty** organisations.
+
+Below, what was done recently, and by whom. The organisations and the history need the **Settings** permission; without it, one only sees the duplicates among the contacts of the tickets one may read.
+
 ## Contacts
 
-**Contacts** (Support menu): one card per person, whatever the channel. Each card gathers their **identities**: their Discord account, their address for [tickets by e-mail](./integrations#tickets-by-e-mail), later the web portal. Cards are created on their own from the tickets, nothing to type in.
+**Contacts** (Clients menu): one card per person, whatever the channel. Each card gathers their **identities**: their Discord account, their address for [tickets by e-mail](./integrations#tickets-by-e-mail), later the web portal. Cards are created on their own from the tickets, nothing to type in.
 
 - **The list**: name, e-mail, organisation, open tickets, all tickets and last activity. It can be searched, sorted by column and filtered (organisation, channel, with or without an open ticket). Tick several contacts to change their organisation at once; **CSV** (founders and the **Settings** permission) exports what is shown.
 - **The card**: a click on a value changes it (name, e-mail, organisation, notes). Its tabs show the **overview** (average rating, time spent, last fields filled in, identities), the **tickets**, the **team discussion**, the **equipment**, the **objects** and the **activity** (who changed what, and when). The labels (*VIP*, *to watch*…) are on the right.
 - **Block** a Discord contact, or unblock them, at the top of their card (founders).
+- **Client space**, on the card: how this person signs in, where they land, how many tickets they find, whether they see those of their organisation, and why. The answer comes from the rules of the client space itself.
+- **A possible duplicate** is announced at the top of the card, with the comparison.
 - **Merging**: when `@username` on Discord and `marie@example.com` are the same person, look for the other contact from the card then merge. The identities, the discussion and the labels join the card that is kept; the tickets do not move.
 - **Detaching** an identity, to undo a merge by mistake: it gets a card of its own again. The primary identity (the one the card was created for) stays.
 - **Confidentiality**: a card shows each person only the tickets they may see, figures included; a ticket restricted to a grade or confidential does not show for the others.
@@ -677,13 +691,15 @@ The page is a **list**: search, filters, columns of your choice, sorting, CSV ex
 
 | | |
 |---|---|
+| **Overview** | What waits (account manager, contract, late tickets), the figures of the last 90 days, the current contract, the key people, the latest exchanges |
 | **Attachment** | By the organisation's e-mail address **domains** (`acme.com`: every `@acme.com` contact joins it); **by hand** from the contact's card (the domain no longer moves them; « By the domain » goes back to automatic); or by **import** (`name;domains`, one line per organisation). Public mailboxes (gmail.com, outlook.com…) are refused as domains |
 | **Sub-organisations** | One level (« Acme » → « Acme Lyon »): what targets an organisation covers its sub-organisations |
 | **Hours** | A calendar of its own (its contract), which comes before the team's and the space's for business-hour deadlines |
 | **SLA** | An objective with the **organisation** criterion (Settings → SLA and hours → Objectives) |
 | **Team, manager** | Its tickets go to its team (if neither the subject nor a tag names one); its account manager can be notified (« the organisation's manager » recipient of notifications) |
 | **Fields and notes** | Contract, phone… (20 free fields) and internal notes |
-| **Portal** | Who sees the organisation's tickets in the [member space](./member-space#the-tickets-of-one-s-organisation): nobody, its managers or all its members |
+| **Contacts** | The tab attaches a contact and names the client-side **manager** and the **delegated administrator** |
+| **Client space** | Who sees the organisation's tickets in the [member space](./member-space#the-tickets-of-one-s-organisation): nobody, its managers or all its members |
 | **Monthly report** | A month's report (tickets opened and closed, first response, resolution, satisfaction, subjects, contract; sub-organisations included) downloads as a PDF from its card; ticked, it goes **on the 1st of each month by e-mail** to its manager (verified address of their account), computed with what they see |
 
 ### Contracts

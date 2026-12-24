@@ -16,6 +16,8 @@ import { confirmToast } from '../utils/confirmToast';
 import { fmtSeconds } from '../utils/duration';
 import { fmtDate } from '../utils/format';
 import { Post, PostForm } from './contacts/Discussion';
+import PortalTab from './contacts/PortalTab';
+import Pair, { WHY } from './clients/Pair';
 
 // Contacts (utils/contacts.js): one card per person, whatever they write from. v15.3: a list and a
 // page, like the tickets (components/DataList.jsx, components/RecordPage.jsx)
@@ -80,15 +82,15 @@ function OrgProperties({ memberId, org, orgs, canWrite, canManage, onChanged }) 
       {org.id && <Link to={`/organisations/${org.id}`} className="tap inline-block text-xs text-primary-light hover:underline">Ouvrir l'organisation</Link>}
       {canManage && org.id && org.portalVisibility === 'manager' && (
         <label className="flex items-start gap-2 text-xs text-ink-2">
-          <input type="checkbox" checked={org.portalManager} onChange={e => put({ portalManager: e.target.checked })} className="accent-primary mt-0.5" />
-          Responsable côté client : voit les tickets de l'organisation dans l'espace membre
+          <input type="checkbox" checked={org.portalManager} onChange={e => put({ portalManager: e.target.checked })} className="accent-primary mt-0.5 shrink-0" />
+          Responsable côté client : voit les tickets de l'organisation dans l'espace client
         </label>
       )}
       {/* v12 (ROADMAP 3.5): manages the organisation's contacts from the member space */}
       {canManage && org.id && (
         <label className="flex items-start gap-2 text-xs text-ink-2">
-          <input type="checkbox" checked={!!org.orgAdmin} onChange={e => put({ orgAdmin: e.target.checked })} className="accent-primary mt-0.5" />
-          Administrateur délégué : gère les contacts de l'organisation depuis l'espace membre
+          <input type="checkbox" checked={!!org.orgAdmin} onChange={e => put({ orgAdmin: e.target.checked })} className="accent-primary mt-0.5 shrink-0" />
+          Administrateur délégué : gère les contacts de l'organisation depuis l'espace client
         </label>
       )}
     </>
@@ -154,6 +156,25 @@ function Identities({ p, memberId, canWrite, onChanged }) {
   );
 }
 
+// v20.1: the cards that look like this one, said on the card itself
+function SameAs({ contactId, canWrite, onChanged }) {
+  const [list, setList] = useState([]);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { api.get(`/clients/duplicates/${contactId}`).then(r => setList(Array.isArray(r.data?.duplicates) ? r.data.duplicates : [])).catch(() => {}); }, [contactId]);
+  if (!list.length) return null;
+  const pair = list[0], other = pair.a.id === contactId ? pair.b : pair.a;
+  const done = () => { setOpen(false); setList([]); onChanged(); }; // an address leads to the card that holds it now
+  return (
+    <section aria-label="Doublon possible" className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4 space-y-3">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="flex-1 min-w-48 text-ink-1"><span className="font-semibold">Une autre fiche semble être la même personne :</span> <span translate="no">{other.name}</span><span className="block text-xs text-ink-3">{WHY[pair.why]}</span></span>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)} className={SECONDARY}>{open ? 'Replier' : 'Comparer'}</button>
+      </div>
+      {open && <Pair pair={pair} canWrite={canWrite} onDone={done} />}
+    </section>
+  );
+}
+
 const Figure = ({ label, children }) => <div className="min-w-0"><dt className="text-xs text-ink-3">{label}</dt><dd className="mt-0.5 text-base font-semibold text-ink-1">{children}</dd></div>;
 
 function ProfileView({ memberId }) {
@@ -199,8 +220,10 @@ function ProfileView({ memberId }) {
   const thread = list => list.map(x => <Post key={x.id} post={x} me={user?.id} isFounder={founder} canWrite={canWrite} onChange={setPosts} />);
   const pinned = (posts || []).filter(x => x.pinned);
 
+  const openOnes = p.tickets.filter(t => t.status === 'open').slice(0, 5);
   const overview = (
     <>
+      {c && <SameAs key={version} contactId={c.id} canWrite={canWrite} onChanged={again} />}
       {p.blacklist && <p className="flex items-start gap-2 rounded-2xl border border-red-500/25 bg-red-500/5 px-4 py-3 text-sm text-red-400"><Ban size={14} aria-hidden="true" className="mt-0.5 shrink-0" /><span><span>Sur la liste noire</span>{p.blacklist.reason && <span translate="no">{` : ${p.blacklist.reason}`}</span>}{p.blacklist.expires_at && <> · <span>{`jusqu'au ${fmtDate(p.blacklist.expires_at)}`}</span></>}</span></p>}
       <dl className={`${CARD} grid grid-cols-2 sm:grid-cols-4 gap-4`}>
         <Figure label="Tickets ouverts">{`${p.stats.open} sur ${p.stats.tickets}`}</Figure>
@@ -208,6 +231,12 @@ function ProfileView({ memberId }) {
         <Figure label="Temps passé">{fmtSeconds(p.stats.timeSeconds)}</Figure>
         <Figure label="Dernier ticket">{fmtDate(p.stats.last, { dateStyle: 'short' })}</Figure>
       </dl>
+      {openOnes.length > 0 && (
+        <section className={CARD}>
+          <div className="flex items-center justify-between gap-2"><h2 className={TITLE}>Tickets ouverts</h2><Link to="?onglet=tickets" className="tap text-xs text-primary-light hover:underline">Tous ses tickets</Link></div>
+          <ul className="mt-1 divide-y divide-overlay/5">{openOnes.map(t => <li key={t.id} className="flex items-center gap-3 py-2 text-sm"><Link to={`/tickets/${t.id}`} translate="no" className="min-w-0 flex-1 truncate text-ink-1 hover:text-primary-light">{`#${t.id} ${t.subject || ''}`}</Link>{t.created_at && <time className="text-xs text-ink-3 whitespace-nowrap">{fmtDate(t.created_at, { dateStyle: 'short' })}</time>}</li>)}</ul>
+        </section>
+      )}
       {pinned.length > 0 && <section className="space-y-2" aria-label="Messages épinglés">{thread(pinned)}</section>}
       {(c || p.identities) && <TextBlock title="Notes" value={c?.notes} onSave={set('notes')} placeholder="Société, téléphone, contexte…" />}
       {p.fields.length > 0 && (
@@ -258,6 +287,7 @@ function ProfileView({ memberId }) {
         { id: 'discussion', label: 'Discussion de l\'équipe', count: posts?.length, content: discussion },
         ...(assets?.assets.length ? [{ id: 'materiel', label: 'Matériel', count: assets.total, content: rows(assets.assets, '/parc', a => <><span className="text-xs text-ink-3" translate="no">{[a.typeName, a.serial].filter(Boolean).join(' · ')}</span><span className="ml-auto text-xs text-ink-3">{ASSET_STATUS[a.status]}</span></>) }] : []),
         ...(objects?.objects.length ? [{ id: 'objets', label: 'Objets', count: objects.total, content: rows(objects.objects, '/objets', o => <span className="text-xs text-ink-3" translate="no">{o.typeName}</span>) }] : []),
+        { id: 'espace', label: 'Espace client', content: <PortalTab key={version} memberId={memberId} /> },
         { id: 'activite', label: 'Activité', content: <ActivityTab key={version} url={`${urlOf(memberId)}/activity`} /> },
       ].map(t => (blocking ? { ...t, content: <><BlockForm name={name} identities={p.identities?.length ? p.identities : [{ value: p.member_id, kind: 'discord' }]} onDone={ok => { setBlocking(false); if (ok) again(); }} />{t.content}</> } : t))}
       side={<>

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { GuildIcon, fmt } from './shell';
-import { Inbox, Loader2, Plus, Users } from 'lucide-react';
+import { GuildIcon, INPUT } from './shell';
+import { Inbox, Loader2, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import PortalLegal, { usePortalHead } from '../../components/PortalLegal';
 import { STR, memberLocale } from '../../i18n/member';
 import SpaceSearch from './SpaceSearch';
-import { StatusBadge } from './ticket';
+import { TicketRow } from './TicketRow';
+import { isFresh, seenNow } from './seen';
 import Todo from './Todo';
 import api from '../../api';
 
@@ -28,8 +29,26 @@ export function GuildContract({ guildId }) {
   );
 }
 
+// The finished ones wait behind a button past a few
+const SHOWN = 5, SEARCH_FROM = 6;
+const plain = v => String(v || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+function Group({ title, list, guild, seen, fold = false, org = false }) {
+  const [all, setAll] = useState(false);
+  if (!list.length) return null;
+  const shown = fold && !all && list.length > SHOWN + 1 ? list.slice(0, SHOWN) : list;
+  return (
+    <div className="space-y-2">
+      <h3 className="text-xs font-semibold text-ink-3 pt-1">{title.replace('{n}', list.length)}</h3>
+      <ul className="space-y-2">{shown.map(t => <li key={t.id}><TicketRow guildId={guild.id} t={t} by={org ? t.requester : undefined} fresh={!org && isFresh(seen, guild.id, t)} /></li>)}</ul>
+      {shown.length < list.length && <button type="button" onClick={() => setAll(true)} className="tap text-sm text-primary-light underline">{STR.news.more.replace('{n}', list.length - shown.length)}</button>}
+    </div>
+  );
+}
+
 export function TicketList({ me }) {
   const [groups, setGroups] = useState(null);
+  const [q, setQ] = useState('');
+  const [seen] = useState(seenNow);
   useEffect(() => { api.get('/member/tickets').then(r => setGroups(Array.isArray(r.data) ? r.data : [])).catch(() => setGroups([])); }, []);
   usePortalHead(groups?.length === 1 ? groups[0].guild : null, STR.title);
   if (!groups) return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-ink-4" /></div>;
@@ -45,6 +64,11 @@ export function TicketList({ me }) {
     </div>
     </div>
   );
+  const count = groups.reduce((n, g) => n + g.tickets.length + (g.orgTickets?.length || 0), 0);
+  const words = plain(q).split(/\s+/).filter(Boolean);
+  const keep = list => (words.length ? list.filter(t => words.every(w => plain(`#${t.id} ${t.subject || ''} ${t.requester || ''}`).includes(w))) : list);
+  const shown = groups.map(g => ({ ...g, tickets: keep(g.tickets), orgTickets: keep(g.orgTickets || []) }));
+  const found = shown.reduce((n, g) => n + g.tickets.length + g.orgTickets.length, 0);
   return (
     <div className="space-y-6">
       <div>
@@ -53,60 +77,19 @@ export function TicketList({ me }) {
       </div>
       <Todo groups={groups} />
       <SpaceSearch />
-      {groups.map(({ guild, tickets, orgTickets = [] }) => (
+      {count >= SEARCH_FROM && <input value={q} onChange={e => setQ(e.target.value)} aria-label={STR.news.search} placeholder={STR.news.search} className={INPUT} />}
+      <p role="status" className={words.length && !found ? 'text-sm text-ink-3' : 'sr-only'}>{words.length ? (found ? STR.homePage.found.replace('{n}', found) : STR.news.noMatch) : ''}</p>
+      {shown.map(({ guild, tickets, orgTickets }, i) => (words.length && !tickets.length && !orgTickets.length ? null : (
         <section key={guild.id} className="space-y-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-1 border-l-4 pl-2" style={{ borderColor: guild.color || 'transparent' }}><GuildIcon guild={guild} />{guild.name}</h2>
-          {orgTickets.length > 0 && <GuildContract guildId={guild.id} />}
-          {[[STR.list.open, tickets.filter(t => t.status !== 'closed')], [STR.list.closed, tickets.filter(t => t.status === 'closed')]].map(([title, list]) => list.length > 0 && (
-            <div key={title} className="space-y-2">
-              <h3 className="text-xs font-semibold text-ink-3 pt-1">{title.replace('{n}', list.length)}</h3>
-              <ul className="space-y-2">
-                {list.map(t => (
-                  <li key={t.id}>
-                    <Link to={`/espace/${guild.id}/${t.id}`}
-                      className="block bg-surface-card border border-overlay/6 rounded-2xl p-4 hover:border-overlay/12 transition-colors">
-                      <div className="flex flex-wrap items-start gap-3">
-                        <div className="min-w-0 flex-1 basis-40">
-                          <p className="text-sm font-medium text-ink-1 truncate">
-                            <span className="font-mono text-ink-4 mr-1.5">#{t.id}</span>{t.subject || '—'}
-                          </p>
-                          <p className="text-[11px] text-ink-4 mt-1">
-                            {STR.opened} {fmt(t.created_at)}{t.closed_at ? ` · ${STR.closed} ${fmt(t.closed_at)}` : ''}
-                            {t.participant && <span className="ml-1.5 inline-flex items-center gap-1"><Users size={10} />{STR.participant}</span>}
-                          </p>
-                        </div>
-                        <StatusBadge ticket={t} />
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          {groups[i].orgTickets?.length > 0 && <GuildContract guildId={guild.id} />}
+          <Group title={STR.list.open} list={tickets.filter(t => t.status !== 'closed')} guild={guild} seen={seen} />
+          <Group title={STR.list.closed} list={tickets.filter(t => t.status === 'closed')} guild={guild} seen={seen} fold={!words.length} />
           {/* The tickets of their organisation (v5.3), read only */}
-          {orgTickets.length > 0 && (
-            <div className="space-y-2 pt-2">
-              <h3 className="text-xs font-semibold text-ink-3">{STR.orgTitle}</h3>
-              <ul className="space-y-2">
-                {orgTickets.map(t => (
-                  <li key={t.id}>
-                    <Link to={`/espace/${guild.id}/${t.id}`} className="block bg-surface-card border border-overlay/6 rounded-2xl p-4 hover:border-overlay/12 transition-colors">
-                      <div className="flex flex-wrap items-start gap-3">
-                        <div className="min-w-0 flex-1 basis-40">
-                          <p className="text-sm font-medium text-ink-1 truncate"><span className="font-mono text-ink-4 mr-1.5">#{t.id}</span>{t.subject || '—'}</p>
-                          <p className="text-[11px] text-ink-4 mt-1">{STR.orgBy.replace('{name}', t.requester || '—')} · {STR.opened} {fmt(t.created_at)}</p>
-                        </div>
-                        <StatusBadge ticket={t} />
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {orgTickets.length > 0 && <div className="pt-2"><Group title={STR.orgTitle} list={orgTickets} guild={guild} seen={seen} fold={!words.length} org /></div>}
           <PortalLegal guild={guild} className="pt-1" />
         </section>
-      ))}
+      )))}
     </div>
   );
 }

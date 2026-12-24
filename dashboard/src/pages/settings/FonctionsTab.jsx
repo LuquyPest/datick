@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api';
 import { useAuth } from '../../App';
-import PortalBranding from '../../components/PortalBranding';
+import { Link } from 'react-router-dom';
 import { Section, Field, NUM_INPUT, ChannelPicker, FeatureToggle } from './shared';
 
 // Réglages → page « fonctions » (v11: split out of pages/Settings.jsx; the state stays in Settings)
@@ -45,7 +45,7 @@ export default function FonctionsTab(props) {
       checked={!!cfg.notifyMemberStage} onChange={v => set('notifyMemberStage', v)}
     />
     <FeatureToggle
-      label="Espace membre web"
+      label="Espace client"
       hint={`Les membres se connectent avec Discord ou par un lien reçu par e-mail sur ${window.location.origin}/espace pour retrouver leurs tickets, leur statut et l'historique de leurs échanges (jamais les notes internes)`}
       checked={cfg.memberPortalEnabled === undefined || !!cfg.memberPortalEnabled} onChange={v => set('memberPortalEnabled', v)}
     >
@@ -56,7 +56,7 @@ export default function FonctionsTab(props) {
           <span className="block text-xs text-ink-4">Toute personne qui se connecte avec un lien reçu par e-mail peut ouvrir un ticket ici, sans compte Discord. Ses messages lui arrivent par l'e-mail de l'instance (Instance → Santé).</span>
         </span>
       </label>
-      <PortalBranding cfg={cfg} set={set} />
+      <Link to="/reglages/apparence-clients" className="tap text-sm text-primary-light underline">Régler son apparence, avec l'aperçu à côté</Link>
     </FeatureToggle>
     {discord && (
       <FeatureToggle

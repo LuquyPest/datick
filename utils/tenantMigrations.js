@@ -3252,6 +3252,23 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 190,
+    name: 'Contacts : fiches qui ne sont pas des doublons (v20.1)', // utils/clientCare.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS contact_not_duplicates (
+        contact_a  INT NOT NULL,
+        contact_b  INT NOT NULL,
+        by_id      VARCHAR(32) DEFAULT NULL,
+        by_tag     VARCHAR(100) DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (contact_a, contact_b),
+        KEY idx_cnd_b (contact_b),
+        CONSTRAINT fk_cnd_a FOREIGN KEY (contact_a) REFERENCES contacts(id) ON DELETE CASCADE,
+        CONSTRAINT fk_cnd_b FOREIGN KEY (contact_b) REFERENCES contacts(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
