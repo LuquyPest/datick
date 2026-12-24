@@ -1,147 +1,78 @@
-import React, { useEffect, useState } from 'react';
-import { MessageSquare, CheckCircle2, Clock, Star, Inbox, TrendingUp, Timer } from 'lucide-react';
-import { fmtSeconds } from '../utils/duration';
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CalendarDays, CheckCircle2, Clock, HandHelping, Inbox, MessageSquare, Star, Ticket, Timer, TrendingUp, Trophy } from 'lucide-react';
 import api from '../api';
-import { fmtMinutes } from '../components/SlaBadge';
-import { fmtDate, fmtDay } from '../utils/format';
-import ChartData from '../components/ChartData';
+import { DayByDay, LastTickets, Reviews, Trend } from '../components/activity/Details';
+import Goal from '../components/activity/Goal';
+import Folds from '../components/Fold';
+import { Choice } from '../components/home/shared';
+import { COMPARED, Delta } from '../components/TeamFigures';
+import { fmtSeconds } from '../utils/duration';
 
-const PERIODS = [7, 30, 90];
-const BAR = '#6c5ce7';
-const LINE = '#f59e0b';
-const axis = { fontSize: 10, fill: 'var(--color-ink-3)' };
-const weekLabel = d => fmtDay(d, { day: '2-digit', month: '2-digit' });
+// v21: the one page of one's own figures (utils/myActivity.js): the period, the one before it, the team, the
+// target of the month. It holds what « Mes stats » (/staff) showed. Period and open part are in the address.
+const PERIODS = [['7', '7 jours'], ['30', '30 jours'], ['90', '90 jours'], ['month', 'Ce mois-ci'], ['last', 'Le mois dernier'], ['all', 'Depuis le début']];
+const compared = p => COMPARED[p] || `Comparé aux ${p} jours d'avant.`;
+const plain = String, stars = v => `${Math.round(v * 100) / 100}`;
 
-function Tile({ icon: Icon, label, value, sub }) {
+function Tile({ icon: Icon, label, now, before, show = plain, lower = false, lines = [] }) {
+  const none = now === null || now === undefined;
   return (
-    <div className="bg-surface-card border border-overlay/6 rounded-2xl p-4">
-      <div className="flex items-center gap-2 text-xs text-ink-3"><Icon size={13} className="text-primary-light" />{label}</div>
-      <p className="text-2xl font-bold text-ink-1 mt-2 tabular-nums">{value}</p>
-      {sub && <p className="text-[11px] text-ink-4 mt-1">{sub}</p>}
+    <div className="min-w-0 rounded-2xl border border-overlay/6 bg-surface-card p-4">
+      <dt className="flex items-center gap-2 text-xs text-ink-3"><Icon size={13} className="shrink-0 text-primary-light" aria-hidden="true" /><span className="min-w-0 wrap-anywhere">{label}</span></dt>
+      <dd className="mt-2 flex flex-wrap items-baseline gap-x-2"><span className="text-2xl font-bold text-ink-1 tabular-nums">{none ? '—' : show(now)}</span><Delta now={now} before={before} show={show} lower={lower} /></dd>
+      {lines.filter(Boolean).map(l => <dd key={l} className="mt-1 text-[11px] text-ink-3">{l}</dd>)}
     </div>
   );
 }
 
-function Card({ title, children }) {
-  return (
-    <section className="bg-surface-card border border-overlay/6 rounded-2xl p-5">
-      <h2 className="text-sm font-semibold text-ink-2 mb-4">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function ChartTooltip({ active, payload, label, unit }) {
-  if (!active || !payload?.length || payload[0].value == null) return null;
-  return (
-    <div className="bg-surface-elevated border border-overlay/10 rounded-lg px-3 py-2 text-xs shadow-card">
-      <p className="text-ink-3">Semaine du {weekLabel(label)}</p>
-      <p className="text-ink-1 font-semibold">{payload[0].value}{unit}</p>
-    </div>
-  );
-}
-
-// Personal figures of the signed-in staff member, next to the team's
 export default function Activity() {
-  const [days, setDays] = useState(30);
-  const [data, setData] = useState(null);
-  useEffect(() => { setData(null); api.get('/staff/me/activity', { params: { days } }).then(r => setData(r.data)).catch(() => setData(false)); }, [days]);
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('periode'), period = PERIODS.some(([v]) => v === asked) ? asked : '30';
+  const open = params.has('vue') ? params.get('vue') : 'evolution';
+  const put = (k, v) => setParams(p => { const n = new URLSearchParams(p); n.set(k, v); return n; }, { replace: true });
+  const [data, setData] = useState(null), [busy, setBusy] = useState(false);
+  const last = useRef(0);
+  useEffect(() => {
+    const n = ++last.current; // only the answer to the period shown counts; the figures stay in place meanwhile
+    setBusy(true);
+    api.get('/staff/me/activity', { params: { period } }).then(r => { if (n === last.current) { setData(r.data); setBusy(false); } }).catch(() => { if (n === last.current) { setData(false); setBusy(false); } });
+  }, [period]);
+  const f = data?.figures, b = data?.previous, team = data?.team, all = data?.period === 'all';
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-5xl">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-ink-1">Mon activité</h1>
-        </div>
-        <div className="ml-auto flex rounded-lg bg-overlay/4 p-0.5" role="group" aria-label="Période">
-          {PERIODS.map(p => (
-            <button key={p} onClick={() => setDays(p)} aria-pressed={days === p}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium ${days === p ? 'bg-surface-elevated text-ink-1 shadow-card' : 'text-ink-3 hover:text-ink-1'}`}>
-              {p} jours
-            </button>
-          ))}
-        </div>
+    <div className="p-4 sm:p-6 space-y-5 max-w-6xl">
+      <div>
+        <h1 className="text-xl font-bold text-ink-1">Mon activité</h1>
+        <p className="text-sm text-ink-3 mt-0.5">Tes chiffres, que toi et les fondateurs voyez.</p>
       </div>
+      <Goal />
+      <div className="flex flex-wrap items-center gap-3"><Choice label="Période" value={period} onChange={v => put('periode', v)} options={PERIODS} /><p className="text-xs text-ink-3">{compared(period)}</p></div>
 
-      {data === false && <p className="text-sm text-red-400">Impossible de charger ton activité.</p>}
-      {!data && data !== false && <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">{Array.from({ length: 5 }, (_, i) => <div key={i} className="h-24 rounded-2xl bg-overlay/2.5 animate-pulse" />)}</div>}
-
+      {data === false && <p role="alert" className="text-sm text-red-400">Impossible de charger ton activité.</p>}
+      {data === null && <div className="grid grid-cols-2 lg:grid-cols-3 gap-3" role="status" aria-label="Chargement">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-24 rounded-2xl shimmer bg-surface-hover" />)}</div>}
       {data && (
-        <>
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-            <Tile icon={MessageSquare} label="Réponses envoyées" value={data.replies} sub={`sur ${data.tickets} ticket(s)`} />
-            <Tile icon={CheckCircle2} label="Tickets fermés" value={data.closed} sub={data.team.closedPerMember != null ? `équipe : ${data.team.closedPerMember} par personne` : null} />
-            <Tile icon={Clock} label="1re réponse (médiane)" value={data.firstResponse.medianMinutes != null ? fmtMinutes(data.firstResponse.medianMinutes) : '—'}
-              sub={data.firstResponse.teamMedianMinutes != null ? `équipe : ${fmtMinutes(data.firstResponse.teamMedianMinutes)} · ${data.firstResponse.count} ticket(s)` : `${data.firstResponse.count} ticket(s)`} />
-            <Tile icon={Star} label="Note moyenne reçue" value={data.rating.average != null ? `${data.rating.average}/5` : '—'}
-              sub={`${data.rating.count} note(s)${data.rating.teamAverage != null ? ` · équipe : ${data.rating.teamAverage}/5` : ''}`} />
-            <Tile icon={Inbox} label="Tickets ouverts attribués" value={data.openAssigned} sub={`${data.notes} note(s) interne(s) sur la période`} />
-            <Tile icon={Timer} label="Temps passé" value={fmtSeconds(data.timeSeconds || 0)} sub="chronos et temps ajoutés sur la période" />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <Card title="Réponses envoyées par semaine (12 semaines)">
-              <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={data.weekly} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
-                  <CartesianGrid stroke="var(--color-overlay)" strokeOpacity={0.06} vertical={false} />
-                  <XAxis dataKey="week" tickFormatter={weekLabel} tick={axis} axisLine={false} tickLine={false} interval={1} />
-                  <YAxis allowDecimals={false} tick={axis} axisLine={false} tickLine={false} />
-                  <Tooltip content={<ChartTooltip unit=" réponse(s)" />} cursor={{ fill: 'var(--color-overlay)', fillOpacity: 0.04 }} />
-                  <Bar dataKey="replies" fill={BAR} radius={[4, 4, 0, 0]} maxBarSize={18} />
-                </BarChart>
-              </ResponsiveContainer>
-<ChartData label="Réponses envoyées par semaine (12 semaines)" data={data.weekly} x={['Semaine', w => weekLabel(w.week)]} series={[['Réponses', 'replies']]} />
-            </Card>
-            <Card title="Note moyenne reçue par semaine">
-              {data.weekly.some(w => w.rating != null) ? (
-                <>
-                <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={data.weekly} margin={{ top: 4, right: 8, bottom: 0, left: -24 }}>
-                    <CartesianGrid stroke="var(--color-overlay)" strokeOpacity={0.06} vertical={false} />
-                    <XAxis dataKey="week" tickFormatter={weekLabel} tick={axis} axisLine={false} tickLine={false} interval={1} />
-                    <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={axis} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTooltip unit="/5" />} />
-                    <Line dataKey="rating" stroke={LINE} strokeWidth={2} connectNulls dot={{ r: 4, fill: LINE, stroke: 'var(--color-surface-card)', strokeWidth: 2 }} />
-                  </LineChart>
-                </ResponsiveContainer>
-                <ChartData label="Note moyenne reçue par semaine" data={data.weekly} x={['Semaine', w => weekLabel(w.week)]} series={[['Note moyenne', 'rating']]} />
-                </>
-              ) : <p className="text-xs text-ink-4 h-[180px] flex items-center justify-center">Pas encore de note sur cette période</p>}
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <Card title={`Répartition de tes notes (${data.days} jours)`}>
-              <ul className="space-y-2">
-                {[...data.rating.distribution].reverse().map(d => {
-                  const pct = data.rating.count ? Math.round((d.count / data.rating.count) * 100) : 0;
-                  return (
-                    <li key={d.rating} className="flex items-center gap-3 text-xs">
-                      <span className="w-10 text-ink-2 tabular-nums">{d.rating} ★</span>
-                      <span className="flex-1 h-2 rounded-full bg-overlay/6 overflow-hidden">
-                        <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: LINE }} />
-                      </span>
-                      <span className="w-14 text-right text-ink-3 tabular-nums">{d.count} · {pct} %</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-            <Card title="Derniers commentaires des membres">
-              {data.comments.length ? (
-                <ul className="space-y-3">
-                  {data.comments.map(c => (
-                    <li key={c.ticket_id} className="text-xs">
-                      <p className="text-ink-2"><span className="text-amber-400">{'★'.repeat(c.rating)}</span> · ticket #{c.ticket_id} · {fmtDate(c.rated_at, { dateStyle: 'short' })}</p>
-                      <p className="text-ink-1 mt-0.5 italic">« {c.comment} »</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="text-xs text-ink-4 flex items-center gap-2"><TrendingUp size={12} /> Aucun commentaire pour l'instant</p>}
-            </Card>
-          </div>
-        </>
+        <div aria-busy={busy} className="space-y-5">
+          <dl className={`grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-3 ${busy ? 'opacity-60' : ''}`}>
+            <Tile icon={CheckCircle2} label="Tickets fermés" now={f.closed} before={b?.closed} lines={[team.closedPerMember !== null && `équipe : ${team.closedPerMember} par personne`]} />
+            <Tile icon={HandHelping} label="Pris en charge" now={f.claimed} before={b?.claimed} />
+            <Tile icon={MessageSquare} label="Réponses envoyées" now={f.replies} before={b?.replies} lines={[`sur ${f.tickets} ticket(s)`, `${f.notes} note(s) interne(s)`]} />
+            <Tile icon={Clock} label={all ? '1re réponse, en moyenne' : '1re réponse (médiane)'} now={all ? f.responseMean : f.responseMedian} before={all ? null : b?.responseMedian} show={fmtSeconds} lower
+              lines={[!all && f.responseMean !== null && `en moyenne : ${fmtSeconds(f.responseMean)}`, team.responseMedian !== null && `équipe : ${fmtSeconds(team.responseMedian)}`, `${f.responses} ticket(s)`]} />
+            <Tile icon={Star} label="Note moyenne reçue" now={f.rating} before={b?.rating} show={stars} lines={[`${f.ratings} note(s)`, team.rating !== null && `équipe : ${stars(team.rating)}/5`]} />
+            <Tile icon={Timer} label="Temps passé" now={f.timeSeconds} before={b?.timeSeconds} show={fmtSeconds} lines={['chronos et temps ajoutés sur la période']} />
+          </dl>
+          <p className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-ink-2">
+            <span className="inline-flex items-center gap-1.5"><Inbox size={13} className="text-primary-light" aria-hidden="true" /><Link to="/queue" className="text-primary-light hover:underline">{`${data.openAssigned} ticket(s) ouvert(s) dans ta file`}</Link></span>
+            {data.rank.rank && <span className="inline-flex items-center gap-1.5"><Trophy size={13} className="text-amber-400" aria-hidden="true" />{`Ce mois-ci : ${data.rank.rank} sur ${data.rank.of} au classement, avec ${data.rank.handled} ticket(s) traité(s)`}</span>}
+          </p>
+          <Folds open={open} onOpen={id => put('vue', id || '')} items={[
+            { id: 'evolution', title: 'Évolution', icon: TrendingUp, summary: 'Réponses et notes, semaine par semaine', content: <Trend weekly={data.weekly} /> },
+            { id: 'jours', title: 'Jour par jour', icon: CalendarDays, summary: 'Ce que tu as écrit ces 8 semaines', content: <DayByDay days={data.days} /> },
+            { id: 'avis', title: 'Avis reçus', icon: Star, summary: `${f.ratings} note(s) sur la période`, content: <Reviews distribution={data.distribution} total={data.distribution.reduce((n, d) => n + d.count, 0)} comments={data.comments} /> },
+            { id: 'tickets', title: 'Derniers tickets traités', icon: Ticket, summary: 'Ceux où tu as écrit en dernier', content: <LastTickets tickets={data.recent} /> },
+          ]} />
+        </div>
       )}
     </div>
   );

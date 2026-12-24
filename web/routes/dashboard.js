@@ -50,6 +50,17 @@ router.get('/todo', async (req, res) => {
   catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
+// v21 (utils/myDay.js): what the day still holds for me (?until= the end of my day), and what the others
+// changed on my tickets
+router.get('/today', async (req, res) => {
+  try { res.json(await require('../../utils/myDay').day(req, await visibilityFilter(req, 't.visibility_grade_id'), typeof req.query.until === 'string' ? req.query.until : null)); }
+  catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+router.get('/moves', async (req, res) => {
+  try { res.json(await require('../../utils/myDay').moves(req, await visibilityFilter(req))); }
+  catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 router.get('/activity', async (req, res) => {
   try {
     const days = Math.min(parseInt(req.query.days) || 7, 90);

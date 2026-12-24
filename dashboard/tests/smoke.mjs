@@ -30,6 +30,12 @@ const PAGES = [
   ['dashboard', '/', 'Nouveautés depuis ta dernière visite'],
   ['accueil-a-faire', '/', 'À faire maintenant'], // v15.2
   ['accueil-accords', '/', 'On me demande mon accord'],
+  ['accueil-journee', '/', 'Préparer le poste de Paul'], // v21.0
+  ['accueil-chiffres-delais', '/?chiffres=delais', 'Résolution, en moyenne'],
+  ['accueil-chiffres-activite', '/?chiffres=activite', 'Ouvertures, fermetures'],
+  ['accueil-chiffres-heures', '/?chiffres=heures', 'sur les 30 derniers jours'],
+  ['accueil-chiffres-priorites', '/?chiffres=priorites', 'Tous les tickets, ouverts et fermés'],
+  ['accueil-chiffres-equipe', '/?chiffres=equipe', 'Le plus de tickets fermés'],
   ['tickets', '/tickets', 'Problème de paiement 1'],
   ['ticket', '/tickets/1', 'Voici la capture'],
   ['ticket-taches', '/tickets/1?onglet=travail', 'Rembourser la commande en double', false, true],
@@ -202,7 +208,10 @@ const PAGES = [
   ['personne-activite', '/reglages/equipe/2?onglet=activite', 'Derniers tickets fermés'],
   ['grade-page', '/reglages/grades/2', 'Droits sensibles'],
   ['grade-nouveau', '/reglages/grades/nouveau', 'Partir d\'un modèle'],
-  ['activite', '/activite', 'Très rapide, merci'],
+  ['activite', '/activite?vue=avis', 'Très rapide, merci'],
+  ['activite-evolution', '/activite', 'Réponses envoyées par semaine'], // v21.0
+  ['activite-jours', '/activite?vue=jours', 'Réponses et notes internes écrites chaque jour'],
+  ['activite-tickets', '/activite?vue=tickets&periode=month', 'Commande 1287'],
   ['incidents', '/incidents', '7 membre(s) touché(s)'],
   // v12 (ROADMAP 3.2): state, scope, follow-up (update, linked tickets, timeline), ticket view
   ['incidents-etat', '/incidents', 'Cause identifiée'],
@@ -756,6 +765,9 @@ async function pass(spec) {
       ['ticket', '/tickets/1', ['Reply', 'Switch to Markdown', 'Note interne : vérifier Stripe'], ['Répondre']],
       // sidebar labels (group titles are shown in capitals; the « What's new » card quotes the release notes as written: not checked)
       ['dashboard', '/', ['ADMINISTRATION', 'My queue', 'TRACKING'], ['Ma file', 'SUIVI']],
+      // v21.0
+      ['accueil', '/?chiffres=delais', ['Planned for today', 'What moved', '2 message(s) received', 'Priority changed', 'Figures of the space', 'out of 40 tickets handled', 'Préparer le poste de Paul'], ['Prévu aujourd', 'Ce qui a bougé', 'message(s) reçu', 'Chiffres de l', 'tickets traités', 'jusqu\'à', 'de plus']],
+      ['activite', '/activite', ['My activity', 'Goal of the month', 'Compared with the 30 days before.', '1st reply (median)', 'team: 14 per person', 'This month: 2 of 6', 'Day by day'], ['Comparé', 'équipe :', 'Objectif', 'Il en reste', 'au classement', 'Jour par jour']],
       // v19.5: the services read together; sentences that carry a number, a date or a name included
       ['services-ensemble', '/services', ['Incidents, problems, changes and releases, in one place.', 'Right now', 'What awaits an action', 'Incident without news', 'Blocked period', 'member(s) affected, ', 'Planned end: '], ['En ce moment', 'Ce qui attend', 'sans nouvelle', 'touché(s)', 'Fin prévue', 'Depuis', 'Pour moi']],
       ['services-modeles', '/services?vue=modeles', ['Root cause analysis', 'Standard change'], ['Analyse des causes', 'Changement standard', 'Incident majeur', 'Panne d\'un prestataire']],
@@ -886,13 +898,46 @@ async function pass(spec) {
     await p.route(API, r => { const u = new URL(r.request().url()).pathname; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK[u] ?? []) }); });
     await p.goto(base + '/', { waitUntil: 'networkidle' });
     const opened = await p.evaluate(() => window.asked);
-    await p.getByRole('heading', { name: 'Dashboard' }).first().click({ timeout: 4000 }).catch(() => {});
+    await p.getByRole('heading', { name: 'Accueil' }).first().click({ timeout: 4000 }).catch(() => {});
     const clicked = await p.evaluate(() => window.asked);
     if (opened !== 0 || clicked !== 1) failures.push(`[${theme}] autorisation de notifier : demandée ${opened} fois à l'ouverture, ${clicked} après un clic`);
     console.log(`${opened === 0 && clicked === 1 ? 'PASS' : 'FAIL'}  ${theme} autorisation de notifier au premier clic`);
     await p.close();
   }
   if ((theme === 'dark' || engine) && (!SOME.length || SOME.some(x => 'hors-ligne'.startsWith(x)))) await offline(spec);
+  // v21.0: the home page follows the day; one page for one's own figures: a period answered late never
+  // replaces the one shown, the target is changed there, the old address leads to it
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('accueil') || x.startsWith('activite')))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], calls = [];
+    const step = async (what, fn) => { const ok = await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; }); if (!ok) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-accueil-${wrong.length}.png`) }).catch(() => {}); } };
+    const seen = l => l.first().waitFor({ timeout: 5000 }).then(() => true);
+    const json = (r, body) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const A = MOCK['/api/staff/me/activity'], own = u => u.pathname === '/api/staff/me/activity', goals = u => u.pathname === '/api/goals', recent = u => u.pathname === '/api/dashboard/recent';
+    let goal = { ...MOCK['/api/goals'], own: null, target: 50 };
+    const LATE = { 7: 900, 30: 300, 90: 0 };
+    const answer = async r => { const p = new URL(r.request().url()).searchParams.get('period'); calls.push(p); await new Promise(z => setTimeout(z, LATE[p] ?? 300)); await json(r, { ...A, period: p, figures: { ...A.figures, closed: 1000 + (Number(p) || 0) }, previous: p === 'all' ? null : A.previous }).catch(() => {}); };
+    const target = async r => { if (r.request().method() === 'PUT') { const t = r.request().postDataJSON().target; goal = { ...goal, own: t, target: t ?? 50 }; } await json(r, goal); };
+    const slowly = async r => { const st = new URL(r.request().url()).searchParams.get('status'); await new Promise(z => setTimeout(z, st === 'open' ? 900 : 100)); await json(r, [{ id: 70, subject: `Statut demandé ${st || 'tous'}`, owner_tag: 'membre7', status: 'open', priority: 'normal' }]).catch(() => {}); };
+    await page.route(own, answer); await page.route(goals, target); await page.route(recent, slowly);
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    const moves = page.locator('[data-home="moves"]');
+    await step('ordre de la page : à faire, la journée, mon mois, l\'espace', async () => { const tops = []; for (const n of ['À faire maintenant', 'Prévu aujourd\'hui', 'Objectif du mois', 'Chiffres de l\'espace']) tops.push((await page.getByRole('heading', { name: n, exact: true }).boundingBox()).y); return tops.every((y, i) => !i || y > tops[i - 1]); });
+    await step('ce qui a bougé : la suite sur demande', async () => { if (await moves.getByRole('listitem').count() !== 6) return false; await moves.getByRole('button', { name: 'Afficher 2 de plus' }).click(); return await moves.getByRole('listitem').count() === 8; });
+    await page.getByRole('heading', { name: 'Prévu aujourd\'hui' }).evaluate(e => e.scrollIntoView()); await page.screenshot({ path: path.join(OUT, `${mobile ? 'mobile-' : ''}accueil-journee.png`) });
+    await step('derniers tickets : la réponse tardive ne remplace pas la bonne', async () => { await moves.getByRole('button', { name: 'Derniers tickets' }).click(); await moves.getByRole('button', { name: 'Ouverts' }).click(); await moves.getByRole('button', { name: 'Fermés' }).click(); await seen(moves.getByText('Statut demandé closed')); await page.waitForResponse(r => r.url().includes('status=open'), { timeout: 3000 }).catch(() => {}); return await moves.getByText('Statut demandé closed').count() === 1 && await moves.getByText('Statut demandé open').count() === 0; });
+    await step('chiffres : un seul ouvert, gardé dans l\'adresse', async () => { await page.getByRole('button', { name: /^Délais et satisfaction/ }).click(); await page.getByRole('button', { name: /^Heures d'arrivée/ }).click(); await seen(page.getByText('sur les 30 derniers jours')); if (await page.getByText('Résolution, en moyenne').count() || !page.url().endsWith('?chiffres=heures')) return false; await page.reload({ waitUntil: 'networkidle' }); return seen(page.getByText('sur les 30 derniers jours')); });
+    await page.getByRole('heading', { name: 'Objectif du mois' }).evaluate(e => e.scrollIntoView()); await page.screenshot({ path: path.join(OUT, `${mobile ? 'mobile-' : ''}accueil-chiffres.png`) });
+    await step('vers « Mon activité »', async () => { await page.getByRole('link', { name: /^Ouvrir « Mon activité »/ }).click(); await page.waitForURL(/\/activite$/, { timeout: 4000 }); return seen(page.getByText('1030', { exact: true })); });
+    await step('changer de période vite : la dernière demandée reste', async () => { const late = page.waitForResponse(r => r.url().includes('period=7'), { timeout: 4000 }); await page.getByRole('button', { name: '7 jours', exact: true }).click(); await page.getByRole('button', { name: '90 jours', exact: true }).click(); await seen(page.getByText('1090', { exact: true })); await late; await page.waitForTimeout(100); return await page.getByText('1090', { exact: true }).count() === 1 && await page.getByText('1007', { exact: true }).count() === 0 && page.url().includes('periode=90'); });
+    await step('objectif : le mien, puis celui de l\'espace', async () => { const g = page.locator('[data-goal]'); await g.getByRole('button', { name: 'Changer mon objectif' }).click(); const box = g.getByLabel('Tickets à traiter dans le mois'); await box.fill('0'); if (!await g.getByRole('button', { name: 'Enregistrer' }).isDisabled()) return false; await box.fill('30'); await box.press('Enter'); await seen(g.getByText('sur 30 tickets traités')); await g.getByRole('button', { name: 'Changer mon objectif' }).click(); await g.getByRole('button', { name: /^Reprendre celui de l'espace/ }).click(); return seen(g.getByText('sur 50 tickets traités')); });
+    await page.screenshot({ path: path.join(OUT, `${mobile ? 'mobile-' : ''}activite-objectif.png`), fullPage: true });
+    await step('/staff d\'un membre du support mène à ses chiffres', async () => { state.me = { role: 'support' }; await page.goto(base + '/staff', { waitUntil: 'networkidle' }); await page.waitForURL(/\/activite\?periode=month$/, { timeout: 4000 }); return calls.at(-1) === 'month' && seen(page.getByRole('heading', { name: 'Mon activité' })); });
+    state.me = null;
+    await page.unroute(own, answer); await page.unroute(goals, target); await page.unroute(recent, slowly);
+    if (wrong.length) failures.push(`[${theme}] accueil et activité : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} accueil et activité : journée, chiffres, périodes, objectif, ancienne adresse`);
+  }
   // v20: the daily work. The views, a ticket read beside its list, « Ma file » by what is expected, and an
   // action on several tickets shown before it is applied
   if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('quotidien')))) {
@@ -2378,7 +2423,7 @@ async function pass(spec) {
       return hidden && shown && !await search.isVisible();
     });
     await step('panel sur téléphone : éditeur dans la largeur', async () => {
-      await page.getByRole('link', { name: 'Accueil' }).first().click({ timeout: 4000 });
+      await page.getByRole('main').getByRole('link', { name: 'Accueil' }).first().click({ timeout: 4000 }); // the panel, not the home page of the menu
       await page.getByLabel('Nom interne').waitFor({ timeout: 4000 });
       const box = await page.getByLabel('Nom interne').boundingBox(), label = await page.getByPlaceholder('Label du bouton').first().boundingBox();
       return box.width > 200 && label.width > 120 && box.x >= 0 && box.x + box.width <= 390;
@@ -2692,7 +2737,8 @@ async function pass(spec) {
   // v12.2: the comfort of the ticket view — tab state, badge and preview, day and « new messages » lines,
   // « Ticket suivant », a reply box that grows, « Envoyer et fermer », saved layouts, compact density
   if (theme === 'dark') {
-    await page.addInitScript(() => { if (!sessionStorage.getItem('vu-confort')) { sessionStorage.setItem('vu-confort', '1'); localStorage.setItem('ticket_seen_1', String(Date.now() - 20 * 60000)); localStorage.removeItem('ticket_seen_8'); } });
+    // Seen 20 minutes before the hour of the fixtures: the messages keep their dates, however long the pass takes
+    await page.addInitScript(at => { if (!sessionStorage.getItem('vu-confort')) { sessionStorage.setItem('vu-confort', '1'); localStorage.setItem('ticket_seen_1', at); localStorage.removeItem('ticket_seen_8'); } }, String(now - 20 * 60000));
     await page.goto(base + '/tickets/1', { waitUntil: 'networkidle' });
     // the status badge says « Ouvert », not the raw « open »
     const badge = await page.getByRole('status').filter({ hasText: /^Ouvert$/ }).count() > 0 && await page.getByRole('status').filter({ hasText: /^open$/ }).count() === 0;
@@ -2945,7 +2991,7 @@ async function pass(spec) {
     // The home page
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     const free = page.locator('[data-todo="unassigned"]');
-    await step('accueil : à faire avant les statistiques', async () => { const [a, b] = await Promise.all(['À faire maintenant', 'Statistiques'].map(n => page.getByRole('heading', { name: n, exact: true }).boundingBox())); return a.y < b.y && await page.locator('[data-todo]').count() === 6; });
+    await step('accueil : à faire avant les chiffres de l\'espace', async () => { const [a, b] = await Promise.all(['À faire maintenant', 'Chiffres de l\'espace'].map(n => page.getByRole('heading', { name: n, exact: true }).boundingBox())); return a.y < b.y && await page.locator('[data-todo]').count() === 6; });
     await step('accueil : le reste d\'un groupe', async () => { if (await free.getByRole('listitem').count() !== 5) return false; await free.getByRole('button', { name: 'Afficher 2 de plus' }).click(); return await free.getByRole('listitem').count() === 7; });
     await step('accueil : une ligne mène au changement à valider', async () => { await page.getByRole('link', { name: /Migration de la base/ }).click(); await page.waitForURL(/\/changements\/1$/, { timeout: 4000 }); return true; });
     await page.unroute(u => /\/tickets\/\d+\/(reply|status)$/.test(u.pathname), answers);

@@ -11,10 +11,10 @@ import { visiblePages, searchPages } from '../settings/registry';
 import useDialog from '../hooks/useDialog';
 
 const ALL_COMMANDS = [
-  { id: 'dashboard',   label: 'Dashboard',   icon: LayoutDashboard, to: '/',            roles: ['support','fondateur'] },
+  { id: 'dashboard',   label: 'Accueil',     words: 'dashboard', icon: LayoutDashboard, to: '/', roles: ['support','fondateur'] },
   { id: 'tickets',     label: 'Tickets',     icon: Ticket,          to: '/tickets',     roles: ['support','fondateur'] },
   { id: 'kanban',      label: 'Kanban',      icon: Kanban,          to: '/kanban',      roles: ['support','fondateur'] },
-  { id: 'staff',       label: 'Mes stats',   icon: BarChart2,       to: '/staff',       roles: ['support'] },
+  { id: 'staff',       label: 'Mon activité', words: 'mes stats statistiques objectif', icon: BarChart2, to: '/activite', roles: ['support','fondateur'] },
   { id: 'equipe',      label: 'Équipe',      icon: Users,           to: '/equipe',      roles: ['fondateur'] },
   { id: 'grades',      label: 'Grades',      icon: Shield,          to: '/grades',      roles: ['fondateur'] },
   { id: 'roles',       label: 'Accès par tag', icon: UserCog,         to: '/roles',       roles: ['fondateur'] },
@@ -63,7 +63,7 @@ export default function CommandPalette({ open, onClose }) {
     if (c.owner) { if (!user?.isOwner) return false; }
     else if (!c.roles.includes(user?.role) && user?.role !== 'fondateur') return false;
     if (!query.trim()) return true;
-    return c.label.toLowerCase().includes(query.toLowerCase());
+    return `${c.label} ${c.words || ''}`.toLowerCase().includes(query.trim().toLowerCase());
   }).concat(query.trim() // v10: every page of Réglages can be reached from here
     ? searchPages(visiblePages(user), query).map(p => ({ id: `reglages-${p.id}`, label: `Réglages › ${p.label}`, icon: Settings, to: p.href || `/reglages/${p.id}` }))
     : []).concat(query.trim() ? found : []);

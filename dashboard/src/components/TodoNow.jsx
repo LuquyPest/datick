@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlarmClock, BellRing, CheckCheck, Inbox, ListChecks, MessageCircleWarning, ShieldCheck } from 'lucide-react';
+import { AlarmClock, BellRing, CheckCheck, Hourglass, Inbox, ListChecks, MessageCircleWarning, ShieldCheck } from 'lucide-react';
 import api from '../api';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useSSE } from '../hooks/useSSE';
@@ -17,8 +17,9 @@ const GROUPS = {
   waiting: { icon: MessageCircleWarning, tone: 'text-sky-300 bg-sky-500/10', label: 'Ils attendent ma réponse', scope: 'mine' },
   unassigned: { icon: Inbox, tone: 'text-amber-300 bg-amber-500/10', label: 'Non attribués', scope: 'unassigned' },
   approvals: { icon: ShieldCheck, tone: 'text-violet-300 bg-violet-500/10', label: 'On me demande mon accord' },
-  tasks: { icon: ListChecks, tone: 'text-primary-light bg-primary/10', label: 'Mes tâches du jour', to: '/planning' },
-  reminders: { icon: BellRing, tone: 'text-primary-light bg-primary/10', label: 'Mes rappels du jour' },
+  tasks: { icon: ListChecks, tone: 'text-primary-light bg-primary/10', label: 'Mes tâches en retard', to: '/planning' },
+  reminders: { icon: BellRing, tone: 'text-primary-light bg-primary/10', label: 'Mes rappels' },
+  quiet: { icon: Hourglass, tone: 'text-ink-2 bg-overlay/6', label: 'Sans nouveau message depuis 4 h' }, // v21, for a support member
 };
 const APPROVALS = { ticket: 'Ticket', change: 'Changement', cab: 'Comité des changements', article: 'Article à valider' };
 const LINE = 'flex items-start gap-3 px-3 py-2 rounded-xl hover:bg-overlay/4';
@@ -47,6 +48,7 @@ function Line({ kind, i }) {
         <span className="block text-sm text-ink-1 truncate">{i.subject ? <span translate="no">{i.subject}</span> : 'Sans sujet'}</span>
         <span className="flex flex-wrap items-center gap-x-2.5 text-[11px] text-ink-3"><span className="tabular-nums">{`#${i.id}`}</span><span translate="no">{i.owner}</span>{i.reasons.map(r => <TicketReason key={r.type} r={r} />)}</span>
       </span>
+      {i.since && <time className="shrink-0 pt-0.5 text-[11px] text-ink-3 tabular-nums">{fmtDate(i.since, { dateStyle: 'short', timeStyle: 'short' })}</time>}
     </Link>
   );
 }

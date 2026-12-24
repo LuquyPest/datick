@@ -14,7 +14,13 @@
 const crypto = require('crypto');
 
 // Field name in the request → column of tickets (fixed list: never a column from the request)
-const COLUMNS = { priority: 'priority', subject: 'subject', team: 'team_id', type: 'ticket_type', stage: 'stage' };
+const COLUMNS = { priority: 'priority', subject: 'subject', team: 'team_id', type: 'ticket_type', stage: 'stage', visibility: 'visibility_grade_id' };
+// v21: what a ticket carries several of: the whole list shown is expected, since each change was chosen from it
+const LISTS = {
+  tags: (db, ticket) => db('SELECT t.id, t.name, t.color FROM ticket_tag_assignments a JOIN ticket_tags t ON t.id = a.tag_id WHERE a.ticket_id = ? ORDER BY t.name, t.id', [ticket.id]),
+  // As the page shows them: those of the subject are not chosen on the ticket
+  skills: async (db, ticket) => (await require('./skills').ofTicket(db, ticket)).filter(x => x.from === 'ticket'),
+};
 const LOCK_MS = 10000;
 const WAIT_MS = 3000;
 const PUBLIC_SOURCES = ['user', 'reply', 'scheduled', 'discord'];
@@ -84,6 +90,25 @@ async function claimFields(req, res, ticket, fieldIds) {
   return false;
 }
 
+// v21: a list of the ticket (LISTS) — expected: the ids shown, in any order. 409 with the list as it is now
+async function claimList(req, res, ticket, list) {
+  const expected = req.body?.expected;
+  if (!Array.isArray(expected)) return true;
+  if (!LISTS[list]) throw new Error(`Liste inconnue : ${list}`);
+  const release = await lockTicket(req.guildId, ticket.id);
+  if (!release) {
+    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field: list, busy: true } });
+    return false;
+  }
+  res.once('close', () => { release(); });
+  const current = await LISTS[list](req.guildDb, ticket);
+  const key = ids => [...new Set(ids.map(Number))].sort((a, b) => a - b).join();
+  if (key(current.map(r => r.id)) === key(expected)) return true;
+  await release();
+  res.status(409).json({ error: list === 'tags' ? 'Les tags ont été modifiés entre-temps' : 'Les compétences ont été modifiées entre-temps', conflict: { field: list, current, ...(await lastActor(req.guildDb, ticket.id)) } });
+  return false;
+}
+
 // Before sending a reply. → true to go on, false when the answer was sent (409).
 async function checkReply(req, res, ticket) {
   const body = req.body || {};
@@ -108,4 +133,4 @@ async function checkReply(req, res, ticket) {
   return false;
 }
 
-module.exports = { claimField, claimFields, checkReply, lockTicket, COLUMNS };
+module.exports = { claimField, claimFields, claimList, checkReply, lockTicket, COLUMNS };

@@ -14279,6 +14279,7 @@ async function main() {
   await require('./signing').testSigning({ check, req, app, db, sessions });
   await require('./records').testRecords({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./todo').testTodo({ check, req, app, db, G, sessions, mkSession: mk });
+  await require('./homeDay').testHomeDay({ check, req, db, G, sessions, mkSession: mk });
   await require('./inventoryLists').testInventoryLists({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./assetLife').testAssetLife({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./assetImport').testAssetImport({ check, req, app, db, G, sessions, mkSession: mk });

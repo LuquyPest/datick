@@ -5,6 +5,8 @@ const { visibilityFilter } = require('../../utils/gradePermissions');
 const { syncAfterTagChange, syncTicketChannel } = require('../../utils/channelVisibility');
 const T = require('../../utils/tags');
 
+const { claimList } = require('../../utils/ticketEditGuard');
+
 const hasPerm = (req, perm) => req.userIsFondateur || req.userPermissions.has(perm);
 
 // Tag definitions are guild settings; assigning tags edits the ticket.
@@ -138,6 +140,7 @@ router.post('/ticket/:ticketId', requireTicketAccess, async (req, res) => {
   try {
     const { tag_id } = req.body;
     if (!tag_id) return res.status(400).json({ error: 'tag_id requis' });
+    if (!(await claimList(req, res, { id: req.ticketId }, 'tags'))) return; // v21: « expected », the tags shown
     const r = await req.guildDb(
       'INSERT IGNORE INTO ticket_tag_assignments (ticket_id, tag_id) VALUES (?, ?)',
       [req.ticketId, parseInt(tag_id)]
@@ -157,6 +160,7 @@ router.post('/ticket/:ticketId', requireTicketAccess, async (req, res) => {
 
 router.delete('/ticket/:ticketId/:tagId', requireTicketAccess, async (req, res) => {
   try {
+    if (!(await claimList(req, res, { id: req.ticketId }, 'tags'))) return;
     const r = await req.guildDb(
       'DELETE FROM ticket_tag_assignments WHERE ticket_id = ? AND tag_id = ?',
       [req.ticketId, req.params.tagId]
