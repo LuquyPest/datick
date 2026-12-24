@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v21.5.0',
-    date: 'à venir',
+    date: '24 décembre 2026',
     title: 'Instance : espaces, erreurs et connexion',
     titleEn: 'Instance: spaces, errors and sign-in',
     changes: [
