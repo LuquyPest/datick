@@ -6768,6 +6768,26 @@ export const ENTRIES = [
   ["Quelqu'un", "Someone"],
   ["Déconnecté", "Signed out"],
   ["Aucun résultat", "No result"],
+  // v12 : v21.1 recherche
+  ["Toutes les dates", "All dates"],
+  ["12 derniers mois", "Last 12 months"],
+  ["Toutes les priorités", "All priorities"],
+  ["Tous les messages", "All messages"],
+  ["Le demandeur", "The requester"],
+  ["L'équipe", "The team"],
+  ["Rechercher partout", "Search everywhere"],
+  ["Ticket, message, contact, article…", "Ticket, message, contact, article…"],
+  ["#42 pour un numéro de ticket, ↓ et ↑ pour parcourir les résultats.", "#42 for a ticket number, ↓ and ↑ to go through the results."],
+  ["Type de résultat", "Type of result"],
+  ["Lecture des messages…", "Reading the messages…"],
+  ["Filtres des tickets et des messages", "Filters of the tickets and messages"],
+  ["Tickets et messages :", "Tickets and messages:"],
+  ["Retirer les filtres", "Remove the filters"],
+  ["Aucun résultat avec ces filtres.", "No result with these filters."],
+  ["Trop de résultats pour les parcourir : ajoute un mot plus précis ou un filtre.", "Too many results to go through: add a more precise word or a filter."],
+  ["Tes dernières recherches", "Your last searches"],
+  ["Chercher partout, messages compris", "Search everywhere, messages included"],
+  ["Recherche trop large : ajoute un mot plus précis", "Search too broad: add a more precise word"],
 ];
 
 export const TEMPLATES = [
@@ -8052,4 +8072,9 @@ export const TEMPLATES = [
   ["{} note(s) sur la période", "{1} rating(s) over the period"],
   ["Par les autres, sur les tickets que tu as ou que tu suis, depuis {} jours.", "By the others, on the tickets you have or follow, over the last {1} days."],
   ["Objectif : un nombre de 1 à {}", "Goal: a number from 1 to {1}"],
+  // v12 : v21.1 recherche
+  ["{} messages correspondent", "{1} messages match"],
+  ["Oublier « {} »", "Forget “{1}”"],
+  ["Voir les {} résultats", "See the {1} results"],
+  ["{} ticket(s), dont {} ouvert(s)", "{1} ticket(s), {2} open"],
 ];

@@ -35,6 +35,8 @@ Mesurés le 11 décembre 2026 sur une machine de 4 cœurs et 11 Go de mémoire, 
 
 À 10 000 et 100 000 tickets, le serveur Node occupe un cœur entier : c'est lui qui limite le débit, pas la base. À 1 000 000, ce sont les lectures de la base.
 
+La **page Recherche** (v21.1), mesurée à part le 24 décembre 2026 sur la même machine à 100 000 tickets, avec les droits d'un membre du support : tous les types sauf les messages en 0,25 s au plus en médiane, les messages contenant le mot le plus courant en 1,8 s. Les deux se lisent séparément : le reste n'attend pas les messages.
+
 ## Objectifs
 
 Les objectifs sont dans `tests/load/volumes.json`. Ils laissent au moins deux fois de marge sur la valeur mesurée, parce que les machines de l'intégration continue sont plus lentes et plus variables :

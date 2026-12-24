@@ -473,6 +473,16 @@ export const MOCK = {
   '/api/email/quarantine': [{ id: 1, from_address: 'promo@pub.example', from_name: 'Promo', subject: 'Gagnez un voyage', excerpt: 'Cliquez ici pour gagner', reason: 'Signalé comme spam par le serveur de messagerie (score 9.1)', score: 9.1, received_at: new Date(Date.now() - 3600000).toISOString() }],
   '/api/tickets/pinned': [{ id: 8, subject: 'Commande 1287', status: 'open', priority: 'high', stage: 'open', owner_tag: 'client@ext.test' }],
   '/api/tickets/trash': { days: 30, items: [{ id: 5, subject: 'Doublon commande', owner_tag: 'client@ext.test', closed_at: new Date(Date.now() - 86400000 * 3).toISOString(), deleted_at: new Date(Date.now() - 86400000).toISOString(), deleted_by: 'Daryu', purge_at: new Date(Date.now() + 86400000 * 29).toISOString() }] },
+  // v21.1: the search page and the palette (the page of one type has the same shape)
+  '/api/search/recent': ['imprimante bureau 12', 'facture novembre'],
+  '/api/search/results': { terms: ['commande'], groups: [
+    { type: 'tickets', total: 7, capped: false, items: [{ id: 8, subject: 'Commande 1287', owner: 'client@ext.test', status: 'open', priority: 'urgent', at: iso(300) }, { id: 3, subject: null, owner: 'commande-pro', status: 'closed', priority: 'normal', at: iso(9000), field: { label: 'N° de commande', value: 'COMMANDE-77' } }] },
+    { type: 'messages', total: 1000, capped: true, items: [{ id: 1, subject: 'Problème de paiement 1', owner: 'membre1', status: 'open', hits: 2, match: { id: 12, author_tag: 'membre1', source: 'user', created_at: iso(200), snippet: 'Ma commande n\'est toujours pas arrivée, le suivi ne bouge plus depuis lundi.' } }] },
+    { type: 'contacts', total: 1, capped: false, items: [{ id: '200000000000000005', name: 'Claire Commande', email: 'claire@ext.test', organization: 'Acme', tickets: 4, open: 1 }] },
+    { type: 'articles', total: 2, capped: false, items: [{ id: 3, question: 'Comment suivre ma commande ?', category: 'Livraison', published: true, excerpt: null }, { id: 5, question: 'Délais de livraison', category: null, published: false, excerpt: 'Une commande part sous 48 heures.' }] },
+    { type: 'organizations', total: 1, capped: false, items: [{ id: 1, name: 'Commande & Cie', parent: 'Acme' }] },
+    { type: 'assets', total: 1, capped: false, items: [{ id: 1, name: 'Poste des commandes', serial: 'SN-4521', location: 'Entrepôt', type: 'Portable' }] },
+    { type: 'objects', total: 0, capped: false, items: [] }] },
   '/api/search': { tickets: [{ id: 8, subject: 'Commande 1287', status: 'open', owner_tag: 'client@ext.test' }], articles: [], organizations: [{ id: 1, name: 'Acme' }], assets: [] },
   '/api/ticket-views/pinned': [{ id: 3, name: 'Urgents VIP', filters: { status: 'open', priority: 'urgent' }, pinned: true }],
   '/api/ticket-views/share-options': { teams: [{ id: 1, name: 'Niveau 1' }], roles: [{ id: 2, name: 'Superviseurs' }], all: true },

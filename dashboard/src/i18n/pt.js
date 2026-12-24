@@ -8378,6 +8378,26 @@ export const ENTRIES = [
   ["Quelqu'un", "Alguém"],
   ["Déconnecté", "Sessão terminada"],
   ["Aucun résultat", "Nenhum resultado"],
+  // v12 : v21.1 recherche
+  ["Toutes les dates", "Todas as datas"],
+  ["12 derniers mois", "Últimos 12 meses"],
+  ["Toutes les priorités", "Todas as prioridades"],
+  ["Tous les messages", "Todas as mensagens"],
+  ["Le demandeur", "O requerente"],
+  ["L'équipe", "A equipa"],
+  ["Rechercher partout", "Pesquisar em tudo"],
+  ["Ticket, message, contact, article…", "Ticket, mensagem, contacto, artigo…"],
+  ["#42 pour un numéro de ticket, ↓ et ↑ pour parcourir les résultats.", "#42 para um número de ticket, ↓ e ↑ para percorrer os resultados."],
+  ["Type de résultat", "Tipo de resultado"],
+  ["Lecture des messages…", "A ler as mensagens…"],
+  ["Filtres des tickets et des messages", "Filtros dos tickets e das mensagens"],
+  ["Tickets et messages :", "Tickets e mensagens:"],
+  ["Retirer les filtres", "Remover os filtros"],
+  ["Aucun résultat avec ces filtres.", "Nenhum resultado com estes filtros."],
+  ["Trop de résultats pour les parcourir : ajoute un mot plus précis ou un filtre.", "Demasiados resultados para percorrer: acrescenta uma palavra mais precisa ou um filtro."],
+  ["Tes dernières recherches", "As tuas últimas pesquisas"],
+  ["Chercher partout, messages compris", "Pesquisar em tudo, mensagens incluídas"],
+  ["Recherche trop large : ajoute un mot plus précis", "Pesquisa demasiado ampla: acrescenta uma palavra mais precisa"],
 ];
 
 export const TEMPLATES = [
@@ -10427,4 +10447,9 @@ export const TEMPLATES = [
   ["{} note(s) sur la période", "{1} avaliação(ões) no período"],
   ["Par les autres, sur les tickets que tu as ou que tu suis, depuis {} jours.", "Pelos outros, nos tickets que tens ou segues, nos últimos {1} dias."],
   ["Objectif : un nombre de 1 à {}", "Objetivo: um número de 1 a {1}"],
+  // v12 : v21.1 recherche
+  ["{} messages correspondent", "{1} mensagens correspondem"],
+  ["Oublier « {} »", "Esquecer «{1}»"],
+  ["Voir les {} résultats", "Ver os {1} resultados"],
+  ["{} ticket(s), dont {} ouvert(s)", "{1} ticket(s), {2} aberto(s)"],
 ];

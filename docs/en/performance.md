@@ -35,6 +35,8 @@ Measured on 11 December 2026 on a machine with 4 cores and 11 GB of memory, with
 
 At 10,000 and 100,000 tickets, the Node server uses a whole core: it limits throughput, not the database. At 1,000,000, database reads do.
 
+The **Search page** (v21.1), measured apart on 24 December 2026 on the same machine with 100,000 tickets, with the rights of a support member: every type but the messages in 0.25 s at most (median), the messages holding the most common word in 1.8 s. The two are read separately: the rest does not wait for the messages.
+
 ## Objectives
 
 The objectives live in `tests/load/volumes.json`. They leave at least twice the measured value as margin, because CI machines are slower and less steady:

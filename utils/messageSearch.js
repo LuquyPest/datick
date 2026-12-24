@@ -40,12 +40,14 @@ function snippet(content, words) {
 }
 
 // { results: [{ ticket, hits, match: { id, author_tag, source, created_at, snippet } | null }], total, page, pages, terms }
-async function searchMessages(db, { q, source = '', status = '', vis, page = 1, limit = 20 }) {
+// v21.1: written: the messages alone, not the subject nor the name (the search page has them apart);
+// where / since: the filters of the tickets, and messages written from that date; seconds: how long at most
+async function searchMessages(db, { q, source = '', status = '', vis, page = 1, limit = 20, written = false, where: more = null, since = null, seconds = SEARCH_MAX_SECONDS }) {
   const words = terms(q);
   const m = matchSql(q);
   const srcList = SOURCES[source];
-  const noteWhere = [m.sql, ...(srcList ? ['n.source IN (?)'] : [])].join(' AND ');
-  const noteParams = [...m.params, ...(srcList ? [srcList] : [])];
+  const noteWhere = [m.sql, ...(srcList ? ['n.source IN (?)'] : []), ...(since ? ['n.created_at >= ?'] : [])].join(' AND ');
+  const noteParams = [...m.params, ...(srcList ? [srcList] : []), ...(since ? [since] : [])];
   // A subject or member-name match counts only when every source is searched.
   // v12 (ROADMAP 4.1): the tickets are found from the matching messages and, separately, from their
   // subject or member name, each through an index (FULLTEXT ft_tickets_subject for words of 3+
@@ -55,23 +57,23 @@ async function searchMessages(db, { q, source = '', status = '', vis, page = 1, 
   const like = `%${likeEscape(String(q).trim())}%`;
   const ft = m.sql.startsWith('MATCH');
   const hitsSql = `SELECT n.ticket_id, COUNT(*) AS hits, MAX(n.created_at) AS last_at FROM ticket_notes n WHERE ${noteWhere} GROUP BY n.ticket_id`;
-  const subject = srcList ? null : ft
+  const subject = srcList || written ? null : ft
     ? { sql: 'SELECT s.id, 0, NULL FROM tickets s WHERE MATCH(s.subject, s.owner_tag) AGAINST (? IN BOOLEAN MODE)', params: m.params }
     : { sql: 'SELECT s.id, 0, NULL FROM tickets s WHERE s.subject LIKE ? OR s.owner_tag LIKE ?', params: [like, like] };
   const found = subject
     ? `SELECT ticket_id, SUM(hits) AS hits, MAX(last_at) AS last_at FROM (${hitsSql} UNION ALL ${subject.sql}) u GROUP BY ticket_id`
     : hitsSql;
-  const where = [vis.sql, ...(status ? ['t.status = ?'] : [])];
+  const where = [vis.sql, ...(status ? ['t.status = ?'] : []), ...(more?.sql || [])];
   const from = `FROM (${found}) h JOIN tickets t ON t.id = h.ticket_id
     WHERE ${where.join(' AND ')}`;
   const foundParams = [...noteParams, ...(subject ? subject.params : [])];
-  const whereParams = [...vis.params, ...(status ? [status] : [])];
+  const whereParams = [...vis.params, ...(status ? [status] : []), ...(more?.params || [])];
 
   const offset = (page - 1) * limit;
   // v12 (ROADMAP 4.1): words found in a large share of the messages of a big space make MariaDB
   // read millions of rows (38 s measured on a million tickets): stopped after SEARCH_MAX_SECONDS so
   // that the database connections stay available to everyone; the person is asked for more words
-  const bounded = sql => `SET STATEMENT max_statement_time = ${SEARCH_MAX_SECONDS} FOR ${sql}`;
+  const bounded = sql => `SET STATEMENT max_statement_time = ${Number(seconds)} FOR ${sql}`;
   let rows, total;
   try {
     [rows, [{ total }]] = await Promise.all([
@@ -95,8 +97,8 @@ async function searchMessages(db, { q, source = '', status = '', vis, page = 1, 
   if (ids.length) {
     const notes = await db(
       `SELECT n.id, n.ticket_id, n.author_tag, n.source, n.content, n.created_at FROM ticket_notes n
-       WHERE n.ticket_id IN (?) AND ${ft ? (srcList ? 'n.source IN (?)' : '1') : noteWhere} ORDER BY n.created_at DESC LIMIT ${ft ? 3000 : 500}`,
-      [ids, ...(ft ? (srcList ? [srcList] : []) : noteParams)]
+       WHERE n.ticket_id IN (?) AND ${ft ? [srcList ? 'n.source IN (?)' : '1', ...(since ? ['n.created_at >= ?'] : [])].join(' AND ') : noteWhere} ORDER BY n.created_at DESC LIMIT ${ft ? 3000 : 500}`,
+      [ids, ...(ft ? [...(srcList ? [srcList] : []), ...(since ? [since] : [])] : noteParams)]
     );
     const wanted = words.map(norm);
     const hit = n => !ft || (toks => wanted.every(w => toks.some(t => t.startsWith(w))))(norm(n.content).split(/[^\p{L}\p{N}]+/u));

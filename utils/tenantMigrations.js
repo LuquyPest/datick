@@ -3344,6 +3344,18 @@ const MIGRATIONS = [
       'ALTER TABLE ticket_notes ADD INDEX IF NOT EXISTS idx_tn_author (author_id, created_at)',
     ],
   },
+  {
+    version: 201,
+    name: 'Recherche : dernières recherches de chaque personne',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS recent_searches (
+        user_id VARCHAR(32)  NOT NULL,
+        q       VARCHAR(100) NOT NULL,
+        used_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        PRIMARY KEY (user_id, q), INDEX idx_rs_used (used_at)
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

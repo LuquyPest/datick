@@ -13,12 +13,12 @@ const SOURCES = [
   { id: 'staff', label: 'Staff' },
   { id: 'notes', label: 'Notes internes' },
 ];
-const SOURCE_LABEL = { user: 'Membre', reply: 'Réponse', scheduled: 'Message programmé', discord: 'Discord', web: 'Note interne' };
+export const SOURCE_LABEL = { user: 'Membre', reply: 'Réponse', scheduled: 'Message programmé', discord: 'Discord', web: 'Note interne' };
 
 const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 // Wraps every occurrence of the searched words (accent/case-insensitive, prefix) in <mark>
-function Highlight({ text, terms }) {
+export function Highlight({ text, terms }) {
   if (!terms?.length) return text;
   const n = norm(text);
   const marks = [];
