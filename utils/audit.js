@@ -317,6 +317,10 @@ const ACTIONS = {
   faq_reviewed:             ['Article relu', 'config'],
   faq_export:               ['Base de connaissances exportée', 'config'],
   faq_import:               ['Articles importés', 'config'],
+  faq_draft:                ['Brouillon d\'un article enregistré', 'config'],
+  faq_draft_drop:           ['Brouillon d\'un article abandonné', 'config'],
+  faq_feedback_handled:     ['Avis d\'un lecteur traité', 'config'],
+  kb_search_state:          ['Recherche sans résultat classée', 'config'],
   // Intégrations
   api_key_create:           ['Clé API créée', 'integrations'],
   api_key_update:           ['Clé API modifiée', 'integrations'],

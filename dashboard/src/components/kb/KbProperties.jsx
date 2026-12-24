@@ -88,7 +88,7 @@ function Facts({ entry: e }) {
       {e.updated_at && <Property label="Mis à jour">{fmtDate(e.updated_at)}</Property>}
       {e.approved_by_tag && <Property label="Validé par"><span translate="no">{e.approved_by_tag}</span></Property>}
       {e.reviewed_at && <Property label="Relu">{`${fmtDate(e.reviewed_at)} · ${e.reviewed_by_tag || '—'}`}</Property>}
-      <Property label="Lectures publiques">{e.view_count || 0}</Property>
+      <Property label="Lectures">{`${e.view_count || 0}, dont ${e.reads || 0} en 30 jours`}</Property>
       <Property label="Utile">{votes ? `${Math.round((e.helpful_yes / votes) * 100)} % (${votes} avis)` : '—'}</Property>
       <Property label="Proposé en MP">{`${e.shown_count || 0} fois, ${e.solved_count || 0} question(s) résolue(s)`}</Property>
       {e.source_ticket_id && <Property label="Écrit depuis"><Link to={`/tickets/${e.source_ticket_id}`} className="text-primary-light hover:underline">{`Ticket #${e.source_ticket_id}`}</Link></Property>}

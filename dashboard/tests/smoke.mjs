@@ -278,6 +278,10 @@ const PAGES = [
   ['faq-nouveau', '/faq/nouveau', 'Enregistrer en brouillon'],
   ['boite', '/boite', 'Non pris'],
   ['veille-ovh', '/veille-ovh', 'KS-A'],
+  ['faq-modeles', '/faq?onglet=modeles', 'Problème connu'], // v19.3
+  ['faq-modele', '/faq/nouveau?modele=pas-a-pas', 'Un passage du modèle reste à écrire.'],
+  ['faq-brouillon', '/faq/5', 'Les lecteurs voient toujours le texte publié.'],
+  ['faq-traiter', '/faq?onglet=a-traiter&quoi=brouillons', 'Brouillon de Léa'],
   ['faq-retours', '/faq?onglet=lecteurs', 'Il manque le lien vers le transporteur'],
   // v12 (ROADMAP 3.1): validation before publication, review, an article from a ticket
   ['faq-validation', '/faq?onglet=a-traiter', 'Modification proposée par Marc'],
@@ -1101,6 +1105,146 @@ async function pass(spec) {
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} rapports`);
   }
 
+  // v19.2: the catalogue — what waits for someone, a template, one part opened at a time, a draft beside
+  // what is published, a try that opens nothing, an older version, the order seen by the requester
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('parcours-service')))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], sent = [];
+    const step = async (what, fn) => { if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v192-${theme}-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = p => page.goto(base + p, { waitUntil: 'networkidle' });
+    const button = (name, exact = true) => page.getByRole('button', { name, exact }).locator('visible=true').first();
+    const part = name => page.getByRole('button', { name }).first();
+    const opened = () => page.locator('[id^="partie-"]').count();
+    const services = MOCK['/api/catalog'].services;
+    const CAT = u => /^\/api\/catalog(\/|$)/.test(u.pathname);
+    const answers = r => {
+      const q = r.request(), p = new URL(q.url()).pathname;
+      if (q.method() === 'GET') return r.fallback();
+      const body = q.postDataJSON(); sent.push([q.method(), p, body]);
+      const reply = p.endsWith('/try') ? { ok: true, content: '', ticket: { subject: 'Matériel', type: 'request', priority: 'urgent', team: 'Paiements', tasks: { name: 'Arrivée', titles: ['Préparer le poste'] } }, extra: [], approval: null, sla: 'Incidents urgents', delayDays: 5, fields: [] }
+        : p.endsWith('/draft') && q.method() === 'PUT' ? { id: 1, services: services.map(s => (s.id === 1 ? { ...s, draft: body } : s)) } : { id: p === '/api/catalog' ? 4 : 1, services };
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reply) });
+    };
+    await page.route(CAT, answers);
+    await go('/reglages/catalogue');
+    await step('à regarder : le problème mène à la bonne partie', async () => { await page.getByRole('region', { name: 'À regarder' }).getByRole('link', { name: 'Corriger' }).first().click({ timeout: 4000 }); await page.waitForURL(/catalogue\/1\?etape=acces$/, { timeout: 4000 }); return page.getByLabel('Fin de l\'adresse').waitFor({ timeout: 4000 }).then(() => true, () => false); });
+    await step('une seule partie ouverte, gardée dans l\'adresse', async () => {
+      await part(/^\d? ?Le délai/).click({ timeout: 4000 }); await page.waitForURL(/etape=delai$/, { timeout: 4000 });
+      return await opened() === 1 && await page.getByLabel(/^Délai annoncé au demandeur/).inputValue() === '5';
+    });
+    await step('un délai impossible est dit et bloque la publication', async () => {
+      await page.getByLabel(/^Délai annoncé au demandeur/).fill('120');
+      return await page.getByRole('alert').filter({ hasText: 'de 1 à 90 jours' }).isVisible() && await button('Publier').isDisabled();
+    });
+    await step('brouillon enregistré à côté de la version publiée', async () => {
+      await page.getByLabel(/^Délai annoncé au demandeur/).fill('8'); await button('Enregistrer le brouillon').click({ timeout: 4000 });
+      await page.getByText('Tu vois le brouillon.', { exact: false }).waitFor({ timeout: 4000 });
+      const [method, p, body] = sent.at(-1);
+      return method === 'PUT' && p === '/api/catalog/1/draft' && body.delayDays === 8 && body.taskTemplateId === 1 && await page.getByText('Brouillon à publier', { exact: true }).isVisible();
+    });
+    await step('essai : ce que l\'équipe recevrait, rien d\'ouvert', async () => {
+      await page.getByRole('radio', { name: 'Portable' }).check(); await button('Essayer').click({ timeout: 4000 });
+      await page.getByText('La demande serait acceptée.').waitFor({ timeout: 4000 });
+      return sent.at(-1)[1] === '/api/catalog/try' && sent.at(-1)[2].answers.kind === 'Portable' && await page.getByText('Préparer le poste').last().isVisible();
+    });
+    await go('/reglages/catalogue/1?onglet=versions');
+    await step('une version dit ce qui a changé et se remet en place', async () => {
+      const line = page.getByRole('listitem').filter({ hasText: 'Lina' }).first(), says = (await line.innerText()).includes('Ce qu\'il voit dans le catalogue');
+      await page.getByRole('button', { name: 'Restaurer' }).first().click({ timeout: 4000 }); await page.getByRole('alertdialog').getByRole('button').last().click({ timeout: 4000 });
+      await page.waitForTimeout(300); return says && sent.at(-1)[1] === '/api/catalog/1/versions/2/restore';
+    });
+    await go('/reglages/catalogue-modeles');
+    await step('modèle : rien de créé avant l\'enregistrement, puis un brouillon complet', async () => {
+      const before = sent.length;
+      await page.getByRole('link', { name: /^Demander du matériel/ }).click({ timeout: 4000 }); await page.waitForURL(/modele=materiel/, { timeout: 4000 });
+      await part(/Le ticket ouvert/).waitFor({ timeout: 4000 });
+      const review = await page.getByText('À relire', { exact: true }).count(); if (sent.length !== before || review !== 1) return false;
+      await part(/Le ticket ouvert/).click({ timeout: 4000 }); if (await page.getByText('À relire', { exact: true }).count()) return false;
+      await button('Enregistrer le brouillon').click({ timeout: 4000 }); await page.waitForURL(/catalogue\/4/, { timeout: 4000 });
+      const [method, p, body] = sent.at(-1);
+      return method === 'POST' && p === '/api/catalog' && body.active === false && body.fields.length === 4 && body.fields[1].showIf.equals === body.fields[0].choices[3] && body.orgApproval;
+    });
+    await go('/reglages/catalogue?vue=demandeur');
+    await step('ordre des services changé au clavier', async () => {
+      await button('Changer l\'ordre').click({ timeout: 4000 }); await page.getByRole('button', { name: 'Descendre : Signaler une panne' }).press('Enter'); await button('Enregistrer l\'ordre').click({ timeout: 4000 });
+      await page.waitForTimeout(200); return sent.at(-1)[1] === '/api/catalog/order' && sent.at(-1)[2].ids.join() === '1,5,3,4,2';
+    });
+    await step('les anciennes vues mènent à leur page', async () => { await go('/reglages/catalogue?vue=taches'); await page.waitForURL(/reglages\/modeles-taches$/, { timeout: 4000 }); return true; });
+    await page.unroute(CAT, answers);
+    if (wrong.length) failures.push(`[${theme}] catalogue de services : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} catalogue de services : à regarder, parties, brouillon, essai, versions, modèles, ordre`);
+  }
+
+  // v19.3: the knowledge base — what to look at, a template, the reader's view, a draft beside the published
+  // text, who wrote each version, searches and comments dealt with, and the member's side
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('parcours-base')))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], sent = [];
+    const step = async (what, fn) => { if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v193-${theme}-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = p => page.goto(base + p, { waitUntil: 'networkidle' });
+    const button = name => page.getByRole('button', { name, exact: true }).locator('visible=true').first();
+    const entries = MOCK['/api/faq'].entries;
+    const API = u => /^\/api\/(faq|member\/guilds\/\d+\/faq)(\/|$)/.test(u.pathname);
+    const answers = r => {
+      const q = r.request(), p = new URL(q.url()).pathname;
+      if (q.method() === 'GET') return r.fallback();
+      const body = q.postDataJSON(); sent.push([q.method(), p, body]);
+      const id = Number(/^\/api\/faq\/(\d+)/.exec(p)?.[1]), e = entries.find(x => x.id === id);
+      const reply = p.endsWith('/searches') && q.method() === 'POST' ? { ids: [2] } : p.endsWith('/draft') && q.method() === 'PUT' ? { ...e, draft: body, draft_at: new Date().toISOString(), draft_by_tag: 'Daryu' } : p === '/api/faq' ? { id: 5, ...body } : e || { ok: true };
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reply) });
+    };
+    await page.route(API, answers);
+    await go('/faq');
+    await step('à regarder : une carte mène à ce qu\'elle annonce', async () => {
+      await page.getByRole('region', { name: 'À regarder' }).getByRole('link', { name: /^À corriger/ }).click({ timeout: 4000 }); await page.waitForURL(/quoi=corriger$/, { timeout: 4000 });
+      await page.getByText('Une image n\'existe plus.').waitFor({ timeout: 4000 });
+      return !await page.getByText('Modification proposée par Marc').count();
+    });
+    await go('/faq?onglet=modeles');
+    await step('modèle : le plan est écrit, rien n\'est créé', async () => {
+      const before = sent.length; await page.getByRole('link', { name: /^Résoudre un problème/ }).click({ timeout: 4000 }); await page.waitForURL(/modele=panne$/, { timeout: 4000 });
+      await button('Vu par le lecteur').click({ timeout: 4000 });
+      return sent.length === before && await page.getByRole('region', { name: 'L\'article tel qu\'il sera lu' }).getByRole('heading', { name: 'La solution' }).isVisible() && await page.getByText('Un passage du modèle reste à écrire.').isVisible();
+    });
+    await go('/faq/3/modifier');
+    await step('un brouillon s\'enregistre à côté du texte publié', async () => {
+      if (!await button('Enregistrer le brouillon').isDisabled()) return false;
+      await page.getByLabel(/^Titre, comme/).fill('Où est mon colis ?'); await button('Enregistrer le brouillon').click({ timeout: 4000 });
+      await page.getByText('Brouillon de Daryu', { exact: false }).waitFor({ timeout: 4000 });
+      const [method, p, body] = sent.at(-1); return method === 'PUT' && p === '/api/faq/3/draft' && body.question === 'Où est mon colis ?' && body.answer === undefined && body.since === null;
+    });
+    await step('publier dit ce qui change', async () => {
+      await page.getByLabel(/^Ce qui change/).fill('Titre plus simple'); await button('Publier').click({ timeout: 4000 }); await page.waitForURL(/faq\/3$/, { timeout: 4000 });
+      const [method, p, body] = sent.at(-1); return method === 'PATCH' && p === '/api/faq/3' && body.fromDraft === true && body.note === 'Titre plus simple' && body.question === 'Où est mon colis ?';
+    });
+    await go('/faq/3?onglet=versions');
+    await step('une version : qui, pourquoi, et une seule ouverte', async () => {
+      const line = page.getByRole('button', { name: /^Version 2/ }); if (!(await line.innerText()).includes('Marc') || !(await line.innerText()).includes('Les étapes sont ajoutées')) return false;
+      await line.click(); await page.getByRole('button', { name: 'Lire en entier' }).click({ timeout: 4000 });
+      return await page.locator('main ol > li button[aria-expanded="true"]').count() === 1 && await page.getByRole('heading', { name: 'Suivre ma livraison', exact: true }).isVisible();
+    });
+    await go('/faq?onglet=lecteurs');
+    await step('une recherche sans réponse va à un article existant', async () => {
+      const line = page.getByRole('listitem').filter({ hasText: 'facture en double' }); await line.getByRole('button', { name: 'Un article existe déjà…' }).click({ timeout: 4000 });
+      await line.getByRole('textbox').fill('code'); await line.getByRole('button', { name: 'Code promo des membres' }).click({ timeout: 4000 }); await page.waitForTimeout(400);
+      const [edit, mark] = sent.slice(-2); return edit[1] === '/api/faq/5' && edit[2].keywords === 'promo, facture en double' && mark[1] === '/api/faq/insights/searches' && mark[2].state === 'done' && mark[2].articleId === 5;
+    });
+    await step('un avis se marque comme traité', async () => { await button('Marquer comme traité').click({ timeout: 4000 }); await page.waitForTimeout(300); return sent.at(-1)[1] === '/api/faq/feedback/1' && sent.at(-1)[2].handled === true; });
+    await go('/espace/aide');
+    await step('le client dit si l\'article l\'a aidé', async () => {
+      const line = page.getByRole('listitem').filter({ hasText: 'Mon paiement est refusé' }); await line.locator('summary').click({ timeout: 4000 }); await line.getByRole('button', { name: 'Non' }).click({ timeout: 4000 });
+      await line.getByRole('textbox').fill('Et par virement ?'); await line.getByRole('button', { name: 'Envoyer' }).click(); await line.getByRole('status').waitFor({ timeout: 4000 });
+      return sent.some(s => s[1].endsWith('/faq/2/read')) && sent.at(-1)[1].endsWith('/faq/2/feedback') && sent.at(-1)[2].helpful === false && sent.at(-1)[2].comment === 'Et par virement ?';
+    });
+    await step('une recherche trouve aussi par les mots de l\'équipe', async () => {
+      await page.getByRole('searchbox').fill('mastercard'); await page.getByText('Mon paiement est refusé').waitFor({ timeout: 5000 });
+      return sent.at(-1)[1].endsWith('/faq/searches') && sent.at(-1)[2].q === 'mastercard';
+    });
+    await page.unroute(API, answers);
+    if (wrong.length) failures.push(`[${theme}] base de connaissances : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} base de connaissances : à regarder, modèles, brouillon, versions, recherches, avis, côté client`);
+  }
+
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }
 
   // v13 (WCAG 4.1.3): what happens is said to a screen reader — the message sits in a live region,
@@ -1667,76 +1811,6 @@ async function pass(spec) {
     state.me = me;
     if (wrong.length) failures.push(`[${theme}] grades, Kanban, panels, réglages sur téléphone : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} grades, Kanban, panels, réglages sur téléphone`);
-  }
-
-  // v19.2: the catalogue — what waits for someone, a template, one part opened at a time, a draft beside
-  // what is published, a try that opens nothing, an older version, the order seen by the requester
-  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('parcours-service')))) {
-    state.anonymous = false; state.me = null;
-    const wrong = [], sent = [];
-    const step = async (what, fn) => { if (!await fn().catch(() => false)) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-v192-${theme}-${wrong.length}.png`) }).catch(() => {}); } };
-    const go = p => page.goto(base + p, { waitUntil: 'networkidle' });
-    const button = (name, exact = true) => page.getByRole('button', { name, exact }).locator('visible=true').first();
-    const part = name => page.getByRole('button', { name }).first();
-    const opened = () => page.locator('[id^="partie-"]').count();
-    const services = MOCK['/api/catalog'].services;
-    const CAT = u => /^\/api\/catalog(\/|$)/.test(u.pathname);
-    const answers = r => {
-      const q = r.request(), p = new URL(q.url()).pathname;
-      if (q.method() === 'GET') return r.fallback();
-      const body = q.postDataJSON(); sent.push([q.method(), p, body]);
-      const reply = p.endsWith('/try') ? { ok: true, content: '', ticket: { subject: 'Matériel', type: 'request', priority: 'urgent', team: 'Paiements', tasks: { name: 'Arrivée', titles: ['Préparer le poste'] } }, extra: [], approval: null, sla: 'Incidents urgents', delayDays: 5, fields: [] }
-        : p.endsWith('/draft') && q.method() === 'PUT' ? { id: 1, services: services.map(s => (s.id === 1 ? { ...s, draft: body } : s)) } : { id: p === '/api/catalog' ? 4 : 1, services };
-      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reply) });
-    };
-    await page.route(CAT, answers);
-    await go('/reglages/catalogue');
-    await step('à regarder : le problème mène à la bonne partie', async () => { await page.getByRole('region', { name: 'À regarder' }).getByRole('link', { name: 'Corriger' }).first().click({ timeout: 4000 }); await page.waitForURL(/catalogue\/1\?etape=acces$/, { timeout: 4000 }); return page.getByLabel('Fin de l\'adresse').waitFor({ timeout: 4000 }).then(() => true, () => false); });
-    await step('une seule partie ouverte, gardée dans l\'adresse', async () => {
-      await part(/^\d? ?Le délai/).click({ timeout: 4000 }); await page.waitForURL(/etape=delai$/, { timeout: 4000 });
-      return await opened() === 1 && await page.getByLabel(/^Délai annoncé au demandeur/).inputValue() === '5';
-    });
-    await step('un délai impossible est dit et bloque la publication', async () => {
-      await page.getByLabel(/^Délai annoncé au demandeur/).fill('120');
-      return await page.getByRole('alert').filter({ hasText: 'de 1 à 90 jours' }).isVisible() && await button('Publier').isDisabled();
-    });
-    await step('brouillon enregistré à côté de la version publiée', async () => {
-      await page.getByLabel(/^Délai annoncé au demandeur/).fill('8'); await button('Enregistrer le brouillon').click({ timeout: 4000 });
-      await page.getByText('Tu vois le brouillon.', { exact: false }).waitFor({ timeout: 4000 });
-      const [method, p, body] = sent.at(-1);
-      return method === 'PUT' && p === '/api/catalog/1/draft' && body.delayDays === 8 && body.taskTemplateId === 1 && await page.getByText('Brouillon à publier', { exact: true }).isVisible();
-    });
-    await step('essai : ce que l\'équipe recevrait, rien d\'ouvert', async () => {
-      await page.getByRole('radio', { name: 'Portable' }).check(); await button('Essayer').click({ timeout: 4000 });
-      await page.getByText('La demande serait acceptée.').waitFor({ timeout: 4000 });
-      return sent.at(-1)[1] === '/api/catalog/try' && sent.at(-1)[2].answers.kind === 'Portable' && await page.getByText('Préparer le poste').last().isVisible();
-    });
-    await go('/reglages/catalogue/1?onglet=versions');
-    await step('une version dit ce qui a changé et se remet en place', async () => {
-      const line = page.getByRole('listitem').filter({ hasText: 'Lina' }).first(), says = (await line.innerText()).includes('Ce qu\'il voit dans le catalogue');
-      await page.getByRole('button', { name: 'Restaurer' }).first().click({ timeout: 4000 }); await page.getByRole('alertdialog').getByRole('button').last().click({ timeout: 4000 });
-      await page.waitForTimeout(300); return says && sent.at(-1)[1] === '/api/catalog/1/versions/2/restore';
-    });
-    await go('/reglages/catalogue-modeles');
-    await step('modèle : rien de créé avant l\'enregistrement, puis un brouillon complet', async () => {
-      const before = sent.length;
-      await page.getByRole('link', { name: /^Demander du matériel/ }).click({ timeout: 4000 }); await page.waitForURL(/modele=materiel/, { timeout: 4000 });
-      await part(/Le ticket ouvert/).waitFor({ timeout: 4000 });
-      const review = await page.getByText('À relire', { exact: true }).count(); if (sent.length !== before || review !== 1) return false;
-      await part(/Le ticket ouvert/).click({ timeout: 4000 }); if (await page.getByText('À relire', { exact: true }).count()) return false;
-      await button('Enregistrer le brouillon').click({ timeout: 4000 }); await page.waitForURL(/catalogue\/4/, { timeout: 4000 });
-      const [method, p, body] = sent.at(-1);
-      return method === 'POST' && p === '/api/catalog' && body.active === false && body.fields.length === 4 && body.fields[1].showIf.equals === body.fields[0].choices[3] && body.orgApproval;
-    });
-    await go('/reglages/catalogue?vue=demandeur');
-    await step('ordre des services changé au clavier', async () => {
-      await button('Changer l\'ordre').click({ timeout: 4000 }); await page.getByRole('button', { name: 'Descendre : Signaler une panne' }).press('Enter'); await button('Enregistrer l\'ordre').click({ timeout: 4000 });
-      await page.waitForTimeout(200); return sent.at(-1)[1] === '/api/catalog/order' && sent.at(-1)[2].ids.join() === '1,5,3,4,2';
-    });
-    await step('les anciennes vues mènent à leur page', async () => { await go('/reglages/catalogue?vue=taches'); await page.waitForURL(/reglages\/modeles-taches$/, { timeout: 4000 }); return true; });
-    await page.unroute(CAT, answers);
-    if (wrong.length) failures.push(`[${theme}] catalogue de services : ${wrong.join(' ; ')}`);
-    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} catalogue de services : à regarder, parties, brouillon, essai, versions, modèles, ordre`);
   }
 
   // v14: a form of the catalogue — opened in the settings, then filled in step by step by the client

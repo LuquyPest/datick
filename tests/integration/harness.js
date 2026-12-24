@@ -14287,6 +14287,7 @@ async function main() {
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./knowledgePortal').testKnowledgePortal({ check, req, app, db, G, sessions, redis, mkSession: mk });
+  await require('./kbAdmin').testKbAdmin({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./serviceForms').testServiceForms({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./catalogAdmin').testCatalogAdmin({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./itsmLoans').testItsmLoans({ check, req, app, db, G, sessions, mkSession: mk });

@@ -1,32 +1,35 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Download, ExternalLink, FlaskConical, Folder, FolderOpen, Globe, Loader2, MessageCircle, Plus, ShieldCheck, Upload } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarX, CheckCircle2, Download, ExternalLink, FilePen, FlaskConical, Folder, FolderOpen, Globe, MessageCircle, Plus, SearchX, ShieldCheck, ThumbsDown, Undo2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api';
 import DataList, { eachRow } from '../../components/DataList';
 import KbTree from '../../components/KbTree';
+import KbReaders, { Views } from '../../components/kb/KbReaders';
+import { TEMPLATES } from '../../components/kb/articleTemplates';
 import { INPUT } from '../../components/ObjectPicker';
 import { PRIMARY, SECONDARY } from '../../components/RecordPage';
-import { DueBadge, LANG_LABELS, NO_CATEGORY, PendingBadge, SEP, SHORT_VISIBILITY, STATE_OPTIONS, StateBadge, VISIBILITY, VisibilityBadge, askReject, categoriesOf, day, failed, isDue, isExpired, stateName, stateOf, updatedAt, useKbChoices, waits } from '../../components/kb/kbShared';
+import { DraftBadge, DueBadge, LANG_LABELS, NO_CATEGORY, PendingBadge, SEP, SHORT_VISIBILITY, STATE_OPTIONS, StateBadge, VISIBILITY, VisibilityBadge, askReject, categoriesOf, day, failed, isDue, isExpired, isPoor, problemsOf, publishDraft, stateName, stateOf, updatedAt, useKbChoices, usefulOf, votesOf, waits } from '../../components/kb/kbShared';
 import { confirmToast } from '../../utils/confirmToast';
+import { translateText } from '../../i18n';
 import { fmtDate, fmtDay } from '../../utils/format';
 
 // Base de connaissances (v15.5): the categories and the list of the articles; what waits for someone,
 // the tree, the readers and the settings each have their tab. An article opens on its own page.
 const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
 const inCategory = (e, v) => (v === NO_CATEGORY ? !e.category : e.category === v || (e.category || '').startsWith(v + SEP));
-const useful = e => { const n = (e.helpful_yes || 0) + (e.helpful_no || 0); return n ? Math.round((e.helpful_yes / n) * 100) : null; };
 
 const COLUMNS = [
-  { id: 'question', label: 'Article', text: e => e.question, render: e => <span className="inline-flex flex-wrap items-center gap-1.5"><span translate="no">{e.question}</span><PendingBadge entry={e} /><DueBadge entry={e} /></span> },
+  { id: 'question', label: 'Article', text: e => e.question, render: e => <span className="inline-flex flex-wrap items-center gap-1.5"><span translate="no">{e.question}</span><PendingBadge entry={e} />{e.draft && <DraftBadge />}<DueBadge entry={e} />{e.problems.length > 0 && <span title={problemsOf(e).map(t => translateText(t)).join('\n')}><AlertTriangle size={13} className="text-red-400" aria-hidden="true" /><span className="sr-only">À corriger</span></span>}</span> },
   { id: 'statut', label: 'Statut', text: stateName, render: e => <StateBadge entry={e} /> },
   { id: 'categorie', label: 'Catégorie', text: e => e.category || '', render: e => e.category && <span translate="no">{e.category}</span> },
   { id: 'visible', label: 'Visible par', text: e => SHORT_VISIBILITY[e.visibility] || '', render: e => <VisibilityBadge entry={e} /> },
   { id: 'auteur', label: 'Auteur', text: e => e.created_by_tag || '', render: e => e.created_by_tag && <span translate="no">{e.created_by_tag}</span> },
   { id: 'maj', label: 'Mise à jour', text: e => (updatedAt(e) ? fmtDate(updatedAt(e)) : ''), sort: e => (updatedAt(e) ? Date.parse(updatedAt(e)) : null) },
   { id: 'vues', label: 'Vues', text: e => String(e.view_count || 0), sort: e => e.view_count || 0 },
+  { id: 'lectures', label: 'Lectures en 30 jours', off: true, text: e => String(e.reads), sort: e => e.reads },
   { id: 'relire', label: 'À relire le', text: e => (e.review_at ? fmtDay(day(e.review_at)) : ''), sort: e => (e.review_at ? Date.parse(e.review_at) : null) },
-  { id: 'utile', label: 'Utile', off: true, text: e => (useful(e) === null ? '' : `${useful(e)} %`), sort: useful },
+  { id: 'utile', label: 'Utile', off: true, text: e => (usefulOf(e) === null ? '' : `${usefulOf(e)} %`), sort: usefulOf },
   { id: 'responsable', label: 'Responsable', off: true, text: e => e.owner_tag || '', render: e => e.owner_tag && <span translate="no">{e.owner_tag}</span> },
   { id: 'langue', label: 'Langue', off: true, text: e => LANG_LABELS[e.lang] || '' },
   { id: 'cles', label: 'Mots-clés', off: true, text: e => e.keywords || '', render: e => e.keywords && <span translate="no">{e.keywords}</span> },
@@ -65,7 +68,7 @@ function Articles({ data, reload, canManage, tree }) {
   const filters = useMemo(() => [
     { id: 'statut', label: 'Statut', options: STATE_OPTIONS, match: (e, v) => stateOf(e) === v },
     { id: 'categorie', label: 'Catégorie', options: [{ value: NO_CATEGORY, label: 'Sans catégorie' }, ...categories.map(c => ({ value: c, label: c }))], match: inCategory },
-    { id: 'relire', label: 'À revoir', options: [{ value: 'due', label: 'Date de relecture passée' }, { value: 'expire', label: 'Expiré' }, { value: 'avis', label: 'Jugé peu utile' }, { value: 'valider', label: 'À valider' }], match: (e, v) => (v === 'due' ? isDue(e) : v === 'expire' ? isExpired(e) : v === 'valider' ? waits(e) : useful(e) !== null && useful(e) < 50) },
+    { id: 'relire', label: 'À revoir', options: [{ value: 'due', label: 'Date de relecture passée' }, { value: 'expire', label: 'Expiré' }, { value: 'avis', label: 'Jugé peu utile' }, { value: 'valider', label: 'À valider' }, { value: 'corriger', label: 'À corriger' }], match: (e, v) => (v === 'due' ? isDue(e) : v === 'expire' ? isExpired(e) : v === 'valider' ? waits(e) : v === 'corriger' ? e.problems.length > 0 : isPoor(e)) },
     { id: 'visible', label: 'Visible par', options: VISIBILITY, match: (e, v) => e.visibility === v },
     { id: 'auteur', label: 'Auteur', options: names(entries.map(e => e.created_by_tag)), match: (e, v) => e.created_by_tag === v },
     { id: 'responsable', label: 'Responsable', options: names(entries.map(e => e.owner_tag)), match: (e, v) => e.owner_tag === v },
@@ -94,68 +97,86 @@ function Articles({ data, reload, canManage, tree }) {
   );
 }
 
-// What waits for someone: to validate, to read again, expired
+// What waits for someone: [id, title, tone, icon, what the card says, the articles]
+const groupsOf = (entries, canManage) => [
+  ['corriger', 'À corriger', 'text-red-400', AlertTriangle, n => `${n} article(s) avec un lien, une image ou un lecteur qui n'existe plus`, entries.filter(e => e.problems.length)],
+  ['valider', 'À valider', 'text-sky-400', ShieldCheck, n => `${n} article(s) ou modification(s) en attente de validation`, entries.filter(waits)],
+  ['relire', 'À relire', 'text-amber-400', CalendarClock, n => `${n} article(s) dont la date de relecture est passée`, entries.filter(isDue)],
+  ['avis', 'Jugés peu utiles', 'text-amber-400', ThumbsDown, n => `${n} article(s) que moins d'un lecteur sur deux trouve utiles`, entries.filter(isPoor)],
+  ['brouillons', 'Brouillons à publier', 'text-amber-400', FilePen, n => `${n} brouillon(s) à côté d'un article publié`, canManage ? entries.filter(e => e.draft) : []],
+  ['expires', 'Expirés', 'text-ink-3', CalendarX, n => `${n} article(s) expiré(s), que les lecteurs ne voient plus`, entries.filter(isExpired)],
+  ['refuses', 'Refusés, à reprendre', 'text-ink-3', Undo2, n => `${n} article(s) refusé(s), à reprendre`, entries.filter(e => e.review_comment && !waits(e))],
+].filter(g => g[5].length);
+
+// The state of the base above its list: what to look at first, one card per kind (v19.3)
+function Attention({ data, canManage }) {
+  const comments = data.entries.reduce((n, e) => n + e.comments, 0), [all, setAll] = useState(false);
+  const cards = [
+    ...groupsOf(data.entries, canManage).map(([id, title, tone, Icon, say, list]) => [id, Icon, tone, title, say(list.length), `/faq?onglet=a-traiter&quoi=${id}`]),
+    ...(data.searches ? [['recherches', SearchX, 'text-amber-400', 'Recherches sans réponse', `${data.searches} recherche(s) qui n'ont rien donné aux lecteurs`, '/faq?onglet=lecteurs']] : []),
+    ...(comments ? [['commentaires', MessageCircle, 'text-sky-400', 'Avis à lire', `${comments} commentaire(s) de lecteurs à traiter`, '/faq?onglet=lecteurs']] : []),
+  ];
+  if (!cards.length) return null;
+  return (
+    <section aria-label="À regarder" className="space-y-2">
+      <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+        {(all ? cards : cards.slice(0, 4)).map(([id, Icon, tone, title, text, href]) => (
+          <li key={id}><Link to={href} className="flex h-full items-center gap-3 rounded-2xl border border-overlay/6 bg-surface-card px-4 py-2.5 hover:border-overlay/15">
+            <Icon size={18} className={`shrink-0 ${tone}`} aria-hidden="true" /><span className="min-w-0 text-xs text-ink-3"><span className="block text-sm font-semibold text-ink-1">{title}</span><span className="block">{text}</span></span></Link></li>
+        ))}
+      </ul>
+      {cards.length > 4 && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="tap text-xs text-primary-light underline">{all ? 'En voir moins' : `Voir les ${cards.length} points`}</button>}
+    </section>
+  );
+}
+
 function Todo({ data, reload, canManage, me }) {
   const { entries } = data;
+  const [params, setParams] = useSearchParams();
   const act = async (fn, ok) => { try { await fn(); toast.success(ok); await reload(); } catch (err) { failed(err); } };
   const reject = async e => { const comment = await askReject(); if (comment) act(() => api.post(`/faq/${e.id}/reject`, { comment }), 'Renvoyé à son auteur'); };
-  const link = e => <Link to={`/faq/${e.id}`} translate="no" className="font-medium text-ink-1 hover:text-primary-light wrap-anywhere">{e.pending_changes?.question || e.question}</Link>;
   const small = 'px-2 py-1 rounded-lg border border-overlay/10 text-ink-2 hover:text-ink-1';
-  const groups = [
-    ['À valider', entries.filter(waits), e => (e.pending_changes ? `Modification proposée par ${e.pending_changes.by || '—'}` : `Nouvel article de ${e.submitted_by_tag || e.created_by_tag || '—'}`), e => data.canApprove && <>
+  const edit = e => canManage && <Link to={`/faq/${e.id}/modifier`} className={small}>Modifier</Link>;
+  // [what the line says, what can be done]
+  const VIEW = {
+    corriger: [problemsOf, edit],
+    valider: [e => [e.pending_changes ? `Modification proposée par ${e.pending_changes.by || '—'}` : `Nouvel article de ${e.submitted_by_tag || e.created_by_tag || '—'}`], e => data.canApprove && <>
       <Link to={`/faq/${e.id}`} className={small}>{e.pending_changes ? 'Comparer' : 'Lire'}</Link>
       <button type="button" onClick={() => act(() => api.post(`/faq/${e.id}/approve`), 'Validé')} className="px-2 py-1 rounded-lg bg-emerald-700 text-white hover:bg-emerald-600 inline-flex items-center gap-1"><CheckCircle2 size={12} aria-hidden="true" />Valider</button>
       <button type="button" onClick={() => reject(e)} className="px-2 py-1 rounded-lg border border-red-500/30 text-red-300 hover:bg-red-500/10">Refuser</button></>],
-    ['À relire', entries.filter(isDue), e => (e.owner_tag ? `Responsable : ${e.owner_tag}` : 'Sans responsable'), e => (canManage || String(e.owner_id) === String(me)) && <button type="button" onClick={() => act(() => api.post(`/faq/${e.id}/reviewed`), 'Marqué comme relu')} className={small}>Marquer comme relu</button>],
-    ['Expirés', entries.filter(isExpired), () => 'Les lecteurs ne le voient plus', e => canManage && <Link to={`/faq/${e.id}/modifier`} className={small}>Modifier</Link>],
-    ['Refusés, à reprendre', entries.filter(e => e.review_comment && !waits(e)), e => `Refusé : ${e.review_comment}`, e => canManage && <Link to={`/faq/${e.id}/modifier`} className={small}>Modifier</Link>],
-  ].filter(g => g[1].length);
+    relire: [e => [e.owner_tag ? `Responsable : ${e.owner_tag}` : 'Sans responsable'], e => (canManage || String(e.owner_id) === String(me)) && <button type="button" onClick={() => act(() => api.post(`/faq/${e.id}/reviewed`), 'Marqué comme relu')} className={small}>Marquer comme relu</button>],
+    avis: [e => [`${usefulOf(e)} % sur ${votesOf(e)} avis`], e => <><Link to={`/faq/${e.id}?onglet=avis`} className={small}>Lire les avis</Link>{edit(e)}</>],
+    brouillons: [e => [`Brouillon de ${e.draft_by_tag || '—'}, du ${fmtDate(e.draft_at)}`], e => <>{edit(e)}<button type="button" onClick={() => act(() => publishDraft(e), data.approval && !data.canApprove ? 'Envoyé pour validation' : 'Brouillon publié')} className={small}>{data.approval && !data.canApprove ? 'Soumettre pour validation' : 'Publier'}</button></>],
+    expires: [() => ['Les lecteurs ne le voient plus'], edit],
+    refuses: [e => [`Refusé : ${e.review_comment}`], edit],
+  };
+  const groups = groupsOf(entries, canManage), only = groups.some(g => g[0] === params.get('quoi')) ? params.get('quoi') : '';
   if (!groups.length) return <p className="rounded-2xl border border-dashed border-overlay/12 px-6 py-12 text-center text-sm text-ink-3">Rien n'attend : aucun article à valider ni à relire.</p>;
   return (
     <div className="space-y-4 max-w-4xl">
-      {groups.map(([title, list, note, actions]) => (
-        <section key={title} className={CARD}>
+      <Views label="Ce qui est montré" value={only} onChange={v => setParams({ onglet: 'a-traiter', ...(v ? { quoi: v } : {}) }, { replace: true })} options={[['', 'Tout', 0], ...groups.map(g => [g[0], g[1], g[5].length])]} />
+      {groups.filter(g => !only || g[0] === only).map(([id, title, , , , list]) => (
+        <section key={id} className={CARD}>
           <h2 className="text-sm font-semibold text-ink-1">{`${title} (${list.length})`}</h2>
-          <ul className="mt-2 divide-y divide-overlay/5">{list.map(e => <li key={e.id} className="flex flex-wrap items-center gap-2 py-2.5 text-xs"><div className="flex-1 min-w-48 text-sm">{link(e)}<p className="text-xs text-ink-3">{note(e)}</p></div>{actions(e)}</li>)}</ul>
+          <ul className="mt-2 divide-y divide-overlay/5">{list.map(e => <li key={e.id} className="flex flex-wrap items-center gap-2 py-2.5 text-xs"><div className="flex-1 min-w-48 text-sm"><Link to={`/faq/${e.id}`} translate="no" className="font-medium text-ink-1 hover:text-primary-light wrap-anywhere">{e.pending_changes?.question || e.question}</Link>{VIEW[id][0](e).map(t => <p key={t} className="text-xs text-ink-3">{t}</p>)}</div>{VIEW[id][1](e)}</li>)}</ul>
         </section>
       ))}
     </div>
   );
 }
 
-// What readers say and look for (v5.6): comments, most useful, searches without results
-function Readers({ entries, canManage }) {
-  const [d, setD] = useState(null);
-  const load = () => api.get('/faq/insights').then(r => setD(r.data && Array.isArray(r.data.misses) ? r.data : false)).catch(() => setD(false));
-  useEffect(() => { load(); }, []);
-  const shown = entries.reduce((n, e) => n + (e.shown_count || 0), 0), solved = entries.reduce((n, e) => n + (e.solved_count || 0), 0);
-  const wipe = async () => { if (!await confirmToast('Effacer la liste des recherches sans résultat ?')) return; try { await api.delete('/faq/insights/searches'); load(); } catch (err) { failed(err); } };
-  const none = text => <p className="mt-2 text-xs text-ink-3">{text}</p>;
+// Ready-made starts (v19.3): each opens the editor, nothing exists before it is saved
+function Templates() {
   return (
-    <div className="space-y-4 max-w-5xl">
-      <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {[['Articles actifs', entries.filter(e => e.active).length], ['Réponses proposées', shown], ['Questions résolues sans ticket', `${solved}${shown ? ` (${Math.round((solved / shown) * 100)} %)` : ''}`]].map(([label, value]) => (
-          <div key={label} className={CARD}><dt className="text-[11px] text-ink-3">{label}</dt><dd className="text-2xl font-bold text-ink-1 tabular-nums mt-1">{value}</dd></div>
+    <div className="space-y-4">
+      <p className="text-sm text-ink-3 max-w-3xl">Choisis ce que tu veux écrire : le plan est déjà là, il reste à remplir. Rien n'est créé avant l'enregistrement.</p>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {TEMPLATES.map(x => (
+          <li key={x.id}><Link to={`/faq/nouveau?modele=${x.id}`} className="flex h-full items-start gap-3 rounded-2xl border border-overlay/6 bg-surface-card px-4 py-3 hover:border-overlay/15">
+            <span aria-hidden="true" className="text-xl">{x.icon}</span><span className="min-w-0"><span className="block text-sm font-semibold text-ink-1">{x.title}</span><span className="block text-xs text-ink-3">{x.text}</span></span></Link></li>
         ))}
-      </dl>
-      {d === null ? <Loader2 size={16} className="animate-spin text-ink-4" /> : !d ? <p className="text-sm text-ink-3">Indisponible.</p> : (
-        <div className="grid gap-4 md:grid-cols-2 items-start">
-          <section className={CARD}>
-            <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-ink-1">Recherches sans résultat</h2>{canManage && d.misses.length > 0 && <button type="button" onClick={wipe} className="text-xs text-ink-3 hover:text-ink-1 underline">Effacer la liste</button>}</div>
-            {d.misses.length ? <ul className="mt-2 divide-y divide-overlay/5">{d.misses.map(m => (
-              <li key={m.query} className="flex items-center gap-2 py-1.5 text-xs text-ink-2"><span className="min-w-0 flex-1 wrap-anywhere" translate="no">{m.query}</span><span className="text-ink-3 tabular-nums">{`${m.misses} recherche(s)`}</span>
-                {canManage && <Link to={`/faq/nouveau?titre=${encodeURIComponent(m.query)}`} className="text-primary-light hover:underline">Écrire l'article</Link>}</li>
-            ))}</ul> : none('Rien pour l\'instant.')}
-          </section>
-          <section className={CARD}><h2 className="text-sm font-semibold text-ink-1">Avis des lecteurs</h2>
-            {d.feedback.length ? <ul className="mt-2 divide-y divide-overlay/5">{d.feedback.map(f => <li key={f.id} className="py-1.5 text-xs text-ink-2"><span aria-hidden="true">{f.helpful ? '👍' : '👎'}</span><span className="sr-only">{f.helpful ? 'Utile' : 'Pas utile'}</span> <Link to={`/faq/${f.faq_id}`} translate="no" className="text-primary-light hover:underline">{f.question}</Link><p translate="no">{f.comment}</p></li>)}</ul> : none('Aucun commentaire.')}
-          </section>
-          {d.useful?.length > 0 && <section className={CARD}><h2 className="text-sm font-semibold text-ink-1">Les plus utiles</h2>
-            <ul className="mt-2 divide-y divide-overlay/5">{d.useful.map(a => <li key={a.id} className="flex gap-2 py-1.5 text-xs"><Link to={`/faq/${a.id}`} translate="no" className="min-w-0 flex-1 text-ink-2 hover:text-primary-light">{a.question}</Link><span className="text-ink-3 tabular-nums">{`${a.helpful_yes} oui · ${a.helpful_no} non`}</span></li>)}</ul></section>}
-          {d.review.length > 0 && <section className={CARD}><h2 className="text-sm font-semibold text-ink-1">À relire ou bientôt expirés</h2>
-            <ul className="mt-2 divide-y divide-overlay/5">{d.review.map(a => <li key={a.id} className="py-1.5 text-xs"><Link to={`/faq/${a.id}`} translate="no" className="text-ink-2 hover:text-primary-light">{a.question}</Link></li>)}</ul></section>}
-        </div>
-      )}
+      </ul>
+      <Link to="/faq/nouveau" className={SECONDARY}><Plus size={13} aria-hidden="true" />Article vide</Link>
     </div>
   );
 }
@@ -201,8 +222,9 @@ export default function KbList({ kb: { data, reload, canManage, user } }) {
   const [params, setParams] = useSearchParams();
   const [tree, setTree] = useState([]);
   useEffect(() => { api.get('/faq/tree').then(r => setTree(Array.isArray(r.data?.categories) ? r.data.categories : [])).catch(() => {}); }, [data]);
-  const todo = data.entries.filter(e => waits(e) || isDue(e) || isExpired(e) || e.review_comment).length;
-  const tabs = [['articles', 'Articles'], ['a-traiter', 'À traiter', todo], ['arborescence', 'Arborescence'], ['lecteurs', 'Lecteurs'], ...(canManage ? [['reglages', 'Réglages']] : [])];
+  const todo = new Set(groupsOf(data.entries, canManage).flatMap(g => g[5].map(e => e.id))).size;
+  const heard = data.searches + data.entries.reduce((n, e) => n + e.comments, 0);
+  const tabs = [['articles', 'Articles'], ['a-traiter', 'À traiter', todo], ['arborescence', 'Arborescence'], ['lecteurs', 'Lecteurs', heard], ...(canManage ? [['modeles', 'Modèles'], ['reglages', 'Réglages']] : [])];
   const tab = tabs.some(t => t[0] === params.get('onglet')) ? params.get('onglet') : 'articles';
   // The filters of the list belong to it: another tab starts from a clean address
   const open = id => setParams(id === 'articles' ? {} : { onglet: id }, { replace: true });
@@ -241,10 +263,11 @@ export default function KbList({ kb: { data, reload, canManage, user } }) {
         ))}
       </div>
       <div id="base-contenu" role="tabpanel" aria-labelledby={`onglet-${tab}`}>
-        {tab === 'articles' && <Articles data={data} reload={reload} canManage={canManage} tree={tree} />}
+        {tab === 'articles' && <div className="space-y-4"><Attention data={data} canManage={canManage} /><Articles data={data} reload={reload} canManage={canManage} tree={tree} /></div>}
         {tab === 'a-traiter' && <Todo data={data} reload={reload} canManage={canManage} me={user?.id} />}
         {tab === 'arborescence' && <div className={`${CARD} max-w-4xl`}><KbTree canEdit={canManage} onChange={reload} onOpenArticle={id => navigate(`/faq/${id}`)} /></div>}
-        {tab === 'lecteurs' && <Readers entries={data.entries} canManage={canManage} />}
+        {tab === 'lecteurs' && <KbReaders data={data} reload={reload} canManage={canManage} me={user?.id} />}
+        {tab === 'modeles' && <Templates />}
         {tab === 'reglages' && <Settings data={data} reload={reload} founder={user?.role === 'fondateur'} canManage={canManage} />}
       </div>
     </div>

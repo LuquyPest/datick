@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v19.3.0',
+    date: 'à venir',
+    title: 'La base de connaissances dit ce qu\'il lui manque',
+    titleEn: 'The knowledge base says what it lacks',
+    changes: [
+      { type: 'new', text: 'FAQ : des cartes disent ce qui attend quelqu\'un, articles à corriger (lien mort, image disparue, équipe supprimée), à valider, à relire, jugés peu utiles, brouillons et recherches sans réponse.', en: 'FAQ: cards say what waits for someone, articles to fix (dead link, missing image, deleted team), to validate, to review, rated not very useful, drafts and searches without an answer.' },
+      { type: 'new', text: 'Un article publié peut avoir un brouillon, gardé pour toute l\'équipe : les lecteurs voient l\'ancien texte jusqu\'à la publication.', en: 'A published article can have a draft, kept for the whole team: readers see the current text until it is published.' },
+      { type: 'new', text: 'L\'éditeur montre l\'article tel qu\'il sera lu, à côté du texte, avec des conseils avant de publier. Huit modèles d\'articles pour ne plus partir d\'une page blanche.', en: 'The editor shows the article as it will be read, beside the text, with advice before publishing. Eight article templates, so you no longer start from a blank page.' },
+      { type: 'new', text: 'Chaque version dit qui l\'a écrite, quand et pourquoi, et ce qu\'elle a changé.', en: 'Each version says who wrote it, when and why, and what it changed.' },
+      { type: 'new', text: 'Avis et recherches sans résultat se traitent un par un. Une recherche peut rejoindre les mots-clés d\'un article existant.', en: 'Feedback and searches without results are handled one by one. A search can join the keywords of an existing article.' },
+      { type: 'impr', text: 'Dans l\'espace membre, chaque article demande s\'il a aidé, et la recherche trouve aussi par les mots-clés de l\'équipe.', en: 'In the member space, each article asks whether it helped, and the search also finds by the team\'s keywords.' },
+    ],
+  },
+  {
     version: 'v19.2.0',
     date: '24 décembre 2026',
     title: 'Le catalogue de services, de la demande à la réponse',

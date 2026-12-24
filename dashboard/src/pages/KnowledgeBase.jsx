@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, FileText, Loader2, Search, LifeBuoy } from 'lucide-react';
 import api from '../api';
 import ArticleContent from '../components/kb/ArticleContent';
+import ArticleFeedback from '../components/kb/ArticleFeedback';
 import { STR, MEMBER_LANG, memberLocale } from '../i18n/member';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
 
@@ -35,9 +36,11 @@ function Contact({ space }) {
 
 function ArticleList({ space, articles }) {
   const [query, setQuery] = useState('');
+  const [close, setClose] = useState({ q: '', ids: [] }); // v19.3: found by the words the team gave them
   const groups = useMemo(() => {
     const words = norm(query).split(/\s+/).filter(w => w.length > 1);
-    const shown = words.length ? articles.filter(a => words.every(w => norm(`${a.question} ${a.answer} ${a.category}`).includes(w))) : articles;
+    const seen = words.length ? articles.filter(a => words.every(w => norm(`${a.question} ${a.answer} ${a.category}`).includes(w))) : articles;
+    const shown = seen.length || close.q !== query ? seen : articles.filter(a => close.ids.includes(a.id));
     const map = new Map();
     for (const a of shown) {
       const k = a.category || '';
@@ -45,12 +48,12 @@ function ArticleList({ space, articles }) {
       map.get(k).push(a);
     }
     return [...map.entries()];
-  }, [articles, query]);
+  }, [articles, query, close]);
   // Nothing found: told to the staff once the reader stops typing (what is missing, v5.6)
   const told = useRef('');
   useEffect(() => {
     if (groups.length || query.trim().length < 3) return undefined;
-    const t = setTimeout(() => { if (told.current !== query) { told.current = query; api.post(`/kb/${encodeURIComponent(space.id)}/searches`, { q: query }).catch(() => {}); } }, 1500);
+    const t = setTimeout(() => { if (told.current !== query) { told.current = query; api.post(`/kb/${encodeURIComponent(space.id)}/searches`, { q: query }).then(r => { if (r.data?.ids?.length) setClose({ q: query, ids: r.data.ids }); }).catch(() => {}); } }, 1500);
     return () => clearTimeout(t);
   }, [groups.length, query, space.id]);
   return (
@@ -84,30 +87,6 @@ function ArticleList({ space, articles }) {
   );
 }
 
-// « Did it help? » (v5.6), once per article
-function Feedback({ space, article }) {
-  const [state, setState] = useState(null); // null, 'no', 'sent'
-  const [comment, setComment] = useState('');
-  const send = async (helpful, text = '') => { await api.post(`/kb/${encodeURIComponent(space.id)}/articles/${article.id}/feedback`, { helpful, comment: text }).catch(() => {}); setState('sent'); };
-  if (state === 'sent') return <p className="text-xs text-emerald-300" role="status">{STR.kbThanks}</p>;
-  return (
-    <div className="rounded-xl border border-overlay/8 p-3 space-y-2">
-      <p className="text-sm text-ink-2">{STR.kbHelpful}</p>
-      {state === 'no' ? (
-        <div className="space-y-2">
-          <textarea value={comment} onChange={e => setComment(e.target.value)} rows={2} maxLength={1000} placeholder={STR.kbWhatMissing} aria-label={STR.kbWhatMissing} className={INPUT} />
-          <button type="button" onClick={() => send(false, comment)} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white">{STR.kbSend}</button>
-        </div>
-      ) : (
-        <div className="flex gap-2">
-          <button type="button" onClick={() => send(true)} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-1 hover:border-overlay/15">{STR.kbYes}</button>
-          <button type="button" onClick={() => setState('no')} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/8 text-ink-1 hover:border-overlay/15">{STR.kbNo}</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 const LANG_NAMES = { fr: 'Français', en: 'English', es: 'Español', de: 'Deutsch', it: 'Italiano', pt: 'Português' };
 function Article({ space, article }) {
   return (
@@ -120,7 +99,7 @@ function Article({ space, article }) {
       {article.translations?.length > 0 && (
         <p className="text-xs text-ink-3">{STR.kbOtherLangs} {article.translations.map((t, i) => <React.Fragment key={t.id}>{i ? ' · ' : ''}<Link to={`/aide/${space.id}/${t.id}`} className="text-primary-light underline" lang={t.lang}>{LANG_NAMES[t.lang] || STR.kbOriginal}</Link></React.Fragment>)}</p>
       )}
-      <Feedback key={article.id} space={space} article={article} />
+      <ArticleFeedback key={article.id} send={(helpful, comment) => api.post(`/kb/${encodeURIComponent(space.id)}/articles/${article.id}/feedback`, { helpful, comment })} />
       <Contact space={space} />
     </article>
   );

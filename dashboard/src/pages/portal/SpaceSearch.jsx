@@ -20,5 +20,5 @@ export default function SpaceSearch() {
     }));
     setFound({ guildId: many ? null : guilds[0]?.id, services: lists.flatMap(l => l.services), articles: lists.flatMap(l => l.articles) });
   };
-  return <div className="@container"><PortalSearch services={found?.services || []} articles={found?.articles || []} guildId={found?.guildId} loading={!found} onFocus={load} /></div>;
+  return <div className="@container"><PortalSearch services={found?.services || []} articles={found?.articles || []} guildId={found?.guildId} space={found?.guildId} loading={!found} onFocus={load} /></div>;
 }

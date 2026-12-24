@@ -89,8 +89,9 @@ router.post('/:guildId/searches', express.json({ limit: '2kb' }), async (req, re
     const space = await kb.publicSpace(req.params.guildId);
     if (!space) return res.status(404).json(NOT_FOUND);
     const ip = crypto.createHash('sha256').update(String(req.ip)).digest('hex').slice(0, 24);
-    if (await allowBurst(`kbsearch:${space.id}:${ip}`, 20, 3600 * 1000)) await kb.searchMiss(space.db, req.body?.q);
-    res.json({ ok: true });
+    // v19.3: → the articles found by their keywords, that the page does not know
+    const ids = await allowBurst(`kbsearch:${space.id}:${ip}`, 20, 3600 * 1000) ? await kb.missed(space.db, req.body?.q, await kb.publicWords(space.db)) : [];
+    res.json({ ok: true, ids });
   } catch (err) { next(err); }
 });
 

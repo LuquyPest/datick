@@ -6,6 +6,7 @@ const { recordEvent, dashboardActor } = require('../../utils/audit');
 const { findFaqMatches } = require('../../utils/faq');
 const kb = require('../../utils/knowledgeBase');
 const KA = require('../../utils/kbAccess');
+const admin = require('../../utils/kbAdmin');
 
 const ANSWER_MAX = 5000;
 const VISIBILITIES = ['members', 'public', 'staff', 'organization', 'team', 'grades'];
@@ -101,7 +102,12 @@ async function checkTargets(db, fields, current = {}) {
 }
 // A team's articles: for its members; v12: a grades' article for those grades and the ones above (founders: all)
 const teamFilter = req => KA.staffFilter(req);
-const shapeEntry = r => ({ ...r, active: !!r.active, view_grade_ids: KA.gradeList(r.view_grade_ids), pending_changes: r.pending_changes ? JSON.parse(r.pending_changes) : null });
+const shapeEntry = r => {
+  const draft = admin.draftOf(r);
+  return { ...r, active: !!r.active, view_grade_ids: KA.gradeList(r.view_grade_ids), pending_changes: r.pending_changes ? JSON.parse(r.pending_changes) : null, draft: draft && { ...draft, ...(draft.view_grade_ids !== undefined ? { view_grade_ids: KA.gradeList(draft.view_grade_ids) } : {}) } };
+};
+// v19.3: the draft of a published article is for the people who write
+const shapeFor = (req, r) => { const e = shapeEntry(r); return canManage(req) ? e : { ...e, draft: null, draft_at: null, draft_by_tag: null }; };
 // The article, if this person reads it (404 otherwise, as if it did not exist)
 async function entryFor(req, id) {
   const f = await teamFilter(req);
@@ -117,8 +123,13 @@ router.get('/', async (req, res) => {
     enabled: !!cfg?.faq_enabled, kbPublic: !!Number(cfg?.kb_public), kbUrl: kb.kbUrl(req.guildId),
     // v12: validation before publication, and whether this person validates
     approval: !!Number(cfg?.kb_approval), canApprove: KA.canApprove(req),
-    entries: rows.map(shapeEntry),
+    entries: rows.map(r => shapeFor(req, r)),
   });
+});
+
+// GET /api/faq/overview — of the articles this person reads: what is wrong, reads in 30 days, comments to handle (v19.3)
+router.get('/overview', async (req, res, next) => {
+  try { res.json({ articles: await admin.overview(req.guildDb, req.guildId, await teamFilter(req)), searches: await admin.openSearches(req.guildDb) }); } catch (err) { next(err); }
 });
 
 // GET /api/faq/search?q= — ids of the articles this person reads, the best first: by their words, and by
@@ -197,6 +208,7 @@ async function createEntry({ db, guildId, actor, by, canApprove }, body) {
       fields.view_grade_ids ?? null, fields.owner_id ?? null, fields.owner_tag ?? null, fields.review_every_days ?? null,
       submitted ? by.id : null, submitted ? by.name : null]
   );
+  await admin.signText(db, r.insertId, by.name, admin.cleanNote(body.note));
   if (submitted) KA.tell(guildId, await KA.approvers(db), `Article à valider : ${fields.question}`, `Proposé par ${by.name}`);
   if (fields.category) await require('../../utils/kbTree').syncArticle(db, r.insertId).catch(() => null); // v8: the tree
   await recordEvent(db, { actor: actor, action: 'faq_create', targetType: 'faq', targetId: r.insertId, details: { question: fields.question, visibility: fields.visibility || 'members', ...(submitted ? { submitted: true } : {}) } });
@@ -211,13 +223,14 @@ async function updateEntry({ db, guildId, actor, by, canApprove }, entry, body) 
   if (bad) return { error: bad };
   // v12: a new review date is reminded again
   if (fields.review_at !== undefined && String(fields.review_at || '') !== String(entry.review_at ? new Date(entry.review_at).toISOString().slice(0, 10) : '')) fields.review_notified_at = null;
+  const note = admin.cleanNote(body.note); // v19.3: what this change is about, kept with the version
   // v12: validation — someone who does not validate never changes what readers see
   if (await KA.approvalOn(db) && !canApprove) {
     if (entry.status === 'published') {
       const changes = Object.fromEntries(KA.PENDING_KEYS.filter(k => fields[k] !== undefined && String(fields[k] ?? '') !== String(entry[k] ?? '')).map(k => [k, fields[k]]));
       for (const k of [...KA.PENDING_KEYS, 'status']) delete fields[k];
       if (Object.keys(changes).length) {
-        const pending = { ...(entry.pending_changes ? JSON.parse(entry.pending_changes) : {}), ...changes, by: by.name, byId: by.id, at: new Date().toISOString() };
+        const pending = { ...(entry.pending_changes ? JSON.parse(entry.pending_changes) : {}), ...changes, note, by: by.name, byId: by.id, at: new Date().toISOString() };
         fields.pending_changes = JSON.stringify(pending);
         fields.review_comment = null;
         KA.tell(guildId, await KA.approvers(db), `Modification à valider : ${entry.question}`, `Proposée par ${by.name}`);
@@ -231,8 +244,8 @@ async function updateEntry({ db, guildId, actor, by, canApprove }, entry, body) 
   const keys = Object.keys(fields);
   // The text changes: the version before is kept (révisions)
   if (['question', 'answer', 'category'].some(k => fields[k] !== undefined && fields[k] !== entry[k])) {
-    await db('INSERT INTO faq_revisions (faq_id, question, answer, category, edited_by_tag) VALUES (?, ?, ?, ?, ?)', [entry.id, entry.question, entry.answer, entry.category || '', entry.created_by_tag || null]);
-    await db('DELETE FROM faq_revisions WHERE faq_id = ? AND id NOT IN (SELECT id FROM (SELECT id FROM faq_revisions WHERE faq_id = ? ORDER BY id DESC LIMIT 50) x)', [entry.id, entry.id]);
+    await admin.keepRevision(db, entry, by.name);
+    await admin.signText(db, entry.id, by.name, note);
   }
   if (keys.length) {
     // v12: « updated » only when what readers see changes (not for a change waiting for validation, an owner, a date)
@@ -241,6 +254,8 @@ async function updateEntry({ db, guildId, actor, by, canApprove }, entry, body) 
     if (fields.category !== undefined && fields.category !== entry.category) await require('../../utils/kbTree').syncArticle(db, entry.id).catch(() => null); // v8: the tree
     await recordEvent(db, { actor: actor, action: 'faq_update', targetType: 'faq', targetId: entry.id, details: { fields: keys, ...(fields.visibility ? { visibility: fields.visibility } : {}), ...(fields.pending_changes ? { pending: true } : {}) } });
   }
+  // v19.3: what is saved came from the draft: it has done its time
+  if (body.fromDraft === true) await admin.dropDraft(db, entry.id);
   const [row] = await db('SELECT * FROM faq_entries WHERE id = ?', [entry.id]);
   return { row };
 }
@@ -283,7 +298,10 @@ router.post('/:id/approve', async (req, res, next) => {
     const me = req.session.user.username;
     if (pending) {
       const set = Object.fromEntries(KA.PENDING_KEYS.filter(k => pending[k] !== undefined).map(k => [k, pending[k]]));
-      if (['question', 'answer', 'category'].some(k => set[k] !== undefined)) await req.guildDb('INSERT INTO faq_revisions (faq_id, question, answer, category, edited_by_tag) VALUES (?, ?, ?, ?, ?)', [entry.id, entry.question, entry.answer, entry.category || '', entry.owner_tag || entry.created_by_tag || null]);
+      if (['question', 'answer', 'category'].some(k => set[k] !== undefined)) {
+        await admin.keepRevision(req.guildDb, entry, pending.by);
+        await admin.signText(req.guildDb, entry.id, pending.by, admin.cleanNote(pending.note), pending.origin === 'restore' ? 'restore' : null);
+      }
       const keys = Object.keys(set);
       await req.guildDb(`UPDATE faq_entries SET ${keys.map(k => `${k} = ?`).join(', ')}${keys.length ? ', ' : ''}pending_changes = NULL, review_comment = NULL, approved_by_tag = ?, approved_at = NOW(), updated_at = NOW() WHERE id = ?`, [...keys.map(k => set[k]), me, entry.id]);
       if (set.category !== undefined) await require('../../utils/kbTree').syncArticle(req.guildDb, entry.id).catch(() => null);
@@ -403,10 +421,10 @@ router.post('/from-ticket', async (req, res, next) => {
 router.get('/insights', async (req, res) => {
   const f = await teamFilter(req);
   const mine = `SELECT id FROM faq_entries WHERE ${f.sql}`;
-  const feedback = await req.guildDb(`SELECT f.id, f.faq_id, e.question, f.helpful, f.comment, f.created_at FROM faq_feedback f JOIN faq_entries e ON e.id = f.faq_id
-    WHERE f.comment IS NOT NULL AND e.id IN (${mine}) ORDER BY f.id DESC LIMIT 50`, f.params);
+  const feedback = await req.guildDb(`SELECT f.id, f.faq_id, e.question, e.owner_id, f.helpful, f.comment, f.created_at, f.handled_at, f.handled_by_tag FROM faq_feedback f JOIN faq_entries e ON e.id = f.faq_id
+    WHERE f.comment IS NOT NULL AND e.id IN (${mine}) ORDER BY f.handled_at IS NOT NULL, f.id DESC LIMIT 100`, f.params);
   const useful = await req.guildDb(`SELECT id, question, helpful_yes, helpful_no, view_count FROM faq_entries WHERE helpful_yes + helpful_no > 0 AND id IN (${mine}) ORDER BY helpful_yes DESC, view_count DESC LIMIT 10`, f.params);
-  const misses = await req.guildDb('SELECT query, misses, last_at FROM kb_searches ORDER BY misses DESC, last_at DESC LIMIT 30');
+  const misses = await admin.searches(req.guildDb, f);
   const review = await req.guildDb(`SELECT id, question, review_at, expires_at FROM faq_entries WHERE ((review_at IS NOT NULL AND review_at <= CURDATE()) OR (expires_at IS NOT NULL AND expires_at <= CURDATE() + INTERVAL 14 DAY)) AND id IN (${mine}) ORDER BY COALESCE(review_at, expires_at) LIMIT 30`, f.params);
   res.json({ feedback, useful, misses, review });
 });
@@ -415,12 +433,64 @@ router.delete('/insights/searches', async (req, res) => {
   await req.guildDb('DELETE FROM kb_searches');
   res.json({ ok: true });
 });
+// PATCH /api/faq/insights/searches { query, state: open | done | ignored, articleId } — a search handled, put aside or taken back (v19.3)
+router.patch('/insights/searches', async (req, res, next) => {
+  try {
+    if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+    const articleId = parseInt(req.body?.articleId) || null;
+    if (articleId && !(await entryFor(req, articleId))) return res.status(404).json({ error: 'Entrée introuvable' });
+    const r = await admin.setSearch(req.guildDb, { query: req.body?.query, state: req.body?.state, articleId }, req.session.user.username);
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'kb_search_state', ...(articleId ? { targetType: 'faq', targetId: articleId } : {}), details: { query: String(req.body.query).slice(0, 100), state: req.body.state } });
+    res.json(r);
+  } catch (err) { next(err); }
+});
+// PATCH /api/faq/feedback/:id { handled } — a reader's comment read and dealt with (v19.3): « Paramètres » or the owner of the article
+router.patch('/feedback/:id', async (req, res, next) => {
+  try {
+    if (typeof req.body?.handled !== 'boolean') return res.status(400).json({ error: 'handled invalide' });
+    const [f] = await req.guildDb('SELECT id, faq_id FROM faq_feedback WHERE id = ?', [parseInt(req.params.id) || 0]);
+    const entry = f && await entryFor(req, f.faq_id);
+    if (!entry) return res.status(404).json({ error: 'Avis introuvable' });
+    if (!canManage(req) && String(entry.owner_id) !== String(req.session.user.id)) return res.status(403).json({ error: 'Permission insuffisante' });
+    await req.guildDb(`UPDATE faq_feedback SET handled_at = ${req.body.handled ? 'NOW()' : 'NULL'}, handled_by_tag = ? WHERE id = ?`, [req.body.handled ? req.session.user.username : null, f.id]);
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'faq_feedback_handled', targetType: 'faq', targetId: entry.id, details: { handled: req.body.handled } });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+// PUT /api/faq/:id/draft { …fields, since } — a published article worked on without changing what readers see;
+// since: the date of the draft this one starts from. DELETE drops it (v19.3)
+router.put('/:id/draft', async (req, res, next) => {
+  try {
+    if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+    const entry = await entryFor(req, parseInt(req.params.id) || 0);
+    if (!entry) return res.status(404).json({ error: 'Entrée introuvable' });
+    const { fields, error } = clean(req.body || {}, true);
+    if (error) return res.status(400).json({ error });
+    const r = await admin.saveDraft(req.guildDb, entry, fields, req.session.user.username, req.body.since);
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'faq_draft', targetType: 'faq', targetId: entry.id, details: { question: entry.question } });
+    const [row] = await req.guildDb('SELECT * FROM faq_entries WHERE id = ?', [entry.id]);
+    res.json(shapeEntry(row));
+  } catch (err) { next(err); }
+});
+router.delete('/:id/draft', async (req, res, next) => {
+  try {
+    if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+    const entry = await entryFor(req, parseInt(req.params.id) || 0);
+    if (!entry) return res.status(404).json({ error: 'Entrée introuvable' });
+    await admin.dropDraft(req.guildDb, entry.id);
+    if (entry.draft) await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'faq_draft_drop', targetType: 'faq', targetId: entry.id, details: { question: entry.question } });
+    const [row] = await req.guildDb('SELECT * FROM faq_entries WHERE id = ?', [entry.id]);
+    res.json(shapeEntry(row));
+  } catch (err) { next(err); }
+});
 // GET /api/faq/:id/feedback — the readers' comments on one article; /:id/activity — its journal (who, what, when) (v15.5)
 router.get('/:id/feedback', async (req, res, next) => {
   try {
     const entry = await entryFor(req, parseInt(req.params.id) || 0);
     if (!entry) return res.status(404).json({ error: 'Entrée introuvable' });
-    res.json(await req.guildDb('SELECT id, helpful, comment, created_at FROM faq_feedback WHERE faq_id = ? AND comment IS NOT NULL ORDER BY id DESC LIMIT 200', [entry.id]));
+    res.json(await req.guildDb('SELECT id, helpful, comment, created_at, handled_at, handled_by_tag FROM faq_feedback WHERE faq_id = ? AND comment IS NOT NULL ORDER BY id DESC LIMIT 200', [entry.id]));
   } catch (err) { next(err); }
 });
 router.get('/:id/activity', async (req, res, next) => {
@@ -432,7 +502,7 @@ router.get('/:id/activity', async (req, res, next) => {
 });
 router.get('/:id/revisions', async (req, res) => {
   if (!(await entryFor(req, parseInt(req.params.id) || 0))) return res.status(404).json({ error: 'Entrée introuvable' });
-  res.json(await req.guildDb('SELECT id, question, answer, category, edited_by_tag, created_at FROM faq_revisions WHERE faq_id = ? ORDER BY id DESC LIMIT 50', [parseInt(req.params.id) || 0]));
+  res.json(await req.guildDb('SELECT id, question, answer, category, edited_by_tag, created_at, written_by_tag, written_at, note, origin FROM faq_revisions WHERE faq_id = ? ORDER BY id DESC LIMIT 50', [parseInt(req.params.id) || 0]));
 });
 router.post('/:id/revisions/:revId/restore', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
@@ -441,13 +511,14 @@ router.post('/:id/revisions/:revId/restore', async (req, res) => {
   if (!rev) return res.status(404).json({ error: 'Version introuvable' });
   // v12: with the validation on, going back to a version is a change to validate
   if (entry.status === 'published' && await KA.approvalOn(req.guildDb) && !KA.canApprove(req)) {
-    const pending = { ...(entry.pending_changes ? JSON.parse(entry.pending_changes) : {}), question: rev.question, answer: rev.answer, category: rev.category, by: req.session.user.username, byId: String(req.session.user.id), at: new Date().toISOString() };
+    const pending = { ...(entry.pending_changes ? JSON.parse(entry.pending_changes) : {}), question: rev.question, answer: rev.answer, category: rev.category, note: null, origin: 'restore', by: req.session.user.username, byId: String(req.session.user.id), at: new Date().toISOString() };
     await req.guildDb('UPDATE faq_entries SET pending_changes = ? WHERE id = ?', [JSON.stringify(pending), entry.id]);
     KA.tell(req.guildId, await KA.approvers(req.guildDb), `Modification à valider : ${entry.question}`, `Proposée par ${req.session.user.username}`);
     const [row] = await req.guildDb('SELECT * FROM faq_entries WHERE id = ?', [entry.id]);
     return res.json(shapeEntry(row));
   }
-  await req.guildDb('INSERT INTO faq_revisions (faq_id, question, answer, category, edited_by_tag) VALUES (?, ?, ?, ?, ?)', [entry.id, entry.question, entry.answer, entry.category || '', req.session.user.username]);
+  await admin.keepRevision(req.guildDb, entry, req.session.user.username);
+  await admin.signText(req.guildDb, entry.id, req.session.user.username, null, 'restore');
   await req.guildDb('UPDATE faq_entries SET question = ?, answer = ?, category = ?, updated_at = NOW() WHERE id = ?', [rev.question, rev.answer, rev.category, entry.id]);
   await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'faq_update', targetType: 'faq', targetId: entry.id, details: { restored: rev.id } });
   const [row] = await req.guildDb('SELECT * FROM faq_entries WHERE id = ?', [entry.id]);
@@ -474,6 +545,7 @@ router.delete('/:id', async (req, res) => {
   if (!entry) return res.status(404).json({ error: 'Entrée introuvable' });
   await require('../../utils/kbImages').removeForArticle(req.guildDb, req.guildId, entry.id);
   await req.guildDb('DELETE FROM faq_entries WHERE id = ?', [entry.id]);
+  await req.guildDb('DELETE FROM faq_reads WHERE faq_id = ?', [entry.id]);
   await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'faq_delete', targetType: 'faq', targetId: entry.id, details: { question: entry.question } });
   res.json({ ok: true });
 });

@@ -16,12 +16,12 @@ import { dropScan, readScan } from './kept';
 
 // Opening a ticket: the space, the service, its form (pages/MemberPortal.jsx)
 
-export function ServicePicker({ services, articles = [], onPick }) {
+export function ServicePicker({ services, articles = [], onPick, space = null }) {
   const [searching, setSearching] = useState(false);
   return (
     <div className="space-y-4 @container">
       <p className="text-sm text-ink-2 font-medium">{STR.catalogTitle}</p>
-      <PortalSearch services={services} articles={articles} onPick={onPick} onQuery={setSearching} />
+      <PortalSearch services={services} articles={articles} space={space} onPick={onPick} onQuery={setSearching} />
       {!searching && <ServiceGroups services={services} columns={2} onPick={onPick} />}
       <button type="button" onClick={() => onPick('other')} className="text-sm text-primary-light underline">{STR.otherRequest}</button>
     </div>
@@ -143,7 +143,7 @@ export function NewTicket({ me }) {
         </div>
       )}
       {formGone && !service && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-3 text-sm text-ink-1">{STR.publicForm.notForYou}</p>}
-      {picking && <ServicePicker services={services} articles={faq} onPick={s => pick(s)} />}
+      {picking && <ServicePicker services={services} articles={faq} space={guildId} onPick={s => pick(s)} />}
       {!picking && <>
       {service && (
         <div className="flex items-center gap-2 text-sm">
@@ -186,7 +186,7 @@ export function NewTicket({ me }) {
       {suggestions.length > 0 && (
         <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-2">
           <p className="text-xs font-semibold text-primary-light">{STR.maybe}</p>
-          <FaqList entries={suggestions} query="" />
+          <FaqList entries={suggestions} query="" space={guildId} />
         </div>
       )}
       {already.length > 0 && (

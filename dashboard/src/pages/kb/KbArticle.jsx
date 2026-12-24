@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, CheckCircle2, Download, ExternalLink, Loader2, Pencil, Power, Trash2 } from 'lucide-react';
+import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, Download, ExternalLink, FilePen, GitCompare, Loader2, Pencil, Power, Trash2, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api';
 import ArticleContent from '../../components/kb/ArticleContent';
 import KbProperties from '../../components/kb/KbProperties';
+import { Comment } from '../../components/kb/KbReaders';
 import VersionDiff from '../../components/kb/VersionDiff';
 import { INPUT } from '../../components/ObjectPicker';
 import RecordPage, { ActivityTab, PRIMARY, SECONDARY } from '../../components/RecordPage';
-import { DueBadge, LANG_CODES, LANG_LABELS, StateBadge, VisibilityBadge, askReject, categoriesOf, failed, isDue, savedToast, stateOf, updatedAt, useKbChoices } from '../../components/kb/kbShared';
+import { DueBadge, LANG_CODES, LANG_LABELS, StateBadge, VisibilityBadge, askReject, categoriesOf, confirmDrop, failed, isDue, problemsOf, publishDraft, savedToast, stateOf, updatedAt, useKbChoices } from '../../components/kb/kbShared';
 import { hasDraft } from '../../hooks/useDraft';
 import { confirmToast } from '../../utils/confirmToast';
 import { fmtDate } from '../../utils/format';
@@ -32,48 +33,78 @@ function Pending({ entry, canApprove, onApprove, onReject }) {
         {canApprove && <><button type="button" onClick={onApprove} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-600"><CheckCircle2 size={13} aria-hidden="true" />Valider</button>
           <button type="button" onClick={onReject} className="px-3 py-2 rounded-lg text-xs border border-red-500/30 text-red-300 hover:bg-red-500/10">Refuser</button></>}
       </div>
+      {p?.note && <p className="text-sm text-ink-2"><span>Ce qui change :</span> <span translate="no">{p.note}</span></p>}
       {text && <VersionDiff fields={fields} before="Publié" after="Proposé" />}
       {others.length > 0 && <p className="text-xs text-ink-2"><span>Change aussi :</span> {others.map((o, i) => <React.Fragment key={o}>{i > 0 && ', '}<span>{o}</span></React.Fragment>)}</p>}
     </section>
   );
 }
 
-// The rows hold the text replaced by each change, dated when it was replaced: a version was written when
-// the one before it was replaced (or with the article)
+// The rows hold the text replaced by each change. v19.3: each keeps who wrote it, when and why; the ones of
+// before say only when: a version was written when the one before it was replaced (or with the article)
 function Versions({ entry, canManage, onRestored }) {
   const [list, setList] = useState(null);
-  const [pair, setPair] = useState(['0', 'now']);
+  const [open, setOpen] = useState('now'), [whole, setWhole] = useState(false);
+  const [pair, setPair] = useState(null);
   const key = `${entry.id}:${entry.updated_at}`;
-  useEffect(() => { api.get(`/faq/${entry.id}/revisions`).then(r => { setList(Array.isArray(r.data) ? r.data : []); setPair(['0', 'now']); }).catch(() => setList(false)); }, [entry.id, key]);
+  useEffect(() => { api.get(`/faq/${entry.id}/revisions`).then(r => { setList(Array.isArray(r.data) ? r.data : []); setPair(null); setOpen('now'); }).catch(() => setList(false)); }, [entry.id, key]);
   if (list === null) return <Wait />;
   if (!list) return <p className="text-sm text-ink-3">Indisponible.</p>;
   if (!list.length) return <p className="text-sm text-ink-3">Une seule version : le texte n'a pas changé depuis sa création.</p>;
-  const written = i => list[i + 1]?.created_at || (list.length < 50 ? entry.created_at : null);
-  const versions = [{ id: 'now', name: `Version actuelle · ${fmtDate(list[0].created_at)}`, ...entry, id2: null }, ...list.map((v, i) => ({ ...v, id: String(i), id2: v.id, name: `Version ${list.length - i} · ${fmtDate(written(i))}` }))];
-  const [a, b] = pair.map(id => versions.find(v => v.id === id) || versions[0]);
-  const restore = async () => {
+  const replaced = i => list[i + 1]?.created_at || (list.length < 50 ? entry.created_at : null);
+  const versions = [{ ...entry, id: 'now', id2: null, by: entry.text_by_tag, at: entry.text_at || list[0].created_at, note: entry.text_note, origin: entry.text_origin, title: 'Version actuelle' },
+    ...list.map((v, i) => ({ ...v, id: String(i), id2: v.id, by: v.written_by_tag, at: v.written_at || replaced(i), title: `Version ${list.length - i}` }))];
+  const nameOf = v => `${v.title} · ${fmtDate(v.at)}`;
+  const restore = async v => {
     if (!await confirmToast('Revenir à cette version ? Le texte actuel reste dans les versions.')) return;
-    try { await api.post(`/faq/${entry.id}/revisions/${a.id2}/restore`); toast.success('Version rétablie'); onRestored(); } catch (err) { failed(err); }
+    try { await api.post(`/faq/${entry.id}/revisions/${v.id2}/restore`); toast.success('Version rétablie'); onRestored(); } catch (err) { failed(err); }
   };
-  const pick = (i, label) => <label className="flex-1 min-w-52 text-xs text-ink-3 space-y-1"><span>{label}</span><select value={pair[i]} onChange={e => setPair(p => p.map((x, j) => (j === i ? e.target.value : x)))} className={INPUT}>{versions.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>;
+  const pick = (i, label) => <label className="flex-1 min-w-52 text-xs text-ink-3 space-y-1"><span>{label}</span><select value={pair[i]} onChange={e => setPair(p => p.map((x, j) => (j === i ? e.target.value : x)))} className={INPUT}>{versions.map(v => <option key={v.id} value={v.id}>{nameOf(v)}</option>)}</select></label>;
+  const at = id => versions.find(v => v.id === id) || versions[0];
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-3">{pick(0, 'Comparer')}{pick(1, 'avec')}
-        {canManage && a.id2 && <button type="button" onClick={restore} className={SECONDARY}>Revenir à la première</button>}</div>
-      <VersionDiff fields={fieldsOf(a, b)} before={a.name} after={b.name} />
+      <div className="flex flex-wrap items-center gap-2"><p className="flex-1 min-w-48 text-xs text-ink-3">Les 50 dernières versions du texte, la plus récente d'abord.</p>
+        <button type="button" aria-expanded={!!pair} onClick={() => setPair(pair ? null : ['0', 'now'])} className={SECONDARY}><GitCompare size={13} aria-hidden="true" />Comparer deux versions</button></div>
+      {pair ? <><div className="flex flex-wrap items-end gap-3">{pick(0, 'Comparer')}{pick(1, 'avec')}</div><VersionDiff fields={fieldsOf(at(pair[0]), at(pair[1]))} before={nameOf(at(pair[0]))} after={nameOf(at(pair[1]))} /></> : (
+        <ol className="space-y-2">
+          {versions.map((v, i) => {
+            const before = versions[i + 1], shown = open === v.id;
+            return (
+              <li key={v.id} className="rounded-2xl border border-overlay/6 bg-surface-card overflow-hidden">
+                <h3><button type="button" aria-expanded={shown} onClick={() => { setOpen(shown ? null : v.id); setWhole(false); }} className="w-full flex flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-3 text-left hover:bg-overlay/3">
+                  <span className="text-sm font-medium text-ink-1">{v.title}</span>
+                  <span className="text-xs text-ink-3">{fmtDate(v.at)}</span>{v.by && <span className="text-xs text-ink-3" translate="no">{v.by}</span>}
+                  {v.origin === 'restore' && <span className="text-xs text-ink-3">Retour à une version d'avant</span>}
+                  <ChevronDown size={15} aria-hidden="true" className={`ml-auto text-ink-3 ${shown ? 'rotate-180' : ''}`} />
+                  {v.note && <span translate="no" className="w-full text-xs text-ink-2">{v.note}</span>}
+                </button></h3>
+                {shown && <div className="px-4 pb-4 space-y-3 border-t border-overlay/6 pt-3">
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)} className={SECONDARY}>{whole ? 'Voir ce qui a changé' : 'Lire en entier'}</button>
+                    {canManage && v.id2 && <button type="button" onClick={() => restore(v)} className={SECONDARY}><Undo2 size={13} aria-hidden="true" />Revenir à cette version</button>}
+                  </div>
+                  {whole ? <article className="space-y-2"><h4 translate="no" className="text-base font-bold text-ink-1">{v.question}</h4><ArticleContent text={v.answer} heading={5} /></article>
+                    : before ? <VersionDiff fields={fieldsOf(before, v)} before={nameOf(before)} after={nameOf(v)} /> : <p className="text-xs text-ink-3">La plus ancienne gardée : rien à comparer.</p>}
+                </div>}
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 }
 
-function Feedback({ entry }) {
+function Feedback({ entry, may, reload }) {
   const [list, setList] = useState(null);
-  useEffect(() => { api.get(`/faq/${entry.id}/feedback`).then(r => setList(Array.isArray(r.data) ? r.data : [])).catch(() => setList(false)); }, [entry.id]);
+  const load = () => api.get(`/faq/${entry.id}/feedback`).then(r => setList(Array.isArray(r.data) ? r.data : [])).catch(() => setList(false));
+  useEffect(() => { load(); }, [entry.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (list === null) return <Wait />;
   if (!list) return <p className="text-sm text-ink-3">Indisponible.</p>;
   return (
     <section className={CARD}>
       <p className="text-sm text-ink-2">{`${entry.helpful_yes || 0} utile(s), ${entry.helpful_no || 0} pas utile(s)`}</p>
-      {list.length === 0 ? <p className="mt-2 text-sm text-ink-3">Aucun commentaire.</p> : <ul className="mt-2 divide-y divide-overlay/5">{list.map(f => <li key={f.id} className="py-2.5 text-sm text-ink-1"><p translate="no" className="whitespace-pre-wrap wrap-anywhere">{f.comment}</p><p className="text-xs text-ink-3"><span>{f.helpful ? 'Utile' : 'Pas utile'}</span> · <time>{fmtDate(f.created_at)}</time></p></li>)}</ul>}
+      {list.length === 0 ? <p className="mt-2 text-sm text-ink-3">Aucun commentaire.</p> : <ul className="mt-2 divide-y divide-overlay/5">{[...list].sort((a, b) => !!a.handled_at - !!b.handled_at).map(f => <Comment key={f.id} f={f} may={may} onDone={() => { load(); reload(); }} />)}</ul>}
     </section>
   );
 }
@@ -111,12 +142,20 @@ export default function KbArticle({ kb: { data, reload, canManage, user }, id })
   const tabs = [
     { id: 'article', label: 'Article', content: <>
       {waiting && <Pending entry={entry} canApprove={data.canApprove} onApprove={() => act(() => api.post(`/faq/${id}/approve`), 'Validé')} onReject={reject} />}
+      {entry.draft && <section aria-label="Brouillon à publier" className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4">
+        <FilePen size={16} className="shrink-0 text-amber-400" aria-hidden="true" /><p className="flex-1 min-w-48 text-sm text-ink-2">{`Brouillon de ${entry.draft_by_tag || '—'}, du ${fmtDate(entry.draft_at)}. Les lecteurs voient toujours le texte publié.`}</p>
+        <button type="button" onClick={async () => { if (await confirmDrop()) act(() => api.delete(`/faq/${id}/draft`), 'Brouillon abandonné'); }} className={SECONDARY}>Abandonner</button>
+        <button type="button" onClick={async () => { try { savedToast((await publishDraft(entry)).data, entry); await reload(); } catch (err) { failed(err); } }} className={SECONDARY}>{data.approval && !data.canApprove ? 'Soumettre pour validation' : 'Publier'}</button>
+        <Link to={`/faq/${id}/modifier`} className={SECONDARY}>Reprendre</Link>
+        <details className="w-full"><summary className="tap cursor-pointer text-xs text-primary-light">Voir ce qui change</summary><div className="mt-3"><VersionDiff fields={fieldsOf(entry, { ...entry, ...entry.draft })} before="Publié" after="Brouillon" /></div></details>
+      </section>}
+      {entry.problems.length > 0 && <ul aria-label="À corriger" className="rounded-2xl border border-red-500/25 bg-red-500/5 p-4 space-y-1.5">{problemsOf(entry).map(t => <li key={t} className="flex gap-2 text-sm text-ink-2"><AlertTriangle size={14} className="mt-0.5 shrink-0 text-red-400" aria-hidden="true" /><span>{t}</span></li>)}</ul>}
       {entry.review_comment && <p className="text-sm text-red-200 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3"><span>Refusé :</span> <span translate="no">{entry.review_comment}</span></p>}
       {canManage && hasDraft(`kb:${user?.guildId || ''}:${id}:`) && <p className="text-sm text-ink-2 bg-primary/8 border border-primary/25 rounded-xl px-4 py-3">Tu as un texte non enregistré sur cet article. <Link to={`/faq/${id}/modifier`} className="text-primary-light underline">Le reprendre</Link></p>}
       <article className={CARD}><ArticleContent text={entry.answer} /></article>
     </> },
     { id: 'versions', label: 'Versions', content: <Versions entry={entry} canManage={canManage} onRestored={reload} /> },
-    { id: 'avis', label: 'Avis', count: (entry.helpful_yes || 0) + (entry.helpful_no || 0), content: <Feedback entry={entry} /> },
+    { id: 'avis', label: 'Avis', count: (entry.helpful_yes || 0) + (entry.helpful_no || 0), content: <Feedback entry={entry} may={canManage || String(entry.owner_id) === String(user?.id)} reload={reload} /> },
     { id: 'traductions', label: 'Traductions', content: <Translations entry={entry} entries={data.entries} canManage={canManage} /> },
     { id: 'activite', label: 'Activité', content: <ActivityTab url={`/faq/${id}/activity`} /> },
   ];

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FileText, Folder, FolderPlus, GripVertical, Pencil, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FilePlus, FileText, Folder, FolderPlus, GripVertical, Pencil, Trash2 } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { ask, askText } from '../utils/ask';
@@ -29,6 +30,7 @@ export default function KbTree({ canEdit, onOpenArticle, onChange }) {
   const all = flatten(data.categories);
   const articlesOf = cid => data.articles.filter(a => (a.categoryId || null) === cid);
   const siblingsOf = c => (c.parentId ? all.find(x => x.id === c.parentId)?.children || [] : data.categories);
+  const pathOf = c => { const p = c.parentId && all.find(x => x.id === c.parentId); return p ? `${pathOf(p)} › ${c.name}` : c.name; };
   const add = async parentId => { const n = parentId ? await askText('Nom de la sous-catégorie') : name; if (!n?.trim()) return; call(api.post('/faq/categories', { name: n, parentId })); if (!parentId) setName(''); };
   const rename = async c => { const n = await askText('Nouveau nom', c.name); if (n?.trim() && n !== c.name) call(api.patch(`/faq/categories/${c.id}`, { name: n })); };
   const remove = async c => { if (await ask(`Supprimer la catégorie « ${c.name} » ? Ses articles et sous-catégories remontent d'un niveau.`)) call(api.delete(`/faq/categories/${c.id}`)); };
@@ -76,6 +78,7 @@ export default function KbTree({ canEdit, onOpenArticle, onChange }) {
             <span className="ml-auto flex items-center gap-0.5 shrink-0">
               <button type="button" disabled={index === 0} onClick={() => move('category', c.id, c.parentId, index - 1)} aria-label={`Monter « ${c.name} »`} className="tap text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowUp size={11} /></button>
               <button type="button" disabled={index === sibs.length - 1} onClick={() => move('category', c.id, c.parentId, index + 1)} aria-label={`Descendre « ${c.name} »`} className="tap text-ink-4 hover:text-ink-1 disabled:opacity-30"><ArrowDown size={11} /></button>
+              <Link to={`/faq/nouveau?categorie=${encodeURIComponent(pathOf(c))}`} aria-label={`Écrire un article dans « ${c.name} »`} className="tap text-ink-4 hover:text-ink-1"><FilePlus size={11} /></Link>
               {c.depth < 2 && <button type="button" onClick={() => add(c.id)} aria-label={`Sous-catégorie dans « ${c.name} »`} className="tap text-ink-4 hover:text-ink-1"><FolderPlus size={11} /></button>}
               <button type="button" onClick={() => rename(c)} aria-label={`Renommer « ${c.name} »`} className="tap text-ink-4 hover:text-ink-1"><Pencil size={11} /></button>
               <button type="button" onClick={() => remove(c)} aria-label={`Supprimer « ${c.name} »`} className="tap text-ink-4 hover:text-red-400"><Trash2 size={11} /></button>

@@ -51,15 +51,24 @@ async function publicArticle(db, id, { count = false, lang = null } = {}) {
     const t = family.find(x => x.lang === lang && x.id !== a.id);
     if (t) [a] = await db(`SELECT id, question, answer, category, updated_at, created_at, lang, translation_of FROM faq_entries WHERE id = ?`, [t.id]);
   }
-  if (count) await db('UPDATE faq_entries SET view_count = view_count + 1 WHERE id = ?', [a.id]).catch(() => null);
+  if (count) await countRead(db, a.id);
   const { translation_of, ...out } = a;
   return { ...out, translations: family.filter(x => x.id !== a.id).map(x => ({ id: x.id, lang: x.lang || null })) };
+}
+
+// One more read, on its day (v19.3)
+async function countRead(db, id) {
+  await db('UPDATE faq_entries SET view_count = view_count + 1 WHERE id = ?', [id]).catch(() => null);
+  await db('INSERT INTO faq_reads (faq_id, day, n) VALUES (?, CURDATE(), 1) ON DUPLICATE KEY UPDATE n = n + 1', [id]).catch(() => null);
 }
 
 // Readers' feedback (« did it help? ») and what they looked for in vain
 async function feedback(db, id, helpful, comment) {
   const [a] = await db(`SELECT id FROM faq_entries WHERE id = ? AND ${PUBLIC}`, [id]);
-  if (!a) return null;
+  return a ? keepFeedback(db, id, helpful, comment) : null;
+}
+// The article is one this reader sees: checked by the caller. Nothing says who they are
+async function keepFeedback(db, id, helpful, comment) {
   await db(`UPDATE faq_entries SET ${helpful ? 'helpful_yes = helpful_yes + 1' : 'helpful_no = helpful_no + 1'} WHERE id = ?`, [id]);
   const text = typeof comment === 'string' ? comment.replace(/\s+/g, ' ').trim().slice(0, 1000) : '';
   await db('INSERT INTO faq_feedback (faq_id, helpful, comment) VALUES (?, ?, ?)', [id, helpful ? 1 : 0, text || null]);
@@ -71,4 +80,15 @@ async function searchMiss(db, q) {
   await db('INSERT INTO kb_searches (query, misses, last_at) VALUES (?, 1, NOW()) ON DUPLICATE KEY UPDATE misses = misses + 1, last_at = NOW()', [query]);
 }
 
-module.exports = { LIVE, feedback, searchMiss, publicSpace, kbEnabled, publicArticles, publicArticle, kbUrl, MAX_ARTICLES };
+// A search that shows nothing on the page (v19.3): the articles found by the words the team gave them
+// (« mots-clés », never sent to a reader), or one more search in vain. rows: the articles this reader sees
+async function missed(db, q, rows) {
+  const { fold, wordsOf } = require('./kbAdmin');
+  const words = wordsOf(String(q || '').slice(0, 200));
+  const found = words.length ? rows.filter(a => { const t = fold(`${a.question} ${a.answer} ${a.category} ${a.keywords}`); return words.every(w => t.includes(w)); }).slice(0, 6).map(a => a.id) : [];
+  if (!found.length) await searchMiss(db, q);
+  return found;
+}
+const publicWords = db => db(`SELECT id, question, answer, category, keywords FROM faq_entries WHERE ${PUBLIC} AND translation_of IS NULL ORDER BY id LIMIT ${MAX_ARTICLES}`);
+
+module.exports = { countRead, keepFeedback, missed, publicWords, LIVE, feedback, searchMiss, publicSpace, kbEnabled, publicArticles, publicArticle, kbUrl, MAX_ARTICLES };
