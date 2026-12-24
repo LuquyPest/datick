@@ -2,13 +2,15 @@
 // comparison with the previous period, read from GET /api/analytics/builder. The choice lives in
 // the address (?tab=builder&rows=…), so a report is shared or bookmarked by its link.
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Table2, Link as LinkIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CalendarClock, Download, Table2, Link as LinkIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api';
 import { SkeletonCard } from './Skeleton';
 import { fmtMinutes } from './SlaBadge';
 import { fmtDay } from '../utils/format';
 import Figure from './Figure';
+import SavedReport from './reports/SavedReport';
 
 export const DIMENSIONS = [
   ['team', 'Équipe'], ['category', 'Catégorie'], ['subject', 'Sujet'], ['channel', 'Canal'], ['type', 'Type'],
@@ -67,7 +69,8 @@ function Delta({ m, cur, prev }) {
 }
 
 // `period` is the one of the page; `onQuery` writes in the address
-export default function ReportBuilder({ period, query, onQuery }) {
+// rights: may share a report and schedule its sending
+export default function ReportBuilder({ period, query, onQuery, rights = false }) {
   const [opts, setOpts] = useState(() => fromUrl(query));
   const [data, setData] = useState(null);
   const set = patch => setOpts(o => {
@@ -116,6 +119,7 @@ export default function ReportBuilder({ period, query, onQuery }) {
 
   return (
     <div className="space-y-5">
+      <SavedReport id={Number(query.get('saved')) || null} options={{ ...opts, days: Number(period.id) || null }} rights={rights} onSaved={id => onQuery({ saved: id ? String(id) : null })} />
       <div className={`${card} space-y-4`}>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs text-ink-3 space-y-1">
@@ -135,13 +139,17 @@ export default function ReportBuilder({ period, query, onQuery }) {
             <input type="checkbox" checked={opts.compare} onChange={e => set({ compare: e.target.checked })} className="accent-primary" />
             Comparer à la période précédente
           </label>
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
             <button type="button" onClick={copyLink} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-ink-2 bg-surface border border-overlay/8 hover:text-ink-1">
               <LinkIcon size={12} /> Copier le lien
             </button>
-            <a href={`/api/analytics/export/builder.csv?${qs}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-light bg-primary/10 border border-primary/20 hover:bg-primary/20">
-              <Download size={12} /> CSV
-            </a>
+            {['csv', 'xlsx', 'pdf'].map(f => (
+              <a key={f} href={`/api/analytics/export/builder.${f}?${qs}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-light bg-primary/10 border border-primary/20 hover:bg-primary/20">
+                <Download size={12} /> {f.toUpperCase()}
+              </a>
+            ))}
+            {rights && <Link to={`/analytics/programmes/nouveau?${new URLSearchParams({ contenu: 'builder', rows: opts.rows, measures: opts.measures.join(','), ...(opts.cols ? { cols: opts.cols } : {}), ...(opts.compare ? { compare: '1' } : {}) })}`}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-ink-2 bg-surface border border-overlay/8 hover:text-ink-1"><CalendarClock size={12} aria-hidden="true" />Programmer l'envoi</Link>}
           </div>
         </div>
         <fieldset>

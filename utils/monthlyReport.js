@@ -168,12 +168,15 @@ async function sendMonthlyReports(client) {
   const month = previousMonth();
   let sent = 0;
   for (const { guild_id, guild_name } of await getActiveGuilds()) {
+    const db = getTenantDb(guild_id);
+    let line = null; // the history of the sendings (utils/reportSendings.js, v19.1)
+    const write = e => line && require('./reportSendings').write(db, { ...line, ...e });
     try {
-      const db = getTenantDb(guild_id);
       const [cfg] = await db('SELECT monthly_report_channel_id FROM guild_config WHERE id = 1');
       if (!cfg?.monthly_report_channel_id) continue;
       const channel = await fetchGuildChannel(client, guild_id, cfg.monthly_report_channel_id);
-      if (!channel?.isTextBased?.()) continue;
+      line = { kind: 'monthly', name: month, format: 'pdf', recipients: [{ channel: cfg.monthly_report_channel_id }] };
+      if (!channel?.isTextBased?.()) { await write({ result: 'failed', reason: 'channel' }); continue; }
       const stats = await computeMonthlyStats(db, month);
       const pdf = await renderReportPdf(stats, guild_name || guild_id);
       await channel.send({
@@ -181,7 +184,9 @@ async function sendMonthlyReports(client) {
         files: [{ attachment: pdf, name: `rapport-${month}.pdf` }],
       });
       sent++;
+      await write({ total: stats.opened, result: 'done' });
     } catch (err) {
+      await write({ result: 'failed', reason: 'discord' });
       logger.error('Rapport mensuel', { guildId: guild_id, err: err.message });
     }
   }

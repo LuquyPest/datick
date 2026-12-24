@@ -76,19 +76,23 @@ async function managerEmail(userId) {
 
 // One space: every organisation with the monthly report ticked and a manager with a verified e-mail
 async function sendForGuild({ db, guildId, guildName }, month = previousMonth()) {
-  const list = await db('SELECT id, manager_id FROM organizations WHERE monthly_report = 1 AND manager_id IS NOT NULL').catch(() => []);
+  const sendings = require('./reportSendings');
+  const list = await db('SELECT id, name, manager_id FROM organizations WHERE monthly_report = 1 AND manager_id IS NOT NULL').catch(() => []);
   let sent = 0;
   for (const o of list) {
+    const line = { kind: 'org', refId: o.id, name: o.name, format: 'pdf' };
+    let to = null;
     try {
-      const to = await managerEmail(o.manager_id);
-      if (!to) continue;
+      to = await managerEmail(o.manager_id);
+      if (!to) { await sendings.write(db, { ...line, result: 'failed', reason: 'no_email' }); continue; }
       const vis = await require('./planning').visFor(db, o.manager_id);
       const s = await compute(db, o.id, month, vis);
       await require('./instanceMail').sendInstanceMail({ to, template: 'orgReport',
         vars: { space: guildName || 'Support', organization: s.organization.name, month: s.label, opened: s.opened, closed: s.closed },
         attachments: [{ filename: `rapport-${month}.pdf`, content: await pdf(s), contentType: 'application/pdf' }] });
       sent++;
-    } catch (err) { logger.error('Rapport d\'organisation', { guildId, organizationId: o.id, err: err.message }); }
+      await sendings.write(db, { ...line, recipients: [{ to, ok: true }], total: s.opened, result: 'done' });
+    } catch (err) { await sendings.write(db, { ...line, recipients: to ? [{ to, ok: false }] : [], result: 'failed', reason: sendings.reasonOf(err) }); logger.error('Rapport d\'organisation', { guildId, organizationId: o.id, err: err.message }); }
   }
   return sent;
 }

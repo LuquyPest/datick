@@ -447,6 +447,33 @@ router.get('/export/builder.csv', async (req, res) => {
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
+// The same table as a spreadsheet or a PDF (v19.1)
+router.get(['/export/builder.xlsx', '/export/builder.pdf'], async (req, res, next) => {
+  try {
+    const fmt = req.path.endsWith('.pdf') ? 'pdf' : 'xlsx', r = await builderOf(req), day = d => d.toISOString().slice(0, 10), last = new Date(r.period.to.getTime() - (r.days ? 0 : 864e5));
+    const out = await sched().renderRows(builder.csvRows(r), fmt, { sheet: 'Rapport', title: `Rapport : ${builder.DIMENSION_LABEL[r.rows]}${r.cols ? ` × ${builder.DIMENSION_LABEL[r.cols]}` : ''}`, subtitle: `du ${day(r.period.from)} au ${day(last)} · ${r.total} ticket(s)` });
+    res.setHeader('Content-Type', out.type);
+    res.setHeader('Content-Disposition', `attachment; filename="rapport-${r.rows}${r.cols ? `-${r.cols}` : ''}-${stamp()}.${fmt}"`);
+    res.send(out.buffer);
+  } catch (err) { next(err); }
+});
+
+// ── Reports kept under a name (utils/savedReports.js, v19.1): one's own, and those shared ──
+const saved = require('../../utils/savedReports');
+const savedActor = req => ({ userId: String(req.session.user.id), isFounder: !!req.userIsFondateur, canShare: !!canSchedule(req) });
+const savedAnswer = async (req, res, r) => (r.error ? res.status(r.status || 400).json({ error: r.error }) : res.json({ id: r.id, reports: await saved.list(req.guildDb, req.session.user.id) }));
+router.get('/saved', async (req, res, next) => {
+  try { res.json({ reports: await saved.list(req.guildDb, req.session.user.id) }); } catch (err) { next(err); }
+});
+router.post('/saved', async (req, res, next) => {
+  try { await savedAnswer(req, res, await saved.save(req.guildDb, null, req.body || {}, savedActor(req))); } catch (err) { next(err); }
+});
+router.put('/saved/:id', async (req, res, next) => {
+  try { await savedAnswer(req, res, await saved.save(req.guildDb, parseInt(req.params.id) || -1, req.body || {}, savedActor(req))); } catch (err) { next(err); }
+});
+router.delete('/saved/:id', async (req, res, next) => {
+  try { await savedAnswer(req, res, await saved.remove(req.guildDb, parseInt(req.params.id) || -1, savedActor(req))); } catch (err) { next(err); }
+});
 
 // ── The tickets behind a figure (utils/drill.js, v14.5) ──
 // GET /api/analytics/tickets?kind=cell|day|hour|subject|compare|reopens&… → { total, tickets }
@@ -509,27 +536,62 @@ const canSchedule = req => req.userIsFondateur || req.userPermissions?.has('view
 const schedActor = req => ({ isFounder: !!req.userIsFondateur, userId: String(req.session.user.id) });
 router.get('/scheduled', async (req, res) => {
   if (!canSchedule(req)) return res.status(403).json({ error: 'Permission insuffisante' });
-  res.json({ reports: await sched().list(req.guildDb, { ownerId: req.userIsFondateur ? null : String(req.session.user.id) }) });
+  res.json(await sched().overview(req.guildDb, schedActor(req)));
+});
+// v19.1: what would leave now, its file, a try to oneself, a sending by hand, and what was sent
+const answer = (res, r) => (r.error ? res.status(r.status || 400).json({ error: r.error }) : res.json(r));
+router.post('/scheduled/preview', async (req, res, next) => {
+  if (!canSchedule(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try { answer(res, await sched().preview(req.guildDb, req.guildId, req.body || {}, schedActor(req))); } catch (err) { next(err); }
+});
+router.post('/scheduled/preview/file', async (req, res, next) => {
+  if (!canSchedule(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const r = await sched().previewFile(req.guildDb, req.guildId, req.body || {}, schedActor(req));
+    if (r.error) return answer(res, r);
+    res.setHeader('Content-Type', r.type);
+    res.setHeader('Content-Disposition', `attachment; filename="${r.filename}"`);
+    res.send(r.buffer);
+  } catch (err) { next(err); }
+});
+router.post('/scheduled/test', async (req, res, next) => {
+  if (!canSchedule(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try { answer(res, await sched().test(req.guildDb, req.guildId, req.body || {}, schedActor(req))); } catch (err) { next(err); }
+});
+router.post('/scheduled/:id/send', async (req, res, next) => {
+  if (!canSchedule(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const r = await sched().sendSaved(req.guildDb, req.guildId, parseInt(req.params.id) || 0, schedActor(req));
+    if (!r.error) await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'report_schedule', details: { name: r.name, sentNow: r.sent } });
+    answer(res, r);
+  } catch (err) { next(err); }
+});
+router.get('/sendings', async (req, res, next) => {
+  if (!canSchedule(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    const q = Object.fromEntries(['q', 'kind', 'mode', 'result', 'report', 'days', 'limit', 'offset'].map(k => [k, typeof req.query[k] === 'string' ? req.query[k] : '']));
+    res.json(await require('../../utils/reportSendings').list(req.guildDb, { ...q, ownerId: req.userIsFondateur ? null : String(req.session.user.id) }));
+  } catch (err) { next(err); }
 });
 router.post('/scheduled', async (req, res) => {
   if (!canSchedule(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   const r = await sched().save(req.guildDb, null, req.body || {}, schedActor(req));
   if (r.error) return res.status(r.status || 400).json({ error: r.error });
   await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'report_schedule', details: { name: req.body?.name, recipients: (req.body?.recipients || []).length } });
-  res.json({ id: r.id, reports: await sched().list(req.guildDb, { ownerId: req.userIsFondateur ? null : String(req.session.user.id) }) });
+  res.json({ id: r.id, ...(await sched().overview(req.guildDb, schedActor(req))) });
 });
 router.put('/scheduled/:id', async (req, res) => {
   if (!canSchedule(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   const r = await sched().save(req.guildDb, parseInt(req.params.id) || 0, req.body || {}, schedActor(req));
   if (r.error) return res.status(r.status || 400).json({ error: r.error });
   await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'report_schedule', details: { name: req.body?.name } });
-  res.json({ reports: await sched().list(req.guildDb, { ownerId: req.userIsFondateur ? null : String(req.session.user.id) }) });
+  res.json({ ...(await sched().overview(req.guildDb, schedActor(req))) });
 });
 router.delete('/scheduled/:id', async (req, res) => {
   if (!canSchedule(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   const r = await sched().remove(req.guildDb, parseInt(req.params.id) || 0, schedActor(req));
   if (r.error) return res.status(r.status || 400).json({ error: r.error });
-  res.json({ reports: await sched().list(req.guildDb, { ownerId: req.userIsFondateur ? null : String(req.session.user.id) }) });
+  res.json({ ...(await sched().overview(req.guildDb, schedActor(req))) });
 });
 
 module.exports = router;
