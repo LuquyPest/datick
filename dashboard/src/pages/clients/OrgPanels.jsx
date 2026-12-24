@@ -46,7 +46,7 @@ export function OrgGlance({ org }) {
       </dl>
       <div className="grid gap-4 md:grid-cols-2">
         <section className={`${CARD} space-y-2`} aria-labelledby="org-contrat">
-          <div className="flex items-center justify-between gap-2"><h2 id="org-contrat" className={TITLE}>Contrat en cours</h2><Link to="?onglet=contrats" className={LINK}>Tous les contrats</Link></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="org-contrat" className={TITLE}>Contrat en cours</h2><Link to="?onglet=contrats" className={LINK}>Tous les contrats</Link></div>
           {!k ? <p className="text-sm text-ink-3">Aucun.</p> : <>
             <p className="text-sm text-ink-1" translate="no">{k.name}</p>
             {k.kind === 'unlimited' ? <p className="text-xs text-ink-2">Support illimité</p> : <>
@@ -55,12 +55,12 @@ export function OrgGlance({ org }) {
             <p className="text-xs text-ink-3">{k.endsOn ? `Jusqu'au ${fmtDay(`${k.endsOn}T12:00:00`)}` : 'Sans date de fin'}{k.inherited && <span> · Celui de l'organisation parente</span>}</p></>}
         </section>
         <section className={`${CARD} space-y-2`} aria-labelledby="org-cles">
-          <div className="flex items-center justify-between gap-2"><h2 id="org-cles" className={TITLE}>Personnes clés chez le client</h2><Link to="?onglet=contacts" className={LINK}>Tous les contacts</Link></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="org-cles" className={TITLE}>Personnes clés chez le client</h2><Link to="?onglet=contacts" className={LINK}>Tous les contacts</Link></div>
           {!d.people.length ? <p className="text-sm text-ink-3">Aucune désignée.</p> : <ul className="space-y-1.5 text-sm">{d.people.map(p => <li key={p.id} className="flex flex-wrap items-center gap-x-2"><Link to={profile(p.identity)} translate="no" className="text-ink-1 hover:text-primary-light">{p.name}</Link><span className="text-xs text-ink-3">{p.admin ? 'Administrateur délégué' : 'Responsable côté client'}</span></li>)}</ul>}
         </section>
       </div>
       {d.tickets.length > 0 && <section className={CARD} aria-labelledby="org-ouverts">
-        <div className="flex items-center justify-between gap-2"><h2 id="org-ouverts" className={TITLE}>Derniers échanges</h2><Link to="?onglet=tickets" className={LINK}>Tous ses tickets ouverts</Link></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="org-ouverts" className={TITLE}>Derniers échanges</h2><Link to="?onglet=tickets" className={LINK}>Tous ses tickets ouverts</Link></div>
         <ul className="mt-1 divide-y divide-overlay/5">{d.tickets.map(t => <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"><Link to={`/tickets/${t.id}`} translate="no" className="min-w-40 flex-1 truncate text-ink-1 hover:text-primary-light">{`#${t.id} ${t.subject || ''}`}</Link>{['urgent', 'low'].includes(t.priority) && <Badge variant={t.priority} />}<span className="text-xs text-ink-3 truncate max-w-32" translate="no">{t.by}</span><time className="text-xs text-ink-3 whitespace-nowrap">{fmtDate(t.lastAt)}</time></li>)}</ul>
       </section>}
     </>

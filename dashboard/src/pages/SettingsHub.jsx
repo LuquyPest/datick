@@ -14,8 +14,6 @@ import { ask } from '../utils/ask';
 // title and purpose, and a summary of its blocks. The pages are the same as before: nothing changes
 // in what they save.
 
-// The families shown as one page with tabs, and the name of these tabs
-
 function Tile({ icon: Icon, tone, size = 'md' }) {
   const box = size === 'lg' ? 'w-11 h-11 rounded-xl' : size === 'sm' ? 'w-6 h-6 rounded-md' : 'w-8 h-8 rounded-lg';
   const px = size === 'lg' ? 22 : size === 'sm' ? 14 : 17;
