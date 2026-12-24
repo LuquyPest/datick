@@ -7,8 +7,10 @@ import SkipLink from '../../components/SkipLink';
 
 const Overview = lazy(() => import('./Overview'));
 const Guilds   = lazy(() => import('./Guilds'));
+const Space    = lazy(() => import('./Space'));
 const Health   = lazy(() => import('./Health'));
 const Errors   = lazy(() => import('./Errors'));
+const ErrorPage = lazy(() => import('./ErrorPage'));
 const Journal  = lazy(() => import('./Journal'));
 const Blocked  = lazy(() => import('./Blocked'));
 const Extensions = lazy(() => import('./Extensions'));
@@ -103,10 +105,12 @@ export default function InstanceApp() {
       <Routes>
         <Route path="overview" element={<Overview />} />
         <Route path="guilds"   element={<Guilds />} />
+        <Route path="guilds/:guildId" element={<Space />} />
         <Route path="health"   element={<Health />} />
         <Route path="login"    element={<LoginProviders />} />
         <Route path="extensions" element={<Extensions />} />
         <Route path="errors"   element={<Errors />} />
+        <Route path="errors/:id" element={<ErrorPage />} />
         <Route path="journal"  element={<Journal />} />
         <Route path="blocked"  element={<Blocked />} />
         <Route path="*" element={<Navigate to="/instance/overview" replace />} />

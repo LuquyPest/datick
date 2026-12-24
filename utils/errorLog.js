@@ -2,7 +2,9 @@
 // Fed by logger.error, console.error (the code base reports caught errors there), HTTP 5xx
 // responses, job failures and unhandled rejections. Identical messages are written at most
 // once a minute, and the volume is capped, so an error loop cannot flood the database.
+// v21.5: written without the keys, addresses and texts it may quote (utils/errorText.js).
 const { globalQuery } = require('./globalDb');
+const { clean, fingerprint } = require('./errorText');
 
 // Discord API errors that are expected in normal use and say nothing about the bot's health:
 // member with closed DMs, interaction expired or already answered, message already deleted.
@@ -27,11 +29,11 @@ function logError(guildId, context, err, extra = null) {
   recent.set(key, now);
   if (recent.size > 500) for (const [k, t] of recent) if (now - t > DEDUPE_MS) recent.delete(k);
 
-  let stack = err?.stack || '';
+  let stack = String(err?.stack || '');
   if (extra) stack = `${JSON.stringify(extra)}\n${stack}`;
   globalQuery(
-    'INSERT INTO error_logs (guild_id, context, message, stack) VALUES (?, ?, ?, ?)',
-    [guildId || null, ctx, message, stack.slice(0, 5000) || null]
+    'INSERT INTO error_logs (guild_id, context, message, stack, fingerprint) VALUES (?, ?, ?, ?, ?)',
+    [guildId || null, clean(ctx, 100), clean(message, 2000), clean(stack, 5000) || null, fingerprint(ctx, message)]
   ).catch(() => null);
 }
 

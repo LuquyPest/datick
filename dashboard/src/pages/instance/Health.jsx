@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Loader2, RefreshCw, CheckCircle2, XCircle, AlertTriangle, ArrowUpCircle, ExternalLink, HardDriveDownload } from 'lucide-react';
 import api from '../../api';
 import InstanceEmailCard from '../../components/InstanceEmailCard';
@@ -301,7 +302,7 @@ function DiscordServersCard() {
           {d.guilds.map(g => (
             <li key={g.guildId} className="bg-overlay/3 rounded-lg px-3 py-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-2 truncate">{g.name || g.guildId}</span>
+                <Link to={`/instance/guilds/${g.guildId}?onglet=discord`} translate="no" className="text-ink-2 truncate hover:text-primary-light underline decoration-dotted underline-offset-4">{g.name || g.guildId}</Link>
                 {g.discord === false ? <span className="text-ink-4">sans Discord</span>
                   : g.status !== 'active' ? <State warn label={STATUS_LABEL[g.status] || g.status} />
                   : g.problems.length ? <State warn label={`${g.problems.length} problème(s)`} /> : <State ok label="OK" />}
@@ -446,7 +447,7 @@ export default function Health() {
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
           {h.schemas.guilds.map(g => (
             <li key={g.guildId} className="flex items-center justify-between gap-2 bg-overlay/3 rounded-lg px-3 py-2">
-              <span className="text-ink-2 truncate">{g.name || g.guildId}</span>
+              <Link to={`/instance/guilds/${g.guildId}?onglet=donnees`} translate="no" className="text-ink-2 truncate hover:text-primary-light underline decoration-dotted underline-offset-4">{g.name || g.guildId}</Link>
               {g.version === h.schemas.latest ? <State ok label={`v${g.version}`} /> : <State warn label={`v${g.version ?? '?'}`} />}
             </li>
           ))}

@@ -44,13 +44,35 @@ In the Discord portal, *Bot* tab, untick **Public Bot**: otherwise anyone can ad
 | Page | |
 |---|---|
 | **Overview** | What needs an action, most urgent first (backup, restore drill, disk, jobs, databases, errors, update), with a link to the page that fixes it; spaces, open tickets, tickets per day over 30 days, staff, errors of the last 24 hours, table per space |
-| **Spaces** | Create, link to Discord or unlink, suspend, reactivate, put in maintenance, delete (its database is erased, the bot leaves the linked Discord server); name or remove founders |
-| **Sign-in** | The [ways to sign in](#ways-to-sign-in) to the dashboard: Discord, Google, Microsoft, OpenID Connect, LDAP / AD directory |
+| **Spaces** | The list of your spaces, those waiting for something first, and the [page](#the-page-of-a-space) of each; create a space, one space or several |
+| **Sign-in** | The [ways to sign in](#ways-to-sign-in) to the dashboard, each with where it really stands, its last use and a trial: Discord, Google, Microsoft, OpenID Connect, LDAP / AD directory |
 | **Health** | Four parts (v20.4): **State**, **Backups**, **Services**, **Jobs and databases**. Running version and [update](./updates), state of the [backups](./backups#monitoring-and-alerts), Discord connection, database, Redis, scheduled jobs, memory, schema version of each database, **Discord servers** (diagnostic of each, below); demonstration space (fictitious tickets, teams with levels, skills, organisations and contracts, inventory, changes, release, advisory board and status page; nothing leaves it), [Prometheus metrics](#monitoring-prometheus) |
-| **Extensions** | The catalogue offered to every space: add an extension by the address of its manifest, update it, remove it. Once removed, it stays in the spaces that installed it. See [Extensions](./integrations#extensions) |
-| **Errors** | Central log of the errors of the bot, the dashboard and browsers, with filters; **alert** by DM (to the owner by default) or webhook beyond a threshold, and when the bot is disconnected from Discord |
+| **Extensions** | The catalogue offered to every space. Before adding an extension you read what it asks for; afterwards you see which spaces installed it. Removed, it stays with them. See [Extensions](./integrations#extensions) |
+| **Errors** | The errors of the bot, the dashboard and browsers, [once each](#errors); **alert** by DM (to the owner by default) or webhook beyond a threshold, and when the bot is disconnected from Discord |
 | **Log** | Every change made from the section, with its author and the space concerned |
-| **Blocks** | IP addresses blocked by the sign-in or API limits, with unblocking |
+| **Blocks** | IP addresses stopped by the sign-in or API limits: what each limit protects, and unblocking |
+
+### The page of a space
+
+**Instance → Spaces** puts first the spaces waiting for something: no founder, bot absent from the Discord server, database not up to date, storage almost full, maintenance under way, errors to handle, no activity for three months. A click opens the page:
+
+- **Right now**: what is waiting and how to settle it, open tickets, the team, tickets per day over 30 days;
+- **Founders**: appoint or remove them;
+- **Discord**: whether the bot is on the server, link or unlink (the name of the space has to be typed);
+- **Data**: the database, the storage used, the backup of the space, restoring;
+- **Log**: what you did to this space from the instance.
+
+At the top: maintenance, suspend or reactivate, delete (its database is erased, the bot leaves the linked Discord server). Suspending and deleting ask for confirmation.
+
+The page only shows numbers, dates and settings: no subject, no message, no name of a requester.
+
+### Errors
+
+The same error appears only once, with the first and last time, the number of occurrences and the spaces affected. Open it to read its occurrences and their trace.
+
+Once the cause is fixed, **Mark as handled** (with a note if you like): the error leaves the « To handle » list, its occurrences stay. If it comes back, it reopens by itself, marked « Came back ». Clearing only deletes what the list shows.
+
+Keys, tokens, e-mail addresses and texts written in tickets are hidden before the error is saved. Still, read a trace again before giving it to somebody.
 
 ## Ways to sign in
 
@@ -64,6 +86,10 @@ In the Discord portal, *Bot* tab, untick **Public Bot**: otherwise anyone can ad
 | **OpenID Connect** | Keycloak, Authentik, Okta, Zitadel…: a display name, the provider address (*issuer*, in `https://`), the ID and secret of a confidential client |
 
 Each provider shows its **redirect address**, to declare as is on its side (`https://your-domain/api/auth/oidc/google/callback`, etc.). Secrets are encrypted in the database, never shown again, and masked in the instance journal.
+
+**Where each way stands** can be read without opening it: on, incomplete, refused at the last trial, how many people use it and when it was last used. Each way is saved on its own.
+
+**Try without signing anybody in** checks what is on the screen, saved or not: the public address, the provider, then the identifier and the secret, with an invented code that the provider refuses. No account is touched. With Microsoft, the trial cannot always tell whether the secret is right: it says so.
 
 **Who can sign in this way**: nobody gets an account by signing in; accounts come from [invitations](./team#accounts), from Discord or from the installation. At the first Google, Microsoft or OpenID Connect sign-in, the identity is linked to the account with **the same confirmed e-mail address**, and only if the provider vouches for that address. Otherwise everyone links it themselves from **Profile → Security → Link**, once signed in. Microsoft does not vouch for its accounts' addresses: unless your application returns the optional claim `xms_edov`, everyone links Microsoft from their profile.
 

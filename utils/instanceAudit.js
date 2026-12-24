@@ -17,6 +17,7 @@ const ACTIONS = {
   'POST /blocked/ips/unblock': 'ip_unblock',
   'DELETE /error-logs/:id': 'error_delete',
   'DELETE /error-logs': 'errors_clear',
+  'POST /error-groups/:id/handled': 'error_handled',
   'PUT /settings/error-alert': 'error_alert_update',
   'POST /settings/error-alert/test': 'error_alert_test',
   'PUT /demo': 'demo_toggle',
@@ -24,6 +25,7 @@ const ACTIONS = {
   'PUT /metrics': 'metrics_toggle',
   'PUT /email': 'instance_email_update',
   'PUT /login-providers': 'login_providers_update',
+  'POST /login-providers/:key/test': 'login_provider_test',
   'POST /email/test': 'instance_email_test',
   'POST /restore': 'guild_restore_request',
   'PUT /backup': 'instance_backup_schedule',
@@ -44,6 +46,9 @@ const ACTIONS = {
   'POST /restore/:guildId/rollback': 'guild_restore_rollback',
   'DELETE /restore/:guildId/previous': 'guild_restore_drop_prev',
 };
+
+// Read and checked, nothing changed: not journaled
+const READS = new Set(['POST /extensions/preview']);
 
 const SECRET_KEYS = /pass|secret|totp|code|token/i;
 
@@ -70,7 +75,7 @@ function cleanDetails(req) {
 function instanceAuditMiddleware(req, res, next) {
   if (req.method === 'GET') return next();
   res.on('finish', () => {
-    if (res.statusCode >= 400 || !req.owner || !req.route) return;
+    if (res.statusCode >= 400 || !req.owner || !req.route || READS.has(`${req.method} ${req.route.path}`)) return;
     const action = ACTIONS[`${req.method} ${req.route.path}`] || `${req.method.toLowerCase()} ${req.route.path}`;
     let details = null;
     try { details = cleanDetails(req); } catch { /* malformed URL in body */ }
