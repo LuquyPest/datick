@@ -30,6 +30,8 @@ async function runRetentionPurge() {
   const report = {
     login_logs:   await purge(globalQuery, 'login_logs', 'created_at', s.loginLogsDays),
     error_logs:   await purge(globalQuery, 'error_logs', 'created_at', s.errorLogsDays),
+    // v21.5: « dealt with » outlives the rows, so that an error coming back months later is said to be back
+    error_handled: await purge(globalQuery, 'error_handled', 'handled_at', s.errorLogsDays && Math.max(s.errorLogsDays, 365)),
     user_sessions: await purge(globalQuery, 'user_sessions', 'last_seen_at', s.sessionsDays),
     instance_audit_log: await purge(globalQuery, 'instance_audit_log', 'created_at', s.instanceAuditDays),
     audit_log: 0,

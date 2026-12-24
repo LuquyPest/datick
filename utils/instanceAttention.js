@@ -39,8 +39,8 @@ async function schemas() {
   return n ? [{ id: 'schemas-behind', level: 'error', n }] : [];
 }
 async function errors() {
-  const [{ n }] = await globalQuery('SELECT COUNT(*) AS n FROM error_logs WHERE created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)');
-  return Number(n) ? [{ id: 'errors', level: 'warn', n: Number(n) }] : [];
+  const { n } = await require('./errorGroups').waiting(24); // v21.5: each error once, without those dealt with
+  return n ? [{ id: 'errors', level: 'warn', n }] : [];
 }
 async function update() {
   const u = await require('./updates').updateState();

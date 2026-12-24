@@ -1,18 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
 import api from '../../api';
 import toast from 'react-hot-toast';
 import { fmtDate } from '../../utils/format';
 import { sayDetails } from '../../utils/auditText';
+import { ACTION_LABELS as LABELS } from './journalLabels';
 
-const LABELS = {
-  space_create: 'Espace créé', space_discord_link: 'Liaison à un serveur Discord demandée', space_discord_unlink: 'Serveur Discord délié', guild_suspend: 'Espace suspendu', guild_reactivate: 'Espace réactivé', guild_delete: 'Serveur supprimé', guild_maintenance: 'Maintenance',
-  founder_add: 'Fondateur nommé', founder_remove: 'Fondateur retiré', ip_unblock: 'IP débloquée',
-  error_delete: 'Erreur supprimée', errors_clear: 'Journal d\'erreurs vidé', error_alert_update: 'Alerte d\'erreurs modifiée', error_alert_test: 'Test de l\'alerte',
-  demo_toggle: 'Démonstration activée ou désactivée', demo_reset: 'Démonstration remise à zéro', storage_default: 'Limite de stockage par défaut modifiée', storage_limit: 'Limite de stockage d\'un espace modifiée', storage_clean: 'Fichiers sans usage nettoyés',
-  extension_catalog_add: 'Extension ajoutée au catalogue', extension_catalog_remove: 'Extension retirée du catalogue',
-  metrics_toggle: 'Métriques Prometheus activées ou coupées', instance_email_update: 'E-mail de l\'instance modifié', login_providers_update: 'Moyens de connexion modifiés', instance_email_test: 'E-mail de test envoyé', guild_restore_request: 'Restauration d\'un serveur demandée', guild_restore_done: 'Serveur restauré', guild_restore_failed: 'Restauration échouée', guild_restore_rollback: 'Restauration annulée', guild_restore_drop_prev: 'Copie d\'avant restauration supprimée', backup_key_view: 'Clé des sauvegardes affichée', instance_backup_schedule: 'Sauvegarde de l\'instance réglée', instance_backup_test: 'Destination de la sauvegarde de l\'instance testée', instance_backup_check: 'Sauvegarde de l\'instance vérifiée', instance_backup_checked: 'Sauvegarde de l\'instance relue', instance_backup_run: 'Sauvegarde de l\'instance lancée', instance_backup_sent: 'Sauvegarde de l\'instance envoyée', instance_backup_failed: 'Sauvegarde de l\'instance en échec', guild_restore_remote: 'Espace restauré depuis la destination', siem_update: 'Journal vers un SIEM réglé', siem_test: 'Événement de test envoyé au SIEM',
-};
 const fmt = d => fmtDate(d, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const detailsText = d => {
   if (!d) return '';
@@ -21,7 +15,8 @@ const detailsText = d => {
 };
 
 export default function Journal() {
-  const [filters, setFilters] = useState({ actor: '', action: '', guild_id: '' });
+  const [asked] = useSearchParams(); // v21.5: ?espace= from the page of a space
+  const [filters, setFilters] = useState({ actor: '', action: '', guild_id: asked.get('espace') || '' });
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
 
@@ -73,7 +68,7 @@ export default function Journal() {
                     <td className="px-4 py-2.5 text-ink-3 whitespace-nowrap tabular-nums">{fmt(r.created_at)}</td>
                     <td className="px-4 py-2.5 text-ink-1 whitespace-nowrap"><span translate="no">{r.actor_name}</span></td>
                     <td className="px-4 py-2.5 text-ink-2 whitespace-nowrap">{LABELS[r.action] || r.action}</td>
-                    <td className="px-4 py-2.5 text-ink-2">{r.guild_id ? (r.guild_name || <span className="font-mono">{r.guild_id}</span>) : '—'}</td>
+                    <td className="px-4 py-2.5 text-ink-2">{r.guild_name ? <Link to={`/instance/guilds/${r.guild_id}`} className="hover:text-primary-light underline decoration-dotted underline-offset-4" translate="no">{r.guild_name}</Link> : r.guild_id ? <span className="font-mono">{r.guild_id}</span> : '—'}</td>
                     <td className="px-4 py-2.5 text-ink-3 max-w-md break-words">{detailsText(r.details)}</td>
                     <td className="px-4 py-2.5 text-ink-4 font-mono">{r.ip}</td>
                   </tr>

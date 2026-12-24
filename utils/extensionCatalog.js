@@ -30,4 +30,23 @@ async function remove(id) {
   return { ok: true };
 }
 
-module.exports = { list, manifestOf, add, remove };
+// v21.5: the same manifest, read and checked, without adding it: what the owner is about to offer
+async function preview(input = {}) {
+  const r = await X.readManifest(input);
+  if (r.error) return r;
+  const old = (await items()).find(i => i.manifest.name === r.value.name);
+  return { item: shape({ id: old?.id || null, manifest: r.value, source: input.manifestUrl || null, addedAt: null }), replaces: old ? { version: old.manifest.version || '', addedAt: old.addedAt } : null };
+}
+// v21.5: the spaces where each extension of the catalogue is installed: { name: [{ id, name, active, version }] }
+async function usage() {
+  const { globalQuery } = require('./globalDb'), { getTenantDb } = require('./tenantDb');
+  const names = new Set((await items()).map(i => i.manifest.name)), out = {};
+  if (!names.size) return out;
+  const spaces = await globalQuery("SELECT guild_id, guild_name FROM guilds WHERE status = 'active' AND test_of IS NULL ORDER BY guild_name");
+  for (const g of spaces) {
+    for (const e of await X.list(getTenantDb(g.guild_id)).catch(() => [])) if (names.has(e.name)) (out[e.name] ||= []).push({ id: g.guild_id, name: g.guild_name, active: !!e.active, version: e.version || e.manifest?.version || '' });
+  }
+  return out;
+}
+
+module.exports = { list, manifestOf, add, remove, preview, usage };

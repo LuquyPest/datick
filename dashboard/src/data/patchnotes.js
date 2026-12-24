@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v21.5.0',
+    date: 'à venir',
+    title: 'Instance : espaces, erreurs et connexion',
+    titleEn: 'Instance: spaces, errors and sign-in',
+    changes: [
+      { type: 'new', text: 'Instance → Espaces : la liste met d\'abord les espaces qui attendent quelque chose, et chaque espace a sa fiche : usage, fondateurs, Discord, données, journal. Elle ne montre aucun ticket.', en: 'Instance → Spaces: the list puts first the spaces waiting for something, and each space has its page: usage, founders, Discord, data, log. It shows no ticket.' },
+      { type: 'new', text: 'Instance → Erreurs : la même erreur n\'apparaît qu\'une fois, avec la première et la dernière fois, le nombre et les espaces touchés. Marquée « traitée », elle se rouvre d\'elle-même si elle revient.', en: 'Instance → Errors: the same error appears only once, with the first and last time, the count and the spaces affected. Marked as handled, it reopens by itself if it comes back.' },
+      { type: 'new', text: 'Instance → Connexion : chaque moyen dit où il en est et quand il a servi. On essaie un fournisseur sans connecter personne, avant même d\'enregistrer.', en: 'Instance → Sign-in: each way says where it stands and when it was last used. You try a provider without signing anybody in, even before saving.' },
+      { type: 'new', text: 'Instance → Extensions : ce qu\'une extension demande se lit avant de l\'ajouter, et on voit quels espaces l\'ont installée.', en: 'Instance → Extensions: what an extension asks for is read before adding it, and you see which spaces installed it.' },
+      { type: 'impr', text: 'Les clés, les adresses e-mail et les textes écrits sont masqués dans le journal d\'erreurs.', en: 'Keys, e-mail addresses and written texts are hidden in the error log.' },
+      { type: 'impr', text: 'Instance → Blocages : ce que chaque limite protège est expliqué.', en: 'Instance → Blocks: what each limit protects is explained.' },
+    ],
+  },
+  {
     version: 'v21.4.0',
     date: '24 décembre 2026',
     title: 'Tableaux, écrans muraux et coûts',

@@ -63,6 +63,18 @@ router.put('/login-providers', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// v21.5 (utils/loginChecks.js): where each way to sign in really stands, and a trial that signs nobody in
+// GET /api/instance/login-state; POST /api/instance/login-providers/:key/test (what is typed, saved or not)
+router.get('/login-state', async (req, res, next) => { try { res.json(await require('../../utils/loginChecks').states()); } catch (err) { next(err); } });
+router.post('/login-providers/:key/test', async (req, res, next) => {
+  try {
+    if (!(await require('../../utils/rateLimit').allowBurst(`logintest:${req.owner.id}`, 10, 10 * 60 * 1000))) return res.status(429).json({ error: 'Dix essais au plus en dix minutes' });
+    const r = await require('../../utils/loginChecks').test(req.params.key, req.body);
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { next(err); }
+});
+
 // GET / PUT /api/instance/saml — the SAML 2.0 identity provider (v7, utils/saml.js)
 router.get('/saml', async (req, res, next) => { try { res.json(await require('../../utils/saml').publicSettings()); } catch (err) { next(err); } });
 router.put('/saml', async (req, res, next) => {
@@ -106,6 +118,15 @@ router.put('/ai/search', async (req, res, next) => {
 
 // ── Extension catalogue (v14.6, utils/extensionCatalog.js) ──
 router.get('/extensions', async (req, res, next) => { try { res.json({ items: await require('../../utils/extensionCatalog').list() }); } catch (err) { next(err); } });
+// v21.5: which spaces use each one; and a manifest read and checked without being added
+router.get('/extensions/usage', async (req, res, next) => { try { res.json(await require('../../utils/extensionCatalog').usage()); } catch (err) { next(err); } });
+router.post('/extensions/preview', async (req, res, next) => {
+  try {
+    const r = await require('../../utils/extensionCatalog').preview(req.body || {});
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { next(err); }
+});
 router.post('/extensions', async (req, res, next) => {
   try {
     const cat = require('../../utils/extensionCatalog'), r = await cat.add(req.body || {});
@@ -356,6 +377,17 @@ router.post('/guilds/:guildId/discord/unlink', async (req, res) => {
     if (String(req.body?.confirm || '').trim() !== g.guild_name) return res.status(400).json({ error: 'Recopie le nom de l\'espace pour confirmer' });
     res.json(await require('../../utils/spaces').unlinkDiscord(req.app.locals.client, req.params.guildId));
   } catch (err) { res.status(err.status || 500).json({ error: err.status ? err.message : 'Erreur serveur' }); }
+});
+
+// GET /api/instance/spaces, /spaces/:guildId — the spaces with what waits in each, and the page of one (v21.5,
+// utils/instanceSpaces.js): numbers, dates and settings; the tickets of a space stay in the space
+router.get('/spaces', async (req, res, next) => { try { res.json(await require('../../utils/instanceSpaces').list(req.app.locals.client)); } catch (err) { next(err); } });
+router.get('/spaces/:guildId', async (req, res, next) => {
+  try {
+    const s = await require('../../utils/instanceSpaces').one(req.app.locals.client, req.params.guildId);
+    if (!s) return res.status(404).json({ error: 'Espace introuvable' });
+    res.json(s);
+  } catch (err) { next(err); }
 });
 
 // GET /api/instance/guilds
@@ -715,11 +747,41 @@ router.get('/error-logs', async (req, res) => {
       globalQuery(`SELECT TIMESTAMPDIFF(HOUR, created_at, NOW()) AS ago, COUNT(*) AS n FROM error_logs
                    WHERE created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR) GROUP BY ago`),
     ]);
-    res.json({ rows, total: Number(total), contexts, hourly });
+    res.json({ rows: rows.map(require('../../utils/errorGroups').cleanRow), total: Number(total), contexts, hourly });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
   }
+});
+
+// The same error once (v21.5, utils/errorGroups.js)
+// GET /api/instance/error-groups?state=waiting|open|back|handled|all, with the filters of the list
+router.get('/error-groups', async (req, res, next) => {
+  try {
+    const G = require('../../utils/errorGroups'), limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 200), offset = Math.max(parseInt(req.query.offset) || 0, 0);
+    const [r, contexts, hourly] = await Promise.all([
+      G.list(errorFilters(req.query), { state: G.STATES.includes(req.query.state) ? req.query.state : 'waiting', limit, offset }),
+      globalQuery('SELECT context, COUNT(*) AS n, MAX(created_at) AS last FROM error_logs WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) GROUP BY context ORDER BY n DESC LIMIT 12'),
+      globalQuery('SELECT TIMESTAMPDIFF(HOUR, created_at, NOW()) AS ago, COUNT(*) AS n FROM error_logs WHERE created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR) GROUP BY ago'),
+    ]);
+    res.json({ ...r, contexts, hourly });
+  } catch (err) { next(err); }
+});
+router.get('/error-groups/:id', async (req, res, next) => {
+  try {
+    const g = await require('../../utils/errorGroups').one(req.params.id);
+    if (!g) return res.status(404).json({ error: 'Cette erreur n\'est plus dans le journal' });
+    res.json(g);
+  } catch (err) { next(err); }
+});
+// POST { handled, note, lastId } — dealt with, or open again; lastId: the last entry that was on the screen
+router.post('/error-groups/:id/handled', async (req, res, next) => {
+  try {
+    if (typeof req.body?.handled !== 'boolean') return res.status(400).json({ error: '`handled` boolean requis' });
+    const g = await require('../../utils/errorGroups').handle(req.params.id, req.body, req.owner);
+    if (!g) return res.status(404).json({ error: 'Cette erreur n\'est plus dans le journal' });
+    res.json(g);
+  } catch (err) { next(err); }
 });
 
 // DELETE /api/instance/error-logs/:id — dismiss one entry
@@ -732,7 +794,13 @@ router.delete('/error-logs/:id', async (req, res) => {
 
 // DELETE /api/instance/error-logs — clear every entry matching the current filters
 router.delete('/error-logs', async (req, res) => {
-  const f = errorFilters(req.query);
+  const f = errorFilters(req.query), G = require('../../utils/errorGroups');
+  // v21.5: « state » keeps to the errors dealt with, or to the others: what the list shows is what goes
+  if (G.STATES.includes(req.query.state) && req.query.state !== 'all') {
+    const ids = await G.idsIn(f, req.query.state);
+    if (!ids.length) return res.json({ ok: true, deleted: 0 });
+    f.sql += `${f.sql ? ' AND' : 'WHERE'} e.fingerprint IN (?)`; f.params.push(ids);
+  }
   const r = await globalQuery(`DELETE e FROM error_logs e ${f.sql}`, f.params);
   res.json({ ok: true, deleted: r.affectedRows || 0 });
 });

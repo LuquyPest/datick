@@ -321,6 +321,16 @@ async function ensureGlobalTables(config) {
       `ALTER TABLE instance_backup_runs ADD COLUMN IF NOT EXISTS checked_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS check_ok TINYINT(1) DEFAULT NULL,
         ADD COLUMN IF NOT EXISTS check_rows INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS check_files INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS check_error VARCHAR(500) DEFAULT NULL`,
       `ALTER TABLE instance_backup_schedule ADD COLUMN IF NOT EXISTS verify_monthly TINYINT(1) NOT NULL DEFAULT 0`,
+      // The same error once, and what the owner has dealt with (v21.5, utils/errorGroups.js)
+      `ALTER TABLE error_logs ADD COLUMN IF NOT EXISTS fingerprint CHAR(40) DEFAULT NULL, ADD INDEX IF NOT EXISTS idx_el_fingerprint (fingerprint)`,
+      `CREATE TABLE IF NOT EXISTS error_handled (
+        fingerprint     CHAR(40) PRIMARY KEY,
+        handled_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        handled_by_id   VARCHAR(32) DEFAULT NULL,
+        handled_by_name VARCHAR(100) DEFAULT NULL,
+        last_id         INT NOT NULL,
+        note            VARCHAR(300) DEFAULT NULL
+      )`,
       // Push notifications of the requesters (v11, utils/memberPush.js)
       `CREATE TABLE IF NOT EXISTS member_push_subscriptions (
         id          INT AUTO_INCREMENT PRIMARY KEY,

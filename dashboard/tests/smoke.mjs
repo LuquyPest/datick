@@ -282,7 +282,14 @@ const PAGES = [
   ['docs-api', '/docs-api', 'Corps de la requête'],
   ['roles', '/roles', 'Comptabilité'],
   ['instance', '/instance/overview', "Vue d'ensemble"],
-  ['instance-serveurs', '/instance/guilds', 'Daryu'],
+  ['instance-serveurs', '/instance/guilds', 'Filiale Nord'], // v21.5: what waits first; the owner is on the page of the space
+  ['instance-espace', '/instance/guilds/123456789012345678', 'Daryu'],
+  ['instance-espace-attend', '/instance/guilds/223456789012345678', 'Cet espace n\'a aucun fondateur'],
+  ['instance-espace-fondateurs', '/instance/guilds/123456789012345678?onglet=fondateurs', 'Claire'],
+  ['instance-espace-discord', '/instance/guilds/123456789012345678?onglet=discord', 'Pour confirmer, recopie le nom de l\'espace'],
+  ['instance-espace-donnees', '/instance/guilds/123456789012345678?onglet=donnees', 'Restaurer une sauvegarde'],
+  ['instance-espace-journal', '/instance/guilds/123456789012345678?onglet=journal', 'Daryu'],
+  ['instance-erreur', '/instance/errors/4f1c0a9be27d35c8816e4f1c0a9be27d35c8816e', 'Marquer comme traitée'],
   ['instance-blocages', '/instance/blocked', 'Aucune adresse bloquée'],
   ['instance-extensions', '/instance/extensions', 'Le matériel du demandeur'], // v14.6
   ['instance-sante', '/instance/health', 'Mettre à jour'],
@@ -291,10 +298,13 @@ const PAGES = [
   ['instance-services', '/instance/health?partie=services', 'Stockage des fichiers'],
   ['instance-taches', '/instance/health?partie=taches', 'backup-watch'],
   ['tous-mes-espaces', '/tous-mes-espaces', 'Panne VPN siège'],
-  ['instance-connexion', '/instance/login', 'Adresse de retour à déclarer'],
-  ['instance-boites-email', '/instance/login', 'Enregistrer les applications e-mail'],
-  ['instance-annuaire', '/instance/login', 'Annuaire LDAP / Active Directory'],
-  ['instance-sso-obligatoire', '/instance/login', 'Comptes de secours'],
+  ['instance-connexion', '/instance/login', 'Refusé au dernier essai'],
+  ['instance-connexion-google', '/instance/login?moyen=google', 'Adresse de retour à déclarer'],
+  ['instance-boites-email', '/instance/login?moyen=boites', 'Enregistrer les applications e-mail'],
+  ['instance-annuaire', '/instance/login?moyen=annuaire', 'Annuaire LDAP / Active Directory'],
+  ['instance-saml', '/instance/login?moyen=saml', 'SAML 2.0'],
+  ['instance-scim', '/instance/login?moyen=scim', 'Adresse SCIM (Tenant URL)'],
+  ['instance-sso-obligatoire', '/instance/login?moyen=organisations', 'Comptes de secours'],
   ['email-oauth', '/settings?tab=integrations&etape=cles', 'Identifiant et mot de passe'],
   ['email-webhook', '/settings?tab=integrations&etape=arrivee', 'Adresse de réception, à coller chez'],
   ['email-apparence', '/settings?tab=integrations&etape=apparence', 'Mettre en forme aux couleurs de l\'espace (nom, logo et couleur de l\'espace membre)'],
@@ -444,7 +454,7 @@ const PAGES = [
   ['reglages-import', '/reglages/import', 'Importer'],
   ['reglages-historique', '/reglages/historique', 'Historique des modifications'],
   ['instance-journal', '/instance/journal', 'Journal de l\'instance'],
-  ['instance-erreurs', '/instance/errors', 'Erreurs'],
+  ['instance-erreurs', '/instance/errors', 'Délai dépassé'],
   ['problemes-liste', '/problemes', 'Problèmes'],
   ['changements-liste', '/changements', 'Remplacement du pare-feu'],
   ['changements-calendrier', '/changements?vue=calendrier', 'Changements prévus en même temps'], // v15.4
@@ -781,6 +791,12 @@ async function pass(spec) {
       ['instance-sante', '/instance/health', ['State', 'Jobs and databases', 'Last update succeeded'], ['Tâches et bases', 'il y a', 'latence', 'prêt', 'a échoué']],
       ['instance-sauvegardes', '/instance/health?partie=sauvegardes', ['Attachments and images', '128 files', 'Restore drill', 'databases restored in 42 s', 'Last restore: Sunset FA'], ['Pièces jointes et images', 'fichiers ·', 'bases restaurées', 'il y a', 'a échoué']],
       ['instance-services', '/instance/health?partie=services', ['File storage', '214 file(s)', '85 % of 2000 MB', '45.0 GB free on the disk', 'Last cleaning on', '1 file(s) not found on the disk'], ['Stockage des fichiers', 'libres sur', 'introuvable', 'Sans limite', 'il y a']],
+      ['instance-serveurs', '/instance/guilds', ['3 space(s) registered', '2 to handle', 'No founder', 'Storage almost full (93 %)', 'Last activity'], ['Sans fondateur', 'espace(s)', 'à traiter', 'Dernière']],
+      ['instance-espace', '/instance/guilds/123456789012345678', ['Right now', 'Nothing is waiting in this space', 'Founders'], ['En ce moment', 'Rien n\'attend', 'au total']],
+      ['instance-erreurs', '/instance/errors', ['2 different error(s), 16 occurrence(s)', 'Came back', 'times', 'From '], ['différente', 'Revenue', 'fois', 'Traitée']],
+      ['instance-erreur', '/instance/errors/4f1c0a9be27d35c8816e4f1c0a9be27d35c8816e', ['Mark as handled', 'Over 30 days', 'First time'], ['Marquer comme', 'Sur 30 jours', 'occurrence du']],
+      ['instance-connexion', '/instance/login', ['Refused at the last trial', '1 way(s) turned on do not work', 'Last sign-in', '4 person(s)'], ['Refusé au dernier', 'moyen(s)', 'Dernière connexion', 'personne(s)']],
+      ['instance-extensions', '/instance/extensions', ['Installed in 2 space(s)', 'Receives an API key with these rights', 'version 1.1.0'], ['Installée dans', 'Reçoit une clé']],
       ['instance', '/instance/overview', ['The copy outside the server failed', 'A new version is available'], ['La copie hors du serveur a échoué\n', 'Une nouvelle version', 'Regarde le message']],
       ['donnees-etat', '/reglages/etat-donnees', ['The last backup does not open', 'Ticket retention', 'after 36 months', '118 added, 2 refused'], ['ne s\'ouvre pas', 'Conservation des tickets', 'ajouté(s)', 'Dernier envoi']],
       ['donnees-imports', '/reglages/import?etape=historique', ['Choose the tool it comes from', '540 added, 0 updated, 12 already there', '2 refused'], ['ajouté(s)', 'Imports précédents', 'Complet\n']],
@@ -1718,6 +1734,79 @@ async function pass(spec) {
     await page.unroute(CALLS, answers);
     if (wrong.length) failures.push(`[${theme}] tableaux, écrans et coûts : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} tableaux composés, écrans muraux réglés, taux essayés`);
+  }
+
+  // v21.5: a space from what waits in it, an error dealt with that stays open when it came back meanwhile, a
+  // provider tried on what is typed, a manifest read before it is offered
+  if (!engine && (!SOME.length || 'instance-parcours'.startsWith(SOME.find(x => x.startsWith('instance')) || '-'))) {
+    state.anonymous = false;
+    const wrong = [], sent = [];
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) { wrong.push(label); await page.screenshot({ path: path.join(OUT, `${theme}-instance-echec.png`) }).catch(() => {}); } };
+    const go = async p => { await page.goto(base + p, { waitUntil: 'networkidle' }); };
+    const press = n => page.getByRole('button', { name: n, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    const json = async (r, b) => { await new Promise(ok => setTimeout(ok, Number(process.env.LENT || 300))); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }); };
+    const ERR = '/api/instance/error-groups/4f1c0a9be27d35c8816e4f1c0a9be27d35c8816e', SPACE = '/api/instance/spaces/123456789012345678';
+    let group = MOCK[ERR], space = MOCK[SPACE], trial = { checks: [{ id: 'https', ok: true }, { id: 'fields', ok: true }, { id: 'reach', ok: true }, { id: 'issuer', ok: true }, { id: 'app', ok: false, said: 'invalid_client' }], ok: false, sure: false, saved: false };
+    const CALLS = u => u.pathname.startsWith('/api/instance/');
+    const answers = r => {
+      const q = r.request(), p = new URL(q.url()).pathname;
+      if (q.method() === 'GET') return p === ERR ? json(r, group) : p === SPACE ? json(r, space) : r.fallback();
+      const b = q.postDataJSON(); sent.push([q.method(), p, b]);
+      if (p === `${ERR}/handled`) { group = !b.handled ? { ...group, state: 'open', handledAt: null, handledBy: null } : b.lastId < group.lastId ? { ...group, state: 'back' } : { ...group, state: 'handled', handledAt: new Date().toISOString(), handledBy: 'Daryu', note: b.note }; return json(r, group); }
+      if (p.endsWith('/maintenance')) { space = { ...space, maintenance: b.enabled, waiting: b.enabled ? [{ id: 'maintenance', level: 'warn' }] : [] }; return json(r, { ok: true }); }
+      if (p.endsWith('/google/test')) return json(r, trial);
+      if (p === '/api/instance/login-providers') return json(r, { ...MOCK[p], google: { ...MOCK[p].google, ...b.google, clientSecret: undefined } });
+      if (p.endsWith('/extensions/preview')) return json(r, { item: { ...MOCK['/api/instance/extensions'].items[0], version: '1.3.0', addedAt: null }, replaces: { version: '1.2.0' } });
+      if (p === '/api/instance/extensions') return json(r, MOCK[p]);
+      return json(r, { ok: true });
+    };
+    await page.route(CALLS, answers);
+    await step('espace : de ce qui attend à la fiche, la maintenance dite tout de suite', async () => {
+      await go('/instance/guilds'); await page.getByRole('link', { name: 'Sunset FA' }).first().click({ timeout: 4000 });
+      await page.waitForURL(/\/instance\/guilds\/123456789012345678$/, { timeout: 4000 }); await page.getByText('Rien n\'attend dans cet espace.').waitFor({ timeout: 4000 });
+      await press('Mode maintenance'); await page.getByText('L\'espace est en maintenance').waitFor({ timeout: 4000 });
+      await press('Désactiver maintenance'); await page.getByText('Rien n\'attend dans cet espace.').waitFor({ timeout: 4000 });
+      return sent.filter(c => c[1].endsWith('/maintenance')).map(c => c[2].enabled).join() === 'true,false';
+    });
+    await step('espace : suspendre et supprimer demandent confirmation, délier le nom recopié', async () => {
+      sent.length = 0; await press('Suspendre'); await page.getByRole('heading', { name: 'Suspendre l\'espace Sunset FA ?' }).waitFor({ timeout: 4000 }); await press('Annuler');
+      await press('Supprimer'); await page.getByRole('heading', { name: /^Supprimer définitivement Sunset FA/ }).waitFor({ timeout: 4000 }); await axe(page, `[${theme}] suppression d'un espace`); await press('Annuler');
+      await page.getByRole('tab', { name: 'Discord' }).click({ timeout: 4000 }); const off = page.getByRole('button', { name: 'Délier', exact: true });
+      await off.waitFor({ timeout: 4000 }); const shut = await off.isDisabled(); await page.getByLabel(/recopie le nom de l'espace/).fill('Sunset FA');
+      return shut && await off.isEnabled() && !sent.length;
+    });
+    await step('erreur : traitée avec une note, revenue pendant ce temps, rouverte', async () => {
+      sent.length = 0; await go('/instance/errors/4f1c0a9be27d35c8816e4f1c0a9be27d35c8816e'); await page.getByLabel('Note (facultatif)').fill('relais redémarré');
+      group = { ...group, lastId: group.lastId + 1 }; // one more, while the page was open
+      await press('Marquer comme traitée'); await page.getByText('Elle avait été traitée, puis elle est revenue.').waitFor({ timeout: 4000 });
+      await press('Marquer comme traitée'); await page.getByText('Elle se rouvrira d\'elle-même à la prochaine occurrence.').waitFor({ timeout: 4000 }); await axe(page, `[${theme}] erreur traitée`);
+      const kept = await page.getByText('relais redémarré').count(); await press('Rouvrir'); await page.getByLabel('Note (facultatif)').waitFor({ timeout: 4000 });
+      return kept > 0 && sent.length === 3 && sent[0][2].lastId === 912 && sent[1][2].lastId === 913 && sent[2][2].handled === false;
+    });
+    await step('erreurs : les filtres dans l\'adresse', async () => {
+      await go('/instance/errors'); const asked = page.waitForRequest(q => q.url().includes('/error-groups?') && q.url().includes('state=handled') && q.url().includes('context=http'), { timeout: 6000 }); asked.catch(() => {});
+      await page.getByRole('button', { name: /^http 14$/ }).click({ timeout: 4000 }); await press('Traitées'); await asked; await page.getByText('Aucune erreur pour ces filtres').waitFor({ timeout: 4000 });
+      const q = new URL(page.url()).searchParams; return q.get('etat') === 'handled' && q.get('source') === 'http';
+    });
+    await step('connexion : essayer ce qui est tapé sans l\'enregistrer, puis n\'enregistrer que ce moyen', async () => {
+      sent.length = 0; await go('/instance/login'); await page.getByRole('button', { name: /^Google/ }).click({ timeout: 4000 });
+      await page.getByLabel('Secret de l\'application').fill('valeur-essai'); await press('Essayer sans connecter personne');
+      await page.getByText('Ce moyen ne marcherait pas').waitFor({ timeout: 4000 }); await axe(page, `[${theme}] essai d'un fournisseur`); await page.screenshot({ path: path.join(OUT, `${theme}-instance-essai.png`) });
+      const tried = sent.length === 1 && sent[0][1] === '/api/instance/login-providers/google/test' && sent[0][2].clientSecret === 'valeur-essai';
+      trial = { ...trial, checks: trial.checks.map(c => ({ ...c, ok: true, said: undefined })), ok: true, sure: true };
+      await press('Essayer sans connecter personne'); await page.getByText('La configuration est bonne').waitFor({ timeout: 4000 });
+      await press('Enregistrer'); await page.getByText('Moyen de connexion enregistré').waitFor({ timeout: 4000 });
+      const put = sent.find(c => c[0] === 'PUT'); return tried && Object.keys(put[2]).join() === 'google' && new URL(page.url()).searchParams.get('moyen') === 'google';
+    });
+    await step('extension : lue, puis ajoutée', async () => {
+      sent.length = 0; await go('/instance/extensions'); await page.getByRole('textbox', { name: 'Ajouter une extension' }).fill('https://extension.example.com/manifest.json');
+      await press('Lire ce qu\'elle demande'); await page.getByText('Remplace la version 1.2.0 du catalogue.').waitFor({ timeout: 4000 }); await axe(page, `[${theme}] manifeste lu`);
+      const before = sent.every(c => c[1].endsWith('/preview')); await press('Ajouter au catalogue'); await page.getByText('Extension ajoutée au catalogue').waitFor({ timeout: 4000 });
+      return before && sent.at(-1)[1] === '/api/instance/extensions' && sent.at(-1)[2].manifestUrl.startsWith('https://');
+    });
+    await page.unroute(CALLS, answers);
+    if (wrong.length) failures.push(`[${theme}] instance : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} instance, des espaces aux erreurs et à la connexion`);
   }
 
   // v20.4: from what waits to its step, a backup checked, a file seen line by line before anything is written,

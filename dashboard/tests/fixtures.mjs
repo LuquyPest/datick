@@ -885,7 +885,33 @@ export const MOCK = {
     daily: Array.from({ length: 30 }, (_, i) => ({ day: new Date(now - (29 - i) * 864e5).toISOString().slice(0, 10), opened: (i * 7) % 6, closed: (i * 5) % 5 })),
     perGuild: [{ guild_id: '1', guild_name: 'Sunset FA', status: 'active', maintenance_mode: false, openTickets: 9, staff: 5, opened30d: 50, avgRating: 4.5 }] },
   '/api/instance/guilds': [{ guild_id: '9123456789012345678', guild_name: 'Support e-mail', guild_icon: null, owner_discord_id: '1', owner_discord_tag: 'Daryu', status: 'active', maintenance_mode: 0, member_count: null, discord: 0, created_at: iso(60) }, { guild_id: '1', guild_name: 'Sunset FA', discord: 1, guild_icon: null, owner_discord_id: '1', owner_discord_tag: 'Daryu', status: 'active', maintenance_mode: 0, member_count: 1200, created_at: iso(60 * 24 * 30) }],
-  '/api/instance/blocked': { ips: [] },
+  // v21.5: the spaces with what waits in each, the same error once, the providers with where they stand
+  ...(() => {
+    const G = '123456789012345678', FP = '4f1c0a9be27d35c8816e4f1c0a9be27d35c8816e', at = m => iso(m);
+    const space = (o = {}) => ({ id: G, name: 'Sunset FA', icon: null, status: 'active', reason: null, maintenance: false, demo: false, testOf: null, owner: { id: '100000000000000001', name: 'Daryu' }, createdAt: at(60 * 24 * 400), memberCount: 1200,
+      discord: { linked: true, serverId: G, present: true }, readable: true, usage: { tickets: 340, open: 12, opened30d: 80, closed30d: 75, staff: 9, founders: 2 }, lastActivityAt: at(12), errors: 0,
+      storage: { bytes: 52428800, files: 214, limitMb: 2000, own: false }, schema: { version: 213, latest: 213 }, waiting: [], ...o });
+    const mail = space({ id: '9123456789012345678', name: 'Support e-mail', memberCount: null, discord: { linked: false, serverId: null, present: null }, usage: { tickets: 41, open: 3, opened30d: 6, closed30d: 5, staff: 2, founders: 1 }, lastActivityAt: at(60 * 26), storage: { bytes: 193986560, files: 96, limitMb: 200, own: true }, waiting: [{ id: 'storage', level: 'warn', n: 93 }] });
+    const lost = space({ id: '223456789012345678', name: 'Filiale Nord', usage: { tickets: 18, open: 4, opened30d: 0, closed30d: 0, staff: 1, founders: 0 }, discord: { linked: true, serverId: '223456789012345678', present: false }, lastActivityAt: at(60 * 24 * 120), errors: 1,
+      waiting: [{ id: 'no-founder', level: 'error' }, { id: 'bot-absent', level: 'warn' }, { id: 'errors', level: 'warn', n: 1 }, { id: 'idle', level: 'info', at: at(60 * 24 * 120) }] });
+    const calm = space(), daily = Array.from({ length: 30 }, (_, i) => ({ ago: 29 - i, opened: (i * 7) % 6, closed: (i * 5) % 7 }));
+    const page = s => ({ ...s, test: null, daily: s.usage.opened30d ? daily : daily.map(d => ({ ...d, opened: 0, closed: 0 })), backup: { on: true, frequency: 'daily', lastAt: at(300), lastOk: true } });
+    const group = (o = {}) => ({ id: FP, context: 'http', message: 'GET /api/tickets/:id → 502', n: 14, total: 14, day: 3, firstAt: at(60 * 24 * 4), lastAt: at(18), lastId: 912, state: 'open', handledAt: null, handledBy: null, note: '', spaces: [{ id: G, name: 'Sunset FA', n: 11 }, { id: null, name: null, n: 3 }], ...o });
+    const groups = [group({ id: 'b'.repeat(40), context: 'jobs', message: 'Délai dépassé', n: 2, total: 6, day: 1, state: 'back', handledAt: at(60 * 30), handledBy: 'Daryu', note: 'relais redémarré', spaces: [{ id: null, name: null, n: 6 }] }), group()];
+    return {
+      '/api/instance/spaces': [lost, mail, calm],
+      [`/api/instance/spaces/${G}`]: page(calm), '/api/instance/spaces/9123456789012345678': page(mail), '/api/instance/spaces/223456789012345678': page(lost),
+      ...Object.fromEntries([G, '223456789012345678'].map(id => [`/api/instance/guilds/${id}/founders`, id === G ? [{ user_id: '100000000000000001', username: 'Daryu', last_login: at(40), isOwner: true, isInviter: true }, { user_id: '100000000000000002', username: 'Claire', last_login: null, isOwner: false, isInviter: false }] : []])),
+      '/api/instance/error-groups': q => { const s = new URL(q.url()).searchParams.get('state'), list = s === 'handled' ? [] : groups; return { groups: list, total: list.length, counts: { open: 1, back: 1, handled: 0 }, entries: list.reduce((n, g) => n + g.n, 0), contexts: [{ context: 'http', n: 14 }, { context: 'jobs', n: 2 }], hourly: [{ ago: 2, n: 3 }, { ago: 7, n: 1 }] }; },
+      [`/api/instance/error-groups/${FP}`]: { ...group(), days: [{ ago: 0, n: 3 }, { ago: 1, n: 6 }, { ago: 3, n: 5 }],
+        entries: [912, 908, 905].map((id, i) => ({ id, guild_id: i === 1 ? null : G, guild_name: i === 1 ? null : 'Sunset FA', message: 'GET /api/tickets/:id → 502', stack: 'Error: Bad gateway\n    at request (/app/utils/http.js:41:11)', created_at: at(18 + i * 60) })) },
+      '/api/instance/login-state': { password: { state: 'on', people: 7 }, discord: { state: 'on', lastTest: { at: at(60 * 24 * 3), ok: true, sure: true }, people: 9, lastUsedAt: at(35) },
+        google: { state: 'refused', lastTest: { at: at(90), ok: false, sure: false }, people: 4, lastUsedAt: at(60 * 24 * 9) }, microsoft: { state: 'off', lastTest: null, people: 0, lastUsedAt: null }, oidc: { state: 'off', lastTest: null, people: 0, lastUsedAt: null },
+        ldap: { state: 'on', people: 3, lastUsedAt: at(200) }, saml: { state: 'on', people: 1, lastUsedAt: null }, orgs: { state: 'on', n: 1, people: 0, lastUsedAt: null }, scim: { state: 'on', n: 2 }, mail: { state: 'on', n: 1 } },
+      '/api/instance/extensions/usage': { Inventaire: [{ id: G, name: 'Sunset FA', active: true, version: '1.1.0' }, { id: '9123456789012345678', name: 'Support e-mail', active: false, version: '1.2.0' }] },
+    };
+  })(),
+  '/api/instance/blocked': { ips: [{ limiter: 'auth', key: '203.0.113.9', ip: '203.0.113.9', path: '/api/auth/password-login', since: iso(6), resetAt: new Date(Date.now() + 540000).toISOString(), hits: 4, limiterLabel: 'Connexion (20 / 15 min)' }] },
   // v11.5: instance journal and error log (axe audit of these pages)
   '/api/extensions': {
     permissions: ['read_tickets', 'read_assets', 'read_itsm'], events: ['ticket_open', 'ticket_reply', 'asset_loan'],

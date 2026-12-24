@@ -118,9 +118,9 @@ async function methodsLeft(accountId, usable) {
 
 // ── OpenID Connect ──
 const discoveryCache = new Map(); // issuer → { doc, at }
-async function discovery(issuer) {
+async function discovery(issuer, { fresh = false } = {}) {
   const hit = discoveryCache.get(issuer);
-  if (hit && Date.now() - hit.at < 3600 * 1000) return hit.doc;
+  if (!fresh && hit && Date.now() - hit.at < 3600 * 1000) return hit.doc;
   const { data } = await axios.get(`${issuer}/.well-known/openid-configuration`, HTTP);
   if (!data || typeof data !== 'object' || !/^https:\/\//.test(data.authorization_endpoint || '') || !/^https:\/\//.test(data.token_endpoint || '')) throw new Error('discovery');
   discoveryCache.set(issuer, { doc: data, at: Date.now() });
@@ -218,7 +218,7 @@ async function oidcFinish(p, pending, code) {
 const resetCache = require('./cacheBus').shared('discovery', () => discoveryCache.clear());
 
 module.exports = {
-  oidcAuthorize, oidcFinish, discovery,
+  oidcAuthorize, oidcFinish, discovery, issuerOf,
   OIDC_KEYS, LABELS, load, activeProviders, isActive, discordLoginActive, publicSettings, prepare, save,
   usableWith, methodsLeft, authorizeUrl, finish, labelOf, resetCache,
 };

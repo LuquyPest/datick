@@ -44,13 +44,35 @@ Dans le portail Discord, onglet *Bot*, décoche **Public Bot** : sinon n'importe
 | Page | |
 |---|---|
 | **Vue d'ensemble** | Ce qui attend une action, le plus urgent d'abord (sauvegarde, essai de restauration, disque, tâches, bases, erreurs, mise à jour), avec un lien vers la page qui règle ; espaces, tickets ouverts, tickets par jour sur 30 jours, staff, erreurs des dernières 24 heures, tableau par espace |
-| **Espaces** | Créer, relier à Discord ou délier, suspendre, réactiver, mettre en maintenance, supprimer (sa base est effacée, le bot quitte le serveur Discord relié) ; nommer ou retirer des fondateurs |
-| **Connexion** | Les [moyens de connexion](#moyens-de-connexion) du dashboard : Discord, Google, Microsoft, OpenID Connect, annuaire LDAP / AD |
+| **Espaces** | La liste de tes espaces, ceux qui attendent quelque chose d'abord, et la [fiche](#la-fiche-d-un-espace) de chacun ; créer un espace, un seul espace ou plusieurs |
+| **Connexion** | Les [moyens de connexion](#moyens-de-connexion) du dashboard, chacun avec son état réel, sa dernière utilisation et un essai : Discord, Google, Microsoft, OpenID Connect, annuaire LDAP / AD |
 | **Santé** | Quatre parties (v20.4) : **État**, **Sauvegardes**, **Services**, **Tâches et bases**. Version en cours et [mise à jour](./mise-a-jour), état des [sauvegardes](./sauvegardes#suivi-et-alertes), connexion Discord, base, Redis, tâches planifiées, mémoire, [stockage des fichiers](#stockage-des-fichiers), version de schéma de chaque base, **serveurs Discord** (diagnostic de chacun, ci-dessous) ; espace de démonstration (tickets, équipes à niveaux, compétences, organisations et contrats, parc, changements, mise en production, comité et page de statut fictifs ; rien n'y part vers l'extérieur), [métriques Prometheus](#supervision-prometheus) |
-| **Extensions** | Le catalogue proposé à tous les espaces : ajouter une extension par l'adresse de son manifeste, la mettre à jour, la retirer. Retirée, elle reste chez les espaces qui l'ont installée. Voir [Extensions](./integrations#extensions) |
-| **Erreurs** | Journal centralisé des erreurs du bot, du dashboard et des navigateurs, avec filtres ; **alerte** par MP (au propriétaire par défaut) ou webhook au-delà d'un seuil, et en cas de déconnexion de Discord |
+| **Extensions** | Le catalogue proposé à tous les espaces. Avant d'ajouter une extension, tu lis ce qu'elle demande ; ensuite, tu vois quels espaces l'ont installée. Retirée, elle reste chez eux. Voir [Extensions](./integrations#extensions) |
+| **Erreurs** | Les erreurs du bot, du dashboard et des navigateurs, [une seule fois chacune](#les-erreurs) ; **alerte** par MP (au propriétaire par défaut) ou webhook au-delà d'un seuil, et en cas de déconnexion de Discord |
 | **Journal** | Chaque modification faite depuis la section, avec son auteur et l'espace concerné |
-| **Blocages** | Adresses IP bloquées par les limites de connexion ou d'API, avec déblocage |
+| **Blocages** | Adresses IP arrêtées par les limites de connexion ou d'API : ce que chaque limite protège, et le déblocage |
+
+### La fiche d'un espace
+
+**Instance → Espaces** met en premier les espaces qui attendent quelque chose : aucun fondateur, bot absent du serveur Discord, base pas à jour, place presque pleine, maintenance en cours, erreurs à traiter, plus d'activité depuis trois mois. Un clic ouvre la fiche :
+
+- **En ce moment** : ce qui attend et comment le régler, les tickets ouverts, l'équipe, les tickets par jour sur 30 jours ;
+- **Fondateurs** : les nommer ou les retirer ;
+- **Discord** : si le bot est bien sur le serveur, relier ou délier (il faut recopier le nom de l'espace) ;
+- **Données** : la base, la place prise, la sauvegarde de l'espace, la restauration ;
+- **Journal** : ce que tu as fait sur cet espace depuis l'instance.
+
+En haut : maintenance, suspendre ou réactiver, supprimer (sa base est effacée, le bot quitte le serveur Discord relié). Suspendre et supprimer demandent une confirmation.
+
+La fiche ne montre que des nombres, des dates et des réglages : ni sujet, ni message, ni nom de demandeur.
+
+### Les erreurs
+
+La même erreur n'apparaît qu'une fois, avec la première et la dernière fois, le nombre d'occurrences et les espaces touchés. Ouvre-la pour lire ses occurrences et leur trace.
+
+Une fois la cause corrigée, **Marquer comme traitée** (avec une note si tu veux) : l'erreur quitte la liste « À traiter », ses occurrences restent. Si elle revient, elle se rouvre d'elle-même, notée « Revenue ». **Vider** ne supprime que ce que la liste montre.
+
+Les clés, les jetons, les adresses e-mail et les textes écrits dans les tickets sont masqués avant l'enregistrement. Relis quand même une trace avant de la donner à quelqu'un.
 
 ## Moyens de connexion
 
@@ -64,6 +86,10 @@ Dans le portail Discord, onglet *Bot*, décoche **Public Bot** : sinon n'importe
 | **OpenID Connect** | Keycloak, Authentik, Okta, Zitadel… : un nom affiché, l'adresse du fournisseur (*issuer*, en `https://`), l'identifiant et le secret d'un client confidentiel |
 
 Chaque fournisseur affiche son **adresse de retour**, à déclarer telle quelle chez lui (`https://ton-domaine/api/auth/oidc/google/callback`, etc.). Les secrets sont chiffrés en base, jamais réaffichés, et masqués dans le journal de l'instance.
+
+**L'état de chaque moyen** se lit sans l'ouvrir : activé, incomplet, refusé au dernier essai, combien de personnes s'en servent et quand pour la dernière fois. Chaque moyen s'enregistre seul.
+
+**Essayer sans connecter personne** vérifie ce qui est à l'écran, enregistré ou non : l'adresse publique, le fournisseur, puis l'identifiant et le secret, avec un code inventé que le fournisseur refuse. Aucun compte n'est touché. Avec Microsoft, l'essai ne peut pas toujours dire si le secret est le bon : il l'indique.
 
 **Qui peut se connecter ainsi** : personne ne reçoit de compte en se connectant ; les comptes viennent des [invitations](./equipe#les-comptes), de Discord ou de l'installation. À la première connexion Google, Microsoft ou OpenID Connect, l'identité est reliée au compte qui a **la même adresse e-mail confirmée**, et seulement si le fournisseur garantit cette adresse. Sinon, chacun la relie lui-même depuis **Profil → Sécurité → Relier**, une fois connecté. Microsoft ne garantit pas les adresses de ses comptes : sauf si ton application renvoie la revendication facultative `xms_edov`, chacun relie Microsoft depuis son profil.
 
