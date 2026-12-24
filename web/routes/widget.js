@@ -195,7 +195,9 @@ async function openFromWidget(req, w, lang, b, files = []) {
   const subject = typeof b.subject === 'string' ? b.subject.trim().slice(0, 100) : '';
   if (subjects.length && !subjects.includes(subject)) return { status: 400, error: L('portal.pickSubject') };
 
-  return require('../../utils/webOpening').openForAddress({ guildId, db, client: req.app.locals.client, ip: req.ip, lang, email, name, message, subject, files, chat: !!b.chat });
+  const r = await require('../../utils/webOpening').openForAddress({ guildId, db, client: req.app.locals.client, ip: req.ip, lang, email, name, message, subject, files, chat: !!b.chat });
+  if (r.ticketId) await require('../../utils/exchanges').write(db, { connector: 'widget', direction: 'in', what: 'ticket', ticketId: r.ticketId });
+  return r;
 }
 
 api.post('/:token/tickets', widgetUpload, async (req, res) => {

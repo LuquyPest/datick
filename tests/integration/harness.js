@@ -14287,6 +14287,7 @@ async function main() {
   await require('./automations').testAutomations({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./slaBoard').testSlaBoard({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./reports').testReports({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, globalQuery });
+  await require('./integrations').testIntegrations({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, base: `http://127.0.0.1:${config.webServerPort}` });
   await require('./rulesSlaSecurity').testRulesSlaSecurity({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./adminFixes').testAdminFixes({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, channels, mkChannel });
   await require('./formsPanels').testFormsPanels({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, channels, mkChannel, memberDms, memberRoles, redis });

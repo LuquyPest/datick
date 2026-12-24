@@ -54,7 +54,7 @@ export default function EmailAddresses() {
       {rows.map((r, i) => (
         <div key={r.id} className={grid}>
           {fields(r, (k, v) => setRow(i, k, v))}
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             <button onClick={() => run(() => api.put(`/email/addresses/${r.id}`, body(r)), 'Adresse enregistrée')} disabled={busy} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white disabled:opacity-50">Enregistrer</button>
             <button onClick={async () => await ask(`Retirer ${r.address} ?`) && run(() => api.delete(`/email/addresses/${r.id}`), 'Adresse retirée')} disabled={busy} aria-label={`Retirer ${r.address}`} title="Retirer"
               className="p-1.5 rounded-lg border border-overlay/8 text-ink-3 hover:text-red-400"><Trash2 size={12} /></button>

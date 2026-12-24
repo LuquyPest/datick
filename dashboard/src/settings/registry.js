@@ -4,7 +4,7 @@ import {
   Languages, MonitorSmartphone, Palette, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target, Inbox, ListTodo } from 'lucide-react';
+  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target, Inbox, ListTodo, ArrowLeftRight } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
 // family. A page is made of blocks of the former Settings tabs (blocks: [tab, part]), or is an
@@ -41,6 +41,8 @@ const SlaTemplates = lazy(() => import('../pages/settings/SlaTemplates'));
 const SlaCalendars = lazy(() => import('../pages/settings/SlaCalendars'));
 const SlaTrial = lazy(() => import('../pages/settings/SlaTrial'));
 const SlaHistory = lazy(() => import('../pages/settings/SlaHistory'));
+const Integrations = lazy(() => import('../pages/settings/Integrations'));
+const Exchanges    = lazy(() => import('../pages/settings/Exchanges'));
 const RulesEditor  = lazy(() => import('../components/RulesEditor'));
 const Catalog      = lazy(() => import('../pages/settings/Catalog'));
 const CatalogRequests = lazy(() => import('../pages/settings/CatalogRequests'));
@@ -130,6 +132,9 @@ export const PAGES = [
   { id: 'invites', category: 'equipe', label: 'Accès invités', description: 'Les accès en lecture donnés à des personnes extérieures.', icon: UserPlus, page: GuestInvites, ...founder, keywords: 'invité externe lecture' },
   { id: 'acces', category: 'equipe', label: 'Connexion et sécurité', description: 'Qui entre dans le dashboard, la double authentification exigée, l\'inactivité et les secrets écrits dans les tickets.', icon: Lock, blocks: [['acces', 'roles'], ['acces', 'securite'], ['tickets', 'secrets']], ...founder, keywords: 'sécurité 2fa ip inactivité déconnexion rôles accès secret mot de passe masquer' },
 
+  // v20.3: what is connected, in one list, then what was exchanged; each connection keeps its page
+  { id: 'branchements', category: 'integrations', label: 'Vue d\'ensemble', description: 'Tout ce qui est branché sur l\'espace, son état réel et ce qui est à réparer.', icon: Plug, page: Integrations, ...founder, keywords: 'intégration branchement connexion état panne échec outils' },
+  { id: 'echanges', category: 'integrations', label: 'Échanges', description: 'Ce que Datick a reçu et envoyé, et pourquoi un échange a échoué.', icon: ArrowLeftRight, page: Exchanges, ...founder, keywords: 'journal historique échange échec livraison webhook message' },
   { id: 'integrations', category: 'integrations', label: 'E-mail', description: 'Recevoir les tickets par e-mail et répondre par e-mail.', icon: Mail, blocks: [['integrations', 'email']], ...founder, keywords: 'email e-mail smtp imap boîte adresse quarantaine oauth' },
   { id: 'canaux', category: 'integrations', label: 'Messageries et SMS', description: 'Recevoir les tickets par messagerie et répondre par le même canal.', icon: MessageCircle, blocks: [['integrations', 'messaging']], ...founder, keywords: 'whatsapp messenger facebook instagram telegram sms twilio messagerie téléphone numéro bot meta' },
   { id: 'telephonie', category: 'integrations', label: 'Téléphonie', description: 'Recevoir les appels, voir qui appelle et ouvrir un ticket pour un appel manqué.', icon: Phone, blocks: [['integrations', 'telephonie']], ...founder, keywords: 'téléphone appel twilio standard 3cx asterisk voip messagerie vocale' },

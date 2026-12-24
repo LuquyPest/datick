@@ -285,11 +285,18 @@ async function inTurn(key, fn) {
 async function receive(client, space, raw, headers) {
   const { messages, failures } = READ[space.s.channel](space.s, raw, headers);
   const out = [];
-  for (const m of messages) out.push(await inTurn(`${space.guildId}:${ownerIdFor(space.s.channel, m.remoteId)}`, () => handle(client, space, m)));
+  for (const m of messages) {
+    const r = await inTurn(`${space.guildId}:${ownerIdFor(space.s.channel, m.remoteId)}`, () => handle(client, space, m));
+    out.push(r);
+    if (r.ticketId) await logged(space.db, space.s.channel, { direction: 'in', ticketId: r.ticketId });
+  }
   for (const f of failures) await onFailure(space, f);
   await space.db('UPDATE messaging_channels SET last_inbound_at = NOW(), last_error = NULL WHERE channel = ?', [space.s.channel]);
   return out;
 }
+
+// v20.3: the journal of the exchanges (utils/exchanges.js): that a message passed, never what it says
+const logged = (db, channel, entry) => require('./exchanges').write(db, { connector: channel, what: 'message', ...entry });
 
 async function handle(client, { guildId, db, s }, m) {
   // Each message once: the providers send again what they believe lost
@@ -480,6 +487,7 @@ async function sendToOwner(guildId, ownerId, build, ticketId = null, opts = {}) 
     r = await trying(s, step);
     if (r.ok && r.id) ids.push(r.id);
   }
+  await logged(db, channel, { result: r.ok ? 'ok' : 'failed', status: r.status, error: r.error, ticketId: ticket?.id });
   if (!r.ok) {
     await setError(db, channel, `Envoi : ${r.error}`);
     // Only a reply written by the team is worth telling: a notice that did not leave is in the settings
@@ -518,4 +526,40 @@ async function stateOf(db, ownerId) {
   return { channel, label: LABELS[channel], open: windowOpen(c?.last_inbound_at), until: c?.last_inbound_at ? new Date(new Date(c.last_inbound_at).getTime() + WINDOW_MS) : null, templates: !!(s?.enabled && s.config.businessId) };
 }
 
-module.exports = { inTurn, download, call, same, fail, named, waBase, waReason, sendWhatsapp, watch, pieces, CHANNELS, WINDOWED, LABELS, PHONE_RE, isMessagingOwner, channelOf, ownerIdFor, checkWord, load, view, views, save, regenerate, resolve, receive, sendToOwner, setError, stateOf, split, plain };
+// « Vérifier » (v20.3): the saved keys are read back from the provider, nothing is sent and nothing changes.
+// → { ok, detail } or { error }
+async function check(db, channel) {
+  const s = await load(db, channel), k = s.secrets, c = s.config, name = LABELS[channel];
+  const r = await checkKeys(channel, k, c).catch(() => ({ error: 'injoignable' }));
+  if (r.skip) return { error: r.skip };
+  await logged(db, channel, { what: 'test', result: r.error ? 'failed' : 'ok', status: r.status, error: r.error });
+  if (r.error) return { error: `${name} : ${r.error}` };
+  if (!s.enabled) await setError(db, channel, null);
+  return { ok: true, detail: r.detail };
+}
+async function checkKeys(channel, k, c) {
+  const missing = { skip: 'Enregistre d\'abord les clés' };
+  if (channel === 'telegram') {
+    if (!k.botToken) return missing;
+    const me = await telegram(k.botToken, 'getMe');
+    return me.error ? me : { detail: `Le jeton est bon : bot @${me.result?.username}.` };
+  }
+  if (channel === 'whatsapp') {
+    if (!k.accessToken || !c.phoneNumberId) return missing;
+    const r = await call(`${waBase()}/${c.phoneNumberId}?fields=verified_name,display_phone_number`, { headers: { Authorization: `Bearer ${k.accessToken}` } });
+    return r.ok ? { detail: `Le jeton est bon : numéro ${r.json?.display_phone_number || c.phoneNumberId}.` } : { error: waReason(r), status: r.status };
+  }
+  if (PAGES.includes(channel)) {
+    const id = channel === 'instagram' ? c.accountId : c.pageId;
+    if (!k.pageToken || !id) return missing;
+    const r = await call(`${meta().base()}/${encodeURIComponent(id)}?fields=name`, { headers: { Authorization: `Bearer ${k.pageToken}` } });
+    return r.ok ? { detail: `Le jeton est bon : ${r.json?.name || id}.` } : { error: waReason(r), status: r.status };
+  }
+  if (c.provider !== 'twilio') return { skip: 'Une passerelle HTTP ne se vérifie qu\'en envoyant un SMS : active le canal et écris-toi depuis un téléphone' };
+  if (!k.authToken || !c.accountSid) return missing;
+  const r = await call(`${twBase()}/2010-04-01/Accounts/${encodeURIComponent(c.accountSid)}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(c.from || '')}`, { headers: { Authorization: `Basic ${Buffer.from(`${c.accountSid}:${k.authToken}`).toString('base64')}` } });
+  if (!r.ok) return { error: r.json?.message || `réponse ${r.status}`, status: r.status };
+  return (r.json?.incoming_phone_numbers || []).some(n => n.phone_number === c.from) ? { detail: `Le compte répond et le numéro ${c.from} est dessus.` } : { error: 'ce numéro n\'est pas sur ce compte', status: 404 };
+}
+
+module.exports = { check, inTurn, download, call, same, fail, named, waBase, waReason, sendWhatsapp, watch, pieces, CHANNELS, WINDOWED, LABELS, PHONE_RE, isMessagingOwner, channelOf, ownerIdFor, checkWord, load, view, views, save, regenerate, resolve, receive, sendToOwner, setError, stateOf, split, plain };

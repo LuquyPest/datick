@@ -88,13 +88,15 @@ function teamsMessage(ticket, { title, body }) {
 async function post(db, guildId, kind, ticket, { title, body }) {
   const r = await rowOf(db, kind);
   if (!r?.active || !r.webhook_url) return false;
-  const url = open(r.webhook_url);
-  if (!url || !checkUrl(kind, url)) return false;
+  const url = open(r.webhook_url), logged = entry => require('./exchanges').write(db, { connector: kind, what: ticket.id ? 'notification' : 'test', ticketId: ticket.id || null, ...entry });
+  if (!url || !checkUrl(kind, url)) { await logged({ result: 'failed', error: 'adresse refusée' }); return false; }
   const confidential = ticket.visibility_grade_id === CONFIDENTIAL;
   const msg = { title: confidential ? `Ticket #${ticket.id}` : title, body: confidential ? '' : body, canClaim: kind === 'slack' && !!r.signing_secret };
   const payload = kind === 'slack' ? slackMessage(guildId, ticket, msg) : teamsMessage(ticket, msg);
   const res = await require('./webhookEmitter').safePostJson(url, payload);
-  return !!res && !res.blocked && !res.error && !res.timeout && res.status < 400;
+  const ok = !!res && !res.blocked && !res.error && !res.timeout && res.status < 400;
+  await logged(ok ? {} : { result: 'failed', status: res?.status, error: res?.blocked ? 'adresse refusée' : res?.timeout ? 'timeout' : 'injoignable' });
+  return ok;
 }
 async function test(db, guildId, kind) {
   const ok = await post(db, guildId, kind, { id: 0 }, { title: 'Datick est bien relié à ce canal', body: 'Les notifications choisies dans Paramètres → Notifications arriveront ici.' });

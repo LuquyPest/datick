@@ -1,5 +1,25 @@
 # Integrations
 
+## Overview of the connections
+
+**Settings → Other tools → Overview** (v20.3, founders): everything connected to the space, in one place, with its **real state** and the date of the last exchange.
+
+| State | What it means |
+|---|---|
+| **Works** | The last exchange went through |
+| **To look at** | It works, but something is waiting: quarantine, deliveries, a key expiring soon, a refused call |
+| **Failing** | The last exchange failed, or the mailbox has not been read for an hour |
+| **No exchange yet** | On, but nothing has passed yet |
+| **Paused** | Set up, not turned on |
+
+What is failing or to look at comes first, with the reason in plain words and **Repair**, which opens the right step of the right page.
+
+**Connect step by step.** E-mail, messaging, SMS, telephony, widget, Slack, Teams, Jira, GitHub, GitLab, CRM and monitoring open one step at a time: prepare at the service, paste the keys, check, turn on, give the address. Keys are encrypted when saved and never come back to the page.
+
+**Check without sending anything.** **Check** reads the account with the saved keys: no message, call or issue goes out. A monitoring alert or a call from your phone system can be pasted as JSON: Datick says what would happen, without opening a ticket. An extension shows what it asks for before it is installed. Two tries do have an effect, and say so: the test message of Slack and Teams, posted in the channel, and the test alert, which opens a ticket. An HTTP SMS gateway can only be checked by sending an SMS.
+
+**Settings → Other tools → Exchanges**: what Datick received and sent for 30 days, by connection, direction, result or ticket number. A failure tells its reason and how to repair it. Neither the text of messages, nor addresses, numbers or keys are written there. The same failure repeated within the hour takes one line, with its count.
+
 ## Discord panels
 
 **Panels** (founders): post a message with **buttons** or a **drop-down list** (v16.2) in a channel to open a ticket without going through DMs. Customisable embed (title, description, colour, image), up to 25 choices with label, emoji, style and subject, and an optional form opened on click.
@@ -118,7 +138,7 @@ The name of the database, the user and the password are at the top of the file: 
 
 ## Outgoing webhooks
 
-**Settings → Other tools**: an HTTPS address notified of the ticked events. By default: a ticket opens, closes or is taken. No box ticked: `ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note` and `ticket_priority`; the others are chosen.
+**Settings → Extensions and webhooks**: an HTTPS address notified of the ticked events. By default: a ticket opens, closes or is taken. No box ticked: `ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note` and `ticket_priority`; the others are chosen.
 
 | Event | When | Content specific to the event |
 |---|---|---|

@@ -134,6 +134,11 @@ async function deliver(db, event, payload) {
 
 // « Tester » (v8): a signed « ping » to the extension's webhook, waiting for its answer
 async function ping(db, id) {
+  const r = await pingNow(db, id);
+  if (r.tried) await require('./exchanges').write(db, { connector: 'extension', refId: id, what: 'test', result: r.error ? 'failed' : 'ok', status: r.tried === true ? null : r.tried, error: r.error });
+  return r.error ? { error: r.error, ...(r.status ? { status: r.status } : {}) } : { ok: true, detail: r.detail };
+}
+async function pingNow(db, id) {
   const [e] = await db('SELECT * FROM extensions WHERE id = ?', [id]);
   if (!e) return { error: 'Extension introuvable', status: 404 };
   const m = JSON.parse(e.manifest || '{}');
@@ -142,12 +147,12 @@ async function ping(db, id) {
   const sig = `sha256=${crypto.createHmac('sha256', e.webhook_secret).update(body).digest('hex')}`;
   try {
     const r = await require('./webhookEmitter').safePostJson(m.webhook.url, body, { 'X-Datick-Event': 'ping', 'X-Datick-Signature-256': sig, 'X-Datick-Extension': String(e.id) });
-    if (r?.blocked) return { error: 'Adresse du webhook refusée (https public seulement)' };
-    if (r?.timeout) return { error: 'Le webhook ne répond pas (5 s)' };
-    if (r?.error || !r?.status) return { error: 'Webhook injoignable' };
-    if (r.status < 200 || r.status >= 300) return { error: `Le webhook a répondu ${r.status}` };
-    return { ok: true, detail: `Le webhook a répondu ${r.status}.` };
-  } catch (err) { return { error: `Webhook injoignable : ${err.message}` }; }
+    if (r?.blocked) return { error: 'Adresse du webhook refusée (https public seulement)', tried: true };
+    if (r?.timeout) return { error: 'Le webhook ne répond pas (5 s)', tried: true };
+    if (r?.error || !r?.status) return { error: 'Webhook injoignable', tried: true };
+    if (r.status < 200 || r.status >= 300) return { error: `Le webhook a répondu ${r.status}`, tried: r.status };
+    return { ok: true, detail: `Le webhook a répondu ${r.status}.`, tried: r.status };
+  } catch (err) { return { error: `Webhook injoignable : ${err.message}`, tried: true }; }
 }
 
 // Origins the CSP lets the dashboard frame (cached 30 s; synchronous for helmet)

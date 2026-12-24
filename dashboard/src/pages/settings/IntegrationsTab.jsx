@@ -4,7 +4,6 @@ import MessagingSettings from '../../components/MessagingSettings';
 import TelephonySettings from '../../components/TelephonySettings';
 import WidgetSettings from '../../components/WidgetSettings';
 import ChatIntegrations from '../../components/ChatIntegrations';
-import CrmSettings from '../../components/CrmSettings';
 import DevIntegrationsSettings from '../../components/DevIntegrationsSettings';
 import MonitoringSettings from '../../components/MonitoringSettings';
 import ExtensionsSettings from '../../components/ExtensionsSettings';
@@ -12,7 +11,15 @@ import { WEBHOOK_EVENTS } from '../../utils/webhookEvents';
 
 const FIRST_EVENTS = ['ticket_open', 'ticket_close', 'ticket_claim'];
 import WebhookDeliveries from '../../components/WebhookDeliveries';
+import { StateBadge, Trouble, useIntegrations } from '../../components/Connections';
+import { SECONDARY } from '../../components/RecordPage';
 import { Section, Field, BASE, FeatureToggle } from './shared';
+
+// v20.3: the state of the space's webhook above its settings
+function WebhookState() {
+  const x = useIntegrations().byId.webhook;
+  return x ? <div className="space-y-3"><p><StateBadge state={x.state} /></p><Trouble x={x} /></div> : null;
+}
 
 // Réglages → page « integrations » (v11: split out of pages/Settings.jsx; the state stays in Settings)
 export default function IntegrationsTab(props) {
@@ -23,20 +30,21 @@ export default function IntegrationsTab(props) {
   {show('chat') && <Section title="Slack et Microsoft Teams">
     <ChatIntegrations />
   </Section>}
-  {user?.role === 'fondateur' && show('crm') && <Section title="CRM : HubSpot ou Salesforce"><CrmSettings /></Section>}
-  {user?.role === 'fondateur' && show('dev') && <Section title="Jira, GitHub et GitLab"><DevIntegrationsSettings /></Section>}
+  {user?.role === 'fondateur' && show('dev') && <Section title="Jira, GitHub, GitLab et CRM"><DevIntegrationsSettings /></Section>}
   {show('supervision') && <Section title="Supervision : alertes entrantes"><MonitoringSettings /></Section>}
   {user?.role === 'fondateur' && show('extensions') && <Section title="Extensions"><ExtensionsSettings /></Section>}
   {/* Integrations */}
   {show('webhooks') && <Section title="Webhooks et API" description="Une adresse prévenue à chaque événement des tickets, et l'API publique de l'espace.">
+    <WebhookState />
     <Field label="Webhook URL" hint="Facultatif — notifications externes sur les événements tickets">
       <input type="url" value={cfg.webhookUrl || ''} onChange={e => set('webhookUrl', e.target.value)}
         placeholder="https://discord.com/api/webhooks/…" className={BASE} />
     </Field>
-    <Field label="Webhook Secret" hint="Optionnel — clé HMAC-SHA256 pour vérifier les signatures (min 16 caractères)">
+    <Field label="Webhook Secret" hint="Optionnel — clé HMAC-SHA256 pour vérifier les signatures (min 16 caractères). Il ne revient jamais dans cette page.">
       <input type="password" value={cfg.webhookSecret || ''} onChange={e => set('webhookSecret', e.target.value || null)}
-        placeholder="••••••••••••••••" autoComplete="off" className={BASE} />
+        placeholder={cfg.webhookSecretSet ? '•••••• (laisser vide pour garder)' : ''} autoComplete="off" className={BASE} />
     </Field>
+    {cfg.webhookSecretSet && !cfg.webhookSecret && <button type="button" onClick={() => set('webhookSecretSet', false)} className={SECONDARY}>Retirer le secret</button>}
     <FeatureToggle
       label="Webhooks sortants"
       hint="Appels HTTP sur les événements tickets (ouverture, fermeture, claim…)"

@@ -72,6 +72,26 @@ function parse(kind, p) {
 
 const note = (db, ticketId, tag, text) => db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, 'system', ?, ?, 'system')", [ticketId, tag.slice(0, 100), text.slice(0, 4000)]);
 
+// The « test » button of these tools sends a message without an alert
+const isPing = (kind, p) => !!p && typeof p === 'object' && ((kind === 'uptimekuma' && !p.monitor && !!p.msg) || (['alertmanager', 'grafana'].includes(kind) && Array.isArray(p.alerts)));
+
+// v20.3: what a call would do, without a ticket nor a line written → { alerts: [{ title, firing, subject, open }] }
+async function preview(db, id, text) {
+  const [src] = await db('SELECT * FROM monitoring_sources WHERE id = ?', [id]);
+  if (!src) return { error: 'Source introuvable', status: 404 };
+  let payload;
+  try { payload = JSON.parse(text); } catch { return { error: 'JSON invalide' }; }
+  const alerts = parse(src.kind, payload);
+  if (!alerts.length) return { error: isPing(src.kind, payload) ? 'Aucune alerte dans ce message : aucun ticket ne s\'ouvrirait' : `Ce message n'est pas celui de ${KIND_LABELS[src.kind]}` };
+  const [team] = src.team_id ? await db('SELECT name FROM teams WHERE id = ?', [src.team_id]) : [];
+  const out = [];
+  for (const a of alerts) {
+    const [st] = await db("SELECT a.ticket_id FROM monitoring_alerts a JOIN tickets t ON t.id = a.ticket_id AND t.status = 'open' WHERE a.source_id = ? AND a.alert_key = ?", [src.id, a.key]);
+    out.push({ title: a.title, severity: a.severity || null, firing: a.firing, subject: (src.subject || a.title).slice(0, 100), ticketId: st?.ticket_id || null });
+  }
+  return { ok: true, priority: src.priority, team: team?.name || null, autoClose: !!Number(src.auto_close), alerts: out };
+}
+
 async function openTicket({ db, client, guildId, src, alert }) {
   const tag = `Supervision · ${src.name}`.slice(0, 100);
   const user = { id: ownerOf(guildId, src.id), tag, username: tag, send: async () => null };
@@ -96,7 +116,14 @@ async function receive({ db, client, guildId, sourceId, secret, payload }) {
   const a = Buffer.from(String(secret || '')), b = Buffer.from(String(src?.secret || ''));
   if (!src || !Number(src.active) || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return { error: 'Inconnu', status: 404 };
   await db('UPDATE monitoring_sources SET last_at = NOW() WHERE id = ?', [src.id]);
-  return processAlerts({ db, client, guildId, src, alerts: parse(src.kind, payload) });
+  const alerts = parse(src.kind, payload), out = await processAlerts({ db, client, guildId, src, alerts });
+  // v20.3: the journal of the exchanges. A call this tool could not be read from is worth telling
+  const logged = entry => require('./exchanges').write(db, { connector: 'monitoring', refId: src.id, direction: 'in', what: 'alert', ...entry });
+  if (!alerts.length && isPing(src.kind, payload)) await logged({ what: 'test' });
+  else if (!alerts.length) await logged({ result: 'refused', error: 'corps invalide' });
+  else if (out.ticketIds.length) for (const ticketId of out.ticketIds) await logged({ ticketId });
+  else await logged({});
+  return out;
 }
 // One call at a time for an alert (v12): the same one received twice at the same moment opens one ticket,
 // and its end waits for its ticket. Without Redis, or after 20 s, the call goes on.
@@ -156,8 +183,9 @@ async function testSource({ db, client, guildId, id }) {
   const fired = await processAlerts({ db, client, guildId, src, alerts: [{ ...alert, firing: true }] });
   const ended = await processAlerts({ db, client, guildId, src, alerts: [{ ...alert, firing: false }] });
   await db('DELETE FROM monitoring_alerts WHERE source_id = ? AND alert_key = ?', [src.id, key]).catch(() => null);
+  await require('./exchanges').write(db, { connector: 'monitoring', refId: src.id, direction: 'in', what: 'test', result: fired.opened ? 'ok' : 'failed', ticketId: fired.ticketIds[0] });
   if (!fired.opened) return { error: 'Le ticket de test n\'a pas pu être ouvert' };
   return { ok: true, ticketId: fired.ticketIds[0], closed: !!Number(src.auto_close) && ended.resolved > 0 };
 }
 
-module.exports = { KINDS, KIND_LABELS, ownerOf, listSources, saveSource, deleteSource, parse, receive, testSource };
+module.exports = { preview, KINDS, KIND_LABELS, ownerOf, listSources, saveSource, deleteSource, parse, receive, testSource };

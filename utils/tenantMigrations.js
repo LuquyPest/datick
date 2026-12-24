@@ -3269,6 +3269,28 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 194,
+    name: 'Journal des échanges avec les autres outils (v20.3)', // utils/exchanges.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS integration_exchanges (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        connector VARCHAR(16) NOT NULL,
+        ref_id INT DEFAULT NULL,
+        direction CHAR(3) NOT NULL,
+        what VARCHAR(16) NOT NULL,
+        result VARCHAR(10) NOT NULL,
+        reason VARCHAR(16) DEFAULT NULL,
+        ticket_id INT DEFAULT NULL,
+        times INT NOT NULL DEFAULT 1,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_ie_connector (connector, ref_id, id),
+        KEY idx_ie_last (last_at),
+        CONSTRAINT fk_ie_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE SET NULL
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

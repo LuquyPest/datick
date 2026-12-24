@@ -38,6 +38,14 @@ staff.post('/:id/test', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// v20.3: a call pasted here says which tickets it would open; nothing is written
+staff.post('/:id/preview', async (req, res, next) => {
+  try {
+    const r = await M.preview(req.guildDb, parseInt(req.params.id) || 0, typeof req.body?.payload === 'string' ? req.body.payload.slice(0, 200000) : '');
+    res.status(r.error ? r.status || 400 : 200).json(r);
+  } catch (err) { next(err); }
+});
+
 const hooks = express.Router();
 hooks.post('/:guildId/:sourceId/:secret', express.json({ limit: '1mb', type: '*/*' }), async (req, res) => {
   try {

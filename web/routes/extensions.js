@@ -20,6 +20,16 @@ router.post('/', founders, async (req, res, next) => {
     res.json(r);
   } catch (err) { next(err); }
 });
+// v20.3: what a manifest asks for, said before anything is installed
+router.post('/check', founders, async (req, res, next) => {
+  try {
+    if (!(await testBurst(req, res, 'manifest'))) return;
+    const { manifest, manifestUrl } = req.body || {}, r = await X.readManifest({ manifest, manifestUrl });
+    if (r.error) return res.status(400).json({ error: r.error });
+    const { name, version, description, panel, permissions, webhook } = r.value;
+    res.json({ name, version, description, panel: panel?.origin || null, permissions, events: webhook?.events || [], webhook: webhook ? new URL(webhook.url).host : null, installed: (await X.list(req.guildDb)).some(e => e.name === name) });
+  } catch (err) { next(err); }
+});
 router.patch('/:id', founders, async (req, res, next) => {
   try {
     const r = await X.setActive(req.guildDb, req.guildId, parseInt(req.params.id) || 0, !!req.body?.active);

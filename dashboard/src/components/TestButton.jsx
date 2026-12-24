@@ -3,8 +3,8 @@ import { CheckCircle2, FlaskConical, Loader2, XCircle } from 'lucide-react';
 import api from '../api';
 
 // « Tester » (v8, conception/v8.md §3.1): a real call with the saved settings; the answer is said
-// plainly next to the button. `describe` turns a success into a sentence when the server gives no detail.
-export default function TestButton({ url, body, label = 'Tester', describe, disabled }) {
+// plainly next to the button. `describe` turns a success into a sentence when the server gives no detail. `onDone`: after the answer, good or bad.
+export default function TestButton({ url, body, label = 'Tester', describe, disabled, onDone }) {
   const [state, setState] = useState(null); // { ok, text }
   const [busy, setBusy] = useState(false);
   const run = async () => {
@@ -14,7 +14,7 @@ export default function TestButton({ url, body, label = 'Tester', describe, disa
       setState({ ok: true, text: data.detail || (describe ? describe(data) : 'Ça fonctionne.') });
     } catch (err) {
       setState({ ok: false, text: err.response?.data?.error || 'Échec de l\'essai' });
-    } finally { setBusy(false); }
+    } finally { setBusy(false); onDone?.(); }
   };
   return (
     <span className="inline-flex flex-wrap items-center gap-2">

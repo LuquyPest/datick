@@ -40,6 +40,7 @@ hooks.post('/:channel/:token', express.raw({ type: () => true, limit: '1mb' }), 
     const status = err instanceof SyntaxError ? 400 : err.status || 500;
     // A bad signature is not told in the settings: anyone who has the address could write there
     if (space && status !== 401) await M.setError(space.db, channel, `Réception : ${status >= 500 && !err.status ? 'erreur serveur' : err.message}`);
+    if (space) await require('../../utils/exchanges').write(space.db, { connector: channel, direction: 'in', what: 'message', result: status >= 500 ? 'failed' : 'refused', status, error: err.message });
     if (status >= 500) console.error('messagerie:', channel, err.message);
     res.status(status).json({ error: status >= 500 ? 'Erreur serveur' : status === 400 && err instanceof SyntaxError ? 'JSON invalide' : err.message });
   }
@@ -73,6 +74,15 @@ settings.post('/:channel/new-address', known, async (req, res, next) => {
     if (r.error) return res.status(400).json({ error: r.error });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'messaging_settings', details: { channel: req.params.channel, newAddress: true } });
     res.json(await M.views(req.guildDb));
+  } catch (err) { next(err); }
+});
+
+// « Vérifier » (v20.3): reads the account with the saved keys, sends nothing. Ten tries every 10 minutes
+settings.post('/:channel/test', known, async (req, res, next) => {
+  try {
+    if (!(await allowBurst(`test:messaging:${req.guildId}`, 10, 10 * 60 * 1000))) return res.status(429).json({ error: 'Dix essais au plus toutes les 10 minutes' });
+    const r = await M.check(req.guildDb, req.params.channel);
+    res.status(r.error ? 400 : 200).json(r);
   } catch (err) { next(err); }
 });
 

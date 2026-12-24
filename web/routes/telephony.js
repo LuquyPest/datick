@@ -31,6 +31,7 @@ hooks.post(['/:token', '/:token/:step'], async (req, res, next) => {
   } catch (err) {
     const status = err instanceof SyntaxError ? 400 : err.status || 500;
     if (space && status !== 401) await T.setError(space.db, `Réception : ${status >= 500 && !err.status ? 'erreur serveur' : err instanceof SyntaxError ? 'JSON invalide' : err.message}`);
+    if (space) await require('../../utils/exchanges').write(space.db, { connector: 'phone', direction: 'in', what: 'call', result: status >= 500 ? 'failed' : 'refused', status, error: err instanceof SyntaxError ? 'JSON invalide' : err.message });
     if (status >= 500) console.error('téléphonie:', err.message);
     res.status(status).json({ error: status >= 500 ? 'Erreur serveur' : err instanceof SyntaxError ? 'JSON invalide' : err.message });
   }
@@ -48,6 +49,13 @@ const saved = renew => async (req, res, next) => {
 settings.get('/', async (req, res, next) => { try { res.json(T.view(await T.load(req.guildDb))); } catch (err) { next(err); } });
 settings.put('/', saved(false));
 settings.post('/new-address', saved(true));
+settings.post('/test', async (req, res, next) => { // v20.3: nothing is written nor changed
+  try {
+    if (!(await allowBurst(`test:telephony:${req.guildId}`, 20, 10 * 60 * 1000))) return res.status(429).json({ error: 'Vingt essais au plus toutes les 10 minutes' });
+    const r = await T.check(req.guildDb, req.body?.payload);
+    res.status(r.error ? 400 : 200).json(r);
+  } catch (err) { next(err); }
+});
 
 const calls = express.Router();
 const has = (req, p) => req.userIsFondateur || req.userPermissions?.has(p);

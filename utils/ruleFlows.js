@@ -177,6 +177,7 @@ async function runRuleFlows(client) {
     const db = getTenantDb(guild_id);
     await runForGuild({ db, client, guildId: guild_id }).catch(err => logger.error('Règles : enchaînements', { guildId: guild_id, err: err.message }));
     await require('./automationJournal').purge(db, guild_id).catch(err => logger.warn('Journal des automatisations', { guildId: guild_id, err: err.message }));
+    await require('./exchanges').purge(db, guild_id).catch(err => logger.warn('Journal des échanges', { guildId: guild_id, err: err.message }));
     // Over for a year: forgotten
     await db("DELETE FROM rule_flows WHERE status <> 'running' AND ended_at < NOW() - INTERVAL 365 DAY").catch(() => null);
   }

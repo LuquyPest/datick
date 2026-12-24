@@ -60,6 +60,7 @@ router.post('/slack/actions/:guildId', async (req, res, next) => {
       return reply(payload.response_url, `Relie d'abord ton compte Slack à ton compte Datick (une seule fois, lien valable 15 minutes) : ${base}/profile?slack=${token}`);
     }
     await reply(payload.response_url, await claim(db, guildId, Number(id), userId));
+    if ((await db('SELECT 1 FROM tickets WHERE id = ?', [Number(id)])).length) await require('../../utils/exchanges').write(db, { connector: 'slack', direction: 'in', what: 'action', ticketId: Number(id) });
   } catch (err) {
     console.error('slack: action', guildId, err.message);
     await reply(payload.response_url, 'Action impossible pour le moment.');
