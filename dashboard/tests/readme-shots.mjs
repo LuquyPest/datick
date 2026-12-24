@@ -154,6 +154,17 @@ const SHOTS = [
     await page.evaluate(t => new Promise(ok => { const r = indexedDB.open('datick-offline', 1); r.onsuccess = () => { const tx = r.result.transaction('tickets', 'readwrite'); tx.objectStore('tickets').put(t); tx.oncomplete = () => { r.result.close(); ok(); }; }; }), ticket);
     await page.reload(); await page.addStyleTag({ content: FONT }); await page.locator('#kept li button').click(); await page.waitForTimeout(300); await page.evaluate(() => document.activeElement.blur());
   } }],
+  // v21
+  ['activite', '/activite', PRO],
+  ['recherche', '/search?q=commande', PRO],
+  ['profil-securite', '/reglages/profil?partie=securite', PRO],
+  ['appel', '/appels/3', PRO],
+  ['newsletter', '/newsletter/1', PRO],
+  ['tableau-modifier', '/tableaux/1/modifier', PRO],
+  ['ecran-mural', '/tableaux/ecrans/5', PRO],
+  ['instance-espaces', '/instance/guilds', PRO],
+  ['instance-erreur', '/instance/errors/4f1c0a9be27d35c8816e4f1c0a9be27d35c8816e', PRO],
+  ['instance-connexion', '/instance/login', PRO],
   // Installation guide
   ['install-login', '/login', { ...PRO, anonymous: true, viewport: { width: 1100, height: 720 }, crop: 'div.max-w-sm' }],
   ['install-servers', '/select-guild', { ...PRO, me: { guildId: null, role: null }, viewport: { width: 1100, height: 720 }, crop: 'div.max-w-lg' }],

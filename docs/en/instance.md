@@ -54,6 +54,8 @@ In the Discord portal, *Bot* tab, untick **Public Bot**: otherwise anyone can ad
 
 ### The page of a space
 
+![Instance, Spaces: those that need something first](/images/instance-espaces.png)
+
 **Instance → Spaces** puts first the spaces waiting for something: no founder, bot absent from the Discord server, database not up to date, storage almost full, maintenance under way, errors to handle, no activity for three months. A click opens the page:
 
 - **Right now**: what is waiting and how to settle it, open tickets, the team, tickets per day over 30 days;
@@ -68,6 +70,8 @@ The page only shows numbers, dates and settings: no subject, no message, no name
 
 ### Errors
 
+![An error: how often, the spaces concerned and its occurrences](/images/instance-erreur.png)
+
 The same error appears only once, with the first and last time, the number of occurrences and the spaces affected. Open it to read its occurrences and their trace.
 
 Once the cause is fixed, **Mark as handled** (with a note if you like): the error leaves the « To handle » list, its occurrences stay. If it comes back, it reopens by itself, marked « Came back ». Clearing only deletes what the list shows.
@@ -75,6 +79,8 @@ Once the cause is fixed, **Mark as handled** (with a note if you like): the erro
 Keys, tokens, e-mail addresses and texts written in tickets are hidden before the error is saved. Still, read a trace again before giving it to somebody.
 
 ## Ways to sign in
+
+![The ways to sign in, each with its real state](/images/instance-connexion.png)
 
 **Instance → Sign-in** chooses how people sign in to the dashboard. **E-mail address and password** always remain possible: it is the fallback if a provider is down.
 

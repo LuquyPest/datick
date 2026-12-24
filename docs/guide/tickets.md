@@ -749,6 +749,8 @@ Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît 
 - **Ma file** : tes tickets en trois groupes — un délai dépassé ou proche, ceux qui attendent une réponse, puis le reste —, du plus urgent au moins urgent dans chacun, avec l'aperçu à côté (**p**) ; **Kanban** : les tickets en colonnes ([détails](#kanban)).
 - **Boîte d'équipe** : les tickets ouverts d'une ou plusieurs équipes (les tiennes ; un fondateur choisit parmi toutes) en quatre colonnes — non pris, à moi, en attente, en retard sur le SLA — avec le ticket affiché à droite. Au clavier : **h**/**l** change de colonne, **j**/**k** de ticket, **Entrée** l'affiche, **a** te l'attribue, **o** ouvre la fiche entière.
 
+![La page Recherche : les résultats rangés par type](/images/recherche.png)
+
 ## Kanban
 
 ![Le Kanban, avec une limite dépassée](/images/kanban.png)
