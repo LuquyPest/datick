@@ -503,5 +503,27 @@ router.delete('/:id/notes/:noteId', async (req, res) => {
   }
 });
 
+// v20: POST /api/tickets/:id/template-preview { templateId } or { content, actions } — a template tried on
+// this ticket: its text filled in, and what each action would do. Nothing is written nor sent
+router.post('/:id/template-preview', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    const T = require('../templates');
+    let template;
+    if (req.body?.templateId !== undefined) template = await T.visibleTemplate(req, req.body.templateId);
+    else {
+      const actions = T.cleanActions(req.body?.actions), content = typeof req.body?.content === 'string' ? req.body.content : '';
+      if (actions.error || content.length > 2000) return res.status(400).json({ error: actions.error || 'Contenu trop long (max 2000)' });
+      template = { content, actions: actions.value };
+    }
+    if (!template) return res.status(404).json({ error: 'Modèle introuvable' });
+    res.json(await require('../../../utils/macroPlan').planTemplate({
+      db: req.guildDb, tm: getManager(req), client: req.app.locals.client, ticket, template, actor: dashboardActor(req),
+      viewer: await require('../../../utils/fieldAccess').viewerOfReq(req), can: p => hasPerm(req, p),
+    }));
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
 module.exports = router;
 module.exports.sendStaffReply = sendStaffReply;

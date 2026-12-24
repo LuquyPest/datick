@@ -33,6 +33,7 @@ router.get('/:id', async (req, res) => {
     const [cfgRow] = await req.guildDb('SELECT ticket_category_id, waiting_category_id, in_progress_category_id, sla_open_hours, sla_waiting_hours, sla_in_progress_hours, low_rating_threshold, ticket_mode FROM guild_config WHERE id = 1');
     const cfg = await require('../../../utils/stages').withStageSla(req.guildDb, cfgRow);
     const thread = cfg?.ticket_mode === 'thread';
+    const NEXT = require('../../../utils/ticketNext'); // v20: what is expected on this ticket
     const stageList = await require('../../../utils/stages').listStages(req.guildDb, cfgRow);
     res.json({
       ...ticket,
@@ -45,6 +46,7 @@ router.get('/:id', async (req, res) => {
       voiceUrl: ticket.voice_channel_id ? `https://discord.com/channels/${req.guildId}/${ticket.voice_channel_id}` : null,
       following: await require('../../../utils/followers').isFollowing(req.guildDb, ticket.id, req.session.user.id),
       sla: slaStatus(ticket, cfg),
+      next: NEXT.nextStep((await NEXT.withLastMessages(req.guildDb, [ticket]))[0]),
       // SLA objectives: time to first response and to resolution (utils/slaPolicies.js)
       // v12 (ROADMAP 2.4): with the objective's name and the contract that gave it
       objectives: await (async () => {
@@ -138,6 +140,16 @@ router.get('/:id/history', async (req, res) => {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
   }
+});
+
+// GET /:id/journal?kind=&before= — what happened on this ticket, before and after (v20, utils/ticketJournal.js)
+router.get('/:id/journal', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res);
+    if (!ticket) return;
+    const kind = Object.hasOwn(require('../../../utils/ticketJournal').KINDS, String(req.query.kind)) ? String(req.query.kind) : null;
+    res.json(await require('../../../utils/ticketJournal').journal(req.guildDb, ticket, { viewer: await FA.viewerOfReq(req), vis: await visibilityFilter(req), kind, before: parseInt(req.query.before) || null }));
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
 // ── SLA history (v12, ROADMAP 2.3, utils/slaEvents.js) ──

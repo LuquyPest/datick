@@ -4,7 +4,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Rocket, Gavel, Activity,
   LayoutDashboard, Ticket, FileText, Settings, LogOut, Bot, ScrollText, ClipboardList,
   Kanban, BarChart2, Menu, X, Command, Sun, Moon,
-  Search, TrendingUp, Mail, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes, Phone,
+  Search, TrendingUp, Mail, MessageSquareText, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes, Phone,
 } from 'lucide-react';
 import { useAuth } from '../App';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
@@ -67,6 +67,7 @@ const NAV_GROUPS = [
   // v10: the settings live in Réglages (pages/SettingsHub.jsx); what is used day to day stays here
   { id: 'contenu', label: 'Contenu', items: [
     { to: '/faq',         label: 'FAQ',          icon: HelpCircle,      roles: ['support','fondateur'] },
+    { to: '/modeles',     label: 'Modèles de réponse', icon: MessageSquareText, roles: ['fondateur'], perm: 'reply_ticket' },
     { to: '/procedures',  label: 'Procédures',   icon: ListChecks,      roles: ['fondateur'], perm: 'manage_settings' },
   ] },
   { id: 'admin', label: 'Administration', items: [

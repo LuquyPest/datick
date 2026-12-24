@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { X, Send, Reply, Lock, CheckCircle2, Eye, EyeOff, ChevronDown, Sparkles, Paperclip, ImagePlus } from 'lucide-react';
+import { X, Send, Reply, Lock, CheckCircle2, Eye, EyeOff, ChevronDown, Sparkles, Paperclip, ImagePlus, CalendarClock } from 'lucide-react';
 import { AiCompose } from '../../components/AiAssist';
 import Recorder from '../../components/Recorder';
 import FormatBar, { formatKeys } from '../../components/FormatBar';
@@ -8,15 +8,15 @@ import DiscordPreview from '../../components/DiscordPreview';
 import { resolveVars, VisualEditor } from './parts';
 import TemplatesMenu from './TemplatesMenu';
 import useInsertMenu from '../../components/InsertMenu';
+import MacroStrip from './MacroStrip';
 
 // The reply box
-export default function Composer({ composer, properties, templating, presence, STAGES, id, user, can, ticket, actionLoading, ai, changeStatus, editorSwitch, onHandled }) {
+export default function Composer({ composer, properties, templating, presence, STAGES, id, user, can, ticket, actionLoading, ai, changeStatus, editorSwitch, onHandled, onLater }) {
   const {
     noteRestored, replyRestored, anonymous, setAnonymous, composeMode, setComposeMode, setComposerOpen, replyRef, mentionQuery, mentionMatches,
     insertMention, replyFile, setReplyFile, macroTpl, setMacroTpl, fileInputRef, acceptFile, pickFile, pasteFile, dragOver, setDragOver, dropFile,
     preview, setPreview, heldFor, held, visual, sendReply, composeText, setComposeText, composeSending, handleSend,
   } = composer;
-  const { allTags } = properties;
   const { templates, applyTemplate, insertTemplate } = templating;
   const { typers } = presence;
   // v15.2: « :: » and « ?? » in the text. n: the signs and the words typed before the cursor
@@ -85,21 +85,7 @@ export default function Composer({ composer, properties, templating, presence, S
         </div>
       )}
 
-      {macroTpl && composeMode === 'reply' && (
-        <div className="flex items-center gap-2 mb-2 px-2.5 py-1.5 rounded-lg text-[11px] bg-amber-500/10 border border-amber-500/20 text-amber-200">
-          <span className="font-semibold">Macro « {macroTpl.name} »</span>
-          <span className="text-amber-200 truncate">
-            à l'envoi : {[
-              macroTpl.actions.assignSelf && 'm\'attribuer',
-              macroTpl.actions.priority && `priorité ${({ low: 'faible', normal: 'normale', urgent: 'urgente' })[macroTpl.actions.priority]}`,
-              macroTpl.actions.tagId && `tag ${allTags.find(tg => tg.id === macroTpl.actions.tagId)?.name || ''}`,
-              macroTpl.actions.stage && !macroTpl.actions.close && `statut ${STAGES.find(st => st.value === macroTpl.actions.stage)?.label}`,
-              macroTpl.actions.close && 'fermer le ticket',
-            ].filter(Boolean).join(', ')}
-          </span>
-          <button onClick={() => setMacroTpl(null)} className="ml-auto hover:text-ink-1" aria-label="Envoyer sans les actions"><X size={11} /></button>
-        </div>
-      )}
+      {macroTpl && composeMode === 'reply' && <MacroStrip key={macroTpl.id} ticket={ticket} template={macroTpl} onDrop={() => setMacroTpl(null)} />}
 
       {Object.keys(typers).length > 0 && (
         <p className="mb-2 text-[11px] text-amber-300 flex items-center gap-1.5" role="status" aria-live="polite">
@@ -232,7 +218,14 @@ export default function Composer({ composer, properties, templating, presence, S
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+        {/* v20: not with a file, an anonymous reply or a macro, which a message for later does not carry */}
+        {composeMode === 'reply' && !replyFile && !anonymous && !macroTpl && (
+          <button type="button" onClick={onLater} disabled={!composeText.trim() || composeSending} title="Choisir le jour et l'heure de l'envoi"
+            className="flex items-center gap-1.5 py-2 px-3 text-xs rounded-xl font-semibold border border-overlay/10 text-ink-2 hover:text-ink-1 hover:bg-overlay/5 transition-all disabled:opacity-40">
+            <CalendarClock size={12} aria-hidden="true" /> Plus tard
+          </button>
+        )}
         {composeMode === 'reply' && ticket.status === 'open' && can('close_ticket') && (
           <button onClick={async () => { if (await sendReply()) await changeStatus('closed'); }}
             disabled={(!composeText.trim() && !replyFile) || composeSending || actionLoading} title="Envoyer la réponse puis fermer le ticket"

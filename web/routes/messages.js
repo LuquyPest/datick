@@ -53,13 +53,16 @@ router.post('/', async (req, res) => {
     );
     if (!ticket) return res.status(404).json({ error: 'Ticket introuvable' });
     if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
+    // v20: the same question as before an answer sent at once
+    const safe = await require('../../utils/ticketSecrets').guardOutgoing(req, res, ticket, content.trim().slice(0, 2000));
+    if (!safe) return;
 
     const result = await req.guildDb(
       'INSERT INTO scheduled_messages (ticket_id, sender_id, sender_tag, content, send_at) VALUES (?, ?, ?, ?, ?)',
-      [ticket.id, req.session.user.id, req.session.user.username, content.trim().slice(0, 2000), sendDate]
+      [ticket.id, req.session.user.id, req.session.user.username, safe.content, sendDate]
     );
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'scheduled_create', ticketId: ticket.id, targetType: 'scheduled_message', targetId: result.insertId,
-      details: { send_at: sendDate.toISOString(), excerpt: content.trim().slice(0, 120) } });
+      details: { send_at: sendDate.toISOString(), excerpt: safe.content.slice(0, 120) } });
     res.json({ id: result.insertId, ok: true });
   } catch (err) {
     console.error(err);
@@ -77,10 +80,15 @@ router.patch('/:id', async (req, res) => {
     if (!canChange(req, msg)) return res.status(403).json({ error: 'Accès refusé' });
     if (msg.sent) return res.status(409).json({ error: 'Message déjà envoyé' });
     if (msg.ticket_status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
-    const content = req.body?.content === undefined ? msg.content : typeof req.body.content === 'string' ? req.body.content.trim().slice(0, 2000) : '';
+    let content = req.body?.content === undefined ? msg.content : typeof req.body.content === 'string' ? req.body.content.trim().slice(0, 2000) : '';
     if (!content) return res.status(400).json({ error: 'Message vide' });
     const moved = req.body?.send_at !== undefined, sendDate = moved ? new Date(req.body.send_at) : msg.send_at;
     if (moved && (isNaN(sendDate) || sendDate <= new Date())) return res.status(400).json({ error: 'send_at doit être dans le futur' });
+    if (content !== msg.content) {
+      const safe = await require('../../utils/ticketSecrets').guardOutgoing(req, res, { id: msg.ticket_id }, content);
+      if (!safe) return;
+      content = safe.content;
+    }
     // Gone while it was being changed: nothing is written, and the page says it left as it was
     const done = await req.guildDb('UPDATE scheduled_messages SET content = ?, send_at = ? WHERE id = ? AND sent = 0', [content, sendDate, msg.id]);
     if (!done.affectedRows) return res.status(409).json({ error: 'Message déjà envoyé' });

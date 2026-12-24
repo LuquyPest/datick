@@ -1,8 +1,11 @@
-import React from 'react';
-import { X, Layers, ChevronDown } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { X, Layers, ChevronDown, Pencil } from 'lucide-react';
 import { hasVars, resolveVars } from './parts';
 
-// Reply templates, in the reply box
+// Reply templates, in the reply box. v20: the list first; keeping the text as a new one opens on demand,
+// the rest (texts, actions, trials) has its page (pages/Templates.jsx)
+const CHIP = 'text-[9px] font-bold px-1 py-0.5 rounded-sm border shrink-0';
 export default function TemplatesMenu({ properties, templating, composer, STAGES, user, ticket }) {
   const { allTags } = properties;
   const {
@@ -11,10 +14,12 @@ export default function TemplatesMenu({ properties, templating, composer, STAGES
     saveTemplate, applyTemplate, deleteTemplate,
   } = templating;
   const { composeText } = composer;
+  const [keeping, setKeeping] = useState(false);
+  useEffect(() => { if (!showTemplates) setKeeping(false); }, [showTemplates]);
 
   return (
     <div className="relative" ref={templatesRef}>
-      <button onClick={() => setShowTemplates(t => !t)}
+      <button onClick={() => setShowTemplates(t => !t)} aria-expanded={showTemplates}
         className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium
                    border bg-surface text-ink-3 border-overlay/[0.07]
                    hover:text-ink-1 hover:border-overlay/12 transition-all">
@@ -41,49 +46,34 @@ export default function TemplatesMenu({ properties, templating, composer, STAGES
                 <div key={label}>
                   <p className="px-3.5 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wide text-ink-4">{label}</p>
                   {group.map(tpl => (
-                    <div key={tpl.id}
-                      className="group/tpl flex items-start gap-2 px-3.5 py-2.5
-                                 hover:bg-overlay/4 border-b border-overlay/5 last:border-0
-                                 transition-colors cursor-pointer"
-                      onClick={() => applyTemplate(tpl)}>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <button type="button" className="text-xs font-semibold text-ink-1 truncate text-left">{tpl.name}</button>
-                          {tpl.scope === 'personal' && tpl.suggested && (
-                            <span className="text-[9px] font-bold px-1 py-0.5 rounded-sm bg-overlay/6 text-ink-3 border border-overlay/8 shrink-0">perso</span>
-                          )}
-                          {tpl.actions && (
-                            <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20 shrink-0">macro</span>
-                          )}
-                          {hasVars(tpl.content) && (
-                            <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-violet-500/20
-                                             text-violet-300 border border-violet-500/20 shrink-0">
-                              vars
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-ink-3 truncate mt-0.5">
-                          {resolveVars(tpl.content, ticket, user?.username)}
-                        </p>
-                        {tpl.scope !== 'personal' && !tpl.mine && (
-                          <p className="text-[9px] text-ink-4 mt-0.5">par {tpl.created_by_tag}</p>
-                        )}
-                      </div>
-                      {(tpl.editable ?? (user?.role === 'fondateur' || tpl.created_by_id === user?.id)) && (
-                        <button onClick={(e) => deleteTemplate(tpl.id, e)} title="Supprimer le modèle"
-                          className="opacity-0 group-hover/tpl:opacity-100 text-ink-4
-                                     hover:text-red-400 transition-all shrink-0 mt-0.5">
-                          <X size={11} />
-                        </button>
-                      )}
+                    <div key={tpl.id} className="flex items-start gap-1 pr-2 hover:bg-overlay/4 border-b border-overlay/5 last:border-0">
+                      <button type="button" onClick={() => applyTemplate(tpl)} className="flex-1 min-w-0 pl-3.5 py-2.5 text-left">
+                        <span className="flex items-center gap-1.5">
+                          <span translate="no" className="text-xs font-semibold text-ink-1 truncate">{tpl.name}</span>
+                          {tpl.scope === 'personal' && tpl.suggested && <span className={`${CHIP} bg-overlay/6 text-ink-3 border-overlay/8`}>perso</span>}
+                          {tpl.actions && <span className={`${CHIP} bg-amber-500/15 text-amber-300 border-amber-500/20`}>macro</span>}
+                          {hasVars(tpl.content) && <span className={`${CHIP} bg-violet-500/20 text-violet-300 border-violet-500/20`}>vars</span>}
+                        </span>
+                        <span translate="no" className="block text-[11px] text-ink-3 truncate mt-0.5">{resolveVars(tpl.content, ticket, user?.username)}</span>
+                        {tpl.scope !== 'personal' && !tpl.mine && <span className="block text-[11px] text-ink-3 mt-0.5">{`par ${tpl.created_by_tag}`}</span>}
+                      </button>
+                      {(tpl.editable ?? (user?.role === 'fondateur' || tpl.created_by_id === user?.id)) && <>
+                        <Link to={`/modeles/${tpl.id}`} aria-label={`Modifier le modèle « ${tpl.name} »`} title="Modifier le modèle" className="tap p-1.5 mt-1 text-ink-3 hover:text-ink-1"><Pencil size={11} /></Link>
+                        <button type="button" onClick={() => deleteTemplate(tpl)} aria-label={`Supprimer le modèle « ${tpl.name} »`} title="Supprimer le modèle" className="tap p-1.5 mt-1 text-ink-3 hover:text-red-400"><X size={11} /></button>
+                      </>}
                     </div>
                   ))}
                 </div>
               );
             })}
           </div>
-            <div className="border-t border-overlay/[0.07] px-3.5 py-2.5 space-y-2 bg-overlay/2">
-              <input type="text" placeholder="Nom du modèle..." maxLength={100}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-overlay/[0.07] px-3.5 py-2 text-[11px]">
+            <button type="button" onClick={() => setKeeping(k => !k)} aria-expanded={keeping} disabled={!composeText.trim() && !keeping} title={composeText.trim() ? undefined : 'Écris d\'abord une réponse'} className="tap py-1 text-primary-light hover:underline disabled:opacity-50 disabled:no-underline">Garder ce texte comme modèle</button>
+            <Link to="/modeles" className="tap py-1 text-ink-3 hover:text-ink-1">Tous les modèles</Link>
+          </div>
+          {keeping && (
+            <div className="border-t border-overlay/[0.07] px-3.5 py-2.5 space-y-2 bg-overlay/2 max-h-[45vh] overflow-y-auto">
+              <input type="text" autoFocus aria-label="Nom du modèle" placeholder="Nom du modèle..." maxLength={100}
                 value={newTemplateName} onChange={e => setNewTemplateName(e.target.value)}
                 className="w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4
                            rounded-lg px-3 py-2 text-xs focus:outline-hidden focus:border-primary/50
@@ -138,6 +128,7 @@ export default function TemplatesMenu({ properties, templating, composer, STAGES
                 {savingTemplate ? 'Enregistrement...' : 'Enregistrer ce texte comme modèle'}
               </button>
             </div>
+          )}
         </div>
       )}
     </div>

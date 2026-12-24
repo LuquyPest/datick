@@ -7,7 +7,8 @@ const NAV = [['g puis d / q / t / b', 'Dashboard, Ma file, Tickets, Boîte d\'é
 export const SHORTCUTS = {
   global: [...NAV, ['⌘K / Ctrl+K', 'Palette de commandes'], ['?', 'Cette aide']],
   inbox: [['h / l', 'Colonne précédente, suivante'], ['j / k', 'Ticket suivant, précédent'], ['Entrée', 'Afficher le ticket à droite'], ['a', 'Me l\'attribuer'], ['o', 'Ouvrir la fiche entière'], ['Échap', 'Fermer l\'aperçu'], ...NAV, ['?', 'Cette aide']],
-  list: [['j / ↓', 'Ticket suivant'], ['k / ↑', 'Ticket précédent'], ['Entrée', 'Ouvrir le ticket'], ['Échap', 'Désélectionner'], ...NAV, ['?', 'Cette aide']],
+  queue: [['j / ↓', 'Ticket suivant'], ['k / ↑', 'Ticket précédent'], ['Entrée', 'Ouvrir le ticket'], ['p', 'Aperçu à côté de la liste'], ['Échap', 'Fermer l\'aperçu'], ...NAV, ['?', 'Cette aide']],
+  list: [['j / ↓', 'Ticket suivant'], ['k / ↑', 'Ticket précédent'], ['Entrée', 'Ouvrir le ticket'], ['p', 'Aperçu à côté de la liste'], ['x', 'Sélectionner le ticket'], ['Échap', 'Désélectionner'], ...NAV, ['?', 'Cette aide']],
   ticket: [['r', 'Répondre'], ['n', 'Note interne'], ['a', 'Me l\'attribuer'], ['s', 'Changer le statut'], ['.', 'Ticket ouvert suivant'], [',', 'Ticket ouvert précédent'], ['Ctrl+Entrée', 'Envoyer'], ['::', 'Insérer un modèle ou une macro'], ['??', 'Insérer un article'],
     ['Ctrl+B / I / K / E', 'Gras, italique, lien, code'], ['Échap', 'Revenir à la liste'], ['?', 'Cette aide']],
 };

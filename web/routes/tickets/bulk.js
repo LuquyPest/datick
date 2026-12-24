@@ -11,25 +11,52 @@ const { sendStaffReply } = require('./messages');
 // Permission needed by each bulk action (on top of view_tickets); tickets the user cannot see are ignored
 const BULK_PERMS = {
   priority: 'reply_ticket', stage: 'reply_ticket', add_tag: 'reply_ticket', remove_tag: 'reply_ticket', send_template: 'reply_ticket',
+  team: 'claim_ticket', snooze: 'reply_ticket', // v20
   assign: 'claim_ticket', close: 'close_ticket', reopen: 'close_ticket', merge: 'close_ticket',
 };
 
-router.post('/bulk', async (req, res) => {
-  const { ids, action, value } = req.body;
-  if (!BULK_PERMS[action]) return res.status(400).json({ error: 'Action invalide' });
-  if (!hasPerm(req, 'view_tickets') || !hasPerm(req, BULK_PERMS[action])) return res.status(403).json({ error: 'Permission insuffisante' });
-  if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: 'IDs requis' });
-  if (ids.length > 100) return res.status(400).json({ error: 'Maximum 100 tickets' });
-  let cleanIds = ids.map(Number).filter(n => Number.isInteger(n) && n > 0);
-  if (!cleanIds.length) return res.status(400).json({ error: 'IDs invalides' });
+// The checks shared by the preview and the action. → the ids, or null when the answer was sent
+function checkedIds(req, res) {
+  const { ids, action } = req.body;
+  const refuse = (status, error) => { res.status(status).json({ error }); return null; };
+  if (!Object.hasOwn(BULK_PERMS, action)) return refuse(400, 'Action invalide');
+  if (!hasPerm(req, 'view_tickets') || !hasPerm(req, BULK_PERMS[action]) || (action === 'merge' && !hasPerm(req, 'reply_ticket'))) return refuse(403, 'Permission insuffisante');
+  if (!Array.isArray(ids) || ids.length === 0) return refuse(400, 'IDs requis');
+  if (ids.length > 100) return refuse(400, 'Maximum 100 tickets');
+  const clean = [...new Set(ids.map(Number).filter(n => Number.isInteger(n) && n > 0))];
+  return clean.length ? clean : refuse(400, 'IDs invalides');
+}
 
+// v20: POST /api/tickets/bulk/preview { ids, action, value } — what the action would do, ticket by ticket
+// (utils/bulkPreview.js); same permissions, nothing is written
+router.post('/bulk/preview', async (req, res) => {
+  const ids = checkedIds(req, res);
+  if (!ids) return;
+  const { action, value } = req.body;
+  try {
+    if (action === 'priority' && !VALID_PRIORITY.has(value)) return res.status(400).json({ error: 'Priorité invalide' });
+    if (action === 'stage' && !(await isStage(req.guildDb, value))) return res.status(400).json({ error: 'Statut invalide' });
+    const template = action === 'send_template' ? await require('../templates').visibleTemplate(req, value) : null;
+    if (action === 'send_template' && !template) return res.status(400).json({ error: 'Modèle introuvable' });
+    const r = await require('../../../utils/bulkPreview').bulkPreview({
+      db: req.guildDb, tm: getManager(req), client: req.app.locals.client, ids, vis: await visibilityFilter(req), action, value, template,
+      actor: dashboardActor(req), viewer: await require('../../../utils/fieldAccess').viewerOfReq(req), can: p => hasPerm(req, p), assignable: t => findAssignableStaff(req, value, t),
+    });
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+
+router.post('/bulk', async (req, res) => {
+  let cleanIds = checkedIds(req, res);
+  if (!cleanIds) return;
+  const { action, value } = req.body;
   try {
     const vis = await visibilityFilter(req);
     cleanIds = (await req.guildDb(`SELECT id FROM tickets WHERE id IN (?) AND ${vis.sql}`, [cleanIds, ...vis.params])).map(t => t.id);
     if (!cleanIds.length) return res.json({ ok: true, affected: 0 });
     // v11: merge every selected open ticket of the same requester into the most recent one
     if (action === 'merge') {
-      if (!hasPerm(req, 'reply_ticket')) return res.status(403).json({ error: 'Permission insuffisante' });
       const rows = await req.guildDb("SELECT id, owner_id FROM tickets WHERE id IN (?) AND status = 'open' ORDER BY id DESC", [cleanIds]);
       if (rows.length < 2) return res.status(400).json({ error: 'Choisis au moins deux tickets ouverts' });
       if (new Set(rows.map(r => r.owner_id)).size > 1) return res.status(400).json({ error: 'Les tickets doivent appartenir au même demandeur' });
@@ -143,10 +170,51 @@ router.post('/bulk', async (req, res) => {
     if (action === 'send_template') {
       // Shared templates, or the user's own personal ones
       const tpl = await require('../templates').visibleTemplate(req, value);
-      if (!tpl) return res.status(400).json({ error: 'Template introuvable' });
+      if (!tpl) return res.status(400).json({ error: 'Modèle introuvable' });
       const tickets = await req.guildDb("SELECT * FROM tickets WHERE id IN (?) AND status = 'open'", [cleanIds]);
-      for (const ticket of tickets) await sendStaffReply(req, ticket, { content: tpl.content, anonymous: false });
-      return res.json({ ok: true, affected: tickets.length });
+      // v20: the variables are filled in for each ticket, and the actions of a macro follow its reply
+      const PLAN = require('../../../utils/macroPlan'), tm = getManager(req), actor = dashboardActor(req);
+      const viewer = await require('../../../utils/fieldAccess').viewerOfReq(req);
+      let affected = 0;
+      const errors = new Set();
+      for (const ticket of tickets) {
+        const content = await PLAN.fillVars(req.guildDb, ticket, tpl.content, { staffName: actor.username, viewer });
+        if (content.length > PLAN.MAX_TEXT) { errors.add(`#${ticket.id} : trop long une fois rempli (${PLAN.MAX_TEXT} caractères au plus)`); continue; }
+        await sendStaffReply(req, ticket, { content, anonymous: false });
+        affected++;
+        if (tpl.scope === 'instance') await require('../../../utils/instanceTemplates').countInstanceTemplateUse(tpl.id);
+        else await req.guildDb('UPDATE reply_templates SET use_count = use_count + 1 WHERE id = ?', [tpl.id]);
+        if (!tpl.actions) continue;
+        const { warnings } = await require('../../../utils/macroActions').applyMacroActions({ client: req.app.locals.client, db: req.guildDb, guildId: req.guildId, tm, ticket, actions: tpl.actions, actor, can: p => hasPerm(req, p) });
+        warnings.forEach(w => errors.add(w));
+        const [fresh] = await req.guildDb('SELECT status, stage, priority FROM tickets WHERE id = ?', [ticket.id]);
+        broadcast('ticket', { id: ticket.id, ...fresh, assignees: await tm.getAssignees(ticket.id) }, req.guildId);
+      }
+      return res.json({ ok: true, affected, ...(errors.size ? { errors: [...errors] } : {}) });
+    }
+    if (action === 'team') {
+      const teams = require('../../../utils/teams'), teamId = parseInt(value) || null, actor = dashboardActor(req);
+      if (teamId && !(await teams.teamOf(req.guildDb, teamId))) return res.status(400).json({ error: 'Équipe introuvable' });
+      const tm = getManager(req);
+      let affected = 0;
+      for (const ticket of await req.guildDb("SELECT * FROM tickets WHERE id IN (?) AND status = 'open'", [cleanIds])) {
+        if ((ticket.team_id || null) === teamId) continue;
+        const r = await teams.setTeam({ db: req.guildDb, tm, ticket, teamId, actor });
+        if (teamId && !r.teamId) continue; // confidential
+        affected++;
+        broadcast('ticket', { id: ticket.id, team_id: r.teamId }, req.guildId);
+        if (r.assignee) broadcast('assigned', { ticketId: ticket.id, userId: r.assignee }, req.guildId);
+      }
+      return res.json({ ok: true, affected });
+    }
+    if (action === 'snooze') {
+      let affected = 0;
+      for (const ticket of await req.guildDb("SELECT * FROM tickets WHERE id IN (?) AND status = 'open'", [cleanIds])) {
+        const r = await require('../../../utils/snooze').snooze({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticket, until: value, actor: dashboardActor(req) });
+        if (r.error) return res.status(400).json({ error: r.error });
+        affected++;
+      }
+      return res.json({ ok: true, affected });
     }
     return res.status(400).json({ error: 'Action invalide' });
   } catch (err) {

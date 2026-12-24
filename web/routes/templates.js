@@ -188,3 +188,4 @@ module.exports = router;
 module.exports.visibleTemplate = async (req, id) => { const t = await visibleTemplate(req, id); return t && withActions(t); };
 module.exports.withActions = withActions;
 module.exports.matchesSubject = matchesSubject;
+module.exports.cleanActions = cleanActions; // v20: a template tried before it is saved

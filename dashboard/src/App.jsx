@@ -66,6 +66,8 @@ const EcoWatch    = lazy(() => import('./pages/EcoWatch'));
 const Incidents   = lazy(() => import('./pages/Incidents'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const ApiDocs     = lazy(() => import('./pages/ApiDocs'));
+const Templates   = lazy(() => import('./pages/Templates'));
+const TemplatePage = lazy(() => import('./pages/TemplatePage'));
 const Procedures  = lazy(() => import('./pages/Procedures'));
 const ProcedurePage = lazy(() => import('./pages/ProcedurePage'));
 const FieldPage   = lazy(() => import('./pages/FieldPage'));
@@ -349,6 +351,8 @@ export default function App() {
                         <Route path="changements" element={<ErrorBoundary><Changes /></ErrorBoundary>} />
                         <Route path="tableaux" element={<ErrorBoundary><Boards /></ErrorBoundary>} />
                         <Route path="changements/:id" element={<ErrorBoundary><Changes /></ErrorBoundary>} />
+                        <Route path="modeles" element={<RequireRole role="fondateur" perm="reply_ticket"><ErrorBoundary><Templates /></ErrorBoundary></RequireRole>} />
+                        <Route path="modeles/:templateId" element={<RequireRole role="fondateur" perm="reply_ticket"><ErrorBoundary><TemplatePage /></ErrorBoundary></RequireRole>} />
                         <Route path="procedures" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><Procedures /></ErrorBoundary></RequireRole>} />
                         <Route path="procedures/:procedureId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><ProcedurePage /></ErrorBoundary></RequireRole>} />
                         <Route path="notifications" element={<ErrorBoundary><Notifications /></ErrorBoundary>} />

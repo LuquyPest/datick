@@ -38,6 +38,10 @@ import TicketTitle from './ticket/TicketTitle';
 import WorkTab from './ticket/WorkTab';
 import SideTab from './ticket/SideTab';
 import LinksTab from './ticket/LinksTab';
+import JournalTab from './ticket/JournalTab';
+import ScheduledStrip from './ticket/ScheduledStrip';
+import MessageForm from '../components/MessageForm';
+import { nextOf } from '../components/NextStep';
 import Conversation from './ticket/Conversation';
 import Composer from './ticket/Composer';
 import StateGroup from './ticket/StateGroup';
@@ -72,6 +76,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   // Below lg the information column is a drawer
   const [infoOpen, setInfoOpen] = useState(false);
   const [waTemplate, setWaTemplate] = useState(false); // v14.9
+  const [later, setLater] = useState(false), [planned, setPlanned] = useState(0); // v20: « Envoyer plus tard »
   const replaceFollowLink = () => api.post(`/tickets/${id}/follow-link/replace`).then(() => toast.success('Nouveau lien envoyé par e-mail')).catch(err => toast.error(err.response?.data?.error || 'Erreur'));
   // v12 (ROADMAP 3.6): width of the right column on a wide screen, resizable, kept on the account
   const displayPrefs = useDisplayPrefs();
@@ -468,7 +473,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
 
         {/* Title, requester and tabs stay in view: only the content of the tab scrolls (v12.1) */}
         <TicketTitle properties={properties} can={can} ticket={ticket} tab={tab} chooseTab={chooseTab} loadUserHistory={loadUserHistory}
-          isIncident={isIncident} channel={channel} />
+          isIncident={isIncident} channel={channel} next={nextOf(ticket, notes)} onTake={ticket.status === 'open' && !assignees.length && canAssign ? () => addAssignee(user.id) : null} />
 
         {/* Content of the open tab */}
         {/* focusable: it scrolls on its own, the keyboard must reach it even without a link inside (WCAG 2.1.1) */}
@@ -483,6 +488,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
           {tab === 'liens' && (
             <LinksTab composer={composer} relations={relations} navigate={navigate} can={can} ticket={ticket} tabCard={tabCard} />
           )}
+          {tab === 'historique' && <JournalTab ticket={ticket} tabCard={tabCard} />}
 
           <Conversation noteActions={noteActions} relations={relations} id={id} navigate={navigate} can={can} ticket={ticket} dense={dense} tab={tab}
             flashNote={flashNote} notes={notes} grades={grades} bottomRef={bottomRef} loadNotes={loadNotes} translated={translated}
@@ -524,6 +530,10 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
           </div>
         )}
 
+        {/* v20: what leaves later on this ticket, and the text of the reply box kept for later */}
+        {tab === 'conversation' && ticket.status === 'open' && <ScheduledStrip ticketId={ticket.id} refreshKey={planned} />}
+        {later && <MessageForm ticket={ticket} text={composeText} onClose={() => setLater(false)} onSaved={() => { setReplyText(''); setPlanned(n => n + 1); }} />}
+
         {/* Compose box */}
         {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && !composerOpen && !composeText && (
           <div className="border-t border-overlay/6 glass-dark px-4 py-2.5 shrink-0 flex gap-2">
@@ -537,7 +547,7 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
         )}
         {tab === 'conversation' && ticket.status === 'open' && can('reply_ticket') && (composerOpen || !!composeText) && (
           <Composer composer={composer} properties={properties} templating={templating} presence={presence} STAGES={STAGES} id={id} user={user}
-            can={can} ticket={ticket} actionLoading={actionLoading} ai={ai} changeStatus={changeStatus} editorSwitch={editorSwitch} onHandled={handled} />
+            can={can} ticket={ticket} actionLoading={actionLoading} ai={ai} changeStatus={changeStatus} editorSwitch={editorSwitch} onHandled={handled} onLater={() => setLater(true)} />
         )}
       </div>
 

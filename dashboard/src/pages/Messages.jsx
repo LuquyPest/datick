@@ -1,56 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { CalendarClock, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api';
-import ObjectPicker, { searchTickets } from '../components/ObjectPicker';
-import { PRIMARY, SECONDARY } from '../components/RecordPage';
-import useDialog from '../hooks/useDialog';
+import MessageForm from '../components/MessageForm';
+import { PRIMARY } from '../components/RecordPage';
 import { confirmToast } from '../utils/confirmToast';
 import { byDay } from '../utils/days';
 import { fmtDate } from '../utils/format';
 
 // Messages that leave later (utils/scheduledMessages.js). v17: the ticket is found by its subject or
 // requester, a message can be changed until it leaves, those to come are shown day by day
-const BOX = 'w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary';
-// datetime-local works in local time: toISOString() would give UTC
-const local = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-const MAX = 2000;
-
-function MessageForm({ message, onClose, onSaved }) {
-  const dialogRef = useDialog(onClose);
-  const [ticket, setTicket] = useState(message ? { id: message.ticket_id, name: `#${message.ticket_id} ${message.subject || ''}` } : null);
-  const [content, setContent] = useState(message?.content || ''), [at, setAt] = useState(message ? local(new Date(message.send_at)) : ''), [busy, setBusy] = useState(false);
-  const submit = async e => {
-    e.preventDefault();
-    if (!ticket || !content.trim() || !at) { toast.error('Tous les champs sont requis'); return; }
-    setBusy(true);
-    // An absolute instant, not the browser's wall-clock time
-    const body = { content, send_at: new Date(at).toISOString() };
-    try {
-      if (message) await api.patch(`/messages/${message.id}`, body); else await api.post('/messages', { ...body, ticket_id: ticket.id });
-      toast.success(message ? 'Message modifié' : 'Message programmé');
-      onSaved(); onClose();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur'); setBusy(false);
-      if (err.response?.status === 409) { onSaved(); onClose(); } // it left meanwhile
-    }
-  };
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <form ref={dialogRef} onSubmit={submit} className="bg-surface-card border border-overlay/8 rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
-        <div className="flex items-center justify-between"><h2 className="text-base font-semibold text-ink-1">{message ? 'Modifier ce message' : 'Programmer un message'}</h2><button type="button" aria-label="Fermer" onClick={onClose} className="tap text-ink-3 hover:text-ink-1"><X size={18} /></button></div>
-        <div className="space-y-1"><p className="text-xs text-ink-3">Ticket</p>
-          {message ? <p translate="no" className="text-sm text-ink-1 wrap-anywhere">{ticket.name}</p> : <ObjectPicker value={ticket} onPick={setTicket} search={searchTickets} label="Ticket" placeholder="Numéro, sujet ou demandeur" />}</div>
-        <label className="block space-y-1"><span className="block text-xs text-ink-3">Message</span><textarea rows={5} value={content} maxLength={MAX} onChange={e => setContent(e.target.value)} className={BOX} />
-          {content.length > MAX - 200 && <span className="block text-xs text-ink-3">{`${content.length} sur ${MAX} caractères`}</span>}</label>
-        <label className="block space-y-1"><span className="block text-xs text-ink-3">Envoyer le</span><input type="datetime-local" min={local(new Date(Date.now() + 2 * 60000))} value={at} onChange={e => setAt(e.target.value)} className={BOX} /></label>
-        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className={SECONDARY}>Annuler</button><button type="submit" disabled={busy} className={PRIMARY}>{message ? 'Enregistrer' : 'Programmer'}</button></div>
-      </form>
-    </div>
-  );
-}
-
 const time = d => fmtDate(d, { hour: '2-digit', minute: '2-digit' });
 function Line({ m, children }) {
   return (

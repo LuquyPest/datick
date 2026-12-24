@@ -7,7 +7,7 @@ import { fmtDate } from '../../utils/format';
 
 // What the pieces of the ticket list share (pages/Tickets.jsx)
 /* ── Quick-filter pills config ────────────────────────────────── */
-export const EMPTY_FILTERS = { status: '', priority: '', subject: '', stage: '', claimed: '', assignee: '', dateFrom: '', dateTo: '', tag: '', sla: '', field: '', fieldValue: '', following: '', team: '', type: '', organization: '', archived: '', match: '' };
+export const EMPTY_FILTERS = { status: '', priority: '', subject: '', stage: '', claimed: '', assignee: '', dateFrom: '', dateTo: '', tag: '', sla: '', field: '', fieldValue: '', following: '', team: '', type: '', organization: '', archived: '', match: '', waiting: '' };
 
 // Operators of the search box (parsed by utils/searchQuery.js on the server)
 export const SEARCH_HELP = [
@@ -21,18 +21,19 @@ export const SEARCH_HELP = [
   ['tag:VIP,Gold', 'l\'un ou l\'autre : virgules = OU'], ['-tag:VIP', 'sans : « - » devant un opérateur ou un mot = SAUF'],
 ];
 
-/* ── Built-in views (the default one shows open tickets) ─────── */
+/* ── Built-in views (the default one shows open tickets). v20: « more »: behind « Plus de vues » ─────── */
 export const BUILTIN_VIEWS = [
   { id: 'open',        label: 'Ouverts',       filters: { status: 'open' } },
+  { id: 'to_answer',   label: 'À répondre',    filters: { status: 'open', waiting: 'staff' } }, // v20
   { id: 'mine',        label: 'Mes tickets',   filters: { status: 'open', assignee: 'me' } },
   { id: 'unassigned',  label: 'Non attribués', filters: { status: 'open', claimed: 'false' } },
-  { id: 'following',   label: 'Suivis',        filters: { following: 'me' } },
-  { id: 'waiting',     label: 'En attente',    filters: { status: 'open', stage: 'waiting' } },
-  { id: 'in_progress', label: 'En cours',      filters: { status: 'open', stage: 'in_progress' } },
+  { id: 'following',   label: 'Suivis',        filters: { following: 'me' }, more: true },
+  { id: 'waiting',     label: 'En attente',    filters: { status: 'open', stage: 'waiting' }, more: true },
+  { id: 'in_progress', label: 'En cours',      filters: { status: 'open', stage: 'in_progress' }, more: true },
   { id: 'urgent',      label: 'Urgents',       filters: { status: 'open', priority: 'urgent' }, dot: 'bg-red-400' },
   { id: 'sla',         label: 'Hors délai',    filters: { status: 'open', sla: 'breached' }, dot: 'bg-red-400' },
-  { id: 'closed',      label: 'Fermés',        filters: { status: 'closed' } },
-  { id: 'all',         label: 'Tous',          filters: {} },
+  { id: 'closed',      label: 'Fermés',        filters: { status: 'closed' }, more: true },
+  { id: 'all',         label: 'Tous',          filters: {}, more: true },
 ];
 
 // Completed with the custom statuses of the space on each render (syncStages)
@@ -165,18 +166,3 @@ export const PRIORITY_DOT = {
   urgent: 'bg-red-400',
 };
 export const PRIORITY_LABELS = { low: 'Faible', normal: 'Normal', urgent: 'Urgent' };
-
-export function slaInfo(lastMessageAt, createdAt, status) {
-  if (status !== 'open') return null;
-  const base = lastMessageAt || createdAt;
-  if (!base) return null;
-  const hours = (Date.now() - new Date(base).getTime()) / 3600000;
-  if (hours < 4)  return null;
-  if (hours < 24) return { label: `${Math.floor(hours)}h`, cls: 'text-amber-400', icon: true };
-  const days = Math.floor(hours / 24);
-  return {
-    label: `${days}j`,
-    cls: days >= 3 ? 'text-red-400' : 'text-amber-400',
-    urgent: days >= 3,
-  };
-}

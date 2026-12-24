@@ -88,6 +88,18 @@ Dans la **liste des tickets** (n'importe quelle vue, avec ses filtres et son tri
 - **Envoyer et fermer**, à côté de **Envoyer**, envoie la réponse puis ferme le ticket. La zone de réponse s'agrandit avec le texte ; **Ctrl+Entrée** envoie.
 - **Annuler l'envoi** : la réponse attend **5 secondes** avant de partir ; **Annuler l'envoi** la remet dans la zone de texte, **Envoyer maintenant** n'attend pas. Le délai se choisit dans **Profil → Affichage** (aucun, 5, 10, 20 ou 30 secondes). Quitter le ticket l'envoie tout de suite ; les notes internes partent sans attendre.
 - **Densité** (Mon profil → Affichage → Densité de la fiche ticket) : *Compacte* réduit l'espace autour des messages et des propriétés, pratique avec plusieurs tickets côte à côte.
+- **Ce qui est attendu** s'affiche sous le titre : le demandeur attend votre réponse, ou vous attendez la sienne. Si personne n'a pris le ticket, **Prendre** est juste à côté.
+- **Plus tard**, à côté de **Envoyer**, garde la réponse écrite pour un jour et une heure. Les messages prévus sur le ticket restent affichés au-dessus de la zone de réponse, avec de quoi les modifier ou les annuler.
+- L'onglet **Historique** raconte ce qui s'est passé, jour par jour : qui, quand, et la valeur avant et après. Quatre filtres : échanges, changements, personnes, automatismes. Un champ réservé ou un ticket que tu ne peux pas voir n'y est pas nommé.
+
+### Modèles de réponse et macros
+
+**Contenu → Modèles de réponse** (permission **Répondre**) réunit les réponses prêtes. Une **macro** est un modèle qui fait aussi avancer le ticket : statut, priorité, tag, attribution, fermeture.
+
+- **Partir d'un exemple** : prise en charge, demande de précisions, relance, solution, clôture. Rien n'est créé avant l'enregistrement.
+- **Essai sur un ticket**, à droite : le texte tel que le demandeur le recevra, variables remplies, et pour chaque action si elle se fera, si c'est déjà le cas ou pourquoi elle est refusée. L'essai n'envoie et ne change rien.
+- **Pour qui** : toi seul, tout le staff, ou tous les espaces (propriétaire de l'instance). Seule la personne qui a écrit un modèle, ou un fondateur, le change ; les autres peuvent le **dupliquer**.
+- Dans la fiche, **Modèles** insère le texte. Pour une macro, un encadré dit ce que ses actions feront à l'envoi ; sa croix envoie le texte seul.
 
 ### Les couleurs des messages
 
@@ -692,18 +704,22 @@ Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît 
 
 ## La liste des tickets
 
-- **Vues** : Ouverts, Mes tickets, Non attribués, Suivis, En attente, En cours, Urgents, Hors délai, Fermés, Tous — et tes propres vues enregistrées.
+- **Vues** : Ouverts, **À répondre**, Mes tickets, Non attribués, Urgents et Hors délai ; les autres (Suivis, En attente, En cours, Fermés, Tous) sont dans **Plus de vues**. Tes propres vues enregistrées suivent.
+- **Tes vues** : le menu « … » d'une vue permet de la renommer, de l'ouvrir par défaut, de l'épingler, de la partager ou de la supprimer. Si tu changes les filtres d'une vue ouverte, **Mettre à jour** les garde dans cette vue.
+- **Ce qui est attendu** : sous le sujet, chaque ticket dit si le demandeur attend votre réponse, et depuis quand, ou si vous attendez la sienne. Le filtre **Réponse** (attendue de nous, attendue du demandeur) trie sur la même chose. Une note interne ne compte pas comme une réponse ; un ticket mis en attente jusqu'à une date n'attend personne.
+- **Aperçu** : le bouton au bout du sujet (ou la touche **p**) ouvre le ticket à côté de la liste, sans la quitter ; **j** et **k** passent au suivant ou au précédent. Sur un écran de moins de 1 280 px, il s'ouvre par-dessus.
 - **Filtres** : ceux qui servent s'affichent en pastilles à côté de la recherche (« Statut Ouvert », « Priorité Urgent »), y compris ceux d'une vue ; un clic change la valeur, la croix retire le filtre. Les autres sont derrière **Filtrer**.
 - **Sans ouvrir le ticket** : le statut et la priorité se changent depuis la ligne (permission **Répondre**). Avec la matrice de priorité, la priorité est calculée : elle ne se change pas ici.
 - **Recherche** dans les sujets avec opérateurs combinables : `tag:VIP`, `de:pseudo`, `avant:2026-10-01`, `après:01/10/2026`, `statut:attente` (ou `statut:cours`), `priorité:urgente`, `état:fermé`, `assigné:moi`, `sujet:"mot de passe"`, `org:Acme` (avec ses sous-organisations ; `org:aucune`), `équipe:N2` (`équipe:aucune`), `sla:dépassé`, `type:incident` ou `type:demande`, `champ:"Pays=France"` (champ personnalisé, valeur contenue). **OU** : plusieurs valeurs séparées par des virgules (`tag:VIP,Gold`, `priorité:urgente,normale`). **SAUF** : un `-` devant un opérateur ou un mot (`-tag:VIP`, `-équipe:N2`, `remboursement -carte`). Bascule sur **Messages** pour chercher dans tout le texte des échanges.
 - **Fautes de frappe** : quand rien ne correspond, la recherche reprend avec les mots connus les plus proches et le dit (« Rien pour « imprimnate ». Résultats pour « imprimante ». »). Seuls les mots des tickets que tu peux voir servent.
 - **Trier** : un clic sur un titre de colonne trie, un deuxième inverse, un troisième retire le tri ; **Maj + clic** ajoute une colonne, trois au plus. **Largeur** : tire le bord droit d'un titre (ou les flèches du clavier une fois dessus) ; un double clic rend les largeurs d'origine. Les deux suivent ton compte.
 - **Recherche globale** : la palette (`⌘K` / `Ctrl+K`) trouve aussi un ticket par son numéro (`#42`), son sujet ou son demandeur, les articles de la base de connaissances (pour qui les gère), les organisations et le parc (nom, numéro de série, emplacement), toujours avec tes droits.
-- **Actions en masse** : priorité, statut, tags, attribution, modèle, fermeture — chacune selon tes permissions.
+- **Actions sur plusieurs tickets** : coche-les (ou touche **x**), puis choisis : attribuer à une personne ou à une équipe, statut, mise en attente jusqu'à une date, priorité, tags, modèle, fusion, fermeture ou réouverture — chacune selon tes permissions. **Rien n'est fait tout de suite** : une fenêtre montre d'abord les tickets qui vont changer, ceux laissés de côté et pourquoi.
+- **Modèle envoyé à plusieurs** : la fenêtre montre le texte que chaque demandeur recevra, variables remplies, et ce que feront les actions de la macro. Un champ que tu n'as pas le droit de voir reste vide.
 - **Vue fractionnée** (Profil → Affichage) : la liste à gauche, le ticket à droite, sur un écran d'au moins 1 280 px. La barre entre les deux se tire à la souris ou au doigt, ou se déplace au clavier (flèches ; Début et Fin pour le minimum et le maximum ; Entrée ou un double clic pour revenir à la largeur par défaut). Le panneau de droite de la fiche ticket se redimensionne de la même façon.
 - **Dates et heures** (Profil → Affichage) : le fuseau horaire (celui de l'appareil par défaut), l'ordre des dates (celui de la langue, jour / mois / année, mois / jour / année ou année-mois-jour) et l'heure sur 24 ou 12 heures. Une date sans heure (échéance d'un contrat, jour d'un graphique) reste le même jour dans tous les fuseaux. L'espace membre garde la langue et le fuseau de l'appareil du demandeur.
 - **Préférences synchronisées** : ces réglages, le thème, l'interface, la vue fractionnée, les sections ouvertes du menu et la largeur des panneaux suivent le compte d'un appareil à l'autre.
-- **Ma file** : tes tickets du plus urgent au moins urgent, avec la raison ; **Kanban** : les tickets en colonnes ([détails](#kanban)).
+- **Ma file** : tes tickets en trois groupes — un délai dépassé ou proche, ceux qui attendent une réponse, puis le reste —, du plus urgent au moins urgent dans chacun, avec l'aperçu à côté (**p**) ; **Kanban** : les tickets en colonnes ([détails](#kanban)).
 - **Boîte d'équipe** : les tickets ouverts d'une ou plusieurs équipes (les tiennes ; un fondateur choisit parmi toutes) en quatre colonnes — non pris, à moi, en attente, en retard sur le SLA — avec le ticket affiché à droite. Au clavier : **h**/**l** change de colonne, **j**/**k** de ticket, **Entrée** l'affiche, **a** te l'attribue, **o** ouvre la fiche entière.
 
 ## Kanban
@@ -725,5 +741,5 @@ Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît 
 Menu **Programmés** : des réponses écrites maintenant, envoyées au demandeur plus tard.
 
 - **Programmer** : cherche le ticket par son numéro, son sujet ou son demandeur, écris le message, choisis la date et l'heure.
-- **À envoyer** : les messages à venir, jour par jour. Tu peux modifier ou annuler les tiens jusqu'à leur départ.
+- **À envoyer** : les messages à venir, jour par jour. Tu peux modifier ou annuler les tiens jusqu'à leur départ. Les variables (`{{username}}`…) sont remplies à ce moment-là.
 - **Déjà passés** : les messages envoyés, et ceux qui ne sont pas partis parce que le ticket était fermé.

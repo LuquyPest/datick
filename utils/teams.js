@@ -189,6 +189,18 @@ async function pickAssignee(db, team, ticketId) {
 
 // Sets the team of a ticket (found from its subject/tags unless given) and, for a team that
 // assigns, gives it to someone if nobody has it yet. Returns { teamId, assignee }.
+// The team chosen by a person, or none (teamId null)
+async function setTeam({ db, tm, ticket, teamId, actor }) {
+  if (teamId) return routeTicket({ db, tm, ticket, teamId, actor });
+  if (ticket.team_id) {
+    await db('UPDATE tickets SET team_id = NULL WHERE id = ?', [ticket.id]);
+    await require('./slaEscalation').onTeamChange(db, ticket.id);
+    await recordEvent(db, { actor, action: 'ticket_team', ticketId: ticket.id, details: { team: null } });
+    await require('./slaPolicies').refreshQuietly(db, ticket.id);
+  }
+  return { teamId: null, assignee: null };
+}
+
 async function routeTicket({ db, tm, ticket, teamId, actor = TEAM_ACTOR }) {
   if (!ticket || ticket.status === 'closed' || ticket.visibility_grade_id === CONFIDENTIAL) return { teamId: null, assignee: null };
   const team = teamId !== undefined ? (teamId ? await teamOf(db, teamId) : null) : (ticket.team_id ? await teamOf(db, ticket.team_id) : await matchTeam(db, ticket));
@@ -208,4 +220,4 @@ async function routeTicket({ db, tm, ticket, teamId, actor = TEAM_ACTOR }) {
   return { teamId: team.id, assignee: who.user_id };
 }
 
-module.exports = { MODES, COLORS, MAX_TEAMS, listTeams, teamOf, teamIdsOf, createTeam, updateTeam, updateOla, deleteTeam, matchTeam, pickAssignee, routeTicket, canSee };
+module.exports = { MODES, COLORS, MAX_TEAMS, listTeams, teamOf, teamIdsOf, createTeam, updateTeam, updateOla, deleteTeam, matchTeam, pickAssignee, routeTicket, canSee, setTeam };

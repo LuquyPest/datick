@@ -6,7 +6,7 @@
 const express = require('express');
 const router = express.Router();
 
-const FILTER_KEYS = ['status', 'priority', 'stage', 'subject', 'claimed', 'assignee', 'dateFrom', 'dateTo', 'tag', 'sla', 'field', 'fieldValue', 'following', 'team', 'type', 'organization', 'archived', 'match'];
+const FILTER_KEYS = ['status', 'priority', 'stage', 'subject', 'claimed', 'assignee', 'dateFrom', 'dateTo', 'tag', 'sla', 'field', 'fieldValue', 'following', 'team', 'type', 'organization', 'archived', 'match', 'waiting'];
 const MAX_VIEWS = 20;
 const MAX_PINS = 10;
 
