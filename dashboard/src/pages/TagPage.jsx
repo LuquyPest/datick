@@ -13,7 +13,7 @@ import { confirmToast } from '../utils/confirmToast';
 const LIST = '/reglages/tags', CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4 space-y-3', TITLE = 'text-sm font-semibold text-ink-1';
 const BOX = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary';
 const bodyOf = t => ({ name: t.name.trim(), color: t.color });
-const USES = [['rules', 'Règles', r => `/reglages/regles/${r.id}`], ['macros', 'Macros', null], ['teams', 'Équipes', () => '/reglages/equipe'], ['addresses', 'Adresses e-mail', () => '/reglages/integrations'], ['groups', 'Groupes d\'accès', () => '/reglages/roles']];
+const USES = [['rules', 'Règles', r => `/reglages/regles/${r.id}`], ['macros', 'Macros', null], ['teams', 'Équipes', () => '/reglages/equipe'], ['addresses', 'Adresses e-mail', () => '/reglages/integrations?etape=adresses'], ['groups', 'Groupes d\'accès', () => '/reglages/roles']];
 
 function Used({ tag }) {
   const u = tag.usage || {}, some = USES.some(([k]) => u[k]?.length) || u.views > 0;

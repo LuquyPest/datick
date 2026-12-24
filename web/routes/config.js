@@ -281,7 +281,8 @@ router.post('/import', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const [cfg] = await req.guildDb('SELECT * FROM guild_config LIMIT 1');
-    res.json(cfg ? dbRow2Api(cfg) : {});
+    // v20.3: the secret stays on the server, the page only learns that there is one
+    res.json(cfg ? { ...dbRow2Api(cfg), webhookSecret: null, webhookSecretSet: !!cfg.webhook_secret } : {});
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

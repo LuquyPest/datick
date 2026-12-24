@@ -166,6 +166,8 @@ async function testEmailSettings(db) {
   catch (err) { result.imap = { ok: false, error: String(err.responseText || err.message).slice(0, 200) }; }
   try { const t = await smtpTransport(s); await t.verify(); t.close(); result.smtp = { ok: true }; }
   catch (err) { result.smtp = { ok: false, error: String(err.message).slice(0, 200) }; }
+  const bad = [result.imap, result.smtp].find(r => !r.ok);
+  await logged(db, { direction: 'out', what: 'test', result: bad ? 'failed' : 'ok', error: bad?.error });
   return result;
 }
 
@@ -373,12 +375,17 @@ async function processEmail(client, guildId, mail, s, opts = {}) {
   try {
     const res = await require('./i18n').inMemberLang(ownerIdFor(address), guildId, client, () => processEmailInLang(client, guildId, mail, s, opts));
     if (fp && res?.ticketId) await db('UPDATE email_inbound_seen SET ticket_id = ? WHERE fingerprint = ?', [res.ticketId, fp]).catch(() => null);
+    if (res?.ticketId) await logged(db, { ticketId: res.ticketId });
     return res;
   } catch (err) {
+    await logged(db, { result: 'failed', error: err.message });
     if (fp) await db('DELETE FROM email_inbound_seen WHERE fingerprint = ?', [fp]).catch(() => null);
     throw err;
   }
 }
+
+// v20.3: what came in, in the journal of the exchanges (utils/exchanges.js); what goes out is in the outbox
+const logged = (db, entry) => require('./exchanges').write(db, { connector: 'email', direction: 'in', what: 'message', ...entry });
 
 // What makes an incoming message the same message, whatever the way it came in
 function fingerprint(mail) {
@@ -539,6 +546,7 @@ async function fetchMailbox(client, guildId) {
     return { handled };
   } catch (err) {
     await db('UPDATE email_settings SET last_fetch_at = NOW(), last_error = ? WHERE id = 1', [`Réception : ${err.responseText || err.message}`.slice(0, 300)]).catch(() => null);
+    await logged(db, { what: 'read', result: 'failed', error: err.responseText || `${err.message} ${err.code || ''}` });
     return { error: err.message };
   } finally {
     await imap?.logout().catch(() => null);

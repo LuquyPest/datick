@@ -9,3 +9,5 @@ export const WEBHOOK_EVENTS = [
     ['problem_open', 'Problème créé'], ['problem_resolve', 'Problème résolu'], ['change_status', 'Changement qui avance'], ['asset_loan', 'Prêt de matériel'], ['contract_alert', 'Alerte d\'un contrat'],
   ]],
 ];
+const LABELS = Object.fromEntries(WEBHOOK_EVENTS.flatMap(g => g[1]));
+export const eventLabel = id => LABELS[id] || id;

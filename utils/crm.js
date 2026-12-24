@@ -53,6 +53,7 @@ async function saveSettings(db, input = {}) {
   await db('UPDATE guild_config SET crm_provider = ?, crm_config = ? WHERE id = 1', [input.provider, seal(JSON.stringify(next))]);
   return { ok: true };
 }
+const logged = (db, entry) => require('./exchanges').write(db, { connector: 'crm', ...entry }); // v20.3
 async function remember(db, patch) {
   const cur = await rawSettings(db);
   const { provider, ...rest } = cur;
@@ -126,9 +127,10 @@ async function lookup(db, guildId, email) {
   if (cached) return { card: JSON.parse(cached) };
   try {
     const card = await lookupUncached(s, address);
+    await logged(db, { what: 'card' });
     await redis.set(key, JSON.stringify(card), 'EX', CACHE_S).catch(() => null);
     return { card };
-  } catch (err) { return { card: null, error: err.message }; }
+  } catch (err) { await logged(db, { what: 'card', result: 'failed', status: err.status, error: `${err.message} ${err.name}` }); return { card: null, error: err.message }; }
 }
 // The address of a ticket's requester, when known: e-mail tickets, web tickets, a contact card
 async function requesterEmail(db, ticket) {
@@ -189,11 +191,12 @@ async function syncNow(db) {
   const s = await rawSettings(db);
   if (!s.provider) return { error: 'Aucun CRM branché' };
   let got;
-  try { got = await fetchAll(s); } catch (err) { return { error: err.message }; }
+  try { got = await fetchAll(s); } catch (err) { await logged(db, { what: 'sync', result: 'failed', status: err.status, error: `${err.message} ${err.name}` }); return { error: err.message }; }
   const H = require('./helpdeskImport');
   const o = await H.importRows(db, { source: s.provider, kind: 'organizations', rows: got.orgs, update: true });
   const c = await H.importRows(db, { source: s.provider, kind: 'contacts', rows: got.contacts, update: true });
   const result = { organizations: { created: o.created, updated: o.updated, errors: o.errors?.length || 0 }, contacts: { created: c.created, updated: c.updated, errors: c.errors?.length || 0 } };
+  await logged(db, { what: 'sync' });
   await remember(db, { lastSync: { at: new Date().toISOString(), ...result } });
   await require('./audit').recordEvent(db, { actor: { id: 'system', tag: 'CRM' }, action: 'helpdesk_import', details: { source: s.provider, ...result } }).catch(() => null);
   return result;
@@ -210,8 +213,13 @@ async function runCrmSync() {
 
 // « Tester » (v8): a real call with the saved keys → { ok, detail } or { error }, said plainly
 async function test(db) {
+  const { skip, code, ...r } = await tryIt(db);
+  if (!skip) await logged(db, { what: 'test', result: r.error ? 'failed' : 'ok', status: code, error: r.error });
+  return r;
+}
+async function tryIt(db) {
   const s = await rawSettings(db);
-  if (!s.provider) return { error: 'Aucun CRM n\'est branché' };
+  if (!s.provider) return { error: 'Aucun CRM n\'est branché', skip: true };
   try {
     if (s.provider === 'hubspot') {
       const r = await call(`${hubspotBase()}/crm/v3/objects/contacts?limit=1&properties=email`, { headers: { Authorization: `Bearer ${s.token}` } });
@@ -220,7 +228,7 @@ async function test(db) {
     const token = await sfToken(s);
     const r = await soql(s, token, 'SELECT COUNT() FROM Contact');
     return { ok: true, detail: `Salesforce répond : ${Number(r?.totalSize || 0)} contact(s) lisibles.` };
-  } catch (err) { return { error: explain(err) }; }
+  } catch (err) { return { error: explain(err), code: err.status }; }
 }
 // An HTTP failure in words the administrator can act on
 function explain(err) {

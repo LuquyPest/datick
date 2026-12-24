@@ -49,6 +49,7 @@ router.post('/:provider/:token', async (req, res, next) => {
   } catch (err) {
     const status = err.status || 500;
     if (space) await space.db('UPDATE email_settings SET last_error = ? WHERE id = 1', [`Réception (${inbound.LABELS[provider]}) : ${err.message}`.slice(0, 300)]).catch(() => null);
+    if (space && status < 500) await require('../../utils/exchanges').write(space.db, { connector: 'email', direction: 'in', what: 'message', result: 'refused', status, error: err.message }); // a failure is told where it happens
     if (status >= 500) console.error('inbound e-mail:', provider, err.message);
     res.status(status).json({ error: status >= 500 ? 'Erreur serveur' : err.message });
   }

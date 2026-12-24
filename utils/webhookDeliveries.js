@@ -171,7 +171,9 @@ async function list(db, { status = '', target = '', limit = 50 } = {}) {
   const rows = await db(`SELECT id, delivery_id, target, ticket_id, url, event, status, attempts, response_status, last_error, next_attempt_at, created_at, delivered_at
     FROM webhook_deliveries ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY id DESC LIMIT ?`, [...params, limit]);
   const counts = Object.fromEntries((await db('SELECT status, COUNT(*) AS n FROM webhook_deliveries GROUP BY status')).map(r => [r.status, Number(r.n)]));
-  return { items: rows, counts: { pending: 0, sending: 0, delivered: 0, failed: 0, cancelled: 0, ...counts } };
+  // v20.3: only the host. The rest of the address is often the key of the service it calls
+  const host = u => { try { return new URL(u).host; } catch { return ''; } };
+  return { items: rows.map(r => ({ ...r, url: host(r.url) })), counts: { pending: 0, sending: 0, delivered: 0, failed: 0, cancelled: 0, ...counts } };
 }
 
 // « Send again »: any delivery not being sent, at once, with its own id and body

@@ -58,7 +58,7 @@ export const chipsOf = (filters, params, set) => filters.map(f => {
   return { ...f, value, text: value && f.text ? f.text(value) : undefined, render: f.render && (close => f.render({ value, onChange, close })), onChange, clear: () => onChange('') };
 });
 
-export default function DataList({ id, label, rows, columns, filters = [], actions = [], href, defaultSort = '', empty, searchLabel = 'Rechercher', remote = null, tools = null, csv = true, search = null }) {
+export default function DataList({ id, label, rows, columns, filters = [], actions = [], href = () => null, defaultSort = '', empty, searchLabel = 'Rechercher', remote = null, tools = null, csv = true, search = null }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const saved = useDisplayPrefs().lists?.[id] || {};

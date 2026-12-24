@@ -103,6 +103,7 @@ async function store(db, ticketId, provider, i) {
     ON DUPLICATE KEY UPDATE url = VALUES(url), title = VALUES(title), state = VALUES(state), status_name = VALUES(status_name)`,
   [ticketId, provider, i.externalId, i.key.slice(0, 40), String(i.url || '').slice(0, 500), String(i.title || '').slice(0, 300), i.state, i.status ? String(i.status).slice(0, 60) : null]);
 }
+const logged = (db, provider, entry) => require('./exchanges').write(db, { connector: provider, what: 'issue', ...entry }); // v20.3
 const note = (db, ticketId, text) => db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, 'system', 'Intégrations', ?, 'system')", [ticketId, text]);
 
 async function enabledProvider(db, provider) {
@@ -118,8 +119,9 @@ async function create(db, ticket, provider, input, actor) {
   const title = typeof input.title === 'string' && input.title.trim() ? input.title.trim().slice(0, 250) : (ticket.subject || `Ticket #${ticket.id}`);
   const body = typeof input.body === 'string' ? input.body.slice(0, 10000) : '';
   let i;
-  try { i = await createIssue(s, provider, { title, body }); } catch (err) { return { error: `${LABELS[provider]} : ${err.message}`, status: 502 }; }
+  try { i = await createIssue(s, provider, { title, body }); } catch (err) { await logged(db, provider, { result: 'failed', status: err.status, error: `${err.message} ${err.code || ''}`, ticketId: ticket.id }); return { error: `${LABELS[provider]} : ${err.message}`, status: 502 }; }
   await store(db, ticket.id, provider, i);
+  await logged(db, provider, { ticketId: ticket.id });
   await note(db, ticket.id, `🔗 ${LABELS[provider]} ${i.key} créée par ${actor?.username || actor?.tag || '—'} : ${i.title}`);
   await require('./audit').recordEvent(db, { actor, action: 'dev_issue', ticketId: ticket.id, details: { provider, key: i.key, created: true } });
   return { ok: true, issue: i };
@@ -128,7 +130,7 @@ async function link(db, ticket, provider, ref, actor) {
   const s = await enabledProvider(db, provider);
   if (!s) return { error: `${LABELS[provider] || 'Outil'} n'est pas branché`, status: 404 };
   let i;
-  try { i = await fetchIssue(s, provider, ref); } catch (err) { return { error: `${LABELS[provider]} : ${err.message}`, status: err.status === 404 ? 404 : 502 }; }
+  try { i = await fetchIssue(s, provider, ref); } catch (err) { if (err.status !== 404) await logged(db, provider, { result: 'failed', status: err.status, error: `${err.message} ${err.code || ''}`, ticketId: ticket.id }); return { error: `${LABELS[provider]} : ${err.message}`, status: err.status === 404 ? 404 : 502 }; }
   await store(db, ticket.id, provider, i);
   await require('./audit').recordEvent(db, { actor, action: 'dev_issue', ticketId: ticket.id, details: { provider, key: i.key, created: false } });
   return { ok: true, issue: i };
@@ -147,16 +149,16 @@ async function webhook(db, provider, secret, headers, rawBody) {
   if (provider === 'github') {
     const sig = String(headers['x-hub-signature-256'] || '');
     const want = `sha256=${crypto.createHmac('sha256', s.secret).update(rawBody).digest('hex')}`;
-    if (!safeEq(sig, want)) return { error: 'Signature invalide', status: 401 };
+    if (!safeEq(sig, want)) { await logged(db, provider, { direction: 'in', result: 'refused', error: 'signature' }); return { error: 'Signature invalide', status: 401 }; }
   }
-  if (provider === 'gitlab' && !safeEq(headers['x-gitlab-token'] || '', s.secret)) return { error: 'Jeton invalide', status: 401 };
+  if (provider === 'gitlab' && !safeEq(headers['x-gitlab-token'] || '', s.secret)) { await logged(db, provider, { direction: 'in', result: 'refused', error: 'signature' }); return { error: 'Jeton invalide', status: 401 }; }
   let p;
   try { p = JSON.parse(rawBody.toString('utf8')); } catch { return { error: 'Corps invalide', status: 400 }; }
   let i = null;
   if (provider === 'github' && p.issue) i = { externalId: String(p.issue.number), title: p.issue.title, state: p.issue.state === 'closed' ? 'closed' : 'open', status: null };
   if (provider === 'gitlab' && p.object_attributes && (p.object_kind === 'issue' || p.event_type === 'issue')) i = { externalId: String(p.object_attributes.iid), title: p.object_attributes.title, state: p.object_attributes.state === 'closed' ? 'closed' : 'open', status: null };
   if (provider === 'jira' && p.issue?.key) i = { externalId: p.issue.key, title: p.issue.fields?.summary, state: p.issue.fields?.status?.statusCategory?.key === 'done' ? 'closed' : 'open', status: p.issue.fields?.status?.name || null };
-  if (!i) return { updated: 0 };
+  if (!i) { await logged(db, provider, { direction: 'in', what: 'test' }); return { updated: 0 }; } // the « ping » of a webhook just created
   const rows = await db('SELECT id, ticket_id, state, issue_key FROM ticket_issues WHERE provider = ? AND external_id = ?', [provider, i.externalId]);
   for (const r of rows) {
     await db('UPDATE ticket_issues SET state = ?, title = COALESCE(?, title), status_name = ? WHERE id = ?', [i.state, i.title ? String(i.title).slice(0, 300) : null, i.status ? String(i.status).slice(0, 60) : null, r.id]);
@@ -164,14 +166,21 @@ async function webhook(db, provider, secret, headers, rawBody) {
     if (r.state === 'closed' && i.state === 'open') await note(db, r.ticket_id, `↩️ ${LABELS[provider]} ${r.issue_key} rouverte`);
     require('./sse').broadcast('ticket', { id: r.ticket_id }, db.guildId);
   }
+  if (!rows.length) await logged(db, provider, { direction: 'in' });
+  for (const r of rows) await logged(db, provider, { direction: 'in', ticketId: r.ticket_id });
   return { updated: rows.length };
 }
 
 // « Tester » (v8): reads the project with the saved token → { ok, detail } or { error }
 async function test(db, provider) {
-  if (!PROVIDERS.includes(provider)) return { error: 'Outil inconnu', status: 404 };
+  const r = await tryIt(db, provider);
+  if (!r.skip) await logged(db, provider, { what: 'test', result: r.error ? 'failed' : 'ok', status: r.code, error: r.error });
+  return r.error ? { error: r.error, ...(r.status ? { status: r.status } : {}) } : r;
+}
+async function tryIt(db, provider) {
+  if (!PROVIDERS.includes(provider)) return { error: 'Outil inconnu', status: 404, skip: true };
   const s = (await raw(db))[provider];
-  if (!s?.token) return { error: 'Aucun jeton enregistré' };
+  if (!s?.token) return { error: 'Aucun jeton enregistré', skip: true };
   const { explain } = require('./crm');
   try {
     if (provider === 'github') {
@@ -188,7 +197,7 @@ async function test(db, provider) {
     const types = (pr?.issueTypes || []).map(t => t.name);
     if (types.length && !types.includes(s.issueType || 'Task')) return { error: `Jira : le type « ${s.issueType || 'Task'} » n'existe pas dans ${s.project} (${types.slice(0, 8).join(', ')})` };
     return { ok: true, detail: `Jira : connecté en tant que ${me?.displayName || s.email}, projet ${pr?.name || s.project}.` };
-  } catch (err) { return { error: explain(err) }; }
+  } catch (err) { return { error: explain(err), code: err.status }; }
 }
 
 module.exports = { test, PROVIDERS, LABELS, settings, saveSettings, linksOf, create, link, unlink, webhook };

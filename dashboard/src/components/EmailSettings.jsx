@@ -10,6 +10,9 @@ import EmailDiagnostics from './EmailDiagnostics';
 import EmailOutbox from './EmailOutbox';
 import { fmtDate } from '../utils/format';
 import { ask } from '../utils/ask';
+import useLeaveGuard from '../hooks/useLeaveGuard';
+import { OneConnection, SaveStep, Steps, useIntegrations } from './Connections';
+import { SECONDARY } from './RecordPage';
 
 // Reception by webhook (utils/inboundEmail.js): where to paste the address at each provider
 const INBOUND = {
@@ -21,13 +24,18 @@ const INBOUND = {
 const INPUT = 'w-full bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary';
 
 // Tickets by e-mail (Paramètres → Intégrations): the support mailbox of the server. Saved on its
-// own (it has passwords): « Enregistrer » here, not the save bar of the page.
+// own (it has passwords): « Enregistrer » here, not the save bar of the page. v20.3: step by step, one
+// subject open at a time.
 export default function EmailSettings() {
   const [s, setS] = useState(null);
   const [busy, setBusy] = useState(false);
   const [test, setTest] = useState(null);
   const [pw, setPw] = useState({ imapPassword: '', smtpPassword: '' });
-  useEffect(() => { api.get('/email').then(r => setS(r.data)).catch(() => setS(false)); }, []);
+  const [saved, setSaved] = useState({}), [touched, setTouched] = useState(false);
+  const integrations = useIntegrations();
+  useLeaveGuard(touched);
+  const take = d => { setS(d); setSaved(d); setTouched(false); integrations.reload(); };
+  useEffect(() => { api.get('/email').then(r => { setS(r.data); setSaved(r.data); }).catch(() => setS(false)); }, []);
   // Back from Google / Microsoft (web/routes/emailSettings.js): ?email=connected or the reason
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -41,9 +49,9 @@ export default function EmailSettings() {
   }, []);
   if (s === null) return <Loader2 size={16} className="animate-spin text-ink-4" />;
   if (s === false) return <p className="text-xs text-ink-4">Indisponible.</p>;
-  const set = (k, v) => setS(x => ({ ...x, [k]: v }));
+  const set = (k, v) => { if (!['uiMode', 'inEdit'].includes(k)) setTouched(true); setS(x => ({ ...x, [k]: v })); };
   const att = s.attachments || {};
-  const setAtt = (k, v) => setS(x => ({ ...x, attachments: { ...x.attachments, [k]: v } }));
+  const setAtt = (k, v) => { if (k !== 'usage') setTouched(true); setS(x => ({ ...x, attachments: { ...x.attachments, [k]: v } })); };
   const purge = async all => {
     if (!await ask(all ? 'Supprimer les pièces jointes de tous les tickets fermés ?' : `Supprimer maintenant les pièces jointes des tickets fermés depuis plus de ${att.retentionDays} jours ?`)) return;
     setBusy(true);
@@ -55,13 +63,13 @@ export default function EmailSettings() {
     setBusy(false);
   };
   const mb = b => `${(Number(b || 0) / 1048576).toFixed(1).replace('.', ',')} Mo`;
-  const save = async () => {
+  const save = async (more = {}) => {
     setBusy(true);
     try {
       const { usage, ...attachments } = att;
-      const r = await api.put('/email', { ...s, ...pw, attachments: { ...attachments, blocked: String(attachments.blocked ?? '') } });
-      setS(r.data); setPw({ imapPassword: '', smtpPassword: '' });
-      toast.success(r.data.enabled ? 'Tickets par e-mail activés' : 'Réglages enregistrés');
+      const r = await api.put('/email', { ...s, enabled: !!saved.enabled, ...pw, ...more, attachments: { ...attachments, blocked: String(attachments.blocked ?? '') } });
+      take(r.data); setPw({ imapPassword: '', smtpPassword: '' });
+      toast.success('enabled' in more ? (r.data.enabled ? 'Tickets par e-mail activés' : 'Tickets par e-mail en pause') : 'Réglages enregistrés');
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setBusy(false);
   };
@@ -73,7 +81,7 @@ export default function EmailSettings() {
   const disconnect = async () => {
     if (!await ask('Déconnecter la boîte ? Elle ne sera plus lue tant qu\'elle n\'est pas reconnectée.')) return;
     setBusy(true);
-    try { setS((await api.post('/email/oauth/disconnect')).data); toast.success('Boîte déconnectée'); }
+    try { take((await api.post('/email/oauth/disconnect')).data); toast.success('Boîte déconnectée'); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setBusy(false);
   };
@@ -81,14 +89,14 @@ export default function EmailSettings() {
   const [inEdit, setInEdit] = [s.inEdit || { mode: inb.mode, provider: inb.provider || 'mailgun', topicArn: inb.topicArn || '', signingKey: '' }, v => set('inEdit', v)];
   const saveInbound = async () => {
     setBusy(true);
-    try { const r = await api.put('/email/inbound', inEdit); setS({ ...r.data, inEdit: undefined }); toast.success(inEdit.mode === 'webhook' ? 'Réception par webhook enregistrée' : 'Relève de la boîte (IMAP) rétablie'); }
+    try { const r = await api.put('/email/inbound', inEdit); setS(x => ({ ...x, ...(touched ? { inbound: r.data.inbound } : r.data), inEdit: undefined })); integrations.reload(); toast.success(inEdit.mode === 'webhook' ? 'Réception par webhook enregistrée' : 'Relève de la boîte (IMAP) rétablie'); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setBusy(false);
   };
   const newInboundUrl = async () => {
     if (!await ask('Créer une nouvelle adresse de réception ? L\'adresse collée chez le fournisseur cessera aussitôt de marcher.')) return;
     setBusy(true);
-    try { setS((await api.post('/email/inbound/token')).data); toast.success('Nouvelle adresse créée : colle-la chez le fournisseur'); }
+    try { { const d = (await api.post('/email/inbound/token')).data; setS(x => ({ ...x, inbound: d.inbound })); } toast.success('Nouvelle adresse créée : colle-la chez le fournisseur'); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setBusy(false);
   };
@@ -99,7 +107,7 @@ export default function EmailSettings() {
   const runTest = async () => {
     setBusy(true); setTest(null);
     try { setTest((await api.post('/email/test')).data); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-    setBusy(false);
+    setBusy(false); integrations.reload();
   };
   const field = (label, key, props = {}) => (
     <label className="block text-xs text-ink-3">{label}
@@ -108,7 +116,7 @@ export default function EmailSettings() {
   );
   const password = (label, key, isSet) => (
     <label className="block text-xs text-ink-3">{label}
-      <input type="password" autoComplete="new-password" value={pw[key]} onChange={e => setPw(p => ({ ...p, [key]: e.target.value }))}
+      <input type="password" autoComplete="new-password" value={pw[key]} onChange={e => { setTouched(true); setPw(p => ({ ...p, [key]: e.target.value })); }}
         placeholder={isSet ? '•••••••• (inchangé)' : ''} className={`${INPUT} mt-1`} />
     </label>
   );
@@ -117,12 +125,11 @@ export default function EmailSettings() {
       {r.ok ? <CheckCircle2 size={13} aria-hidden="true" /> : <XCircle size={13} aria-hidden="true" />}{label} : {r.ok ? 'connexion réussie' : r.error}
     </span>
   );
-  return (
-    <div className="space-y-4">
-      <label className="flex items-center gap-2 text-sm text-ink-1">
-        <input type="checkbox" checked={!!s.enabled} onChange={e => set('enabled', e.target.checked)} className="accent-primary" />
-        Créer un ticket pour chaque e-mail reçu sur l'adresse du support
-      </label>
+  const x = integrations.byId.email;
+  const canSend = [oauth, webhook, s.smtpPasswordSet].some(Boolean), has = !!saved.address && canSend;
+  const button = <SaveStep busy={busy} dirty={touched} onClick={() => save()} />;
+  const steps = [
+    { id: 'cles', title: 'Relier la boîte', done: has, hint: 'Les mots de passe sont chiffrés à l\'enregistrement et ne reviennent jamais dans cette page.', body: <>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {field('Adresse du support', 'address', { type: 'email', placeholder: 'support@example.com' })}
         {field('Nom affiché (facultatif)', 'displayName', { placeholder: 'Support Sunset' })}
@@ -152,8 +159,35 @@ export default function EmailSettings() {
           ) : <p className="text-xs text-amber-400">Le propriétaire de l'instance doit d'abord déclarer l'application {mode === 'google' ? 'Google' : 'Microsoft'} (Instance → Connexion → Boîtes e-mail).</p>
         )}
       </fieldset>
+      {mode === 'password' && !oauth && <>
+      {!webhook && <fieldset className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <legend className="text-xs font-semibold text-ink-2 mb-1">Réception (IMAP)</legend>
+        {field('Serveur', 'imapHost', { placeholder: 'imap.example.com' })}
+        <label className="block text-xs text-ink-3">Port
+          <select value={s.imapPort} onChange={e => set('imapPort', Number(e.target.value))} className={`${INPUT} mt-1`}>
+            <option value={993}>993 (TLS)</option><option value={143}>143</option>
+          </select>
+        </label>
+        {field('Identifiant', 'imapUser', { autoComplete: 'off' })}
+        {password('Mot de passe', 'imapPassword', s.imapPasswordSet)}
+      </fieldset>}
+      <fieldset className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <legend className="text-xs font-semibold text-ink-2 mb-1">Envoi (SMTP)</legend>
+        {field('Serveur', 'smtpHost', { placeholder: 'smtp.example.com' })}
+        <label className="block text-xs text-ink-3">Port
+          <select value={s.smtpPort} onChange={e => set('smtpPort', Number(e.target.value))} className={`${INPUT} mt-1`}>
+            <option value={587}>587 (STARTTLS)</option><option value={465}>465 (TLS)</option><option value={25}>25</option><option value={2525}>2525</option>
+          </select>
+        </label>
+        {field('Identifiant', 'smtpUser', { autoComplete: 'off' })}
+        {password('Mot de passe', 'smtpPassword', s.smtpPasswordSet)}
+      </fieldset>
+      </>}
+      {button}
+    </> },
+    { id: 'arrivee', title: 'Choisir l\'arrivée des e-mails', done: has && (!webhook || !!inb.url), hint: webhook ? `Envoyés par ${INBOUND[inb.provider]?.label || inb.provider}` : 'La boîte est relevée chaque minute.', body: <>
       <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold text-ink-2 mb-1">Arrivée des e-mails</legend>
+        <legend className="sr-only">Arrivée des e-mails</legend>
         <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Arrivée des e-mails">
           {[['imap', 'Relever la boîte (IMAP), chaque minute'], ['webhook', 'Envoyés par un service (webhook), instantané']].map(([m, label]) => (
             <button key={m} type="button" role="radio" aria-checked={inEdit.mode === m} onClick={() => setInEdit({ ...inEdit, mode: m })}
@@ -195,34 +229,28 @@ export default function EmailSettings() {
             <p className="mt-1" role="status">{inb.lastInboundAt ? `Dernier e-mail reçu le ${fmtDate(inb.lastInboundAt)}` : 'Aucun e-mail reçu pour l\'instant.'} L'adresse contient un secret : ne la partage pas.</p>
           </div>
         )}
-        <button type="button" onClick={saveInbound} disabled={busy} className="px-3 py-1.5 rounded-lg border border-overlay/8 text-xs text-ink-2 hover:text-ink-1 disabled:opacity-50">Enregistrer l'arrivée des e-mails</button>
+        <SaveStep busy={busy} dirty={!!s.inEdit} onClick={saveInbound} label="Enregistrer l'arrivée des e-mails" />
       </fieldset>
-      {mode === 'password' && !oauth && <>
-      {!webhook && <fieldset className="grid grid-cols-1 gap-3 md:grid-cols-4">
-        <legend className="text-xs font-semibold text-ink-2 mb-1">Réception (IMAP)</legend>
-        {field('Serveur', 'imapHost', { placeholder: 'imap.example.com' })}
-        <label className="block text-xs text-ink-3">Port
-          <select value={s.imapPort} onChange={e => set('imapPort', Number(e.target.value))} className={`${INPUT} mt-1`}>
-            <option value={993}>993 (TLS)</option><option value={143}>143</option>
-          </select>
-        </label>
-        {field('Identifiant', 'imapUser', { autoComplete: 'off' })}
-        {password('Mot de passe', 'imapPassword', s.imapPasswordSet)}
-      </fieldset>}
-      <fieldset className="grid grid-cols-1 gap-3 md:grid-cols-4">
-        <legend className="text-xs font-semibold text-ink-2 mb-1">Envoi (SMTP)</legend>
-        {field('Serveur', 'smtpHost', { placeholder: 'smtp.example.com' })}
-        <label className="block text-xs text-ink-3">Port
-          <select value={s.smtpPort} onChange={e => set('smtpPort', Number(e.target.value))} className={`${INPUT} mt-1`}>
-            <option value={587}>587 (STARTTLS)</option><option value={465}>465 (TLS)</option><option value={25}>25</option><option value={2525}>2525</option>
-          </select>
-        </label>
-        {field('Identifiant', 'smtpUser', { autoComplete: 'off' })}
-        {password('Mot de passe', 'smtpPassword', s.smtpPasswordSet)}
-      </fieldset>
-      </>}
-      <fieldset className="space-y-3">
-        <legend className="text-xs font-semibold text-ink-2 mb-1">Filtrage des e-mails reçus</legend>
+    </> },
+    { id: 'verifier', title: 'Vérifier la connexion', done: !!x?.okAt && x.state !== 'failed', body: <>
+      <p className="text-xs text-ink-3">Datick se connecte à la boîte et au serveur d'envoi. Aucun e-mail ne part.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={runTest} disabled={busy || touched || !(s.imapPasswordSet || s.oauthConnected)} className={SECONDARY}>
+          {busy ? <Loader2 size={13} className="animate-spin" /> : <Mail size={13} />} Tester la connexion
+        </button>
+        <span role="status" className="flex flex-wrap gap-3"><Result label="IMAP" r={test?.imap} /> <Result label="SMTP" r={test?.smtp} /></span>
+      </div>
+    </> },
+    { id: 'service', title: 'Mettre en service', done: !!saved.enabled, body: <>
+      <p className="text-xs text-ink-3">Chaque e-mail reçu sur l'adresse du support ouvre un ticket ; les réponses de l'équipe partent par e-mail.</p>
+      <SaveStep busy={busy} dirty={touched} disabled={!has} onClick={() => save({ enabled: true })} label={saved.enabled ? 'Enregistrer' : 'Mettre en service'}>
+        {saved.enabled && <button type="button" onClick={() => save({ enabled: false })} disabled={busy} className={SECONDARY}>Mettre en pause</button>}
+      </SaveStep>
+    </> },
+  ];
+  const more = [
+    { id: 'adresses', title: 'Autres adresses', hint: 'Une adresse par sujet, dans la même boîte', body: <EmailAddresses /> },
+    { id: 'filtrage', title: 'Filtrage des e-mails reçus', hint: 'Expéditeurs, spam, taille, réponse à un ticket fermé', body: <>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <label className="block text-xs text-ink-3">Expéditeurs refusés (domaines ou adresses, un par ligne) : ignorés sans réponse
             <textarea value={s.filters?.blocked || ''} onChange={e => set('filters', { ...s.filters, blocked: e.target.value })} rows={3} placeholder={'publicite.example\nquelquun@exemple.fr'} className={`${INPUT} mt-1`} />
@@ -248,23 +276,13 @@ export default function EmailSettings() {
           <input type="number" min={0} max={90} value={s.reopenDays ?? 0} onChange={e => set('reopenDays', Number(e.target.value))} className={`${INPUT} mt-1`} />
         </label>
         <p className="text-[11px] text-ink-4">Les réponses automatiques et les messages qui tournent en boucle (le même message reçu plus de 3 fois en 24 h) sont toujours ignorés.</p>
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-ink-2">Quarantaine{s.quarantineCount ? ` (${s.quarantineCount})` : ''}</p>
-          <p className="text-[11px] text-ink-4">Gardés 30 jours. Libérer un message le traite comme s'il venait d'arriver.</p>
-          <EmailQuarantine onCount={n => setS(x => (x && x.quarantineCount !== n ? { ...x, quarantineCount: n } : x))} />
-        </div>
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-ink-2">Diagnostic</p>
-          <EmailDiagnostics />
-        </div>
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-ink-2">File d'envoi</p>
-          <p className="text-[11px] text-ink-4">Un message que le serveur d'envoi refuse ou ne reçoit pas est gardé et renvoyé seul, de plus en plus espacé, pendant près de deux jours. Un refus définitif (adresse inconnue…) l'arrête tout de suite. L'historique des envois est gardé 30 jours.</p>
-          <EmailOutbox />
-        </div>
-      </fieldset>
-      <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold text-ink-2 mb-1">Apparence des e-mails</legend>
+      {button}
+    </> },
+    { id: 'quarantaine', title: 'Quarantaine', hint: s.quarantineCount ? `${s.quarantineCount} message(s) à regarder` : 'Aucun message en quarantaine.', body: <>
+      <p className="text-xs text-ink-3">Gardés 30 jours. Libérer un message le traite comme s'il venait d'arriver.</p>
+      <EmailQuarantine onCount={n => setS(x => (x && x.quarantineCount !== n ? { ...x, quarantineCount: n } : x))} />
+    </> },
+    { id: 'apparence', title: 'Apparence des e-mails', hint: 'Couleurs, modèle et signature de l\'espace', body: <>
         <label className="flex items-center gap-2 text-sm text-ink-1">
           <input type="checkbox" checked={s.branded !== false} onChange={e => set('branded', e.target.checked)} className="accent-primary" />
           Mettre en forme aux couleurs de l'espace (nom, logo et couleur de l'espace membre)
@@ -273,9 +291,9 @@ export default function EmailSettings() {
         <label className="block text-xs text-ink-3">Signature de l'espace, sous chaque réponse du staff (après celle de la personne, réglée dans son profil)
           <textarea value={s.signature || ''} onChange={e => set('signature', e.target.value)} rows={3} maxLength={1000} placeholder={"L'équipe support\nhttps://exemple.fr/aide"} className={`${INPUT} mt-1`} />
         </label>
-      </fieldset>
-      <fieldset className="space-y-3">
-        <legend className="text-xs font-semibold text-ink-2 mb-1">Pièces jointes reçues</legend>
+      {button}
+    </> },
+    { id: 'pieces', title: 'Pièces jointes reçues', hint: att.enabled ? 'Conservées sur le serveur' : 'Seul leur nom est noté dans le ticket', body: <>
         <label className="flex items-center gap-2 text-sm text-ink-1">
           <input type="checkbox" checked={!!att.enabled} onChange={e => setAtt('enabled', e.target.checked)} className="accent-primary" />
           Conserver les pièces jointes sur le serveur (sinon, seul leur nom est noté dans le ticket)
@@ -312,22 +330,25 @@ export default function EmailSettings() {
           {att.retentionDays > 0 && <button onClick={() => purge(false)} disabled={busy} className="px-2.5 py-1 rounded-md border border-overlay/8 text-ink-2 hover:text-ink-1 disabled:opacity-50">Appliquer la conservation maintenant</button>}
           <button onClick={() => purge(true)} disabled={busy} className="px-2.5 py-1 rounded-md border border-overlay/8 text-ink-3 hover:text-red-400 disabled:opacity-50">Supprimer celles des tickets fermés</button>
         </div>
-      </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
-        <button onClick={save} disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold disabled:opacity-50">Enregistrer</button>
-        <button onClick={runTest} disabled={busy || !(s.imapPasswordSet || s.oauthConnected)} className="px-3 py-2 rounded-lg border border-overlay/8 text-sm text-ink-2 hover:text-ink-1 disabled:opacity-50 inline-flex items-center gap-1.5">
-          {busy ? <Loader2 size={13} className="animate-spin" /> : <Mail size={13} />} Tester la connexion
-        </button>
-        <Result label="IMAP" r={test?.imap} /> <Result label="SMTP" r={test?.smtp} />
-      </div>
-      {s.enabled && (
+      {button}
+    </> },
+    { id: 'signature', title: 'Signature du domaine et des personnes', hint: 'DKIM et S/MIME', body: <EmailSigning /> },
+    { id: 'envoi', title: 'File d\'envoi', hint: 'Les e-mails partis, en attente ou refusés', body: <>
+      <p className="text-xs text-ink-3">Un message que le serveur d'envoi refuse ou ne reçoit pas est gardé et renvoyé seul, de plus en plus espacé, pendant près de deux jours. Un refus définitif (adresse inconnue…) l'arrête tout de suite. L'historique des envois est gardé 30 jours.</p>
+      <EmailOutbox />
+    </> },
+    { id: 'diagnostic', title: 'Diagnostic', hint: 'Pourquoi un e-mail n\'a pas ouvert de ticket, et ce qui aide les tiens à arriver', body: <EmailDiagnostics /> },
+  ];
+  return (
+    <OneConnection id="email" integrations={integrations}>
+      <Steps steps={steps} label="Brancher l'e-mail" />
+      <section aria-labelledby="email-suite" className="space-y-2"><h3 id="email-suite" className="text-sm font-semibold text-ink-1">Réglages et suivi</h3><Steps steps={more} numbered={false} label="Réglages et suivi" /></section>
+      {saved.enabled && (
         <p className="text-xs text-ink-3" role="status">
           {s.lastError ? <span className="text-red-400">{s.lastError}</span>
             : s.lastFetchAt ? `Boîte lue le ${fmtDate(s.lastFetchAt)}` : 'La boîte est lue chaque minute.'}
         </p>
       )}
-      <EmailAddresses />
-      <EmailSigning />
-    </div>
+    </OneConnection>
   );
 }

@@ -95,4 +95,4 @@ async function fileAt(secret) {
   return { name, type, content: Buffer.from(data, 'base64') };
 }
 
-module.exports = { clean, subscribe, read, sendText, sendFile, fileAt };
+module.exports = { base, clean, subscribe, read, sendText, sendFile, fileAt };

@@ -58,7 +58,7 @@ const PAGES = [
   ['settings-regles-parallele', '/reglages/regles/4?etape=actions:0', 'La suite commence quand toutes les branches sont finies.'], // v14.7
   ['settings-regles-tiers', '/reglages/regles/3?etape=actions:1', 'Le demandeur ne voit pas cet e-mail'], // v14.4
   ['settings-notifications', '/settings?tab=notifications', 'Messages envoyés au demandeur'],
-  ['settings-slack-teams', '/reglages/messageries', 'Interactivity → Request URL'],
+  ['settings-slack-teams', '/reglages/messageries?branchement=slack&etape=bouton', 'Interactivity → Request URL'],
   ['organisations', '/organisations/1', 'Domaines d\'adresse e-mail'],
   ['organisation-contacts', '/organisations/1?onglet=contacts', 'Paul Martin'], // v15.1
   ['organisation-portail', '/organisations/1?onglet=portail', 'Tel que le client le voit'], // v20.1
@@ -155,12 +155,12 @@ const PAGES = [
   ['settings-apparence-clients', '/reglages/apparence-clients', 'Tel que le client le voit'],
   ['settings-accueil-clients', '/reglages/accueil-clients', 'Ajouter un bloc'], // v14
   ['appels', '/appels', '+33611110003'], // v13
-  ['settings-telephonie', '/reglages/telephonie', 'Ouvrir un ticket pour un appel manqué'],
+  ['settings-telephonie', '/reglages/telephonie?etape=service', 'Ouvrir un ticket pour un appel manqué'],
   ['settings-essai', '/reglages/essai', 'Aussi modifié dans l\'espace réel'], // v13
   ['settings-integrations', '/settings?tab=integrations', 'Tickets par e-mail'],
-  ['settings-widget', '/reglages/widget', 'Voir le formulaire'],
-  ['settings-adresses', '/settings?tab=integrations', 'Autres adresses'],
-  ['settings-signature', '/settings?tab=integrations', 'datick2612ab12._domainkey.example.com'], // v12.4
+  ['settings-widget', '/reglages/widget?etape=code', 'Voir le formulaire'],
+  ['settings-adresses', '/settings?tab=integrations&etape=adresses', 'Autres adresses'],
+  ['settings-signature', '/settings?tab=integrations&etape=signature', 'datick2612ab12._domainkey.example.com'], // v12.4
   ['analytics', '/analytics', 'Qui porte la charge'], // v19.1: the gallery
   ['analytics-volume', '/analytics?tab=volume', 'Répartition horaire'],
   ['analytics-periode-seule', '/analytics?days=90', 'Répartition horaire'], // the address of before, without a report
@@ -256,10 +256,10 @@ const PAGES = [
   ['instance-boites-email', '/instance/login', 'Enregistrer les applications e-mail'],
   ['instance-annuaire', '/instance/login', 'Annuaire LDAP / Active Directory'],
   ['instance-sso-obligatoire', '/instance/login', 'Comptes de secours'],
-  ['email-oauth', '/settings?tab=integrations', 'Identifiant et mot de passe'],
-  ['email-webhook', '/settings?tab=integrations', 'Adresse de réception, à coller chez'],
-  ['email-apparence', '/settings?tab=integrations', 'Apparence des e-mails'],
-  ['email-quarantaine', '/settings?tab=integrations', 'Gagnez un voyage'],
+  ['email-oauth', '/settings?tab=integrations&etape=cles', 'Identifiant et mot de passe'],
+  ['email-webhook', '/settings?tab=integrations&etape=arrivee', 'Adresse de réception, à coller chez'],
+  ['email-apparence', '/settings?tab=integrations&etape=apparence', 'Mettre en forme aux couleurs de l\'espace (nom, logo et couleur de l\'espace membre)'],
+  ['email-quarantaine', '/settings?tab=integrations&etape=quarantaine', 'Gagnez un voyage'],
   ['profil-signature', '/profile', 'Enregistrer la signature'],
   ['login-fournisseurs', '/login', 'Continuer avec', true],
   ['confidentialite', '/confidentialite', 'Données enregistrées', true],
@@ -380,10 +380,25 @@ const PAGES = [
   ['reglages-sujets', '/reglages/sujets', 'Sujets et priorités'],
   ['reglages-cloture', '/reglages/cloture', 'Fermeture et satisfaction'],
   ['reglages-ia', '/reglages/ia', 'Aide de l\'IA'],
-  ['reglages-canaux', '/reglages/canaux', 'Jeton de vérification (Verify token)'], // v12.4
+  ['reglages-canaux', '/reglages/canaux?branchement=whatsapp&etape=adresse', 'Jeton de vérification (Verify token)'], // v12.4
   ['reglages-widget', '/reglages/widget', 'Widget web'],
   ['reglages-messageries', '/reglages/messageries', 'Slack et Teams'],
-  ['reglages-outils', '/reglages/outils', 'Jira, GitHub et GitLab'],
+  ['reglages-outils', '/reglages/outils', 'Jira, GitHub, GitLab et CRM'],
+  // v20.3: the connections, what they exchanged, and their steps
+  ['branchements', '/reglages/branchements', 'Les clés sont refusées'],
+  ['echanges', '/reglages/echanges', 'Contenu illisible'],
+  ['branchement-email', '/reglages/integrations?etape=verifier', 'Aucun e-mail ne part.'],
+  ['branchement-email-filtre', '/reglages/integrations?etape=filtrage', 'Score de spam à partir duquel filtrer'],
+  ['branchement-email-pieces', '/reglages/integrations?etape=pieces', 'Espace total (Mo)'],
+  ['branchement-email-envoi', '/reglages/integrations?etape=envoi', 'Un refus définitif'],
+  ['branchement-telegram', '/reglages/canaux?branchement=telegram', 'Datick lit le compte avec les clés enregistrées.'],
+  ['branchement-sms', '/reglages/canaux?branchement=sms&etape=cles', 'Account SID'],
+  ['branchement-telephonie', '/reglages/telephonie?etape=accueil', 'Phrase d\'accueil'],
+  ['branchement-teams', '/reglages/messageries?branchement=teams', 'Dans le canal Teams, ouvre « Workflows ».'],
+  ['branchement-jira', '/reglages/outils?branchement=jira&etape=cles', 'Clé du projet Jira'],
+  ['branchement-crm', '/reglages/outils?branchement=crm&etape=synchro', 'Synchroniser maintenant'],
+  ['branchement-supervision', '/reglages/supervision?branchement=3&etape=apercu', 'Voir ce qui se passerait'],
+  ['branchement-extension', '/reglages/extensions?branchement=1', 'Droits sur l\'API'],
   ['reglages-supervision', '/reglages/supervision', 'Alertes de supervision'],
   ['reglages-extensions', '/reglages/extensions', 'Webhooks et API'],
   ['reglages-extensions-catalogue', '/reglages/extensions', 'Catalogue de l\'instance'], // v14.6
@@ -716,6 +731,9 @@ async function pass(spec) {
       // sentences with a value inside (number, size): they only translate if their template matches
       ['instance-sante', '/instance/health', ['File storage', '214 file(s)', '85 % of 2000 MB', '45.0 GB free on the disk', 'Last cleaning on', '1 file(s) not found on the disk', 'Attachments and images', '128 files', 'Restore drill', 'databases restored in 42 s', 'Last update succeeded', 'Last restore: Sunset FA'], ['Stockage des fichiers', 'libres sur', 'introuvable', 'Sans limite', 'Pièces jointes et images', 'fichiers ·', 'bases restaurées', 'il y a', 'latence', 'prêt', 'a échoué']],
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
+      ['branchements', '/reglages/branchements', ['The keys are refused', 'Repair', 'Prometheus production', '3 e-mail(s) in quarantine'], ['Réparer', 'en quarantaine', 'Pas branché']],
+      ['echanges', '/reglages/echanges', ['Unreadable content', 'Prometheus production', 'Kept for 30 days'], ['Contenu illisible', 'Gardé 30 jours']],
+      ['branchement-telegram', '/reglages/canaux?branchement=telegram', ['Check the keys', 'Latest exchanges'], ['Vérifier les clés', 'Derniers échanges']],
       ['docs-api', '/docs-api', ['Language of the examples', 'The examples read the key from the environment variable', 'Complete scripts', 'too many requests', 'Opens a ticket on behalf of a person'], ['Langage des exemples', 'Scripts complets', 'avec le code HTTP', 'identifiée par son adresse']],
       // the pinned note is staff writing: it stays as written
       ['ticket', '/tickets/1', ['Reply', 'Switch to Markdown', 'Note interne : vérifier Stripe'], ['Répondre']],
@@ -1460,6 +1478,64 @@ async function pass(spec) {
     await page.unroute(API, answers);
     if (wrong.length) failures.push(`[${theme}] base de connaissances : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} base de connaissances : à regarder, modèles, brouillon, versions, recherches, avis, côté client`);
+  }
+
+  // v20.3: from what is broken to the step that repairs it, a key checked, an alert tried, an extension read
+  // before it is installed
+  if (!engine && (!SOME.length || 'branchements-parcours'.startsWith(SOME.find(x => x.startsWith('branchement')) || '-'))) {
+    state.anonymous = false;
+    const wrong = [], sent = [];
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) wrong.push(label); };
+    const go = async p => { await page.goto(base + p, { waitUntil: 'networkidle' }); await page.waitForTimeout(200); };
+    const press = n => page.getByRole('button', { name: n, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    const CALLS = u => /^\/api\/(messaging-settings|monitoring-sources|extensions)(\/|$)/.test(u.pathname);
+    const json = (r, b, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
+    const answers = r => {
+      const q = r.request(), p = new URL(q.url()).pathname;
+      if (q.method() === 'GET') return r.fallback();
+      sent.push([q.method(), p, q.postDataJSON()]);
+      if (p.endsWith('/telegram/test')) return json(r, { ok: true, detail: 'Le jeton est bon : bot @exemple_bot.' });
+      if (p.endsWith('/preview')) return json(r, { ok: true, priority: 'urgent', team: null, autoClose: true, alerts: [{ title: 'Disque plein', severity: 'critical', firing: true, subject: 'Disque plein', ticketId: null }] });
+      if (p.endsWith('/extensions/check')) return json(r, { name: 'Lecture', version: '2.0', description: '', panel: null, permissions: ['read_tickets'], events: ['ticket_open'], webhook: 'lecture.example.com', installed: false });
+      if (q.method() === 'PUT' && p.endsWith('/sms')) return json(r, { ...MOCK['/api/messaging-settings'], sms: { ...MOCK['/api/messaging-settings'].sms, provider: 'twilio', from: '+33644600000', authTokenSet: true } });
+      return r.fallback();
+    };
+    await page.route(CALLS, answers);
+    await go('/reglages/branchements');
+    await step('ce qui est en échec mène à l\'étape à réparer', async () => {
+      await page.getByRole('region', { name: 'À regarder' }).getByRole('listitem').filter({ hasText: 'Telegram' }).getByRole('link', { name: 'Réparer' }).click({ timeout: 4000 });
+      await page.waitForURL(/canaux\?branchement=telegram&etape=cles$/, { timeout: 4000 });
+      await page.getByLabel('Jeton du bot').waitFor({ timeout: 4000 }); return true;
+    });
+    await step('une seule étape ouverte, et la vérification répond', async () => {
+      await page.getByRole('button', { name: /Vérifier les clés/ }).locator('visible=true').click({ timeout: 4000 });
+      await page.getByLabel('Jeton du bot').waitFor({ state: 'hidden', timeout: 4000 }); // one step at a time
+      await press('Vérifier'); await page.getByText('Le jeton est bon : bot @exemple_bot.').waitFor({ timeout: 4000 });
+      return sent.at(-1)?.[1] === '/api/messaging-settings/telegram/test';
+    });
+    await step('les clés enregistrées ouvrent l\'étape suivante, une clé tapée survit à une étape fermée', async () => {
+      await go('/reglages/canaux?branchement=sms&etape=cles');
+      await page.getByLabel('Jeton Twilio').fill('jeton'); await page.getByRole('button', { name: /Préparer le numéro/ }).click(); await page.getByRole('button', { name: /Coller les clés/ }).locator('visible=true').click();
+      if (await page.getByLabel('Jeton Twilio').inputValue() !== 'jeton') throw new Error('clé tapée perdue');
+      await press('Enregistrer'); await page.getByRole('button', { name: /Vérifier les clés/ }).locator('visible=true').and(page.locator('[aria-expanded="true"]')).waitFor({ timeout: 4000 });
+      if (!sent.some(c => c[1].endsWith('/sms') && c[2].authToken === 'jeton')) throw new Error('clé non envoyée');
+      return await page.waitForFunction(() => document.activeElement?.getAttribute('aria-expanded') === 'true', null, { timeout: 4000 }).then(() => true, () => false);
+    });
+    await step('une alerte essayée sans ticket', async () => {
+      await go('/reglages/supervision?branchement=3&etape=apercu'); await press('Voir ce qui se passerait');
+      await page.getByText('Ouvre un ticket, priorité').waitFor({ timeout: 4000 });
+      await axe(page, `[${theme}] alerte essayée`); await page.screenshot({ path: path.join(OUT, `${theme}-alerte-essayee.png`) });
+      return sent.at(-1)?.[1] === '/api/monitoring-sources/3/preview';
+    });
+    await step('une extension est lue avant d\'être installée', async () => {
+      await go('/reglages/extensions'); await page.getByLabel('Manifeste de l\'extension (JSON) ou son adresse https').fill('https://lecture.example.com/m.json');
+      if (await page.getByRole('button', { name: 'Installer', exact: true }).count()) return false; // the ones of the catalogue say their name
+      await press('Lire ce qu\'elle demande'); await page.getByRole('button', { name: 'Installer', exact: true }).waitFor({ timeout: 4000 });
+      return !sent.some(c => c[1] === '/api/extensions') && await page.getByText('lecture.example.com', { exact: true }).isVisible();
+    });
+    await page.unroute(CALLS, answers);
+    if (wrong.length) failures.push(`[${theme}] branchements : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} branchements, du panneau d'échec à l'essai`);
   }
 
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }

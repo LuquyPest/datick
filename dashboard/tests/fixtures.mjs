@@ -147,6 +147,40 @@ export const MOCK = {
     ['rule', 4, 'Arrivée d\'un salarié', 'stopped', '2026-12-19T10:00:00Z', 8, 'Arrivée de Tom', { trigger: 'created', branch: 'then', done: ['approval'], failed: [], reason: 'validation refusée ou annulée' }],
   ].map(([kind, refId, name, result, at, ticketId, subject, detail], i) => ({ id: 100 - i, kind, refId, name, result, at, ticketId, subject, detail, href: kind === 'rule' ? `/reglages/regles/${refId}` : null })) },
   // v18.0: everything the space does on its own
+  // v20.3: the connections, their exchanges, and the pages where they are set
+  '/api/integrations': { integrations: [
+    { id: 'email', kind: 'email', group: 'requesters', name: null, state: 'watch', at: iso(2), okAt: iso(2), week: 214, failed: 0, problem: null, note: { code: 'quarantine', n: 3 }, href: '/reglages/integrations' },
+    { id: 'whatsapp', kind: 'whatsapp', group: 'requesters', name: null, state: 'ok', at: iso(40), okAt: iso(40), week: 31, failed: 0, problem: null, note: null, href: '/reglages/canaux?branchement=whatsapp' },
+    { id: 'messenger', kind: 'messenger', group: 'requesters', name: null, state: 'waiting', at: null, okAt: null, week: 0, failed: 0, problem: null, note: null, href: '/reglages/canaux?branchement=messenger' },
+    { id: 'instagram', kind: 'instagram', group: 'requesters', name: null, state: 'off', at: null, okAt: null, week: 0, failed: 0, problem: null, note: null, href: '/reglages/canaux?branchement=instagram' },
+    { id: 'telegram', kind: 'telegram', group: 'requesters', name: null, state: 'failed', at: iso(12), okAt: iso(3000), week: 9, failed: 4, problem: { reason: 'auth', at: iso(12) }, note: null, href: '/reglages/canaux?branchement=telegram' },
+    { id: 'sms', kind: 'sms', group: 'requesters', name: null, state: 'off', at: null, okAt: null, week: 0, failed: 0, problem: null, note: null, href: '/reglages/canaux?branchement=sms' },
+    { id: 'phone', kind: 'phone', group: 'requesters', name: null, state: 'ok', at: iso(5), okAt: iso(5), week: 18, failed: 0, problem: null, note: null, href: '/reglages/telephonie' },
+    { id: 'widget', kind: 'widget', group: 'requesters', name: null, state: 'ok', at: iso(90), okAt: iso(90), week: 6, failed: 0, problem: null, note: null, href: '/reglages/widget' },
+    { id: 'slack', kind: 'slack', group: 'team', name: null, state: 'ok', at: iso(20), okAt: iso(20), week: 52, failed: 0, problem: null, note: null, href: '/reglages/messageries?branchement=slack' },
+    { id: 'teams', kind: 'teams', group: 'team', name: null, state: 'off', at: null, okAt: null, week: 0, failed: 0, problem: null, note: null, href: '/reglages/messageries?branchement=teams' },
+    { id: 'github', kind: 'github', group: 'team', name: null, state: 'ok', at: iso(300), okAt: iso(300), week: 3, failed: 0, problem: null, note: null, href: '/reglages/outils?branchement=github' },
+    { id: 'gitlab', kind: 'gitlab', group: 'team', name: null, state: 'off', at: null, okAt: null, week: 0, failed: 0, problem: null, note: null, href: '/reglages/outils?branchement=gitlab' },
+    { id: 'jira', kind: 'jira', group: 'team', name: null, state: 'paused', at: null, okAt: null, week: 0, failed: 0, problem: null, note: null, href: '/reglages/outils?branchement=jira' },
+    { id: 'crm', kind: 'crm', group: 'team', name: null, state: 'ok', at: iso(600), okAt: iso(600), week: 40, failed: 1, problem: null, note: null, href: '/reglages/outils?branchement=crm' },
+    { id: 'monitoring:3', kind: 'monitoring', group: 'data', name: 'Prometheus production', state: 'watch', at: iso(30), okAt: iso(700), week: 12, failed: 1, problem: { reason: 'format', at: iso(30) }, note: null, href: '/reglages/supervision?branchement=3' },
+    { id: 'webhook', kind: 'webhook', group: 'data', name: null, state: 'failed', at: iso(6), okAt: iso(900), week: 25, failed: 10, problem: { reason: 'stopped', at: null }, note: null, href: '/reglages/extensions?branchement=webhook' },
+    { id: 'extension:1', kind: 'extension', group: 'data', name: 'Météo des sites', state: 'ok', at: iso(50), okAt: iso(50), week: 25, failed: 0, problem: null, note: null, href: '/reglages/extensions?branchement=1' },
+    { id: 'api', kind: 'api', group: 'data', name: null, state: 'watch', at: iso(1), okAt: iso(1), week: 0, failed: 0, problem: null, note: { code: 'keys', n: 1 }, href: '/reglages/api', count: 3 },
+  ] },
+  '/api/integrations/exchanges': { total: 6, rows: [
+    { id: 'x9', connector: 'telegram', refId: null, name: null, direction: 'out', what: 'message', label: null, result: 'failed', times: 4, at: iso(12), ticketId: null, reason: 'auth' },
+    { id: 'mail7', connector: 'email', refId: null, name: null, direction: 'out', what: 'message', label: null, result: 'waiting', times: 2, at: iso(14), ticketId: 1, reason: 'unreachable' },
+    { id: 'call3', connector: 'phone', refId: null, name: null, direction: 'in', what: 'call', label: 'missed', result: 'ok', times: 1, at: iso(20), ticketId: 1, reason: null },
+    { id: 'x8', connector: 'monitoring', refId: 3, name: 'Prometheus production', direction: 'in', what: 'alert', label: null, result: 'refused', times: 1, at: iso(30), ticketId: null, reason: 'format' },
+    { id: 'hook5', connector: 'webhook', refId: null, name: null, direction: 'out', what: 'event', label: 'ticket_open', result: 'failed', times: 9, at: iso(40), ticketId: 1, reason: 'server' },
+    { id: 'x7', connector: 'slack', refId: null, name: null, direction: 'in', what: 'action', label: null, result: 'ok', times: 1, at: iso(44), ticketId: 1, reason: null },
+  ] },
+  '/api/monitoring-sources': { kinds: { alertmanager: 'Prometheus Alertmanager', grafana: 'Grafana', uptimekuma: 'Uptime Kuma', zabbix: 'Zabbix', generic: 'Générique (JSON)' }, sources: [
+    { id: 3, name: 'Prometheus production', kind: 'alertmanager', subject: '', teamId: null, priority: 'urgent', autoClose: true, active: true, url: 'https://ticket.example.com/api/monitoring/1/3/exemple', lastAt: iso(30) } ] },
+  '/api/dev-integrations': { github: { enabled: true, hasToken: true, repo: 'exemple/site', baseUrl: '', project: '', email: '', issueType: '', webhookUrl: 'https://ticket.example.com/api/dev-hooks/1/github/exemple' },
+    gitlab: { enabled: false, hasToken: false, repo: '', baseUrl: '', project: '', email: '', issueType: '', webhookUrl: null }, jira: { enabled: false, hasToken: true, repo: '', baseUrl: 'https://exemple.atlassian.net', project: 'SUP', email: 'support@example.com', issueType: 'Task', webhookUrl: 'https://ticket.example.com/api/dev-hooks/1/jira/exemple' } },
+  '/api/crm/settings': { provider: 'hubspot', instanceUrl: '', clientId: '', hasToken: true, hasSecret: false, portalId: '4242', dailySync: true, lastSync: { at: iso(600) } },
   '/api/automations': { automations: [
     ...[['1', 'Clients VIP', 'open', 12, '2026-12-23T10:00:00Z', [{ type: 'priority', value: 'urgent' }, { type: 'tagAdd', value: 1 }, { type: 'notify', value: ['1'] }]], ['4', 'Arrivée d\'un salarié', 'open', 4, '2026-12-20T10:00:00Z', [{ type: 'tasks', value: 1 }, { type: 'reply', value: 'Tout est prêt pour son arrivée.' }]]]
       .map(([id, name, moment, week, lastAt, actions]) => ({ id: `rule:${id}`, kind: 'rule', moment, name, active: true, draft: false, failures: 0, lastFailure: null, week, lastAt, href: `/reglages/regles/${id}`, rule: { actions, timer: null } })),

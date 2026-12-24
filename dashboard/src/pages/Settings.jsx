@@ -200,7 +200,8 @@ export default function Settings({ only: onlyTab = null, blocks: pageBlocks = nu
         escalationAlertHours:     cfg.escalationAlertHours,
         escalationCloseHours:     cfg.escalationCloseHours,
         webhookUrl:               sn(cfg.webhookUrl),
-        webhookSecret:            sn(cfg.webhookSecret),
+        // v20.3: never sent back by the server. Typed: replaced; taken away: emptied; else left as it is
+        ...(cfg.webhookSecret || !cfg.webhookSecretSet ? { webhookSecret: sn(cfg.webhookSecret) } : {}),
         intakeFormEnabled:        cfg.intakeFormEnabled ? 1 : 0,
         staffReminderEnabled:     cfg.staffReminderEnabled ? 1 : 0,
         staffReminderHours:       cfg.staffReminderHours ?? 4,
@@ -216,7 +217,8 @@ export default function Settings({ only: onlyTab = null, blocks: pageBlocks = nu
       });
       toast.success('Configuration sauvegardée !');
       setUser(u => ({ ...u, ecoWatch: !!cfg.ecoWatchEnabled })); // menu entry
-      setSavedJson(JSON.stringify(cfg));
+      const kept = { ...cfg, webhookSecret: null, webhookSecretSet: !!cfg.webhookSecret || !!cfg.webhookSecretSet };
+      setCfg(kept); setSavedJson(JSON.stringify(kept));
       setHistoryKey(k => k + 1);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Erreur lors de la sauvegarde');

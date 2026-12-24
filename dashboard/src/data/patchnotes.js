@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v20.3.0',
+    date: 'à venir',
+    title: 'Tout ce qui est branché, son état et comment le réparer',
+    titleEn: 'Everything connected, its state and how to repair it',
+    changes: [
+      { type: 'new', text: 'Réglages → Autres outils → Vue d\'ensemble : e-mail, messageries, téléphonie, widget, Slack, Teams, Jira, GitHub, CRM, supervision, webhooks, extensions et clés API, avec leur état réel et leur dernier échange. Ce qui est en échec dit pourquoi, et « Réparer » ouvre la bonne étape.', en: 'Settings → Other tools → Overview: e-mail, messaging, telephony, widget, Slack, Teams, Jira, GitHub, CRM, monitoring, webhooks, extensions and API keys, with their real state and last exchange. What is failing says why, and “Repair” opens the right step.' },
+      { type: 'new', text: 'Échanges : ce que Datick a reçu et envoyé pendant 30 jours, par branchement, résultat ou numéro de ticket, sans texte, adresse ni clé.', en: 'Exchanges: what Datick received and sent for 30 days, by connection, result or ticket number, without text, address or key.' },
+      { type: 'impr', text: 'Chaque branchement se fait étape par étape, une seule ouverte à la fois : préparer, coller les clés, vérifier, mettre en service.', en: 'Each connection is made step by step, one open at a time: prepare, paste the keys, check, turn on.' },
+      { type: 'new', text: '« Vérifier » lit le compte de WhatsApp, Messenger, Instagram, Telegram ou Twilio sans rien envoyer. Une alerte de supervision ou un appel s\'essaie sans ouvrir de ticket, et une extension montre ce qu\'elle demande avant d\'être installée.', en: '“Check” reads the WhatsApp, Messenger, Instagram, Telegram or Twilio account without sending anything. A monitoring alert or a call can be tried without opening a ticket, and an extension shows what it asks for before it is installed.' },
+      { type: 'impr', text: 'Une source de supervision se modifie sans être recréée. Le secret du webhook ne revient plus dans la page : laisse le champ vide pour le garder.', en: 'A monitoring source can be changed without being created again. The webhook secret no longer comes back to the page: leave the field empty to keep it.' },
+    ],
+  },
+  {
     version: 'v20.2.0',
     date: '24 décembre 2026',
     title: 'Équipe et accès',

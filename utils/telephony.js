@@ -60,6 +60,30 @@ async function connectTwilio(c, authToken, token) {
   } catch (err) { return { error: err.status ? err.message : 'Twilio : injoignable' }; }
 }
 
+// « Vérifier » (v20.3): the number is read at Twilio with the saved keys, and nothing changes there. Is it
+// still told to ask this address? For another phone system, « payload » is a call it would send: read,
+// never written → { ok, detail } or { error }
+async function check(db, payload) {
+  const s = await load(db), c = s.config;
+  if (c.provider !== 'twilio') {
+    try {
+      const e = readHttp(Buffer.from(typeof payload === 'string' ? payload : ''));
+      if (!EVENTS.includes(e.event)) return { error: `event : ${EVENTS.join(', ')} attendu` };
+      return { ok: true, call: { event: e.event, direction: e.direction, phone: e.phone, agent: e.agent, name: e.name, ticket: e.event === 'voicemail' || (e.event === 'missed' && !!c.missedTicket && !!e.phone) } };
+    } catch (err) { return { error: err instanceof SyntaxError ? 'JSON invalide' : err.message }; }
+  }
+  if (!s.secrets.authToken || !c.accountSid || !c.number) return { error: 'Enregistre d\'abord les clés' };
+  let r;
+  try {
+    const res = await fetch(`${twBase()}/2010-04-01/Accounts/${encodeURIComponent(c.accountSid)}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(c.number)}`, { headers: { Authorization: `Basic ${Buffer.from(`${c.accountSid}:${s.secrets.authToken}`).toString('base64')}` }, redirect: 'error', signal: AbortSignal.timeout(15000) });
+    const json = await res.json().catch(() => null), found = json?.incoming_phone_numbers?.find(n => n.phone_number === c.number);
+    r = !res.ok ? { error: json?.message || `réponse ${res.status}`, status: res.status } : !found ? { error: 'ce numéro n\'est pas sur ce compte', status: 404 }
+      : s.enabled && found.voice_url !== urlOf(s.token, 'call') ? { error: 'le numéro n\'appelle plus Datick : enregistre de nouveau pour le rebrancher', status: 409 } : { ok: true };
+  } catch { r = { error: 'injoignable' }; }
+  await require('./exchanges').write(db, { connector: 'phone', what: 'test', result: r.error ? 'failed' : 'ok', status: r.status, error: r.error });
+  return r.error ? { error: `Twilio : ${r.error}` } : { ok: true, detail: s.enabled ? 'Le compte répond, et le numéro appelle bien Datick.' : 'Le compte répond et le numéro est dessus.' };
+}
+
 async function save(db, guildId, input = {}, { renew = false } = {}) {
   const cur = await load(db);
   if (renew && !cur.token) return { error: 'Téléphonie pas encore enregistrée' };
@@ -294,4 +318,4 @@ async function stateOf(db, ownerId) {
 }
 const purge = db => db(`DELETE FROM calls WHERE started_at < NOW() - INTERVAL ${KEEP_DAYS} DAY`).catch(() => null);
 
-module.exports = { EVENTS, KEEP_DAYS, load, view, enabled, save, resolve, onEvent, readHttp, twilioStep, openTicket, list, get, stateOf, purge, setError, isPhoneOwner, ownerIdFor, phoneOf };
+module.exports = { check, EVENTS, KEEP_DAYS, load, view, enabled, save, resolve, onEvent, readHttp, twilioStep, openTicket, list, get, stateOf, purge, setError, isPhoneOwner, ownerIdFor, phoneOf };

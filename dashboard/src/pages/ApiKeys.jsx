@@ -72,10 +72,9 @@ export default function ApiKeys() {
   if (data === false) return <p className="p-6 text-sm text-ink-3">Indisponible.</p>;
   if (!data) return <div className="p-10 flex justify-center"><Loader2 size={18} className="animate-spin text-ink-4" /></div>;
   if (!data.enabled) return (
-    <div className="p-6 max-w-xl">
-      <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 text-sm text-amber-300">
-        L'API publique n'est pas activée pour cet espace. Active-la dans les Paramètres → Intégrations.
-      </div>
+    <div className="p-6 max-w-xl space-y-3">
+      <p className="text-sm text-ink-2">L'API publique n'est pas activée pour cet espace. Tant qu'elle est coupée, aucune clé ne marche.</p>
+      <button type="button" disabled={busy === 'on'} onClick={() => run('on', () => api.patch('/config', { apiKeysEnabled: 1 }), 'API publique activée').then(r => r && load())} className={PRIMARY}>Activer l'API publique</button>
     </div>
   );
   const accounts = data.serviceAccounts || [];

@@ -1,5 +1,25 @@
 # Intégrations
 
+## Vue d'ensemble des branchements
+
+**Réglages → Autres outils → Vue d'ensemble** (v20.3, fondateurs) : tout ce qui est branché sur l'espace, au même endroit, avec son **état réel** et la date du dernier échange.
+
+| État | Ce que ça veut dire |
+|---|---|
+| **Fonctionne** | Le dernier échange est passé |
+| **À regarder** | Ça marche, mais quelque chose attend : quarantaine, livraisons en attente, clé qui expire bientôt, un appel refusé |
+| **En échec** | Le dernier échange a échoué, ou la boîte n'est plus lue depuis une heure |
+| **Aucun échange encore** | En service, mais rien n'est encore passé |
+| **En pause** | Réglé, pas en service |
+
+Ce qui est en échec ou à regarder est en haut, avec la raison en clair et **Réparer**, qui ouvre la bonne étape de la bonne page.
+
+**Brancher étape par étape.** E-mail, messageries, SMS, téléphonie, widget, Slack, Teams, Jira, GitHub, GitLab, CRM et supervision s'ouvrent une étape à la fois : préparer chez le service, coller les clés, vérifier, mettre en service, donner l'adresse. Les clés sont chiffrées à l'enregistrement et ne reviennent jamais dans la page.
+
+**Vérifier sans rien envoyer.** **Vérifier** lit le compte avec les clés enregistrées : aucun message, appel ni issue ne part. Une alerte de supervision ou un appel de ton standard se collent en JSON : Datick dit ce qui se passerait, sans ouvrir de ticket. Une extension montre ce qu'elle demande avant d'être installée. Deux essais ont un effet, et le disent : le message d'essai de Slack et Teams, publié dans le canal, et l'alerte de test, qui ouvre un ticket. Une passerelle SMS HTTP ne se vérifie qu'en envoyant un SMS.
+
+**Réglages → Autres outils → Échanges** : ce que Datick a reçu et envoyé pendant 30 jours, par branchement, sens, résultat ou numéro de ticket. Un échec dit sa raison et comment le réparer. Ni le texte des messages, ni les adresses, ni les numéros, ni les clés n'y sont écrits. Le même échec répété dans l'heure tient sur une ligne, avec son nombre.
+
 ## Panels Discord
 
 **Panels** (fondateurs) : publie dans un salon un message avec des **boutons** ou une **liste déroulante** (v16.2) pour ouvrir un ticket sans passer par les MP. Embed personnalisable (titre, description, couleur, image), jusqu'à 25 choix avec libellé, emoji, style et sujet, et un formulaire facultatif ouvert au clic.
@@ -118,7 +138,7 @@ Le nom de la base, l'utilisateur et le mot de passe sont au début du fichier : 
 
 ## Webhooks sortants
 
-**Réglages → Autres outils** : une adresse HTTPS prévenue des événements cochés. Par défaut : ouverture, fermeture et prise en charge d'un ticket. Aucune case cochée : `ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note` et `ticket_priority` ; les autres se choisissent.
+**Réglages → Extensions et webhooks** : une adresse HTTPS prévenue des événements cochés. Par défaut : ouverture, fermeture et prise en charge d'un ticket. Aucune case cochée : `ticket_open`, `ticket_close`, `ticket_claim`, `ticket_note` et `ticket_priority` ; les autres se choisissent.
 
 | Événement | Quand | Contenu propre à l'événement |
 |---|---|---|
