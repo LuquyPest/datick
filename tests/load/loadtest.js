@@ -278,6 +278,12 @@ async function main() {
     // the worst case: two of the most common words (they are in a large share of the messages)
     ['recherche de mots très courants', 'GET', `/api/tickets/search?q=${encodeURIComponent('paiement remboursement')}`],
     ['recherche d\'un mot rare', 'GET', `/api/tickets/search?q=${encodeURIComponent(WORDS[1500])}&status=closed`],
+    // v21.1: what the search page asks for, as a support member (their visibility is checked on each ticket)
+    ['recherche globale : un nom', 'GET', '/api/search/results?q=membre1234', null, sessions[1]],
+    ['recherche globale : messages, un mot courant', 'GET', '/api/search/results?q=paiement&types=messages', null, sessions[1]],
+    ['recherche globale : rien de trouvé', 'GET', `/api/search/results?q=${encodeURIComponent('introuvable nulle part')}`, null, sessions[1]],
+    ['recherche globale et palette : un mot courant', 'GET', '/api/search/results?q=paiement&types=tickets,contacts,articles,organizations,assets,objects', null, sessions[1]],
+    ['recherche globale : page 20 des tickets', 'GET', '/api/search/results?q=paiement&type=tickets&page=20', null, sessions[1]],
     ['dashboard : chiffres', 'GET', '/api/dashboard/stats'],
     ['dashboard : activité', 'GET', '/api/dashboard/activity'],
     ['analytiques : volume 30 j', 'GET', '/api/analytics/volume?days=30'],
@@ -292,12 +298,12 @@ async function main() {
   const reportMs = {};
   const reportErrors = {};
   const reportStopped = {};
-  for (const [name, method, url, body] of REPORTS) {
+  for (const [name, method, url, body, sid = sessions[0]] of REPORTS) {
     reportMs[name] = [];
     reportErrors[name] = 0;
     reportStopped[name] = 0;
     for (let i = 0; i < P.reportRuns; i++) {
-      const r = await request(method, url, sessions[0], body);
+      const r = await request(method, url, sid, body);
       reportMs[name].push(r.ms);
       // 422 on a search: stopped on purpose (too many messages match), the person is asked for more words
       if (r.status === 422 && url.includes('/search')) reportStopped[name]++;

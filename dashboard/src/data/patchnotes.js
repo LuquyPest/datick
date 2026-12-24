@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v21.1.0',
+    date: 'à venir',
+    title: 'Une recherche pour tout ce que tu peux lire',
+    titleEn: 'One search for everything you may read',
+    changes: [
+      { type: 'new', text: 'La page Recherche trouve les tickets, les messages, les contacts, les articles, les organisations, le parc et les objets, rangés par type avec leur nombre, toujours avec tes droits.', en: 'The Search page finds tickets, messages, contacts, articles, organisations, the inventory and objects, by type with their number, always with your rights.' },
+      { type: 'new', text: 'Filtres par statut, période, équipe, priorité et auteur du message. Tout est dans l\'adresse : une recherche s\'envoie, et le bouton Retour la retrouve.', en: 'Filters by status, period, team, priority and author of the message. Everything is in the address: a search can be sent, and the Back button returns to it.' },
+      { type: 'new', text: 'Tes dix dernières recherches t\'attendent sous le champ. Toi seul les vois, et tu peux les effacer.', en: 'Your last ten searches wait under the field. Only you see them, and you can clear them.' },
+      { type: 'impr', text: 'La palette (Ctrl+K) donne les mêmes résultats que la page, contacts et articles compris, et y mène pour la suite.', en: 'The palette (Ctrl+K) gives the same results as the page, contacts and articles included, and leads there for more.' },
+      { type: 'impr', text: 'Les mots se cherchent dans n\'importe quel ordre, et un ticket se trouve aussi par la valeur d\'un champ personnalisé.', en: 'Words are searched in any order, and a ticket is also found by the value of a custom field.' },
+    ],
+  },
+  {
     version: 'v21.0.0',
     date: '24 décembre 2026',
     title: 'Un accueil centré sur la journée, ses chiffres sur une page',

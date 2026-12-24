@@ -441,7 +441,9 @@ const PAGES = [
   ['compte-en-attente', '/pending', 'Compte en attente'],
   ['staff', '/staff', 'Collègue'],
   ['transcripts', '/transcripts', 'transcript(s) archivé(s)'],
-  ['recherche', '/search', 'Recherche'],
+  ['recherche', '/search', 'Tes dernières recherches'],
+  ['recherche-resultats', '/search?q=commande', 'COMMANDE-77'], // v21.1
+  ['recherche-messages', '/search?q=commande&type=messages&statut=open', 'le suivi ne bouge plus'],
   ['messages-programmes', '/messages', 'Votre colis est parti ce matin.'],
   ['newsletter', '/newsletter', 'Newsletter staff'],
   ['connexions', '/login-logs', '192.0.2.77'],
@@ -768,6 +770,9 @@ async function pass(spec) {
       // v21.0
       ['accueil', '/?chiffres=delais', ['Planned for today', 'What moved', '2 message(s) received', 'Priority changed', 'Figures of the space', 'out of 40 tickets handled', 'Préparer le poste de Paul'], ['Prévu aujourd', 'Ce qui a bougé', 'message(s) reçu', 'Chiffres de l', 'tickets traités', 'jusqu\'à', 'de plus']],
       ['activite', '/activite', ['My activity', 'Goal of the month', 'Compared with the 30 days before.', '1st reply (median)', 'team: 14 per person', 'This month: 2 of 6', 'Day by day'], ['Comparé', 'équipe :', 'Objectif', 'Il en reste', 'au classement', 'Jour par jour']],
+      // v21.1
+      ['recherche', '/search?q=commande', ['Search', '2 messages match', 'See the 1000+ results', '4 ticket(s), 1 open', 'Not published', 'Commande & Cie', 'Their tickets'], ['Tous les statuts', 'correspondent', 'Voir les', 'dont', 'Non publié', 'résultat(s)', 'Écrit par']],
+      ['recherche-recentes', '/search', ['Your last searches', 'Clear all', 'facture novembre'], ['Tes dernières', 'Tout effacer']],
       // v19.5: the services read together; sentences that carry a number, a date or a name included
       ['services-ensemble', '/services', ['Incidents, problems, changes and releases, in one place.', 'Right now', 'What awaits an action', 'Incident without news', 'Blocked period', 'member(s) affected, ', 'Planned end: '], ['En ce moment', 'Ce qui attend', 'sans nouvelle', 'touché(s)', 'Fin prévue', 'Depuis', 'Pour moi']],
       ['services-modeles', '/services?vue=modeles', ['Root cause analysis', 'Standard change'], ['Analyse des causes', 'Changement standard', 'Incident majeur', 'Panne d\'un prestataire']],
@@ -937,6 +942,47 @@ async function pass(spec) {
     await page.unroute(own, answer); await page.unroute(goals, target); await page.unroute(recent, slowly);
     if (wrong.length) failures.push(`[${theme}] accueil et activité : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} accueil et activité : journée, chiffres, périodes, objectif, ancienne adresse`);
+  }
+  // v21.1: the search page: an answer that comes late never replaces the one asked for, the rest does not wait
+  // for the messages, the address holds everything, the arrows go through the results, the last searches
+  if ((theme === 'dark' || mobile) && (!SOME.length || SOME.some(x => x.startsWith('recherche')))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], calls = [];
+    const step = async (what, fn) => { const ok = await fn().catch(e => { console.log(`      ${what} : ${e.message.split('\n')[0]}`); return false; }); if (!ok) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `echec-recherche-${wrong.length}.png`) }).catch(() => {}); } };
+    const seen = l => l.first().waitFor({ timeout: 5000 }).then(() => true), json = (r, body) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    const results = u => u.pathname === '/api/search/results', last = u => u.pathname === '/api/search/recent';
+    const known = { com: 900, commande: 300, paiement: 300 }, base_ = MOCK['/api/search/results'];
+    let kept = ['facture novembre', 'imprimante'];
+    const answer = async r => {
+      const p = Object.fromEntries(new URL(r.request().url()).searchParams); calls.push(p);
+      await new Promise(z => setTimeout(z, p.types === 'messages' ? 900 : known[p.q] ?? 0));
+      const none = p.q.startsWith('comande') && p.exact, types = p.type ? [p.type] : p.types ? p.types.split(',') : null;
+      const groups = base_.groups.filter(g => !types || types.includes(g.type)).map(g => (none ? { ...g, total: 0, capped: false, items: [] }
+        : g.type !== 'tickets' ? g : { ...g, total: 45, items: p.type ? Array.from({ length: 20 }, (_, i) => ({ id: 100 * (Number(p.page) || 1) + i, subject: `${p.q} page ${p.page} ligne ${i}`, owner: 'membre', status: p.status || 'open' })) : [{ ...g.items[0], subject: `Résultat de ${p.q}` }, g.items[1]] }));
+      await json(r, { terms: [p.q], groups, ...(p.q.startsWith('comande') && !p.exact ? { corrected: 'commande' } : {}) }).catch(() => {});
+    };
+    const recents = async r => { const q = r.request(), b = q.method() === 'GET' ? null : q.postDataJSON(); if (q.method() === 'POST') kept = [b.q, ...kept.filter(x => x !== b.q)]; if (q.method() === 'DELETE') kept = b?.q ? kept.filter(x => x !== b.q) : []; await json(r, kept); };
+    await page.route(results, answer); await page.route(last, recents);
+    await page.goto(base + '/search', { waitUntil: 'networkidle' });
+    const box = page.getByRole('searchbox', { name: 'Rechercher partout' }), tab = n => page.getByRole('group', { name: 'Type de résultat' }).getByRole('button', { name: n }), hits = page.locator('[data-results] a[data-hit]');
+    await step('une recherche récente reprise', async () => { await page.getByRole('button', { name: 'imprimante', exact: true }).click(); await seen(page.getByText('Résultat de imprimante')); return page.url().endsWith('?q=imprimante') && await box.inputValue() === 'imprimante'; });
+    await step('la réponse tardive ne remplace pas la bonne', async () => { const late = page.waitForResponse(r => /[?&]q=com&/.test(r.url()) && r.url().includes('tickets'), { timeout: 5000 }); await box.fill('com'); await page.waitForTimeout(350); await box.fill('commande'); await seen(page.getByText('Résultat de commande')); await late; await page.waitForTimeout(100); return await page.getByText('Résultat de commande').count() === 1 && await page.getByText('Résultat de com', { exact: true }).count() === 0; });
+    await step('le reste n\'attend pas les messages', async () => { await box.fill('paiement'); await seen(page.getByText('Résultat de paiement')); if (!await page.getByText('Lecture des messages…').count()) return false; await seen(page.locator('[data-results="messages"]')); return await page.getByText('Résultat de paiement').count() === 1 && await page.getByText('Lecture des messages…').count() === 0; });
+    await step('au clavier : du champ aux résultats et retour', async () => { await box.focus(); await page.keyboard.press('ArrowDown'); if (!await hits.first().evaluate(e => e === document.activeElement)) return false; await page.keyboard.press('ArrowDown'); if (!await hits.nth(1).evaluate(e => e === document.activeElement)) return false; await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); return box.evaluate(e => e === document.activeElement); });
+    await step('un type, une page, un filtre : dans l\'adresse', async () => { await tab(/^Tickets/).click(); await seen(page.getByText('paiement page 1 ligne 19')); await page.getByRole('button', { name: 'Page suivante' }).click(); await seen(page.getByText('paiement page 2 ligne 0')); if (!/type=tickets/.test(page.url()) || !/page=2/.test(page.url())) return false; await page.getByLabel('Statut', { exact: true }).selectOption('closed'); await seen(page.getByText('paiement page 1 ligne 0')); return /statut=closed/.test(page.url()) && !/page=/.test(page.url()) && calls.some(c => c.type === 'tickets' && c.status === 'closed' && c.page === '1'); });
+    await step('un résultat ouvert, puis retour : même recherche', async () => { await hits.first().click(); await page.waitForURL(/\/tickets\/100$/, { timeout: 4000 }); await page.goBack(); await seen(page.getByText('paiement page 1 ligne 0')); return await box.inputValue() === 'paiement' && await page.getByLabel('Statut', { exact: true }).inputValue() === 'closed' && kept[0] === 'paiement'; });
+    await step('retour : tous les types', async () => { await page.goBack(); await page.goBack(); await seen(page.locator('[data-results="contacts"]')); return !/type=/.test(page.url()); });
+    await step('faute de frappe : dite', async () => { await box.fill('comande'); return seen(page.getByText('Rien pour « comande ». Résultats pour « commande ».')); });
+    await page.screenshot({ path: path.join(OUT, `${mobile ? 'mobile-' : ''}recherche-corrigee.png`) });
+    await step('recherches récentes effacées une par une, puis toutes', async () => { await box.fill(''); const list = page.locator('[data-recent]'); await seen(list); await list.getByRole('button', { name: 'Oublier « imprimante »' }).click(); await page.waitForFunction(() => !document.querySelector('[data-recent]')?.textContent.includes('imprimante'), null, { timeout: 4000 }); await list.getByRole('button', { name: 'Tout effacer' }).click(); return seen(page.getByText('Commence à taper pour chercher')); });
+    if (!mobile) await step('palette : mêmes résultats, et la suite dans la page', async () => {
+      await page.keyboard.press('Control+k'); const pal = page.getByRole('dialog', { name: 'Palette de commandes' }); await pal.getByRole('combobox').fill('commande');
+      await seen(pal.getByRole('option', { name: /Claire Commande/ })); if (!calls.at(-1).types || calls.at(-1).types.includes('messages')) return false;
+      await pal.getByRole('option', { name: 'Chercher partout, messages compris' }).click(); await page.waitForURL(/\/search\?q=commande$/, { timeout: 4000 }); return await seen(page.getByText('Résultat de commande')) && await box.inputValue() === 'commande';
+    });
+    await page.unroute(results, answer); await page.unroute(last, recents);
+    if (wrong.length) failures.push(`[${theme}] recherche : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} recherche : réponses tardives, clavier, adresse, retour, récentes, palette`);
   }
   // v20: the daily work. The views, a ticket read beside its list, « Ma file » by what is expected, and an
   // action on several tickets shown before it is applied

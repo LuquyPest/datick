@@ -8378,6 +8378,26 @@ export const ENTRIES = [
   ["Quelqu'un", "Qualcuno"],
   ["Déconnecté", "Disconnesso"],
   ["Aucun résultat", "Nessun risultato"],
+  // v12 : v21.1 recherche
+  ["Toutes les dates", "Tutte le date"],
+  ["12 derniers mois", "Ultimi 12 mesi"],
+  ["Toutes les priorités", "Tutte le priorità"],
+  ["Tous les messages", "Tutti i messaggi"],
+  ["Le demandeur", "Il richiedente"],
+  ["L'équipe", "Il team"],
+  ["Rechercher partout", "Cerca ovunque"],
+  ["Ticket, message, contact, article…", "Ticket, messaggio, contatto, articolo…"],
+  ["#42 pour un numéro de ticket, ↓ et ↑ pour parcourir les résultats.", "#42 per un numero di ticket, ↓ e ↑ per scorrere i risultati."],
+  ["Type de résultat", "Tipo di risultato"],
+  ["Lecture des messages…", "Lettura dei messaggi…"],
+  ["Filtres des tickets et des messages", "Filtri dei ticket e dei messaggi"],
+  ["Tickets et messages :", "Ticket e messaggi:"],
+  ["Retirer les filtres", "Rimuovi i filtri"],
+  ["Aucun résultat avec ces filtres.", "Nessun risultato con questi filtri."],
+  ["Trop de résultats pour les parcourir : ajoute un mot plus précis ou un filtre.", "Troppi risultati da scorrere: aggiungi una parola più precisa o un filtro."],
+  ["Tes dernières recherches", "Le tue ultime ricerche"],
+  ["Chercher partout, messages compris", "Cerca ovunque, messaggi compresi"],
+  ["Recherche trop large : ajoute un mot plus précis", "Ricerca troppo ampia: aggiungi una parola più precisa"],
 ];
 
 export const TEMPLATES = [
@@ -10427,4 +10447,9 @@ export const TEMPLATES = [
   ["{} note(s) sur la période", "{1} valutazione/i nel periodo"],
   ["Par les autres, sur les tickets que tu as ou que tu suis, depuis {} jours.", "Dagli altri, sui ticket che hai o che segui, negli ultimi {1} giorni."],
   ["Objectif : un nombre de 1 à {}", "Obiettivo: un numero da 1 a {1}"],
+  // v12 : v21.1 recherche
+  ["{} messages correspondent", "{1} messaggi corrispondono"],
+  ["Oublier « {} »", "Dimentica «{1}»"],
+  ["Voir les {} résultats", "Vedi i {1} risultati"],
+  ["{} ticket(s), dont {} ouvert(s)", "{1} ticket, di cui {2} aperto/i"],
 ];

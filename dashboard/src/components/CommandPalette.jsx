@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search, LayoutDashboard, Ticket, Users, ShieldBan,
   FileText, Settings, ScrollText, Shield, ClipboardList,
-  Kanban, Tag, BarChart2, ArrowRight, UserCog, Server, BookOpen, Building2, Package,
+  Kanban, Tag, BarChart2, ArrowRight, UserCog, Server,
 } from 'lucide-react';
 import api from '../api';
 import { useAuth } from '../App';
 import { visiblePages, searchPages } from '../settings/registry';
 import useDialog from '../hooks/useDialog';
+import { searchable, SEARCH_TYPES } from '../utils/searchTypes';
 
 const ALL_COMMANDS = [
   { id: 'dashboard',   label: 'Accueil',     words: 'dashboard', icon: LayoutDashboard, to: '/', roles: ['support','fondateur'] },
@@ -35,25 +36,22 @@ export default function CommandPalette({ open, onClose }) {
   const inputRef   = useRef(null);
   const listRef    = useRef(null);
   const boxRef     = useDialog(onClose, { open });
-  // v12: global search (tickets, articles, organisations, inventory) — GET /api/search
+  // v12: global search (tickets, articles, organisations, inventory)
   const [found, setFound] = useState([]);
   const staff = user?.role === 'support' || user?.role === 'fondateur';
   useEffect(() => {
     const q = query.trim();
-    if (!open || !staff || (q.length < 2 && !/^#?\d+$/.test(q))) { setFound([]); return undefined; }
+    if (!open || !staff || !searchable(q)) { setFound([]); return undefined; }
     let live = true;
     const t = setTimeout(() => {
-      api.get('/search', { params: { q } }).then(({ data }) => {
+      // v21.1: the engine of the search page, without the messages (they are one line further, in the page)
+      api.get('/search/results', { params: { q, types: 'tickets,contacts,articles,organizations,assets,objects' } }).then(({ data }) => {
         if (!live) return;
-        const d = data || {};
-        const arr = k => (Array.isArray(d[k]) ? d[k] : []);
-        setFound([
-          ...arr('tickets').map(x => ({ id: `t-${x.id}`, label: `#${x.id}`, detail: x.subject || x.owner_tag, icon: Ticket, to: `/tickets/${x.id}` })),
-          ...arr('articles').map(x => ({ id: `a-${x.id}`, label: x.question, kind: 'Article', icon: BookOpen, to: `/faq/${x.id}` })),
-          ...arr('organizations').map(x => ({ id: `o-${x.id}`, label: x.name, kind: 'Organisation', icon: Building2, to: `/tickets?organization=${x.id}` })),
-          ...arr('assets').map(x => ({ id: `p-${x.id}`, label: x.name, detail: x.serial, kind: 'Parc', icon: Package, to: `/parc/${x.id}` })),
-          ...arr('objects').map(x => ({ id: `b-${x.id}`, label: x.name, detail: x.type, kind: 'Objet', icon: Package, to: `/objets/${x.id}` })),
-        ]);
+        setFound((Array.isArray(data?.groups) ? data.groups : []).filter(g => g.type !== 'messages').flatMap(g => g.items.map(x => {
+          const T = SEARCH_TYPES[g.type];
+          return g.type === 'tickets' ? { id: `tickets-${x.id}`, label: `#${x.id}`, detail: x.subject || x.owner, icon: T.icon, to: T.to(x) }
+            : { id: `${g.type}-${x.id}`, label: T.title(x), named: true, detail: T.detail?.(x), kind: T.kind, icon: T.icon, to: g.type === 'organizations' ? `/tickets?organization=${x.id}` : T.to(x) };
+        })));
       }).catch(() => { if (live) setFound([]); });
     }, 200);
     return () => { live = false; clearTimeout(t); };
@@ -66,7 +64,8 @@ export default function CommandPalette({ open, onClose }) {
     return `${c.label} ${c.words || ''}`.toLowerCase().includes(query.trim().toLowerCase());
   }).concat(query.trim() // v10: every page of Réglages can be reached from here
     ? searchPages(visiblePages(user), query).map(p => ({ id: `reglages-${p.id}`, label: `Réglages › ${p.label}`, icon: Settings, to: p.href || `/reglages/${p.id}` }))
-    : []).concat(query.trim() ? found : []);
+    : []).concat(query.trim() ? found : [])
+    .concat(staff && searchable(query.trim()) ? [{ id: 'partout', label: 'Chercher partout, messages compris', icon: Search, to: `/search?q=${encodeURIComponent(query.trim())}` }] : []);
 
   useEffect(() => {
     if (open) {
@@ -156,7 +155,7 @@ export default function CommandPalette({ open, onClose }) {
                   <Icon size={14} className={active ? 'text-primary-light' : 'text-ink-4'} />
                 </div>
                 <span className="text-sm font-medium flex-1 min-w-0 truncate">
-                  {cmd.label}
+                  {cmd.named ? <span translate="no">{cmd.label}</span> : cmd.label}
                   {cmd.detail && <span className="ml-2 text-xs font-normal text-ink-4" translate="no">{cmd.detail}</span>}
                 </span>
                 {cmd.kind && <span className="text-[10px] text-ink-4 shrink-0">{cmd.kind}</span>}
