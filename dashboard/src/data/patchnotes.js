@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v21.4.0',
+    date: 'à venir',
+    title: 'Tableaux, écrans muraux et coûts',
+    titleEn: 'Boards, wall screens and costs',
+    changes: [
+      { type: 'new', text: 'Tableaux : six tableaux prêts à l\'emploi, et un éditeur qui montre tes vrais chiffres pendant que tu composes. Les blocs se déplacent à la souris, au doigt ou au clavier.', en: 'Boards: six boards ready to use, and an editor that shows your real figures while you compose. Blocks move with the mouse, a finger or the keyboard.' },
+      { type: 'new', text: 'Écrans muraux : choisis les vues, les blocs, une équipe, les seuils orange et rouge, la taille du texte et la rotation. Chaque écran a son adresse ; /noc sans réglage montre toujours le même affichage.', en: 'Wall screens: choose the views, the blocks, a team, the orange and red levels, the text size and the rotation. Each screen has its address; /noc without any setting still shows the same display.' },
+      { type: 'new', text: 'Coûts : pour un ticket, d\'où vient son coût. Le temps de chacun, le taux retenu et pourquoi celui-là, le forfait, les frais.', en: 'Costs: for a ticket, where its cost comes from. Each person\'s time, the rate used and why that one, the fixed amount, the added costs.' },
+      { type: 'new', text: 'Coûts : les taux ont leur page. On les essaie sur les 30 derniers jours avant de les enregistrer, et chaque changement est gardé.', en: 'Costs: the rates have their own page. You try them on the last 30 days before saving them, and every change is kept.' },
+      { type: 'impr', text: 'Le rapport des coûts signale le temps sans taux, compare à la période d\'avant, et s\'ouvre ligne par ligne jusqu\'au ticket.', en: 'The cost report points out time without a rate, compares with the period before, and opens line by line down to the ticket.' },
+      { type: 'impr', text: 'Un tableau garde ses 20 dernières versions, dit qui le verra avant d\'être partagé, et prévient quand un de ses blocs vise une équipe supprimée.', en: 'A board keeps its last 20 versions, says who will see it before it is shared, and warns when one of its blocks aims at a deleted team.' },
+    ],
+  },
+  {
     version: 'v21.3.0',
     date: '24 décembre 2026',
     title: 'Appels, connexions et messages à l\'équipe, suivis jusqu\'au bout',

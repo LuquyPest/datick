@@ -150,9 +150,31 @@ Un envoi par minute au plus, 2000 caractères titre compris.
 
 ## Les tableaux de bord
 
-Menu **Tableaux** : chacun compose ses **tableaux de bord** de **widgets** — un **compteur** (tickets ouverts, ouverts sans attribution, mes tickets, créés ou fermés sur la période, objectifs SLA dépassés, en attente du demandeur), une **courbe** des tickets créés et fermés par jour, une **liste** de tickets ouverts (urgents d'abord), le taux d'**objectifs SLA tenus**, la **satisfaction** (moyenne, part de 4 ou 5, répartition), la **résolution au premier contact** (voir ci-dessous). Chaque widget a ses **filtres** : équipe, organisation (sous-organisations comprises), priorité, période.
+Menu **Tableaux** : il s'ouvre sur le dernier tableau regardé sur cet appareil. **Tous les tableaux** les liste, avec qui les voit et ce qui cloche (un bloc qui vise une équipe supprimée, par exemple) ; **Écrans muraux** règle les écrans du [mode NOC](#le-mode-noc).
 
-Un tableau est **personnel**, **partagé avec une équipe** dont on fait partie, ou (fondateurs) **avec tout le staff** ; seul son auteur le modifie. Les chiffres sont toujours calculés pour **qui regarde**, à travers ce qu'il a le droit de voir : un même tableau partagé ne montre pas un ticket confidentiel à qui ne le voit pas.
+### Composer un tableau
+
+**Nouveau tableau** propose six tableaux prêts à l'emploi : **Ma journée**, **Suivi d'une équipe**, **Suivi d'un client**, **Urgences**, **Qualité du support**, **Pannes et demandes** ; on peut aussi partir de rien. Le tableau s'affiche tout de suite avec tes vrais chiffres, et rien n'existe avant **Enregistrer le tableau**.
+
+| Bloc | Ce qu'il montre |
+|---|---|
+| **Un nombre** | Tickets ouverts, ouverts sans attribution, mes tickets ouverts, en attente du demandeur, objectifs SLA dépassés, tickets créés ou fermés sur la période |
+| **Courbe** | Les tickets créés et fermés, jour par jour |
+| **Liste** | Les tickets ouverts, urgents d'abord |
+| **Objectifs SLA tenus** | La part des délais tenus, en prise en charge et en résolution |
+| **Satisfaction** | La moyenne, la part de 4 ou 5, la répartition |
+| **Résolution au premier contact** | Voir [les méthodes de calcul](#methodes-de-calcul) |
+
+- **Déplacer** : par la poignée à la souris, par les deux flèches du bloc au doigt, ou par les flèches du clavier quand la poignée est choisie.
+- **Régler un bloc** : clique sur son titre. On choisit ce qu'il montre, son titre, sa largeur, sa période et sur quels tickets il porte (équipe, organisation et ses sous-organisations, priorité, type, sujet).
+- **Pour tous les blocs** : une équipe, une organisation ou une période donnée d'un coup à tout le tableau.
+- **Versions précédentes** : chaque enregistrement garde la version d'avant (les 20 dernières) ; **Reprendre** la remet dans l'éditeur, à enregistrer.
+
+Sous un nombre, **Voir les tickets** montre ceux qui sont derrière.
+
+### Partager
+
+Un tableau est **pour toi**, **avec une équipe** dont tu fais partie, ou (fondateurs) **avec tout le staff** ; l'éditeur dit qui le verra. Seul son auteur le modifie ; les autres peuvent **En faire le mien**, une copie à eux. Les chiffres sont toujours calculés pour **qui regarde** : un ticket que quelqu'un n'a pas le droit de voir n'y est ni compté ni listé pour lui.
 
 ## Les rapports
 
@@ -231,6 +253,17 @@ Le calcul est simple : la moyenne de chaque jour de la semaine sur les 12 derni�
 ### Le mode NOC
 
 **Analytiques → Mode NOC** ouvre un écran sans menu, lisible de loin, pour un écran mural : tickets ouverts et sans personne attribuée, **sans première réponse** (et depuis quand attend le plus ancien), **objectif SLA dépassé** et à moins d'une heure de l'échéance, priorités urgentes, tickets ouverts et fermés **aujourd'hui** avec la médiane et le 90e centile de première réponse du jour, **incidents majeurs** en cours, charge **par équipe** et les tickets qui attendent depuis le plus longtemps. Il se met à jour toutes les 30 secondes et quelques secondes après un changement de ticket. **Plein écran** (ou la touche **F**) occupe tout l'écran ; **Échap** en sort.
+
+**Régler un écran** : **Tableaux → Écrans muraux** (ou **Créer un écran** depuis le mode NOC). L'aperçu montre l'écran avec les chiffres du moment.
+
+| Réglage | Ce qu'il fait |
+|---|---|
+| **Vues** | Jusqu'à 8, montrées l'une après l'autre : les chiffres du moment, pour tout le support ou une équipe, avec les blocs choisis dans l'ordre voulu, ou un de tes tableaux |
+| **Seuils** | À partir de quel nombre un chiffre passe en orange, puis en rouge, avec un signe |
+| **Affichage** | La taille du texte, la durée de chaque vue, et masquer le sujet des tickets si des visiteurs passent devant |
+| **Nom et partage** | Pour toi, une équipe, ou (fondateurs) tout le staff |
+
+Chaque écran a son adresse (`/noc?ecran=…`), à ouvrir sur le poste du mur ; un changement fait depuis un bureau y arrive seul en cinq minutes au plus. Les flèches du clavier passent d'une vue à l'autre, **Arrêter la rotation** reste sur la vue affichée. Sans écran choisi, `/noc` montre l'affichage décrit plus haut. Un écran montre ce que voit **le compte connecté dessus** : prends un compte sans accès aux tickets confidentiels.
 
 ### Méthodes de calcul
 

@@ -523,7 +523,7 @@ router.get('/export/forecast.csv', async (req, res) => {
 router.get('/noc', async (req, res) => {
   try {
     const vis = await visibilityFilter(req, 't.visibility_grade_id');
-    res.json(await require('../../utils/nocBoard').board(req.guildDb, vis));
+    res.json(await require('../../utils/nocBoard').board(req.guildDb, vis, { teamId: parseInt(req.query.team, 10) || null }));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

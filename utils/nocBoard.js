@@ -14,7 +14,9 @@ const BREACHED = OBJECTIVE_BREACHED_SQL;
 const AT_RISK = `(NOT ${BREACHED} AND ((t.first_response_at IS NULL AND t.tto_due_at BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL ${SOON_MIN} MINUTE))
   OR (t.resolved_at IS NULL AND t.sla_paused_at IS NULL AND t.ttr_due_at BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL ${SOON_MIN} MINUTE))))`;
 
-async function board(db, vis) {
+// teamId (v21.4): the tickets of one team only; the incidents concern everybody
+async function board(db, all, { teamId = null } = {}) {
+  const vis = teamId ? { sql: `${all.sql} AND t.team_id = ?`, params: [...all.params, teamId] } : all;
   const since = new Date(); since.setHours(0, 0, 0, 0); // today, server time
   const p = vis.params;
   const [[counts], oldest, teams, answeredToday, [closedToday], [openedToday], incidents] = await Promise.all([

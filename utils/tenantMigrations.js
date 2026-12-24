@@ -3395,6 +3395,37 @@ const MIGRATIONS = [
       ) ENGINE=InnoDB`,
     ],
   },
+  {
+    version: 212,
+    name: 'Tableaux : description, écrans muraux et versions',
+    statements: [
+      `ALTER TABLE dashboards ADD COLUMN IF NOT EXISTS kind VARCHAR(8) NOT NULL DEFAULT 'board', ADD COLUMN IF NOT EXISTS description VARCHAR(200) DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS settings JSON DEFAULT NULL, ADD COLUMN IF NOT EXISTS updated_at DATETIME DEFAULT NULL`,
+      `CREATE TABLE IF NOT EXISTS dashboard_versions (
+        id             INT AUTO_INCREMENT PRIMARY KEY,
+        dashboard_id   INT NOT NULL,
+        data           MEDIUMTEXT NOT NULL,
+        created_by_tag VARCHAR(100) DEFAULT NULL,
+        created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_dv_board (dashboard_id, id),
+        CONSTRAINT fk_dv_board FOREIGN KEY (dashboard_id) REFERENCES dashboards(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
+  {
+    version: 213,
+    name: 'Historique des taux de coûts',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS cost_rate_history (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        settings   MEDIUMTEXT NOT NULL,
+        changes    MEDIUMTEXT NOT NULL,
+        by_id      VARCHAR(80) DEFAULT NULL,
+        by_tag     VARCHAR(100) DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

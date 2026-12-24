@@ -439,15 +439,18 @@ Dans la liste, **Colonnes** choisit ce qui s'affiche (type, équipe, organisatio
 
 ### Les coûts
 
-Menu **Coûts** (fondateurs et permission **Voir et gérer les coûts** d'un grade) : ce que coûte le support, pour refacturer un client ou un service.
+Menu **Coûts** (fondateurs et permission **Voir et gérer les coûts** d'un grade) : ce que le support coûte en interne. Ce n'est pas un outil de facturation : pas de prix de vente, de marge ni de facture.
 
 | | |
 |---|---|
-| **Temps** | Le temps passé sur un ticket (chronomètre et ajout à la main), au taux horaire de la **personne**, sinon de l'**équipe** du ticket, sinon de l'**espace** (taux réglés par les fondateurs) |
+| **Temps** | Le temps passé sur un ticket (chronomètre et ajout à la main), au taux horaire de la **personne**, sinon de l'**équipe** du ticket, sinon de l'**espace** |
 | **Forfait** | Un montant fixe par ticket ouvert |
 | **Frais** | Des frais ajoutés à un ticket depuis sa fiche (déplacement, pièce…), au journal du ticket |
 
-La fiche ticket montre son coût ; le rapport regroupe par **organisation**, **ticket**, **personne** ou **équipe** sur une période libre (le temps compte à sa date, les frais à la leur, le forfait au jour d'ouverture), et s'exporte en **CSV**. Il ne compte que les tickets que la personne voit.
+- **Le rapport** regroupe par **organisation**, **ticket**, **personne** ou **équipe** sur une période libre, comparée à celle d'avant (le temps compte à sa date, les frais à la leur, le forfait au jour d'ouverture). Une ligne ouvre ses tickets, un ticket ouvre son détail. Il s'exporte en **CSV** et ne compte que les tickets que la personne voit.
+- **Le coût d'un ticket** (lien **D'où vient ce coût** sur sa fiche) montre pour chaque personne le temps noté, les trois taux possibles et celui qui a été retenu, puis le forfait et les frais.
+- **Le temps sans taux** compte pour zéro : le rapport le signale, avec les personnes concernées.
+- **Les taux** ont leur page. Les fondateurs les changent, les autres les lisent. **Essayer ces taux** recalcule les 30 derniers jours, et un ticket au choix, sans rien enregistrer. Un taux changé vaut aussi pour le temps déjà passé ; **Changements précédents** garde qui a changé quoi et permet de reprendre d'anciens taux.
 
 ## Les services, ensemble
 

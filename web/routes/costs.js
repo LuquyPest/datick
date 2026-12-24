@@ -8,21 +8,41 @@ const { recordEvent, dashboardActor } = require('../../utils/audit');
 
 router.use((req, res, next) => (req.userIsFondateur || req.userPermissions?.has('manage_costs') ? next() : res.status(403).json({ error: 'Réservé aux fondateurs et à la permission « Coûts »' })));
 
-router.get('/settings', async (req, res, next) => { try { res.json(await costs.settings(req.guildDb)); } catch (err) { next(err); } });
+// people: the names of those who have a rate of their own, gone since included
+async function current(req) {
+  const s = await costs.settings(req.guildDb), ids = Object.keys(s.userRates);
+  const people = ids.length ? await req.guildDb('SELECT user_id, username FROM dashboard_users WHERE user_id IN (?)', [ids]) : [];
+  return { ...s, people: Object.fromEntries(people.map(p => [String(p.user_id), p.username])) };
+}
+router.get('/settings', async (req, res, next) => { try { res.json(await current(req)); } catch (err) { next(err); } });
 router.put('/settings', async (req, res, next) => {
   try {
     if (!req.userIsFondateur) return res.status(403).json({ error: 'Les taux sont réglés par les fondateurs' });
-    const r = await costs.saveSettings(req.guildDb, req.body || {});
+    const r = await costs.saveSettings(req.guildDb, req.body || {}, dashboardActor(req));
     if (r.error) return res.status(400).json({ error: r.error });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'cost_settings', details: { currency: req.body?.currency } });
-    res.json(await costs.settings(req.guildDb));
+    res.json(await current(req));
+  } catch (err) { next(err); }
+});
+
+// Who changed which rate, for those who read the costs (not in the journal of the space, more widely read)
+router.get('/settings/history', async (req, res, next) => { try { res.json({ history: await costs.settingsHistory(req.guildDb) }); } catch (err) { next(err); } });
+// POST /api/costs/settings/try { settings, ticketId? } — the last 30 days with these rates, nothing saved
+router.post('/settings/try', async (req, res, next) => {
+  try {
+    if (!req.userIsFondateur) return res.status(403).json({ error: 'Les taux sont réglés par les fondateurs' });
+    let ticketId = null;
+    if (req.body?.ticketId) { const t = await visibleTicket(req, res, req.body.ticketId); if (!t) return; ticketId = t.id; }
+    const r = await costs.trySettings(req.guildDb, req.body?.settings || {}, { from: new Date(Date.now() - 30 * 864e5), to: new Date(), vis: await visibilityFilter(req, 't.visibility_grade_id'), ticketId });
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r.value);
   } catch (err) { next(err); }
 });
 
 // The ticket must be one the person sees
-async function visibleTicket(req, res) {
+async function visibleTicket(req, res, id = req.params.id) {
   const vis = await visibilityFilter(req, 'visibility_grade_id');
-  const [t] = await req.guildDb(`SELECT id FROM tickets WHERE id = ? AND ${vis.sql}`, [parseInt(req.params.id) || 0, ...vis.params]);
+  const [t] = await req.guildDb(`SELECT id FROM tickets WHERE id = ? AND ${vis.sql}`, [parseInt(id) || 0, ...vis.params]);
   if (!t) res.status(404).json({ error: 'Ticket introuvable' });
   return t;
 }
@@ -46,13 +66,14 @@ router.delete('/tickets/:id/:costId', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// GET /api/costs/report?from&to&by=organization|ticket|user|team[&format=csv]
+// GET /api/costs/report?from&to&by=organization|ticket|user|team[&in=organization:5][&format=csv]
 router.get('/report', async (req, res, next) => {
   try {
     const from = new Date(req.query.from || Date.now() - 30 * 864e5), to = new Date(req.query.to || Date.now());
     if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from || to - from > 400 * 864e5) return res.status(400).json({ error: 'Période invalide (400 jours au plus)' });
     const by = ['organization', 'ticket', 'user', 'team'].includes(req.query.by) ? req.query.by : 'organization';
-    const r = await costs.report(req.guildDb, { from, to, by, vis: await visibilityFilter(req, 't.visibility_grade_id') });
+    const inside = /^(organization|team|user):([\w:-]{0,80})$/.exec(String(req.query.in || ''));
+    const r = await costs.report(req.guildDb, { from, to, by, vis: await visibilityFilter(req, 't.visibility_grade_id'), within: inside ? { by: inside[1], key: inside[2] } : null });
     if (req.query.format === 'csv') {
       res.setHeader('Content-Disposition', `attachment; filename="couts-${by}-${from.toISOString().slice(0, 10)}.csv"`);
       return res.type('text/csv; charset=utf-8').send(costs.reportCsv(r));

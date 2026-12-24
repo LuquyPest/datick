@@ -9,10 +9,11 @@ import useDialog from '../hooks/useDialog';
 // A figure of the reports that opens the tickets behind it (v14.5, utils/drill.js)
 //   <Figure q={{ kind: 'day', day: '2026-12-01', event: 'opened' }} title="Ouverts · 1 déc.">12</Figure>
 // Without q (nothing behind it, or a figure that is not a count of tickets), it is plain text.
-function Tickets({ q, title, hint, onClose }) {
+// load (v21.4): another way to read them, answering the same { total, tickets }
+export function Tickets({ q, title, hint, onClose, load = () => api.get('/analytics/tickets', { params: q }) }) {
   const [data, setData] = useState(null);
   const ref = useDialog(onClose);
-  useEffect(() => { api.get('/analytics/tickets', { params: q }).then(r => setData(r.data)).catch(() => setData(false)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load().then(r => setData(r.data)).catch(() => setData(false)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={ref} className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 text-left font-normal" role="dialog" aria-modal="true" aria-label="Les tickets de ce chiffre">
       <div className="w-full max-w-2xl max-h-[85vh] flex flex-col bg-surface-card border border-overlay/8 rounded-2xl p-5 gap-3">

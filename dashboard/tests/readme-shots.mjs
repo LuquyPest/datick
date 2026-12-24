@@ -188,7 +188,7 @@ for (const [name, p, o = {}] of SHOTS) {
     const body = u.pathname.endsWith('/presence') && route.request().method() === 'POST'
       ? { viewers: [{ userId: '2', username: 'Inès', avatar: null, since: now }] }
       : closedList ? { tickets: [], total: 0, page: 1, pages: 1 }
-        : u.pathname in DATA ? DATA[u.pathname] : (route.request().method() === 'GET' ? [] : { ok: true });
+        : typeof DATA[u.pathname] === 'function' ? DATA[u.pathname](route.request()) : u.pathname in DATA ? DATA[u.pathname] : (route.request().method() === 'GET' ? [] : { ok: true });
     route.fulfill({ status: 200, contentType: 'application/json', body: shown(body) });
   });
   await page.goto(base + p, { waitUntil: 'networkidle' });
