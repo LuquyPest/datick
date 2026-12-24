@@ -144,6 +144,8 @@ module.exports = {
   'notifcenter.line.assigned': '{by} hat dir Ticket #{id} zugewiesen',
   'notifcenter.line.hidden': 'Benachrichtigung zu Ticket #{id} (du siehst es nicht mehr)',
   'notifcenter.digest.more': '… und mehr: alles steht in der Benachrichtigungszentrale.',
+  'notiftry.title': 'Testbenachrichtigung',
+  'notiftry.body': 'Genau hier kommt eine echte Benachrichtigung an. An niemand anderen wurde etwas gesendet.',
   'incident.state.investigating': 'Wird untersucht',
   'incident.state.identified': 'Ursache gefunden',
   'incident.state.monitoring': 'Behebung wird beobachtet',

@@ -57,7 +57,7 @@ router.put('/login-providers', async (req, res, next) => {
     const r = await lp.prepare(req.body);
     if (r.error) return res.status(400).json({ error: r.error });
     const left = await lp.methodsLeft(req.owner.id, lp.usableWith(r.settings));
-    if (!left.length) return res.status(400).json({ error: 'Tu n\'aurais plus aucun moyen de te connecter : définis d\'abord un mot de passe ou relie un autre fournisseur dans Profil → Connexion' });
+    if (!left.length) return res.status(400).json({ error: 'Tu n\'aurais plus aucun moyen de te connecter : définis d\'abord un mot de passe ou relie un autre fournisseur dans Profil → Sécurité' });
     await lp.save(r.settings);
     res.json(await lp.publicSettings());
   } catch (err) { next(err); }

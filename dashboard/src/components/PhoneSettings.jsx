@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 // Profil → Mon numéro pour les SMS (v7, utils/sms.js): saved, then confirmed by a code
 const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2.5 py-1.5 text-sm focus:outline-hidden focus:border-primary';
 
-export default function PhoneSettings() {
+export default function PhoneSettings({ onChange }) {
   const [s, setS] = useState(null);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -13,8 +13,8 @@ export default function PhoneSettings() {
   useEffect(() => { api.get('/profile/phone').then(r => setS(r.data)).catch(() => setS(false)); }, []);
   if (!s || !s.gateway) return null;
   const start = async () => { try { await api.post('/profile/phone', { phone }); setWaiting(true); setS(x => ({ ...x, phone, verified: false })); toast.success('Code envoyé par SMS'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  const confirm = async () => { try { const r = await api.post('/profile/phone/confirm', { code }); setS(x => ({ ...x, ...r.data })); setWaiting(false); setCode(''); toast.success('Numéro confirmé'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
-  const remove = async () => { try { const r = await api.delete('/profile/phone'); setS(x => ({ ...x, ...r.data })); setPhone(''); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
+  const confirm = async () => { try { const r = await api.post('/profile/phone/confirm', { code }); setS(x => ({ ...x, ...r.data })); setWaiting(false); setCode(''); onChange?.(); toast.success('Numéro confirmé'); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
+  const remove = async () => { try { const r = await api.delete('/profile/phone'); setS(x => ({ ...x, ...r.data })); setPhone(''); onChange?.(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); } };
   return (
     <div className="space-y-2">
       <p className="text-sm text-ink-3">Pour recevoir des notifications par SMS (canal « SMS » des notifications), indique ton numéro au format international et confirme-le avec le code reçu.</p>

@@ -65,9 +65,9 @@ In the Discord portal, *Bot* tab, untick **Public Bot**: otherwise anyone can ad
 
 Each provider shows its **redirect address**, to declare as is on its side (`https://your-domain/api/auth/oidc/google/callback`, etc.). Secrets are encrypted in the database, never shown again, and masked in the instance journal.
 
-**Who can sign in this way**: nobody gets an account by signing in; accounts come from [invitations](./team#accounts), from Discord or from the installation. At the first Google, Microsoft or OpenID Connect sign-in, the identity is linked to the account with **the same confirmed e-mail address**, and only if the provider vouches for that address. Otherwise everyone links it themselves from **Profile → Sign-in → Link**, once signed in. Microsoft does not vouch for its accounts' addresses: unless your application returns the optional claim `xms_edov`, everyone links Microsoft from their profile.
+**Who can sign in this way**: nobody gets an account by signing in; accounts come from [invitations](./team#accounts), from Discord or from the installation. At the first Google, Microsoft or OpenID Connect sign-in, the identity is linked to the account with **the same confirmed e-mail address**, and only if the provider vouches for that address. Otherwise everyone links it themselves from **Profile → Security → Link**, once signed in. Microsoft does not vouch for its accounts' addresses: unless your application returns the optional claim `xms_edov`, everyone links Microsoft from their profile.
 
-**Discord**: turning off the Discord sign-in does not turn off the integration (bot, DMs, channels, panels); the member space also keeps its Discord sign-in for requesters. You cannot turn off the last way to sign in of your own account: first set a password or link another provider in **Profile → Sign-in**.
+**Discord**: turning off the Discord sign-in does not turn off the integration (bot, DMs, channels, panels); the member space also keeps its Discord sign-in for requesters. You cannot turn off the last way to sign in of your own account: first set a password or link another provider in **Profile → Security**.
 
 ### SAML 2.0
 

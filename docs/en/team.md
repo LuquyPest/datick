@@ -120,6 +120,7 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 ## Two-factor authentication
 
 - Everyone can turn on **2FA** (TOTP app) in their **Profile**, with 10 backup codes, and add **passkeys** there (v11): fingerprint, face, device PIN or security key, to sign in without a password or instead of the code.
+- **Profile → Overview → Security of my account** says what is missing and leads there: no two-factor authentication, recovery codes running out, only one way to sign in, sessions unused for 30 days, sign-ins stopped at the code. It is advice, seen by the person alone. **Profile → Security** holds the ways to sign in, two-factor authentication, passkeys and sessions.
 - A founder can **enforce** it for founders or for all the staff (**Settings → Sign-in and security**).
 - **Sign-out after inactivity**, adjustable (15 minutes to 8 hours).
 - **Offline reading** (v15.0), not allowed by default: once allowed here, everyone turns it on in their Profile, device by device. Without a network, the dashboard then shows the text of the last 30 tickets they opened ([what is kept](./security#offline-reading)).

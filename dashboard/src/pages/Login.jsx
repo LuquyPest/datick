@@ -20,8 +20,8 @@ const ERROR_MESSAGES = {
   no_code:       "Code OAuth manquant.",
   invalid_state: "La connexion a expiré ou a été lancée depuis un autre onglet. Réessaie.",
   provider_off:  "Ce moyen de connexion n'est pas activé sur cette instance.",
-  oidc_no_account: "Aucun compte n'utilise cette adresse. Demande une invitation, ou connecte-toi autrement puis relie ce fournisseur dans Profil → Connexion.",
-  oidc_unverified: "Le fournisseur ne garantit pas ton adresse e-mail : connecte-toi autrement, puis relie-le dans Profil → Connexion.",
+  oidc_no_account: "Aucun compte n'utilise cette adresse. Demande une invitation, ou connecte-toi autrement puis relie ce fournisseur dans Profil → Sécurité.",
+  oidc_unverified: "Le fournisseur ne garantit pas ton adresse e-mail : connecte-toi autrement, puis relie-le dans Profil → Sécurité.",
   saml_off: 'La connexion SAML n\'est pas activée.', saml_invalid: 'La réponse du fournisseur d\'identité a été refusée (signature, destinataire, délai ou réponse déjà utilisée).',
   saml_no_account: 'Aucun compte n\'utilise cette adresse. Demande une invitation au propriétaire de l\'instance.', saml_group: 'Ton compte du fournisseur d\'identité n\'est pas dans le groupe autorisé.',
   oidc_invalid:  "Réponse du fournisseur refusée. Réessaie, ou préviens le propriétaire de l'instance.",
@@ -35,7 +35,7 @@ const ERROR_MESSAGES = {
 };
 const EXPIRED_MESSAGES = { idle: 'Tu as été déconnecté après une période d\'inactivité. Reconnecte-toi pour continuer.' };
 
-// E-mail and password, for an account that set one in Profil → Connexion
+// E-mail and password, for an account that set one in Profil → Sécurité
 function PasswordForm({ onError }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

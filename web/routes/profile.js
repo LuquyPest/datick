@@ -346,7 +346,7 @@ router.put('/ui-prefs', requireAuthWithGuild, async (req, res) => {
 
 // ── 2FA routes ────────────────────────────────────────────────────────────────
 
-// GET /api/profile/login-methods — how this account signs in (Profil → Connexion)
+// GET /api/profile/login-methods — how this account signs in (Profil → Sécurité)
 // + the providers this account can still link (Google, Microsoft, OIDC turned on in Instance → Connexion)
 router.get('/login-methods', requireAuth, async (req, res, next) => {
   try {
@@ -440,6 +440,15 @@ router.delete('/password', requireAuth, async (req, res) => {
     console.error('profile password delete error:', err.message);
     res.status(500).json({ error: 'Erreur serveur' });
   }
+});
+
+// GET /api/profile/security — what protects my account and what is missing (v21.2, utils/accountSecurity.js)
+router.get('/security', requireAuthWithGuild, async (req, res, next) => {
+  try {
+    const { requiredFor, guildPolicy } = require('../../utils/twoFactorPolicy');
+    const [u] = await req.guildDb('SELECT role FROM dashboard_users WHERE user_id = ?', [req.session.user.id]);
+    res.json(await require('../../utils/accountSecurity').state(req.session.user.id, { sid: req.session.id, required: requiredFor(await guildPolicy(req.guildDb), u?.role) }));
+  } catch (err) { next(err); }
 });
 
 router.get('/2fa', requireAuth, async (req, res) => {

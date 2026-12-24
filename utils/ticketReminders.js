@@ -20,7 +20,8 @@ async function sendDueReminders(client) {
         const text = `Rappel : ticket #${r.ticket_id}${r.subject ? ` — ${r.subject}` : ''}${r.note ? ` · ${r.note}` : ''}`;
         sendToUser(guild_id, r.user_id, 'reminder', { ticketId: r.ticket_id, subject: r.subject, note: r.note });
         require('../web/routes/push').sendPushToUser(guild_id, r.user_id, { type: 'reminder', title: '⏰ Rappel', body: text, ticketId: r.ticket_id }).catch(() => null);
-        const user = await client?.users.fetch(r.user_id).catch(() => null);
+        // No DM while this person is not to be disturbed (it stays in their centre)
+        const user = await require('./notificationCenter').isQuiet(db, r.user_id).catch(() => false) ? null : await client?.users.fetch(r.user_id).catch(() => null);
         if (user) {
           const { config } = require('./config');
           const base = config.webServerBaseUrl;

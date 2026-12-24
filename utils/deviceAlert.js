@@ -32,7 +32,7 @@ async function alertNewDevice({ userId, userAgent, ip, baseUrl, send }) {
       color: 0xf59e0b,
       title: '🔐 Nouvelle connexion au dashboard',
       description: `Ton compte vient de se connecter depuis un appareil inhabituel.\n\n**Appareil :** ${device}\n**Adresse IP :** \`${ip || 'inconnue'}\`\n**Date :** <t:${Math.floor(Date.now() / 1000)}:F>\n\nSi ce n'est pas toi : ouvre ton profil → **Sessions actives** → déconnecte toutes les sessions, puis active la double authentification.`,
-      ...(base ? { url: `${base}/profile` } : {}),
+      ...(base ? { url: `${base}/profile?partie=securite&volet=sessions` } : {}),
       footer: { text: 'Message de sécurité automatique' },
     }],
   });

@@ -26,12 +26,12 @@ Une instance en v3 passe en v4 **sans rien faire** : mets à jour comme d'habitu
 
 | Quoi | Où |
 |---|---|
-| Un mot de passe sur ton compte, pour ne plus dépendre de Discord | Profil → Connexion |
+| Un mot de passe sur ton compte, pour ne plus dépendre de Discord | Profil → Sécurité |
 | L'e-mail de l'instance (invitations, liens de connexion, réinitialisations) | Instance → Santé → E-mail de l'instance |
 | Inviter des collègues par e-mail, avec un rôle et un grade | Équipe → Gestion → Invitations |
 | Créer un espace sans Discord | Instance → Espaces → Créer un espace |
 | Relier un espace à un serveur Discord, ou l'en délier | Instance → Espaces → Relier à Discord / Délier de Discord |
-| Se connecter avec Google, Microsoft ou un fournisseur OpenID Connect (Keycloak, Authentik…) | Instance → Connexion, puis Profil → Connexion → Relier |
+| Se connecter avec Google, Microsoft ou un fournisseur OpenID Connect (Keycloak, Authentik…) | Instance → Connexion, puis Profil → Sécurité → Relier |
 | Couper la connexion Discord (le bot reste) | Instance → Connexion |
 | Une fiche par personne, qui regroupe son compte Discord et son adresse e-mail | Support → Contacts |
 | Laisser des personnes sans Discord ouvrir des tickets | Réglages → Espace client → Accès et apparence → « Ouvert à tous par e-mail » |
@@ -46,5 +46,5 @@ Relier l'espace à un serveur Discord plus tard fait tout réapparaître, sans r
 ## Après la mise à jour
 
 1. Ouvre **Instance → Santé** : la version affichée est la v4 et les migrations sont passées (le journal du bot les liste au démarrage).
-2. Si tu veux te passer de Discord pour te connecter : **Profil → Connexion → mot de passe**, et configure l'e-mail de l'instance pour pouvoir le réinitialiser.
+2. Si tu veux te passer de Discord pour te connecter : **Profil → Sécurité → mot de passe**, et configure l'e-mail de l'instance pour pouvoir le réinitialiser.
 3. Prévois l'e-mail de l'instance si tu veux inviter des collègues par e-mail ou ouvrir l'espace membre aux personnes sans Discord.

@@ -144,6 +144,8 @@ module.exports = {
   'notifcenter.line.assigned': '{by} ti ha assegnato il ticket #{id}',
   'notifcenter.line.hidden': 'Notifica sul ticket #{id} (non lo vedi più)',
   'notifcenter.digest.more': '… e altro: tutto è nel centro notifiche.',
+  'notiftry.title': 'Prova di notifica',
+  'notiftry.body': 'È qui che arriverà una vera notifica. Non è stato inviato nulla a nessun altro.',
   'incident.state.investigating': 'In analisi',
   'incident.state.identified': 'Causa individuata',
   'incident.state.monitoring': 'Correzione in osservazione',

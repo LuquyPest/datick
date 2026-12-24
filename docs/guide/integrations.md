@@ -191,7 +191,7 @@ Depuis la v12.4, une clé avec les permissions `manage_hooks` et `read_tickets` 
 
 ## Notifications push
 
-Chaque membre du staff peut recevoir les nouveaux messages et réponses en notification du navigateur (**Profil → Notifications**), seulement pour les tickets qu'il peut voir. Il faut les clés `VAPID_*` du `.env`, générées par `setup.sh`.
+Chaque membre du staff peut recevoir les nouveaux messages et réponses en notification du navigateur (**Profil → Notifications → Navigateur et téléphone**, dans chaque espace), seulement pour les tickets qu'il peut voir. Il faut les clés `VAPID_*` du `.env`, générées par `setup.sh`.
 
 ## Le dashboard sur téléphone
 

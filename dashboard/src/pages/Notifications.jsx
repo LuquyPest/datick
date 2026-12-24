@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Loader2, Moon, Trash2, Mail } from 'lucide-react';
+import { Bell, CheckCheck, Loader2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api';
 import { useSSE } from '../hooks/useSSE';
@@ -8,110 +8,14 @@ import { useNotifications, describe } from '../context/NotificationContext';
 import { NotifRow } from '../components/NotificationBell';
 import { groupByTicket } from '../utils/notifGroups';
 import { byDay } from '../utils/days';
-import { getLang } from '../i18n';
-import { fmtDate } from '../utils/format';
+import NotificationSettings from '../components/NotificationSettings';
+import { useParam } from '../components/Connections';
 
 // v12 (ROADMAP 3.4): the history of the notifications (kept 90 days), read / unread, grouped by
-// ticket, and the person's « do not disturb » and digest settings.
+// ticket; the tab « Réglages » is the one of the profile (components/NotificationSettings.jsx).
 const FIELD = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary transition-colors';
 const EVENTS = { '': 'Toutes', mention: 'Mentions', assigned: 'Attributions', approval: 'Validations', reminder: 'Rappels', low_rating: 'Notes basses', followed: 'Suivi et automatismes' };
 const fromServer = n => ({ ...n, ...describe(n.event, n.data, n.hidden), timestamp: Date.parse(n.at) || Date.now() });
-const browserTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch { return 'Europe/Paris'; } };
-const pad = n => String(n).padStart(2, '0');
-const localInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-function Settings() {
-  const [s, setS] = useState(null);
-  const [quiet, setQuiet] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [custom, setCustom] = useState('');
-
-  useEffect(() => {
-    api.get('/notifications/center/settings').then(({ data }) => {
-      setS({ ...data.settings, timezone: data.settings.quietStart || data.settings.digest !== 'off' ? data.settings.timezone : browserTz() });
-      setQuiet(data.quiet);
-    }).catch(() => toast.error('Réglages indisponibles'));
-  }, []);
-  if (!s) return <div className="flex justify-center py-6"><Loader2 className="animate-spin text-ink-4" size={18} /></div>;
-
-  const save = async (patch = {}) => {
-    const next = { ...s, ...patch, lang: getLang() };
-    setSaving(true);
-    try {
-      const { data } = await api.put('/notifications/center/settings', next);
-      setS(data.settings); setQuiet(data.quiet);
-      toast.success('Réglages enregistrés');
-    } catch (err) { toast.error(err.response?.data?.error || 'Enregistrement impossible'); }
-    finally { setSaving(false); }
-  };
-  const dndFor = hours => save({ dndUntil: new Date(Date.now() + hours * 3600 * 1000).toISOString() });
-  const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d; };
-
-  return (
-    <div className="space-y-5">
-      <section aria-labelledby="dnd-title" className="space-y-2.5">
-        <h2 id="dnd-title" className="text-sm font-semibold text-ink-1 flex items-center gap-2"><Moon size={14} aria-hidden="true" /> Ne pas déranger</h2>
-        <p className="text-xs text-ink-4">Pendant ce temps, rien ne t'interrompt : ni bulle, ni notification du navigateur, ni message privé Discord, ni SMS. Tout reste dans le centre ; les e-mails suivent ton profil.</p>
-        <p className={`text-xs font-medium ${quiet ? 'text-amber-300' : 'text-ink-3'}`} role="status">
-          {quiet ? (s.dndUntil && new Date(s.dndUntil) > new Date() ? `Activé jusqu'au ${fmtDate(s.dndUntil)}` : 'Activé (heures calmes)') : 'Désactivé'}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={saving} onClick={() => dndFor(1)} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/10 text-ink-2 hover:bg-overlay/6">1 heure</button>
-          <button type="button" disabled={saving} onClick={() => dndFor(4)} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/10 text-ink-2 hover:bg-overlay/6">4 heures</button>
-          <button type="button" disabled={saving} onClick={() => save({ dndUntil: tomorrow().toISOString() })} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/10 text-ink-2 hover:bg-overlay/6">Jusqu'à demain 8:00</button>
-          {s.dndUntil && <button type="button" disabled={saving} onClick={() => save({ dndUntil: null })} className="px-3 py-1.5 rounded-lg text-xs border border-overlay/10 text-ink-2 hover:bg-overlay/6">Reprendre maintenant</button>}
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-xs text-ink-3 flex flex-col gap-1">Jusqu'au
-            <input type="datetime-local" value={custom} min={localInput(new Date())} onChange={e => setCustom(e.target.value)} className={FIELD} />
-          </label>
-          <button type="button" disabled={saving || !custom} onClick={() => save({ dndUntil: new Date(custom).toISOString() })} className="px-3 py-2 rounded-lg text-xs bg-primary/15 text-primary-light border border-primary/30 disabled:opacity-50">Activer</button>
-        </div>
-      </section>
-
-      <section aria-labelledby="quiet-title" className="space-y-2.5">
-        <h2 id="quiet-title" className="text-sm font-semibold text-ink-1">Heures calmes, chaque jour</h2>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="text-xs text-ink-3 flex flex-col gap-1">De
-            <input type="time" value={s.quietStart || ''} onChange={e => setS({ ...s, quietStart: e.target.value || null })} className={FIELD} />
-          </label>
-          <label className="text-xs text-ink-3 flex flex-col gap-1">À
-            <input type="time" value={s.quietEnd || ''} onChange={e => setS({ ...s, quietEnd: e.target.value || null })} className={FIELD} />
-          </label>
-          <label className="text-xs text-ink-3 flex flex-col gap-1">Fuseau horaire
-            <input value={s.timezone} onChange={e => setS({ ...s, timezone: e.target.value })} className={`${FIELD} w-48`} />
-          </label>
-          {(s.quietStart || s.quietEnd) && <button type="button" onClick={() => setS({ ...s, quietStart: null, quietEnd: null })} className="px-3 py-2 rounded-lg text-xs text-ink-3 hover:text-ink-1">Retirer</button>}
-        </div>
-      </section>
-
-      <section aria-labelledby="digest-title" className="space-y-2.5">
-        <h2 id="digest-title" className="text-sm font-semibold text-ink-1 flex items-center gap-2"><Mail size={14} aria-hidden="true" /> Résumé par e-mail</h2>
-        <p className="text-xs text-ink-4">Ce qui est encore non lu, envoyé à l'adresse vérifiée de ton compte. Rien n'est envoyé quand tout est lu.</p>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="text-xs text-ink-3 flex flex-col gap-1">Fréquence
-            <select value={s.digest} onChange={e => setS({ ...s, digest: e.target.value })} className={FIELD}>
-              <option value="off">Jamais</option>
-              <option value="daily">Chaque jour</option>
-              <option value="weekly">Chaque lundi</option>
-            </select>
-          </label>
-          {s.digest !== 'off' && (
-            <label className="text-xs text-ink-3 flex flex-col gap-1">À
-              <select value={s.digestHour} onChange={e => setS({ ...s, digestHour: Number(e.target.value) })} className={FIELD}>
-                {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{`${pad(h)}:00`}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-      </section>
-
-      <button type="button" disabled={saving} onClick={() => save()} className="px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white disabled:opacity-50">
-        {saving ? 'Enregistrement…' : 'Enregistrer'}
-      </button>
-    </div>
-  );
-}
 
 export default function Notifications() {
   const navigate = useNavigate();
@@ -122,7 +26,7 @@ export default function Notifications() {
   const [unread, setUnread] = useState(false);
   const [event, setEvent] = useState('');
   const [grouped, setGrouped] = useState(true);
-  const [tab, setTab] = useState('list');
+  const [wanted, setTab] = useParam('onglet'), tab = wanted === 'reglages' ? 'settings' : 'list';
 
   const load = useCallback(async (before) => {
     setLoading(true);
@@ -164,12 +68,12 @@ export default function Notifications() {
         <h1 className="text-xl font-semibold text-ink-1 flex items-center gap-2"><Bell size={18} aria-hidden="true" /> Notifications</h1>
         <div role="tablist" className="flex gap-1 bg-overlay/4 rounded-lg p-1">
           {[['list', 'Historique'], ['settings', 'Réglages']].map(([k, label]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-3 py-1 rounded-md text-xs ${tab === k ? 'bg-surface-card text-ink-1' : 'text-ink-3'}`}>{label}</button>
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k === 'settings' ? 'reglages' : '', { volet: '', evenement: '' })} className={`px-3 py-1 rounded-md text-xs ${tab === k ? 'bg-surface-card text-ink-1' : 'text-ink-3'}`}>{label}</button>
           ))}
         </div>
       </div>
 
-      {tab === 'settings' ? <div className="bg-surface-card border border-overlay/8 rounded-2xl p-5"><Settings /></div> : (
+      {tab === 'settings' ? <NotificationSettings /> : (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <select aria-label="Type de notification" value={event} onChange={e => setEvent(e.target.value)} className={FIELD}>

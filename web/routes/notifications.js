@@ -21,6 +21,26 @@ router.put('/prefs', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// v21.2 (utils/delivery.js): by which way each event really reaches me, and why not; a trial sent to
+// me alone. ?quiet=1 or 0: as during, or outside, my quiet hours
+const D = require('../../utils/delivery');
+router.get('/delivery', async (req, res, next) => {
+  try {
+    const { quiet } = req.query;
+    res.json(await D.explain(req.guildDb, req.guildId, req.session.user.id, { quiet: quiet === '1' ? true : quiet === '0' ? false : undefined }));
+  } catch (err) { next(err); }
+});
+router.post('/try', async (req, res, next) => {
+  try {
+    const { event, ways, lang } = req.body || {};
+    if (!D.EVENTS().includes(event)) return res.status(400).json({ error: 'Événement inconnu' });
+    if (!(await require('../../utils/rateLimit').allowBurst(`notiftry:${req.session.user.id}`, 10, 10 * 60 * 1000))) return res.status(429).json({ error: 'Trop d\'essais, réessaie dans quelques minutes' });
+    const r = await D.tryOne(req.guildDb, req.guildId, req.session.user.id, { event, ways, lang });
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { next(err); }
+});
+
 // ── Notification centre (v12, ROADMAP 3.4, utils/notificationCenter.js): own notifications only ──
 const NC = require('../../utils/notificationCenter');
 const me = req => String(req.session.user.id);

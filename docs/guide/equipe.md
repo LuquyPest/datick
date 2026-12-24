@@ -120,6 +120,7 @@ Chaque membre retrouve les tickets de ses équipes dans **Ma file → Mes équip
 ## Double authentification
 
 - Chacun peut activer la **2FA** (application TOTP) dans son **Profil**, avec 10 codes de secours, et y ajouter des **passkeys** (v11) : empreinte, visage, code de l'appareil ou clé de sécurité, pour se connecter sans mot de passe ou à la place du code.
+- **Profil → Vue d'ensemble → Sécurité de mon compte** dit ce qui manque et y mène : double authentification absente, codes de secours bientôt épuisés, un seul moyen de connexion, sessions inutilisées depuis 30 jours, connexions arrêtées au code. Ce sont des conseils, visibles de la personne seule. **Profil → Sécurité** réunit les moyens de connexion, la double authentification, les passkeys et les sessions.
 - Un fondateur peut l'**imposer** aux fondateurs ou à tout le staff (**Réglages → Connexion et sécurité**).
 - **Déconnexion après inactivité** réglable (15 minutes à 8 heures).
 - **Lecture hors ligne** (v15.0), interdite par défaut : une fois permise ici, chacun l'active dans son Profil, appareil par appareil. Sans réseau, le dashboard montre alors le texte de ses 30 derniers tickets ouverts ([ce qui est gardé](./securite#lecture-hors-ligne)).

@@ -15,7 +15,7 @@ api.interceptors.response.use(
       window.location.href = err.response.data?.code === 'idle' ? '/login?expired=idle' : '/login';
     }
     // The server requires 2FA for this account: only the profile (to turn it on) is reachable
-    if (err.response?.status === 403 && err.response.data?.code === '2fa_required' && path !== '/profile') {
+    if (err.response?.status === 403 && err.response.data?.code === '2fa_required' && !['/profile', '/reglages/profil'].includes(path)) {
       window.location.href = '/profile?2fa=required';
     }
     // A sensitive setting (v16.0): the person confirms who they are, then the same request goes again

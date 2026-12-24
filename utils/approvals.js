@@ -41,7 +41,8 @@ async function notifyApprover(db, client, guildId, a, ticket, by, { reminder = f
   if (a.approver_id) {
     sendToUser(guildId, a.approver_id, 'approval', { ticketId: ticket.id, approvalId: a.id, by, reminder });
     require('../web/routes/push').sendPushToUser(guildId, a.approver_id, { type: 'approval', title, body: `${by} : ${String(a.reason).slice(0, 120)}`, ticketId: ticket.id }).catch(() => null);
-    const user = await client?.users?.fetch(a.approver_id).catch(() => null);
+    // No DM while this person is not to be disturbed (it stays in their centre)
+    const user = await require('./notificationCenter').isQuiet(db, a.approver_id).catch(() => false) ? null : await client?.users?.fetch(a.approver_id).catch(() => null);
     if (user) {
       const link = base() ? `\n${base()}/tickets/${ticket.id}` : '';
       await user.send({ content: `🛂 **${title}**\n${by} demande ton accord sur « ${ticket.subject || 'Sans sujet'} » :\n> ${String(a.reason).slice(0, 500)}${link}` }).catch(() => null);

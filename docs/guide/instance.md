@@ -65,9 +65,9 @@ Dans le portail Discord, onglet *Bot*, décoche **Public Bot** : sinon n'importe
 
 Chaque fournisseur affiche son **adresse de retour**, à déclarer telle quelle chez lui (`https://ton-domaine/api/auth/oidc/google/callback`, etc.). Les secrets sont chiffrés en base, jamais réaffichés, et masqués dans le journal de l'instance.
 
-**Qui peut se connecter ainsi** : personne ne reçoit de compte en se connectant ; les comptes viennent des [invitations](./equipe#les-comptes), de Discord ou de l'installation. À la première connexion Google, Microsoft ou OpenID Connect, l'identité est reliée au compte qui a **la même adresse e-mail confirmée**, et seulement si le fournisseur garantit cette adresse. Sinon, chacun la relie lui-même depuis **Profil → Connexion → Relier**, une fois connecté. Microsoft ne garantit pas les adresses de ses comptes : sauf si ton application renvoie la revendication facultative `xms_edov`, chacun relie Microsoft depuis son profil.
+**Qui peut se connecter ainsi** : personne ne reçoit de compte en se connectant ; les comptes viennent des [invitations](./equipe#les-comptes), de Discord ou de l'installation. À la première connexion Google, Microsoft ou OpenID Connect, l'identité est reliée au compte qui a **la même adresse e-mail confirmée**, et seulement si le fournisseur garantit cette adresse. Sinon, chacun la relie lui-même depuis **Profil → Sécurité → Relier**, une fois connecté. Microsoft ne garantit pas les adresses de ses comptes : sauf si ton application renvoie la revendication facultative `xms_edov`, chacun relie Microsoft depuis son profil.
 
-**Discord** : couper la connexion Discord ne coupe pas l'intégration (bot, MP, salons, panels) ; l'espace membre garde aussi sa connexion Discord pour les demandeurs. Tu ne peux pas couper le dernier moyen de connexion de ton propre compte : définis d'abord un mot de passe ou relie un autre fournisseur dans **Profil → Connexion**.
+**Discord** : couper la connexion Discord ne coupe pas l'intégration (bot, MP, salons, panels) ; l'espace membre garde aussi sa connexion Discord pour les demandeurs. Tu ne peux pas couper le dernier moyen de connexion de ton propre compte : définis d'abord un mot de passe ou relie un autre fournisseur dans **Profil → Sécurité**.
 
 ### SAML 2.0
 

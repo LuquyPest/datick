@@ -7,7 +7,7 @@
 // from the provider's token endpoint over TLS, authenticated by the client secret, so its signature
 // is not checked again (OpenID Connect Core §3.1.3.7); issuer, audience, expiry and nonce are.
 // An identity is attached to an existing account by its address only when the provider says the
-// address is verified; otherwise it is linked from Profil → Connexion by a signed-in person.
+// address is verified; otherwise it is linked from Profil → Sécurité by a signed-in person.
 const crypto = require('crypto');
 const axios = require('axios');
 const { getSetting, setSetting } = require('./instanceSettings');

@@ -237,6 +237,7 @@ const PAGES = [
   ['ticket-incident', '/tickets/1?onglet=liens', 'retour prévu vers 15 h', false, true],
   // v12 (ROADMAP 3.4): notification centre (history, grouped by ticket)
   ['notifications', '/notifications', 'Les notifications sont gardées 90 jours.'],
+  ['notifications-reglages', '/notifications?onglet=reglages&volet=calme', 'Heures calmes, chaque jour'],
   ['notifications-historique', '/notifications', 'tu peux confirmer le remboursement'],
   ['notifications-sans-ticket', '/notifications', 'Article à relire : Rembourser une commande'],
   ['acces-invites', '/acces-invites', 'Maître Dupont'],
@@ -255,8 +256,16 @@ const PAGES = [
   ['procedures', '/procedures', 'Nouvelle procédure'],
   ['procedure', '/procedures/1', 'Procédure active'], // v16.4
   ['patchnotes', '/patchnotes', 'Patchnotes'],
-  ['profile', '/profile', 'Dernière utilisation'],
-  ['profil-dates', '/profile', 'Dates et heures'], // v12 (ROADMAP 3.6)
+  ['profile', '/profile', 'Presque plus de codes de secours'], // v21.2: one part at a time, each with its address
+  ['profil-identite', '/reglages/profil?partie=identite', 'Couleur de bannière'],
+  ['profil-securite', '/reglages/profil?partie=securite', 'codes de secours restants : 2'],
+  ['profil-connexion', '/reglages/profil?partie=securite&volet=connexion', 'Dernière utilisation'],
+  ['profil-2fa', '/reglages/profil?partie=securite&volet=2fa', 'Nouveaux codes de secours'],
+  ['profil-sessions', '/reglages/profil?partie=securite&volet=sessions', 'Session actuelle'],
+  ['profil-notifications', '/reglages/profil?partie=notifications', 'n\'arrive pas par'],
+  ['profil-evenement', '/reglages/profil?partie=notifications&volet=evenements&evenement=assigned', 'Aucun de tes navigateurs n\'est activé dans cet espace.'],
+  ['profil-absences', '/reglages/profil?partie=absences', 'Mode vacances'],
+  ['profil-dates', '/reglages/profil?partie=affichage', 'Dates et heures'], // v12 (ROADMAP 3.6)
   ['docs-api', '/docs-api', 'Corps de la requête'],
   ['roles', '/roles', 'Comptabilité'],
   ['instance', '/instance/overview', "Vue d'ensemble"],
@@ -277,7 +286,7 @@ const PAGES = [
   ['email-webhook', '/settings?tab=integrations&etape=arrivee', 'Adresse de réception, à coller chez'],
   ['email-apparence', '/settings?tab=integrations&etape=apparence', 'Mettre en forme aux couleurs de l\'espace (nom, logo et couleur de l\'espace membre)'],
   ['email-quarantaine', '/settings?tab=integrations&etape=quarantaine', 'Gagnez un voyage'],
-  ['profil-signature', '/profile', 'Enregistrer la signature'],
+  ['profil-signature', '/reglages/profil?partie=identite', 'Enregistrer la signature'],
   ['login-fournisseurs', '/login', 'Continuer avec', true],
   ['confidentialite', '/confidentialite', 'Données enregistrées', true],
   ['validation', '/validation#abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG', 'Geste commercial de 50 €', true],
@@ -698,7 +707,7 @@ async function offline(spec) {
   const before = failures.length;
   await open('/tickets/1');
   await step('un ticket est gardé sans l\'avoir demandé', (await kept())?.length === 0);
-  await open('/profile');
+  await open('/reglages/profil?partie=affichage');
   await step('case introuvable dans le profil', page.getByLabel('Garder sur cet appareil les tickets que j\'ouvre').check({ timeout: 4000 }).then(() => true));
   await open('/tickets/1');
   let t;
@@ -758,6 +767,9 @@ async function pass(spec) {
       ['donnees-essai', '/reglages/sauvegarde?etape=essai', ['Check the last backup', '48210 line(s) and 214 file(s) read', 'readable'], ['Vérifier la dernière', 'ligne(s)', 'lisible']],
       ['mise-en-route', '/reglages/mise-en-route', ['Client space on the web', 'Not for us', '4 of 8'], ['Pas pour nous', 'Espace client', 'À faire']],
       ['audit', '/audit', ['Access and rights', 'What failed', 'added: 118'], ['Accès et droits', 'Ce qui a échoué', 'ajoutés']],
+      ['profile', '/profile', ['Security of my account', 'Almost out of recovery codes', 'Only one way to sign in', 'See the sign-ins', 'Overview'], ['Presque plus', 'moyen de te', 'Connexions refusées', 'Identité']],
+      ['profil-securite', '/reglages/profil?partie=securite', ['On · recovery codes left: 2', '1 way to sign in', 'No passkey', '2 devices signed in'], ['codes de secours', 'appareil', 'moyen de']],
+      ['profil-evenement', '/reglages/profil?partie=notifications&volet=evenements&evenement=assigned', ['You receive it when:', 'the ticket is assigned to you now', 'None of your browsers is turned on in this space.', 'Send me a test', 'The space requires it.', 'Arrives through', 'Quiet hours: 22:00 – 07:00', 'Does not concern you today'], ['Arrive par', 'on t\'attribue', 'Pas prévu', 'en pause', 'M\'envoyer', 'Heures calmes']],
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
       ['branchements', '/reglages/branchements', ['The keys are refused', 'Repair', 'Prometheus production', '3 e-mail(s) in quarantine'], ['Réparer', 'en quarantaine', 'Pas branché']],
       ['echanges', '/reglages/echanges', ['Unreadable content', 'Prometheus production', 'Kept for 30 days'], ['Contenu illisible', 'Gardé 30 jours']],
@@ -1732,6 +1744,103 @@ async function pass(spec) {
     await page.unroute(CALLS, answers);
     if (wrong.length) failures.push(`[${theme}] branchements : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} branchements, du panneau d'échec à l'essai`);
+  }
+
+  // v21.2: the profile, one part at a time; what is missing leads to what repairs it; codes shown once and
+  // kept until they are saved; where a notification arrives, a way turned off, a trial. Slow answers included.
+  if (!engine && (!SOME.length || 'profil-parcours'.startsWith(SOME.find(x => x.startsWith('profil')) || '-'))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], sent = [];
+    let delay = 0, delivery = structuredClone(MOCK['/api/notifications/delivery']);
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) wrong.push(label); };
+    const go = async p => { await page.goto(base + p, { waitUntil: 'networkidle' }); };
+    const part = name => page.getByRole('navigation', { name: 'Parties du profil' }).getByRole('button', { name, exact: true });
+    const fold = name => page.getByRole('button', { name }).and(page.locator('[aria-expanded]')).locator('visible=true').first();
+    const CALLS = u => /^\/api\/(profile|sessions|notifications)(\/|$)/.test(u.pathname) && u.pathname !== '/api/profile/prefs';
+    const json = (r, b, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
+    const answers = async r => {
+      const q = r.request(), p = new URL(q.url()).pathname, b = q.method() === 'GET' ? null : q.postDataJSON();
+      if (b !== null || q.method() !== 'GET') sent.push([q.method(), p, b]);
+      if (delay) await new Promise(ok => setTimeout(ok, delay));
+      if (p === '/api/notifications/delivery') return json(r, new URL(q.url()).searchParams.get('quiet') === '1' ? { ...delivery, quiet: true, events: delivery.events.map(e => ({ ...e, ways: { ...e.ways, discord: e.ways.discord.state === 'on' ? { ...e.ways.discord, state: 'quiet' } : e.ways.discord } })) } : delivery);
+      if (p === '/api/notifications/prefs' && b) { const d = delivery.events.find(e => e.id === 'assigned').ways.discord; d.state = b.prefs.assigned.discord ? 'on' : 'off'; d.why = b.prefs.assigned.discord ? undefined : 'mine'; return json(r, { prefs: b.prefs }); }
+      if (p === '/api/notifications/try') return json(r, { results: b.ways.map(way => (way === 'email' ? { way, state: 'missing', why: 'my-email' } : { way, state: 'on', sent: true })) });
+      if (p === '/api/profile/2fa/recovery-codes') return b.code === '123456' ? json(r, { ok: true, recoveryCodes: ['aaaaa-11111', 'bbbbb-22222'] }) : json(r, { error: 'Code invalide — 4 tentatives restantes' }, 400);
+      return r.fallback();
+    };
+    await page.route(CALLS, answers);
+    for (delay of [0, 300, 900]) {
+      const slow = delay ? ` (réponses à ${delay} ms)` : '';
+      await step(`le conseil mène au volet qui le règle${slow}`, async () => {
+        await go('/profile');
+        await page.getByRole('listitem').filter({ hasText: 'Presque plus de codes de secours' }).getByRole('link', { name: 'Créer des codes' }).click({ timeout: 6000 });
+        await page.waitForURL(/partie=securite&volet=2fa$/, { timeout: 4000 });
+        await page.getByRole('button', { name: 'Nouveaux codes de secours' }).waitFor({ timeout: 6000 });
+        return await page.locator('main [aria-expanded="true"][aria-controls]').and(page.getByRole('button', { name: /^(Moyens|Double|Passkeys|Sessions)/ })).count() === 1;
+      });
+      await step(`les nouveaux codes restent affichés d'une partie à l'autre, jusqu'à « J'ai sauvegardé »${slow}`, async () => {
+        await page.getByRole('button', { name: 'Nouveaux codes de secours' }).click();
+        await page.getByLabel('Code 2FA').fill('123456'); await page.getByRole('button', { name: 'Générer' }).click();
+        await page.getByText('aaaaa-11111').waitFor({ timeout: 6000 });
+        await part('Identité').click(); await page.getByLabel('Bio').waitFor({ timeout: 6000 });
+        if (!await page.getByText('bbbbb-22222').isVisible()) throw new Error('codes perdus');
+        await page.getByRole('button', { name: 'J\'ai sauvegardé mes codes' }).click();
+        await page.getByText('aaaaa-11111').waitFor({ state: 'detached', timeout: 4000 }); return true;
+      });
+      await step(`un brouillon survit au changement de partie, et quitter la page demande${slow}`, async () => {
+        await page.getByLabel('Bio').fill('Nouvelle bio'); await part('Absences').click(); await page.getByRole('switch', { name: 'Mode vacances' }).waitFor({ timeout: 6000 });
+        await part(/^Identité/).click();
+        if (await page.getByLabel('Bio').inputValue() !== 'Nouvelle bio') throw new Error('brouillon perdu');
+        await page.getByRole('link', { name: 'Tous les réglages' }).click(); await page.getByRole('alertdialog').waitFor({ timeout: 4000 }); await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Sauvegarder' }).click();
+        await page.getByText('Profil sauvegardé').first().waitFor({ timeout: 8000 });
+        const c = sent.filter(x => x[0] === 'PATCH' && x[1] === '/api/profile').at(-1)?.[2];
+        return c?.bio === 'Nouvelle bio' && !('vacationMode' in c) && !('notifyAssignDm' in c);
+      });
+      await step(`un moyen coupé : la page dit aussitôt qu'il n'arrive plus${slow}`, async () => {
+        await go('/reglages/profil?partie=notifications'); await fold(/^Attribution/).click({ timeout: 6000 });
+        const line = page.getByRole('listitem').filter({ has: page.getByRole('switch', { name: 'MP Discord' }) }).last();
+        await line.getByText('Arrive', { exact: true }).waitFor({ timeout: 6000 }); await line.getByRole('switch').click();
+        await line.getByText('Tu l\'as coupé.').waitFor({ timeout: 8000 });
+        const off = sent.at(-1)?.[2]?.prefs?.assigned?.discord === false; await line.getByRole('switch').click(); await line.getByText('Arrive', { exact: true }).waitFor({ timeout: 8000 });
+        return off && await page.getByRole('switch', { name: 'Dashboard' }).isDisabled(); // the space keeps it on
+      });
+      await step(`essai : seulement ce qui arrive est coché, et le résultat est dit${slow}`, async () => {
+        const box = page.getByRole('group', { name: 'Essayer' });
+        if (await box.getByLabel('E-mail').isChecked() || !await box.getByLabel('MP Discord').isChecked()) throw new Error('cases');
+        await box.getByLabel('E-mail').check(); await box.getByRole('button', { name: 'M\'envoyer un essai' }).click();
+        await box.getByText('Envoyé', { exact: true }).first().waitFor({ timeout: 8000 });
+        const [m, p, b] = sent.filter(x => x[1].endsWith('/try')).at(-1);
+        return m === 'POST' && p === '/api/notifications/try' && b.event === 'assigned' && b.ways.sort().join() === 'dashboard,discord,email' && await box.getByText('Ton compte n\'a pas d\'adresse e-mail confirmée.').isVisible();
+      });
+    }
+    delay = 0;
+    if (theme === 'dark' || mobile) { await axe(page, `[${theme}] essai de notification`); await page.screenshot({ path: path.join(OUT, `${theme}-profil-essai.png`), fullPage: true }); }
+    await step('comme pendant les heures calmes : le message privé est en pause', async () => { await page.getByLabel('Voir comme pendant mes heures calmes').check(); await page.getByText('Retenu tant que tu n\'es pas à déranger').first().waitFor({ timeout: 4000 }); return true; });
+    await step('la raison mène à la réparation', async () => {
+      await page.getByRole('button', { name: 'Activer ce navigateur' }).click(); await page.getByText('Notifications navigateur').waitFor({ timeout: 4000 });
+      return page.url().includes('volet=appareils') && !await page.getByLabel('Voir comme pendant mes heures calmes').isVisible();
+    });
+    await step('passkey retirée et sessions fermées : demandé d\'abord', async () => {
+      await go('/reglages/profil?partie=securite&volet=sessions'); await page.getByRole('button', { name: 'Révoquer toutes les autres' }).click({ timeout: 4000 });
+      await page.getByRole('alertdialog').waitFor({ timeout: 4000 }); if (sent.some(x => x[0] === 'DELETE' && x[1] === '/api/sessions')) return false;
+      await page.getByRole('button', { name: 'Fermer les sessions' }).click(); await page.getByRole('button', { name: /^Révoquer Safari/ }).waitFor({ state: 'detached', timeout: 4000 }); return sent.some(x => x[0] === 'DELETE' && x[1] === '/api/sessions');
+    });
+    await step('retour d\'un lien de confirmation : le bon volet, et l\'adresse nettoyée', async () => { await go('/profile?email=verified'); await page.getByText('Adresse e-mail confirmée').first().waitFor({ timeout: 4000 }); await page.waitForURL(/profil\?partie=securite&volet=connexion$/, { timeout: 4000 }); return true; });
+    // Mandatory 2FA: every page of the space answers « 403 2fa_required » but the profile stays put, without reloading for ever
+    await step('double authentification obligatoire : le profil reste ouvert sur l\'activation', async () => {
+      let loads = 0; const count = () => { loads++; }; page.on('load', count); state.expect403 = true;
+      const refused = r => json(r, { error: 'Cet espace demande la double authentification', code: '2fa_required' }, 403), CENTER = u => u.pathname.startsWith('/api/notifications/');
+      const bare = r => json(r, { ...MOCK['/api/profile/security'], totp: false, recoveryCodes: 0, required: true, items: [{ id: '2fa-required', level: 'error' }] }), SEC = u => u.pathname === '/api/profile/security';
+      await page.route(CENTER, refused); await page.route(SEC, bare);
+      await page.goto(base + '/tickets'); await page.getByRole('button', { name: 'Activer le 2FA' }).waitFor({ timeout: 8000 });
+      const before = loads; await page.waitForLoadState('networkidle'); await page.waitForTimeout(1200);
+      const good = loads === before && page.url().includes('volet=2fa') && await page.getByRole('alert').filter({ hasText: 'Cet espace impose' }).isVisible();
+      await page.unroute(CENTER, refused); await page.unroute(SEC, bare); page.off('load', count); state.expect403 = false; return good;
+    });
+    await page.unroute(CALLS, answers);
+    if (wrong.length) { failures.push(`[${theme}] profil : ${wrong.join(' ; ')}`); await page.screenshot({ path: path.join(OUT, 'echec-profil.png') }); }
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} profil : sécurité, brouillon, notifications expliquées, essai`);
   }
 
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }
@@ -2769,7 +2878,7 @@ async function pass(spec) {
     await page.unroute('**/api/tickets/1');
     let saved = null;
     await page.route('**/api/profile/prefs', r => { if (r.request().method() === 'PUT') saved = r.request().postDataJSON(); r.fallback(); });
-    await page.goto(base + '/profile', { waitUntil: 'networkidle' });
+    await page.goto(base + '/reglages/profil?partie=affichage', { waitUntil: 'networkidle' });
     await page.getByRole('radiogroup', { name: 'Notes internes' }).getByRole('radio', { name: 'Bleu ciel' }).click({ timeout: 4000 }).catch(() => {});
     await page.waitForTimeout(300);
     const picked = saved?.display?.messageColors?.note === 'sky';
@@ -3085,7 +3194,7 @@ async function pass(spec) {
     await step('tâche glissée à une autre heure', async () => { moved = null; const box = page.locator('[draggable=true]').first(); await box.dragTo(box.locator('xpath=ancestor::*[@role="group"][1]'), { sourcePosition: { x: 5, y: 1 }, targetPosition: { x: 5, y: 56 * 5 + 1 } }); await page.waitForTimeout(300); const d = new Date(moved?.dueAt); return d.getHours() === 13 && d.getMinutes() === 0; });
     await step('choix d\'une personne ou d\'une équipe', async () => { await page.getByLabel('Planning de').selectOption('team:1'); await page.waitForTimeout(400); return sent('GET', '/api/planning')?.[2].includes('team=1') && page.url().includes('de=team'); });
     await page.unroute('**/api/tickets/1/tasks/1');
-    await go('/profile');
+    await go('/reglages/profil?partie=securite&volet=sessions');
     await step('sessions : l\'actuelle, et une autre révoquée', async () => { await page.getByText('Session actuelle').waitFor({ timeout: 4000 }); await page.getByRole('button', { name: /^Révoquer Safari/ }).click({ timeout: 4000 }); await page.waitForTimeout(300); return !!sent('DELETE', '/api/sessions/b'); });
     // The refused request opens the window, then goes again once the password is right
     state.expect403 = true;
@@ -3167,7 +3276,7 @@ async function pass(spec) {
     await page.unroute('**/api/tickets/1/tasks/1');
     let widths = null;
     await page.route('**/api/profile/prefs', r => { if (r.request().method() === 'PUT') widths = r.request().postDataJSON(); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().method() === 'GET' ? { splitView: false, tourDone: 'v99', uiSkin: null, display: {} } : { ok: true }) }); });
-    await page.goto(base + '/profile', { waitUntil: 'networkidle' });
+    await page.goto(base + '/reglages/profil?partie=affichage', { waitUntil: 'networkidle' });
     await page.getByLabel('Panneau d\'informations du ticket').selectOption('400').catch(() => {});
     await page.waitForTimeout(800);
     if (widths?.display?.panels?.ticketSide !== 400) problems.push(`préférences : largeur du panneau choisie sans glisser ${JSON.stringify(widths)}`);
@@ -3217,6 +3326,7 @@ async function pass(spec) {
     console.log(`${grouped ? 'PASS' : 'FAIL'}  ${theme} cloche regroupée par ticket`);
     await page.goto(base + '/notifications', { waitUntil: 'networkidle' });
     await page.getByRole('tab', { name: 'Réglages' }).click();
+    await page.getByRole('button', { name: /^Ne pas déranger et résumé/ }).click();
     const settings = await page.getByText('Heures calmes, chaque jour').waitFor({ timeout: 4000 }).then(() => true).catch(() => false)
       && await page.locator('input[type="time"]').first().inputValue() === '22:00' && await page.getByText('Résumé par e-mail').count() > 0;
     if (!settings) { failures.push(`[${theme}] centre de notifications : réglages absents`); await page.screenshot({ path: path.join(OUT, 'echec-notif-reglages.png') }); }
