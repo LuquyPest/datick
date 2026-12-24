@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v21.3.0',
+    date: 'à venir',
+    title: 'Appels, connexions et messages à l\'équipe, suivis jusqu\'au bout',
+    titleEn: 'Calls, sign-ins and messages to the team, followed to the end',
+    changes: [
+      { type: 'new', text: 'Newsletter : aperçu, nombre de destinataires et confirmation avant l\'envoi, essai à toi seul, envoi programmé que tu peux modifier ou annuler, et un historique qui dit qui l\'a reçu, qui l\'a manqué et pourquoi.', en: 'Newsletter: preview, number of recipients and confirmation before the sending, a test to you alone, a scheduled sending you can change or cancel, and a history that says who received it, who missed it and why.' },
+      { type: 'new', text: 'Newsletter : « Reprendre les échecs » n\'écrit qu\'à ceux qui n\'ont rien reçu. Après un redémarrage, l\'envoi continue sans écrire deux fois à la même personne.', en: 'Newsletter: “Retry the failures” writes only to those who received nothing. After a restart, the sending goes on without writing twice to the same person.' },
+      { type: 'new', text: 'Chaque appel a sa fiche : personne, durée, ticket lié et autres appels du même numéro. La liste met en tête les appels manqués sans ticket, et se trie et se filtre.', en: 'Each call has its page: person, length, linked ticket and other calls from the same number. The list puts missed calls without a ticket first, and can be sorted and filtered.' },
+      { type: 'impr', text: 'Connexions : ce qui est inhabituel est dit (échecs répétés, connexion abandonnée au code, nouvel appareil), avec quoi faire.', en: 'Sign-ins: what is unusual is said (repeated failures, a sign-in given up at the code, a new device), with what to do.' },
+      { type: 'impr', text: 'Transcripts : tri, export, et filtres par auteur, période ou ticket, gardés dans l\'adresse.', en: 'Transcripts: sorting, export, and filters by author, period or ticket, kept in the address.' },
+      { type: 'fix', text: 'La page Connexions affichait toujours une liste vide.', en: 'The Sign-ins page always showed an empty list.' },
+      { type: 'fix', text: 'Newsletter : un message trop long avec son titre échouait chez tout le monde ; il est maintenant refusé avant de partir.', en: 'Newsletter: a message too long with its title failed for everyone; it is now refused before leaving.' },
+    ],
+  },
+  {
     version: 'v21.2.0',
     date: '24 décembre 2026',
     title: 'Ton profil et tes notifications, expliqués',

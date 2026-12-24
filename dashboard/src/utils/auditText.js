@@ -47,7 +47,7 @@ const sayConfig = d => Object.entries(d).map(([k, v]) => {
 
 // Where a line leads: the record it speaks of, when it has its own page
 const PAGES = { faq: '/faq', field: '/reglages/champs', api_key: '/reglages/api', calendar: '/reglages/horaires', service: '/reglages/catalogue', guest: '/reglages/invites', guild_config: '/reglages/historique' };
-const RECORDS = { asset: '/parc', change: '/changements', organization: '/organisations' };
+const RECORDS = { asset: '/parc', change: '/changements', organization: '/organisations', newsletter: '/newsletter' };
 export function targetHref(row) {
   if (row.ticket_id) return `/tickets/${row.ticket_id}`;
   if (row.action === 'helpdesk_import') return '/reglages/import?etape=historique';
@@ -103,6 +103,9 @@ export function describe(row) {
     case 'config_restore':
     case 'config_update':   return sayConfig(d);
     case 'newsletter_send': return `${d.subject ? `${d.subject} · ` : ''}${d.sent} envoyé(s), ${d.failed} échec(s)`;
+    case 'newsletter_schedule': return [d.subject, fmtDate(d.send_at, { dateStyle: 'short', timeStyle: 'short' })].filter(Boolean).join(' · ');
+    case 'newsletter_cancel': return `${d.subject ? `${d.subject} · ` : ''}${d.sent} envoyé(s), ${d.failed} échec(s)`;
+    case 'newsletter_retry': return `${d.subject ? `${d.subject} · ` : ''}${d.count} personne(s)`;
     case 'tag_merge':       return `${d.name} → ${d.into} · ${d.tickets} ticket(s)`;
     default:
       return sayDetails(d);

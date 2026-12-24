@@ -1,165 +1,64 @@
-import React, { useEffect, useState } from 'react';
-import { ShieldCheck, ShieldAlert, Clock, RefreshCw, Filter } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { History } from 'lucide-react';
 import api from '../api';
+import { useAuth } from '../App';
+import DataList from '../components/DataList';
+import Waiting from '../components/Waiting';
 import { fmtDate } from '../utils/format';
 
-const STATUS_CONFIG = {
-  success:      { label: 'Succès',       cls: 'bg-emerald-500/15 text-emerald-300' },
-  '2fa_required': { label: '2FA requis', cls: 'bg-amber-500/15 text-amber-300' },
-  disabled:       { label: 'Compte désactivé', cls: 'bg-red-500/15 text-red-300' },
-  sso_required:   { label: 'SSO de l\'organisation exigé', cls: 'bg-amber-500/15 text-amber-300' },
-  blocked:      { label: 'Bloqué',       cls: 'bg-red-500/15 text-red-400' },
+// The sign-ins: one's own, and for a founder those of the members of the space. v21.3: what is unusual
+// is said (utils/signins.js) from the same rows
+const PILL = 'inline-block px-2 py-0.5 rounded-full text-[11px] font-medium';
+const AMBER = 'bg-amber-500/10 text-amber-400', RED = 'bg-red-500/10 text-red-400';
+const STATUS = {
+  success: ['Succès', 'bg-emerald-500/10 text-emerald-400'], '2fa_required': ['Code demandé', AMBER], blocked: ['Bloqué', RED],
+  disabled: ['Compte désactivé', RED], sso_required: ['SSO de l\'organisation exigé', AMBER],
+};
+const FLAGS = { repeated: ['Échecs répétés', RED], blocked: ['Trop de codes faux', RED], unfinished: ['Abandonnée au code', AMBER], refused: ['Refusée', AMBER], device: ['Nouvel appareil', 'bg-primary/10 text-primary-light'] };
+const WEEK = 7 * 86400e3;
+const words = founder => {
+  const check = founder ? 'Demande à la personne si c\'était bien elle.' : 'Si ce n\'était pas toi, change ton mot de passe.';
+  return {
+    repeated: ['Échecs répétés sur un même compte', check, '/login-logs?inhabituel=repeated', 'Voir les connexions'],
+    blocked: ['Connexions bloquées après trop de codes faux', check, '/login-logs?inhabituel=blocked', 'Voir les connexions'],
+    device: ['Connexions depuis un nouvel appareil', check, '/login-logs?inhabituel=device', 'Voir les connexions'],
+  };
 };
 
-function StatusBadge({ status }) {
-  const cfg = STATUS_CONFIG[status] || { label: status, cls: 'bg-overlay/10 text-ink-3' };
-  return (
-    <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${cfg.cls}`}>
-      {cfg.label}
-    </span>
-  );
-}
-
-function fmt(dateStr) {
-  if (!dateStr) return '—';
-  return fmtDate(dateStr, {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit'
-  });
-}
-
 export default function LoginLogs() {
-  const [logs, setLogs]       = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [limit, setLimit]     = useState(50);
-  const [filter, setFilter]   = useState('all'); // all | success | 2fa_required | blocked
-
-  const load = () => {
-    setLoading(true);
-    api.get(`/login-logs?limit=${limit}`)
-      .then(r => setLogs(r.data.logs))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(load, [limit]);
-
-  const filtered = logs ? (filter === 'all' ? logs : logs.filter(l => l.status === filter)) : [];
-
+  const { user } = useAuth(), founder = user?.role === 'fondateur';
+  const [rows, setRows] = useState(null), [failed, setFailed] = useState(false), [tick, setTick] = useState(0);
+  useEffect(() => { let on = true; setFailed(false); api.get('/login-logs', { params: { limit: 200 } }).then(r => on && setRows(Array.isArray(r.data) ? r.data : [])).catch(() => on && setFailed(true)); return () => { on = false; }; }, [tick]);
+  const waiting = useMemo(() => {
+    const recent = (rows || []).filter(r => Date.now() - new Date(r.created_at) < WEEK), of = id => recent.filter(r => r.flags?.includes(id) && (id !== 'blocked' || !r.flags.includes('repeated'))); // said once
+    return ['repeated', 'blocked', 'device'].map(id => ({ id, level: id === 'device' ? 'info' : 'warn', n: of(id).length, at: of(id)[0]?.created_at })).filter(x => x.n);
+  }, [rows]);
+  const people = useMemo(() => [...new Map((rows || []).map(r => [r.user_id, r.username || r.user_id]))].map(([value, label]) => ({ value, label })), [rows]);
+  const filters = useMemo(() => [
+    { id: 'inhabituel', label: 'Inhabituel', options: Object.entries(FLAGS).map(([value, [label]]) => ({ value, label })), match: (r, v) => !!r.flags?.includes(v) },
+    { id: 'statut', label: 'Statut', options: Object.entries(STATUS).map(([value, [label]]) => ({ value, label })), match: (r, v) => r.status === v },
+    ...(founder ? [{ id: 'personne', label: 'Personne', options: people, match: (r, v) => r.user_id === v }] : []),
+  ], [founder, people]);
+  const columns = useMemo(() => [
+    { id: 'user', label: 'Personne', text: r => r.username || r.user_id, render: r => <span translate="no">{r.username || r.user_id}</span> },
+    { id: 'status', label: 'Statut', text: r => STATUS[r.status]?.[0] || r.status, render: r => <span className={`${PILL} ${STATUS[r.status]?.[1] || ''}`}>{STATUS[r.status]?.[0] || r.status}</span> },
+    { id: 'flags', label: 'Inhabituel', text: r => (r.flags || []).map(f => FLAGS[f]?.[0]).filter(Boolean).join(', '), render: r => r.flags?.length > 0 && <span className="inline-flex flex-wrap gap-1 justify-end sm:justify-start">{r.flags.map(f => FLAGS[f] && <span key={f} className={`${PILL} ${FLAGS[f][1]}`}>{FLAGS[f][0]}</span>)}</span> },
+    { id: 'device', label: 'Appareil', text: r => r.device || '' },
+    { id: 'date', label: 'Date', sort: r => new Date(r.created_at).getTime(), text: r => fmtDate(r.created_at), render: r => <time className="tabular-nums whitespace-nowrap">{fmtDate(r.created_at)}</time> },
+    { id: 'ip', label: 'Adresse IP', off: true, text: r => r.ip || '', render: r => r.ip && <span translate="no" className="font-mono wrap-anywhere">{r.ip}</span> },
+    { id: 'account', label: 'Identifiant du compte', off: true, text: r => r.user_id, render: r => <span translate="no" className="font-mono wrap-anywhere">{r.user_id}</span> },
+  ], []);
   return (
-    <div className="p-6 space-y-5 max-w-3xl">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-ink-1">Logs de connexion</h1>
-        </div>
-        <button aria-label="Actualiser" onClick={load} className="p-2 text-ink-3 hover:text-ink-1 hover:bg-surface rounded-lg transition-colors">
-          <RefreshCw size={15} />
-        </button>
+    <div className="p-4 sm:p-6 space-y-4">
+      <div>
+        <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><History size={20} className="text-primary-light" aria-hidden="true" /> Connexions</h1>
+        <p className="text-sm text-ink-3 mt-1">{founder ? 'Les 200 dernières connexions des membres de l\'espace.' : 'Tes 200 dernières connexions.'} <Link to="/reglages/profil?partie=securite" className="text-primary-light underline">Sécurité de mon compte</Link></p>
       </div>
-
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Filter size={13} className="text-ink-4" />
-        {[['all', 'Tous'], ['success', 'Succès'], ['2fa_required', '2FA requis'], ['blocked', 'Bloqués']].map(([val, label]) => (
-          <button
-            key={val}
-            onClick={() => setFilter(val)}
-            className={`text-xs px-3 py-1.5 rounded-lg transition-all ${
-              filter === val
-                ? 'bg-primary text-white'
-                : 'bg-surface-card border border-overlay/6 text-ink-3 hover:text-ink-1'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-        <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-ink-4">Afficher</span>
-          <select aria-label="Entrées affichées"
-            value={limit}
-            onChange={e => setLimit(Number(e.target.value))}
-            className="bg-surface border border-overlay/8 text-ink-2 rounded-lg px-2 py-1
-                       text-xs focus:outline-hidden focus:border-primary transition-colors"
-          >
-            {[25, 50, 100, 200].map(n => <option key={n} value={n}>{n}</option>)}
-          </select>
-          <span className="text-xs text-ink-4">entrées</span>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="bg-surface-card border border-overlay/6 rounded-2xl overflow-hidden">
-        {loading ? (
-          <div className="text-sm text-ink-3 text-center py-10">Chargement...</div>
-        ) : filtered.length === 0 ? (
-          <div className="text-sm text-ink-4 text-center py-10">Aucun log trouvé</div>
-        ) : (
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Logs de connexion">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-overlay/4 text-[11px] text-ink-4 uppercase tracking-wider">
-                  <th className="text-left px-5 py-3 font-medium">Utilisateur</th>
-                  <th className="text-left px-4 py-3 font-medium">Statut</th>
-                  <th className="text-left px-4 py-3 font-medium">IP</th>
-                  <th className="text-left px-4 py-3 font-medium">Navigateur</th>
-                  <th className="text-left px-4 py-3 font-medium">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-overlay/3">
-                {filtered.map((log, i) => (
-                  <tr key={i} className="hover:bg-overlay/2 transition-colors">
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-2">
-                        {log.status === 'blocked'
-                          ? <ShieldAlert size={13} className="text-red-400 shrink-0" />
-                          : <ShieldCheck size={13} className="text-emerald-400 shrink-0" />
-                        }
-                        <div>
-                          <p className="font-medium text-ink-1">{log.username || '—'}</p>
-                          <p className="text-[10px] text-ink-4 font-mono">{log.user_id}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={log.status} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="font-mono text-xs text-ink-3">{log.ip_address || '—'}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="text-xs text-ink-3 truncate max-w-[200px] block" title={log.user_agent}>
-                        {log.user_agent ? parseUa(log.user_agent) : '—'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5 text-xs text-ink-3">
-                        <Clock size={11} className="text-ink-4" />
-                        {fmt(log.created_at)}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {!loading && logs && (
-        <p className="text-xs text-ink-4 text-right">
-          {filtered.length} entrée{filtered.length !== 1 ? 's' : ''} affichée{filtered.length !== 1 ? 's' : ''}
-          {filter !== 'all' ? ` (filtre : ${filter})` : ''}
-        </p>
-      )}
+      {failed ? <p role="alert" className="rounded-2xl border border-overlay/6 bg-surface-card px-6 py-10 text-center text-sm text-ink-3">La liste ne répond pas. <button type="button" onClick={() => setTick(n => n + 1)} className="text-primary-light underline">Réessayer</button></p> : <>
+        {rows?.length > 0 && <Waiting items={waiting} words={words(founder)} calm="Rien d'inhabituel ces sept derniers jours." />}
+        <DataList id="signins" label="Connexions" rows={rows} columns={columns} filters={filters} defaultSort="date:desc" searchLabel="Personne ou appareil" empty={<p>Aucune connexion enregistrée.</p>} />
+      </>}
     </div>
   );
-}
-
-function parseUa(ua) {
-  if (!ua) return '—';
-  if (ua.includes('Firefox/')) return 'Firefox';
-  if (ua.includes('Edg/')) return 'Edge';
-  if (ua.includes('Chrome/') && !ua.includes('Chromium/')) return 'Chrome';
-  if (ua.includes('Safari/') && !ua.includes('Chrome/')) return 'Safari';
-  if (ua.includes('OPR/') || ua.includes('Opera/')) return 'Opera';
-  return ua.slice(0, 40);
 }

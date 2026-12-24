@@ -61,9 +61,17 @@ const calls = express.Router();
 const has = (req, p) => req.userIsFondateur || req.userPermissions?.has(p);
 calls.use((req, res, next) => (has(req, 'view_tickets') ? next() : res.status(403).json({ error: 'Permission insuffisante' })));
 const vis = req => visibilityFilter(req, 't.visibility_grade_id');
+// v21.3: { limit, offset, sort, direction, agent, days } for the list; the pages of 50 stay as they were.
+// The file (CSV) is read by steps of 500: names and numbers together, for who exports the contacts
 calls.get('/', async (req, res, next) => {
-  try { res.json(await T.list(req.guildDb, await vis(req), { filter: String(req.query.filter || ''), q: typeof req.query.q === 'string' ? req.query.q : '', page: parseInt(req.query.page, 10) || 1 })); } catch (err) { next(err); }
+  const word = k => (typeof req.query[k] === 'string' ? req.query[k] : ''), int = (k, d) => { const n = parseInt(word(k), 10); return Number.isNaN(n) ? d : n; };
+  const most = has(req, 'manage_settings') ? 500 : 50;
+  try {
+    res.json(await T.list(req.guildDb, await vis(req), { filter: word('filter'), q: word('q'), page: int('page', 1), limit: Math.min(most, Math.max(1, int('limit', 50))),
+      offset: req.query.offset === undefined ? null : Math.max(0, int('offset', 0)), sort: word('sort'), direction: word('direction'), agent: word('agent'), days: int('days', 0) }));
+  } catch (err) { next(err); }
 });
+calls.get('/agents', async (req, res, next) => { try { res.json(await T.agents(req.guildDb)); } catch (err) { next(err); } });
 const one = async (req, res) => { const c = await T.get(req.guildDb, await vis(req), parseInt(req.params.id, 10) || 0); if (!c) res.status(404).json({ error: 'Appel introuvable' }); return c; };
 calls.get('/:id', async (req, res, next) => { try { const c = await one(req, res); if (c) res.json(c); } catch (err) { next(err); } });
 // { ticketId } links the call to a ticket the reader sees; else { subject, note } opens one

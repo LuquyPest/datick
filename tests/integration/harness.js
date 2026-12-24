@@ -14303,6 +14303,7 @@ async function main() {
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./clientCare').testClientCare({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./myAccount').testMyAccount({ check, req, app, db, gq: globalQuery, G, sessions, mkSession: mk, fakeClient });
+  await require('./followUp').testFollowUp({ check, req, app, db, gq: globalQuery, G, sessions, mkSession: mk, redis, fakeClient });
   await require('./teamCare').testTeamCare({ check, req, app, db, gq: globalQuery, G, sessions, mkSession: mk });
   await require('./knowledgePortal').testKnowledgePortal({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./kbAdmin').testKbAdmin({ check, req, app, db, G, sessions, redis, mkSession: mk });

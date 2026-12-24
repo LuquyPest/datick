@@ -289,26 +289,46 @@ function readHttp(raw) {
 const shape = (c, seen) => ({ id: c.id, direction: c.direction, status: c.status, phone: c.phone, name: c.contact_name || c.caller_name || null, member: c.contact_id ? c.owner_id : null, callee: c.callee, agent: c.agent_tag, agentId: c.agent_id,
   startedAt: c.started_at, seconds: c.seconds, ticketId: seen ? c.ticket_id : null });
 const FROM = 'FROM calls c LEFT JOIN contact_identities i ON i.value = c.owner_id LEFT JOIN contacts k ON k.id = i.contact_id';
-async function list(db, vis, { filter = '', q = '', page = 1, limit = 50 } = {}) {
+// v21.3: orders and filters of the journal; anything else than these values is ignored
+const ORDERS = { date: 'c.started_at', person: 'COALESCE(k.display_name, c.caller_name, c.phone)', status: 'c.status', seconds: 'c.seconds', agent: 'c.agent_tag' };
+const CALL_DAYS = [1, 7, 30, 90];
+const likeOf = v => `%${v.replace(/[\\%_]/g, m => `\\${m}`)}%`;
+async function list(db, vis, { filter = '', q = '', page = 1, limit = 50, offset = null, sort = '', direction = '', agent = '', days = 0 } = {}) {
   const where = ['1=1'], params = [];
   if (filter === 'missed') where.push("c.status IN ('missed', 'voicemail')");
   if (filter === 'todo') where.push("c.status = 'missed' AND c.ticket_id IS NULL");
+  if (['in', 'out'].includes(direction)) { where.push('c.direction = ?'); params.push(direction); }
+  if (agent) { where.push('c.agent_id = ?'); params.push(String(agent).slice(0, 80)); }
+  if (CALL_DAYS.includes(Number(days))) { where.push('c.started_at > NOW() - INTERVAL ? DAY'); params.push(Number(days)); }
   const term = String(q || '').trim().slice(0, 60);
-  if (term) { const like = `%${term.replace(/[\\%_]/g, m => `\\${m}`)}%`, digits = term.replace(/[\s().-]/g, ''); where.push('(k.display_name LIKE ? OR c.caller_name LIKE ? OR c.phone LIKE ?)'); params.push(like, like, `%${digits.replace(/[\\%_]/g, m => `\\${m}`)}%`); }
-  const w = where.join(' AND ');
+  if (term) {
+    const digits = term.replace(/[\s().-]/g, ''); // « -- » alone leaves nothing: it is no number, and does not match them all
+    where.push(`(k.display_name LIKE ? OR c.caller_name LIKE ?${digits ? ' OR c.phone LIKE ?' : ''})`); params.push(likeOf(term), likeOf(term), ...(digits ? [likeOf(digits)] : []));
+  }
+  const w = where.join(' AND '), [by, way] = String(sort).split(':'), col = Object.hasOwn(ORDERS, by) ? ORDERS[by] : null;
+  const order = col ? `(${col} IS NULL), ${col} ${way === 'desc' ? 'DESC' : 'ASC'}, c.id DESC` : 'c.id DESC';
   const [{ total }] = await db(`SELECT COUNT(*) AS total ${FROM} WHERE ${w}`, params);
-  const rows = await db(`SELECT c.*, k.id AS contact_id, k.display_name AS contact_name ${FROM} WHERE ${w} ORDER BY c.id DESC LIMIT ? OFFSET ?`, [...params, limit, (Math.max(1, page) - 1) * limit]);
+  const rows = await db(`SELECT c.*, k.id AS contact_id, k.display_name AS contact_name ${FROM} WHERE ${w} ORDER BY ${order} LIMIT ? OFFSET ?`, [...params, limit, offset ?? (Math.max(1, page) - 1) * limit]);
+  return { total: Number(total), calls: await shapes(db, vis, rows) };
+}
+// A ticket that this reader does not see is never named
+async function shapes(db, vis, rows) {
   const ids = rows.map(r => r.ticket_id).filter(Boolean);
   const seen = new Set(ids.length ? (await db(`SELECT t.id FROM tickets t WHERE t.id IN (?) AND ${vis.sql}`, [ids, ...vis.params])).map(r => r.id) : []);
-  return { total: Number(total), calls: rows.map(r => shape(r, seen.has(r.ticket_id))) };
+  return rows.map(r => shape(r, seen.has(r.ticket_id)));
 }
-// One call, with the open tickets of the person that this reader sees
+// Who answered or made calls, for the filter of the journal
+const agents = db => db('SELECT agent_id AS id, MAX(agent_tag) AS name FROM calls WHERE agent_id IS NOT NULL GROUP BY agent_id ORDER BY name LIMIT 200');
+// One call: the open tickets of the person that this reader sees, the ticket it is linked to, and the
+// other calls of the same number (v21.3). A hidden number has none: two of them are not the same person
 async function get(db, vis, id) {
   const [c] = await db(`SELECT c.*, k.id AS contact_id, k.display_name AS contact_name ${FROM} WHERE c.id = ?`, [id]);
   if (!c) return null;
   const tickets = await db(`SELECT t.id, t.subject, t.status FROM tickets t WHERE t.owner_id IN (?) AND t.status = 'open' AND ${vis.sql} ORDER BY t.id DESC LIMIT 5`, [await identitiesOf(db, c.owner_id), ...vis.params]);
-  const seen = !!c.ticket_id && !!(await db(`SELECT 1 FROM tickets t WHERE t.id = ? AND ${vis.sql}`, [c.ticket_id, ...vis.params])).length;
-  return { ...shape(c, seen), tickets };
+  const [ticket] = c.ticket_id ? await db(`SELECT t.id, t.subject, t.status FROM tickets t WHERE t.id = ? AND ${vis.sql}`, [c.ticket_id, ...vis.params]) : [];
+  const others = c.phone ? await db(`SELECT c.*, k.id AS contact_id, k.display_name AS contact_name ${FROM} WHERE c.phone = ? AND c.id <> ? ORDER BY c.id DESC LIMIT 20`, [c.phone, c.id]) : [];
+  const [{ n }] = c.phone ? await db('SELECT COUNT(*) AS n FROM calls WHERE phone = ? AND id <> ?', [c.phone, c.id]) : [{ n: 0 }];
+  return { ...shape(c, !!ticket), answeredAt: c.answered_at, endedAt: c.ended_at, tickets, ticket: ticket || null, others: { total: Number(n), calls: await shapes(db, vis, others) } };
 }
 // For the ticket page: opened by phone, so an answer written there reaches nobody
 async function stateOf(db, ownerId) {
@@ -318,4 +338,4 @@ async function stateOf(db, ownerId) {
 }
 const purge = db => db(`DELETE FROM calls WHERE started_at < NOW() - INTERVAL ${KEEP_DAYS} DAY`).catch(() => null);
 
-module.exports = { check, EVENTS, KEEP_DAYS, load, view, enabled, save, resolve, onEvent, readHttp, twilioStep, openTicket, list, get, stateOf, purge, setError, isPhoneOwner, ownerIdFor, phoneOf };
+module.exports = { check, EVENTS, KEEP_DAYS, load, view, enabled, save, resolve, onEvent, readHttp, twilioStep, openTicket, list, agents, get, stateOf, purge, setError, isPhoneOwner, ownerIdFor, phoneOf };

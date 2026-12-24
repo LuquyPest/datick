@@ -1,100 +1,55 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { Search, FileText, Download } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Download, FileText } from 'lucide-react';
 import api from '../api';
-import Pagination from '../components/Pagination';
+import { useAuth } from '../App';
+import DataList from '../components/DataList';
 import { fmtDate } from '../utils/format';
 
+// The conversations kept when a ticket closes. v21.3: a list like the others, its filters in the address
+const load = ({ q, filters, sort, limit, offset }) => api.get('/transcripts', { params: { q: q || undefined, ...filters, sort: sort || undefined, limit, offset } }).then(r => ({ rows: r.data.snapshots, total: Number(r.data.total) }));
+const TOOL = 'tap inline-flex items-center gap-1 text-primary-light hover:underline whitespace-nowrap';
 export default function Transcripts() {
-  const [data, setData] = useState({ snapshots: [], total: 0, pages: 1 });
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = { page };
-      if (search) params.search = search;
-      const { data: res } = await api.get('/transcripts', { params });
-      setData(res);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search]);
-
-  useEffect(() => { load(); }, [load]);
-
+  const { user } = useAuth(), [authors, setAuthors] = useState([]);
+  const tickets = user?.role === 'fondateur' || !!user?.permissions?.includes('view_tickets');
+  useEffect(() => { api.get('/transcripts/authors').then(r => setAuthors(Array.isArray(r.data) ? r.data : [])).catch(() => null); }, []);
+  const filters = useMemo(() => [
+    { id: 'by', label: 'Généré par', options: authors.map(a => ({ value: a, label: a })) },
+    { id: 'days', label: 'Période', options: [{ value: '7', label: '7 derniers jours' }, { value: '30', label: '30 derniers jours' }, { value: '90', label: '90 derniers jours' }, { value: '365', label: 'Un an' }] },
+    { id: 'ticketId', label: 'Ticket', text: v => `#${v}`, render: ({ value, onChange, close }) => <TicketBox value={value} onChange={onChange} close={close} /> },
+  ], [authors]);
+  const columns = useMemo(() => [
+    { id: 'subject', label: 'Sujet', text: s => s.subject || `Ticket #${s.ticket_id}`, render: s => <a href={`/api/transcripts/${s.id}/html`} target="_blank" rel="noreferrer" className="hover:text-primary-light hover:underline"><span className="sr-only">Lire le transcript : </span><span translate="no">{s.subject || `#${s.ticket_id}`}</span></a> },
+    { id: 'ticket', label: 'Ticket', text: s => `#${s.ticket_id}`, render: s => (tickets ? <Link to={`/tickets/${s.ticket_id}`} className="text-primary-light hover:underline tabular-nums">{`#${s.ticket_id}`}</Link> : <span className="tabular-nums">{`#${s.ticket_id}`}</span>) },
+    { id: 'owner', label: 'Utilisateur', text: s => s.owner_tag || '', render: s => <span translate="no" className="wrap-anywhere">{s.owner_tag}</span> },
+    { id: 'messages', label: 'Messages', text: s => s.message_count, render: s => <span className="tabular-nums">{s.message_count}</span> },
+    { id: 'by', label: 'Généré par', text: s => s.created_by_tag || '', render: s => <span translate="no" className="wrap-anywhere">{s.created_by_tag}</span> },
+    { id: 'date', label: 'Date', text: s => fmtDate(s.created_at), render: s => <time className="tabular-nums whitespace-nowrap">{fmtDate(s.created_at)}</time> },
+    { id: 'files', label: 'Ouvrir', sort: false, text: () => '', render: s => (
+      <span className="inline-flex flex-wrap gap-3 justify-end">
+        <a href={`/api/transcripts/${s.id}/html`} target="_blank" rel="noreferrer" aria-label={`Lire le transcript du ticket #${s.ticket_id}`} className={TOOL}><FileText size={13} aria-hidden="true" />Lire</a>
+        <a href={`/api/transcripts/${s.id}/txt`} aria-label={`Texte du transcript du ticket #${s.ticket_id}`} className={TOOL}><Download size={13} aria-hidden="true" />Texte</a>
+      </span>
+    ) },
+  ], [tickets]);
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-4">
       <div>
-        <h1 className="text-xl font-bold text-ink-1">Transcripts</h1>
-        <p className="text-sm text-ink-3 mt-0.5">{data.total} transcript(s) archivé(s)</p>
+        <h1 className="text-xl font-bold text-ink-1 flex items-center gap-2"><FileText size={20} className="text-primary-light" aria-hidden="true" /> Transcripts</h1>
+        <p className="text-sm text-ink-3 mt-1">Les conversations gardées à la fermeture des tickets.</p>
       </div>
-
-      <div className="relative max-w-sm">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
-        <input
-          type="text"
-          placeholder="Rechercher par utilisateur ou sujet..."
-          value={search}
-          onChange={e => { setSearch(e.target.value); setPage(1); }}
-          className="w-full bg-surface-card border border-overlay/6 text-ink-1 placeholder-ink-4 rounded-lg pl-8 pr-3 py-2 text-sm focus:outline-hidden focus:border-primary"
-        />
-      </div>
-
-      <div className="bg-surface-card border border-overlay/6 rounded-xl overflow-x-auto" tabIndex={0} role="region" aria-label="Transcripts">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-overlay/6 text-xs text-ink-3 uppercase tracking-wider">
-              <th className="text-left px-4 py-3 font-medium">Ticket</th>
-              <th className="text-left px-4 py-3 font-medium">Utilisateur</th>
-              <th className="text-left px-4 py-3 font-medium">Sujet</th>
-              <th className="text-left px-4 py-3 font-medium">Messages</th>
-              <th className="text-left px-4 py-3 font-medium">Généré par</th>
-              <th className="text-left px-4 py-3 font-medium">Date</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={7} className="text-center py-10 text-ink-4">Chargement...</td></tr>
-            ) : !data.snapshots.length ? (
-              <tr><td colSpan={7} className="text-center py-10 text-ink-4">Aucun transcript</td></tr>
-            ) : data.snapshots.map(s => (
-              <tr key={s.id} className="border-b border-overlay/[0.06]/50 last:border-0 hover:bg-surface/30 transition-colors">
-                <td className="px-4 py-3 text-ink-3 font-mono">#{s.ticket_id}</td>
-                <td className="px-4 py-3 text-ink-1 font-medium">{s.owner_tag}</td>
-                <td className="px-4 py-3 text-ink-2 max-w-xs truncate">{s.subject || '—'}</td>
-                <td className="px-4 py-3 text-ink-2">{s.message_count}</td>
-                <td className="px-4 py-3 text-ink-2">{s.created_by_tag}</td>
-                <td className="px-4 py-3 text-ink-3 text-xs whitespace-nowrap">{fmtDate(s.created_at)}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-1.5">
-                    <a
-                      href={`/api/transcripts/${s.id}/html`}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="Voir HTML"
-                      className="p-1.5 rounded-lg text-ink-3 hover:text-primary-light hover:bg-primary/10 transition-colors"
-                    >
-                      <FileText size={14} />
-                    </a>
-                    <a
-                      href={`/api/transcripts/${s.id}/txt`}
-                      title="Télécharger .txt"
-                      className="p-1.5 rounded-lg text-ink-3 hover:text-emerald-400 hover:bg-emerald-600/10 transition-colors"
-                    >
-                      <Download size={14} />
-                    </a>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <Pagination page={page} pages={data.pages} onChange={setPage} />
+      <DataList id="transcripts" label="Transcripts" columns={columns} filters={filters} remote={{ load, key: 'all' }} searchLabel="Utilisateur, sujet ou n° de ticket"
+        empty={<p>Aucun transcript pour l'instant. Il s'en crée un à la fermeture d'un ticket.</p>} />
     </div>
+  );
+}
+
+function TicketBox({ value, onChange, close }) {
+  const [id, setId] = useState(value);
+  return (
+    <form className="p-2 flex gap-2" onSubmit={e => { e.preventDefault(); onChange(id.replace(/\D/g, '')); close(); }}>
+      <input autoFocus value={id} onChange={e => setId(e.target.value)} inputMode="numeric" aria-label="Numéro du ticket" placeholder="123" className="w-24 bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary" />
+      <button type="submit" className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white">Filtrer</button>
+    </form>
   );
 }

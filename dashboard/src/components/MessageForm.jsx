@@ -12,11 +12,11 @@ import useDialog from '../hooks/useDialog';
 //   message: the one to change · ticket: { id, subject } already known · text: what is already written
 const BOX = 'w-full bg-surface border border-overlay/8 text-ink-1 placeholder-ink-4 rounded-lg px-3 py-2 text-sm focus:outline-hidden focus:border-primary';
 // datetime-local works in local time: toISOString() would give UTC
-const local = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+export const local = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const MAX = 2000;
 const nine = days => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(9, 0, 0, 0); return d; };
 const nextMonday = () => nine((8 - new Date().getDay()) % 7 || 7);
-const SOON = [['Dans 2 heures', () => new Date(Date.now() + 2 * 3600000)], ['Demain 9 h', () => nine(1)], ['Lundi prochain 9 h', nextMonday]];
+export const SOON = [['Dans 2 heures', () => new Date(Date.now() + 2 * 3600000)], ['Demain 9 h', () => nine(1)], ['Lundi prochain 9 h', nextMonday]];
 
 export default function MessageForm({ message = null, ticket: known = null, text = '', onClose, onSaved }) {
   const [secret, setSecret] = useState(null); // { types, resolve }

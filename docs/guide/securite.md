@@ -17,6 +17,7 @@ Le projet a fait l'objet de plusieurs audits, dont un audit OWASP Top 10, tous c
 | **Passkeys** | WebAuthn (v11) : connexion sans mot de passe, ou second facteur à la place du code ; origine et compteur de signature vérifiés ; une passkey qui ne vérifie pas la personne ne dispense pas du code TOTP |
 | **Antivirus** | ClamAV, s'il est branché, analyse tous les fichiers : gardés, envoyés par le staff (dashboard, API) et relayés depuis Discord (v11) |
 | **Nouvel appareil** | MP au titulaire du compte : appareil, adresse IP, date |
+| **Connexions** (menu) | Ce qui est inhabituel est dit : échecs répétés, connexion abandonnée au code, nouvel appareil. Chacun voit les siennes ; un fondateur, celles des membres de son espace |
 | **Inactivité** | Déconnexion automatique réglable, vérifiée aussi côté serveur, avec une durée **propre aux fondateurs** (v11) |
 | **Limites** | 20 tentatives de connexion par 15 minutes et par adresse, 200 requêtes par minute sur l'API, anti-flood des MP |
 

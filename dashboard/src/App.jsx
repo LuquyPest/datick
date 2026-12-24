@@ -349,6 +349,7 @@ export default function App() {
                         <Route path="parc" element={<ErrorBoundary><Assets /></ErrorBoundary>} />
                         <Route path="parc/:id" element={<ErrorBoundary><Assets /></ErrorBoundary>} />
                         <Route path="appels" element={<ErrorBoundary><Calls /></ErrorBoundary>} />
+                        <Route path="appels/:id" element={<ErrorBoundary><Calls /></ErrorBoundary>} />
                         <Route path="objets" element={<ErrorBoundary><Objects /></ErrorBoundary>} />
                         <Route path="objets/:id" element={<ErrorBoundary><Objects /></ErrorBoundary>} />
                         <Route path="changements" element={<ErrorBoundary><Changes /></ErrorBoundary>} />
@@ -409,6 +410,12 @@ export default function App() {
                         } />
                         <Route path="api-keys" element={<LegacySettings to="api" />} />
                         <Route path="newsletter" element={
+                          <RequireRole role="fondateur"><RequireDiscord><ErrorBoundary><Newsletter /></ErrorBoundary></RequireDiscord></RequireRole>
+                        } />
+                        <Route path="newsletter/:id" element={
+                          <RequireRole role="fondateur"><RequireDiscord><ErrorBoundary><Newsletter /></ErrorBoundary></RequireDiscord></RequireRole>
+                        } />
+                        <Route path="newsletter/:id/modifier" element={
                           <RequireRole role="fondateur"><RequireDiscord><ErrorBoundary><Newsletter /></ErrorBoundary></RequireDiscord></RequireRole>
                         } />
                         <Route path="login-logs" element={

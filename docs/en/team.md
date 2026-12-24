@@ -137,6 +137,17 @@ Each member finds the tickets of their teams in **My queue → My teams**. The t
 - **Team → Statistics** (founders): everyone's figures for the current month or the last one, compared with the month before.
 - **Analytics**: volume, response times, satisfaction, period comparison, reopenings, time spent, [reports](#reports), [report builder](#the-report-builder), [NOC mode](#noc-mode), exports, and weekly and monthly reports. The page opens on a [gallery](#the-report-gallery); the reports are in four groups (**Activity**, **Deadlines and quality**, **Team**, **Reports**). The **period** is chosen once, at the top (today, this week, this month, 7, 30 or 90 days, 12 months, custom dates of a year at most): it applies to all of them, except the forecast and the current state of open tickets, and stays in the page's address.
 
+## Writing to the whole team
+
+**Newsletter** menu (founders, space linked to Discord): a Discord private message to the whole team present. People on holiday are not told, and an account without Discord cannot receive it: the page names them before the sending.
+
+- **Write a message**: the text on the left, the message as it will arrive on the right. **Send me a test** writes to you alone.
+- **Now** asks for a confirmation, with the number of people. **Later** schedules it; you can change or cancel it until it leaves, and the list of recipients is made at that moment.
+- **The page of a message** says who received it, who missed it and why. **Retry the failures** writes only to those who did not receive it. **Stop the sending** leaves the message to those who already have it.
+- If Datick restarts during a sending, the rest leaves by itself and nobody receives the message twice. Whoever Datick was writing to at that moment is marked **Uncertain** and is not written to again.
+
+One sending a minute at most, 2000 characters title included.
+
 ## Dashboards
 
 **Boards** menu: everyone builds their **dashboards** out of **widgets** — a **counter** (open tickets, open and unassigned, my tickets, created or closed over the period, SLA objectives breached, waiting for the requester), a **curve** of tickets created and closed per day, a **list** of open tickets (urgent first), the rate of **SLA objectives met**, **satisfaction** (average, share of 4 or 5, distribution), **first contact resolution** (see below). Each widget has its **filters**: team, organisation (sub-organisations included), priority, period.
