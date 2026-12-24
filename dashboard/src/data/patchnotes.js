@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v20.3.0',
-    date: 'à venir',
+    date: '24 décembre 2026',
     title: 'Tout ce qui est branché, son état et comment le réparer',
     titleEn: 'Everything connected, its state and how to repair it',
     changes: [
