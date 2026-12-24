@@ -6,6 +6,13 @@ import { fmtDay } from './format';
 export const ASSET_STATUS = { in_use: 'En service', in_stock: 'En stock', maintenance: 'En maintenance', retired: 'Retiré' };
 export const STATUS_OPTIONS = Object.entries(ASSET_STATUS).map(([value, label]) => ({ value, label }));
 export const ASSET_RELATIONS = { depends_on: ['Dépend de', 'Nécessaire à'], installed_on: ['Installé sur', 'Héberge'], part_of: ['Fait partie de', 'Comprend'] };
+// v19.4 (utils/assetLife.js): why an element left the inventory, how a repair ended
+export const RETIRE_REASONS = { worn: 'Trop ancien', broken: 'Irréparable', sold: 'Vendu', given: 'Donné', recycled: 'Recyclé', returned: 'Rendu au loueur', lost: 'Perdu', stolen: 'Volé', other: 'Autre raison' };
+export const REPAIR_OUTCOME = { fixed: 'Réparé', unfixed: 'Non réparé', closed: 'Terminée' };
+export const OWNER_RULES = { any: 'Une personne ou une organisation', person: 'Toujours une personne', none: 'Personne en particulier' };
+export const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const daysTo = day => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${inDays(0)}T00:00:00Z`)) / 864e5);
+export const untilText = day => { const n = daysTo(day); return n < 0 ? `depuis ${-n} jour(s)` : n === 0 ? 'aujourd\'hui' : `dans ${n} jour(s)`; };
 // v8: what ends soon (30 days) or is over the seats
 export const soon = d => !!d && (new Date(`${d}T00:00:00`) - Date.now()) / 864e5 <= 30;
 export function lifecycleBadges(a) {

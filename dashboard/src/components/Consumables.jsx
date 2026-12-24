@@ -79,9 +79,10 @@ function Item({ id, canWrite, onChanged, onGone }) {
   );
 }
 
-export function Consumables({ canWrite }) {
+// first: the one to open at once (Parc → À traiter)
+export function Consumables({ canWrite, first = null }) {
   const [list, setList] = useState(null);
-  const [open, setOpen] = useState(null); // an id, or 'new'
+  const [open, setOpen] = useState(first); // an id, or 'new'
   const load = () => api.get('/consumables').then(r => setList(r.data.consumables || [])).catch(() => setList([]));
   useEffect(() => { load(); }, []);
   const create = async b => { try { const { data } = await api.post('/consumables', b); setOpen(data.id); load(); toast.success('Consommable enregistré'); } catch (err) { fail(err); } };

@@ -96,10 +96,32 @@ router.get('/export.csv', async (req, res, next) => {
     res.send(`\ufeff${await L.exportCsv(req.guildDb)}`);
   } catch (err) { next(err); }
 });
+// CSV (utils/assetImport.js). POST /import { csv, mapping?, options?, fileName? } writes; …/preview says
+// line by line what it would do, without writing (v19.4)
+const Import = require('../../utils/assetImport');
+const csvOf = req => (typeof req.body?.csv === 'string' ? req.body.csv.slice(0, 5 * 1024 * 1024) : '');
+router.post('/import/preview', async (req, res, next) => {
+  try {
+    if (!(await canWrite(req))) return res.status(403).json({ error: 'Permission « Répondre » requise' });
+    const r = await Import.run(req.guildDb, csvOf(req), dashboardActor(req), { dry: true, mapping: req.body?.mapping, options: req.body?.options });
+    send(res, r, () => res.json(r));
+  } catch (err) { next(err); }
+});
+router.get('/imports', async (req, res, next) => { try { res.json({ imports: await Import.list(req.guildDb) }); } catch (err) { next(err); } });
+router.get('/imports/:id/undo', async (req, res, next) => { try { const r = await Import.undoPlan(req.guildDb, id(req)); send(res, r, () => res.json(r)); } catch (err) { next(err); } });
+router.post('/imports/:id/undo', async (req, res, next) => {
+  try {
+    if (!(await canWrite(req))) return res.status(403).json({ error: 'Permission « Répondre » requise' });
+    const r = await Import.undo(req.guildDb, id(req), dashboardActor(req));
+    send(res, r, async () => { await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'asset_import_undo', details: { import: id(req), removed: r.removed } }); res.json(r); });
+  } catch (err) { next(err); }
+});
+// v19.4: every licence, and the contracts of every organisation
+router.get('/licences', async (req, res, next) => { try { res.json(await require('../../utils/assetLifecycle').everything(req.guildDb)); } catch (err) { next(err); } });
 router.post('/import', async (req, res, next) => {
   try {
     if (!(await canWrite(req))) return res.status(403).json({ error: 'Permission « Répondre » requise' });
-    const r = await L.importCsv(req.guildDb, typeof req.body?.csv === 'string' ? req.body.csv.slice(0, 5 * 1024 * 1024) : '', dashboardActor(req));
+    const r = await Import.run(req.guildDb, csvOf(req), dashboardActor(req), { mapping: req.body?.mapping, options: req.body?.options, fileName: typeof req.body?.fileName === 'string' ? req.body.fileName : '' });
     if (r.error) return res.status(400).json({ error: r.error });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'asset_import', details: { created: r.created, updated: r.updated, errors: r.errors.length } });
     res.json(r);
@@ -109,7 +131,7 @@ router.post('/import', async (req, res, next) => {
 // The filters of the list, the same for its labels
 const Hands = require('../../utils/assetHands');
 const one = v => (typeof v === 'string' ? v : null);
-const filtersOf = q => ({ typeId: one(q.type), status: one(q.status), orgId: one(q.organization), contactId: one(q.contact), q: one(q.q) || '', expiring: q.expiring === '1', unseen: q.unseen === '1', people: true, sort: one(q.sort) || 'name', dir: one(q.dir) });
+const filtersOf = q => ({ typeId: one(q.type), status: one(q.status), orgId: one(q.organization), contactId: one(q.contact), q: one(q.q) || '', expiring: q.expiring === '1', unseen: q.unseen === '1', importId: one(q.import), people: true, sort: one(q.sort) || 'name', dir: one(q.dir) });
 router.get('/', async (req, res, next) => {
   try {
     const q = req.query;
@@ -138,6 +160,7 @@ router.get('/labels', async (req, res, next) => {
     res.type('html').send(html);
   } catch (err) { next(err); }
 });
+const Life = require('../../utils/assetLife'); // v19.4
 // ── Loans (utils/assetLoans.js, v14.2): read by the staff, written with the reply_ticket permission ──
 const Loans = require('../../utils/assetLoans');
 const writer = async (req, res, next) => ((await canWrite(req)) ? next() : res.status(403).json({ error: 'Permission « Répondre » requise' }));
@@ -149,6 +172,8 @@ const seen = async (req, loans) => {
   const ok = new Set((await req.guildDb(`SELECT t.id FROM tickets t WHERE t.id IN (?) AND ${vis.sql}`, [ids, ...vis.params])).map(t => t.id));
   return loans.map(l => (l.ticketId && !ok.has(l.ticketId) ? { ...l, ticketId: null } : l));
 };
+// v19.4: the ticket of a repair, too; an element read again whatever the action
+const clear = async (req, a) => { const repairs = await seen(req, a.repairs || []); return { ...a, repairs, repair: repairs.find(r => !r.returnedOn) || null }; };
 router.get('/loans', async (req, res, next) => { try { res.json({ loans: await seen(req, await Loans.list(req.guildDb, { view: String(req.query.view || 'active') })) }); } catch (err) { next(err); } });
 router.get('/loans/available', async (req, res, next) => { try { res.json({ assets: await Loans.available(req.guildDb, { from: req.query.from, to: req.query.to }) }); } catch (err) { next(err); } });
 router.get('/loans/people', writer, async (req, res, next) => { try { res.json({ people: await Loans.people(req.guildDb, req.query.q) }); } catch (err) { next(err); } });
@@ -164,6 +189,26 @@ router.post('/loans/:loanId/out', writer, loanAct((req, l) => Loans.handOver(req
 router.post('/loans/:loanId/return', writer, loanAct((req, l) => Loans.giveBack(req.guildDb, l, req.body || {}, dashboardActor(req))));
 router.post('/loans/:loanId/extend', writer, loanAct((req, l) => Loans.extend(req.guildDb, l, req.body?.dueOn, dashboardActor(req))));
 router.post('/loans/:loanId/cancel', writer, loanAct((req, l) => Loans.cancel(req.guildDb, l, dashboardActor(req))));
+// ── What waits for someone (utils/assetAttention.js, v19.4) ──
+const Todo = require('../../utils/assetAttention');
+router.get('/attention', async (req, res, next) => { try { res.json(await Todo.overview(req.guildDb, { manage: await canTypes(req) })); } catch (err) { next(err); } });
+router.get('/attention/aside', async (req, res, next) => { try { res.json({ items: await Todo.setAsideList(req.guildDb, { manage: await canTypes(req) }) }); } catch (err) { next(err); } });
+router.get('/attention/:kind', async (req, res, next) => {
+  try {
+    if (!Todo.has(req.params.kind, await canTypes(req))) return res.status(404).json({ error: 'Sujet inconnu' });
+    res.json(await Todo.page(req.guildDb, req.params.kind, { offset: Math.max(0, parseInt(req.query.offset) || 0) }));
+  } catch (err) { next(err); }
+});
+router.post('/attention/:kind/:ref/aside', writer, async (req, res, next) => {
+  try {
+    const manage = await canTypes(req), days = req.body?.days ?? null;
+    const r = await Todo.setAside(req.guildDb, req.params.kind, req.params.ref, { days }, dashboardActor(req), { manage });
+    send(res, r, async () => { await journal(req, 'asset_set_aside', { kind: req.params.kind, name: r.name, days }); res.json({ ok: true }); });
+  } catch (err) { next(err); }
+});
+router.delete('/attention/:kind/:ref/aside', writer, async (req, res, next) => {
+  try { const r = await Todo.bringBack(req.guildDb, req.params.kind, req.params.ref); send(res, r, () => res.json({ ok: true })); } catch (err) { next(err); }
+});
 router.get('/:id/loans', async (req, res, next) => { try { res.json({ loans: await seen(req, await Loans.ofAsset(req.guildDb, id(req))) }); } catch (err) { next(err); } });
 router.post('/:id/loans', writer, async (req, res, next) => {
   try {
@@ -176,9 +221,12 @@ router.get('/:id', async (req, res, next) => {
   try {
     const a = await A.getAsset(req.guildDb, id(req));
     if (!a) return res.status(404).json({ error: 'Élément introuvable' });
-    res.json({ ...a, loan: (await Hands.loansOf(req.guildDb, [a.id]))[a.id] || null, linked: await L.ofAsset(req.guildDb, a.id, await visibilityFilter(req, 't.visibility_grade_id')) });
+    res.json(await whole(req, a.id, a));
   } catch (err) { next(err); }
 });
+// v19.4: the rest of its history, and what leaving the inventory would do
+router.get('/:id/history', async (req, res, next) => { try { res.json({ history: await A.historyOf(req.guildDb, id(req), { offset: Math.max(0, parseInt(req.query.offset) || 0) }) }); } catch (err) { next(err); } });
+router.get('/:id/retire', async (req, res, next) => { try { const p = await Life.retirePreview(req.guildDb, id(req)); if (!p) return res.status(404).json({ error: 'Élément introuvable' }); res.json(p); } catch (err) { next(err); } });
 // v15.3: its map — what it rests on and what rests on it
 router.get('/:id/map', async (req, res, next) => {
   try {
@@ -191,17 +239,17 @@ router.use(async (req, res, next) => (req.method === 'GET' || await canWrite(req
 router.post('/', async (req, res, next) => {
   try {
     const r = await A.createAsset(req.guildDb, req.body || {}, dashboardActor(req));
-    send(res, r, async () => res.json(await A.getAsset(req.guildDb, r.id)));
+    send(res, r, async () => res.json(await clear(req, await A.getAsset(req.guildDb, r.id))));
   } catch (err) { next(err); }
 });
 router.put('/:id', async (req, res, next) => {
   try {
     const r = await A.updateAsset(req.guildDb, id(req), req.body || {}, dashboardActor(req));
-    send(res, r, async () => res.json(await A.getAsset(req.guildDb, id(req))));
+    send(res, r, async () => res.json(await clear(req, await A.getAsset(req.guildDb, id(req)))));
   } catch (err) { next(err); }
 });
 // v15.3: one value of its page. Of the fields of its type, only those given change
-const whole = async (req, assetId) => ({ ...(await A.getAsset(req.guildDb, assetId)), loan: (await Hands.loansOf(req.guildDb, [assetId]))[assetId] || null, linked: await L.ofAsset(req.guildDb, assetId, await visibilityFilter(req, 't.visibility_grade_id')) });
+const whole = async (req, assetId, known = null) => clear(req, { ...(known || await A.getAsset(req.guildDb, assetId)), loan: (await Hands.loansOf(req.guildDb, [assetId]))[assetId] || null, linked: await L.ofAsset(req.guildDb, assetId, await visibilityFilter(req, 't.visibility_grade_id')) });
 const journal = (req, action, details, targetId = null) => recordEvent(req.guildDb, { actor: dashboardActor(req), action, ...(targetId ? { targetType: 'asset', targetId } : {}), details });
 router.patch('/:id', async (req, res, next) => {
   try {
@@ -216,10 +264,18 @@ router.post('/bulk', async (req, res, next) => {
     send(res, r, async () => { if (r.done) await journal(req, 'asset_bulk', { action: req.body.action, done: r.done, errors: r.errors.length }); res.json(r); });
   } catch (err) { next(err); }
 });
-for (const [path, act, event] of [['hand-over', Hands.handOver, 'asset_hand_over'], ['take-back', Hands.takeBack, 'asset_take_back']]) {
+// v19.4: repairs and the way out (utils/assetLife.js)
+const startRepair = async (db, assetId, body, actor, req) => {
+  const ticketId = Number(body.ticketId) || null;
+  if (ticketId && !(await targetOk(req, 'ticket', ticketId))) return { error: 'Ticket introuvable', status: 404 };
+  const r = await Life.startRepair(db, assetId, body, actor);
+  if (r.ok && ticketId) await L.link(db, assetId, 'ticket', ticketId);
+  return r;
+};
+for (const [path, act, event] of [['hand-over', Hands.handOver, 'asset_hand_over'], ['take-back', Hands.takeBack, 'asset_take_back'], ['repair', startRepair, 'asset_repair'], ['repaired', Life.endRepair, 'asset_repaired'], ['retire', Life.retire, 'asset_retire']]) {
   router.post(`/:id/${path}`, async (req, res, next) => {
     try {
-      const r = await act(req.guildDb, id(req), req.body || {}, dashboardActor(req));
+      const r = await act(req.guildDb, id(req), req.body || {}, dashboardActor(req), req);
       send(res, r, async () => { await journal(req, event, {}, id(req)); res.json(await whole(req, id(req))); });
     } catch (err) { next(err); }
   });
@@ -237,26 +293,26 @@ router.post('/:id/assignments', async (req, res, next) => {
   try {
     const r = await require('../../utils/assetLifecycle').assign(req.guildDb, id(req), req.body || {}, dashboardActor(req));
     if (r.error) return res.status(r.status || 400).json({ error: r.error });
-    res.json({ ...(await A.getAsset(req.guildDb, id(req))), over: r.over });
+    res.json({ ...(await clear(req, await A.getAsset(req.guildDb, id(req)))), over: r.over });
   } catch (err) { next(err); }
 });
 router.delete('/:id/assignments/:assignmentId', async (req, res, next) => {
   try {
-    const r = await require('../../utils/assetLifecycle').unassign(req.guildDb, id(req), parseInt(req.params.assignmentId) || 0);
+    const r = await require('../../utils/assetLifecycle').unassign(req.guildDb, id(req), parseInt(req.params.assignmentId) || 0, dashboardActor(req));
     if (r.error) return res.status(r.status || 400).json({ error: r.error });
-    res.json(await A.getAsset(req.guildDb, id(req)));
+    res.json(await clear(req, await A.getAsset(req.guildDb, id(req))));
   } catch (err) { next(err); }
 });
 router.post('/:id/relations', async (req, res, next) => {
   try {
     const r = await A.relate(req.guildDb, id(req), req.body?.to, req.body?.kind, dashboardActor(req));
-    send(res, r, async () => res.json(await A.getAsset(req.guildDb, id(req))));
+    send(res, r, async () => res.json(await clear(req, await A.getAsset(req.guildDb, id(req)))));
   } catch (err) { next(err); }
 });
 router.delete('/:id/relations/:to/:kind', async (req, res, next) => {
   try {
     await A.unrelate(req.guildDb, id(req), parseInt(req.params.to) || 0, String(req.params.kind), dashboardActor(req));
-    res.json(await A.getAsset(req.guildDb, id(req)));
+    res.json(await clear(req, await A.getAsset(req.guildDb, id(req))));
   } catch (err) { next(err); }
 });
 

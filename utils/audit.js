@@ -243,6 +243,11 @@ const ACTIONS = {
   asset_update:             ['Élément du parc modifié', 'config'], // v15.3
   asset_bulk:               ['Éléments du parc modifiés ensemble', 'config'],
   asset_hand_over:          ['Élément du parc remis', 'config'],
+  asset_repair:             ['Élément du parc en réparation', 'config'], // v19.4
+  asset_repaired:           ['Retour de réparation', 'config'],
+  asset_retire:             ['Élément sorti du parc', 'config'],
+  asset_set_aside:          ['Point du parc mis de côté', 'config'],
+  asset_import_undo:        ['Import du parc défait', 'config'],
   asset_take_back:          ['Élément du parc rendu', 'config'],
   asset_delete:             ['Élément du parc supprimé', 'config'],
   asset_import:             ['Import du parc', 'config'],

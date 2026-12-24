@@ -25,17 +25,23 @@ async function takeBack(db, id, input = {}, actor) {
   const loan = await loanOut(db, id);
   if (loan) return Loans.giveBack(db, loan.id, input, actor);
   if (!a.owner_contact_id) return { error: 'Personne n\'a cet élément', status: 409 };
-  return A.updateAsset(db, id, { ownerContactId: null, ...(a.status === 'retired' ? {} : { status: input.maintenance ? 'maintenance' : 'in_stock' }) }, actor);
+  // v19.4: given up while it is being repaired: the repair goes on
+  const repaired = a.status === 'maintenance' && (await db('SELECT 1 FROM asset_repairs WHERE asset_id = ? AND returned_on IS NULL', [id])).length > 0;
+  return A.updateAsset(db, id, { ownerContactId: null, ...(a.status === 'retired' || repaired ? {} : { status: input.maintenance ? 'maintenance' : 'in_stock' }) }, actor);
 }
 
-// Several elements: { ids, action: status | location | person | return, value } → { done, errors: [{ id, name, error }] }
+// Several elements: { ids, action: status | location | person | return | repair | retire | organization | warranty, value } → { done, errors: [{ id, name, error }] }
 async function bulk(db, { ids, action, value } = {}, actor) {
   const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter(n => Number.isInteger(n) && n > 0))];
   if (!list.length) return { error: 'Choisis au moins un élément' };
   if (list.length > MAX_BULK) return { error: `${MAX_BULK} éléments au plus à la fois` };
   if (action === 'status' && !A.STATUSES.includes(value)) return { error: 'Statut invalide' };
   if (action === 'location' && typeof value !== 'string') return { error: 'Lieu invalide' };
-  const actions = { status: id => A.updateAsset(db, id, { status: value }, actor), location: id => A.updateAsset(db, id, { location: value }, actor), person: id => handOver(db, id, { contactId: value }, actor), return: id => takeBack(db, id, {}, actor) };
+  // v19.4: utils/assetLife.js
+  const Life = require('./assetLife'), v = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  if (action === 'organization' && value && !(await db('SELECT 1 FROM organizations WHERE id = ?', [Number(value) || 0])).length) return { error: 'Organisation introuvable' };
+  const actions = { repair: id => Life.startRepair(db, id, v, actor), retire: id => Life.retire(db, id, v, actor), organization: id => A.updateAsset(db, id, { ownerOrgId: Number(value) || null }, actor), warranty: id => A.updateAsset(db, id, { warrantyEndsOn: value || null }, actor),
+    status: id => A.updateAsset(db, id, { status: value }, actor), location: id => A.updateAsset(db, id, { location: value }, actor), person: id => handOver(db, id, { contactId: value }, actor), return: id => takeBack(db, id, {}, actor) };
   const run = typeof action === 'string' && Object.hasOwn(actions, action) ? actions[action] : null;
   if (typeof run !== 'function') return { error: 'Action inconnue' };
   const names = new Map((await db('SELECT id, name FROM assets WHERE id IN (?)', [list])).map(a => [a.id, a.name]));

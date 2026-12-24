@@ -124,7 +124,7 @@ async function handOverNow(q, l, step) {
   if (['maintenance', 'retired'].includes(a?.status)) return { error: 'Cet élément est en maintenance ou retiré', status: 409 };
   const r = await q('UPDATE asset_loans SET out_at = NOW() WHERE id = ? AND out_at IS NULL AND returned_at IS NULL AND cancelled_at IS NULL', [l.id]);
   if (!r.affectedRows) return { error: 'Ce prêt n\'est plus à remettre', status: 409 };
-  await q("UPDATE assets SET status = 'in_use' WHERE id = ? AND status = 'in_stock'", [l.asset_id]);
+  await q("UPDATE assets SET status = 'in_use', status_since = NOW() WHERE id = ? AND status = 'in_stock'", [l.asset_id]);
   return step(q, l, 'out', `remis, retour le ${ymd(l.due_on)}`);
 }
 async function withLoan(db, id, actor, run) {
@@ -147,7 +147,7 @@ const handOver = (db, id, actor) => withLoan(db, id, actor, async (q, l, step) =
 const giveBack = (db, id, input = {}, actor) => withLoan(db, id, actor, async (q, l, step) => {
   const r = await q('UPDATE asset_loans SET returned_at = NOW(), return_note = ? WHERE id = ? AND out_at IS NOT NULL AND returned_at IS NULL', [note(input.note), l.id]);
   if (!r.affectedRows) return { error: 'Ce prêt n\'est pas en cours', status: 409 };
-  await q("UPDATE assets SET status = ? WHERE id = ? AND status <> 'retired'", [input.maintenance ? 'maintenance' : 'in_stock', l.asset_id]);
+  await q("UPDATE assets SET status = ?, status_since = NOW() WHERE id = ? AND status <> 'retired'", [input.maintenance ? 'maintenance' : 'in_stock', l.asset_id]);
   return step(q, l, 'returned', input.maintenance ? 'rendu, en maintenance' : 'rendu');
 });
 const extend = (db, id, dueOn, actor) => withLoan(db, id, actor, async (q, l, step) => {
@@ -208,4 +208,4 @@ async function runReminders() {
   }
 }
 
-module.exports = { list, ofAsset, get, available, people, create, handOver, giveBack, extend, cancel, remind, runReminders, stateOf };
+module.exports = { today, realDate, list, ofAsset, get, available, people, create, handOver, giveBack, extend, cancel, remind, runReminders, stateOf };

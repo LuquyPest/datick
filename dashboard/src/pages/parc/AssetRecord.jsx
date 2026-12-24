@@ -1,57 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { HandHelping, Loader2, MonitorCog, QrCode, Trash2, Undo2, X } from 'lucide-react';
+import { Ellipsis, HandHelping, Loader2, LogOut, MonitorCog, QrCode, Trash2, Undo2, Wrench, X } from 'lucide-react';
 import api from '../../api';
 import toast from 'react-hot-toast';
 import { AssetLoans } from '../../components/AssetLoans';
 import AssetMap from '../../components/AssetMap';
 import { AssetSightings } from '../../components/AssetSources';
 import ContractsPanel from '../../components/ContractsPanel';
+import { Popover } from '../../components/FilterChips';
 import ObjectPicker, { INPUT, searchAssets, searchPeople, searchTickets } from '../../components/ObjectPicker';
 import { FieldProperty, PickProperty, TextProperty } from '../../components/PropertyFields';
 import RecordPage, { PRIMARY, Property, SECONDARY, TextBlock } from '../../components/RecordPage';
-import { ASSET_RELATIONS, ASSET_STATUS, STATUS_OPTIONS, printLabels, soon } from '../../utils/assets';
+import { uiLocale } from '../../i18n';
+import { ASSET_RELATIONS, ASSET_STATUS, REPAIR_OUTCOME, RETIRE_REASONS, STATUS_OPTIONS, printLabels, soon, untilText } from '../../utils/assets';
 import { confirmToast } from '../../utils/confirmToast';
-import { fmtDate, fmtDay } from '../../utils/format';
+import { fmtDay } from '../../utils/format';
+import { HandOver, RepairEnd, RepairStart, Retire } from './Gestures';
+import History, { Life, lifeOf } from './History';
 
-// The page of an element of the inventory (v15.3): read first, one value changed at a time
+// The page of an element of the inventory (v15.3): read first, one value changed at a time. v19.4: who has
+// it, its tickets, its dates, its links and its life are read at once; one gesture open at a time
 const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
 const TITLE = 'text-sm font-semibold text-ink-1';
+const ITEM = 'w-full flex items-center gap-2 text-left px-2.5 py-2 rounded-lg text-xs text-ink-2 hover:bg-overlay/6 hover:text-ink-1';
 const TONE = { in_use: 'text-emerald-300 border-emerald-500/25 bg-emerald-500/8', in_stock: 'text-sky-300 border-sky-500/25 bg-sky-500/8', maintenance: 'text-amber-300 border-amber-500/25 bg-amber-500/8', retired: 'text-ink-3 border-overlay/10 bg-overlay/4' };
 export const AssetStatus = ({ of }) => <span className={`inline-flex px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${TONE[of] || TONE.retired}`}>{ASSET_STATUS[of] || of}</span>;
 const failed = err => { toast.error(err.response?.data?.error || 'Erreur'); return false; };
-const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-
-// Handing it over: who, and until when if it is a loan
-function HandOver({ a, act, onDone }) {
-  const [who, setWho] = useState(null);
-  const [loan, setLoan] = useState(a.loanable);
-  const [dueOn, setDueOn] = useState(inDays(7));
-  const [note, setNote] = useState('');
-  const go = async e => {
-    e.preventDefault();
-    if (await act(api.post(`/assets/${a.id}/hand-over`, { contactId: who.contactId, staffId: who.staffId, ...(loan ? { dueOn, note } : {}) }), 'Matériel remis')) onDone();
-  };
-  return (
-    <form onSubmit={go} className="rounded-2xl border border-primary/30 bg-primary/5 p-4 space-y-3 max-w-2xl">
-      <h2 className={TITLE}>Remettre à quelqu'un</h2>
-      <ObjectPicker autoFocus value={who} onPick={setWho} search={searchPeople(loan)} label="À qui le remettre" placeholder="Nom ou adresse e-mail" />
-      {a.loanable && (
-        <div role="radiogroup" aria-label="Pour combien de temps" className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-2">
-          <label className="flex items-center gap-1.5"><input type="radio" name="remise" checked={loan} onChange={() => setLoan(true)} className="accent-primary" />Un prêt, à rendre</label>
-          <label className="flex items-center gap-1.5"><input type="radio" name="remise" checked={!loan} onChange={() => { setLoan(false); if (who?.staffId) setWho(null); }} className="accent-primary" />Pour de bon</label>
-        </div>
-      )}
-      {loan ? (
-        <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
-          <label className="text-[11px] text-ink-3">À rendre le<input type="date" required value={dueOn} min={inDays(0)} onChange={e => setDueOn(e.target.value)} className={`${INPUT} mt-0.5`} /></label>
-          <label className="text-[11px] text-ink-3">Note<input value={note} onChange={e => setNote(e.target.value)} maxLength={500} placeholder="Accessoires, état au départ…" className={`${INPUT} mt-0.5`} /></label>
-        </div>
-      ) : <p className="text-xs text-ink-3">Cette personne devient le propriétaire de l'élément, qui passe en service.</p>}
-      <div className="flex gap-1.5"><button type="submit" disabled={!who || (loan && !dueOn)} className={PRIMARY}>Remettre maintenant</button><button type="button" onClick={onDone} className={SECONDARY}>Annuler</button></div>
-    </form>
-  );
-}
 
 function Seats({ a, act, canEdit }) {
   const [kind, setKind] = useState('person');
@@ -141,35 +115,60 @@ function Linked({ a, reload, canEdit }) {
   );
 }
 
-// The history: what each word of the server says to a reader
-const WORDS = { type: 'Type', nom: 'Nom', statut: 'Statut', 'n° de série': 'N° de série', lieu: 'Lieu', notes: 'Notes', contact: 'Propriétaire', 'contact avant': 'Propriétaire précédent', organisation: 'Organisation', champs: 'Champs', 'fin de garantie': 'Fin de garantie', 'fin du support': 'Fin du support éditeur',
-  sièges: 'Sièges', 'échéance de licence': 'Échéance de licence', coût: 'Coût', 'prêt possible': 'Se prête', prêt: 'Prêt', assigned: 'Siège attribué', relation: 'Relation', relationRemoved: 'Relation retirée' };
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-function Entry({ name, value }) {
-  if (name === 'created') return <span>Création</span>;
-  const words = name === 'statut' ? ASSET_STATUS[value] : name === 'prêt possible' ? (Number(value) ? 'Oui' : 'Non') : ['notes', 'champs'].includes(name) ? 'modifié' : null;
-  const relation = /^relation/.test(name) ? String(value).replace(/\b(depends_on|installed_on|part_of)\b/, '·') : null;
-  const text = relation ?? (DAY.test(value) ? fmtDay(value) : name === 'assigned' ? '' : String(value));
-  return <span><span className="text-ink-3">{WORDS[name] || name}</span>{(words || text) && ' '}{words ? <span>{words}</span> : <span translate="no">{text}</span>}</span>;
+// What one wants to know first (v19.4): who has it, what is wrong with it, what ends, whether it is still there
+function Fact({ label, children, sub, tone = 'text-ink-1' }) {
+  return <div className="rounded-2xl border border-overlay/6 bg-surface-card px-4 py-3 min-w-0"><dt className="text-[11px] text-ink-3">{label}</dt><dd className={`mt-0.5 text-sm font-semibold wrap-anywhere ${tone}`}>{children}{sub && <span className="block text-xs font-normal text-ink-3">{sub}</span>}</dd></div>;
 }
-function History({ list }) {
-  if (!list.length) return <p className="text-sm text-ink-3">Rien pour le moment.</p>;
+function Facts({ a, open }) {
+  const day = d => fmtDay(String(d).slice(0, 10));
+  const end = [['Garantie', a.warrantyEndsOn], ['Support éditeur', a.supportEndsOn], ['Licence', a.licenceExpiresOn]].filter(([, d]) => d).sort((x, y) => x[1].localeCompare(y[1]))[0];
+  const seen = a.sightings?.[0], tickets = open.length;
+  const spent = (a.cost || 0) + (a.repairs || []).reduce((n, r) => n + (r.cost || 0), 0);
   return (
-    <ol className="rounded-2xl border border-overlay/6 bg-surface-card divide-y divide-overlay/5" aria-label="Historique de l'élément">
-      {list.map((h, i) => (
-        <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-xs text-ink-1">
-          {Object.entries(h.changes).map(([k, v]) => <Entry key={k} name={k} value={v} />)}
-          <span className="ml-auto text-ink-3"><span translate="no">{h.by}</span> · <time>{fmtDate(h.at)}</time></span>
-        </li>
-      ))}
-    </ol>
+    <dl aria-label="En bref" className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
+      <Fact label="Entre les mains de" tone={a.loan?.late ? 'text-red-400' : a.loan || a.ownerContactId ? 'text-ink-1' : 'text-ink-3'}
+        sub={a.loan ? (a.loan.late ? `à rendre depuis le ${fmtDay(a.loan.dueOn)}` : `à rendre le ${fmtDay(a.loan.dueOn)}`) : a.ownerContactId ? <><span>depuis le</span> <time>{day(a.ownerSince || a.createdAt)}</time></> : a.ownerOrgName ? <span translate="no">{a.ownerOrgName}</span> : null}>
+        {a.loan ? <span translate="no">{a.loan.person || '—'}</span> : a.ownerContactName ? <span translate="no">{a.ownerContactName}</span> : 'Personne'}
+      </Fact>
+      <Fact label="Tickets ouverts" sub={open[0] && <Link to={`/tickets/${open[0].id}`} translate="no" className="block truncate hover:text-primary-light">{`#${open[0].id} ${open[0].subject || ''}`}</Link>}>{tickets || 'Aucun'}</Fact>
+      <Fact label="Prochaine échéance" tone={end && a.status !== 'retired' && soon(end[1]) ? 'text-amber-400' : end ? 'text-ink-1' : 'text-ink-3'} sub={end && <><span>{end[0]}</span>, <span>{untilText(end[1])}</span></>}>{end ? fmtDay(end[1]) : 'Aucune'}</Fact>
+      {seen ? <Fact label="Vu par une source" sub={<span translate="no">{seen.source}</span>}>{day(seen.seenAt)}</Fact>
+        : a.createdAt && <Fact label="Dans le parc depuis">{day(a.createdAt)}</Fact>}
+      {spent > 0 && <Fact label="Coût total" sub={a.repairs?.some(r => r.cost) ? 'achat et réparations' : 'achat'}>{spent.toLocaleString(uiLocale())}</Fact>}
+    </dl>
   );
 }
+// Its state when it is not simply in use: in repair, or out of the inventory, and the way back
+function State({ a, canEdit, open, patch }) {
+  const r = a.repair;
+  if (a.status === 'maintenance') return (
+    <section aria-label="Réparation en cours" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/5 px-4 py-3">
+      <Wrench size={17} className="shrink-0 text-amber-400" aria-hidden="true" />
+      <div className="min-w-0 flex-1 basis-56 text-xs text-ink-2">
+        <p className="text-sm font-semibold text-ink-1">{r ? <><span>En réparation :</span> <span translate="no">{r.reason}</span></> : 'En maintenance'}</p>
+        <p>{r?.provider && <><span translate="no">{r.provider}</span> · </>}{(r?.sentOn || a.statusSince) && <><span>depuis le</span> <time>{fmtDay(String(r?.sentOn || a.statusSince).slice(0, 10))}</time></>}{r?.expectedOn && <> · <span className={r.late ? 'text-red-400' : undefined}>{`retour prévu le ${fmtDay(r.expectedOn)}`}</span></>}{r?.reference && <> · <span translate="no">{r.reference}</span></>}{r?.ticketId && <> · <Link to={`/tickets/${r.ticketId}`} className="text-primary-light underline">{`#${r.ticketId}`}</Link></>}</p>
+      </div>
+      {canEdit && !r && <button type="button" onClick={() => open('repair')} className={SECONDARY}>Décrire la réparation</button>}
+      {canEdit && <button type="button" onClick={() => open('back')} className={PRIMARY}>Retour de réparation</button>}
+    </section>
+  );
+  if (a.status === 'retired') return (
+    <section aria-label="Sorti du parc" className="flex flex-wrap items-center gap-3 rounded-2xl border border-overlay/10 bg-overlay/4 px-4 py-3">
+      <LogOut size={17} className="shrink-0 text-ink-3" aria-hidden="true" />
+      <div className="min-w-0 flex-1 basis-56 text-xs text-ink-2"><p className="text-sm font-semibold text-ink-1">{a.retiredReason ? <><span>Sorti du parc :</span> <span>{RETIRE_REASONS[a.retiredReason] || a.retiredReason}</span></> : 'Sorti du parc'}</p>
+        <p>{a.retiredOn && <><span>le</span> <time>{fmtDay(a.retiredOn)}</time></>}{a.retiredNote && <> · <span translate="no">{a.retiredNote}</span></>}</p></div>
+      {canEdit && <button type="button" onClick={() => patch({ status: 'in_stock' })} className={SECONDARY}>Remettre dans le parc</button>}
+    </section>
+  );
+  return null;
+}
+const Card = ({ title, more, children }) => <section className={CARD}><div className="flex items-baseline justify-between gap-3"><h2 className={TITLE}>{title}</h2>{more}</div>{children}</section>;
+const Tab = ({ to, children }) => <Link to={`?onglet=${to}`} replace className="py-1 text-xs text-primary-light hover:underline whitespace-nowrap">{children}</Link>;
 
 export default function AssetRecord({ id, types, orgs, can, onChanged }) {
   const navigate = useNavigate();
   const [a, setA] = useState(null);
-  const [handing, setHanding] = useState(false);
+  const [gesture, setGesture] = useState(null); // hand | repair | back | retire
   const [version, setVersion] = useState(0); // the map and the loans are read again
   const canEdit = can('reply_ticket');
   const reload = () => api.get(`/assets/${id}`).then(r => { setA(r.data); setVersion(n => n + 1); });
@@ -182,20 +181,20 @@ export default function AssetRecord({ id, types, orgs, can, onChanged }) {
   const set = k => (canEdit ? v => patch({ [k]: v === '' ? null : v }) : undefined);
   const number = k => (canEdit ? v => patch({ [k]: v === '' ? null : Number(v) }) : undefined);
   const remove = async () => {
-    if (!await confirmToast(`Supprimer « ${a.name} » ?`)) return;
+    if (!await confirmToast(`Supprimer « ${a.name} » et son historique ? Pour un matériel vendu, perdu ou recyclé, « Sortir du parc » garde sa fiche.`)) return;
     try { await api.delete(`/assets/${id}`); onChanged(); navigate('/parc'); } catch (err) { failed(err); }
   };
   const type = types.find(t => t.id === a.typeId);
   const linked = a.linked || { tickets: [], problems: [], changes: [] };
   const taken = a.loan || a.ownerContactId, usable = !['maintenance', 'retired'].includes(a.status);
   const end = (label, key) => <TextProperty label={label} type="date" value={a[key]} display={a[key] && <span className={soon(a[key]) ? 'text-amber-400' : undefined}>{fmtDay(a[key])}</span>} onSave={set(key)} />;
-  const ends = [['Garantie', a.warrantyEndsOn], ['Support éditeur', a.supportEndsOn], ['Licence', a.licenceExpiresOn]].filter(([, d]) => soon(d));
+  const openTickets = linked.tickets.filter(t => t.status === 'open'), life = lifeOf(a);
+
+  const Form = { hand: HandOver, repair: RepairStart, back: RepairEnd, retire: Retire }[gesture];
 
   const overview = (
     <>
-      {ends.length > 0 && a.status !== 'retired' && (
-        <ul aria-label="Échéances proches" className="rounded-2xl border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-sm text-amber-300 space-y-0.5">{ends.map(([l, d]) => <li key={l}><span>{l}</span> : <span>{`fin le ${fmtDay(d)}`}</span></li>)}</ul>
-      )}
+      <Facts a={a} open={openTickets} />
       {type?.fields.length > 0 && (
         <section className={CARD}>
           <h2 className={TITLE}>Caractéristiques</h2>
@@ -203,7 +202,21 @@ export default function AssetRecord({ id, types, orgs, can, onChanged }) {
         </section>
       )}
       <TextBlock title="Notes" value={a.notes} onSave={canEdit ? v => patch({ notes: v }) : undefined} placeholder="Ce que l'équipe doit savoir sur cet élément." />
+      <div className="grid gap-4 md:grid-cols-2 items-start">
+        <Card title="Tickets ouverts" more={<Tab to="tickets">Tous les tickets</Tab>}>
+          {openTickets.length ? <ul className="mt-1 divide-y divide-overlay/5 text-sm">{openTickets.slice(0, 4).map(t => <li key={t.id} className="py-1.5"><Link to={`/tickets/${t.id}`} translate="no" className="text-ink-1 hover:text-primary-light wrap-anywhere">{`#${t.id} ${t.subject || ''}`}</Link></li>)}</ul> : <p className="mt-1 text-sm text-ink-3">Aucun ticket ouvert.</p>}
+        </Card>
+        <Card title="Ses liens" more={<Tab to="relations">Voir la carte</Tab>}>
+          {a.relations.length || a.licences?.length ? (
+            <ul className="mt-1 divide-y divide-overlay/5 text-sm">
+              {a.relations.slice(0, 4).map(r => <li key={`${r.direction}-${r.id}-${r.kind}`} className="flex flex-wrap items-baseline gap-x-2 py-1.5"><span className="text-xs text-ink-3">{ASSET_RELATIONS[r.kind]?.[r.direction === 'out' ? 0 : 1]}</span><Link to={`/parc/${r.id}`} translate="no" className="text-ink-1 hover:text-primary-light wrap-anywhere">{r.name}</Link></li>)}
+              {(a.licences || []).slice(0, 4).map(l => <li key={`l${l.id}`} className="flex flex-wrap items-baseline gap-x-2 py-1.5"><span className="text-xs text-ink-3">Licence</span><Link to={`/parc/${l.id}?onglet=garantie`} translate="no" className="text-ink-1 hover:text-primary-light wrap-anywhere">{l.name}</Link></li>)}
+            </ul>
+          ) : <p className="mt-1 text-sm text-ink-3">Relié à rien.</p>}
+        </Card>
+      </div>
       <AssetSightings sightings={a.sightings} />
+      {life.length > 0 && <section aria-label="Derniers événements" className="space-y-2"><div className="flex items-baseline justify-between gap-3"><h2 className={TITLE}>Derniers événements</h2><Tab to="activite">Tout l'historique</Tab></div><Life list={life.slice(0, 5)} /></section>}
     </>
   );
   const warranty = (
@@ -218,6 +231,20 @@ export default function AssetRecord({ id, types, orgs, can, onChanged }) {
           <TextProperty label="Sièges (licence)" type="number" value={a.seats} onSave={number('seats')} />
         </div>
       </section>
+      {a.repairs?.length > 0 && (
+        <Card title="Réparations">
+          <ul className="mt-1 divide-y divide-overlay/5 text-sm">
+            {a.repairs.map(r => (
+              <li key={r.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2">
+                <span className="text-ink-1 wrap-anywhere" translate="no">{r.reason}</span>
+                <span className="text-xs text-ink-3">{r.provider && <><span translate="no">{r.provider}</span> · </>}{fmtDay(r.sentOn)}{r.returnedOn && ` → ${fmtDay(r.returnedOn)}`}{r.ticketId && <> · <Link to={`/tickets/${r.ticketId}`} className="text-primary-light underline">{`#${r.ticketId}`}</Link></>}</span>
+                <span className="ml-auto text-xs text-ink-2"><span>{r.returnedOn ? REPAIR_OUTCOME[r.outcome] : 'En cours'}</span>{r.cost !== null && <> · <span className="tabular-nums">{r.cost.toLocaleString(uiLocale())}</span></>}</span>
+                {r.note && <span className="w-full text-xs text-ink-3 wrap-anywhere" translate="no">{r.note}</span>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {a.seats !== null && a.seats !== undefined && <Seats a={a} act={act} canEdit={canEdit} />}
       {a.ownerOrgId && can('manage_settings') && <section className={CARD}><p className="text-xs text-ink-3 mb-2">Contrats de l'organisation propriétaire de l'élément.</p><ContractsPanel orgId={a.ownerOrgId} /></section>}
     </>
@@ -227,20 +254,27 @@ export default function AssetRecord({ id, types, orgs, can, onChanged }) {
       subtitle={<><span translate="no">{`${a.typeIcon ? `${a.typeIcon} ` : ''}${a.typeName}`}</span> · <span>{`élément #${a.id}`}</span></>}
       actions={<>
         {canEdit && taken && <button type="button" onClick={() => act(api.post(`/assets/${id}/take-back`), 'Retour enregistré')} className={PRIMARY}><Undo2 size={13} aria-hidden="true" />Rendre</button>}
-        {canEdit && !a.loan && usable && <button type="button" onClick={() => setHanding(true)} className={taken ? SECONDARY : PRIMARY}><HandHelping size={13} aria-hidden="true" />Remettre</button>}
-        <button type="button" onClick={() => printLabels({ ids: id })} className={SECONDARY}><QrCode size={13} aria-hidden="true" />Étiquette</button>
-        {canEdit && <button type="button" onClick={remove} className={`${SECONDARY} hover:text-red-400`}><Trash2 size={13} aria-hidden="true" />Supprimer</button>}
+        {canEdit && !a.loan && usable && <button type="button" onClick={() => setGesture('hand')} className={taken ? SECONDARY : PRIMARY}><HandHelping size={13} aria-hidden="true" />Remettre</button>}
+        {canEdit && !a.loan && usable && <button type="button" onClick={() => setGesture('repair')} className={SECONDARY}><Wrench size={13} aria-hidden="true" />Mettre en réparation</button>}
+        <Popover label="Autres actions" buttonLabel="Autres actions" className={SECONDARY} button={<Ellipsis size={15} aria-hidden="true" />}>
+          {close => <div className="p-1 space-y-0.5">
+            <button type="button" onClick={() => { close(); printLabels({ ids: id }); }} className={ITEM}><QrCode size={13} aria-hidden="true" />Étiquette</button>
+            {canEdit && a.status !== 'retired' && <button type="button" onClick={() => { close(); setGesture('retire'); }} className={ITEM}><LogOut size={13} aria-hidden="true" />Sortir du parc</button>}
+            {canEdit && <button type="button" onClick={() => { close(); remove(); }} className={`${ITEM} hover:text-red-400`}><Trash2 size={13} aria-hidden="true" />Supprimer</button>}
+          </div>}
+        </Popover>
       </>}
+      banner={Form ? <Form key={gesture} a={a} act={act} onDone={() => setGesture(null)} /> : <State a={a} canEdit={canEdit} open={setGesture} patch={patch} />}
       tabs={[
         { id: 'apercu', label: 'Aperçu', content: overview },
         { id: 'tickets', label: 'Tickets', count: linked.tickets.length + linked.problems.length + linked.changes.length, content: <Linked a={a} reload={reload} canEdit={canEdit} /> },
         { id: 'relations', label: 'Relations', count: a.relations.length, content: <Relations a={a} act={act} canEdit={canEdit} version={version} /> },
         ...(a.loanable || a.loan ? [{ id: 'prets', label: 'Prêts', content: <div className={CARD}><AssetLoans key={version} assetId={id} onChanged={reload} /></div> }] : []),
         { id: 'garantie', label: 'Garantie et contrats', content: warranty },
-        { id: 'activite', label: 'Activité', content: <History list={a.history} /> },
-      ].map(t => (handing ? { ...t, content: <><HandOver a={a} act={act} onDone={() => setHanding(false)} />{t.content}</> } : t))}
+        { id: 'activite', label: 'Activité', content: <History key={version} a={a} /> },
+      ]}
       side={<>
-        <Property label="Statut" value={a.status} options={STATUS_OPTIONS} onChange={canEdit ? v => patch({ status: v }) : undefined} />
+        <Property label="Statut" value={a.status} options={STATUS_OPTIONS} onChange={canEdit ? v => { if (v === 'retired') setGesture('retire'); else if (v === 'maintenance') setGesture('repair'); else patch({ status: v }); } : undefined} />
         {a.loan && <Property label="Prêté à"><span translate="no">{a.loan.person || '—'}</span><span className={`block ${a.loan.late ? 'text-red-400' : 'text-ink-3'}`}>{a.loan.late ? `à rendre depuis le ${fmtDay(a.loan.dueOn)}` : `à rendre le ${fmtDay(a.loan.dueOn)}`}</span></Property>}
         <PickProperty label="Propriétaire" value={a.ownerContactId ? { id: a.ownerContactId, name: a.ownerContactName } : null} to={a.ownerIdentity ? `/profils/${encodeURIComponent(a.ownerIdentity)}` : null} search={searchPeople(false)} placeholder="Nom ou adresse e-mail"
           onPick={canEdit ? x => patch({ ownerContactId: x ? x.contactId : null }) : undefined} />

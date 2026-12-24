@@ -18,6 +18,24 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v19.4.0',
+    date: 'à venir',
+    title: 'Le parc : ce qui attend, la vie d\'un élément, un import sûr',
+    titleEn: 'Inventory: what is waiting, the life of an element, a safe import',
+    changes: [
+      { type: 'new', text: 'Parc → À traiter : prêts en retard, réparations qui traînent, garanties, licences et contrats qui finissent, stocks bas, matériel sans propriétaire ou plus vu… Chaque ligne se règle sur place, ou se met de côté.', en: 'Inventory → To handle: late loans, repairs taking too long, warranties, licences and contracts ending, low stock, equipment without an owner or no longer seen… Each line is settled on the spot, or set aside.' },
+      { type: 'new', text: 'Mettre en réparation : la panne, qui répare, la date de retour, puis le résultat et le coût. La personne qui a l\'élément le garde.', en: 'Send for repair: what is broken, who repairs it, the return date, then the outcome and the cost. The person who has the element keeps it.' },
+      { type: 'new', text: 'Sortir du parc : le motif et la date. La page dit avant ce qui va changer, libère les licences et garde la fiche.', en: 'Retire: the reason and the date. The page first says what will change, frees the licences and keeps the record.' },
+      { type: 'impr', text: 'L\'aperçu d\'un élément montre qui l\'a et depuis quand, ses échéances, ses tickets ouverts, ses liens et ses derniers événements. L\'historique donne la valeur d\'avant et celle d\'après.', en: 'The overview of an element shows who has it and since when, its end dates, its open tickets, its links and its latest events. The history gives the value before and after.' },
+      { type: 'new', text: 'L\'import montre avant d\'écrire : les colonnes reconnues, puis ligne par ligne ce qui sera créé, changé ou refusé. Garanties, licences, coûts et dates françaises sont compris, et un import se défait.', en: 'The import shows before writing: the columns recognised, then row by row what will be created, changed or refused. Warranties, licences, costs and day-first dates are understood, and an import can be undone.' },
+      { type: 'new', text: 'Un parc vide propose dix types prêts, avec leurs champs, puis trois façons de le remplir.', en: 'An empty inventory offers ten ready types, with their fields, then three ways to fill it.' },
+      { type: 'new', text: 'Parc → Licences et contrats : toutes les licences et leurs sièges, tous les contrats et ce qui en est consommé.', en: 'Inventory → Licences and contracts: every licence with its seats, every contract with what has been used.' },
+      { type: 'new', text: 'Sources : un aperçu d\'Intune avant la première lecture, la liste des appareils vus et l\'historique des lectures.', en: 'Sources: a preview of Intune before the first reading, the list of devices seen and the history of readings.' },
+      { type: 'impr', text: 'Une case vide d\'un fichier importé ne change plus rien ; avant, elle effaçait la valeur.', en: 'An empty cell in an imported file no longer changes anything; it used to erase the value.' },
+      { type: 'impr', text: 'En lot : mettre en réparation, sortir du parc, changer l\'organisation ou la garantie.', en: 'For several elements: send for repair, retire, change the organisation or the warranty.' },
+    ],
+  },
+  {
     version: 'v19.3.0',
     date: '24 décembre 2026',
     title: 'La base de connaissances dit ce qu\'il lui manque',

@@ -3132,6 +3132,87 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 178,
+    name: 'Parc : réparations, sortie, éléments à traiter (v19.4)', // utils/assetLife.js, utils/assetAttention.js
+    statements: [
+      `ALTER TABLE assets ADD COLUMN IF NOT EXISTS status_since DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS retired_on DATE DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS retired_reason VARCHAR(12) DEFAULT NULL, ADD COLUMN IF NOT EXISTS retired_note VARCHAR(300) DEFAULT NULL`,
+      // Since when each element has its status, from its history (« updated_at » does not move)
+      `UPDATE assets a SET a.updated_at = a.updated_at, a.status_since = (SELECT MAX(h.created_at) FROM asset_history h WHERE h.asset_id = a.id AND (h.changes LIKE '%"statut"%' OR h.changes LIKE '%"prêt"%' OR h.changes LIKE '%"created"%'))
+        WHERE a.status_since IS NULL`,
+      "UPDATE assets SET updated_at = updated_at, retired_on = DATE(status_since) WHERE status = 'retired' AND retired_on IS NULL",
+      'ALTER TABLE asset_history ADD COLUMN IF NOT EXISTS previous JSON DEFAULT NULL',
+      "ALTER TABLE asset_types ADD COLUMN IF NOT EXISTS owner_rule VARCHAR(8) NOT NULL DEFAULT 'any'",
+      `CREATE TABLE IF NOT EXISTS asset_repairs (
+        id           INT AUTO_INCREMENT PRIMARY KEY,
+        asset_id     INT NOT NULL,
+        reason       VARCHAR(300) NOT NULL,
+        provider     VARCHAR(120) DEFAULT NULL,
+        reference    VARCHAR(100) DEFAULT NULL,
+        ticket_id    INT DEFAULT NULL,
+        sent_on      DATE NOT NULL,
+        expected_on  DATE DEFAULT NULL,
+        returned_on  DATE DEFAULT NULL,
+        outcome      VARCHAR(8) DEFAULT NULL,
+        cost         DECIMAL(12,2) DEFAULT NULL,
+        note         VARCHAR(500) DEFAULT NULL,
+        actor_tag    VARCHAR(100) NOT NULL,
+        created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_repair_asset (asset_id, returned_on),
+        CONSTRAINT fk_repair_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
+        CONSTRAINT fk_repair_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE SET NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS asset_set_aside (
+        kind       VARCHAR(12) NOT NULL,
+        ref        INT NOT NULL,
+        value      VARCHAR(100) NOT NULL DEFAULT '',
+        until_on   DATE DEFAULT NULL,
+        actor_tag  VARCHAR(100) NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (kind, ref)
+      )`,
+    ],
+  },
+  {
+    version: 179,
+    name: 'Parc : imports et lectures des sources gardés (v19.4)', // utils/assetImport.js, utils/assetSources.js
+    statements: [
+      `CREATE TABLE IF NOT EXISTS asset_imports (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        file_name  VARCHAR(150) DEFAULT NULL,
+        actor_tag  VARCHAR(100) NOT NULL,
+        created    INT NOT NULL DEFAULT 0,
+        updated    INT NOT NULL DEFAULT 0,
+        unchanged  INT NOT NULL DEFAULT 0,
+        errors     INT NOT NULL DEFAULT 0,
+        undone_at  DATETIME DEFAULT NULL,
+        undone_by  VARCHAR(100) DEFAULT NULL,
+        removed    INT NOT NULL DEFAULT 0,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
+      // history_id: the last line of the element's history when the import was done with it
+      `CREATE TABLE IF NOT EXISTS asset_import_items (
+        import_id  INT NOT NULL,
+        asset_id   INT NOT NULL,
+        created    TINYINT(1) NOT NULL DEFAULT 0,
+        history_id INT DEFAULT NULL,
+        PRIMARY KEY (import_id, asset_id),
+        INDEX idx_import_asset (asset_id),
+        CONSTRAINT fk_import_item FOREIGN KEY (import_id) REFERENCES asset_imports(id) ON DELETE CASCADE,
+        CONSTRAINT fk_import_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE
+      )`,
+      `CREATE TABLE IF NOT EXISTS asset_source_runs (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        source_id   INT NOT NULL,
+        result      JSON DEFAULT NULL,
+        error       VARCHAR(250) DEFAULT NULL,
+        finished_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_source_run (source_id, id),
+        CONSTRAINT fk_source_run FOREIGN KEY (source_id) REFERENCES asset_sources(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
