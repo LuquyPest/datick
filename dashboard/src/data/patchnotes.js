@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v21.3.0',
-    date: 'à venir',
+    date: '24 décembre 2026',
     title: 'Appels, connexions et messages à l\'équipe, suivis jusqu\'au bout',
     titleEn: 'Calls, sign-ins and messages to the team, followed to the end',
     changes: [
