@@ -728,6 +728,54 @@
     "at": null
    },
    {
+    "id": "statusMaintenance",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — maintenance prévue : Commande perdue",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "statusComponent",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — Commande perdue : Dégradé",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "statusManage",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — vos e-mails sur l'état des services",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
     "id": "team-ticket_created",
     "group": "team",
     "kind": "event",

@@ -3567,6 +3567,87 @@ const MIGRATIONS = [
       `INSERT INTO notification_rules (event, recipients, channels) SELECT 'chat_waiting', '["available"]', '["dashboard"]' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM notification_rules WHERE event = 'chat_waiting')`,
     ],
   },
+  {
+    version: 237,
+    name: 'Page de statut : groupes, états tenus par un incident, maintenances programmées (utils/statusMaintenance.js)',
+    statements: [
+      // base_status: the state set by hand; status: what is shown, the worst of it, the published incidents and the maintenances
+      'ALTER TABLE status_components ADD COLUMN IF NOT EXISTS group_name VARCHAR(80) DEFAULT NULL, ADD COLUMN IF NOT EXISTS base_status VARCHAR(16) DEFAULT NULL',
+      'UPDATE status_components SET base_status = status WHERE base_status IS NULL',
+      'ALTER TABLE status_component_events ADD COLUMN IF NOT EXISTS source VARCHAR(12) DEFAULT NULL, ADD COLUMN IF NOT EXISTS source_id INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS by_tag VARCHAR(100) DEFAULT NULL, ADD INDEX IF NOT EXISTS idx_sce_at (at)',
+      `CREATE TABLE IF NOT EXISTS status_component_holds (
+        component_id INT NOT NULL,
+        incident_id  INT NOT NULL,
+        status       VARCHAR(16) NOT NULL,
+        PRIMARY KEY (component_id, incident_id),
+        CONSTRAINT fk_sch_comp FOREIGN KEY (component_id) REFERENCES status_components(id) ON DELETE CASCADE,
+        CONSTRAINT fk_sch_inc FOREIGN KEY (incident_id) REFERENCES incidents(id) ON DELETE CASCADE
+      )`,
+      `CREATE TABLE IF NOT EXISTS status_maintenances (
+        id             INT AUTO_INCREMENT PRIMARY KEY,
+        title          VARCHAR(120) NOT NULL,
+        message        TEXT DEFAULT NULL,
+        starts_at      DATETIME NOT NULL,
+        ends_at        DATETIME NOT NULL,
+        status         VARCHAR(10) NOT NULL DEFAULT 'draft',
+        component_ids  TEXT DEFAULT NULL,
+        change_id      INT DEFAULT NULL,
+        tell           TINYINT(1) NOT NULL DEFAULT 1,
+        remind_minutes INT DEFAULT NULL,
+        reminded_at    DATETIME DEFAULT NULL,
+        started_at     DATETIME DEFAULT NULL,
+        ended_at       DATETIME DEFAULT NULL,
+        end_message    TEXT DEFAULT NULL,
+        version        INT NOT NULL DEFAULT 1,
+        created_by_tag VARCHAR(100) DEFAULT NULL,
+        created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_sm_status (status, starts_at)
+      )`,
+      `CREATE TABLE IF NOT EXISTS status_maintenance_events (
+        id             INT AUTO_INCREMENT PRIMARY KEY,
+        maintenance_id INT NOT NULL,
+        kind           VARCHAR(12) NOT NULL,
+        detail         TEXT DEFAULT NULL,
+        by_tag         VARCHAR(100) DEFAULT NULL,
+        at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_sme_at (at),
+        CONSTRAINT fk_sme_m FOREIGN KEY (maintenance_id) REFERENCES status_maintenances(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
+  {
+    version: 238,
+    name: 'Page de statut : composants suivis par un abonné, file des envois (utils/statusNotices.js)',
+    statements: [
+      // null: everything, as every subscription before
+      'ALTER TABLE status_subscribers ADD COLUMN IF NOT EXISTS component_ids TEXT DEFAULT NULL',
+      `CREATE TABLE IF NOT EXISTS status_notices (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        kind       VARCHAR(12) NOT NULL,
+        source     VARCHAR(12) DEFAULT NULL,
+        source_id  INT DEFAULT NULL,
+        dedupe     VARCHAR(80) DEFAULT NULL,
+        vars       TEXT NOT NULL,
+        recipients INT NOT NULL DEFAULT 0,
+        by_tag     VARCHAR(100) DEFAULT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_sn_dedupe (dedupe), INDEX idx_sn_created (created_at)
+      )`,
+      `CREATE TABLE IF NOT EXISTS status_deliveries (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        notice_id     INT NOT NULL,
+        subscriber_id INT NOT NULL,
+        state         VARCHAR(8) NOT NULL DEFAULT 'queued',
+        tries         TINYINT NOT NULL DEFAULT 0,
+        next_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        claimed_at    DATETIME DEFAULT NULL,
+        done_at       DATETIME DEFAULT NULL,
+        UNIQUE KEY uq_sd (notice_id, subscriber_id), INDEX idx_sd_state (state, next_at),
+        CONSTRAINT fk_sd_notice FOREIGN KEY (notice_id) REFERENCES status_notices(id) ON DELETE CASCADE,
+        CONSTRAINT fk_sd_sub FOREIGN KEY (subscriber_id) REFERENCES status_subscribers(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

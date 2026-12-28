@@ -208,7 +208,7 @@ export default function ChangeRecord({ id, canEdit, canManage }) {
         <Property label="Validations">{`${approved} sur ${c.approvals.length}`}</Property>
         {c.release && <Property label="Mise en production"><Link to={`/mises-en-production/${c.release.id}`} className="text-primary-light hover:underline" translate="no">{c.release.title}</Link> <span className="text-ink-3">· <span>{RELEASE_STATUS[c.release.status]}</span></span></Property>}
         <AssetLinksPanel type="change" targetId={c.id} panelCard="pt-3 border-t border-overlay/6" canEdit={canEdit} />
-        <RecordLinks type="change" id={c.id} seen={seen} create={canEdit && !c.release && ['draft', 'pending', 'approved'].includes(c.status) ? [['Créer une mise en production', `/mises-en-production?nouveau=1&changement=${id}`]] : []} />
+        <RecordLinks type="change" id={c.id} seen={seen} create={['draft', 'pending', 'approved'].includes(c.status) ? [...(canEdit && !c.release ? [['Créer une mise en production', `/mises-en-production?nouveau=1&changement=${id}`]] : []), ...(canManage ? [['Annoncer une maintenance', `/incidents?vue=page-de-statut&changement=${id}`]] : [])] : []} />
         {canManage && <KeepAsTemplate kind="change" id={id} name={c.title} />}
       </>} />
   );

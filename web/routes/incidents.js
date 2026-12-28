@@ -94,15 +94,20 @@ router.get('/:id', async (req, res, next) => {
     const last = inc.updates.find(u => u.kind === 'update'), actions = inc.updates.filter(u => u.kind === 'action').length - inc.updates.filter(u => u.kind === 'action_done').length;
     const [rev] = await req.guildDb('SELECT published_at FROM incident_reviews WHERE incident_id = ?', [inc.id]);
     const { silence } = await require('../../utils/serviceOverview').settings(req.guildDb);
-    res.json({ ...inc, next: require('../../utils/serviceNext').ofIncident({ ...inc, lastUpdate: last ? { at: last.createdAt } : null, reviewed: !!rev?.published_at }, { silence, actions }) });
+    res.json({ ...inc, componentStates: await S.statesOf(req.guildDb, inc), next: require('../../utils/serviceNext').ofIncident({ ...inc, lastUpdate: last ? { at: last.createdAt } : null, reviewed: !!rev?.published_at }, { silence, actions }) });
   } catch (err) { next(err); }
 });
 
+// v23.3: componentStates { componentId: state } — what the published incident gives to the components it touches, on the
+// opening, a change, an update and the end (there: the state left afterwards). Checked before anything is written.
+const S = require('../../utils/statusPage');
+const statesFor = (body, componentIds) => S.holdsOf(body?.componentStates, componentIds);
+const listOf = json => require('../../utils/statusNotices').idsOf(json);
 // v19.5: POST /api/incidents/preview { title, message, public, scope } · POST /api/incidents/:id/preview { kind:
 // update | resolve, message, state, toTickets, toStatusPage } — what people will read, and how many; nothing is sent
 const showPreview = async (req, res, incident, kind) => {
   const b = req.body || {};
-  const r = await I.preview({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, incident, kind, message: b.message, state: b.state ?? null, toTickets: !!b.toTickets, toStatusPage: !!b.toStatusPage, vis: await vis(req) });
+  const r = await I.preview({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, incident, kind, message: b.message, state: b.state ?? null, toTickets: !!b.toTickets, toStatusPage: !!b.toStatusPage, vis: await vis(req), componentStates: b.componentStates });
   return r.error ? res.status(400).json({ error: r.error }) : res.json(r);
 };
 router.post('/preview', async (req, res, next) => {
@@ -145,6 +150,8 @@ router.post('/', async (req, res) => {
   try {
     const b = await parseBody(req.guildDb, req.body || {});
     if (b.error) return res.status(400).json({ error: b.error });
+    const states = statesFor(req.body, listOf(b.component_ids));
+    if (states.error) return res.status(400).json({ error: states.error });
     const [{ n }] = await req.guildDb('SELECT COUNT(*) AS n FROM incidents WHERE resolved_at IS NULL');
     if (Number(n) >= 10) return res.status(400).json({ error: '10 incidents ouverts au maximum' });
     const { insertId } = await req.guildDb(
@@ -153,7 +160,8 @@ router.post('/', async (req, res) => {
       [b.title, b.message, b.subjects ?? null, b.notify_on_resolve ?? 1, b.public ?? 0, req.session.user.id, req.session.user.username,
         b.state || 'investigating', b.organization_ids ?? null, b.service_ids ?? null, b.component_ids ?? null]
     );
-    if (b.public) require('../../utils/statusPage').notify(req.guildDb, req.guildId, { title: b.title, message: b.message }, 'opened').catch(() => null);
+    if (states.value || b.public) await S.applyIncident(req.guildDb, { id: insertId, component_ids: b.component_ids }, { holds: states.value, actor: req.session.user });
+    if (b.public) S.notify(req.guildDb, req.guildId, { id: insertId, component_ids: b.component_ids, title: b.title, message: b.message }, 'opened', req.session.user).catch(() => null);
     await I.addEvent(req.guildDb, insertId, { kind: 'opened', state: b.state || 'investigating', message: b.message, isPublic: !!b.public, actor: req.session.user });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'incident_open', targetType: 'incident', targetId: insertId, details: { title: b.title } });
     // v19.5: who leads it, named from the start
@@ -173,10 +181,16 @@ router.patch('/:id', async (req, res) => {
     if (inc.resolved_at) return res.status(400).json({ error: 'Incident déjà résolu' });
     const b = await parseBody(req.guildDb, req.body || {}, true);
     if (b.error) return res.status(400).json({ error: b.error });
+    const next = { ...inc, ...b }, states = statesFor(req.body, listOf(next.component_ids));
+    if (states.error) return res.status(400).json({ error: states.error });
     const cols = Object.keys(b).filter(c => String(b[c] ?? '') !== String(inc[c] ?? ''));
+    // Two people publishing it at once: one of them tells the subscribers
+    const out = b.public && cols.includes('public') && (await req.guildDb('UPDATE incidents SET public = 1 WHERE id = ? AND public = 0', [inc.id])).affectedRows > 0;
     if (cols.length) await req.guildDb(`UPDATE incidents SET ${cols.map(c => `${c} = ?`).join(', ')} WHERE id = ?`, [...cols.map(c => b[c]), inc.id]);
+    // v23.3: published or not, other components or states: what the page shows of them follows
+    if (states.value || cols.includes('public') || cols.includes('component_ids')) await S.applyIncident(req.guildDb, next, { holds: states.value, touched: listOf(inc.component_ids), actor: req.session.user });
     // Published now: the subscribers learn it
-    if (b.public && !Number(inc.public)) require('../../utils/statusPage').notify(req.guildDb, req.guildId, { title: b.title || inc.title, message: b.message || inc.message }, 'opened').catch(() => null);
+    if (out) S.notify(req.guildDb, req.guildId, { id: inc.id, component_ids: next.component_ids, title: next.title, message: next.message }, 'opened', req.session.user).catch(() => null);
     // v12: the timeline (a state changed alone is its own line)
     if (cols.includes('state')) await I.addEvent(req.guildDb, inc.id, { kind: 'state', state: b.state, actor: req.session.user });
     const other = cols.filter(c => c !== 'state');
@@ -198,7 +212,7 @@ router.post('/:id/updates', async (req, res, next) => {
     if (inc.resolved_at) return res.status(400).json({ error: 'Incident déjà résolu' });
     const b = req.body || {};
     const r = await I.postUpdate({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, incident: inc, message: b.message, state: b.state ?? null,
-      toTickets: !!b.toTickets, toStatusPage: !!b.toStatusPage, actor: req.session.user });
+      toTickets: !!b.toTickets, toStatusPage: !!b.toStatusPage, componentStates: b.componentStates, actor: req.session.user });
     if (r.error) return res.status(400).json({ error: r.error });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'incident_post', targetType: 'incident', targetId: inc.id, details: { state: r.state, tickets: r.tickets, members: r.members, subscribers: r.subscribers } });
     res.json(r);
@@ -271,9 +285,12 @@ router.post('/:id/resolve', async (req, res) => {
     if (!inc) return;
     if (inc.resolved_at) return res.status(400).json({ error: 'Incident déjà résolu' });
     const message = typeof req.body?.message === 'string' ? req.body.message.trim().slice(0, 1500) : '';
-    const notified = await I.resolveIncident({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, incident: inc, message, actor: req.session.user });
+    const states = statesFor(req.body, listOf(inc.component_ids));
+    if (states.error) return res.status(400).json({ error: states.error });
+    const notified = await I.resolveIncident({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, incident: inc, message, actor: req.session.user, holds: states.value });
+    if (notified === null) return res.status(400).json({ error: 'Incident déjà résolu' });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'incident_resolve', targetType: 'incident', targetId: inc.id, details: { title: inc.title, notified } });
-    if (Number(inc.public)) require('../../utils/statusPage').notify(req.guildDb, req.guildId, { title: inc.title, message: inc.message, resolved_message: message }, 'resolved').catch(() => null);
+    if (Number(inc.public)) S.notify(req.guildDb, req.guildId, { id: inc.id, component_ids: inc.component_ids, title: inc.title, message: inc.message, resolved_message: message }, 'resolved', req.session.user).catch(() => null);
     res.json({ ok: true, notified });
   } catch (err) {
     console.error(err);

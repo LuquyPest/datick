@@ -2,6 +2,7 @@ import React from 'react';
 import { Eye, Globe, Mail, MessageSquare } from 'lucide-react';
 import { INCIDENT_STATE, TONES } from '../../utils/changeLabels';
 import { Pill } from '../StageTrack';
+import { STATE_TONES, STATUS_LABELS } from '../status/words';
 
 // v19.5: what people will read before it leaves (POST /api/incidents/…/preview) — the very text the server
 // will send, and to how many. Nothing has been sent while this is on screen.
@@ -26,6 +27,8 @@ export default function AnnouncePreview({ p, children }) {
           {!p.page ? <p className="text-xs text-ink-3">Rien n'y est publié.</p>
             : <>
               <div className={BOX}><p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink-1"><span translate="no">{p.page.title}</span><Pill tone={TONES[p.state]}>{INCIDENT_STATE[p.state]}</Pill></p><p className="text-sm text-ink-2 whitespace-pre-wrap wrap-anywhere" translate="no">{p.page.message}</p></div>
+              {p.page.components?.length > 0 && <ul className="space-y-1 text-xs">{p.page.components.map(c => <li key={c.id} className="flex flex-wrap items-center gap-1.5"><span className="text-ink-1 wrap-anywhere" translate="no">{c.name}</span>
+                {c.from !== c.to && <><Pill tone={STATE_TONES[c.from]}>{STATUS_LABELS[c.from]}</Pill><span aria-hidden="true">→</span></>}<Pill tone={STATE_TONES[c.to]}>{STATUS_LABELS[c.to]}</Pill>{c.by && <span className="text-ink-3 wrap-anywhere"><span>tenu par</span> <span translate="no">{c.by}</span></span>}</li>)}</ul>}
               {!p.page.online && <p className="text-xs text-amber-300">La page de statut est coupée : ce texte n'y sera pas visible.</p>}
             </>}
         </div>

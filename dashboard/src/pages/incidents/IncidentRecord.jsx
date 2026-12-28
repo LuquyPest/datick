@@ -9,6 +9,7 @@ import RecordPage, { PRIMARY, Property, SECONDARY, TextBlock } from '../../compo
 import AnnouncePreview from '../../components/services/AnnouncePreview';
 import { HistoryTab } from '../../components/services/History';
 import NextStep, { openField } from '../../components/services/NextStep';
+import TouchedStates, { proposed, statesBody } from '../../components/status/TouchedStates';
 import RecordLinks from '../../components/services/RecordLinks';
 import { KeepAsTemplate } from '../../components/services/TemplatePicker';
 import StageTrack, { Pill } from '../../components/StageTrack';
@@ -84,9 +85,10 @@ function usePreview(url) {
 
 // Everywhere it can go; what is ticked can be taken off
 function Composer({ d, onPost }) {
-  const [f, setF] = useState({ message: '', state: d.state, toTickets: true, toStatusPage: !!d.public });
+  const [f, setF] = useState({ message: '', state: d.state, toTickets: true, toStatusPage: !!d.public, states: proposed(d.componentStates || []) });
   const p = usePreview(`/incidents/${d.id}/preview`);
-  const body = { ...f, toStatusPage: f.toStatusPage && !!d.public };
+  const onPage = f.toStatusPage && !!d.public, { states, ...rest } = f;
+  const body = { ...rest, toStatusPage: onPage, ...(onPage && d.componentStates?.length ? { componentStates: statesBody(states) } : {}) };
   const show = () => { if (f.message.trim() && !p.busy) p.show({ kind: 'update', ...body }); };
   const post = () => p.send(async () => { if (await onPost(body)) { p.close(); setF(x => ({ ...x, message: '' })); } });
   if (p.seen) return (
@@ -108,6 +110,7 @@ function Composer({ d, onPost }) {
           </label>
         ))}
       </fieldset>
+      {onPage && <TouchedStates list={d.componentStates || []} value={states} onChange={v => setF(x => ({ ...x, states: v }))} />}
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1 text-xs text-ink-2 mr-auto">
           <label className="flex items-start gap-1.5 py-1"><input type="checkbox" checked={f.toTickets} onChange={e => setF(x => ({ ...x, toTickets: e.target.checked }))} className="accent-primary shrink-0 mt-0.5" /><span>{`Répondre sur les ${d.openTickets} ticket(s) ouverts liés (les demandeurs sont prévenus)`}</span></label>
@@ -122,10 +125,11 @@ function Composer({ d, onPost }) {
 
 function Resolve({ d, onResolve, onCancel }) {
   const [message, setMessage] = useState('');
-  const p = usePreview(`/incidents/${d.id}/preview`);
+  const touched = d.public ? d.componentStates || [] : [], [states, setStates] = useState(() => proposed(touched, true));
+  const p = usePreview(`/incidents/${d.id}/preview`), body = { message, ...(touched.length ? { componentStates: statesBody(states) } : {}) };
   if (p.seen) return (
     <AnnouncePreview p={p.seen}>
-      <button type="button" autoFocus disabled={p.busy} onClick={() => p.send(() => onResolve(message))} className={PRIMARY}><Check size={13} aria-hidden="true" />Marquer comme résolu</button>
+      <button type="button" autoFocus disabled={p.busy} onClick={() => p.send(() => onResolve(body))} className={PRIMARY}><Check size={13} aria-hidden="true" />Marquer comme résolu</button>
       <button type="button" onClick={p.close} disabled={p.busy} className={SECONDARY}><Pencil size={12} aria-hidden="true" />Modifier le texte</button>
     </AnnouncePreview>
   );
@@ -134,7 +138,8 @@ function Resolve({ d, onResolve, onCancel }) {
       <h2 className="text-sm font-semibold text-emerald-300">Résoudre l'incident</h2>
       <p className="text-xs text-ink-2">{d.notify_on_resolve ? `Les ${d.members} membre(s) touché(s) seront prévenus.` : 'Les membres ne seront pas prévenus'}</p>
       <textarea autoFocus value={message} onChange={e => setMessage(e.target.value)} rows={2} maxLength={1500} aria-label="Message de résolution" placeholder="Message de résolution (optionnel)" className={INPUT} />
-      <div className="flex gap-1.5"><button type="button" disabled={p.busy} onClick={() => p.show({ kind: 'resolve', message })} className={PRIMARY}><Eye size={13} aria-hidden="true" />Voir l'aperçu</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
+      <TouchedStates end list={touched} value={states} onChange={setStates} />
+      <div className="flex gap-1.5"><button type="button" disabled={p.busy} onClick={() => p.show({ kind: 'resolve', ...body })} className={PRIMARY}><Eye size={13} aria-hidden="true" />Voir l'aperçu</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
     </section>
   );
 }
@@ -143,6 +148,7 @@ function Announce({ d, edit, patch }) {
   const [scope, setScope] = useState(null);
   const opts = useScopeOptions(!!scope);
   const names = d.scope || {};
+  const touched = d.componentStates || [], [states, setStates] = useState(null), given = states || proposed(touched);
   const lines = [['Sujets', d.subjects], ['Organisations', names.organizations], ['Services', names.services], ['Composants', names.components]].filter(([, l]) => l?.length);
   return (
     <>
@@ -158,6 +164,10 @@ function Announce({ d, edit, patch }) {
         ) : lines.length ? <dl className="space-y-1 text-sm">{lines.map(([l, v]) => <div key={l} className="flex gap-3"><dt className="w-28 shrink-0 text-ink-3">{l}</dt><dd className="min-w-0 text-ink-1" translate="no">{v.join(', ')}</dd></div>)}</dl>
           : <p className="text-sm text-ink-3">Tous les tickets.</p>}
       </section>
+      {edit && d.public && !scope && touched.length > 0 && <section className={`${CARD} space-y-3`}>
+        <TouchedStates list={touched} value={given} onChange={setStates} />
+        {states && <div className="flex gap-1.5"><button type="button" onClick={async () => { if (await patch({ componentStates: Object.fromEntries(touched.filter(c => states[c.id] || c.hold).map(c => [c.id, states[c.id] || 'operational'])) })) setStates(null); }} className={PRIMARY}>Enregistrer les états</button><button type="button" onClick={() => setStates(null)} className={SECONDARY}>Annuler</button></div>}
+      </section>}
       <section className={`${CARD} space-y-2 text-sm text-ink-2`}>
         <label className="flex items-start gap-2 py-1"><input type="checkbox" checked={!!d.notify_on_resolve} disabled={!edit} onChange={e => patch({ notifyOnResolve: e.target.checked })} className="accent-primary shrink-0 mt-1" /><span>Prévenir les membres touchés quand l'incident est résolu</span></label>
         <label className="flex items-start gap-2 py-1"><input type="checkbox" checked={!!d.public} disabled={!edit} onChange={e => patch({ public: e.target.checked })} className="accent-primary shrink-0 mt-1" /><span>Publier sur la page de statut (titre et message seulement ; ses abonnés sont prévenus)</span></label>
@@ -178,7 +188,7 @@ export default function IncidentRecord({ id, canManage }) {
   const url = `/incidents/${id}`, open = !d.resolved_at, edit = open && canManage, state = open ? d.state : 'resolved';
   const run = async (call, ok) => { try { const r = await call; toast.success(typeof ok === 'function' ? ok(r.data) : ok); await load(); return true; } catch (err) { return failed(err); } };
   const patch = body => run(api.patch(url, body), 'Enregistré');
-  const resolve = async message => { const ok = await run(api.post(`${url}/resolve`, { message }), r => `Incident résolu${r.notified ? ` · ${r.notified} membre(s) prévenu(s)` : ''}`); if (ok) setResolving(false); return ok; };
+  const resolve = async body => { const ok = await run(api.post(`${url}/resolve`, body), r => `Incident résolu${r.notified ? ` · ${r.notified} membre(s) prévenu(s)` : ''}`); if (ok) setResolving(false); return ok; };
   const roles = d.roles || {};
   const write = () => openField('suivi', 'incident-mise-a-jour');
   const next = canManage ? {

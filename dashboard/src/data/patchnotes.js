@@ -18,6 +18,22 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v23.3.0',
+    date: 'à venir',
+    title: 'La page de statut annonce et se met à jour avec tes incidents',
+    titleEn: 'The status page announces, and follows your incidents',
+    changes: [
+      { type: 'new', text: 'Page de statut : planifie une maintenance. Elle est annoncée aux abonnés, rappelée, puis commence et finit seule.', en: 'Status page: plan maintenance. It is announced to the subscribers, reminded, then starts and ends by itself.' },
+      { type: 'new', text: 'Un incident publié donne leur état aux services qu\'il touche. À la résolution, le retour à la normale est proposé, sans effacer ce qu\'un autre incident tient encore.', en: 'A published incident sets the state of the services it affects. When it is resolved, going back to normal is proposed, without erasing what another incident still holds.' },
+      { type: 'new', text: 'Chaque abonné choisit les services dont il veut des nouvelles. Les abonnements actuels gardent tout.', en: 'Each subscriber chooses the services they want news about. Current subscriptions keep everything.' },
+      { type: 'new', text: 'Avant de publier ou de prévenir, tu vois la page, l\'e-mail et le nombre d\'abonnés concernés.', en: 'Before publishing or telling people, you see the page, the e-mail and the number of subscribers concerned.' },
+      { type: 'impr', text: 'Les services de la page se rangent dans l\'ordre voulu, par groupe et avec une description. L\'historique montre états, maintenances et envois.', en: 'The services of the page can be ordered, grouped and described. The history shows states, maintenance and sendings.' },
+      { type: 'impr', text: 'Changer un état à la main peut prévenir les abonnés, si tu le demandes.', en: 'Changing a state by hand can tell the subscribers, if you ask for it.' },
+      { type: 'fix', text: 'Un e-mail aux abonnés refusé pour un moment est maintenant repris au lieu d\'être perdu, et une résolution faite par deux personnes à la fois ne prévient plus deux fois.', en: 'An e-mail to subscribers refused for a moment is now tried again instead of being lost, and a resolution made by two people at once no longer tells people twice.' },
+      { type: 'tech', text: 'Migrations 237 et 238 : tables et colonnes ajoutées seulement. L\'API publique de la page gagne « maintenances » et « group ».', en: 'Migrations 237 and 238: added tables and columns only. The page\'s public API gains « maintenances » and « group ».' },
+    ],
+  },
+  {
     version: 'v23.2.0',
     date: '29 décembre 2026',
     title: 'Le chat de ton site ne se perd plus',
