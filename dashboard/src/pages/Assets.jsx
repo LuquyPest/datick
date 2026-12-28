@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Loader2, Plus, QrCode } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
@@ -117,6 +117,11 @@ export default function Assets() {
     api.get('/assets/settings').then(r => { setEnabled(r.data.enabled); if (r.data.enabled) loadTypes(); }).catch(() => setEnabled(false));
     api.get('/organizations').then(r => setOrgs(Array.isArray(r.data) ? r.data : [])).catch(() => {});
   }, []);
+  // v23.4: the contracts have their own page; the address kept from before leads there, with its filter
+  if (!id && view0 === 'licences' && params.get('quoi') === 'contrats') {
+    const vue = { active: '', upcoming: 'a-venir', ended: 'termines' }[params.get('etat')] ?? 'tous', q = params.get('q');
+    return <Navigate to={`/contrats?${new URLSearchParams({ ...(vue && { vue }), ...(q && { q }) })}`} replace />;
+  }
   if (enabled === null || (enabled && !types)) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
   if (!enabled) return (
     <div className="p-6 space-y-3 max-w-2xl">

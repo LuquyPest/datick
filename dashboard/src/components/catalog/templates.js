@@ -37,7 +37,7 @@ export const RECURRING = [
 const list = (t, name, ...tasks) => ({ name: t(name), tasks: tasks.map(([title, dueInDays, over]) => ({ title: t(title), dueInDays, ...over })) });
 export const TASKS = [
   { id: 'arrivee', icon: '👋', title: 'Préparer une arrivée', text: 'Compte, poste, badge, puis accueil.', make: t => list(t, 'Préparer une arrivée', ['Créer le compte et l\'adresse e-mail', 1], ['Préparer le poste', 3], ['Demander le badge', 3], ['Accueillir le salarié et vérifier ses accès', 5, { visible: true }]) },
-  { id: 'depart', icon: '🚪', title: 'Préparer un départ', text: 'Accès, matériel, données.', make: t => list(t, 'Préparer un départ', ['Transférer la boîte e-mail et les dossiers', 1], ['Récupérer le matériel et le badge', 2], ['Fermer le compte et les accès', 2]) },
-  { id: 'materiel', icon: '💻', title: 'Fournir du matériel', text: 'De la commande à la remise.', make: t => list(t, 'Fournir du matériel', ['Vérifier le stock ou commander', 1], ['Préparer et ajouter au parc', 5], ['Remettre au demandeur', 7, { visible: true }]) },
+  { id: 'depart', icon: '🚪', title: 'Préparer un départ', text: 'Accès, matériel, données.', make: t => list(t, 'Préparer un départ', ['Transférer la boîte e-mail et les dossiers', 1], ['Récupérer le matériel et le badge', 2], ['Fermer le compte et les accès', null, { after: 0, afterDays: 1 }]) },
+  { id: 'materiel', icon: '💻', title: 'Fournir du matériel', text: 'De la commande à la remise.', make: t => list(t, 'Fournir du matériel', ['Vérifier le stock ou commander', 1], ['Préparer et ajouter au parc', null, { after: 0, afterDays: 4 }], ['Remettre au demandeur', null, { visible: true, after: 1, afterDays: 2 }]) },
 ];
 export const templateOf = (kind, id) => kind.find(x => x.id === id) || null;

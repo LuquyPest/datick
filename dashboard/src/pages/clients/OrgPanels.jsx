@@ -48,7 +48,7 @@ export function OrgGlance({ org }) {
         <section className={`${CARD} space-y-2`} aria-labelledby="org-contrat">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="org-contrat" className={TITLE}>Contrat en cours</h2><Link to="?onglet=contrats" className={LINK}>Tous les contrats</Link></div>
           {!k ? <p className="text-sm text-ink-3">Aucun.</p> : <>
-            <p className="text-sm text-ink-1" translate="no">{k.name}</p>
+            <Link to={`/contrats/${k.id}`} className="block text-sm text-ink-1 hover:text-primary-light" translate="no">{k.name}</Link>
             {k.kind === 'unlimited' ? <p className="text-xs text-ink-2">Support illimité</p> : <>
               <p className="text-xs text-ink-2">{`${Math.round(k.used * 10) / 10}${unit} sur ${k.quota}${unit}`}</p>
               <span className="block h-1.5 rounded bg-overlay/8 overflow-hidden" aria-hidden="true"><span className={`block h-full ${k.percent >= 100 ? 'bg-red-400' : k.percent >= 80 ? 'bg-amber-400' : 'bg-emerald-400'}`} style={{ width: `${Math.min(100, k.percent || 0)}%` }} /></span></>}

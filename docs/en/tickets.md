@@ -417,6 +417,14 @@ The **time spent** goes to a task: the stopwatch of a task, or time added by han
 
 **Task templates** (**Settings → Catalogue and forms → Task templates**; « new employee » = 6 tasks) are applied from the ticket view or by an [automatic rule](./automations#automatic-rules) (**Task template** action); each task can have a « D+n » due date. In the [member space](./member-space), the requester sees the visible tasks and their state, never who handles them. Each addition, state and deletion is in the ticket's journal.
 
+**One after the other** (v23.4). A click on the title of a task opens its details. **Waits for the end of** blocks it until another task of the ticket is done (or not needed): it cannot be finished before, and Datick refuses two tasks that would wait for each other. When the task it waits for ends, the next one becomes to do and its person is told, only once. Its due date can be counted **from that end** (« due 2 days after »).
+
+A template also keeps the person, the team and the order of each task. Before it is applied, the **preview** shows what will be added, with the dates and the people, and points out a person who is no longer in the team or cannot see the ticket. Templates created before are applied as before.
+
+### All the tasks
+
+**Tasks** menu: the tasks of the open tickets you can see, in six views with their number: **Mine**, **My team**, **Overdue**, **Blocked**, **Without anyone**, **All**. The view, the search and the filters (person, team, due date, state) are in the address: it can be bookmarked and shared. From the list, you finish, take, give or change the due date of a task; tick several rows to do it on all of them (**Reply** permission).
+
 ### Planning
 
 ![The week's planning: tasks, deadlines and absences](/images/planning.png)
@@ -682,7 +690,7 @@ The code of an element never changes: a label already in place stays valid. The 
 
 Each element can have an **end of warranty**, an **end of vendor support** and a **cost**. An element with a **number of seats** is a **licence**: it also has an **expiry date**, and **seats are assigned** to it (a contact or a team member, found by name or address, or another element, a computer for instance). The view shows the seats used and free, in red when there are more than the licence has; each assignment is in the history.
 
-**Inventory → Licences and contracts** gathers all the licences (seats used, expiry, cost, and the cost of free seats under **Columns**) and the contracts of all the organisations (state, used, end). Contracts are edited on the page of their organisation.
+**Inventory → Licences and contracts** gathers all the licences (seats used, expiry, cost, and the cost of free seats under **Columns**) and leads to the [contracts](#contracts) of all the organisations, which have their own page under **Customers** since v23.4.
 
 The **End dates → Expiring soon** filter shows what ends within 30 days (or has already ended) and the exceeded licences. Every morning, a job warns the founders (dashboard notification, and e-mail when the instance e-mail is set) **30 days then 7 days** before a warranty, a support or a licence ends, once per date.
 
@@ -765,6 +773,12 @@ On an organisation's page, the **Contracts** tab: a **block of hours**, a **numb
 | **Renewal** | A contract **renewed at the end** is followed, the day after it ends, by a contract of the same length and the same block |
 
 The contract in force is the one started most recently (the organisation's, else its parent's). The ticket view shows its balance under the organisation; the [member space](./member-space) shows it to the people who see the organisation's tickets (name, block, balance, end date; never the notes).
+
+**All the contracts** (v23.4): **Customers → Contracts** menu, for every organisation at once. The views say what waits: **Current**, **Upcoming**, **Ending soon** (according to the contract's alert, with nothing planned after it), **Almost used up** (past its alert threshold), **Exceeded**, **Ended**, **All**.
+
+The **page** of a contract shows what is left, its use month by month, the tickets that make it up (the ones you cannot see are only counted) and, if the block should run out before the end, the estimated date. Its history says who changed what, with the value before.
+
+**Renew** prepares the next contract: same terms, dates that follow. The preview shows what will be created, a gap between the two contracts or a contract already set on those dates; nothing exists before you confirm, and a contract is renewed only once. The staff can read the contracts; creating, changing and renewing them stays with the founders and the **Settings** permission.
 
 A ticket keeps its requester's organisation at the opening: it shows on the ticket view, filters the list (**Filter → Organisation**), is a condition of [automatic rules](./automations#automatic-rules). Moving a contact moves their open tickets.
 

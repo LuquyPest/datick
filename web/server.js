@@ -359,6 +359,8 @@ app.use('/api/procedures',  withGuild(['support', 'fondateur']), require('./rout
 app.use('/api/profiles',    withGuild(['support', 'fondateur']), require('./routes/profiles'));
 app.use('/api/clients',     withGuild(['support', 'fondateur']), require('./routes/clients')); // what waits among the contacts and the organisations (v20.1)
 app.use('/api/organizations/:orgId/contracts', withGuild(['support', 'fondateur']), require('./routes/contracts')); // v7
+app.use('/api/contracts',     withGuild(['support', 'fondateur']), require('./routes/contracts').every); // the contracts of every organisation (v23.4)
+app.use('/api/tasks',         withGuild(['support', 'fondateur']), require('./routes/tasks')); // the tasks of every ticket (v23.4)
 app.use('/api/organizations', withGuild(['support', 'fondateur']), require('./routes/organizations')); // v5.3
 app.use('/api/catalog',       withGuild(['support', 'fondateur']), require('./routes/catalog')); // service catalogue (v5.3)
 app.use('/api/recurring',     withGuild(['support', 'fondateur']), require('./routes/recurring')); // recurring tickets (v5.3)

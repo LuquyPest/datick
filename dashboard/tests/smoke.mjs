@@ -39,6 +39,10 @@ const PAGES = [
   ['tickets', '/tickets', 'Problème de paiement 1'],
   ['ticket', '/tickets/1', 'Voici la capture'],
   ['ticket-taches', '/tickets/1?onglet=travail', 'Rembourser la commande en double', false, true],
+  ['ticket-tache-suite', '/tickets/1?onglet=travail', 'Attend la fin de « Rembourser la commande en double »', false, true], // v23.4
+  ['taches', '/taches', 'Rembourser la commande en double'], // v23.4
+  ['taches-toutes', '/taches?vue=toutes', 'Attend la fin de « Rembourser la commande en double »'],
+  ['taches-sans-personne', '/taches?vue=sans-personne&q=hérités', 'Vérifier les droits hérités'],
   // side panel of the ticket view: on a phone it is a drawer behind the « Infos du ticket » button
   ['ticket-enchainements', '/tickets/1?onglet=travail', 'Attendre la fin des tâches', false, true], // v14.7
   ['ticket-validation', '/tickets/1?onglet=travail', 'Rembourser 120 € hors délai', false, true],
@@ -161,6 +165,13 @@ const PAGES = [
   ['parc-sorti', '/parc/4', 'Remettre dans le parc'],
   ['parc-licences', '/parc?vue=licences', 'Antivirus'],
   ['parc-contrats', '/parc?vue=licences&quoi=contrats', 'Globex'],
+  ['contrats', '/contrats', 'Interventions'], // v23.4
+  ['contrats-bientot-finis', '/contrats?vue=bientot-finis', 'Bientôt fini'],
+  ['contrats-fiche', '/contrats/1', 'À ce rythme, il sera épuisé vers le'],
+  ['contrats-fiche-tickets', '/contrats/1?onglet=tickets', '3 autre(s) ticket(s) comptent dans ce contrat'],
+  ['contrats-fiche-historique', '/contrats/1?onglet=historique', 'Alerte envoyée : 90 % consommés'],
+  ['contrats-fiche-a-venir', '/contrats/5', 'rien n\'est encore décompté'],
+  ['contrats-nouveau', '/contrats/nouveau?organisation=1', 'Ce que dit ce contrat'],
   ['parc-types', '/parc?vue=types', 'Types prêts'],
   ['parc-relations', '/parc/1?onglet=relations', 'BASE-PAIE'],
   ['parc-tickets', '/parc/1?onglet=tickets', 'Écran noir au démarrage'],
@@ -869,6 +880,12 @@ async function pass(spec) {
       ['settings-objets-type', '/reglages/objets/2', ['Preview of the record', '30 day(s) before the date', 'Who sees these objects'], ['Aperçu', 'Obligatoire', 'avant la date']],
       ['parc-a-traiter', '/parc?vue=a-traiter', ['To handle', 'Overdue loans', 'Repairs taking too long', 'Back from repair', 'New date', 'Hand over to someone', 'Licences and contracts'], ['À traiter', 'Prêts en retard', 'Sans propriétaire', 'Même n° de série', 'fin le', 'à rendre le', 'jour(s)']], // v19.4
       ['parc-licences', '/parc?vue=licences', ['44 used out of 50', 'Seats', 'Organisation'], ['utilisé(s)', 'Sièges', 'Échéance']],
+      // v23.4
+      ['taches', '/taches?vue=toutes', ['Mine', 'My team', 'Waits for “Rembourser la commande en double” to end', '2 day(s) after the other', 'Finish', 'Take', 'Deadline', 'Title'], ['Les miennes', 'Attend la fin', 'Échéance', 'Terminer', 'Prendre']],
+      ['contrats', '/contrats', ['Ending soon', 'Almost used up', 'Exceeded', 'in 20 day(s)', 'New contract', 'What is promised'], ['Bientôt', 'Presque', 'Dépassé', 'jour(s)', 'En cours']],
+      ['contrats-fiche', '/contrats/1', ['At this pace it will run out', 'Hours spent per month', 'What is left', 'Renew', 'Previous contract', 'Nothing planned'], ['À ce rythme', 'Heures passées', 'Renouveler', 'précédent', 'Prévenir']],
+      ['contrats-historique', '/contrats/1?onglet=historique', ['Alert sent: 90 % used', 'Contract changed', 'Created by renewing the previous contract:', 'yes → no'], ['Alerte', 'Contrat modifié', 'oui', 'Forfait']],
+      ['contrats-nouveau', '/contrats/nouveau', ['A block of hours', 'What this contract says', 'Organisation to choose', '40 h of work'], ['Un forfait', 'À choisir', 'de travail', 'À la fin']],
       ['parc-vue-csv', '/parc?vue=csv', ['The file', 'The columns', 'Past imports', 'Undone: 12 element(s) deleted', 'Download a template'], ['Le fichier', 'Imports passés', 'Défaire', 'refusée(s)']],
       ['veille-ovh', '/veille-ovh', ['New alert', 'In stock only', 'Pause', 'Order on OVH', 'Full sheet', 'Watch this server'], ['Nouvelle alerte', 'Disponibles seulement', 'Mettre en pause', 'Surveiller ce serveur']],
       // sentences with a value inside (number, size): they only translate if their template matches
@@ -2354,6 +2371,11 @@ async function pass(spec) {
     const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) wrong.push(label); };
     const go = async p => { await page.goto(base + p, { waitUntil: 'networkidle' }); await page.waitForTimeout(200); };
     const press = n => page.getByRole('button', { name: n, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    await step('étape ouverte par un lien : elle reste ouverte quand l\'état des branchements arrive en dernier', async () => {
+      const LATE = u => u.pathname === '/api/integrations', late = async r => { await new Promise(ok => setTimeout(ok, 1000)); await r.fallback(); };
+      await page.route(LATE, late); await page.goto(base + '/reglages/widget?etape=code', { waitUntil: 'load' }); const link = page.getByText('Voir le formulaire').locator('visible=true').first();
+      await link.waitFor({ timeout: 8000 }); await page.getByRole('button', { name: /Coller le code sur ton site.*Fait/ }).waitFor({ timeout: 8000 }); await page.waitForTimeout(300); await page.unroute(LATE, late); return link.isVisible();
+    });
     const CALLS = u => /^\/api\/(messaging-settings|monitoring-sources|extensions)(\/|$)/.test(u.pathname);
     const json = (r, b, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
     const answers = r => {
@@ -2760,6 +2782,89 @@ async function pass(spec) {
     await page.unroute(CALLS, answers);
     if (wrong.length) { failures.push(`[${theme}] profil : ${wrong.join(' ; ')}`); await page.screenshot({ path: path.join(OUT, 'echec-profil.png') }); }
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} profil : sécurité, brouillon, notifications expliquées, essai`);
+  }
+
+  // v23.4: the tasks page and the contracts, against a small server that keeps what is written, answers late and
+  // refuses a version already replaced
+  if (!engine && (!SOME.length || SOME.some(x => x.startsWith('taches') || x.startsWith('contrats')))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], sent = [], LATE = Number(process.env.LENT || 300);
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) { wrong.push(label); await page.screenshot({ path: path.join(OUT, `${theme}-taches-echec-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = async p => { sent.length = 0; await page.goto(base + p, { waitUntil: 'networkidle' }); };
+    const press = n => page.getByRole('button', { name: n, exact: typeof n === 'string' }).locator('visible=true').first().click({ timeout: 6000 });
+    const see = t => page.getByText(t, { exact: true }).locator('visible=true').first().waitFor({ timeout: 6000 });
+    const gone = t => page.getByRole('main').getByText(t, { exact: true }).locator('visible=true').first().waitFor({ state: 'detached', timeout: 6000 });
+    const json = async (r, b, status = 200) => { await new Promise(ok => setTimeout(ok, LATE)); return r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) }).catch(() => {}); };
+    let tasks = MOCK.TASKS.map(t => ({ ...t })), contract = { ...MOCK['/api/contracts/1'], contract: { ...MOCK['/api/contracts/1'].contract } }, asked = [];
+    const CALLS = u => u.pathname === '/api/tasks' || u.pathname.startsWith('/api/contracts') || u.pathname === '/api/organizations/1/contracts' || u.pathname === '/api/organizations/1/contracts/1' || /^\/api\/tickets\/\d+\/tasks/.test(u.pathname);
+    const answers = r => {
+      const q = r.request(), u = new URL(q.url()), p = u.pathname;
+      if (p === '/api/tasks') { asked.push(Object.fromEntries(u.searchParams)); return json(r, MOCK.taskBoard(tasks, u.searchParams)); }
+      if (q.method() === 'GET') return p === '/api/contracts/1' ? json(r, contract) : r.fallback();
+      const b = q.postDataJSON(); sent.push([q.method(), p, b]);
+      const id = Number(/tasks\/(\d+)$/.exec(p)?.[1]);
+      if (id) {
+        const t = tasks.find(x => x.id === id);
+        if (t && b.version !== t.version) return json(r, { error: 'Cette tâche a été modifiée entre-temps', conflict: { field: 'task' } }, 409);
+        tasks = tasks.map(x => (x.id !== id ? (b.state === 'done' && x.afterTitle === t?.title ? { ...x, blocked: false } : x) : { ...x, ...b, assigneeName: 'assigneeId' in b ? { 1: 'Daryu', 2: 'Lina' }[b.assigneeId] || null : x.assigneeName, late: false, version: x.version + 1 }));
+        return json(r, MOCK['/api/tickets/1/tasks']);
+      }
+      if (p === '/api/organizations/1/contracts/1') {
+        if (b.version !== contract.contract.version) return json(r, { error: 'Ce contrat a été modifié entre-temps', conflict: { field: 'contract' } }, 409);
+        contract = { ...contract, contract: { ...contract.contract, ...b, version: b.version + 1 } }; return json(r, { contracts: [contract.contract] });
+      }
+      if (p === '/api/organizations/1/contracts') return json(r, { contracts: [{ ...b, id: 1 }] });
+      if (p === '/api/contracts/1/renew') return json(r, { ok: true, id: 5 });
+      return r.fallback();
+    };
+    await page.route(CALLS, answers); state.expect409 = true;
+    await step('les vues et leurs nombres', async () => { await go('/taches'); await page.getByRole('link', { name: 'Les miennes 2' }).waitFor({ timeout: 6000 }); await page.getByRole('link', { name: 'Bloquées 1' }).click(); await page.waitForURL(/vue=bloquees/); await see('Prévenir la cliente du remboursement'); return asked.at(-1).view === 'blocked'; });
+    await step('une tâche bloquée ne se termine pas', async () => await page.getByRole('button', { name: 'Terminer « Prévenir la cliente du remboursement »' }).count() === 0 && await page.getByRole('button', { name: 'Prendre « Prévenir la cliente du remboursement »' }).isVisible());
+    await step('terminer en un geste, avec la version vue', async () => {
+      await go('/taches'); await see('Rembourser la commande en double'); await press('Terminer « Rembourser la commande en double »'); await gone('Rembourser la commande en double');
+      await page.getByRole('link', { name: 'Bloquées 0' }).waitFor({ timeout: 6000 });
+      return JSON.stringify(sent) === JSON.stringify([['PATCH', '/api/tickets/1/tasks/11', { state: 'done', version: 1 }]]);
+    });
+    await step('confier depuis la liste', async () => {
+      await go('/taches?vue=sans-personne'); await press(/^Confier « Vérifier les droits hérités/);
+      await page.getByRole('combobox', { name: /^Personne de « Vérifier/ }).selectOption('2'); await see('Chaque tâche a quelqu\'un.');
+      return sent[0]?.[2].assigneeId === '2' && sent[0][2].version === 1;
+    });
+    await step('changer une échéance depuis la liste', async () => {
+      await go('/taches'); await press(/^Changer l'échéance de « Ouvrir l'accès au dossier »/); await page.getByLabel('Échéance de « Ouvrir l\'accès au dossier »').fill('2099-05-04'); await press('OK');
+      await page.getByText(/04\/05\/2099/).locator('visible=true').first().waitFor({ timeout: 6000 }); return /^2099-05-0[345]T/.test(sent[0]?.[2].dueAt);
+    });
+    await step('modifiée ailleurs : refusée, puis relue', async () => {
+      await go('/taches'); await see('Ouvrir l\'accès au dossier'); tasks = tasks.map(t => (t.id === 13 ? { ...t, version: 9, title: 'Ouvrir l\'accès en lecture' } : t));
+      await press('Terminer « Ouvrir l\'accès au dossier »'); await see('Cette tâche a été modifiée entre-temps'); await see('Ouvrir l\'accès en lecture'); return tasks.find(t => t.id === 13).state === 'todo';
+    });
+    await step('les filtres sont dans l\'adresse', async () => { await go('/taches?vue=toutes&personne=2&echeance=none'); await see('Prévenir la cliente du remboursement'); return asked.at(-1).person === '2' && asked.at(-1).due === 'none'; });
+    await step('sans le droit de répondre : lecture seule', async () => { state.me = { role: 'support', permissions: ['view_tickets'] }; await go('/taches?vue=toutes'); await see('Prévenir la cliente du remboursement'); const n = await page.getByRole('main').getByRole('button', { name: /^(Terminer|Prendre|Confier|Changer l'échéance)/ }).count(); state.me = null; return n === 0; });
+    await step('modèle : aperçu avant de poser', async () => {
+      await go('/tickets/1?onglet=travail'); await page.getByLabel('Appliquer un modèle de tâches').locator('visible=true').first().selectOption('1'); await see('Ce qui sera ajouté'); await see('attend « Préparer le poste »');
+      if (sent.length) return false;
+      await press('Ajouter ces tâches'); await see('Tâches ajoutées'); return JSON.stringify(sent[0]) === JSON.stringify(['POST', '/api/tickets/1/tasks', { templateId: 1, last: 3, version: 1 }]);
+    });
+    await step('ancienne liste des contrats du parc : la nouvelle page', async () => { await go('/parc?vue=licences&quoi=contrats&etat=ended'); await page.waitForURL(/\/contrats\?vue=termines$/, { timeout: 6000 }); await see('Support Or 2026'); return true; });
+    await step('contrat : renouveler après l\'aperçu', async () => {
+      await go('/contrats/1'); await press('Renouveler'); const box = page.getByRole('dialog', { name: 'Renouveler ce contrat' }); await box.getByText('Il recouvre d\'autres contrats', { exact: false }).waitFor({ timeout: 6000 });
+      const button = box.getByRole('button', { name: 'Créer le contrat suivant' }); await box.getByLabel('Heures du forfait').fill('12'); if (await button.isEnabled()) return false; // not before what was typed is shown
+      await box.getByText('12 h', { exact: true }).waitFor({ timeout: 6000 }); await button.click({ timeout: 6000 }); await page.waitForURL(/\/contrats\/5$/, { timeout: 6000 });
+      const b = sent.find(x => x[1].endsWith('/renew'))[2]; return b.quota === 720 && b.version === 3;
+    });
+    await step('contrat changé ailleurs : la saisie reste, on confirme', async () => {
+      await go('/contrats/1'); await press('Modifier'); await page.getByLabel('Nom du contrat').fill('Support Platine'); contract = { ...contract, contract: { ...contract.contract, version: 7 } };
+      await press('Enregistrer le contrat'); await see('Ce contrat a été modifié entre-temps. Enregistrer quand même ce que tu as écrit ?'); await press('Remplacer'); await see('Contrat enregistré');
+      return sent.filter(x => x[0] === 'PUT').map(x => x[2].version).join() === '3,7' && contract.contract.name === 'Support Platine';
+    });
+    await step('nouveau contrat : dit en clair, puis créé', async () => {
+      await go('/contrats/nouveau?organisation=1'); await page.getByRole('radio', { name: /^Un nombre de tickets/ }).check(); await page.getByLabel('Nombre de tickets du contrat').fill('25'); await see('25 ticket(s)');
+      await press('Créer le contrat'); await page.waitForURL(/\/contrats\/1$/, { timeout: 6000 }); const b = sent[0][2]; return b.kind === 'tickets' && b.quota === 25 && b.autoRenew === true && !!b.endsOn;
+    });
+    await step('lecture seule : ni bouton ni historique', async () => { contract = { ...contract, history: null }; await go('/contrats/1'); await see('Ce qui reste'); return await page.getByRole('button', { name: /^(Modifier|Renouveler|Supprimer)$/ }).count() === 0 && await page.getByRole('tab', { name: 'Historique' }).count() === 0; });
+    await page.unroute(CALLS, answers); state.expect409 = false;
+    if (wrong.length) failures.push(`[${theme}] tâches et contrats : ${wrong.join(', ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} tâches et contrats${wrong.length ? ` : ${wrong.join(', ')}` : ''}`);
   }
 
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }

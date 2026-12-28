@@ -83,6 +83,10 @@ const Profiles    = lazy(() => import('./pages/Profiles'));
 const Clients = lazy(() => import('./pages/Clients'));
 const Organizations = lazy(() => import('./pages/Organizations'));
 const Planning    = lazy(() => import('./pages/Planning'));
+const Tasks    = lazy(() => import('./pages/Tasks'));
+const Contracts    = lazy(() => import('./pages/contracts/Contracts'));
+const NewContract    = lazy(() => import('./pages/contracts/NewContract'));
+const ContractPage    = lazy(() => import('./pages/contracts/ContractPage'));
 const Inbox       = lazy(() => import('./pages/Inbox'));
 const AllSpaces   = lazy(() => import('./pages/AllSpaces'));
 const Costs       = lazy(() => import('./pages/Costs'));
@@ -341,6 +345,10 @@ export default function App() {
                         <Route path="organisations" element={<ErrorBoundary><Organizations /></ErrorBoundary>} />
                         <Route path="organisations/:id" element={<ErrorBoundary><Organizations /></ErrorBoundary>} />
                         <Route path="planning/*" element={<ErrorBoundary><Planning /></ErrorBoundary>} />
+                        <Route path="taches" element={<ErrorBoundary><Tasks /></ErrorBoundary>} />
+                        <Route path="contrats" element={<ErrorBoundary><Contracts /></ErrorBoundary>} />
+                        <Route path="contrats/nouveau" element={<ErrorBoundary><NewContract /></ErrorBoundary>} />
+                        <Route path="contrats/:contractId" element={<ErrorBoundary><ContractPage /></ErrorBoundary>} />
                         <Route path="boite" element={<ErrorBoundary><Inbox /></ErrorBoundary>} />
                         <Route path="tous-mes-espaces" element={<ErrorBoundary><AllSpaces /></ErrorBoundary>} />
                         <Route path="satisfaction/*" element={<ErrorBoundary><Satisfaction /></ErrorBoundary>} />

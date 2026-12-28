@@ -153,7 +153,9 @@ async function exportServiceDesk(db) {
       fields: s.fields.map(({ fieldId, ...f }) => (fieldLabel.has(fieldId) ? { ...f, customField: fieldLabel.get(fieldId) } : f)),
       address: s.address, addressOpen: s.addressOpen, followLink: s.followLink, extraTickets: s.extraTickets.map(({ teamId, taskTemplateId, ...x }) => ({ ...x, team: teamName.get(teamId) || null, ...(tplName.has(taskTemplateId) ? { taskTemplate: tplName.get(taskTemplateId) } : {}) })),
       template: { subject: s.template.subject, type: s.template.type, priority: s.template.priority, team: teamName.get(s.template.teamId) || null } })),
-    taskTemplates: tpls.map(t => ({ name: t.name, tasks: t.tasks.map(({ teamId, ...x }) => ({ ...x, team: teamName.get(teamId) || null })) })),
+    // v23.4: the person of a task is an account of this space, left out
+    taskTemplates: tpls.map(t => ({ name: t.name, tasks: t.tasks.map(({ teamId, assigneeId, ...x }) => ( // eslint-disable-line no-unused-vars
+      { ...x, team: teamName.get(teamId) || null })) })),
   };
 }
 async function importServiceDesk(db, data, count) {
@@ -171,7 +173,11 @@ async function importServiceDesk(db, data, count) {
   for (const tpl of Array.isArray(data.taskTemplates) ? data.taskTemplates.slice(0, 50) : []) {
     if (!tpl || typeof tpl.name !== 'string') continue;
     const id = await byName('task_templates', tpl.name.slice(0, 80));
-    const r = await require('./tasks').saveTemplate(db, id, { name: tpl.name, tasks: (Array.isArray(tpl.tasks) ? tpl.tasks : []).map(({ team, ...x }) => ({ ...x, teamId: teamId.get(team) || null })) });
+    // Those of this space keep the people already chosen, task by task
+    const here = id ? (await require('./tasks').listTemplates(db)).find(t => t.id === id)?.tasks || [] : [];
+    const staff = new Set((await db("SELECT user_id FROM dashboard_users WHERE role IN ('support', 'fondateur')")).map(u => String(u.user_id)));
+    const keeps = title => { const who = here.find(t => t.title === title)?.assigneeId; return who && staff.has(String(who)) ? who : null; };
+    const r = await require('./tasks').saveTemplate(db, id, { name: tpl.name, tasks: (Array.isArray(tpl.tasks) ? tpl.tasks : []).map(({ team, ...x }) => ({ ...x, teamId: teamId.get(team) || null, assigneeId: keeps(x?.title) })) });
     if (r && !r.error) count('taskTemplates', id ? 'updated' : 'created');
   }
   const idsBy = async (sql, key) => new Map((await db(sql).catch(() => [])).map(r => [r[key], r.id]));

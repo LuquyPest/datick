@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { FileText, User, Clock, X, UserPlus, Pin, UserRound } from 'lucide-react';
 import CcPanel from '../../components/CcPanel';
 import { contractBalance } from '../../components/ContractsPanel';
@@ -56,7 +57,7 @@ export default function RequesterGroup({ loadUserHistory, people, help, navigate
         <div className={panelCard}>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-4 mb-1">Organisation</p>
           <a href={`/tickets?organization=${ticket.organization.id}`} className="text-sm text-ink-1 hover:underline">{ticket.organization.name}</a>
-          {ticket.contract && <p className={`text-[11px] mt-1 ${ticket.contract.percent >= 100 ? 'text-red-400' : 'text-ink-3'}`}>{`Contrat « ${ticket.contract.name} » · ${contractBalance(ticket.contract)}`}</p>}
+          {ticket.contract && <p className={`text-[11px] mt-1 ${ticket.contract.percent >= 100 ? 'text-red-400' : 'text-ink-3'}`}><Link to={`/contrats/${ticket.contract.id}`} className="hover:underline">{`Contrat « ${ticket.contract.name} » · ${contractBalance(ticket.contract)}`}</Link></p>}
         </div>
       )}
       {/* PARTICIPANTS */}
