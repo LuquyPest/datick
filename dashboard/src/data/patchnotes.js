@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v22.0.0',
-    date: 'à venir',
+    date: '28 décembre 2026',
     title: 'Des réglages qui ne s\'écrasent plus',
     titleEn: 'Settings that no longer overwrite each other',
     changes: [
