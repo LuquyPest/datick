@@ -3543,6 +3543,16 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 231,
+    name: 'Discord pour l\'équipe : la carte du ticket (utils/ticketCard.js)',
+    statements: ['ALTER TABLE tickets ADD COLUMN IF NOT EXISTS card_message_id VARCHAR(20) DEFAULT NULL'],
+  },
+  {
+    version: 232,
+    name: 'Discord pour l\'équipe : les boutons montrés, NULL = tous (utils/ticketCard.js)',
+    statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS ticket_buttons TEXT DEFAULT NULL'],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

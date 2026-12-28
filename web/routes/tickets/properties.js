@@ -7,8 +7,8 @@ const { syncTicketChannel } = require('../../../utils/channelVisibility');
 const { fieldsForTicket, saveFieldValues, checkValue, REFUSED } = require('../../../utils/ticketFields');
 const FA = require('../../../utils/fieldAccess');
 const { recordEvent, dashboardActor } = require('../../../utils/audit');
-const { parseJsonField } = require('../../../utils/jsonField');
-const { VALID_PRIORITY, getManager, loadTicket } = require('./common');
+const A = require('../../../utils/ticketActions');
+const { ctxOf, loadTicket, refused } = require('./common');
 
 // PUT /api/tickets/:id/skills { skillIds } — skills the ticket asks for, besides those of its subject (v7)
 router.put('/:id/skills', async (req, res) => {
@@ -28,35 +28,10 @@ router.put('/:id/skills', async (req, res) => {
 
 router.patch('/:id/priority', async (req, res) => {
   try {
-    const { priority } = req.body;
-    if (!VALID_PRIORITY.has(priority)) return res.status(400).json({ error: 'Priorité invalide' });
     // Same permission as the other ticket edits (and as /priority on Discord, open to support)
-    const ticket = await loadTicket(req, res, 'reply_ticket');
+    const ticket = await loadTicket(req, res, A.NEEDS.priority);
     if (!ticket) return;
-    const ticketId = ticket.id;
-    if (!(await require('../../../utils/ticketEditGuard').claimField(req, res, ticket, 'priority'))) return;
-
-    await getManager(req).setPriority(ticketId, priority, dashboardActor(req));
-    await getManager(req).updateChannelTopic(ticketId).catch(() => null);
-    broadcast('ticket', { id: ticketId, priority }, req.guildId);
-
-    // Mention support roles when escalated to urgent
-    if (priority === 'urgent') {
-      const client = req.app.locals.client;
-      if (client && ticket.channel_id) {
-        const [cfg] = await req.guildDb('SELECT support_role_ids FROM guild_config WHERE id = 1');
-        const roleIds = parseJsonField(cfg?.support_role_ids);
-        if (roleIds.length) {
-          const channel = await client.channels.fetch(ticket.channel_id).catch(() => null);
-          if (channel) {
-            const mentions = roleIds.map(id => `<@&${id}>`).join(' ');
-            await channel.send({ content: `🚨 **Ticket passé en priorité Urgente** — ${mentions}`, allowedMentions: { roles: roleIds } }).catch(() => null);
-          }
-        }
-      }
-    }
-
-    res.json({ ok: true });
+    if (!refused(res, await A.setPriority(ctxOf(req), ticket, req.body || {}))) res.json({ ok: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -101,17 +76,10 @@ router.put('/:id/fields', async (req, res) => {
 // gives it to one of its members if nobody has it (v4.2)
 router.patch('/:id/team', async (req, res) => {
   try {
-    const ticket = await loadTicket(req, res, 'claim_ticket');
+    const ticket = await loadTicket(req, res, A.NEEDS.team);
     if (!ticket) return;
-    if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
-    const teams = require('../../../utils/teams');
-    const teamId = req.body?.teamId ? parseInt(req.body.teamId) : null;
-    if (teamId && !(await teams.teamOf(req.guildDb, teamId))) return res.status(400).json({ error: 'Équipe introuvable' });
-    if (!(await require('../../../utils/ticketEditGuard').claimField(req, res, ticket, 'team'))) return;
-    const r = await teams.setTeam({ db: req.guildDb, tm: getManager(req), ticket, teamId, actor: dashboardActor(req) });
-    broadcast('ticket', { id: ticket.id, team_id: r.teamId }, req.guildId);
-    if (r.assignee) broadcast('assigned', { ticketId: ticket.id, userId: r.assignee }, req.guildId);
-    res.json({ ok: true, ...r });
+    const r = await A.setTeam(ctxOf(req), ticket, req.body || {});
+    if (!refused(res, r)) res.json(r);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -122,14 +90,10 @@ router.patch('/:id/team', async (req, res) => {
 // v21: « expected », the team shown: two people escalating at the same moment do not climb two levels
 router.post('/:id/escalate', async (req, res) => {
   try {
-    const ticket = await loadTicket(req, res, 'claim_ticket');
+    const ticket = await loadTicket(req, res, A.NEEDS.escalate);
     if (!ticket) return;
-    if (!(await require('../../../utils/ticketEditGuard').claimField(req, res, ticket, 'team'))) return;
-    const r = await require('../../../utils/supportLevels').escalate({ db: req.guildDb, tm: getManager(req), ticket, reason: req.body?.reason, keepAssignees: !!req.body?.keepAssignees, actor: dashboardActor(req) });
-    if (r.error) return res.status(r.status || 400).json({ error: r.error });
-    broadcast('ticket', { id: ticket.id, team_id: r.team.id }, req.guildId);
-    if (r.assignee) broadcast('assigned', { ticketId: ticket.id, userId: r.assignee }, req.guildId);
-    res.json(r);
+    const r = await A.escalate(ctxOf(req), ticket, { reason: req.body?.reason, keepAssignees: !!req.body?.keepAssignees, expected: req.body?.expected });
+    if (!refused(res, r)) res.json(r);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
@@ -137,18 +101,13 @@ router.post('/:id/escalate', async (req, res) => {
 // expected (v21.5.1): { urgency, impact, level, forced } as shown; changed meanwhile → 409 and nothing is written
 router.patch('/:id/priority-matrix', async (req, res) => {
   try {
-    const ticket = await loadTicket(req, res, 'reply_ticket');
+    const ticket = await loadTicket(req, res, A.NEEDS.priority);
     if (!ticket) return;
-    const pm = require('../../../utils/priorityMatrix');
-    if (!(await pm.matrixSettings(req.guildDb)).enabled) return res.status(400).json({ error: 'La matrice de priorité n\'est pas activée (Paramètres → Tickets)' });
-    if (!(await require('../../../utils/ticketEditGuard').claimMatrix(req, res, ticket))) return;
-    const b = req.body || {};
-    const r = await pm.setMatrixPriority({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticket,
-      urgency: b.urgency === undefined ? undefined : (b.urgency === null ? null : Number(b.urgency)),
-      impact: b.impact === undefined ? undefined : (b.impact === null ? null : Number(b.impact)),
-      level: b.level === undefined || b.level === null ? null : Number(b.level), actor: dashboardActor(req) });
-    res.json(r);
-  } catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+    const r = await A.setMatrix(ctxOf(req), ticket, req.body || {});
+    if (refused(res, r)) return;
+    const { ok, ...body } = r;
+    res.json(body);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
 // PATCH /api/tickets/:id/type { type: 'incident' | 'request' } (v5.1)
@@ -176,15 +135,8 @@ router.patch('/:id/subject', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
-
-    const { subject } = req.body;
-    if (subject !== undefined && subject !== null && typeof subject !== 'string') {
-      return res.status(400).json({ error: 'Titre invalide' });
-    }
-    if (!(await require('../../../utils/ticketEditGuard').claimField(req, res, ticket, 'subject'))) return;
-    const result = await getManager(req).setSubject(ticket.id, subject, dashboardActor(req));
-    await require('../../../utils/slaPolicies').refreshQuietly(req.guildDb, ticket.id);
-    res.json({ ok: true, subject: result.subject, channelName: result.channelName });
+    const r = await A.setSubject(ctxOf(req), ticket, req.body || {});
+    if (!refused(res, r)) res.json(r);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

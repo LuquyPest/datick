@@ -86,6 +86,7 @@ export const PAGE_FIELDS = {
     "secretMode",
     "threadParentChannelId",
     "ticketMode",
+    "ticketButtons",
     "ticketCategoryId",
     "waitingCategoryId",
     "inProgressCategoryId"
@@ -107,7 +108,7 @@ export const PART_FIELDS = {
   tickets: {
     secrets: ['secretMode'],
     ia: ['aiEnabled', 'aiTranslate', 'aiInstructions', 'kbSemantic'],
-    discord: ['threadParentChannelId', 'ticketMode', 'ticketCategoryId', 'waitingCategoryId', 'inProgressCategoryId'],
+    discord: ['threadParentChannelId', 'ticketMode', 'ticketButtons', 'ticketCategoryId', 'waitingCategoryId', 'inProgressCategoryId'],
     limites: ['inactiveHours', 'inactiveWarningHours', 'lowRatingThreshold', 'maxTicketsPerDay', 'memberReopenDays', 'replyRateLimitSeconds'],
     escalade: ['escalationAlertHours', 'escalationCloseHours'],
   },

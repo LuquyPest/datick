@@ -53,7 +53,7 @@ async function checkGuildHealth(db, client, guildId) {
   const guild = await client?.guilds.fetch(guildId).catch(() => null);
   const report = { checkedAt: new Date().toISOString(), mode: cfg.ticket_mode || 'auto', botInGuild: !!guild, permissions: [], channels: [], roles: [], categories: [], problems: [] };
   if (!guild) {
-    report.problems.push({ id: 'bot_absent', text: 'Le bot n\'est plus sur le serveur' });
+    report.problems.push({ id: 'bot_absent', text: 'Le bot n\'est plus sur le serveur', say: L => L('health.p.absent') });
     return report;
   }
   const me = guild.members.me || await guild.members.fetchMe().catch(() => null);
@@ -61,7 +61,7 @@ async function checkGuildHealth(db, client, guildId) {
   for (const [flag, label, why] of [...BASE_PERMS, ...(threads ? THREAD_PERMS : [])]) {
     const ok = !!guildPerms?.has(F[flag]);
     report.permissions.push({ key: flag, label, why, ok });
-    if (!ok) report.problems.push({ id: `perm:${flag}`, text: `Permission manquante : ${label}` });
+    if (!ok) report.problems.push({ id: `perm:${flag}`, text: `Permission manquante : ${label}`, say: L => L('health.p.perm', { name: L(`health.${flag}`) }) });
   }
 
   for (const [col, def] of Object.entries(CHANNELS)) {
@@ -69,19 +69,20 @@ async function checkGuildHealth(db, client, guildId) {
     if (!id) continue;
     const ch = guild.channels.cache.get(id) || await guild.channels.fetch(id).catch(() => null);
     const entry = { field: col, label: def.label, id, name: ch?.name || null, ok: true, problem: null };
-    if (!ch) entry.problem = 'Supprimé ou introuvable';
-    else if (def.category && ch.type !== ChannelType.GuildCategory) entry.problem = 'N\'est plus une catégorie';
-    else if (!def.category && !ch.isTextBased?.()) entry.problem = 'N\'est pas un salon textuel';
+    let word = null, list = [];
+    if (!ch) { entry.problem = 'Supprimé ou introuvable'; word = 'gone'; }
+    else if (def.category && ch.type !== ChannelType.GuildCategory) { entry.problem = 'N\'est plus une catégorie'; word = 'notCategory'; }
+    else if (!def.category && !ch.isTextBased?.()) { entry.problem = 'N\'est pas un salon textuel'; word = 'notText'; }
     else {
       const perms = me ? ch.permissionsFor?.(me) : null;
       const needed = def.category ? BASE_PERMS.filter(([f]) => ['ViewChannel', 'ManageChannels', 'ManageRoles'].includes(f))
         : def.threads ? [...BASE_PERMS.slice(0, 2), ...THREAD_PERMS] : BASE_PERMS.slice(0, 3);
       const missing = missingIn(perms, needed);
-      if (missing.length) entry.problem = `Permissions manquantes ici : ${missing.join(', ')}`;
+      if (missing.length) { entry.problem = `Permissions manquantes ici : ${missing.join(', ')}`; word = 'permsHere'; list = needed.filter(([f]) => !perms?.has(F[f])).map(([f]) => f); }
     }
     entry.ok = !entry.problem;
     report.channels.push(entry);
-    if (!entry.ok) report.problems.push({ id: `chan:${col}:${entry.problem}`, text: `${def.label} : ${entry.problem.toLowerCase()}` });
+    if (!entry.ok) report.problems.push({ id: `chan:${col}:${entry.problem}`, text: `${def.label} : ${entry.problem.toLowerCase()}`, say: L => L(`health.p.${word}`, { name: L(`health.c.${col}`), list: list.map(f => L(`health.${f}`)).join(', ') }) });
 
     if (def.category && ch?.type === ChannelType.GuildCategory) {
       const count = guild.channels.cache.filter(c => c.parentId === ch.id).size;
@@ -92,7 +93,7 @@ async function checkGuildHealth(db, client, guildId) {
     }
   }
   if (cfg.ticket_mode === 'thread' && !cfg.thread_parent_channel_id) {
-    report.problems.push({ id: 'thread_parent_missing', text: 'Mode fils privés activé sans salon parent' });
+    report.problems.push({ id: 'thread_parent_missing', text: 'Mode fils privés activé sans salon parent', say: L => L('health.p.threadParent') });
   }
 
   const roles = await guild.roles.fetch().catch(() => null);
@@ -101,23 +102,23 @@ async function checkGuildHealth(db, client, guildId) {
       const role = roles?.get(id);
       const entry = { field: col, label, id, name: role?.name || null, ok: !!role, problem: role ? null : 'Supprimé ou introuvable' };
       report.roles.push(entry);
-      if (!entry.ok) report.problems.push({ id: `role:${id}`, text: `${label} supprimé (${id})` });
+      if (!entry.ok) report.problems.push({ id: `role:${id}`, text: `${label} supprimé (${id})`, say: L => L('health.p.gone', { name: `${L(`health.c.${col}`)} (${id})` }) });
     }
   }
   // Published panels (v6): their channel and message still there, and the bot can write in it
   report.panels = [];
   for (const p of await db('SELECT id, name, channel_id, message_id FROM ticket_panels WHERE channel_id IS NOT NULL AND message_id IS NOT NULL').catch(() => [])) {
     const ch = guild.channels.cache.get(p.channel_id) || await guild.channels.fetch(p.channel_id).catch(() => null);
-    let problem = null;
-    if (!ch) problem = 'Salon supprimé';
-    else if (!ch.permissionsFor?.(me)?.has([F.ViewChannel, F.SendMessages, F.EmbedLinks])) problem = 'Le bot ne peut plus y écrire';
-    else if (!(await ch.messages?.fetch?.(p.message_id).catch(() => null))) problem = 'Message du panel supprimé : republie-le';
+    let problem = null, word = null;
+    if (!ch) { problem = 'Salon supprimé'; word = 'panelGone'; }
+    else if (!ch.permissionsFor?.(me)?.has([F.ViewChannel, F.SendMessages, F.EmbedLinks])) { problem = 'Le bot ne peut plus y écrire'; word = 'panelMute'; }
+    else if (!(await ch.messages?.fetch?.(p.message_id).catch(() => null))) { problem = 'Message du panel supprimé : republie-le'; word = 'panelMessage'; }
     report.panels.push({ id: p.id, name: p.name, channelId: p.channel_id, channelName: ch?.name || null, ok: !problem, problem });
-    if (problem) report.problems.push({ id: `panel:${p.id}:${problem}`, text: `Panel « ${p.name} » : ${problem.charAt(0).toLowerCase()}${problem.slice(1)}` });
+    if (problem) report.problems.push({ id: `panel:${p.id}:${problem}`, text: `Panel « ${p.name} » : ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`, say: L => L(`health.p.${word}`, { name: p.name }) });
   }
   const total = guild.channels.cache.size;
   report.channelCount = { used: total, limit: 500 };
-  if (!['thread', 'database'].includes(cfg.ticket_mode) && !(cfg.ticket_mode === 'auto' && cfg.thread_parent_channel_id) && total >= 480) report.problems.push({ id: 'guild_channels', text: `Le serveur approche de la limite de 500 salons (${total})` });
+  if (!['thread', 'database'].includes(cfg.ticket_mode) && !(cfg.ticket_mode === 'auto' && cfg.thread_parent_channel_id) && total >= 480) report.problems.push({ id: 'guild_channels', text: `Le serveur approche de la limite de 500 salons (${total})`, say: L => L('health.p.channels', { n: total }) });
   return report;
 }
 
@@ -132,18 +133,20 @@ async function alertNewProblems(db, client, guildId, guildName, report) {
   if (!fresh.length) return [];
   const { config } = require('./config');
   const base = config.webServerBaseUrl?.replace(/\/$/, '');
-  const embed = new EmbedBuilder()
-    .setColor(0xf59e0b)
-    .setAuthor({ name: (guildName || 'Ton serveur').slice(0, 256) })
-    .setTitle('⚠️ Problème de configuration du bot')
-    .setDescription(`${fresh.slice(0, 15).map(p => `• ${p.text}`).join('\n')}\n\nTant que ce n'est pas corrigé, certaines actions sur les tickets peuvent échouer.`)
-    .setFooter({ text: 'Désactivable dans Paramètres → Santé du serveur' })
-    .setTimestamp();
-  if (base) embed.setURL(`${base}/sante`);
-  const founders = await db("SELECT user_id FROM dashboard_users WHERE role = 'fondateur'");
-  for (const f of founders) {
+  // Each founder in their language; the dashboard and the journal keep the text of the report
+  for (const f of await db("SELECT user_id FROM dashboard_users WHERE role = 'fondateur'")) {
     const user = await client.users.fetch(f.user_id).catch(() => null);
-    if (user) await user.send({ embeds: [embed] }).catch(() => null);
+    if (!user) continue;
+    const L = await require('./staffI18n').forPerson(f.user_id, guildId, client);
+    const embed = new EmbedBuilder()
+      .setColor(0xf59e0b)
+      .setAuthor({ name: (guildName || L('health.yourServer')).slice(0, 256) })
+      .setTitle(L('health.title'))
+      .setDescription(`${fresh.slice(0, 15).map(p => `• ${p.say ? p.say(L) : p.text}`).join('\n')}\n\n${L('health.effect')}`.slice(0, 4096))
+      .setFooter({ text: L('health.footer') })
+      .setTimestamp();
+    if (base) embed.setURL(`${base}/sante`);
+    await user.send({ embeds: [embed] }).catch(() => null);
   }
   await require('./audit').recordEvent(db, { actor: require('./audit').SYSTEM, action: 'health_alert', details: { problems: fresh.map(p => p.text) } }).catch(() => null);
   return fresh;
@@ -179,15 +182,18 @@ async function runGuildHealthCheck(client, onlyGuildId = null) {
 }
 
 // No room left for a ticket channel: founders told by DM, at most once an hour.
+// text: a key of utils/locales/staffBar.js
 async function alertCapacity(db, client, guildId, text) {
+  const { forPerson, translate } = require('./staffI18n');
   const { getRedis } = require('./redis');
   if (!(await getRedis().set(`health:capacity:${guildId}`, '1', 'EX', 3600, 'NX').catch(() => 'OK'))) return false;
-  const embed = new EmbedBuilder().setColor(0xed4245).setTitle('🚫 Ticket impossible à ouvrir').setDescription(text).setTimestamp();
   for (const f of await db("SELECT user_id FROM dashboard_users WHERE role = 'fondateur'")) {
     const user = await client.users.fetch(f.user_id).catch(() => null);
-    if (user) await user.send({ embeds: [embed] }).catch(() => null);
+    if (!user) continue;
+    const L = await forPerson(f.user_id, guildId, client);
+    await user.send({ embeds: [new EmbedBuilder().setColor(0xed4245).setTitle(L('health.full')).setDescription(L(text)).setTimestamp()] }).catch(() => null);
   }
-  await require('./audit').recordEvent(db, { actor: require('./audit').SYSTEM, action: 'health_alert', details: { problems: [text] } }).catch(() => null);
+  await require('./audit').recordEvent(db, { actor: require('./audit').SYSTEM, action: 'health_alert', details: { problems: [translate('fr', text)] } }).catch(() => null);
   return true;
 }
 

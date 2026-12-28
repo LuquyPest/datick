@@ -8140,6 +8140,33 @@ export const ENTRIES = [
   ["exemple-de-secret", "example-of-a-secret"],
   ["Pages vues par les clients", "Pages clients see"],
   ["Validation, signature, solution, enquête, secret, invitation… : ce que voit la personne qui ouvre un lien, sans en créer un vrai.", "Approval, signature, solution, survey, secret, invitation…: what the person who opens a link sees, without creating a real one."],
+  // v12 : v23.0 : boutons du ticket
+  ["Les huit boutons", "All eight buttons"],
+  ["L'essentiel", "The essentials"],
+  ["Les actions de tous les jours, le reste dans « Plus »", "Everyday actions, the rest under “More”"],
+  ["Comme avant", "As before"],
+  ["Fermer et Transcript seulement", "Close and Transcript only"],
+  ["Choix prêts", "Ready-made choices"],
+  ["Boutons montrés", "Buttons shown"],
+  ["Aperçu du message d'ouverture et de ses boutons", "Preview of the opening message and its buttons"],
+  ["Où en est ce ticket", "Where this ticket stands"],
+  ["Transcript", "Transcript"],
+  ["Prendre / Laisser", "Take / Leave"],
+  ["Répondre avec un modèle", "Reply with a template"],
+  ["En attente jusqu'à", "Wait until"],
+  ["S'attribuer le ticket, ou le rendre.", "Take the ticket, or give it back."],
+  ["Choisir une réponse type, la relire, la modifier, l'envoyer.", "Pick a canned reply, read it over, edit it, send it."],
+  ["Changer le statut, selon le workflow.", "Change the status, following the workflow."],
+  ["Changer la priorité.", "Change the priority."],
+  ["Donner le ticket à une personne ou à une équipe.", "Give the ticket to a person or a team."],
+  ["Mettre le ticket de côté jusqu'à une date.", "Set the ticket aside until a date."],
+  ["Écrire une note que le demandeur ne voit pas.", "Write a note the requester does not see."],
+  ["Les actions retirées de la barre, proposer une solution, passer au niveau suivant, changer le titre, ouvrir un salon vocal, ouvrir dans le dashboard.", "The actions taken off the bar, propose a solution, hand over to the next level, change the title, open a voice channel, open in the dashboard."],
+  ["Boutons du ticket", "Ticket buttons"],
+  ["Boutons du ticket sur Discord", "Ticket buttons on Discord"],
+  ["Ce que l'équipe peut faire depuis le salon ou le fil du ticket, sous le message d'ouverture. Chacun n'y fait que ce que son grade permet.", "What the team can do from the ticket's channel or thread, under the opening message. Everyone can only do what their grade allows."],
+  ["Les notes internes sont désactivées : ce bouton ne s'affiche pas.", "Internal notes are off: this button is not shown."],
+  ["Le statut, la priorité, l'attribution et le délai restent à jour, même changés depuis le dashboard. Fermer et Transcript sont toujours là. Les tickets ouverts sont remis à jour après l'enregistrement.", "Status, priority, assignment and time limit stay up to date, even when changed from the dashboard. Close and Transcript are always there. Open tickets are updated after saving."],
 ];
 
 export const TEMPLATES = [
@@ -9607,4 +9634,6 @@ export const TEMPLATES = [
   ["{} jour(s) avant la date", "{1} day(s) before the date"],
   ["« {} » : un nombre de jours entre 0 et {}", "« {1} »: a number of days between 0 and {2}"],
   ["Remplir : {}", "Fill in: {1}"],
+  // v12 : v23.0 : boutons du ticket
+  ["{} bouton(s) sur {}", "{1} button(s) out of {2}"],
 ];

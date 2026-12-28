@@ -5,7 +5,8 @@ const { broadcast } = require('../../../utils/sse');
 const { visibilityFilter } = require('../../../utils/gradePermissions');
 const { recordEvent, dashboardActor } = require('../../../utils/audit');
 const TL = require('../../../utils/ticketLinks');
-const { VALID_STATUS, checkAccess, getManager, hasPerm, isStage, linkedTickets, loadTicket } = require('./common');
+const A = require('../../../utils/ticketActions');
+const { VALID_STATUS, checkAccess, ctxOf, getManager, hasPerm, linkedTickets, loadTicket, refused } = require('./common');
 
 // v12: the same, for a ticket that is in the trash (restore, purge)
 async function loadTrashed(req, res, ...perms) {
@@ -255,27 +256,13 @@ router.post('/:id/unresolve', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
+// v12: the workflow of the space (allowed transitions and their conditions) decides
 router.patch('/:id/move', async (req, res) => {
   try {
-    const ticket = await loadTicket(req, res, 'reply_ticket');
+    const ticket = await loadTicket(req, res, A.NEEDS.stage);
     if (!ticket) return;
-    if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
-
-    const { stage } = req.body;
-    if (!(await isStage(req.guildDb, stage))) return res.status(400).json({ error: 'Statut invalide' });
-    // v12: the workflow of the space (allowed transitions and their conditions)
-    const wf = await require('../../../utils/workflow').check(req.guildDb, ticket, stage, p => hasPerm(req, p));
-    if (!wf.ok) return res.status(wf.status).json({ error: wf.error, workflow: true });
-    if (!req.app.locals.client) return res.status(503).json({ error: 'Bot Discord non disponible' });
-    if (!(await require('../../../utils/ticketEditGuard').claimField(req, res, ticket, 'stage'))) return;
-
-    const tm = getManager(req);
-    const result = await tm.moveToStage(ticket.id, stage, dashboardActor(req));
-    if (!result.ok) return res.status(400).json({ error: result.error });
-    await tm.updateChannelTopic(ticket.id).catch(() => null);
-    broadcast('ticket', { id: ticket.id, stage }, req.guildId);
-    res.json({ ok: true, stage, label: result.label });
-
+    const r = await A.moveStage(ctxOf(req), ticket, req.body || {});
+    if (!refused(res, r)) res.json(r);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

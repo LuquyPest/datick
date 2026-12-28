@@ -623,7 +623,8 @@ const isInternalNote = m =>
 async function buildTranscripts(channel, ticketInfo = {}) {
   const allMessages = await fetchAllMessages(channel);
   // Staff internal notes are excluded from the transcript sent to users
-  const messages = allMessages.filter(m => !isInternalNote(m));
+  // « … a épinglé un message » says nothing to anyone (6: MessageType.ChannelPinnedMessage)
+  const messages = allMessages.filter(m => !isInternalNote(m) && m.type !== 6);
   return {
     messageCount: messages.length,
     txt: buildTxtTranscript(channel, messages),

@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 
 // Field name in the request → column of tickets (fixed list: never a column from the request)
-const COLUMNS = { priority: 'priority', subject: 'subject', team: 'team_id', type: 'ticket_type', stage: 'stage', visibility: 'visibility_grade_id' };
+const COLUMNS = { priority: 'priority', subject: 'subject', team: 'team_id', type: 'ticket_type', stage: 'stage', visibility: 'visibility_grade_id', snooze: 'snoozed_until' };
 // v21: what a ticket carries several of: the whole list shown is expected, since each change was chosen from it
 const LISTS = {
   tags: (db, ticket) => db('SELECT t.id, t.name, t.color FROM ticket_tag_assignments a JOIN ticket_tags t ON t.id = a.tag_id WHERE a.ticket_id = ? ORDER BY t.name, t.id', [ticket.id]),
@@ -27,7 +27,7 @@ const LOCK_MS = 10000;
 const WAIT_MS = 3000;
 const PUBLIC_SOURCES = ['user', 'reply', 'scheduled', 'discord'];
 
-const norm = v => (v === undefined || v === null || v === '' ? null : String(v));
+const norm = v => (v === undefined || v === null || v === '' ? null : v instanceof Date ? v.toISOString() : String(v));
 
 async function lockTicket(guildId, ticketId) {
   const { getRedis } = require('./redis');
@@ -53,106 +53,96 @@ async function lastActor(db, ticketId) {
   return { by: ev?.actor_tag || null, at: ev?.created_at || null };
 }
 
-// Before changing `field` of `ticket`. → true to go on, false when the answer was sent (409).
-// With « expected », the lock is held until the response ends.
-async function claimField(req, res, ticket, field) {
-  const body = req.body || {};
-  if (!Object.prototype.hasOwnProperty.call(body, 'expected')) return true;
+// ── The checks themselves, without a request (v23: the buttons of Discord make the same ones, utils/ticketActions.js) ──
+// Each hold…() → { release } to go on (call it once the change is written), or { status: 409, error, conflict }.
+// Without an expected value: nothing to compare, no lock.
+const BUSY = field => ({ status: 409, error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field, busy: true } });
+const FREE = { release: async () => {} };
+// compare() → null when the ticket still holds what was expected, or the refusal
+async function hold(guildId, ticket, field, compare) {
+  const release = await lockTicket(guildId, ticket.id);
+  if (!release) return BUSY(field);
+  try {
+    const refused = await compare();
+    if (!refused) return { release };
+    await release();
+    return { status: 409, ...refused };
+  } catch (err) { await release(); throw err; }
+}
+
+const holdField = ({ db, guildId, ticket, field, expected }) => {
+  if (expected === undefined) return FREE;
   const column = COLUMNS[field];
   if (!column) throw new Error(`Champ inconnu : ${field}`);
-  const release = await lockTicket(req.guildId, ticket.id);
-  if (!release) {
-    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field, busy: true } });
-    return false;
-  }
-  res.once('close', () => { release(); });
-  const [row] = await req.guildDb(`SELECT ${column} AS v FROM tickets WHERE id = ?`, [ticket.id]);
-  if (norm(row?.v) === norm(body.expected)) return true;
-  await release();
-  const who = await lastActor(req.guildDb, ticket.id);
-  res.status(409).json({ error: 'Ce champ a été modifié entre-temps', conflict: { field, current: row?.v ?? null, ...who } });
-  return false;
-}
+  return hold(guildId, ticket, field, async () => {
+    const [row] = await db(`SELECT ${column} AS v FROM tickets WHERE id = ?`, [ticket.id]);
+    if (norm(row?.v) === norm(expected)) return null;
+    return { error: 'Ce champ a été modifié entre-temps', conflict: { field, current: row?.v ?? null, ...(await lastActor(db, ticket.id)) } };
+  });
+};
 
 // v12.3: the same for custom fields, several at once — expected: { fieldId: value shown }
-async function claimFields(req, res, ticket, fieldIds) {
-  const expected = req.body?.expected;
-  if (!expected || typeof expected !== 'object' || Array.isArray(expected) || !fieldIds.length) return true;
-  const release = await lockTicket(req.guildId, ticket.id);
-  if (!release) {
-    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field: 'fields', busy: true } });
-    return false;
-  }
-  res.once('close', () => { release(); });
-  const rows = await req.guildDb('SELECT f.id, f.label, v.value FROM ticket_fields f LEFT JOIN ticket_field_values v ON v.field_id = f.id AND v.ticket_id = ? WHERE f.id IN (?)', [ticket.id, fieldIds]);
-  const changed = rows.filter(r => Object.hasOwn(expected, String(r.id)) && norm(r.value) !== norm(expected[r.id]));
-  if (!changed.length) return true;
-  await release();
-  res.status(409).json({ error: 'Un champ a été modifié entre-temps', conflict: { field: 'fields', items: changed.map(r => ({ id: r.id, label: r.label, current: r.value ?? '' })), ...(await lastActor(req.guildDb, ticket.id)) } });
-  return false;
-}
+const holdFields = ({ db, guildId, ticket, fieldIds, expected }) => {
+  if (!expected || typeof expected !== 'object' || Array.isArray(expected) || !fieldIds.length) return FREE;
+  return hold(guildId, ticket, 'fields', async () => {
+    const rows = await db('SELECT f.id, f.label, v.value FROM ticket_fields f LEFT JOIN ticket_field_values v ON v.field_id = f.id AND v.ticket_id = ? WHERE f.id IN (?)', [ticket.id, fieldIds]);
+    const changed = rows.filter(r => Object.hasOwn(expected, String(r.id)) && norm(r.value) !== norm(expected[r.id]));
+    if (!changed.length) return null;
+    return { error: 'Un champ a été modifié entre-temps', conflict: { field: 'fields', items: changed.map(r => ({ id: r.id, label: r.label, current: r.value ?? '' })), ...(await lastActor(db, ticket.id)) } };
+  });
+};
 
 // v21: a list of the ticket (LISTS) — expected: the ids shown, in any order. 409 with the list as it is now
-async function claimList(req, res, ticket, list) {
-  const expected = req.body?.expected;
-  if (!Array.isArray(expected)) return true;
+const holdList = ({ db, guildId, ticket, list, expected }) => {
+  if (!Array.isArray(expected)) return FREE;
   if (!LISTS[list]) throw new Error(`Liste inconnue : ${list}`);
-  const release = await lockTicket(req.guildId, ticket.id);
-  if (!release) {
-    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field: list, busy: true } });
-    return false;
-  }
-  res.once('close', () => { release(); });
-  const current = await LISTS[list](req.guildDb, ticket);
-  const key = ids => [...new Set(ids.map(String))].sort().join();
-  if (key(current.map(r => r.id)) === key(expected)) return true;
-  await release();
-  res.status(409).json({ error: LIST_CHANGED[list], conflict: { field: list, current, ...(await lastActor(req.guildDb, ticket.id)) } });
-  return false;
-}
+  return hold(guildId, ticket, list, async () => {
+    const current = await LISTS[list](db, ticket);
+    const key = ids => [...new Set(ids.map(String))].sort().join();
+    if (key(current.map(r => r.id)) === key(expected)) return null;
+    return { error: LIST_CHANGED[list], conflict: { field: list, current, ...(await lastActor(db, ticket.id)) } };
+  });
+};
 
 // v21.5.1: urgency, impact and the level change together (one is computed from the two others), so the four values
 // shown are expected — expected: { urgency, impact, level, forced }. `ticket` takes the values read under the lock:
 // the new level is computed from them, not from those read before
-async function claimMatrix(req, res, ticket) {
-  const expected = req.body?.expected;
-  if (!expected || typeof expected !== 'object' || Array.isArray(expected)) return true;
-  const release = await lockTicket(req.guildId, ticket.id);
-  if (!release) {
-    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field: 'matrix', busy: true } });
-    return false;
-  }
-  res.once('close', () => { release(); });
-  const [row] = await req.guildDb('SELECT urgency, impact, priority_level, priority_forced, priority FROM tickets WHERE id = ?', [ticket.id]);
-  const current = { urgency: row?.urgency ?? null, impact: row?.impact ?? null, level: row?.priority_level ?? null, forced: !!row?.priority_forced };
-  if (['urgency', 'impact', 'level'].every(k => norm(current[k]) === norm(expected[k])) && current.forced === !!expected.forced) { Object.assign(ticket, row); return true; }
-  await release();
-  res.status(409).json({ error: 'La priorité a été modifiée entre-temps', conflict: { field: 'matrix', current, ...(await lastActor(req.guildDb, ticket.id)) } });
-  return false;
-}
+const holdMatrix = ({ db, guildId, ticket, expected }) => {
+  if (!expected || typeof expected !== 'object' || Array.isArray(expected)) return FREE;
+  return hold(guildId, ticket, 'matrix', async () => {
+    const [row] = await db('SELECT urgency, impact, priority_level, priority_forced, priority FROM tickets WHERE id = ?', [ticket.id]);
+    const current = { urgency: row?.urgency ?? null, impact: row?.impact ?? null, level: row?.priority_level ?? null, forced: !!row?.priority_forced };
+    if (['urgency', 'impact', 'level'].every(k => norm(current[k]) === norm(expected[k])) && current.forced === !!expected.forced) { Object.assign(ticket, row); return null; }
+    return { error: 'La priorité a été modifiée entre-temps', conflict: { field: 'matrix', current, ...(await lastActor(db, ticket.id)) } };
+  });
+};
 
-// Before sending a reply. → true to go on, false when the answer was sent (409).
-async function checkReply(req, res, ticket) {
-  const body = req.body || {};
-  const since = Number(body.since);
-  const force = body.force === true || body.force === 'true';
-  if (!Number.isInteger(since) || since < 0 || force) return true;
-  // v12 (ROADMAP 4.2): under the ticket's lock until the response ends, so two people answering at
-  // the same moment do not both pass: the second one sees the first one's reply and is told
-  const release = await lockTicket(req.guildId, ticket.id);
-  if (!release) {
-    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field: 'reply', busy: true } });
-    return false;
-  }
-  res.once('close', () => { release(); });
-  const rows = await req.guildDb(
-    `SELECT id, author_tag, source, LEFT(content, 160) AS excerpt, created_at FROM ticket_notes
-     WHERE ticket_id = ? AND id > ? AND source IN (?) AND author_id <> ? ORDER BY id ASC LIMIT 5`,
-    [ticket.id, since, PUBLIC_SOURCES, String(req.session.user.id)]);
-  if (!rows.length) return true;
-  await release();
-  res.status(409).json({ error: 'De nouveaux messages sont arrivés pendant que tu écrivais', conflict: { field: 'reply', notes: rows } });
-  return false;
-}
+// Before a reply of `userId`. v12 (ROADMAP 4.2): under the ticket's lock until the reply is written, so two people
+// answering at the same moment do not both pass: the second one sees the first one's reply and is told
+const holdReply = ({ db, guildId, ticket, userId, since, force }) => {
+  if (!Number.isInteger(since) || since < 0 || force) return FREE;
+  return hold(guildId, ticket, 'reply', async () => {
+    const rows = await db(
+      `SELECT id, author_tag, source, LEFT(content, 160) AS excerpt, created_at FROM ticket_notes
+       WHERE ticket_id = ? AND id > ? AND source IN (?) AND author_id <> ? ORDER BY id ASC LIMIT 5`,
+      [ticket.id, since, PUBLIC_SOURCES, String(userId)]);
+    return rows.length ? { error: 'De nouveaux messages sont arrivés pendant que tu écrivais', conflict: { field: 'reply', notes: rows } } : null;
+  });
+};
 
-module.exports = { claimField, claimFields, claimList, claimMatrix, checkReply, lockTicket, COLUMNS };
+// ── For the routes: → true to go on (the lock is held until the response ends), false when the 409 was sent ──
+async function answer(res, held) {
+  if (held.error) { res.status(held.status).json({ error: held.error, conflict: held.conflict }); return false; }
+  if (held === FREE) return true;
+  if (res.closed) await held.release(); // the page left meanwhile
+  else res.once('close', () => { held.release(); });
+  return true;
+}
+const of = (req, ticket) => ({ db: req.guildDb, guildId: req.guildId, ticket });
+const claimField = async (req, res, ticket, field) => answer(res, await holdField({ ...of(req, ticket), field, expected: req.body?.expected }));
+const claimFields = async (req, res, ticket, fieldIds) => answer(res, await holdFields({ ...of(req, ticket), fieldIds, expected: req.body?.expected }));
+const claimList = async (req, res, ticket, list) => answer(res, await holdList({ ...of(req, ticket), list, expected: req.body?.expected }));
+const claimMatrix = async (req, res, ticket) => answer(res, await holdMatrix({ ...of(req, ticket), expected: req.body?.expected }));
+const checkReply = async (req, res, ticket) => answer(res, await holdReply({ ...of(req, ticket), userId: req.session.user.id, since: Number(req.body?.since), force: [true, 'true'].includes(req.body?.force) }));
+
+module.exports = { claimField, claimFields, claimList, claimMatrix, checkReply, holdField, holdFields, holdList, holdMatrix, holdReply, lockTicket, COLUMNS };

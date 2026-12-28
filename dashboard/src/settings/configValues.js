@@ -1,4 +1,5 @@
 import { cleanLinks } from '../components/PortalBranding';
+import { TICKET_BUTTONS } from '../utils/ticketButtons';
 
 // What a settings page sends (v22.0). `sendable` gives every setting as the server expects it, the value
 // shown by default included; `changedKeys` compares two states written that way: a default shown by the
@@ -31,7 +32,7 @@ export function sendable(cfg) {
     subjectTypes: Object.fromEntries(Object.entries(cfg.subjectTypes || {}).filter(([k, v]) => subjects.includes(k) && (v === 'incident' || (v === 'request' && k.includes(' › '))))),
     maxTicketsPerDay: cfg.maxTicketsPerDay ?? 3, inactiveWarningHours: cfg.inactiveWarningHours ?? 48, inactiveHours: cfg.inactiveHours ?? 72, replyRateLimitSeconds: cfg.replyRateLimitSeconds ?? 3,
     ticketCategoryId: none(cfg.ticketCategoryId), waitingCategoryId: none(cfg.waitingCategoryId), inProgressCategoryId: none(cfg.inProgressCategoryId),
-    ticketMode: cfg.ticketMode || 'auto', threadParentChannelId: none(cfg.threadParentChannelId),
+    ticketButtons: cfg.ticketButtons || TICKET_BUTTONS, ticketMode: cfg.ticketMode || 'auto', threadParentChannelId: none(cfg.threadParentChannelId),
     supportRoleIds: cfg.supportRoleIds || [], chiefRoleIds: cfg.chiefRoleIds || [], supportGradeId: cfg.supportGradeId || null, chiefGradeId: cfg.chiefGradeId || null,
     closeLogChannelId: none(cfg.closeLogChannelId), claimLogChannelId: none(cfg.claimLogChannelId), moveLogChannelId: none(cfg.moveLogChannelId), addUserLogChannelId: none(cfg.addUserLogChannelId), removeUserLogChannelId: none(cfg.removeUserLogChannelId),
     weeklyReportChannelId: none(cfg.weeklyReportChannelId), monthlyReportChannelId: none(cfg.monthlyReportChannelId), spamAlertChannelId: none(cfg.spamAlertChannelId), escalationAlertChannelId: none(cfg.escalationAlertChannelId),

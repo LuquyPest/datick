@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, BellOff, BellRing, Check, Loader2, Minus, Moon, Send, Smartphone, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -150,9 +150,14 @@ function Devices({ known, reload }) {
 export default function NotificationSettings() {
   const [open, setOpen] = useParam('volet');
   const [data, setData] = useState(null), [asQuiet, setAsQuiet] = useState(false);
-  const load = useCallback(() => api.get('/notifications/delivery', { params: asQuiet ? { quiet: 1 } : {} })
-    .then(r => setData(Array.isArray(r.data?.events) ? r.data : false)).catch(() => setData(false)), [asQuiet]);
-  useEffect(() => { load(); }, [load]);
+  // Asked again after a trial or a change: always for the box as it is now, and only the last answer counts (v23.0)
+  const quiet = useRef(false), turn = useRef(0);
+  const load = useCallback(() => {
+    const mine = ++turn.current, show = d => { if (mine === turn.current) setData(d); };
+    return api.get('/notifications/delivery', { params: quiet.current ? { quiet: 1 } : {} })
+      .then(r => show(Array.isArray(r.data?.events) ? r.data : false)).catch(() => show(false));
+  }, []);
+  useEffect(() => { quiet.current = asQuiet; load(); }, [asQuiet, load]);
   const go = id => setOpen(id, { evenement: '' });
   // « aucun »: closed on purpose, the first one opens by itself
   const shown = open || 'evenements', s = data?.settings;

@@ -5,26 +5,17 @@ const { broadcast } = require('../../../utils/sse');
 const { recordEvent, dashboardActor } = require('../../../utils/audit');
 const { ticketNoticeDmEmbed } = require('../../../utils/dmEmbeds');
 const { t, sendToMember } = require('../../../utils/i18n');
-const { findAssignableStaff, getManager, loadTicket, notifyAssignment } = require('./common');
+const { staffT } = require('../../../utils/staffI18n');
+const A = require('../../../utils/ticketActions');
+const { ctxOf, getManager, loadTicket, refused } = require('./common');
 
 // POST /api/tickets/:id/assignees — { user_id } : assign another staff member
 router.post('/:id/assignees', async (req, res) => {
   try {
-    const ticket = await loadTicket(req, res, 'claim_ticket');
+    const ticket = await loadTicket(req, res, A.NEEDS.assignees);
     if (!ticket) return;
-    if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
-    const target = await findAssignableStaff(req, req.body.user_id, ticket);
-    if (!target) return res.status(400).json({ error: 'Membre du staff introuvable ou sans accès à ce ticket' });
-    if (!(await require('../../../utils/ticketEditGuard').claimList(req, res, ticket, 'assignees'))) return; // v22.4: « expected », the people shown
-
-    const me = dashboardActor(req);
-    const added = await getManager(req).addAssignee(ticket.id, target, me);
-    if (added) {
-      await notifyAssignment(req, ticket, target.id === me.id
-        ? `✅ **${me.username}** s'est assigné au ticket (dashboard).`
-        : `👥 <@${target.id}> a été assigné au ticket par **${me.username}** (dashboard).`);
-    }
-    res.json({ ok: true, assignees: await getManager(req).getAssignees(ticket.id) });
+    const r = await A.assign(ctxOf(req), ticket, { userId: req.body?.user_id, expected: req.body?.expected }); // v22.4: « expected », the people shown
+    if (!refused(res, r)) res.json({ ok: true, assignees: r.assignees });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -34,19 +25,10 @@ router.post('/:id/assignees', async (req, res) => {
 // DELETE /api/tickets/:id/assignees/:userId
 router.delete('/:id/assignees/:userId', async (req, res) => {
   try {
-    const ticket = await loadTicket(req, res, 'claim_ticket');
+    const ticket = await loadTicket(req, res, A.NEEDS.assignees);
     if (!ticket) return;
-    if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
-    if (!(await require('../../../utils/ticketEditGuard').claimList(req, res, ticket, 'assignees'))) return;
-    const removed = await getManager(req).removeAssignee(ticket.id, String(req.params.userId), dashboardActor(req));
-    if (removed) {
-      const [u] = await req.guildDb('SELECT username FROM dashboard_users WHERE user_id = ?', [String(req.params.userId)]);
-      const name = u?.username || req.params.userId;
-      await notifyAssignment(req, ticket, String(req.params.userId) === req.session.user.id
-        ? `🔓 **${name}** s'est retiré du ticket (dashboard).`
-        : `🔓 **${name}** a été retiré du ticket par **${req.session.user.username}** (dashboard).`);
-    }
-    res.json({ ok: true, assignees: await getManager(req).getAssignees(ticket.id) });
+    const r = await A.unassign(ctxOf(req), ticket, { userId: req.params.userId, expected: req.body?.expected });
+    if (!refused(res, r)) res.json({ ok: true, assignees: r.assignees });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -91,7 +73,7 @@ router.post('/:id/participants', async (req, res) => {
     if (client && ticket.channel_id) {
       const channel = await client.channels.fetch(ticket.channel_id).catch(() => null);
       if (channel) await channel.send(
-        `--- ${req.session.user.username} : a ajouté ${discordUser.username} comme participant DM lié au ticket`
+        (await staffT(req.guildId, { client }))('tm.linked', { by: req.session.user.username, user: discordUser.username })
       ).catch(() => null);
     }
 
@@ -124,7 +106,7 @@ router.delete('/:id/participants/:userId', async (req, res) => {
     if (client && ticket.channel_id) {
       const channel = await client.channels.fetch(ticket.channel_id).catch(() => null);
       if (channel) await channel.send(
-        `--- ${req.session.user.username} : a retiré l'utilisateur ${userId} des participants DM liés au ticket`
+        (await staffT(req.guildId, { client }))('tm.unlinked', { by: req.session.user.username, user: userId })
       ).catch(() => null);
     }
 

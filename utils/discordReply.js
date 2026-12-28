@@ -21,17 +21,18 @@ async function sendDiscordReply({ client, db, tm, guildId, ticket, author, chann
   await tm.recordStaffResponse(ticket.id, author);
   await tm.updateLastMessage(ticket.id);
 
+  const L = await require('./staffI18n').staffT(guildId, { client });
   if (anonymous) {
     let msg = `--- Support : ${content || ''}`.trim();
-    if (fileUrl) msg += `\nFichier : ${fileUrl}`;
+    if (fileUrl) msg += `\n${L('tm.file')} : ${fileUrl}`;
     refs.channel(await channel?.send(msg).catch(() => null), fileUrl);
   } else {
     const embed = new EmbedBuilder()
       .setColor(0x5865f2)
       .setAuthor({ name: `${author.username} · Staff` })
       .setDescription(content || '​')
-      .setFooter({ text: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) });
-    if (fileUrl) embed.addFields({ name: '📎 Fichier', value: fileUrl });
+      .setFooter({ text: L.time() });
+    if (fileUrl) embed.addFields({ name: `📎 ${L('tm.file')}`, value: fileUrl });
     refs.channel(await channel?.send({ embeds: [embed] }).catch(() => null));
   }
 

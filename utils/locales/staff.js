@@ -3,6 +3,7 @@
 // The language is the server setting « Langue du bot pour le staff » (utils/staffI18n.js).
 // Variables between braces stay as they are; keep Discord Markdown and emojis.
 module.exports = {
+  ...require('./staffBar'), // v23.0: the ticket's card and its buttons, and the messages to the team
   // ── Common ──
   'notTicket': ['❌ Ce salon n\'est pas un ticket ouvert.', '❌ This channel is not an open ticket.', '❌ Este canal no es un ticket abierto.', '❌ Dieser Kanal ist kein offenes Ticket.', '❌ Questo canale non è un ticket aperto.', '❌ Este canal não é um ticket aberto.'],
   'cooldown': ['Attends encore {s} s avant de renvoyer une réponse.', 'Wait {s} s more before sending another reply.', 'Espera {s} s antes de enviar otra respuesta.', 'Warte noch {s} s, bevor du erneut antwortest.', 'Attendi ancora {s} s prima di inviare un\'altra risposta.', 'Aguarde mais {s} s antes de enviar outra resposta.'],

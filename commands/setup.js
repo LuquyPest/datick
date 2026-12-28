@@ -110,7 +110,7 @@ async function applySetup(client, guildId, user, state, L = FR) {
     waitingCategoryId: state.categories.waiting || null,
     inProgressCategoryId: state.categories.progress || null,
   }, { source: 'setup' });
-  if (r.error) return { error: r.error };
+  if (r.error) return { error: (L.lang || 'fr') === 'fr' ? r.error : require('../utils/staffErrors').reason(L, r.error) };
 
   let panel = null;
   if (state.panelChannel) {

@@ -1,50 +1,34 @@
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, escapeMarkdown } = require('discord.js');
 
-function buildOldTicketsPageEmbed(userId, tickets, page = 0, pageSize = 5) {
+const fr = Object.assign((key, vars) => require('./staffI18n').translate('fr', key, vars), { locale: 'fr-FR' });
+
+// /oldtickets: the closed tickets of a person, in the language of whoever asks (L: utils/staffI18n.js)
+function buildOldTicketsPageEmbed(userId, tickets, page = 0, pageSize = 5, L = fr) {
   const totalPages = Math.max(1, Math.ceil(tickets.length / pageSize));
   const safePage = Math.min(Math.max(page, 0), totalPages - 1);
-
   const start = safePage * pageSize;
-  const pageTickets = tickets.slice(start, start + pageSize);
+  const date = d => new Date(d).toLocaleString(L.locale, { dateStyle: 'medium', timeStyle: 'short' });
 
   const embed = new EmbedBuilder()
-    .setTitle(`Historique des tickets`)
-    .setDescription(`Utilisateur : ${userId}`)
-    .setFooter({ text: `Page ${safePage + 1}/${totalPages}` })
+    .setTitle(L('old.title'))
+    .setDescription(L('old.user', { user: userId }))
+    .setFooter({ text: L('bar.page', { n: safePage + 1, total: totalPages }) })
     .setTimestamp();
-
-  if (!pageTickets.length) {
+  for (const ticket of tickets.slice(start, start + pageSize)) {
     embed.addFields({
-      name: 'Aucun resultat',
-      value: 'Aucun ticket trouve pour cet utilisateur.'
-    });
-    return { embed, totalPages, safePage };
-  }
-
-  for (const ticket of pageTickets) {
-    const createdAt = new Date(ticket.created_at).toLocaleString('fr-FR');
-    const closedAt = ticket.closed_at
-      ? new Date(ticket.closed_at).toLocaleString('fr-FR')
-      : 'Non';
-
-    embed.addFields({
-      name: `Ticket #${ticket.id}`,
+      name: `#${ticket.id} · ${ticket.subject || L('notSet')}`.slice(0, 256),
       value: [
-        `Statut : ${ticket.status}`,
-        `Cree : ${createdAt}`,
-        `Ferme : ${closedAt}`,
-        `Ferme par : ${ticket.closed_by_tag || '-'}`,
-        `Nombre de transcripts : ${ticket.transcript_count}`,
-        `IDs des transcripts : ${ticket.transcript_ids || 'Aucun'}`
-      ].join('\n'),
+        L('old.opened', { when: date(ticket.created_at) }),
+        ticket.closed_at && L('old.closed', { when: date(ticket.closed_at), by: escapeMarkdown(ticket.closed_by_tag || '—') }),
+        ticket.transcript_ids && L('old.transcripts', { list: ticket.transcript_ids }),
+      ].filter(Boolean).join('\n').slice(0, 1024),
       inline: false
     });
   }
-
   return { embed, totalPages, safePage };
 }
 
-function closeConfirmationEmbed(L = key => require('./staffI18n').translate('fr', key)) {
+function closeConfirmationEmbed(L = fr) {
   return new EmbedBuilder()
     .setTitle(L('close.confirmTitle'))
     .setDescription(L('close.confirmBody'))

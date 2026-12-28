@@ -35,6 +35,27 @@ The settings go through the same checks as the dashboard and show up in **Settin
 
 Channel buttons: **Transcript** needs `view_transcripts`, **Close** needs `close_ticket`.
 
+### The ticket's card and its buttons
+
+The opening message, pinned in the channel or thread, carries a card: status, priority, people and team, running time limit. It follows the ticket wherever it changes (Discord, dashboard, rule, API): changes close together are grouped into a single update, a few seconds later.
+
+Under the card, the same actions as in the dashboard, with the same grades, the same workflow and the same required fields:
+
+| Button | What it does | Permission |
+|---|---|---|
+| **Take / Leave** | Take the ticket, or give it back | `claim_ticket` |
+| **Reply with a template** | Pick a template, see the text as it will leave and the actions that follow, edit it, send it | `reply_ticket` |
+| **Status** | The statuses the workflow allows; those it does not, with the reason | `reply_ticket` |
+| **Priority** | The priority, or its level when the urgency × impact matrix is on | `reply_ticket` |
+| **Assign** | A person who can see the ticket, or a team | `claim_ticket` |
+| **Wait until** | Tomorrow, in 3 days, in a week, or a date | `reply_ticket` |
+| **Note** | An internal note the requester never sees | `reply_ticket` |
+| **More** | What was taken off the bar, propose a solution, hand over to the next level, change the title, open a voice channel, open in the dashboard | depends on the action |
+
+Choices and answers are seen only by the person acting, in their language. One choice is open at a time, for 15 minutes. If somebody else changed the ticket meanwhile, nothing is overwritten: the bot says so and offers the choice again. The card shows no custom field, note or message.
+
+The buttons are chosen in **Settings → Channels and categories → Ticket buttons**: *All*, *The essentials* or *As before* (Close and Transcript only), then button by button, with a preview. Tickets opened before v23 keep their two buttons, which still work.
+
 ## Elsewhere on the server
 
 | Command | Permission | Effect |

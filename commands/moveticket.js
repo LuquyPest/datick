@@ -2,6 +2,7 @@ const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getTenantDb } = require('../utils/tenantDb');
 const { createManager } = require('../utils/ticketManager');
 const { ensureSupport } = require('../utils/permissions');
+const { refusal } = require('../utils/staffErrors');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -42,7 +43,7 @@ module.exports = {
     const result = wf.ok
       ? await tm.moveToStage(ticket.id, interaction.options.getString('etape', true), interaction.user).catch(() => ({ ok: false, error: L('move.failed') }))
       : { ok: false, error: wf.error };
-    if (!result.ok) return interaction.reply({ content: `❌ ${result.error}`, flags: MessageFlags.Ephemeral });
+    if (!result.ok) return interaction.reply({ content: refusal(L, result.error), flags: MessageFlags.Ephemeral });
     await tm.updateChannelTopic(ticket.id).catch(() => null);
     return interaction.reply({ content: L('move.done', { stage: result.label && !require('../utils/stages').BUILTIN.includes(interaction.options.getString('etape', true)) ? result.label : L(`stage.${interaction.options.getString('etape', true)}`) }), flags: MessageFlags.Ephemeral });
   }

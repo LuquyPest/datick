@@ -35,6 +35,27 @@ Les réglages passent par les mêmes contrôles que le dashboard et apparaissent
 
 Boutons du salon : **Transcript** demande `view_transcripts`, **Fermer** demande `close_ticket`.
 
+### La carte du ticket et ses boutons
+
+Le message d'ouverture, épinglé dans le salon ou le fil, porte une carte : statut, priorité, personnes et équipe, délai en cours. Elle suit le ticket quel que soit l'endroit où il change (Discord, dashboard, règle, API) : les changements rapprochés sont regroupés en une seule mise à jour, quelques secondes plus tard.
+
+Sous la carte, les mêmes actions que dans le dashboard, avec les mêmes grades, le même workflow et les mêmes champs obligatoires :
+
+| Bouton | Ce qu'il fait | Permission |
+|---|---|---|
+| **Prendre / Laisser** | S'attribuer le ticket, ou le rendre | `claim_ticket` |
+| **Répondre avec un modèle** | Choisir un modèle, voir le texte tel qu'il partira et les actions qui suivent, le modifier, l'envoyer | `reply_ticket` |
+| **Statut** | Les statuts permis par le workflow ; ceux qui ne le sont pas, avec la raison | `reply_ticket` |
+| **Priorité** | La priorité, ou son niveau si la matrice urgence × impact est active | `reply_ticket` |
+| **Attribuer** | Une personne qui peut voir le ticket, ou une équipe | `claim_ticket` |
+| **En attente jusqu'à** | Demain, dans 3 jours, dans une semaine, ou une date | `reply_ticket` |
+| **Note** | Une note interne, que le demandeur ne voit jamais | `reply_ticket` |
+| **Plus** | Ce qui a été retiré de la barre, proposer une solution, passer au niveau suivant, changer le titre, ouvrir un salon vocal, ouvrir dans le dashboard | selon l'action |
+
+Les choix et les réponses ne sont vus que par la personne qui agit, dans sa langue. Un seul choix est ouvert à la fois, pendant 15 minutes. Si quelqu'un d'autre a changé le ticket entre-temps, rien n'est écrasé : le bot le dit et repropose le choix. La carte ne montre ni champ personnalisé, ni note, ni message.
+
+Le choix des boutons se fait dans **Réglages → Salons et catégories → Boutons du ticket** : *Tout*, *L'essentiel* ou *Comme avant* (Fermer et Transcript seulement), puis bouton par bouton, avec un aperçu. Les tickets déjà ouverts avant la v23 gardent leurs deux boutons, qui marchent toujours.
+
 ## Ailleurs sur le serveur
 
 | Commande | Permission | Effet |

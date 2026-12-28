@@ -47,6 +47,6 @@ module.exports = {
       subject: interaction.fields.getTextInputValue('subject').replace(/\s+/g, ' ').trim() || null,
       quote: { content: msg.content, url: msg.url, channelId: msg.channelId, attachments: [...msg.attachments.values()].map(a => a.url) },
     });
-    await interaction.editReply({ content: r.error ? `❌ ${r.error}` : L('contact.opened', { id: r.ticket.id, channel: r.channel.virtual ? L('inDashboard') : `<#${r.channel.id}>` }) });
+    await interaction.editReply({ content: r.error ? require('../utils/staffErrors').refusal(L, r.error) : L('contact.opened', { id: r.ticket.id, channel: r.channel.virtual ? L('inDashboard') : `<#${r.channel.id}>` }) });
   },
 };

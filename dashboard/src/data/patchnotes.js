@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v23.0.0',
+    date: 'à venir',
+    title: 'Discord pour l\'équipe : le ticket se traite depuis son salon',
+    titleEn: 'Discord for the team: handle the ticket from its channel',
+    changes: [
+      { type: 'new', text: 'Le message d\'ouverture d\'un ticket porte une carte (statut, priorité, personnes, équipe, délai) qui se met à jour toute seule, même quand le changement vient du dashboard.', en: 'The opening message of a ticket carries a card (status, priority, people, team, time limit) that updates by itself, even when the change comes from the dashboard.' },
+      { type: 'new', text: 'Sous la carte : Prendre / Laisser, Répondre avec un modèle, Statut, Priorité, Attribuer, En attente jusqu\'à, Note et Plus. Mêmes grades, même workflow et mêmes champs obligatoires que le dashboard ; les réponses ne sont vues que par la personne qui agit.', en: 'Under the card: Take / Leave, Reply with a template, Status, Priority, Assign, Wait until, Note and More. Same grades, same workflow and same required fields as the dashboard; answers are seen only by the person acting.' },
+      { type: 'new', text: 'Réglages → Salons et catégories → Boutons du ticket : choisir les boutons montrés, avec trois choix prêts et un aperçu.', en: 'Settings → Channels and categories → Ticket buttons: choose the buttons shown, with three ready-made choices and a preview.' },
+      { type: 'impr', text: 'Deux personnes qui changent le même ticket au même moment, l\'une sur Discord et l\'autre dans le dashboard : rien n\'est écrasé, chacune voit ce que l\'autre a fait.', en: 'Two people changing the same ticket at the same moment, one on Discord and the other in the dashboard: nothing is overwritten, each sees what the other did.' },
+      { type: 'fix', text: '/oldtickets, le rapport de la semaine, les alertes de santé, les notes basses, les rappels et les notifications en message privé étaient toujours en français : ils suivent la langue de la personne ou de l\'espace.', en: '/oldtickets, the weekly report, health alerts, low ratings, reminders and private message notifications were always in French: they follow the language of the person or the space.' },
+      { type: 'fix', text: '/oldtickets affichait « undefined » à la place du nombre de transcripts.', en: '/oldtickets showed "undefined" instead of the number of transcripts.' },
+    ],
+  },
+  {
     version: 'v22.5.0',
     date: '28 décembre 2026',
     title: 'Les pages que voient tes clients',

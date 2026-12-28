@@ -9750,6 +9750,33 @@ export const ENTRIES = [
   ["exemple-de-secret", "beispiel-geheimnis"],
   ["Pages vues par les clients", "Seiten, die Kunden sehen"],
   ["Validation, signature, solution, enquête, secret, invitation… : ce que voit la personne qui ouvre un lien, sans en créer un vrai.", "Freigabe, Unterschrift, Lösung, Umfrage, Geheimnis, Einladung…: was die Person sieht, die einen Link öffnet, ohne einen echten zu erstellen."],
+  // v12 : v23.0 : boutons du ticket
+  ["Les huit boutons", "Alle acht Schaltflächen"],
+  ["L'essentiel", "Das Wesentliche"],
+  ["Les actions de tous les jours, le reste dans « Plus »", "Die alltäglichen Aktionen, der Rest unter „Mehr“"],
+  ["Comme avant", "Wie bisher"],
+  ["Fermer et Transcript seulement", "Nur Schließen und Transkript"],
+  ["Choix prêts", "Fertige Auswahl"],
+  ["Boutons montrés", "Angezeigte Schaltflächen"],
+  ["Aperçu du message d'ouverture et de ses boutons", "Vorschau der Eröffnungsnachricht und ihrer Schaltflächen"],
+  ["Où en est ce ticket", "Stand dieses Tickets"],
+  ["Transcript", "Transkript"],
+  ["Prendre / Laisser", "Übernehmen / Abgeben"],
+  ["Répondre avec un modèle", "Mit Vorlage antworten"],
+  ["En attente jusqu'à", "Warten bis"],
+  ["S'attribuer le ticket, ou le rendre.", "Das Ticket übernehmen oder wieder abgeben."],
+  ["Choisir une réponse type, la relire, la modifier, l'envoyer.", "Eine Antwortvorlage wählen, prüfen, ändern und senden."],
+  ["Changer le statut, selon le workflow.", "Den Status gemäß Workflow ändern."],
+  ["Changer la priorité.", "Die Priorität ändern."],
+  ["Donner le ticket à une personne ou à une équipe.", "Das Ticket einer Person oder einem Team geben."],
+  ["Mettre le ticket de côté jusqu'à une date.", "Das Ticket bis zu einem Datum zurückstellen."],
+  ["Écrire une note que le demandeur ne voit pas.", "Eine Notiz schreiben, die die anfragende Person nicht sieht."],
+  ["Les actions retirées de la barre, proposer une solution, passer au niveau suivant, changer le titre, ouvrir un salon vocal, ouvrir dans le dashboard.", "Die aus der Leiste entfernten Aktionen, eine Lösung vorschlagen, an die nächste Stufe übergeben, den Titel ändern, einen Sprachkanal öffnen, im Dashboard öffnen."],
+  ["Boutons du ticket", "Schaltflächen des Tickets"],
+  ["Boutons du ticket sur Discord", "Schaltflächen des Tickets auf Discord"],
+  ["Ce que l'équipe peut faire depuis le salon ou le fil du ticket, sous le message d'ouverture. Chacun n'y fait que ce que son grade permet.", "Was das Team im Kanal oder Thread des Tickets unter der Eröffnungsnachricht tun kann. Jede Person kann nur, was ihr Rang erlaubt."],
+  ["Les notes internes sont désactivées : ce bouton ne s'affiche pas.", "Interne Notizen sind deaktiviert: Diese Schaltfläche wird nicht angezeigt."],
+  ["Le statut, la priorité, l'attribution et le délai restent à jour, même changés depuis le dashboard. Fermer et Transcript sont toujours là. Les tickets ouverts sont remis à jour après l'enregistrement.", "Status, Priorität, Zuweisung und Frist bleiben aktuell, auch bei Änderungen im Dashboard. Schließen und Transkript sind immer da. Offene Tickets werden nach dem Speichern aktualisiert."],
 ];
 
 export const TEMPLATES = [
@@ -11982,4 +12009,6 @@ export const TEMPLATES = [
   ["{} jour(s) avant la date", "{1} Tag(e) vor dem Datum"],
   ["« {} » : un nombre de jours entre 0 et {}", "„{1}“: eine Anzahl Tage zwischen 0 und {2}"],
   ["Remplir : {}", "Ausfüllen: {1}"],
+  // v12 : v23.0 : boutons du ticket
+  ["{} bouton(s) sur {}", "{1} von {2} Schaltflächen"],
 ];

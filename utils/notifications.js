@@ -156,7 +156,7 @@ async function notify(db, guildId, event, ticket, opts = {}) {
             require('../web/routes/push').sendPushToUser(guildId, uid, { type: event === 'assigned' ? 'assigned' : 'follow', title, body, ticketId: ticket.id }).catch(() => null);
             told.add(uid);
           } else if (channel === 'discord') {
-            const ok = await sendDiscord(opts.client || sharedClient, guildId, uid, event, ticket, { title, body, by: opts.by, confidential }).catch(() => false);
+            const ok = await sendDiscord(opts.client || sharedClient, guildId, uid, event, ticket, { body, by: opts.by, stage: opts.stage, confidential }).catch(() => false);
             if (ok) told.add(uid);
           } else if (channel === 'email') {
             const [acc] = await require('./globalDb').globalQuery('SELECT email FROM accounts WHERE id = ? AND email_verified = 1', [uid]).catch(() => []);
@@ -184,7 +184,8 @@ async function notify(db, guildId, event, ticket, opts = {}) {
   }
 }
 
-async function sendDiscord(client, guildId, uid, event, ticket, { title, body, by, confidential }) {
+// In the language of the person (v23.0): the titles above are those of the dashboard, which translates them
+async function sendDiscord(client, guildId, uid, event, ticket, { body, by, stage, confidential }) {
   if (require('./demo').isolated(guildId)) return false;
   const user = await client?.users?.fetch(uid).catch(() => null);
   if (!user) return false;
@@ -192,15 +193,18 @@ async function sendDiscord(client, guildId, uid, event, ticket, { title, body, b
   const { config } = require('./config');
   const base = config.webServerBaseUrl;
   const guildName = client.guilds?.cache?.get(guildId)?.name;
+  const L = await require('./staffI18n').forPerson(uid, guildId, client), S = require('./stages');
+  const key = `dm.t.${event}`, builtin = S.BUILTIN.find(k => require('./staffI18n').translate('fr', `stage.${k}`) === stage);
+  const title = L(by && require('./staffI18n').STRINGS[`${key}.by`] ? `${key}.by` : key, { id: ticket.id, by: by || L('dm.someone'), stage: builtin ? L(`stage.${builtin}`) : stage || L('card.stage') });
   const embed = new EmbedBuilder().setColor(0x6366f1).setAuthor({ name: `${guildName || 'Support'} · ${title}`.slice(0, 256) });
   if (event === 'assigned') {
-    embed.setDescription(`${by || 'Quelqu\'un'} t'a attribué ce ticket.`)
-      .addFields({ name: 'Sujet', value: confidential ? '(confidentiel)' : (ticket.subject || 'Sans sujet').slice(0, 1024), inline: true },
-        { name: 'Membre', value: confidential ? '—' : String(ticket.owner_tag || '—').slice(0, 1024), inline: true });
-    if (ticket.channel_id && !require('./virtualChannel').isVirtualChannelId(ticket.channel_id)) embed.addFields({ name: 'Salon', value: `<#${ticket.channel_id}>`, inline: true });
+    embed.setDescription(L('dm.assigned', { by: by || L('dm.someone') }))
+      .addFields({ name: L('dm.subject'), value: confidential ? L('dm.confidential') : (ticket.subject || L('dm.noSubject')).slice(0, 1024), inline: true },
+        { name: L('dm.member'), value: confidential ? '—' : String(ticket.owner_tag || '—').slice(0, 1024), inline: true });
+    if (ticket.channel_id && !require('./virtualChannel').isVirtualChannelId(ticket.channel_id)) embed.addFields({ name: L('dm.channel'), value: `<#${ticket.channel_id}>`, inline: true });
   } else if (body) embed.setDescription(body.slice(0, 4000));
-  if (base) embed.setURL(`${base.replace(/\/$/, '')}/tickets/${ticket.id}`).setTitle('Ouvrir dans le dashboard');
-  embed.setFooter({ text: 'Réglable depuis ton profil sur le dashboard' });
+  if (base) embed.setURL(`${base.replace(/\/$/, '')}/tickets/${ticket.id}`).setTitle(L('more.open'));
+  embed.setFooter({ text: L('dm.footer') });
   return !!(await user.send({ embeds: [embed] }).catch(() => null));
 }
 // For the hooks: never waits for nor fails the change itself

@@ -1,7 +1,7 @@
 const { ChannelType, PermissionsBitField, EmbedBuilder, ThreadAutoArchiveDuration, OverwriteType } = require('discord.js');
 const { t, sendToMember } = require('./i18n');
 const { parseJsonField } = require('./jsonField');
-const { ticketButtons } = require('./components');
+const card = require('./ticketCard');
 const { buildTranscripts } = require('./transcript');
 const { sealTranscript, openTranscript } = require('./transcriptCrypto');
 const { sanitizeChannelName } = require('./sanitize');
@@ -65,7 +65,7 @@ async function sendUserContent(channel, user, content, attachments = []) {
   if (channel?.virtual) return;
   const L = await require('./staffI18n').staffT(channel?.guildId || channel?.guild?.id || null, { client: channel?.client });
   const files = attachments.map(f => f.url).join('\n');
-  const body = [content, files && `📎 **Fichiers**\n${files}`].filter(Boolean).join('\n\n') || '*[aucun texte]*';
+  const body = [content, files && `📎 **${L('tm.files')}**\n${files}`].filter(Boolean).join('\n\n') || `*[${L('tm.noText')}]*`;
   const chunks = chunkText(body);
   const time = L.time();
   for (const [i, chunk] of chunks.entries()) {
@@ -208,9 +208,7 @@ function createManager(db, client, guildId) {
       // 30013: 500 channels on the server; or a category that could not overflow any more
       if (err.code !== 30013 && !/maximum number of (guild )?channels/i.test(err.message || '')) throw err;
       if (mode === 'auto' && cfg.thread_parent_channel_id) return createTicketThread(cfg, user, subject);
-      await require('./guildHealth').alertCapacity(db, client, gid, mode === 'auto'
-        ? 'Le serveur n\'a plus de place pour un salon de ticket et aucun salon des fils n\'est choisi (Réglages → Salons et catégories → Format des tickets sur Discord).'
-        : 'Le serveur n\'a plus de place pour un salon de ticket (limite Discord de 500 salons) : les nouveaux tickets sont refusés. Ferme des tickets ou passe au format « Salons, puis fils privés ».').catch(() => null);
+      await require('./guildHealth').alertCapacity(db, client, gid, mode === 'auto' ? 'health.capacityThread' : 'health.capacity').catch(() => null);
       const full = new Error('Plus de place pour un nouveau salon de ticket');
       full.code = 'TICKET_CAPACITY';
       throw full;
@@ -286,13 +284,13 @@ function createManager(db, client, guildId) {
       .setDescription(L('tm.welcome', { user: mention }))
       .addFields(
         { name: L('field.user'), value: mention, inline: true },
-        { name: L('field.subject'), value: ticket.subject || L('notSet'), inline: true },
-        { name: L('field.priorityIcon'), value: L('prio.normal'), inline: true }
+        { name: L('field.subject'), value: ticket.subject || L('notSet'), inline: true }
       )
       .setFooter({ text: L('tm.opened') })
       .setTimestamp();
 
-    await channel.send({ embeds: [embed], components: [ticketButtons(L)] });
+    // The card and its buttons (utils/ticketCard.js)
+    await card.open({ db, client, guildId: gid, channel, ticketId: ticket.id, embed });
     const topicSub = ticket.subject ? ` · ${ticket.subject.slice(0, 40)}` : '';
     await setTicketTopic(channel, `#${ticket.id} · ${user.tag} · 🔵 ${L('prio.normal')} · ${L('free')}${topicSub}`);
 
@@ -565,12 +563,11 @@ function createManager(db, client, guildId) {
       .setDescription(L('tm.welcomeBack', { user: ownerShown }))
       .addFields(
         { name: L('field.user'), value: ownerShown, inline: true },
-        { name: L('field.subject'), value: ticket.subject || L('notSet'), inline: true },
-        { name: L('field.priorityIcon'), value: L('prio.normal'), inline: true }
+        { name: L('field.subject'), value: ticket.subject || L('notSet'), inline: true }
       )
       .setFooter({ text: L('tm.reopened') })
       .setTimestamp();
-    await channel.send({ embeds: [reopenEmbed], components: [ticketButtons(L)] });
+    await card.open({ db, client, guildId: gid, channel, ticketId: ticket.id, embed: reopenEmbed });
     const topicSub = ticket.subject ? ` · ${ticket.subject.slice(0, 40)}` : '';
     await setTicketTopic(channel, `#${ticket.id} · ${ticket.owner_tag} · 🔵 ${L('prio.normal')} · ${L('free')}${topicSub}`);
     await recordEvent(db, { actor: reopenedByUser, action: 'ticket_reopen', ticketId: ticket.id, details: reopenedByUser?.reason ? { reason: reopenedByUser.reason } : null });
@@ -595,7 +592,7 @@ function createManager(db, client, guildId) {
     if (quote) {
       const text = [quote.content, ...(quote.attachments || [])].filter(Boolean).join('\n');
       const embed = new EmbedBuilder().setColor(0x4e5058).setAuthor({ name: L('tm.origin', { tag: user.tag || user.username }) })
-        .setDescription((text || '*[aucun texte]*').slice(0, 4000));
+        .setDescription((text || `*[${L('tm.noText')}]*`).slice(0, 4000));
       if (quote.url) embed.addFields({ name: L('field.source'), value: `${L('tm.seeMessage', { url: quote.url })}${quote.channelId ? L('tm.inChannel', { channel: `<#${quote.channelId}>` }) : ''}` });
       await channel.send({ embeds: [embed] }).catch(() => null);
       await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, 'user')",
@@ -742,6 +739,7 @@ function createManager(db, client, guildId) {
     );
     if (!r.affectedRows) return false;
     await syncPrimaryAssignee(ticketId);
+    card.touch(gid, ticketId);
     const tag = user.tag || user.username || user.id;
     await recordEvent(db, { actor: byUser || user, action: 'ticket_assign', ticketId, targetType: 'user', targetId: user.id, details: { assignee: tag } });
     fireTicketWebhook(db, 'ticket_claim', { ticketId, claimedBy: tag }).catch(() => null);
@@ -770,6 +768,7 @@ function createManager(db, client, guildId) {
     const r = await db('DELETE FROM ticket_assignees WHERE ticket_id = ? AND user_id = ?', [ticketId, userId]);
     if (r.affectedRows) {
       await syncPrimaryAssignee(ticketId);
+      card.touch(gid, ticketId);
       await recordEvent(db, { actor: byUser || { id: userId, tag: who?.username }, action: 'ticket_unassign', ticketId, targetType: 'user', targetId: userId, details: { assignee: who?.username || userId } });
       require('./ruleEngine').emit({ db, client, guildId: gid, ticketId, trigger: 'unassigned', actor: byUser, event: { userId: String(userId) } });
     }
@@ -830,6 +829,7 @@ function createManager(db, client, guildId) {
       })] }), { ticketId: t2.id });
     }
     if (before?.stage !== stage) {
+      card.touch(gid, ticketId);
       require('./ruleEngine').emit({ db, client, guildId: gid, ticketId, trigger: 'stage', actor: byUser });
       const [moved] = await db('SELECT * FROM tickets WHERE id = ?', [ticketId]);
       if (moved) require('./notifications').emit(db, gid, 'stage', moved, { by: byUser?.username || byUser?.tag, byId: byUser?.id, stage: stageInfo.label, client });
@@ -1027,7 +1027,8 @@ function createManager(db, client, guildId) {
   // viewerId: the Discord staff member asking — tickets restricted to a grade they cannot see are hidden
   async function getOldTicketsByUserId(userId, viewerId) {
     const rows = await db(
-      `SELECT id, channel_id, owner_id, owner_tag, subject, priority, status, created_at, closed_at, closed_by_tag, visibility_grade_id
+      `SELECT id, channel_id, owner_id, owner_tag, subject, priority, status, created_at, closed_at, closed_by_tag, visibility_grade_id,
+              (SELECT GROUP_CONCAT(s.id ORDER BY s.id SEPARATOR ', ') FROM transcript_snapshots s WHERE s.ticket_id = tickets.id) AS transcript_ids
        FROM tickets WHERE owner_id = ? AND status = 'closed' ORDER BY closed_at DESC LIMIT 50`,
       [userId]
     );
@@ -1076,6 +1077,7 @@ function createManager(db, client, guildId) {
     await db(`UPDATE tickets SET priority = ?, ${require('./priorityMatrix').LEVEL_FROM_PRIORITY_SQL} WHERE id = ?`, [priority, priority, priority, ticketId]);
     await require('./slaPolicies').refreshQuietly(db, ticketId);
     if (before?.priority !== priority) {
+      card.touch(gid, ticketId);
       await recordEvent(db, { actor: byUser, action: 'ticket_priority', ticketId, details: { from: before?.priority, to: priority } });
       require('./ruleEngine').emit({ db, client, guildId: gid, ticketId, trigger: 'priority', actor: byUser });
       fireTicketWebhook(db, 'ticket_priority', { ticketId, from: before?.priority || null, to: priority, changedBy: byUser?.tag || byUser?.username || null }).catch(() => null);

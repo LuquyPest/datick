@@ -203,7 +203,12 @@ async function replay(res, userId, guildId, lastId) {
 
 // v12: a message goes with what it looks like it contains (password, key…), for the page that shows it
 const withSecretTypes = data => (typeof data?.note?.content === 'string' ? { ...data, note: { ...data.note, secret_types: require('./secretScan').typesOf(data.note.content) } } : data);
-const broadcast = (event, data, guildId) => publish({ event, data: event === 'note' || event === 'note_update' ? withSecretTypes(data) : data, guildId: guildId || null });
+// v23: the card of the ticket on Discord follows what the open dashboards are told (utils/ticketCard.js)
+const ON_CARD = ['ticket', 'new_ticket', 'assigned', 'note'];
+const broadcast = (event, data, guildId) => {
+  if (guildId && ON_CARD.includes(event)) require('./ticketCard').touch(guildId, TICKET_ID_OF[event](data));
+  return publish({ event, data: event === 'note' || event === 'note_update' ? withSecretTypes(data) : data, guildId: guildId || null });
+};
 // v12 (ROADMAP 3.4): the personal notifications are kept first (utils/notificationCenter.js); the live
 // event then carries their id (notifId), and quiet when the person is not to be disturbed
 const sendToUser = (guildId, userId, event, data) => {

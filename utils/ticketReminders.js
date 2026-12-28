@@ -25,12 +25,13 @@ async function sendDueReminders(client) {
         if (user) {
           const { config } = require('./config');
           const base = config.webServerBaseUrl;
+          const L = await require('./staffI18n').forPerson(r.user_id, guild_id, client);
           const embed = new EmbedBuilder()
             .setColor(0x6366f1)
             .setAuthor({ name: `${client.guilds.cache.get(guild_id)?.name || 'Support'} · Ticket #${r.ticket_id}${r.subject ? ` — ${r.subject}` : ''}`.slice(0, 256) })
-            .setDescription(`⏰ Tu m'as demandé de te rappeler ce ticket${r.note ? ` :\n> ${r.note}` : '.'}${r.status === 'closed' ? '\n(Il est fermé depuis.)' : ''}`)
+            .setDescription(`${L('remind.body')}${r.note ? `\n> ${r.note}` : ''}${r.status === 'closed' ? `\n${L('remind.closed')}` : ''}`)
             .setTimestamp();
-          if (base) embed.setTitle('Ouvrir le ticket').setURL(`${base.replace(/\/$/, '')}/tickets/${r.ticket_id}`);
+          if (base) embed.setTitle(L('dm.open')).setURL(`${base.replace(/\/$/, '')}/tickets/${r.ticket_id}`);
           await user.send({ embeds: [embed] }).catch(() => null);
         }
         sent++;

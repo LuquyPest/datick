@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Archive, Clock3, FolderTree, Hash, Hourglass, KeySquare, RotateCcw, Siren, Smile, Workflow } from 'lucide-react';
+import { Archive, Clock3, FolderTree, Hash, Hourglass, KeySquare, MousePointerClick, RotateCcw, Siren, Smile, Workflow } from 'lucide-react';
 import { useStages } from '../../hooks/useStages';
 import { SECONDARY } from '../../components/RecordPage';
 import { StatusName } from '../../components/workflow/StatusPanel';
@@ -8,6 +8,7 @@ import SurveySummary from '../../components/SurveySummary';
 import RetentionSettings from '../../components/RetentionSettings';
 import AiSettings from '../../components/AiSettings';
 import MeaningSettings from '../../components/MeaningSettings';
+import TicketButtonsPicker, { ButtonsSummary } from '../../components/TicketButtonsPicker';
 import { TICKET_MODE_HINT, Section, Field, NumberInput, ChannelPicker, CategoryPicker } from './shared';
 import { MODE_WORDS, SECRET_WORDS, value } from '../../settings/words';
 
@@ -63,6 +64,9 @@ export default function TicketsTab(props) {
         </Field>
       )}
     </div>
+  </Section>
+  <Section id="boutons" icon={MousePointerClick} title="Boutons du ticket" fields={['ticketButtons']} summary={cfg.ticketMode === 'database' ? 'Sans effet : aucun salon n\'est créé' : <ButtonsSummary value={cfg.ticketButtons} />} description="Ce que l'équipe peut faire depuis le salon ou le fil du ticket, sous le message d'ouverture. Chacun n'y fait que ce que son grade permet.">
+    <TicketButtonsPicker value={cfg.ticketButtons} onChange={v => set('ticketButtons', v)} notes={cfg.internalNotesEnabled === undefined || !!cfg.internalNotesEnabled} />
   </Section>
   <Section id="categories" icon={FolderTree} title="Catégories des salons de tickets" fields={places} summary={cfg.ticketMode === 'database' ? 'Sans effet : aucun salon n\'est créé' : `${placed} catégorie(s) sur 3 choisie(s)`} description="Où le salon d'un ticket se range quand il s'ouvre, attend ou avance.">
     <div className="grid grid-cols-1 gap-6 md:grid-cols-3">

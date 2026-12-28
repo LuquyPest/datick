@@ -43,6 +43,6 @@ module.exports = {
     // This channel is deleted by the merge: answer first
     await interaction.reply({ content: L('merge.running', { id: target.id }), flags: MessageFlags.Ephemeral });
     const result = await createManager(db, client, interaction.guildId).mergeTickets(ticket.id, target.id, interaction.user);
-    if (!result.ok) await interaction.followUp({ content: `❌ ${result.error}`, flags: MessageFlags.Ephemeral }).catch(() => null);
+    if (!result.ok) await interaction.followUp({ content: require('../utils/staffErrors').refusal(L, result.error), flags: MessageFlags.Ephemeral }).catch(() => null);
   },
 };
