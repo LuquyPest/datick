@@ -77,7 +77,7 @@ async function collect(db, userId) {
   const inIds = ids.length ? ids : [0];
   const [notes, ratings, transcripts, participations, otherMessages, blacklist, journal] = await Promise.all([
     db('SELECT id, ticket_id, author_id, author_tag, content, source, created_at FROM ticket_notes WHERE ticket_id IN (?) ORDER BY id', [inIds]),
-    db('SELECT ticket_id, rating, comment, rated_at FROM ticket_ratings WHERE owner_id = ?', [userId]),
+    db('SELECT r.ticket_id, r.rating, r.comment, r.rated_at, f.note AS followup_note FROM ticket_ratings r LEFT JOIN rating_followups f ON f.rating_id = r.id WHERE r.owner_id = ?', [userId]),
     db('SELECT id, ticket_id, created_at, message_count, txt FROM transcript_snapshots WHERE ticket_id IN (?) ORDER BY id', [inIds]),
     db('SELECT p.ticket_id, t.subject, p.added_at FROM ticket_participants p JOIN tickets t ON t.id = p.ticket_id WHERE p.user_id = ? AND t.owner_id <> ?', [userId, userId]),
     db("SELECT n.id, n.ticket_id, n.content, n.created_at FROM ticket_notes n JOIN tickets t ON t.id = n.ticket_id WHERE n.author_id = ? AND n.source = 'user' AND t.owner_id <> ?", [userId, userId]),

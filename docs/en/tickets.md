@@ -8,7 +8,7 @@
 4. The bot asks for the **subject** (buttons, or free text), then the **custom fields** and the **form**, if any. Without an answer within 10 minutes, the ticket opens without a subject. These conversations are kept in Redis: a restart loses nothing.
 5. The ticket is created: a private channel (or thread), named after the subject. The member's next messages are relayed there.
 6. Staff replies arrive by DM, with the server and the ticket number as a header, and a **Close my ticket** button.
-7. When it closes: a 1 to 5 star **rating**, an optional comment, and a **Reopen my ticket** button for a few days (7 by default). A low rating alerts the founders and chief support.
+7. When it closes: a 1 to 5 star **rating**, an optional comment, and a **Reopen my ticket** button for a few days (7 by default). A low rating alerts the founders and chief support, and waits in [Satisfaction](#satisfaction-survey) until someone handles it.
 
 The member can also open a ticket from a button **panel** posted in a channel, or from the web [member space](./member-space). A member blacklisted on a server cannot open a ticket there.
 
@@ -677,7 +677,7 @@ The **End dates → Expiring soon** filter shows what ends within 30 days (or ha
 
 ## Satisfaction survey
 
-When a ticket is closed, the requester gets the **satisfaction survey** (**Settings → Closing and satisfaction → Satisfaction survey**):
+When a ticket is closed, the requester gets the **satisfaction survey** (**Satisfaction → Survey** in the menu; **Settings → Closing and satisfaction** leads there):
 
 | | |
 |---|---|
@@ -685,6 +685,19 @@ When a ticket is closed, the requester gets the **satisfaction survey** (**Setti
 | **Which one** | Datick's own: a single-use link to a page (`/enquete`) with the rating out of 5, a comment and up to **5 questions** (rating out of 5, yes / no, text, **NPS** from 0 to 10, **CES** from 1 to 7), which works for a Discord, e-mail or web requester; on Discord, the rating buttons stay. Or **a link to your tool** (the ticket number is added to the link) |
 
 The link works once and expires after 30 days; the page only shows the ticket's subject and the questions. **Analytics → Reports** gives the **response rate** and the answers to the questions over the chosen period. The **NPS** (« would you recommend…? », one question per survey) gives the share of **promoters** (9 or 10), of **detractors** (0 to 6) and the **score** (promoters minus detractors, from −100 to 100); the **CES** (« it was easy to… », from 1 to 7) gives the average effort. Their standard wording is offered when the type is picked.
+
+### The « Satisfaction » page
+
+In the menu, **Tracking → Satisfaction** (v22.2) gathers what is asked, what is answered and what is done about it:
+
+- **Overview**: the low ratings nobody has taken, then the response rate, the average rating, the comments and the answers to the questions over the period, compared with the period before. Each count of ratings opens the answers behind it. A member who cannot see tickets only gets the figures, as in Analytics.
+- **Answers**: every rating of the tickets you can see, received on Discord or through the page. The search and the filters (rating, comment, period, staff member, organisation, team) stay in the address. The CSV export is for founders and the **Audit log** permission.
+- **Low ratings**: those at or below the low rating threshold. Each one is **to handle**, **assigned** to someone (told in their notification centre), **client contacted again** or **handled**. Its page keeps a follow-up note for the team and a history, and lets you write to the client: the message leaves through their channel and stays in the ticket. The permission to reply is needed. Several ratings can be assigned or marked as handled at once.
+- **Survey** (founders and the **Bot settings** permission): the moment and the tool, the questions, four ready-made templates, and every version saved with its author and its answers. The preview shows the message and the page, on a computer and on a phone. **Try it on myself** sends you the survey as it is written, even before it is saved: the trial lasts one hour and counts in no figure.
+
+**Changing a question does not change the answers received.** A client answers the questions sent with their link, and each answer keeps the wording of its question. In the figures, a question no longer asked is still shown apart.
+
+If someone else saves the survey or the follow-up of a rating while you are writing, nothing is overwritten: you see their version and you choose. The follow-up note is erased with the comment when a ticket is anonymised.
 
 ## Organisations
 

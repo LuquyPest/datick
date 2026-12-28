@@ -3442,6 +3442,37 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 224,
+    name: 'Satisfaction : versions de l\'enquête et suivi des notes',
+    statements: [
+      // The number of the survey in force: 0 until it is saved for the first time with its history
+      'ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS survey_version INT NOT NULL DEFAULT 0',
+      // created_at NULL: the survey of before the history, whose date is not known
+      `CREATE TABLE IF NOT EXISTS survey_versions (
+        number     INT PRIMARY KEY,
+        settings   MEDIUMTEXT NOT NULL,
+        by_id      VARCHAR(80) DEFAULT NULL,
+        by_tag     VARCHAR(100) DEFAULT NULL,
+        created_at DATETIME DEFAULT NULL
+      )`,
+      // The questions a requester was sent stay theirs, whatever is changed afterwards
+      'ALTER TABLE survey_requests ADD COLUMN IF NOT EXISTS version INT DEFAULT NULL',
+      `CREATE TABLE IF NOT EXISTS rating_followups (
+        rating_id    INT PRIMARY KEY,
+        assignee_id  VARCHAR(80) DEFAULT NULL,
+        assignee_tag VARCHAR(100) DEFAULT NULL,
+        note         TEXT DEFAULT NULL,
+        done_at      DATETIME DEFAULT NULL,
+        done_by_tag  VARCHAR(100) DEFAULT NULL,
+        rev          INT NOT NULL DEFAULT 0,
+        updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_rf_assignee (assignee_id),
+        CONSTRAINT fk_rf_rating FOREIGN KEY (rating_id) REFERENCES ticket_ratings(id) ON DELETE CASCADE
+      )`,
+      'CREATE INDEX IF NOT EXISTS idx_tr_rated ON ticket_ratings (rated_at)',
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

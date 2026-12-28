@@ -4,7 +4,7 @@ import { Archive, Clock3, FolderTree, Hash, Hourglass, KeySquare, RotateCcw, Sir
 import { useStages } from '../../hooks/useStages';
 import { SECONDARY } from '../../components/RecordPage';
 import { StatusName } from '../../components/workflow/StatusPanel';
-import SurveySettings from '../../components/SurveySettings';
+import SurveySummary from '../../components/SurveySummary';
 import RetentionSettings from '../../components/RetentionSettings';
 import AiSettings from '../../components/AiSettings';
 import MeaningSettings from '../../components/MeaningSettings';
@@ -26,7 +26,7 @@ export default function TicketsTab(props) {
   return (
     <div {...panel('tickets')} className="space-y-5">
   {show('enquete') && <Section id="enquete" icon={Smile} title="Enquête de satisfaction" summary="Quand elle part, et ses questions" description="Ce que le demandeur reçoit quand son ticket est fermé : quand, et quelles questions.">
-    <SurveySettings />
+    <SurveySummary />
   </Section>}
   {show('secrets') && <Section id="secrets" icon={KeySquare} title="Secrets dans les messages" fields={['secretMode']} summary={SECRET_WORDS[cfg.secretMode || 'warn']} description="Mots de passe, clés, jetons et numéros de carte écrits dans un ticket.">
     <Field label="Quand un message contient un secret" hint={SECRET_HINT[cfg.secretMode || 'warn']}>

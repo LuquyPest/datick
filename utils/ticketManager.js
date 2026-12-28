@@ -945,12 +945,7 @@ function createManager(db, client, guildId) {
     await recordEvent(db, { actor: { id: ownerId, tag: ownerId, source: 'discord' }, action: 'ticket_rating', ticketId, details: { rating, staff: closedByTag || null } });
     require('./lowRating').notifyLowRating(db, client, gid, ticketId, rating).catch(() => null);
     if (!closedById) return;
-    await db(
-      `INSERT INTO admin_stats (admin_id, admin_tag, tickets_claimed, tickets_closed, total_ratings, total_rating_score)
-       VALUES (?, ?, 0, 0, 1, ?)
-       ON DUPLICATE KEY UPDATE admin_tag=VALUES(admin_tag), total_ratings=total_ratings+1, total_rating_score=total_rating_score+VALUES(total_rating_score)`,
-      [closedById, closedByTag, rating]
-    );
+    await require('./surveys').credit(db, closedById, closedByTag, rating);
   }
 
   async function isBlacklisted(userId) {

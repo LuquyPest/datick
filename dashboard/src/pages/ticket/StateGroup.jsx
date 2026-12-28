@@ -129,6 +129,7 @@ export default function StateGroup({
               {ticket.rating.comment}
             </blockquote>
           )}
+          {ticket.rating.id && ticket.lowRatingThreshold > 0 && ticket.rating.rating <= ticket.lowRatingThreshold && <button type="button" onClick={() => navigate(`/satisfaction/reponses/${ticket.rating.id}`)} className="mt-2 py-1 text-xs text-primary-light underline">Voir le suivi de cette note</button>}
           {ticket.status === 'closed' && ticket.lowRatingThreshold > 0 && ticket.rating.rating <= ticket.lowRatingThreshold && can('reply_ticket') && (
             ticket.followup_at ? (
               <p className="text-[10px] text-emerald-400 mt-2.5">

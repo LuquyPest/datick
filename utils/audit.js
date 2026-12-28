@@ -57,6 +57,7 @@ const ACTIONS = {
   ticket_rating:            ['Note de satisfaction', 'tickets'],
   ticket_rating_comment:    ['Commentaire de satisfaction', 'tickets'],
   ticket_followup:          ['Membre recontacté après une note', 'tickets'],
+  rating_followup:          ['Suivi d\'une note', 'tickets'],
   ticket_escalation:        ['Escalade', 'tickets'],
   scheduled_create:         ['Message programmé', 'tickets'],
   scheduled_update:         ['Message programmé modifié', 'tickets'],

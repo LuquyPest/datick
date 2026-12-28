@@ -40,6 +40,7 @@ module.exports = {
   'rating.comment': '💬 Seu comentário',
   'rating.already': 'Você já avaliou este ticket.',
   'survey.link': 'Sua opinião em um minuto: {url}',
+  'survey.trial': 'Teste da pesquisa: sua resposta não contará em lugar nenhum',
   'rating.ask': '**Como foi sua experiência com nossa equipe?**',
   'rating.addComment': '💬 Adicionar um comentário',
   'rating.modalTitle': 'Sua opinião sobre o suporte',

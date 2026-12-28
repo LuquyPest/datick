@@ -8,7 +8,7 @@
 4. Le bot demande le **sujet** (boutons, ou texte libre), puis les **champs personnalisés** et le **formulaire** éventuels. Sans réponse sous 10 minutes, le ticket s'ouvre sans sujet. Ces conversations sont gardées dans Redis : un redémarrage ne fait rien perdre.
 5. Le ticket est créé : un salon (ou un fil) privé, nommé d'après le sujet. Les messages suivants du membre y sont relayés.
 6. Les réponses du staff arrivent en MP, avec le serveur et le numéro du ticket en en-tête, et un bouton **Fermer mon ticket**.
-7. À la fermeture : **note** de 1 à 5 étoiles, commentaire facultatif, et bouton **Rouvrir mon ticket** pendant quelques jours (7 par défaut). Une note basse prévient les fondateurs et les chefs support.
+7. À la fermeture : **note** de 1 à 5 étoiles, commentaire facultatif, et bouton **Rouvrir mon ticket** pendant quelques jours (7 par défaut). Une note basse prévient les fondateurs et les chefs support, et attend dans [Satisfaction](#l-enquete-de-satisfaction) que quelqu'un s'en occupe.
 
 Le membre peut aussi ouvrir un ticket depuis un **panel** à boutons publié dans un salon, ou depuis l'[espace membre](./espace-membre) web. Un membre blacklisté sur un serveur ne peut pas y ouvrir de ticket.
 
@@ -677,7 +677,7 @@ Le filtre **Échéances → Expire bientôt** montre ce qui finit dans les 30 jo
 
 ## L'enquête de satisfaction
 
-Quand un ticket est fermé, le demandeur reçoit l'**enquête de satisfaction** (**Réglages → Fermeture et satisfaction → Enquête de satisfaction**) :
+Quand un ticket est fermé, le demandeur reçoit l'**enquête de satisfaction** (**Satisfaction → Enquête** dans le menu ; **Réglages → Fermeture et satisfaction** y mène) :
 
 | | |
 |---|---|
@@ -685,6 +685,19 @@ Quand un ticket est fermé, le demandeur reçoit l'**enquête de satisfaction** 
 | **Laquelle** | Celle de Datick : un lien à usage unique vers une page (`/enquete`) avec la note sur 5, un commentaire et jusqu'à **5 questions** (note sur 5, oui / non, texte, **NPS** de 0 à 10, **CES** de 1 à 7), qui marche pour un demandeur Discord, e-mail ou web ; sur Discord, les boutons de note restent. Ou **un lien vers ton outil** (le numéro du ticket est ajouté au lien) |
 
 Le lien sert une fois et expire après 30 jours ; la page ne montre que le sujet du ticket et les questions. **Analytiques → Rapports** donne le **taux de réponse** et les réponses aux questions sur la période choisie. Le **NPS** (« recommanderiez-vous… ? », une question par enquête) donne la part de **promoteurs** (9 ou 10), de **détracteurs** (0 à 6) et le **score** (promoteurs moins détracteurs, de −100 à 100) ; le **CES** (« il a été facile de… », de 1 à 7) donne l'effort moyen. Leurs libellés standard sont proposés en choisissant le type.
+
+### La page « Satisfaction »
+
+Dans le menu, **Suivi → Satisfaction** (v22.2) réunit ce qui est demandé, ce qui est répondu et ce qu'on en fait :
+
+- **Vue d'ensemble** : les notes basses que personne n'a prises, puis le taux de réponse, la note moyenne, les commentaires et les réponses aux questions sur la période, comparés à la période d'avant. Chaque nombre de notes ouvre les réponses qu'il compte. Un membre qui ne voit pas les tickets n'a que les chiffres, comme dans les Analytiques.
+- **Réponses** : toutes les notes des tickets que tu vois, reçues par Discord ou par la page. Recherche et filtres (note, commentaire, période, personne qui a pris en charge le ticket, organisation, équipe) restent dans l'adresse. L'export CSV est réservé aux fondateurs et à la permission **Journal d'audit**.
+- **Notes basses** : celles qui sont au seuil des notes basses ou en dessous. Chacune est **à traiter**, **confiée** à quelqu'un (prévenu dans son centre de notifications), **client recontacté** ou **traitée**. Sa fiche garde une note de suivi pour l'équipe et un historique, et permet d'écrire au client : le message part par son canal et reste dans le ticket. Il faut la permission de répondre. Plusieurs notes se confient ou se marquent traitées d'un coup.
+- **Enquête** (fondateurs et permission **Paramètres du bot**) : le moment et l'outil, les questions, quatre modèles prêts, et chaque version enregistrée avec son auteur et ses réponses. L'aperçu montre le message et la page, sur ordinateur et sur téléphone. **Essayer sur moi** t'envoie l'enquête telle qu'elle est écrite, même pas encore enregistrée : l'essai dure une heure et n'entre dans aucun chiffre.
+
+**Changer une question ne change pas les réponses reçues.** Un client répond aux questions envoyées avec son lien, et chaque réponse garde le texte de la sienne. Dans les chiffres, une question qui n'est plus posée reste affichée à part.
+
+Si quelqu'un d'autre enregistre l'enquête ou le suivi d'une note pendant que tu écris, rien n'est écrasé : tu vois sa version et tu choisis. La note de suivi est effacée avec le commentaire quand un ticket est anonymisé.
 
 ## Les organisations
 

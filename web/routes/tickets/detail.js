@@ -19,7 +19,7 @@ router.get('/:id', async (req, res) => {
     const [participantRows, transcript, rating] = await Promise.all([
       req.guildDb('SELECT user_id FROM ticket_participants WHERE ticket_id = ?', [ticket.id]),
       req.guildDb('SELECT id, created_by_tag, created_at, message_count FROM transcript_snapshots WHERE ticket_id = ? ORDER BY created_at DESC LIMIT 1', [ticket.id]),
-      req.guildDb('SELECT rating, comment, rated_at FROM ticket_ratings WHERE ticket_id = ? LIMIT 1', [ticket.id])
+      req.guildDb('SELECT id, rating, comment, rated_at FROM ticket_ratings WHERE ticket_id = ? LIMIT 1', [ticket.id])
     ]);
 
     const client = req.app.locals.client;
