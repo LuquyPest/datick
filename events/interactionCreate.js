@@ -3,7 +3,7 @@ const { getTenantDb } = require('../utils/tenantDb');
 const { createManager } = require('../utils/ticketManager');
 const { getActiveGuilds, isGuildOperational } = require('../utils/guildScan');
 const { ensureSupport } = require('../utils/permissions');
-const { takePending } = require('../utils/pendingStore');
+const { takePending, getPending } = require('../utils/pendingStore');
 const { t, inMemberLang, rememberLocale } = require('../utils/i18n');
 const { hostTranscript, buildUrl } = require('../utils/transcriptServer');
 const { closeConfirmationButtons, oldTicketsPaginationButtons } = require('../utils/components');
@@ -15,6 +15,10 @@ const {
 } = require('../utils/dmEmbeds');
 const { ratingCommentButton, memberCloseConfirmButtons } = require('../utils/components');
 const ticketBar = require('../utils/ticketBar');
+const memberTickets = require('../utils/memberTickets');
+
+// « View this ticket », under what a click just did (private messages)
+const viewRow = (ticketId, guildId) => new ActionRowBuilder().addComponents(memberTickets.openButton(ticketId, guildId));
 
 // Open ticket owned by the member on an active guild (member close button).
 async function findOpenOwnedTicket(ticketId, ownerId, guildId) {
@@ -40,9 +44,9 @@ async function findGuildForClosedTicket(ticketId, ownerId, guildId) {
   return null;
 }
 
-// Server referenced by a member button (…_<ticketId>_<guildId>), when there is one.
+// Server referenced by a member button (…_<ticketId>_<guildId>, or mt:…:<guildId>), when there is one.
 function guildFromCustomId(customId) {
-  const m = /_(\d{17,20})$/.exec(customId || '');
+  const m = /[_:](\d{17,20})$/.exec(customId || '');
   return m ? m[1] : null;
 }
 
@@ -88,6 +92,9 @@ async function handleInteraction(client, interaction) {
       }
       // The card of a ticket, for the team (v23.0): its buttons, their lists and their windows
       if (interaction.guildId && ticketBar.isOurs(interaction.customId)) return ticketBar.handle(client, interaction);
+
+      // « My tickets », in private messages (v23.1): the list, the record of a ticket and its window
+      if (memberTickets.isOurs(interaction.customId)) return memberTickets.handle(client, interaction);
 
       if (interaction.isButton()) {
 
@@ -176,8 +183,11 @@ async function handleInteraction(client, interaction) {
           const closedByUser = closedById ? await client.users.fetch(closedById).catch(() => null) : null;
           const closedByTag = closedByUser?.username || ticket.closed_by_tag || closedById;
           const tm = createManager(db, client, guildId);
-          await tm.saveRating(ticketId, interaction.user.id, closedById, rating, closedByTag);
-          return interaction.update({ embeds: [ratingConfirmEmbed(rating)], components: [ratingCommentButton(ticketId, guildId)] });
+          try { await tm.saveRating(ticketId, interaction.user.id, closedById, rating, closedByTag); } catch (e) {
+            if (e.code !== 'ER_DUP_ENTRY') throw e; // two clicks at the same moment: the first one counts
+            return interaction.update({ embeds: [alreadyRatedEmbed()], components: [] });
+          }
+          return interaction.update({ embeds: [ratingConfirmEmbed(rating)], components: [ratingCommentButton(ticketId, guildId), viewRow(ticketId, guildId)] });
         }
 
         // ── Commentaire de satisfaction (DM) ── button → modal
@@ -197,7 +207,7 @@ async function handleInteraction(client, interaction) {
         if (interaction.customId.startsWith('resok_') || interaction.customId.startsWith('resno_')) {
           const accept = interaction.customId.startsWith('resok_');
           const [, ticketId, guildId] = interaction.customId.split('_');
-          const done = text => interaction.update({ embeds: [choiceEmbed(text)], components: [] });
+          const done = text => interaction.update({ embeds: [choiceEmbed(text)], components: [viewRow(ticketId, guildId)] });
           if (!(await isGuildOperational(guildId))) return done(t('resolution.expired'));
           const db = getTenantDb(guildId);
           // The owner or a participant of the ticket, which still waits for a confirmation
@@ -219,21 +229,20 @@ async function handleInteraction(client, interaction) {
         // ── Rouvrir mon ticket (DM, propriétaire, quelques jours après la fermeture) ──
         if (interaction.customId.startsWith('memberreopen_')) {
           const [, ticketId, guildId] = interaction.customId.split('_');
-          const expired = () => interaction.update({ embeds: [choiceEmbed(t('reopen.expired'))], components: [] });
+          const expired = () => interaction.update({ embeds: [choiceEmbed(t('reopen.expired'))], components: [viewRow(ticketId, guildId)] });
           if (!(await isGuildOperational(guildId))) return expired();
           const db = getTenantDb(guildId);
-          const [cfg] = await db('SELECT member_reopen_days FROM guild_config WHERE id = 1');
-          const days = Number(cfg?.member_reopen_days ?? 7);
-          const [ticket] = days > 0 ? await db(
-            `SELECT * FROM tickets WHERE id = ? AND owner_id = ? AND status = 'closed' AND merged_into IS NULL
-             AND closed_at >= DATE_SUB(NOW(), INTERVAL ? DAY)`, [parseInt(ticketId), interaction.user.id, days]) : [];
+          const ticket = await memberTickets.reopenable(db, parseInt(ticketId), interaction.user.id);
           if (!ticket) return expired();
           const { isBlacklistedIn } = require('../utils/guildScan');
           if (await isBlacklistedIn(db, interaction.user.id)) return interaction.update({ embeds: [blacklistedEmbed()], components: [] });
-          await interaction.update({ embeds: [choiceEmbed(t('reopen.done', { id: ticket.id }))], components: [] });
+          await interaction.update({ embeds: [choiceEmbed(t('reopen.done', { id: ticket.id }))], components: [viewRow(ticketId, guildId)] });
+          // Two clicks at the same moment reopen once, and are written once in the ticket
+          const once = `mtreopen:${guildId}:${ticket.id}:${new Date(ticket.closed_at).getTime()}`, redis = require('../utils/redis').getRedis();
+          if (!(await redis.set(once, '1', 'EX', 120, 'NX'))) return;
           const tm = createManager(db, client, guildId);
           const member = { id: interaction.user.id, tag: interaction.user.username, username: interaction.user.username, source: 'discord', member: true, reason: 'Rouvert par le membre' };
-          await tm.reopenTicket(ticket, member);
+          try { await tm.reopenTicket(ticket, member); } catch (e) { await redis.del(once).catch(() => null); throw e; }
           await db("INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, '🔄 Ticket rouvert par le membre.', 'system')",
             [ticket.id, interaction.user.id, interaction.user.username]).catch(() => null);
           const { broadcast } = require('../utils/sse');
@@ -243,8 +252,7 @@ async function handleInteraction(client, interaction) {
 
         // ── Mes tickets (DM) ──
         if (interaction.customId === 'my_tickets') {
-          const { myTicketsEmbed } = require('../utils/memberTickets');
-          return interaction.reply({ embeds: [await myTicketsEmbed(interaction.user, client)], flags: MessageFlags.Ephemeral });
+          return interaction.reply({ ...(await memberTickets.myTickets(interaction.user, client)), flags: MessageFlags.Ephemeral });
         }
 
         // ── Fermer mon ticket (DM, propriétaire du ticket) ──
@@ -264,7 +272,7 @@ async function handleInteraction(client, interaction) {
           }
           const channel = await require('../utils/virtualChannel').ticketChannel(client, found.db, found.ticket);
           if (!channel) return interaction.update({ content: t('close.unavailable'), embeds: [], components: [] });
-          await interaction.update({ embeds: [choiceEmbed(t('close.closing', { id: found.ticket.id }))], components: [] });
+          await interaction.update({ embeds: [choiceEmbed(t('close.closing', { id: found.ticket.id }))], components: [viewRow(ticketId, guildId)] });
           const tm = createManager(found.db, client, guildId);
           await tm.closeTicketWithTranscript(channel, {
             id: interaction.user.id, tag: interaction.user.username, username: interaction.user.username,
@@ -348,10 +356,12 @@ async function handleInteraction(client, interaction) {
 
       // ── Choix du ticket pour un message privé (DM) ── existing ticket or a new one
       if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_route') {
-        const { startNewTicket } = require('./messageCreate');
-        const pending = await takePending('route', interaction.user.id);
-        if (!pending) return interaction.update({ embeds: [sessionExpiredEmbed()], components: [] });
+        const { startNewTicket, ticketRouteMessage } = require('./messageCreate');
         const value = interaction.values[0];
+        // Another page of the menu: the message keeps waiting for its ticket
+        const pending = value.startsWith('page:') ? await getPending('route', interaction.user.id) : await takePending('route', interaction.user.id);
+        if (!pending) return interaction.update({ embeds: [sessionExpiredEmbed()], components: [] });
+        if (value.startsWith('page:')) return interaction.update(ticketRouteMessage(pending.tickets, value.slice(5)));
 
         if (value === 'new') {
           await interaction.update({ embeds: [choiceEmbed(t('newTicketChosen'))], components: [] });
@@ -360,18 +370,10 @@ async function handleInteraction(client, interaction) {
         }
         const [, guildId, ticketId] = value.split(':');
         const entry = pending.tickets.find(t => t.guildId === guildId && String(t.ticketId) === ticketId);
-        if (!entry || !(await isGuildOperational(guildId))) return interaction.update({ content: t('ticketInvalid'), embeds: [], components: [] });
-        const routeDb = getTenantDb(guildId);
-        // Still open and still linked to this member?
-        const [fresh] = await routeDb(
-          `SELECT * FROM tickets WHERE id = ? AND status = 'open' AND (owner_id = ? OR id IN (SELECT ticket_id FROM ticket_participants WHERE user_id = ?))`,
-          [entry.ticketId, interaction.user.id, interaction.user.id]
-        );
-        if (!fresh) return interaction.update({ content: t('ticketNotOpen'), embeds: [], components: [] });
-        const relayed = await createManager(routeDb, client, guildId).relayToTicket(fresh, interaction.user, pending.content, pending.attachments);
-        if (!relayed) return interaction.update({ content: t('ticketUnreachable'), embeds: [], components: [] });
-        const guildName = client.guilds.cache.get(guildId)?.name || guildId;
-        await interaction.update({ embeds: [relayedToTicketEmbed(guildName, fresh)], components: [] });
+        if (!entry) return interaction.update({ content: t('ticketInvalid'), embeds: [], components: [] });
+        const sent = await memberTickets.deliver(client, interaction.user, { guildId, ticketId: entry.ticketId, content: pending.content, attachments: pending.attachments });
+        if (sent.why) return interaction.update({ content: t(sent.why), embeds: [], components: [] });
+        await interaction.update({ embeds: [relayedToTicketEmbed(sent.guildName, sent.ticket)], components: [viewRow(ticketId, guildId)] });
         return;
       }
 

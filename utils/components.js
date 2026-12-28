@@ -96,10 +96,15 @@ function ratingCommentButton(ticketId, guildId) {
   );
 }
 
+// v23.1: writes to this very ticket (utils/memberTickets.js), whatever the number of open ones
+const memberAnswerButton = (ticketId, guildId) =>
+  new ButtonBuilder().setCustomId(`mt:answer:${ticketId}:${guildId}`).setLabel(t('desk.answer')).setStyle(ButtonStyle.Primary);
+
 // On the member's ticket DMs (owner only): close the ticket themselves, see all their tickets
 function memberCloseButton(ticketId, guildId) {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId(`memberclose_${ticketId}_${guildId}`).setLabel(t('close.button')).setStyle(ButtonStyle.Secondary),
+    memberAnswerButton(ticketId, guildId),
     new ButtonBuilder().setCustomId('my_tickets').setLabel(t('myTickets')).setStyle(ButtonStyle.Secondary)
   );
 }
@@ -126,15 +131,15 @@ function memberCloseConfirmButtons(ticketId, guildId) {
 }
 
 // Components for a DM about a ticket: the close button only for its owner.
-// Buttons under a ticket DM: close + my tickets (owner), and « View on the web » (member space,
+// Buttons under a ticket DM: close + my tickets (owner), reply, and « View on the web » (member space,
 // when the server keeps it on) for the owner and the participants
 async function ticketDmComponents(ticket, guildId, recipientId) {
   if (!ticket?.id) return [];
   const isOwner = ticket.owner_id && ticket.owner_id === recipientId;
-  const row = isOwner ? memberCloseButton(ticket.id, guildId) : new ActionRowBuilder();
+  const row = isOwner ? memberCloseButton(ticket.id, guildId) : new ActionRowBuilder().addComponents(memberAnswerButton(ticket.id, guildId));
   const url = await require('./memberPortal').ticketWebUrl(guildId, ticket.id).catch(() => null);
   if (url) row.addComponents(new ButtonBuilder().setLabel(t('portal.view')).setStyle(ButtonStyle.Link).setURL(url));
-  return row.components.length ? [row] : [];
+  return [row];
 }
 
 // FAQ suggestions: one "solved" button per answer + open a ticket anyway

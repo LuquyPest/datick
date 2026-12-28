@@ -2,12 +2,12 @@
 
 ## Côté membre
 
-1. Le membre envoie un **message privé** au bot. S'il a déjà des tickets ouverts, le bot lui demande dans lequel envoyer son message, ou s'il en ouvre un nouveau.
+1. Le membre envoie un **message privé** au bot. S'il a déjà des tickets ouverts, le bot lui demande dans lequel envoyer son message, ou s'il en ouvre un nouveau (au-delà de 24 tickets, « Voir la suite » montre les autres). La réponse nomme le ticket qui a reçu le message.
 2. S'il est sur plusieurs serveurs qui utilisent le bot, il choisit le serveur.
 3. Si la **FAQ automatique** reconnaît sa question, le bot propose jusqu'à trois réponses ; « Ouvrir un ticket quand même » reste possible.
 4. Le bot demande le **sujet** (boutons, ou texte libre), puis les **champs personnalisés** et le **formulaire** éventuels. Sans réponse sous 10 minutes, le ticket s'ouvre sans sujet. Ces conversations sont gardées dans Redis : un redémarrage ne fait rien perdre.
 5. Le ticket est créé : un salon (ou un fil) privé, nommé d'après le sujet. Les messages suivants du membre y sont relayés.
-6. Les réponses du staff arrivent en MP, avec le serveur et le numéro du ticket en en-tête, et un bouton **Fermer mon ticket**.
+6. Les réponses du staff arrivent en MP, avec le serveur et le numéro du ticket en en-tête, et les boutons **Fermer mon ticket**, **Répondre** (qui écrit dans ce ticket-là, sans passer par le menu) et **Mes tickets** ([la liste et la fiche](./commandes#pour-les-membres)).
 7. À la fermeture : **note** de 1 à 5 étoiles, commentaire facultatif, et bouton **Rouvrir mon ticket** pendant quelques jours (7 par défaut). Une note basse prévient les fondateurs et les chefs support, et attend dans [Satisfaction](#l-enquete-de-satisfaction) que quelqu'un s'en occupe.
 
 Le membre peut aussi ouvrir un ticket depuis un **panel** à boutons publié dans un salon, ou depuis l'[espace membre](./espace-membre) web. Un membre blacklisté sur un serveur ne peut pas y ouvrir de ticket.

@@ -2,12 +2,12 @@
 
 ## Member side
 
-1. The member sends a **direct message** to the bot. If they already have open tickets, the bot asks which one the message is for, or whether to open a new one.
+1. The member sends a **direct message** to the bot. If they already have open tickets, the bot asks which one the message is for, or whether to open a new one (beyond 24 tickets, “See more” shows the others). The answer names the ticket that received the message.
 2. If they are on several servers using the bot, they pick the server.
 3. If the **automatic FAQ** recognises their question, the bot offers up to three answers; « Open a ticket anyway » stays possible.
 4. The bot asks for the **subject** (buttons, or free text), then the **custom fields** and the **form**, if any. Without an answer within 10 minutes, the ticket opens without a subject. These conversations are kept in Redis: a restart loses nothing.
 5. The ticket is created: a private channel (or thread), named after the subject. The member's next messages are relayed there.
-6. Staff replies arrive by DM, with the server and the ticket number as a header, and a **Close my ticket** button.
+6. Staff replies arrive by DM, with the server and the ticket number as a header, and the buttons **Close my ticket**, **Reply** (which writes to that very ticket, without the menu) and **My tickets** ([the list and the record](./commands#for-members)).
 7. When it closes: a 1 to 5 star **rating**, an optional comment, and a **Reopen my ticket** button for a few days (7 by default). A low rating alerts the founders and chief support, and waits in [Satisfaction](#satisfaction-survey) until someone handles it.
 
 The member can also open a ticket from a button **panel** posted in a channel, or from the web [member space](./member-space). A member blacklisted on a server cannot open a ticket there.

@@ -2,7 +2,7 @@ const { ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder
 const { getTenantDb } = require('../utils/tenantDb');
 const { createManager } = require('../utils/ticketManager');
 const { findAllOpenTickets, isBlacklistedIn, isGuildOperational, findGuildsForUser } = require('../utils/guildScan');
-const { allowBurst, firstOverflow } = require('../utils/rateLimit');
+const { DM_MAX, DM_WINDOW_MS, allowBurst, firstOverflow } = require('../utils/rateLimit');
 const { parseJsonField } = require('../utils/jsonField');
 const { fetchGuildChannel } = require('../utils/discordGuard');
 const { subjectButtons, faqButtons } = require('../utils/components');
@@ -23,7 +23,7 @@ const {
 //   subject      { guildId, content, attachments, subjects }         subject buttons
 //   subjectText  { guildId, content, attachments }                   free-text subject
 //   guildSelect  { content, attachments, guilds: [{ guildId, name }] } server for a new ticket
-//   route        { content, attachments, tickets: [{ guildId, ticketId }] } which ticket to write in
+//   route        { content, attachments, tickets: [{ guildId, ticketId, subject, guildName, participant }] } which ticket to write in
 //   intake       { guildId, content, attachments, subject, fields: [question], step, answers: { key: value } }
 const store = require('../utils/pendingStore');
 const { t, inMemberLang } = require('../utils/i18n');
@@ -48,10 +48,6 @@ async function openTicketInGuild(user, content, attachments, guildId, client, su
   if (!entry) return user.send({ embeds: [notInGuildEmbed()] }).catch(() => null);
   return openTicketForGuild(user, content, attachments, entry, client, subject, opts);
 }
-
-// DM flood protection: each DM scans every active guild, so cap it per user.
-const DM_MAX = 8;
-const DM_WINDOW_MS = 30 * 1000;
 
 // One question of the form; an explanation (« info ») is written above the question that follows it
 const asked = fields => fields.filter(f => f.type !== 'info');
@@ -236,21 +232,28 @@ async function startNewTicket(user, content, attachments, client) {
   await user.send({ embeds: [serverSelectEmbed()], components: [new ActionRowBuilder().addComponents(menu)] }).catch(() => null);
 }
 
-// Menu: one option per open ticket (server · #id — subject) + "new ticket".
-function buildTicketRouteMenu(tickets, userId) {
-  const options = tickets.slice(0, 24).map(tk =>
+// Menu: one option per open ticket (server · #id — subject) + "new ticket". Discord takes 25 options: beyond 24
+// tickets, the menu goes by pages (v23.1) and the message says which one is shown.
+const ROUTE_ALL = 24, ROUTE_PAGE = 23;
+function ticketRouteMessage(tickets, wanted = 0) {
+  const pages = tickets.length <= ROUTE_ALL ? 1 : Math.ceil(tickets.length / ROUTE_PAGE);
+  const page = Math.min(Math.max(Number(wanted) || 0, 0), pages - 1);
+  const options = (pages === 1 ? tickets : tickets.slice(page * ROUTE_PAGE, (page + 1) * ROUTE_PAGE)).map(tk =>
     new StringSelectMenuOptionBuilder()
-      .setLabel(`#${tk.ticket.id} — ${tk.ticket.subject || t('route.noSubject')}`.slice(0, 100))
-      .setValue(`t:${tk.guildId}:${tk.ticket.id}`)
-      .setDescription(`${tk.guildName}${tk.ticket.owner_id === userId ? '' : t('route.participant')}`.slice(0, 100))
+      .setLabel(`#${tk.ticketId} — ${tk.subject || t('route.noSubject')}`.slice(0, 100))
+      .setValue(`t:${tk.guildId}:${tk.ticketId}`)
+      .setDescription(`${tk.guildName || tk.guildId}${tk.participant ? t('route.participant') : ''}`.slice(0, 100))
       .setEmoji('🎫')
   );
+  if (pages > 1) options.push(new StringSelectMenuOptionBuilder().setLabel(t('route.more')).setValue(`page:${(page + 1) % pages}`).setEmoji('➡️'));
   options.push(new StringSelectMenuOptionBuilder().setLabel(t('route.new')).setValue('new').setEmoji('➕'));
   const menu = new StringSelectMenuBuilder()
     .setCustomId('ticket_route')
     .setPlaceholder(t('route.placeholder'))
     .addOptions(options);
-  return new ActionRowBuilder().addComponents(menu);
+  const embed = ticketRouteEmbed(tickets.length);
+  if (pages > 1) embed.setDescription([embed.data.description, t('route.page', { n: page + 1, total: pages })].filter(Boolean).join('\n\n'));
+  return { embeds: [embed], components: [new ActionRowBuilder().addComponents(menu)] };
 }
 
 // Private message from a member (runs in the member's language, see utils/i18n.js).
@@ -354,10 +357,9 @@ async function handleDm(client, user, data) {
 
   // At least one open ticket: ask, for every message, which ticket it goes to (or a new ticket)
   if (openTickets.length) {
-    await store.setPending('route', user.id, {
-      content, attachments, tickets: openTickets.map(t => ({ guildId: t.guildId, ticketId: t.ticket.id })),
-    }, PENDING_TTL_MS);
-    await user.send({ embeds: [ticketRouteEmbed(openTickets.length)], components: [buildTicketRouteMenu(openTickets, user.id)] }).catch(() => null);
+    const tickets = openTickets.map(({ guildId, guildName, ticket }) => ({ guildId, guildName, ticketId: ticket.id, subject: ticket.subject, participant: ticket.owner_id !== user.id }));
+    await store.setPending('route', user.id, { content, attachments, tickets }, PENDING_TTL_MS);
+    await user.send(ticketRouteMessage(tickets)).catch(() => null);
     return;
   }
   if (allOpen.length) {
@@ -435,5 +437,6 @@ module.exports = {
   openTicketInGuild,
   runPendingExpiry,
   startNewTicket,
+  ticketRouteMessage,
   switchToTextSubject,
 };

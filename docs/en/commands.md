@@ -76,4 +76,17 @@ Discord shows « Créer un ticket » to everyone. To reserve it to the staff: Se
 
 | Command | Effect |
 |---|---|
-| `/mestickets` (in DM with the bot) | The state of their open tickets on every server — also through the **My tickets** button of the DMs |
+| `/mestickets` (in DM with the bot) | Their tickets on every server, and the record of each — also through the **My tickets** button of the DMs |
+
+The list shows **open** tickets, then those **closed in the last 30 days**, eight per page. **Choosing a ticket** opens its record: where it stands, the last five messages, and what the person can do now.
+
+| On the record | Who, when |
+|---|---|
+| **Reply or attach a file** (a window, five files at most) | The requester and the participants, ticket open |
+| **It's solved** / **Not yet** | The same people, when a solution is proposed |
+| **Close my ticket** | The requester |
+| **Reopen my ticket** | The requester, within the time set after closing |
+| **Rate** from 1 to 5 stars | The requester, when the survey was sent and awaits an answer |
+| **View on the web** | When the member space is open |
+
+The record never shows an internal note, a restricted field or the name behind an anonymous reply. Each click reads the ticket again: an old button says why it no longer does anything. A blocked member can read their tickets but not write in them.

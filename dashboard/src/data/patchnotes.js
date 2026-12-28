@@ -18,6 +18,19 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v23.1.0',
+    date: 'à venir',
+    title: 'Discord pour les membres : la fiche de chaque ticket en message privé',
+    titleEn: 'Discord for members: the record of each ticket in private messages',
+    changes: [
+      { type: 'new', text: 'Mes tickets (/mestickets et le bouton) : les tickets ouverts puis ceux fermés récemment, par pages. En choisir un ouvre sa fiche : où il en est, les derniers messages, et ce que la personne peut faire.', en: 'My tickets (/mestickets and the button): open tickets, then those closed recently, by pages. Choosing one opens its record: where it stands, the last messages, and what the person can do.' },
+      { type: 'new', text: 'Depuis la fiche : répondre, joindre des fichiers, fermer, confirmer ou refuser une solution, rouvrir dans le délai réglé, noter, ouvrir l\'espace membre.', en: 'From the record: reply, attach files, close, confirm or refuse a solution, reopen within the time set, rate, open the member space.' },
+      { type: 'new', text: 'Un bouton Répondre sous chaque message de l\'équipe : la réponse va dans ce ticket-là, dont le numéro et le sujet sont écrits dans la fenêtre et dans la confirmation.', en: 'A Reply button under each message from the team: the answer goes to that very ticket, whose number and subject are written in the window and in the confirmation.' },
+      { type: 'impr', text: 'Un membre qui a plus de 24 tickets ouverts peut tous les choisir pour y envoyer un message.', en: 'A member with more than 24 open tickets can choose any of them to send a message to.' },
+      { type: 'fix', text: 'Un double clic sur une note ne montre plus d\'erreur, et un double clic sur Rouvrir n\'écrit plus l\'événement deux fois.', en: 'Double-clicking a rating no longer shows an error, and double-clicking Reopen no longer writes the event twice.' },
+    ],
+  },
+  {
     version: 'v23.0.0',
     date: '29 décembre 2026',
     title: 'Discord pour l\'équipe : le ticket se traite depuis son salon',
