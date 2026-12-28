@@ -73,7 +73,7 @@ export default function EcoWatch() {
       <div className="p-4 sm:p-6 max-w-xl space-y-2">
         <h1 className="text-xl font-bold text-ink-1">Veille OVH Eco</h1>
         <p className="text-sm text-ink-3">La veille OVH n'est pas activée dans cet espace.</p>
-        {user?.role === 'fondateur' && <Link to="/settings?tab=fonctions" className="text-sm underline text-primary-light">L'activer dans les paramètres</Link>}
+        {user?.role === 'fondateur' && <Link to="/reglages/fonctions?partie=ovh" className="text-sm underline text-primary-light">L'activer dans les paramètres</Link>}
       </div>
     );
   }

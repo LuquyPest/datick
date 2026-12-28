@@ -4,7 +4,7 @@ Mentionne un membre sur Discord dès qu'un serveur OVH Eco (Kimsufi, So you Star
 
 ## Activer
 
-**Réglages → Fonctions facultatives → Veille des stocks OVH Eco**, puis *Sauvegarder*. Tu peux choisir un salon par défaut. L'espace doit être relié à un serveur Discord.
+**Réglages → Fonctions facultatives → Veille des stocks OVH Eco**, puis *Relire et enregistrer*. Tu peux choisir un salon par défaut. L'espace doit être relié à un serveur Discord.
 
 Les commandes `/dispo` et `/alerte` apparaissent alors sur ce serveur, et la page **Veille OVH** dans le menu du dashboard. En désactivant, tout disparaît et plus rien n'est envoyé ; les alertes sont gardées.
 

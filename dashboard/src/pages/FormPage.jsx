@@ -36,7 +36,7 @@ function UsedBy({ form, others, enabled }) {
         </ul>
       )}
       {!form.active ? <p>Le formulaire est inactif : seuls les boutons de panel ci-dessus le posent.</p>
-        : !enabled ? <p><span>Les formulaires sont coupés pour cet espace : seuls ceux reliés à un bouton de panel sont posés.</span>{' '}<Link to="/reglages/fonctions" className="underline text-primary-light">Les activer dans « Fonctions facultatives »</Link></p>
+        : !enabled ? <p><span>Les formulaires sont coupés pour cet espace : seuls ceux reliés à un bouton de panel sont posés.</span>{' '}<Link to="/reglages/fonctions?partie=ouverture" className="underline text-primary-light">Les activer dans « Fonctions facultatives »</Link></p>
           : <p>{form.subject ? 'Posé aussi en message privé et dans l\'espace membre à qui choisit ce sujet.' : 'Posé aussi en message privé et dans l\'espace membre, pour tous les sujets qui n\'ont pas leur formulaire.'}</p>}
       {same && <p className="flex items-start gap-1.5 text-amber-400"><AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" /><span>{`Le formulaire « ${same.name} » est déjà actif pour ce choix : un seul des deux sera posé.`}</span></p>}
     </section>

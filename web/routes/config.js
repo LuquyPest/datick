@@ -4,6 +4,7 @@ const { parseJsonField } = require('../../utils/jsonField');
 const { logAudit } = require('../../utils/gradePermissions');
 const { foreignChannels, foreignRoles } = require('../../utils/discordGuard');
 const { diffConfig, recordHistory, listHistory, restorePlan } = require('../../utils/configHistory');
+const guard = require('../../utils/configGuard'); // two people on the same settings (v22.0)
 
 const CHANNEL_FIELDS = ['ticketCategoryId', 'waitingCategoryId', 'inProgressCategoryId', 'threadParentChannelId', 'closeLogChannelId', 'claimLogChannelId', 'moveLogChannelId', 'addUserLogChannelId',
   'removeUserLogChannelId', 'weeklyReportChannelId', 'monthlyReportChannelId', 'spamAlertChannelId', 'escalationAlertChannelId', 'publicStatsChannelId', 'ecoWatchChannelId'];
@@ -293,14 +294,19 @@ router.post('/import', async (req, res) => {
 
 router.get('/', async (req, res) => {
   try {
-    const [cfg] = await req.guildDb('SELECT * FROM guild_config LIMIT 1');
-    // v20.3: the secret stays on the server, the page only learns that there is one
-    res.json(cfg ? { ...dbRow2Api(cfg), webhookSecret: null, webhookSecretSet: !!cfg.webhook_secret } : {});
+    res.json(await shown(req.guildDb));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
+
+// What the pages receive
+async function shown(db) {
+  const [cfg] = await db('SELECT * FROM guild_config LIMIT 1');
+  // v20.3: the secret stays on the server, the page only learns that there is one (and, v22.0, the number of its last change)
+  return cfg ? { ...dbRow2Api(cfg), webhookSecret: null, webhookSecretSet: !!cfg.webhook_secret, webhookSecretRev: await guard.secretRev(db, 'webhookSecret') } : {};
+}
 
 async function snapshot(db) {
   const [cfg] = await db('SELECT * FROM guild_config WHERE id = 1');
@@ -308,8 +314,12 @@ async function snapshot(db) {
 }
 
 // Validates and writes settings, then records the change in the history and the audit log.
-// Returns { error, status } on refusal, { ok, historyId } otherwise.
-async function applyConfigUpdates(req, updates, { source = 'settings', restoredFrom = null } = {}) {
+// Returns { error, status } on refusal, { ok, historyId } otherwise. One writing at a time per space;
+// expected (v22.0): the values the page showed, compared under the same lock (utils/configGuard.js).
+const applyConfigUpdates = (req, updates, opts = {}) => guard.alone(req.guildId, lock => writeUpdates(req, updates, opts, lock));
+async function writeUpdates(req, updates, { source = 'settings', restoredFrom = null, expected } = {}, lock) {
+  const changed = await guard.conflictOf(req.guildDb, { expected, updates: Object.fromEntries(Object.entries(updates).filter(([k]) => k in FIELD_MAP)), current: expected === undefined ? {} : await snapshot(req.guildDb), secrets: ['webhookSecret'] });
+  if (changed) return changed;
   const setClauses = [];
   const params = [];
 
@@ -423,6 +433,7 @@ async function applyConfigUpdates(req, updates, { source = 'settings', restoredF
   }
 
   const before = await snapshot(req.guildDb);
+  if (!(await lock.held())) return guard.BUSY; // Discord answered too slowly: someone else may be writing
   params.push(1); // WHERE id = 1
   await req.guildDb(`UPDATE guild_config SET ${setClauses.join(', ')} WHERE id = ?`, params);
   require('../../utils/i18n').clearGuildLanguageCache(req.guildId); require('../../utils/staffI18n').clearStaffLangCache(req.guildId);
@@ -447,14 +458,52 @@ async function applyConfigUpdates(req, updates, { source = 'settings', restoredF
   return { ok: true, historyId };
 }
 
+// v22.0: settings kept in a table of their own, whose changes are in the same history: { read, write }
+const APART = {
+  notificationRules: {
+    read: async db => (await require('../../utils/notifications').listRules(db)).map(({ id, ...x }) => x),
+    write: (db, v) => require('../../utils/notifications').saveRules(db, v || []),
+  },
+};
+// Puts back the settings kept apart → { restored: [fields] } or { error }
+async function restoreApart(req, plan, only, id) {
+  const restored = [];
+  for (const [k, a] of Object.entries(APART)) {
+    if (!(k in plan.updates) || (only && !only.includes(k))) continue;
+    const r = await guard.alone(req.guildId, async () => {
+      const before = await a.read(req.guildDb);
+      if (guard.same(before, plan.updates[k])) return { same: true };
+      const w = await a.write(req.guildDb, plan.updates[k]);
+      if (!w.error) await recordHistory(req.guildDb, req.session.user, diffConfig({ [k]: before }, { [k]: await a.read(req.guildDb) }), { source: 'restore', restoredFrom: id });
+      return w;
+    });
+    if (r.error) return r;
+    if (!r.same) restored.push(k);
+  }
+  if (restored.length) await logAudit(req.session.user.id, req.session.user.username, 'config_restore', 'guild_config', req.guildId, { fields: restored }, req.guildDb);
+  return { restored };
+}
+
 const canManage = req => req.userIsFondateur || req.userPermissions?.has('manage_settings');
 
 router.patch('/', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
-    const r = await applyConfigUpdates(req, req.body || {});
-    if (r.error) return res.status(r.status).json({ error: r.error, ...(r.code ? { code: r.code, methods: r.methods } : {}) });
-    res.json({ ok: true });
+    const { expected, ...updates } = req.body || {};
+    const r = await applyConfigUpdates(req, updates, { expected });
+    if (r.error) return res.status(r.status).json({ error: r.error, ...(r.conflict ? { conflict: r.conflict } : {}), ...(r.code ? { code: r.code, methods: r.methods } : {}) });
+    res.json({ ok: true, config: await shown(req.guildDb) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// GET /api/config/attention — what deserves a look in the settings, by page and part (v22.0, utils/settingsAttention.js)
+router.get('/attention', async (req, res) => {
+  if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
+  try {
+    res.json({ items: await require('../../utils/settingsAttention').attention(req.guildDb, { client: req.app.locals.client, guildId: req.guildId }) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -519,7 +568,7 @@ router.get('/history', async (req, res) => {
   if (!canManage(req)) return res.status(403).json({ error: 'Permission insuffisante' });
   try {
     const page = Math.max(1, Math.min(100, parseInt(req.query.page) || 1));
-    const fields = typeof req.query.fields === 'string' ? req.query.fields.split(',').filter(f => f in FIELD_MAP).slice(0, 100) : null; // v11: one page
+    const fields = typeof req.query.fields === 'string' ? req.query.fields.split(',').filter(f => f in FIELD_MAP || f in APART).slice(0, 100) : null; // v11: one page
     res.json(await listHistory(req.guildDb, { page, fields }));
   } catch (err) {
     console.error(err);
@@ -537,13 +586,15 @@ router.post('/history/:id/restore', async (req, res) => {
     if (!plan) return res.status(404).json({ error: 'Version introuvable' });
     const current = await snapshot(req.guildDb);
     // v11: restored from one settings page → only its fields
-    const only = Array.isArray(req.body?.fields) ? req.body.fields.filter(f => f in FIELD_MAP) : null;
+    const only = Array.isArray(req.body?.fields) ? req.body.fields.filter(f => f in FIELD_MAP || f in APART) : null;
     const updates = Object.fromEntries(Object.entries(plan.updates).filter(([k, v]) => k in FIELD_MAP && (!only || only.includes(k)) && JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null)));
-    if (!Object.keys(updates).length) return res.json({ ok: true, restored: [], skipped: plan.skipped, message: 'Les paramètres sont déjà dans cet état' });
+    const apart = await restoreApart(req, plan, only, id);
+    if (apart.error) return res.status(apart.status || 400).json({ error: `Restauration impossible : ${apart.error}` });
+    if (!Object.keys(updates).length) return res.json(apart.restored.length ? { ok: true, restored: apart.restored, skipped: plan.skipped } : { ok: true, restored: [], skipped: plan.skipped, message: 'Les paramètres sont déjà dans cet état' });
     const r = await applyConfigUpdates(req, updates, { source: 'restore', restoredFrom: id });
     if (r.code) return res.status(r.status).json({ error: r.error, code: r.code, methods: r.methods });
     if (r.error) return res.status(r.status).json({ error: `Restauration impossible : ${r.error}` });
-    res.json({ ok: true, restored: Object.keys(updates), skipped: plan.skipped });
+    res.json({ ok: true, restored: [...apart.restored, ...Object.keys(updates)], skipped: plan.skipped });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -667,3 +718,4 @@ router.patch('/bot-identity', async (req, res) => {
 module.exports = router;
 module.exports.applyConfigUpdates = applyConfigUpdates;
 module.exports.FIELD_MAP = FIELD_MAP;
+module.exports.dbRow2Api = dbRow2Api;

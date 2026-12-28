@@ -4,6 +4,7 @@ import api from '../api';
 import toast from 'react-hot-toast';
 import { confirmToast } from '../utils/confirmToast';
 import Pagination from './Pagination';
+import { lines } from '../settings/words';
 import { fmtDate } from '../utils/format';
 
 export const FIELD_LABELS = {
@@ -31,7 +32,7 @@ export const FIELD_LABELS = {
   portalName: 'Portail — nom', portalFavicon: 'Portail — icône', portalLinks: 'Portail — liens', portalTermsText: 'Portail — conditions (texte)', portalTermsUrl: 'Portail — conditions (adresse)',
   portalPrivacyText: 'Portail — confidentialité (texte)', portalPrivacyUrl: 'Portail — confidentialité (adresse)', ticketTypesEnabled: 'Types de tickets', ticketTypeLabels: 'Noms des types',
   subjectTypes: 'Type par sujet', resolutionEnabled: 'Résolution avant fermeture', closeChildrenWithParent: 'Fermer les sous-tickets avec le parent', resolutionAutocloseDays: 'Fermeture après résolution (jours)',
-  secretMode: 'Secrets dans les messages', aiEnabled: 'Aide de l\'IA', aiInstructions: 'Consignes de l\'IA', aiTranslate: 'Traduction automatique', kbSemantic: 'Recherche par le sens', messageColors: 'Couleurs des messages',
+  secretMode: 'Secrets dans les messages', aiEnabled: 'Aide de l\'IA', aiInstructions: 'Consignes de l\'IA', aiTranslate: 'Traduction automatique', kbSemantic: 'Recherche par le sens', messageColors: 'Couleurs des messages', notificationRules: 'Notifications de l\'équipe',
   priorityMatrixEnabled: 'Matrice de priorité', priorityMatrix: 'Contenu de la matrice de priorité', calendarId: 'Calendrier', ecoWatchEnabled: 'Suivi de stock Eco', ecoWatchChannelId: 'Salon — suivi de stock Eco',
 };
 const SOURCE = { settings: null, import: 'Import', restore: 'Restauration', setup: 'Assistant /setup' };
@@ -64,7 +65,6 @@ export default function ConfigHistory({ channels = [], categories = [], roles = 
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(null);
-  const fmt = useFormatter({ channels, categories, roles, grades });
 
   const load = useCallback(() => {
     api.get('/config/history', { params: { page, ...(fields ? { fields: fields.join(',') } : {}) } }).then(r => setData(r.data)).catch(() => setData({ entries: [], pages: 0, total: 0 }));
@@ -96,7 +96,7 @@ export default function ConfigHistory({ channels = [], categories = [], roles = 
           <li key={e.id} className="rounded-xl border border-overlay/6 bg-overlay/2 p-3.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <History size={12} className="text-ink-4" />
-              <span className="text-ink-1 font-medium">{e.actor_tag}</span>
+              <span translate="no" className="text-ink-1 font-medium">{e.actor_tag}</span>
               <span className="text-ink-4">{fmtDate(e.created_at)}</span>
               {SOURCE[e.source] && <span className="px-1.5 py-0.5 rounded-md bg-overlay/6 text-ink-2 text-[10px] font-semibold">{SOURCE[e.source]}</span>}
               <button onClick={() => restore(e, i)} disabled={busy !== null}
@@ -111,12 +111,14 @@ export default function ConfigHistory({ channels = [], categories = [], roles = 
                 <li key={k} className="text-xs flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="text-ink-2 font-medium">{FIELD_LABELS[k] || k}</span>
                   {c.secret ? <span className="text-ink-4 italic">modifié (valeur masquée)</span> : (
-                    <>
-                      <span className="text-ink-3 line-through decoration-ink-4/60 break-all">{fmt(k, c.before)}</span>
-                      <ArrowRight size={11} className="text-ink-4 shrink-0" />
-                      <span className="text-ink-1 break-all">{fmt(k, c.after)}</span>
-                    </>
-                  )}
+                    lines(k, c.before, c.after, { channels, categories, roles, grades }).slice(0, 12).map((l, n) => (
+                      <span key={n} className="inline-flex flex-wrap items-center gap-x-2 min-w-0">
+                        {l.what && <span className="text-ink-3">{l.what}</span>}
+                        {l.before !== undefined && <span className="min-w-0 text-ink-3 line-through decoration-ink-4/60 wrap-anywhere line-clamp-3">{l.before}</span>}
+                        {l.before !== undefined && l.after !== undefined && <ArrowRight size={11} className="text-ink-4 shrink-0" aria-hidden="true" />}
+                        {l.after !== undefined && <span className="min-w-0 text-ink-1 wrap-anywhere line-clamp-3">{l.after}</span>}
+                      </span>
+                    )))}
                 </li>
               ))}
             </ul>

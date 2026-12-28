@@ -14322,6 +14322,7 @@ async function main() {
   await require('./followLinks').testFollowLinks({ check, req, app, db, G, sessions, redis, mkSession: mk, config });
   await require('./metaChannels').testMetaChannels({ check, req, app, db, G, sessions, base: `http://127.0.0.1:${config.webServerPort}` });
   await require('./test-space').testTestSpace({ check, req, app, db, G, sessions, globalQuery, mkSession: mk, fakeClient, channels, mkChannel });
+  await require('./settingsSave').testSettingsSave({ check, req, app, db, G, sessions, redis, mkSession: mk, fakeClient });
   await require('./ai').testAi({ check, req, app, db, G, sessions, channels, mkChannel, redis, mkSession: mk, globalQuery });
 
   // ── v12 (ROADMAP 5.2): search by meaning in the knowledge base, with a local service ──

@@ -186,7 +186,12 @@ export default function Workflow() {
   const change = async (fn, ok) => {
     setBusy(true);
     try { const { data: list } = await fn(); if (Array.isArray(list)) { setStagesCache(list); setData(d => ({ ...d, stages: list })); } toast.success(ok); return list; }
-    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); return null; }
+    catch (err) {
+      toast.error(err.response?.data?.error || 'Erreur');
+      // Changed by someone else meanwhile: the page shows the statuses as they are now
+      if (err.response?.status === 409) await api.get('/stages').then(r => { setStagesCache(r.data); setData(d => ({ ...d, stages: r.data })); }).catch(() => {});
+      return null;
+    }
     finally { setBusy(false); }
   };
   const HOURS = { open: 'slaOpenHours', waiting: 'slaWaitingHours', in_progress: 'slaInProgressHours' };
@@ -198,7 +203,7 @@ export default function Workflow() {
       drop('new'); const added = list.find(s => !known(s.key)); if (added) pick(`s:${added.key}`);
       return;
     }
-    const saved = await change(() => (status.builtin ? api.patch('/config', { [HOURS[status.key]]: v.slaHours }).then(() => api.get('/stages')) : api.put(`/stages/${status.id}`, v)), 'Statut enregistré');
+    const saved = await change(() => (status.builtin ? api.patch('/config', { [HOURS[status.key]]: v.slaHours, expected: { [HOURS[status.key]]: status.slaHours ?? null } }).then(() => api.get('/stages')) : api.put(`/stages/${status.id}`, v)), 'Statut enregistré');
     if (saved) drop(status.key);
   };
   const removeStatus = async () => {

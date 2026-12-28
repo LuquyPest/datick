@@ -4,7 +4,7 @@ Mentions a member on Discord as soon as an OVH Eco server (Kimsufi, So you Start
 
 ## Turn it on
 
-**Settings → Optional features → OVH Eco stock watch**, then *Save*. You may pick a default channel. The space must be linked to a Discord server.
+**Settings → Optional features → OVH Eco stock watch**, then *Review and save*. You may pick a default channel. The space must be linked to a Discord server.
 
 The `/dispo` and `/alerte` commands then appear on that server, and the **OVH watch** page in the dashboard menu. Turning it off removes them and nothing more is sent; alerts are kept.
 

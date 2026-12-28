@@ -18,6 +18,23 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v22.0.0',
+    date: 'à venir',
+    title: 'Des réglages qui ne s\'écrasent plus',
+    titleEn: 'Settings that no longer overwrite each other',
+    changes: [
+      { type: 'new', text: '« Relire et enregistrer » montre chaque changement, avant et après. Une ligne s\'annule sans toucher aux autres.', en: '« Review and save » shows each change, before and after. One line can be undone without touching the others.' },
+      { type: 'new', text: 'Deux personnes changent le même réglage : rien n\'est écrasé. La page montre les deux valeurs et le nom de la personne, et tu choisis.', en: 'Two people change the same setting: nothing is overwritten. The page shows both values and the person\'s name, and you choose.' },
+      { type: 'new', text: 'Ce qui mérite un coup d\'œil est en haut de sa page et sur l\'accueil des Réglages : salon supprimé, avertissement réglé après la fermeture, notification vers un outil non branché.', en: 'What deserves a look is at the top of its page and on the Settings home: deleted channel, warning set after the closing, notification to a tool that is not connected.' },
+      { type: 'impr', text: 'Huit pages de réglages se lisent d\'un coup d\'œil : une partie ouverte à la fois, l\'état des autres sur leur ligne.', en: 'Eight settings pages read at a glance: one part open at a time, the state of the others on their line.' },
+      { type: 'impr', text: 'Réglages → Notifications : un événement à la fois, des modèles tout prêts, et un historique d\'où remettre une ancienne liste.', en: 'Settings → Notifications: one event at a time, ready-made ones, and a history from which an earlier list can be put back.' },
+      { type: 'fix', text: 'Les couleurs de messages imposées à l\'équipe n\'étaient jamais enregistrées. Elles le sont.', en: 'Message colors imposed on the team were never saved. They are now.' },
+      { type: 'fix', text: 'Les notes internes ou le classement coupés s\'affichaient activés, et se rallumaient au prochain enregistrement.', en: 'Internal notes or the ranking, once off, were shown as on and came back at the next save.' },
+      { type: 'fix', text: 'Un salon supprimé sur Discord ne passe plus pour « Désactivé ».', en: 'A channel deleted on Discord no longer looks « Disabled ».' },
+      { type: 'fix', text: 'Un message à l\'équipe programmé pouvait, très rarement, être marqué parti sans que personne ne le reçoive.', en: 'A scheduled message to the team could, very rarely, be marked as sent while nobody received it.' },
+    ],
+  },
+  {
     version: 'v21.5.1',
     date: '28 décembre 2026',
     title: 'Deux corrections : priorité et adresses inconnues',

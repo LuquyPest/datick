@@ -145,6 +145,8 @@ La vérification tourne chaque minute ; chaque échéance n'ouvre qu'un ticket. 
 | **Destinataires** | La personne attribuée (pour une attribution) · les personnes attribuées · les observateurs · l'équipe du ticket · les fondateurs · des adresses e-mail fixes (une astreinte, une liste) |
 | **Canaux** | Dashboard et navigateur (notification en direct et push) · MP Discord · e-mail (l'adresse vérifiée du compte, par l'e-mail de l'instance) · **SMS** (le numéro confirmé de la personne, voir ci-dessous) |
 
+La page montre un événement à la fois : sa ligne dit qui est prévenu et comment, et des modèles tout prêts s'ajoutent d'un clic. La liste des changements est dans l'historique, sous la page, où une ancienne liste se remet.
+
 Par défaut, c'est ce qui partait avant : les observateurs sont prévenus des messages, notes et fermetures dans le dashboard ; la personne attribuée dans le dashboard et par MP Discord. Personne n'est prévenu d'un ticket qu'il ne voit pas, ni de sa propre action ; un ticket confidentiel ne donne que son numéro hors de l'espace. « Objectif SLA dépassé » ne part qu'une fois par ticket et par objectif.
 
 Chacun règle dans **Profil → Notifications** (ou **Notifications → Réglages**) ce qui l'atteint, canal par canal, sauf les notifications **imposées** par l'espace.

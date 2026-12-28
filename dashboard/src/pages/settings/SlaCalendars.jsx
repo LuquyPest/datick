@@ -21,7 +21,7 @@ export default function SlaCalendars() {
   if (data === false) return <p role="alert" className="text-sm text-ink-3">Indisponible.</p>;
   const choose = async id => {
     setBusy(true);
-    try { await api.patch('/config', { calendarId: id ? Number(id) : null }); toast.success('Horaires de l\'espace enregistrés'); await load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    try { await api.patch('/config', { calendarId: id ? Number(id) : null, expected: { calendarId: data.spaceCalendarId || null } }); toast.success('Horaires de l\'espace enregistrés'); await load(); } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); if (err.response?.status === 409) await load(); }
     setBusy(false);
   };
   const year = new Date().getFullYear(), list = data.calendars || [];

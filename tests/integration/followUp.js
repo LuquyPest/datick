@@ -104,6 +104,17 @@ module.exports.testFollowUp = async function testFollowUp({ check, req, app, db,
       await db('UPDATE newsletters SET send_at = NOW() - INTERVAL 1 MINUTE WHERE id IN (?)', [[late, gone]]);
       await Promise.all([N.run(client), N.run(client)]);
       check(P + 'à l heure : part une fois à chacun, même lancé deux fois ; l annulé ne part pas', cancelled.body.status === 'cancelled' && out.length === 3 && to() === [F, A, B].sort().join() && out.every(x => x[1].includes('**Corrigé**')), say(cancelled, out));
+      // Two starts at the very same moment, the second between the list of the first and its departure
+      const both = await N.create(db, { message: 'Deux départs', by: { id: F, tag: 'FUF' } }), gate = () => { let open; const wait = new Promise(ok => { open = ok; }); return { wait, open }; };
+      const cleaned = gate(), left = gate();
+      await db('INSERT INTO newsletter_recipients (newsletter_id, user_id, username) VALUES (?, ?, ?)', [both, 'parti', 'Parti depuis']);
+      const dbOne = async (sql, v) => { if (sql.startsWith('UPDATE newsletters')) await cleaned.wait; const x = await db(sql, v); if (sql.startsWith('UPDATE newsletters')) left.open(); return x; };
+      const dbTwo = async (sql, v) => { const x = await db(sql, v); if (sql.startsWith('DELETE')) { cleaned.open(); await left.wait; } return x; };
+      const one = N.start(dbOne, both); await until(async () => (await db('SELECT COUNT(*) AS n FROM newsletter_recipients WHERE newsletter_id = ?', [both]))[0].n > 1);
+      r = await Promise.all([one, N.start(dbTwo, both)]);
+      const listed = (await db('SELECT user_id FROM newsletter_recipients WHERE newsletter_id = ?', [both])).map(x => x.user_id).sort().join();
+      check(P + 'deux départs au même instant : un seul part, avec toute sa liste, sans qui a quitté l équipe', r.filter(Boolean).length === 1 && listed === (await db("SELECT user_id FROM dashboard_users WHERE role IN ('support', 'fondateur') AND vacation_mode = 0")).map(x => x.user_id).sort().join() && listed.includes(A), JSON.stringify([r, listed]));
+      await db('DELETE FROM newsletter_recipients WHERE newsletter_id = ?', [both]); await db('DELETE FROM newsletters WHERE id = ?', [both]);
       r = [await f('PUT', `/api/newsletter/${late}`, { message: 'Trop tard', sendAt: at }), await f('POST', `/api/newsletter/${late}/cancel`), await f('POST', `/api/newsletter/${gone}/retry`)];
       check(P + 'parti ou annulé : ni modifié, ni annulé, ni repris', r.every(x => x.status === 409), say(...r));
 

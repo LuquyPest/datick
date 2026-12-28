@@ -154,7 +154,7 @@ The server is **ready as soon as the bot joins**: you are its founder and you ge
 
 ![Settings → Sign-in and security: support and chief support roles](/images/install-roles.png)
 
-**Settings → Channels and categories**: pick the categories where tickets go, one per status, then **Save**.
+**Settings → Channels and categories**: pick the categories where tickets go, one per status, then **Review and save**.
 
 ![Settings → Channels and categories: ticket format and status categories](/images/install-categories.png)
 
