@@ -3,7 +3,7 @@
 //                                               space, which decides who may see it; or the whole form
 //   POST /api/form/:guildId/:address/tickets  → opens the ticket without signing in (multipart): name,
 //                                               email, content, catalog (JSON), files + fileKeys (JSON:
-//                                               the field each file answers), t, website
+//                                               the field each file answers), t, website, attempt
 // Without signing in: the protections of the web widget (utils/webOpening.js), and never what relies on
 // knowing who asks: the equipment and the colleague are written instead of picked, and a form kept for an
 // organisation is never open. v14.9: the e-mails may carry a link to follow the request (utils/followLinks.js).
@@ -64,7 +64,32 @@ const files = (req, res, next) => (!req.form.service.addressOpen ? res.status(40
   : !req.is('multipart/form-data') ? next()
     : require('../../utils/requesterFiles').upload(MAX_FILES)(req, res, err => (err ? res.status(413).json({ error: tr(req, 'portal.fileTooBig') }) : next())));
 
-router.post('/:guildId/:address/tickets', load, files, async (req, res) => {
+// v22.5: the same sending twice (a cut before the answer, a second click) opens one ticket. The page gives
+// each sending its own mark; the answer to it is kept ten minutes, without anything of the request.
+const once = async (req, res, next) => {
+  const mark = require('../../utils/closedLinks').mark(req.body?.attempt);
+  if (!mark) return next();
+  const redis = require('../../utils/redis').getRedis(), key = `formsent:${req.form.guildId}:${req.form.service.id}:${mark}`;
+  const first = await redis.set(key, 'wait', 'EX', 120, 'NX').catch(() => 'OK');
+  if (first !== 'OK') {
+    for (let i = 0; i < 40; i++) {
+      const kept = await redis.get(key).catch(() => null);
+      if (!kept) return res.status(409).json({ error: tr(req, 'portal.serverError') }); // the first one failed: may be sent again
+      if (kept !== 'wait') return res.json({ ...JSON.parse(kept), again: true });
+      await new Promise(ok => setTimeout(ok, 250));
+    }
+    return res.status(409).json({ error: tr(req, 'portal.serverError') });
+  }
+  const json = res.json.bind(res);
+  res.json = body => {
+    const keep = body?.ok ? redis.set(key, JSON.stringify(body), 'EX', 600) : redis.del(key);
+    keep.catch(() => null).then(() => json(body));
+    return res;
+  };
+  next();
+};
+
+router.post('/:guildId/:address/tickets', load, files, once, async (req, res) => {
   try {
     const { guildId, db, service } = req.form;
     const b = req.body || {}, lang = langOf(req), opening = require('../../utils/webOpening');

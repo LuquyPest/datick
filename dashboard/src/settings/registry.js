@@ -4,7 +4,7 @@ import {
   Languages, MonitorSmartphone, Palette, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target, Inbox, ListTodo, ArrowLeftRight, MailCheck } from 'lucide-react';
+  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target, Inbox, ListTodo, ArrowLeftRight, MailCheck, Eye } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
 // family. A page is made of blocks of the former Settings tabs (blocks: [tab, part]), or is an
@@ -30,6 +30,7 @@ const OutgoingMessages = lazy(() => import('../pages/OutgoingMessages'));
 const SetupChecklist = lazy(() => import('../pages/settings/SetupChecklist'));
 const PortalOverview = lazy(() => import('../pages/settings/PortalOverview'));
 const PortalAccess = lazy(() => import('../pages/settings/PortalAccess'));
+const ClientPages = lazy(() => import('../pages/settings/ClientPages'));
 const PortalHomePage = lazy(() => import('../pages/settings/PortalHomePage'));
 const ObjectTypes  = lazy(() => import('../pages/settings/ObjectTypes'));
 const Workflow     = lazy(() => import('../pages/settings/Workflow'));
@@ -124,6 +125,8 @@ export const PAGES = [
   { id: 'espace-client', category: 'clients', label: 'Vue d\'ensemble', description: 'Où en est l\'espace client, comment on s\'y connecte et ce qui manque.', icon: LayoutGrid, page: PortalOverview, ...manage, keywords: 'portail espace membre client état connexion organisation' },
   { id: 'apparence-clients', category: 'clients', label: 'Accès et apparence', description: 'Qui entre, le nom, le logo, la couleur, les liens et les conditions, avec l\'aperçu à côté.', icon: Palette, page: PortalAccess, ...founder, keywords: 'portail logo couleur nom liens conditions confidentialité espace membre e-mail favicon' },
   { id: 'accueil-clients', category: 'clients', label: 'Page d\'accueil des clients', description: 'Ce que voit un client en arrivant : bandeau, recherche, demandes, articles, liens, pour tous ou par organisation.', icon: LayoutTemplate, page: PortalHomePage, ...manage, keywords: 'portail accueil bandeau personnaliser espace membre organisation blocs' },
+  // v22.5: the pages opened by a link, each with an example
+  { id: 'pages-clients', category: 'clients', label: 'Pages vues par les clients', description: 'Validation, signature, solution, enquête, secret, invitation… : ce que voit la personne qui ouvre un lien, sans en créer un vrai.', icon: Eye, page: ClientPages, ...manage, keywords: 'lien aperçu validation signature solution suivi enquête secret invité invitation formulaire mot de passe expiré' },
 
   { id: 'salons', category: 'discord', label: 'Salons et catégories', description: 'Où le bot crée les tickets, sous quelle forme, et où il publie ses journaux.', icon: FolderTree, blocks: [['tickets', 'discord'], ['salons', 'journaux'], ['salons', 'automatisation'], ['salons', 'stats']], ...founder, discord: true, keywords: 'catégorie salon journal fil threads format logs statistiques' },
   { id: 'panels', category: 'discord', label: 'Panels', description: 'Les messages à boutons qui ouvrent un ticket.', icon: SquareMousePointer, page: Panels, ...founder, discord: true, keywords: 'bouton message ouverture' },

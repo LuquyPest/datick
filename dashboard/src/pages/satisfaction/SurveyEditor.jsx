@@ -3,19 +3,20 @@ import { useSearchParams } from 'react-router-dom';
 import { ExternalLink, History, LayoutTemplate, ListChecks, Loader2, Monitor, Plus, Send, Smartphone, Star, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api';
+import { ClientSample } from '../../components/ClientPage';
 import Folds from '../../components/Fold';
 import { INPUT } from '../../components/ObjectPicker';
 import { PRIMARY, SECONDARY } from '../../components/RecordPage';
 import { DELAYS, SatisfactionHeader, TYPES } from '../../components/satisfaction';
 import SortableList from '../../components/SortableList';
-import SurveyForm from '../../components/SurveyForm';
+import { SurveyView } from '../../components/SurveyForm';
 import useLeaveGuard from '../../hooks/useLeaveGuard';
 import { translateText } from '../../i18n';
-import { MEMBER_LANG } from '../../i18n/member';
 import { fmtDate } from '../../utils/format';
 
 // The survey (utils/surveys.js): one part open at a time on the left, what the client gets on the right,
 // a trial to oneself, and every version saved. A question changed here is asked from the next survey on
+const SAMPLE = { api: null, sample: true, heading: 'h4' };
 const STANDARD = { nps: 'Quelle est la probabilité que vous nous recommandiez à un proche ?', ces: 'Il a été facile de faire traiter ma demande.' };
 const MODELS = [
   { id: 'note', title: 'Juste la note', text: 'La note et un commentaire, rien de plus : le plus de réponses possible.', questions: [] },
@@ -47,9 +48,9 @@ function Preview({ draft, message }) {
             {draft.mode === 'builtin' && <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-3"><span>Sur Discord, la note se donne aussi d'un clic sous le message.</span><span className="inline-flex gap-0.5" aria-hidden="true">{[1, 2, 3, 4, 5].map(n => <Star key={n} size={11} className="text-amber-400" />)}</span></p>}</div>
           <div className="space-y-1.5"><h3 className="text-xs text-ink-3">2. La page</h3>
             {draft.mode === 'external' ? <p className="rounded-xl border border-dashed border-overlay/12 p-4 text-xs text-ink-3">Le client ouvre ton outil. Ses réponses y restent : Datick ne les reçoit pas.</p> : (
-              <div data-no-translate lang={MEMBER_LANG} className="bg-surface-card border border-overlay/8 rounded-2xl p-5 space-y-4">
-                <SurveyForm heading="h4" info={{ space: message?.space || 'Support', ticketId: 128, questions }} value={value} onChange={p => setValue(v => ({ ...v, ...p }))} onSend={() => {}} />
-              </div>)}</div>
+              <div className="rounded-2xl border border-overlay/8 overflow-hidden" onClickCapture={e => { if (e.target.closest('a')) e.preventDefault(); }}><ClientSample value={SAMPLE}>
+                <SurveyView info={{ space: message?.space || 'Support', brand: message?.brand, ticketId: 128, questions }} value={value} onChange={p => setValue(v => ({ ...v, ...p }))} onSend={() => {}} />
+              </ClientSample></div>)}</div>
         </div>
       </div>
       <p className="text-xs text-ink-3">Ce que tu coches ici n'est envoyé nulle part.</p>

@@ -264,6 +264,20 @@ Only what the member received or sent by DM. **Never** internal notes, messages 
 
 Signing in with Discord only asks for the identity (scope `identify`); signing in by e-mail only keeps a fingerprint of the link, never the link itself. Neither gives access to the dashboard. Each request checks that the member owns or takes part in the ticket, and is still a member of the server (or, signed in by e-mail, that the space is open to everyone).
 
+## The pages opened by a link
+
+Approval, signature, proposed solution, follow-up, survey, secret, guest access, invitation, public form and forgotten password share one layout:
+
+- the **name, logo and colour** of the space, or those of the recipient's organisation. The text of the buttons stays readable whatever the colour;
+- the visitor's **language**, which they can change at the foot of the page;
+- three sentences: **what is asked**, **what it does**, **what happens next**.
+
+Before a final gesture, the page asks for confirmation, and going back keeps what is written. If the network cuts, nothing is lost: trying again sends the same answer, which counts only once.
+
+A link that no longer works says why when it is known (**expired**, **already used**, **cancelled**, **replaced** by a newer one) and what to do. An unknown link always gets the same answer, which does not say whether a ticket exists. The reason is kept for 90 days, as fingerprints, without the answer or the ticket.
+
+**Settings → Client space → Pages clients see** (permission **Bot settings**) shows each of these pages, in every situation, on a computer and on a phone. The buttons respond, but nothing is sent and no link is created.
+
 ## In the server's colours
 
 **Settings → Client space** gathers everything, in three tabs.

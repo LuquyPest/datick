@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v22.5.0',
+    date: 'à venir',
+    title: 'Les pages que voient tes clients',
+    titleEn: 'The pages your clients see',
+    changes: [
+      { type: 'new', text: 'Les dix pages ouvertes par un lien (validation, signature, solution, suivi, enquête, secret, accès invité, invitation, formulaire, mot de passe) ont la même présentation. Celles d\'un espace portent son nom, son logo et sa couleur, ou ceux de l\'organisation du client.', en: 'The ten pages opened by a link (approval, signature, solution, follow-up, survey, secret, guest access, invitation, form, password) share one layout. Those of a space carry its name, logo and colour, or those of the client\'s organisation.' },
+      { type: 'new', text: 'Chaque page dit ce qu\'on demande, ce que ça entraîne et ce qui se passe ensuite, dans la langue du visiteur.', en: 'Each page says what is asked, what it does and what happens next, in the visitor\'s language.' },
+      { type: 'new', text: 'Réglages → Espace client → Pages vues par les clients montre chacune de ces pages, avec un exemple, sur ordinateur et sur téléphone. Aucun lien n\'est créé.', en: 'Settings → Client space → Pages clients see shows each of these pages, with an example, on a computer and on a phone. No link is created.' },
+      { type: 'impr', text: 'Un lien qui ne marche plus dit s\'il a expiré, déjà servi, été annulé ou remplacé, et quoi faire.', en: 'A link that no longer works says whether it expired, was already used, was cancelled or was replaced, and what to do.' },
+      { type: 'impr', text: 'Une confirmation est demandée avant de donner un accord, de refuser, de fermer une demande ou d\'ouvrir un secret.', en: 'A confirmation is asked before agreeing, refusing, closing a request or opening a secret.' },
+      { type: 'fix', text: 'Si le réseau coupe pendant l\'envoi, rien de ce qui est écrit n\'est perdu, et réessayer ne compte pas deux fois. Un formulaire public n\'ouvre plus deux tickets.', en: 'If the network cuts while sending, nothing written is lost, and trying again does not count twice. A public form no longer opens two tickets.' },
+      { type: 'fix', text: 'Le texte des boutons reste lisible quelle que soit la couleur choisie pour l\'espace.', en: 'The text of the buttons stays readable whatever colour the space chose.' },
+    ],
+  },
+  {
     version: 'v22.4.0',
     date: '28 décembre 2026',
     title: 'Le Kanban en lignes, des objets qui préviennent',

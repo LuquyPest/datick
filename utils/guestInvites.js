@@ -31,6 +31,14 @@ async function resolveToken(token) {
   return { guildId, db, invite: parse(row) };
 }
 
+// v22.5: why a link no longer opens, for whoever holds it → 'revoked', 'expired' or null
+async function whyGone(token) {
+  const m = TOKEN_RE.exec(String(token || ''));
+  if (!m || !(await require('./guildScan').getActiveGuilds()).some(g => g.guild_id === m[1])) return null;
+  const [row] = await getTenantDb(m[1])('SELECT revoked_at, expires_at FROM guest_invites WHERE token_hash = ?', [hash(token)]).catch(() => []);
+  return !row || isLive(row) ? null : row.revoked_at ? 'revoked' : 'expired';
+}
+
 // The invitation behind a guest session, still valid (expiry and revocation checked every time)
 async function sessionInvite(guest) {
   if (!guest?.guildId || !guest?.inviteId) return null;
@@ -62,4 +70,4 @@ async function guestCanSeeAttachment(guest, url) {
   return rows.some(n => guestReads(found.invite, n));
 }
 
-module.exports = { guestCanSeeAttachment, DURATIONS, newToken, resolveToken, sessionInvite, guestSources, guestReads, parse, isLive };
+module.exports = { guestCanSeeAttachment, DURATIONS, newToken, resolveToken, whyGone, sessionInvite, guestSources, guestReads, parse, isLive };

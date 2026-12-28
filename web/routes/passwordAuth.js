@@ -2,7 +2,7 @@
 // An account gets a password from Profil → Sécurité, once its address is confirmed by a link.
 //   POST /api/auth/password-login           { email, password }
 //   POST /api/auth/password-reset           { email }            → always the same answer
-//   POST /api/auth/password-reset/confirm   { token, password }
+//   POST /api/auth/password-reset/confirm   { token, password, attempt }
 //   GET  /api/auth/verify-email?token=…                           → link of the e-mail check
 // No account enumeration: same answer and same work whether the address exists or not; the
 // 2FA of the account applies; 10 failures in 15 minutes lock the password sign-in of an account.
@@ -93,8 +93,12 @@ router.post('/password-reset', async (req, res) => {
 router.post('/password-reset/confirm', async (req, res) => {
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   try {
+    // v22.5: the network may cut before the answer: the same attempt sent again is told « done » (10 minutes)
+    const { mark, sha } = require('../../utils/closedLinks'), attempt = mark(req.body?.attempt);
+    const doneKey = attempt && `pwresetdone:${sha(req.body?.token)}:${attempt}`;
     const data = await consumeToken('pwreset', req.body?.token);
-    if (!data) return res.status(400).json({ error: 'Lien expiré ou déjà utilisé : demande un nouvel e-mail' });
+    if (!data && doneKey && await getRedis().get(doneKey).catch(() => null)) return res.json({ ok: true, again: true });
+    if (!data) return res.status(400).json({ error: 'Lien expiré ou déjà utilisé : demande un nouvel e-mail', gone: true });
     const problem = passwordProblem(password, { email: data.email });
     if (problem) {
       // The link stays usable for a second try
@@ -102,9 +106,10 @@ router.post('/password-reset/confirm', async (req, res) => {
       return res.status(400).json({ error: problem });
     }
     const account = await accounts.getAccount(data.accountId);
-    if (!account || account.disabled || accounts.normEmail(account.email) !== data.email) return res.status(400).json({ error: 'Lien expiré ou déjà utilisé : demande un nouvel e-mail' });
+    if (!account || account.disabled || accounts.normEmail(account.email) !== data.email) return res.status(400).json({ error: 'Lien expiré ou déjà utilisé : demande un nouvel e-mail', gone: true });
     await accounts.setPasswordHash(account.id, await hashPassword(password));
     await getRedis().del(`pwfail:${account.id}`).catch(() => null);
+    if (doneKey) await getRedis().set(doneKey, '1', 'EX', 600).catch(() => null);
     // Every open session of the account is closed: whoever knew the old password is out
     await require('../../utils/sessionsRevoke').revokeAllSessions(account.id).catch(() => null);
     logLogin(req, account.id, account.display_name, 'success');

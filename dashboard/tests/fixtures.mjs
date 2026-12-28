@@ -65,6 +65,7 @@ const CHANGES = [
 // v20.1: two cards of the same person, the look of the member space
 const CARD1 = { id: 1, memberId: '200000000000000005', name: 'membre1', email: 'membre1@example.com', kinds: ['discord', 'email'], organizationId: 1, organization: 'Acme', createdAt: iso(90000), notes: true, tickets: 4, open: 1, lastAt: iso(30) };
 const CARD2 = { id: 3, memberId: 'mail:0123456789abcdef01234569', name: 'Bruno Lefèvre', email: 'membre1@example.com', kinds: ['email'], organizationId: null, organization: null, createdAt: iso(9000), notes: false, tickets: 1, open: 0, lastAt: iso(8000) };
+const LOOK = { name: 'Sunset FA', logo: null, color: '#0f766e', favicon: null }; // what a page opened from a link shows of the space (v22.5)
 const BRAND = { spaceName: 'Sunset FA', icon: null, name: null, logo: null, favicon: null, color: '#e67e22', welcome: 'Bienvenue sur le support Sunset, réponse sous 24 h.', links: [{ label: 'Statut du service', url: 'https://status.example.com' }], termsText: null, termsUrl: null, privacyText: null, privacyUrl: 'https://example.com/confidentialite' };
 
 // v22.1: the messages sent. tests/outgoing.json was written by utils/outgoing.js itself, on a made-up space
@@ -297,8 +298,8 @@ export const MOCK = {
       { objective: 'ttr', minutes: 480, startsAt: '2026-12-22T15:00:00Z', pausedMinutes: 0, dueAt: '2026-12-23T14:00:00Z', doneAt: null, state: 'ok', levels: [{ objective: 'ttr', percent: 100, notify: true, raisePriority: true, followerIds: [], at: '2026-12-23T14:00:00Z', fired: false }] }],
     teamDelay: { objective: 'ola', minutes: 240, startsAt: '2026-12-22T15:00:00Z', pausedMinutes: 0, dueAt: '2026-12-23T10:00:00Z', doneAt: null, state: 'ok', levels: [], team: 'Paiements', calendar: 'Support Paris' },
     status: { stage: 'open', label: 'Ouvert', builtin: true, hours: 4, dueAt: '2026-12-22T19:00:00Z', state: 'ok', from: 'status' } },
-  '/api/resolution/link': { space: 'Sunset FA', ticketId: 42, subject: 'Remboursement', solution: 'Le remboursement de 50 € est parti ce matin.', by: 'Daryu', resolvedAt: new Date().toISOString() },
-  '/api/signature/link': { space: 'Sunset FA', title: 'Livraison — ticket #42 (Serveur)', document: 'Ce qui a été fait\nServeur installé, sauvegardes vérifiées.', hash: 'a'.repeat(64), signer: 'Claire Client', requestedBy: 'Daryu', expiresAt: new Date(Date.now() + 864e5).toISOString() },
+  '/api/resolution/link': { brand: LOOK, space: 'Sunset FA', ticketId: 42, subject: 'Remboursement', solution: 'Le remboursement de 50 € est parti ce matin.', by: 'Daryu', resolvedAt: new Date().toISOString() },
+  '/api/signature/link': { brand: LOOK, space: 'Sunset FA', title: 'Livraison — ticket #42 (Serveur)', document: 'Ce qui a été fait\nServeur installé, sauvegardes vérifiées.', hash: 'a'.repeat(64), signer: 'Claire Client', requestedBy: 'Daryu', expiresAt: new Date(Date.now() + 864e5).toISOString() },
   '/api/member/guilds/123456789012345678/organization': { organizations: [{ id: 1, name: 'Acme', admin: true, canRead: true, portalVisibility: 'manager', contracts: [{ name: 'Forfait annuel 40 h', kind: 'hours', quota: 40, used: 12.5, remaining: 27.5, percent: 31, startsOn: '2026-01-01', endsOn: '2026-12-31', state: 'active' }],
     assets: [{ id: 1, name: 'IMP-2E', type: 'Imprimante', status: 'in_use', serial: 'SN-1', location: '2e étage' }], tickets: [
       { id: 7, subject: 'Imprimante du 2e étage', status: 'open', stage: 'in_progress', assigned: true, todo: null, last: { from: 'client', at: iso(45) }, createdAt: iso(300), closedAt: null, by: 'Bruno' },
@@ -309,7 +310,7 @@ export const MOCK = {
   '/api/member/guilds/123456789012345678/organization/contacts': { max: 500, organizations: [{ id: 1, name: 'Acme', parentId: null, portalVisibility: 'manager' }], contacts: [
     { id: 1, name: 'Paul Martin', email: 'paul@acme.example', organizationId: 1, manager: true, admin: true, added: false, open: 1, lastAt: new Date(Date.now() - 36e5).toISOString(), self: true },
     { id: 2, name: 'Julie Petit', email: 'julie@acme.example', organizationId: 1, manager: false, admin: false, added: true, open: 0, lastAt: null, self: false }] },
-  '/api/approvals/link': { space: 'Sunset FA', ticketId: 42, subject: 'Remboursement', requester: 'membre', open: true, reason: 'Geste commercial de 50 € sur la commande 1287', by: 'Daryu', approver: 'La cheffe' },
+  '/api/approvals/link': { brand: LOOK, space: 'Sunset FA', ticketId: 42, subject: 'Remboursement', requester: 'membre', open: true, reason: 'Geste commercial de 50 € sur la commande 1287', by: 'Daryu', approver: 'La cheffe' },
   // v12 (ROADMAP 2.6): fields and kept files with their access rules
   '/api/tickets/1/side': { blocked: null, known: [{ address: 'sav@fournisseur.example', name: 'SAV Écrans' }], conversations: [
     { id: 2, subject: 'Retour de l\'écran cassé', address: 'sav@fournisseur.example', name: 'SAV Écrans', copies: [{ address: 'atelier@fournisseur.example', name: null }], status: 'open', unread: 1, by: 'Daryu', createdAt: iso(300), lastAt: iso(20), messages: [
@@ -526,7 +527,7 @@ export const MOCK = {
     { id: 12, noteId: null, kind: 'share', type: null, label: 'Accès VPN', state: 'waiting', readable: false, by: 'Daryu', createdAt: iso(8), expiresAt: iso(-1440), usedAt: null },
     { id: 11, noteId: 5, kind: 'masked', type: 'password', label: null, state: 'kept', readable: true, by: 'membre1', createdAt: iso(9), expiresAt: null, usedAt: null }] },
   '/api/tickets/1/secrets/11/reveal': { value: 'Azerty12!' },
-  '/api/secrets/link': { space: 'Sunset FA', kind: 'share', label: 'Accès VPN', expiresAt: new Date(Date.now() + 864e5).toISOString() },
+  '/api/secrets/link': { brand: LOOK, space: 'Sunset FA', kind: 'share', label: 'Accès VPN', expiresAt: new Date(Date.now() + 864e5).toISOString() },
   '/api/secrets/open': { value: 'Tournesol-2027' },
   '/api/templates': [{ id: 1, name: 'Remboursement', content: 'Bonjour {{username}}', subject: 'paiement', scope: 'shared', suggested: true, mine: true, created_by_id: '1', created_by_tag: 'Daryu', editable: true, use_count: 3 },
     { id: 2, name: 'Dossier transmis', content: 'Bonjour {{username}}, ton dossier {{ticket_id}} est entre de bonnes mains.', subject: null, scope: 'shared', suggested: false, mine: false, editable: false, actions: { assignSelf: true, stage: 'waiting', tagId: 1 }, created_by_id: '2', created_by_tag: 'Lina', use_count: 12 }],
@@ -915,7 +916,7 @@ export const MOCK = {
     categories: [{ field: 'ticket_category_id', label: 'Catégorie « Ouvert »', id: '7', name: 'Tickets', count: 50, limit: 50, overflow: [{ id: '6', name: 'Tickets 2', count: 4 }] }],
     problems: [{ id: 'perm:ManageRoles', text: 'Permission manquante : Gérer les rôles' }, { id: 'chan:x', text: 'Logs de fermeture : supprimé ou introuvable' }] },
   '/api/guest-invites': [{ id: 1, label: 'Maître Dupont', ticket_ids: [12, 45], include_notes: false, expires_at: new Date(now + 864e5).toISOString(), revoked_at: null, created_by_tag: 'Daryu', created_at: iso(60), last_used_at: iso(10), uses: 2, live: true }],
-  '/api/guest/me': { label: 'Maître Dupont', expiresAt: new Date(now + 864e5).toISOString(), includeNotes: false, guildName: 'Sunset FA' },
+  '/api/guest/me': { brand: LOOK, label: 'Maître Dupont', expiresAt: new Date(now + 864e5).toISOString(), includeNotes: false, guildName: 'Sunset FA' },
   '/api/guest/tickets': [{ id: 12, subject: 'Litige commande', status: 'closed', owner_tag: 'membre1', created_at: iso(9000) }],
   '/api/member/me': { id: '9', username: 'membre9', avatar: null },
   '/api/member/login-options': { discord: true, email: true },
@@ -1041,7 +1042,7 @@ export const MOCK = {
   '/api/instance/update': { current: 'v3.0.7', latest: 'v3.1.0', available: true, url: 'https://github.com/LuquyPest/datick/releases/tag/v3.1.0', notes: '', checkedAt: Date.now() - 7200000, checkDisabled: false, updater: { connected: true, lastSeen: Date.now(), pinned: null, configured: true }, status: { state: 'done', at: Date.now() - 86400000 * 3, from: 'v3.0.6', now: 'v3.0.7' } },
   '/api/instance/demo': { enabled: true },
   '/api/installation': { needed: true },
-  '/api/auth/invitation': { space: 'Sunset FA', email: 'nouveau@example.com', role: 'support', invitedBy: 'Daryu', expiresAt: iso(-60 * 24 * 6), signedIn: null, needsLogin: false },
+  '/api/auth/invitation': { brand: LOOK, space: 'Sunset FA', email: 'nouveau@example.com', role: 'support', invitedBy: 'Daryu', expiresAt: iso(-60 * 24 * 6), signedIn: null, needsLogin: false },
   '/api/invitations': [
     { id: 2, email: 'nouveau@example.com', role: 'support', grade_id: 1, grade_name: 'Support', invited_by_tag: 'Daryu', created_at: iso(60), expires_at: iso(-60 * 24 * 6), accepted_at: null, revoked_at: null, status: 'pending' },
     { id: 1, email: 'ancien@example.com', role: 'fondateur', grade_id: null, grade_name: null, invited_by_tag: 'Daryu', created_at: iso(60 * 24 * 3), expires_at: iso(-60 * 24 * 4), accepted_at: iso(60 * 24 * 2), revoked_at: null, status: 'accepted' },
@@ -1109,7 +1110,7 @@ for (const k of ['time', 'procedures', 'approvals']) MOCK[`/api/tickets/8/${k}`]
 
 // v13: the pages the accessibility checks did not reach yet
 Object.assign(MOCK, {
-  '/api/survey/link': { space: 'Sunset FA', ticketId: 8, subject: 'Commande 1287', questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno' }, { id: 'q2', label: 'Nous recommanderiez-vous ?', type: 'nps' }, { id: 'q3', label: 'Que pouvons-nous améliorer ?', type: 'text' }] },
+  '/api/survey/link': { brand: LOOK, space: 'Sunset FA', ticketId: 8, subject: 'Commande 1287', questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno' }, { id: 'q2', label: 'Nous recommanderiez-vous ?', type: 'nps' }, { id: 'q3', label: 'Que pouvons-nous améliorer ?', type: 'text' }] },
   '/api/staff': [{ admin_id: '1', admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgRating: '4.6', avgResponseSeconds: 1260, updated_at: iso(60), previous: { tickets_closed: 45, tickets_claimed: 41, avgRating: '4.4', avgResponseSeconds: 1500 } }, { admin_id: '2', admin_tag: 'Collègue', tickets_closed: 17, tickets_claimed: 20, avgRating: null, avgResponseSeconds: null, updated_at: iso(900), previous: { tickets_closed: 9, tickets_claimed: 12, avgRating: null, avgResponseSeconds: null } }],
   '/api/staff/1': { admin_tag: 'Daryu', tickets_closed: 42, tickets_claimed: 50, avgResponseSeconds: 1260, avgRating: '4.6', activity: [3, 0, 5, 2].map((count, i) => ({ day: `2026-12-0${i + 1}`, count })), recentTickets: [{ id: 8, subject: 'Commande 1287', owner_tag: 'client@ext.test' }] },
   '/api/transcripts': { total: 1, pages: 1, snapshots: [{ id: 1, ticket_id: 8, owner_tag: 'client@ext.test', subject: 'Commande 1287', message_count: 12, created_by_tag: 'Daryu', created_at: iso(300) }] },

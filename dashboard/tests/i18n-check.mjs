@@ -50,5 +50,16 @@ for (const lang of ['en', ...LANGS]) {
   if (other.map(([k]) => k).join() !== base.map(([k]) => k).join()) fail(`privacy.${lang} : pas les mêmes lignes qu'en français`);
   other.forEach(([k, x]) => { const f = base.find(([b]) => b === k)?.[1] || ''; if (!x.trim() || (f.length > 20 && x === f) || x.includes('{name}') !== f.includes('{name}')) fail(`privacy.${lang}${k} : à traduire`); });
 }
+// v22.5: the pages a client opens from a link (src/i18n/clientPages.js): six texts per line, the same variable parts.
+// Read as text: the file needs a browser
+const { readFileSync } = await import('node:fs');
+const source = readFileSync(new URL('../src/i18n/clientPages.js', import.meta.url), 'utf8');
+const texts = new Function(`return {${source.split('export const TEXTS = {')[1].split('\n};')[0]}}`)();
+const vars = s => (s.match(/\{\w+\}/g) || []).sort().join();
+for (const [key, list] of Object.entries(texts)) {
+  if (list.length !== 6 || list.some(x => typeof x !== 'string' || !x.trim())) fail(`clientPages.${key} : six textes attendus, dans l'ordre fr, en, es, de, it, pt`);
+  else if (list.some(x => vars(x) !== vars(list[0]))) fail(`clientPages.${key} : parties variables différentes`);
+  else if (list[0].length > 20 && list.slice(1).includes(list[0])) fail(`clientPages.${key} : à traduire`);
+}
 if (errors) { console.error(`${errors} écart(s) : ajoute dans chaque langue les textes ajoutés à en.js.`); process.exit(1); }
 console.log(`Traductions complètes : ${LANGS.join(', ')} (${en.ENTRIES.length} textes, ${en.TEMPLATES.length} modèles)`);

@@ -114,8 +114,18 @@ async function runSurveys(client) {
 }
 
 // ── The survey page ──
+const LINK_RE = /^(\d{17,20})\.([A-Za-z0-9_-]{32})$/;
+// v22.5: why a link no longer works, for whoever holds it → { reason, again } or null
+async function whyGone(link, attempt) {
+  const m = LINK_RE.exec(String(link || ''));
+  if (!m || !(await require('./guildScan').getActiveGuilds()).some(g => g.guild_id === m[1])) return null;
+  const db = require('./tenantDb').getTenantDb(m[1]), hash = sha(m[2]);
+  const [r] = await db('SELECT answered_at, expires_at <= NOW() AS expired FROM survey_requests WHERE token_hash = ?', [hash]).catch(() => []);
+  if (r?.answered_at) return { reason: 'used', again: !!(await require('./closedLinks').why(db, hash, 'survey', attempt))?.again };
+  return Number(r?.expired) ? { reason: 'expired', again: false } : null;
+}
 async function findByToken(link) {
-  const m = /^(\d{17,20})\.([A-Za-z0-9_-]{32})$/.exec(String(link || ''));
+  const m = LINK_RE.exec(String(link || ''));
   if (!m) return null;
   const [g] = await require('./globalDb').globalQuery("SELECT guild_id, guild_name FROM guilds WHERE guild_id = ? AND status = 'active'", [m[1]]).catch(() => []);
   if (!g) return null;
@@ -144,6 +154,7 @@ async function submit(found, input = {}) {
   }
   const claim = await db('UPDATE survey_requests SET answered_at = NOW() WHERE id = ? AND answered_at IS NULL', [request.id]);
   if (!claim.affectedRows) return { error: 'Cette enquête a déjà reçu une réponse', status: 410 };
+  await require('./closedLinks').keep(db, request.token_hash, 'survey', 'used', input.attempt);
   const [prev] = await db('SELECT id FROM ticket_ratings WHERE ticket_id = ? AND owner_id = ?', [ticket.id, ticket.owner_id]);
   // Credited like a rating given with the Discord buttons: whoever took the ticket, else whoever closed it
   const staffId = ticket.claimed_by || ticket.closed_by_id || null;
@@ -239,4 +250,4 @@ async function stats(db, { days = 30, from = null, to = null, vis }) {
   return { days: from ? null : days, sent, answered, ratePct: sent ? Math.round(answered / sent * 100) : null, questions };
 }
 
-module.exports = { MODES, QTYPES, settings, saveSettings, cleanSettings, versions, questionsOf, credit, startTrial, findTrial, onClose, send, runForGuild, runSurveys, findByToken, submit, markAnswered, stats };
+module.exports = { MODES, QTYPES, settings, saveSettings, cleanSettings, versions, questionsOf, credit, startTrial, findTrial, onClose, send, runForGuild, runSurveys, findByToken, whyGone, submit, markAnswered, stats };

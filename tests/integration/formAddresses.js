@@ -114,6 +114,15 @@ module.exports.testFormAddresses = async function testFormAddresses({ check, req
   const one = H(), many = []; for (let i = 0; i < 6; i++) many.push((await post({ email: `adresse-ip${i}@example.com` }, { headers: one })).status);
   check(P + 'limité par adresse e-mail et par adresse IP', more.join() === '200,200,429' && many.join() === '200,200,200,200,200,429', JSON.stringify([more, many]));
   await free();
+  // v22.5: sent again after a cut, or twice by a double click: one request (its tickets are counted by their first)
+  const cutE = 'adresse-coupure@example.com', twoE = 'adresse-double@example.com', mark = () => require('crypto').randomBytes(16).toString('hex'), m1 = mark(), m2 = mark();
+  const opened = async e => Number((await db("SELECT COUNT(*) AS n FROM tickets WHERE owner_id = ? AND subject = 'Adresse arrivée'", [web.webOwnerIdFor(e)]))[0].n);
+  const first = await post({ email: cutE, attempt: m1 }), replay = await post({ email: cutE, attempt: m1 }), pair = await Promise.all([1, 2].map(() => post({ email: twoE, attempt: m2 })));
+  check(P + 'v22.5 : la même demande renvoyée, ou envoyée deux fois au même moment, ne s ouvre qu une fois', first.status === 200 && replay.status === 200 && replay.body.again === true && pair.every(x => x.status === 200) && await opened(cutE) === 1 && await opened(twoE) === 1, JSON.stringify([first, replay, ...pair].map(x => [x.status, x.body]).concat([[await opened(cutE), await opened(twoE)]])));
+  const failed = await post({ email: 'pas-une-adresse', attempt: m1 + 'ab' }), then = await post({ email: cutE, attempt: m1 + 'ab' });
+  check(P + 'v22.5 : une demande refusée peut repartir', failed.status === 400 && then.status === 200 && await opened(cutE) === 2, JSON.stringify([failed.body, then.body]));
+  await db('DELETE FROM tickets WHERE owner_id IN (?)', [[cutE, twoE].map(web.webOwnerIdFor)]);
+  await free();
   await db("INSERT INTO blacklist (user_id, user_tag, added_by_id, added_by_tag) VALUES (?, 'x', '1', 'x')", [O1]);
   check(P + 'une adresse bloquée ne peut rien ouvrir', (await post({})).status === 403, '');
   await db('DELETE FROM blacklist WHERE user_id = ?', [O1]);

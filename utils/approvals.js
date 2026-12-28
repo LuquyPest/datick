@@ -9,6 +9,8 @@ const { recordEvent } = require('./audit');
 const { broadcast, sendToUser } = require('./sse');
 const { CONFIDENTIAL } = require('./gradePermissions');
 
+const closed = require('./closedLinks');
+
 const LINK_DAYS = 14;
 const MANUAL_REMIND_MS = 60 * 60 * 1000;
 const AUTO_REMIND_MS = 24 * 3600 * 1000;
@@ -51,6 +53,7 @@ async function notifyApprover(db, client, guildId, a, ticket, by, { reminder = f
   }
   // E-mail: a new link each time (the previous one stops working)
   const token = crypto.randomBytes(32).toString('base64url');
+  const [prev] = await db('SELECT token_hash FROM ticket_approvals WHERE id = ?', [a.id]);
   await db('UPDATE ticket_approvals SET token_hash = ?, expires_at = DATE_ADD(NOW(), INTERVAL ? DAY) WHERE id = ?', [sha(token), LINK_DAYS, a.id]);
   const { globalQuery } = require('./globalDb');
   const [space] = await globalQuery('SELECT guild_name FROM guilds WHERE guild_id = ?', [guildId]).catch(() => []);
@@ -58,6 +61,7 @@ async function notifyApprover(db, client, guildId, a, ticket, by, { reminder = f
     to: a.approver_email, template: 'approvalRequest', lang: require('./i18n').lang(),
     vars: { space: space?.guild_name || 'Support', id: ticket.id, subject: ticket.subject || '—', by, reason: a.reason, link: `${base()}/validation#${token}`, days: LINK_DAYS },
   });
+  if (prev?.token_hash) await closed.keep(db, prev.token_hash, 'approval', 'replaced');
 }
 
 // input: { approverId | approverEmail, approverName?, reason, nextStage? }
@@ -124,7 +128,7 @@ async function waitingTasks(db, guildId, approval) {
 }
 
 // decision: 'approved' | 'rejected'. decider: { id, tag } (dashboard) or the external approver
-async function decide({ db, client, guildId, approval, decision, comment, decider, tm }) {
+async function decide({ db, client, guildId, approval, decision, comment, decider, tm, attempt = null }) {
   if (!['approved', 'rejected'].includes(decision)) throw err('Décision invalide');
   if (approval.status !== 'pending') throw err('Cette validation a déjà reçu une réponse', 409);
   const text = typeof comment === 'string' ? comment.trim().slice(0, 1000) : '';
@@ -133,6 +137,7 @@ async function decide({ db, client, guildId, approval, decision, comment, decide
   const r = await db("UPDATE ticket_approvals SET status = ?, decision_comment = ?, decided_by_tag = ?, decided_at = NOW(), token_hash = NULL WHERE id = ? AND status = 'pending'",
     [decision, text || null, tag, approval.id]);
   if (!r.affectedRows) throw err('Cette validation a déjà reçu une réponse', 409);
+  await closed.keep(db, approval.token_hash, 'approval', 'used', attempt);
   const actor = { id: decider.id || 'approval', tag, source: decider.id ? 'dashboard' : 'approval' };
   await note(db, approval.ticket_id, actor, `${decision === 'approved' ? '✅ Validation accordée' : '❌ Validation refusée'} par ${tag}${text ? ` : ${text}` : ''}`);
   await recordEvent(db, { actor, action: decision === 'approved' ? 'approval_approved' : 'approval_rejected', ticketId: approval.ticket_id, details: { approver: approval.approver_name, comment: text || null } });
@@ -187,6 +192,7 @@ async function cancel({ db, guildId, approval, actor }) {
   // v12 (ROADMAP 4.2): an answer that arrived meanwhile wins; the cancellation is then refused
   const r = await db("UPDATE ticket_approvals SET status = 'cancelled', token_hash = NULL, decided_by_tag = ?, decided_at = NOW() WHERE id = ? AND status = 'pending'", [String(actor.username || actor.tag).slice(0, 100), approval.id]);
   if (!r.affectedRows) throw err('Cette validation a déjà reçu une réponse', 409);
+  await closed.keep(db, approval.token_hash, 'approval', 'revoked');
   await note(db, approval.ticket_id, actor, `🛂 Demande de validation à ${approval.approver_name} annulée`);
   await waitingTasks(db, guildId, approval);
   await recordEvent(db, { actor, action: 'approval_cancel', ticketId: approval.ticket_id, details: { approver: approval.approver_name } });
@@ -208,6 +214,10 @@ async function findByToken(token) {
   return null;
 }
 
+// v22.5: why a link no longer works, for whoever holds it → { reason, again } or null
+const whyGone = (token, attempt) => (typeof token === 'string' && token.length >= 40 && token.length <= 60
+  ? closed.whyAnywhere(sha(token), 'approval', { attempt, expired: "SELECT 1 FROM ticket_approvals WHERE token_hash = ? AND status = 'pending' AND expires_at <= NOW()" }) : null);
+
 // Job « approval-reminders » (hourly): pending for 24 h since the request or the last reminder
 async function runApprovalReminders(client) {
   const { getActiveGuilds } = require('./guildScan');
@@ -226,4 +236,4 @@ async function runApprovalReminders(client) {
   return { sent };
 }
 
-module.exports = { LINK_DAYS, listForTicket, requestApproval, decide, remind, cancel, findByToken, runApprovalReminders, shape };
+module.exports = { LINK_DAYS, listForTicket, requestApproval, decide, remind, cancel, findByToken, whyGone, runApprovalReminders, shape };

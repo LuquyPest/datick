@@ -205,6 +205,18 @@ const PAGES = [
   ['settings-espace-client', '/reglages/espace-client', 'Le lien par e-mail ne partira pas'], // v20.1
   ['settings-apparence-clients', '/reglages/apparence-clients', 'Tel que le client le voit'],
   ['settings-accueil-clients', '/reglages/accueil-clients', 'Ajouter un bloc'], // v14
+  ['pages-clients', '/reglages/pages-clients?page=approval', 'Ton accord permet à l\'équipe d\'avancer'], // v22.5
+  ['pages-clients-signature', '/reglages/pages-clients?page=signature', 'Garantie de deux ans.'],
+  ['pages-clients-solution', '/reglages/pages-clients?page=solution', 'ferme la demande'],
+  ['pages-clients-suivi', '/reglages/pages-clients?page=follow', 'Chaque réponse t\'arrive aussi par e-mail'],
+  ['pages-clients-enquete', '/reglages/pages-clients?page=survey', 'Donner une note de 1 à 5'],
+  ['pages-clients-secret', '/reglages/pages-clients?page=secret', 'il s\'affiche une seule fois'],
+  ['pages-clients-invite', '/reglages/pages-clients?page=guest', 'Imprimante en panne'],
+  ['pages-clients-invitation', '/reglages/pages-clients?page=invitation', 'Créer ton compte pour alex@example.com'],
+  ['pages-clients-formulaire', '/reglages/pages-clients?page=form', 'Aucun compte n\'est créé'],
+  ['pages-clients-mot-de-passe', '/reglages/pages-clients?page=password', 'Donner l\'adresse e-mail'],
+  ['pages-clients-expire', '/reglages/pages-clients?page=signature&etat=expired', 'Ce lien a expiré'],
+  ['pages-clients-secret-utilise', '/reglages/pages-clients?page=secret&etat=used', 'le secret doit être changé'],
   ['appels', '/appels', '+33611110003'], // v13
   ['appels-fiche', '/appels/3', 'Autres appels du même numéro'], // v21.3
   ['appels-fiche-ticket', '/appels/12', '#8 Commande 1287'],
@@ -696,7 +708,7 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
   // reducedMotion: the CSS entry animations end at once (index.css), so a page is read in its final state
   const page = await (await browserOf(engine)).newPage({ viewport, ...(mobile ? { isMobile: true } : {}), hasTouch: !!mobile, locale: 'fr-FR', reducedMotion: 'reduce', ...(engine === 'webkit' ? { serviceWorkers: 'block' } : {}) }); // WebKit: past a service worker, the API is no longer mocked
   await page.addInitScript(([t, l, sk]) => { localStorage.setItem('theme', t); if (l && !sessionStorage.getItem('smokeLang')) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
-  page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(state.expect403 && /status of 403/.test(m.text())) && !(state.expect409 && /status of 409/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
+  page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(state.expect403 && /status of 403/.test(m.text())) && !(state.expect409 && /status of 409/.test(m.text())) && !(state.cut && /ERR_FAILED|status of 410/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
   page.on('pageerror', e => failures.push(`[${theme}] page: ${e.message}`));
   await page.route(API, route => {
     const u = new URL(route.request().url());
@@ -874,6 +886,8 @@ async function pass(spec) {
       ['couts', '/couts?par=user', ['2 h without a rate', 'Set a rate'], ['sans taux', 'Donner un taux', 'par rapport à']],
       ['couts-ticket', '/couts/tickets/1', ['Fixed amount per ticket', '1 time entry(ies)'], ['Forfait', 'Le premier taux', 'temps noté']],
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
+      // v22.5: the preview of the pages clients see (the page itself follows the language of the visitor)
+      ['pages-clients', '/reglages/pages-clients?page=approval', ['When it is sent', '14 days, a single answer.', 'Pages clients see', 'Already used', 'Start again', 'Remplacement d\'un écran' /* the browser is in French: the example speaks like its page */], ['Quand elle', 'Replacing a screen', 'Durée du', 'Déjà utilisé', 'Recommencer', 'est un exemple']],
       // v22.2: the satisfaction in one place
       ['satisfaction', '/satisfaction', ['2 low rating(s) with nobody on it', '+7 pt compared with the period before', 'Answers to the questions', '26 answer(s) out of 40 survey(s) sent'], ['sans personne', 'période', 'réponse(s)', 'Répartition']],
       ['satisfaction-enquete', '/satisfaction/enquete', ['When and with which tool', 'As the client sees it', 'Try it on myself', '1 day after'], ['Quand et', 'Essayer', 'Modèles', '1 jour après']],
@@ -1972,6 +1986,91 @@ async function pass(spec) {
     state.me = null; state.expect409 = false; await page.unroute(CALLS, answers);
     if (wrong.length) failures.push(`[${theme}] satisfaction : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} satisfaction, de l'enquête à la note basse traitée`);
+  }
+
+  // v22.5: the pages opened by a link: said why when it no longer works, a step back before what is final, the
+  // network cut in the middle, one sending for two clicks, readable whatever the colour, and their preview
+  if (!engine && (!SOME.length || SOME.some(x => 'pages-clients-parcours'.startsWith(x)))) {
+    state.anonymous = true; state.cut = true;
+    const wrong = [], sent = [];
+    const step = async (label, fn) => { let ok = false; sent.length = 0; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) { wrong.push(label); await page.screenshot({ path: path.join(OUT, `${theme}-pages-clients-echec-${wrong.length}.png`) }).catch(() => {}); } };
+    // Another fragment alone does not load the page again
+    let visit = 0;
+    const go = async p => { await page.goto(base + p.replace('#', `?essai=${++visit}#`), { waitUntil: 'networkidle' }); };
+    const press = n => page.getByRole('button', { name: n, exact: true }).locator('visible=true').first().click({ timeout: 6000 });
+    const see = t => page.getByText(t, { exact: true }).locator('visible=true').first().waitFor({ timeout: 6000 });
+    const wait = () => new Promise(ok => setTimeout(ok, Number(process.env.LENT || 300)));
+    let color = '#0f766e', cuts = 0, gone = null;
+    const LINKS = u => /^\/api\/(approvals|signature|resolution|secrets|survey|form|auth\/(invitation|password-reset))(\/|$)/.test(u.pathname);
+    const READ = /\/(link|invitation|arrivee)$/;
+    const server = async r => {
+      const q = r.request(), p = new URL(q.url()).pathname, reads = READ.test(p);
+      if (!reads) sent.push([p, /multipart/.test(q.headers()['content-type'] || '') ? (q.postDataBuffer()?.toString('utf8') || '') : q.postDataJSON()]);
+      await wait();
+      if (cuts > 0) { cuts--; return r.abort('failed').catch(() => {}); }
+      if (gone) return r.fulfill({ status: 410, contentType: 'application/json', body: JSON.stringify({ error: 'Ce lien a expiré ou a déjà servi', ...(gone === 'unknown' ? {} : { reason: gone }) }) }).catch(() => {});
+      const body = MOCK[p] ?? { ok: true };
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(reads && !p.startsWith('/api/form') ? { ...body, brand: { name: 'Sunset Shop', color, logo: null, favicon: null } } : body) }).catch(() => {});
+    };
+    await page.route(LINKS, server);
+    const attempts = () => sent.map(([, b]) => (typeof b === 'string' ? /name="attempt"\r\n\r\n(\w+)/.exec(b)?.[1] : b.attempt)), once = n => sent.length === n && new Set(attempts()).size === 1 && !!attempts()[0];
+    await step('accord : revenir en arrière garde le commentaire, coupure, renvoi avec la même marque', async () => {
+      await go('/validation#exemple'); await page.getByLabel('Commentaire (facultatif)').fill('Oui, mais avant lundi'); await press('Donner mon accord');
+      await page.getByRole('group', { name: 'Donner ton accord ?' }).waitFor({ timeout: 6000 }); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Donner mon accord', exact: true }).waitFor({ timeout: 6000 }); if (sent.length) return false;
+      await press('Donner mon accord'); cuts = 1; await press('Oui, je donne mon accord'); await page.getByRole('alert').getByText(/^La connexion a coupé/).waitFor({ timeout: 6000 });
+      const typed = await page.getByLabel('Commentaire (facultatif)').inputValue(); await axe(page, `[${theme}] page client, coupure`);
+      await press('Réessayer'); await see('Merci, ton accord a été transmis à l\'équipe.'); return typed === 'Oui, mais avant lundi' && once(2) && sent[1][1].comment === typed && !page.url().includes('#');
+    });
+    await step('deux clics sur le même bouton : un seul envoi', async () => {
+      await go('/solution#exemple'); await press('C\'est résolu'); await page.getByRole('button', { name: 'Oui, c\'est résolu', exact: true }).evaluate(b => { b.click(); b.click(); }); await see('Merci ! Le ticket est fermé.'); return once(1);
+    });
+    await step('signature : la case fait la confirmation, un refus la demande', async () => {
+      await go('/signature#exemple'); const sign = page.getByRole('button', { name: 'Signer', exact: true }); await sign.waitFor({ timeout: 6000 }); const shut = await sign.isDisabled(); await press('Refuser');
+      await page.getByLabel('Pourquoi tu refuses').fill('Il manque un câble'); await press('Refuser de signer'); if (sent.length) return false; await press('Oui, je refuse'); await see('Merci, ton refus a été transmis à l\'équipe.'); return shut && once(1) && sent[0][1].accept === false && sent[0][1].reason === 'Il manque un câble';
+    });
+    await step('secret : lu après une coupure, puis quitté', async () => {
+      await go('/secret#exemple'); await press('Afficher le secret'); if (sent.length) return false; await see('Prêt à le noter ?'); cuts = 1; await press('Oui, l\'afficher'); await page.getByRole('alert').waitFor({ timeout: 6000 }); await press('Réessayer'); await see('Tournesol-2027'); return once(2) && !page.url().includes('#');
+    });
+    await step('la page qui ne se charge pas se redemande', async () => { cuts = 1; await go('/enquete#exemple'); await page.getByRole('alert').getByText(/ton lien n'a pas été utilisé/).waitFor({ timeout: 6000 }); await press('Réessayer'); await see('Donner une note de 1 à 5. Le reste est facultatif.');
+      const shut = await page.getByRole('button', { name: 'Envoyer', exact: true }).isDisabled(); await page.getByRole('radio', { name: '4 / 5' }).first().click(); cuts = 1; await press('Envoyer'); await page.getByRole('alert').waitFor({ timeout: 6000 }); await press('Réessayer'); await see('Merci, ta réponse est enregistrée !'); return shut && once(2) && sent[1][1].rating === 4; });
+    await step('formulaire : rien perdu, une seule demande', async () => {
+      await go('/formulaire/123456789012345678/arrivee'); await page.getByLabel('Écran').check({ timeout: 6000 }); await press('Continuer'); await page.getByLabel('Ta demande').fill('Elle arrive lundi.'); await page.getByLabel('Adresse e-mail').fill('rh@example.com'); await page.setInputFiles('input[type=file]', { name: 'devis.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
+      cuts = 1; await press('Envoyer la demande'); await page.getByRole('alert').getByText(/^La connexion a coupé/).waitFor({ timeout: 6000 }); const kept = await page.getByLabel('Ta demande').inputValue(); await press('Réessayer'); await see('Demande envoyée'); return kept === 'Elle arrive lundi.' && once(2) && sent[1][1].includes('devis.pdf');
+    });
+    await step('invitation et mot de passe : la même marque après une coupure', async () => {
+      const word = ['Phrase', 'assez', 'longue'].join(' ');
+      await go('/invitation?token=exemple'); await page.getByLabel('Ton nom').fill('Alex'); for (const l of [/^Mot de passe/, 'Le même, encore une fois']) await page.getByLabel(l).fill(word); cuts = 1; await press('Rejoindre l\'équipe'); await page.getByRole('alert').waitFor({ timeout: 6000 }); await press('Réessayer'); await see('Tu fais maintenant partie de l\'équipe de Sunset FA.'); const first = once(2);
+      sent.length = 0; await go('/reset-password?token=exemple'); await page.getByLabel(/^Mot de passe/).fill(word); await page.getByLabel('Le même, encore une fois').fill('autre'); await press('Enregistrer le mot de passe'); await see('Les deux mots de passe ne sont pas identiques.'); if (sent.length) return false;
+      await page.getByLabel('Le même, encore une fois').fill(word); cuts = 1; await press('Enregistrer le mot de passe'); await page.getByRole('alert').waitFor({ timeout: 6000 }); await press('Réessayer'); await see('Mot de passe changé'); return first && once(2);
+    });
+    await step('un lien fermé dit pourquoi, un lien inconnu ne dit rien d\'un ticket', async () => {
+      for (const [why, title] of [['expired', 'Ce lien a expiré'], ['used', 'Ce lien a déjà servi'], ['revoked', 'Ce lien a été annulé'], ['replaced', 'Un lien plus récent t\'a été envoyé'], ['unknown', 'Ce lien ne fonctionne pas']]) { gone = why; await go('/validation#exemple'); await page.getByRole('heading', { name: title }).waitFor({ timeout: 6000 }); await see('Que faire ?'); if (/ticket|demande #|Sunset/i.test(await page.locator('main').innerText())) return false; }
+      await axe(page, `[${theme}] lien inconnu`); gone = null; await go('/validation#exemple'); await press('Refuser'); await see('Refuser cette demande ?'); gone = 'used'; await press('Oui, je refuse'); await page.getByRole('heading', { name: 'Ce lien a déjà servi' }).waitFor({ timeout: 6000 }); gone = null; return true;
+    });
+    await step('lisible quelle que soit la couleur choisie', async () => {
+      const seen = [];
+      for (const c of ['#ffffff', '#000000', '#777777', '#7b7b7b', '#ffcc00', '#e11d48', '#0284c7']) { color = c; await go('/solution#exemple'); const b = page.getByRole('button', { name: 'C\'est résolu', exact: true }); await b.waitFor({ timeout: 6000 });
+        seen.push(await b.evaluate(el => { const l = v => { const [r, g, x] = v.match(/\d+/g).slice(0, 3).map(n => n / 255).map(n => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * x; }; const s = getComputedStyle(el), [a, d] = [l(s.color), l(s.backgroundColor)].sort((m, n) => n - m); return [s.backgroundColor, (a + 0.05) / (d + 0.05)]; })); }
+      color = '#0f766e'; const low = seen.filter(([, r]) => r < 4.5); if (low.length) console.log(`      ${JSON.stringify(low)}`); return !low.length && new Set(seen.map(x => x[0])).size === 7;
+    });
+    await step('la langue du visiteur', async () => {
+      await go('/validation#exemple'); await page.getByLabel('Langue').selectOption('de'); await page.getByRole('button', { name: 'Zustimmen', exact: true }).waitFor({ timeout: 8000 }); const lang = await page.locator('[data-client-page]').getAttribute('lang'); await page.evaluate(() => localStorage.removeItem('memberLang')); return lang === 'de';
+    });
+    await step('aperçu : chaque page et chaque situation, rien n\'est envoyé', async () => {
+      state.anonymous = false; await go('/reglages/pages-clients'); const calls = [], heard = q => { if (/\/api\/(tickets\/counts|profile\/prefs)$/.test(q.url())) return; /* the frame of the dashboard: counts of the menu, display preferences */ if (q.method() !== 'GET' || /\/api\/(approvals|signature|resolution|secrets|survey\/|form\/|guest|member|auth\/invitation)/.test(q.url())) calls.push(`${q.method()} ${q.url()}`); }; page.on('request', heard);
+      const nav = page.getByRole('navigation', { name: 'Pages vues par les clients' }), shown = page.locator('[data-client-page]'); await nav.getByRole('button').first().waitFor({ timeout: 6000 }); const count = await nav.getByRole('button').count(), small = await page.getByRole('button', { name: 'Toutes les pages' }).isVisible() || !await shown.count() || !await shown.isVisible();
+      let states = 0;
+      for (let i = 0; i < count; i++) {
+        const one = nav.getByRole('button').nth(i), name = (await one.textContent()).trim(); await one.click({ timeout: 6000 }); await page.getByRole('heading', { name, exact: true, level: 2 }).waitFor({ timeout: 6000 }); const g = page.getByRole('group', { name: 'Situation' }); await g.waitFor({ timeout: 6000 });
+        for (const b of await g.getByRole('button').all()) { await b.click(); await shown.getByText(/^(Ce qu'on te demande|Que faire \?)$/).first().waitFor({ timeout: 6000 }); states++; }
+        if (small) await press('Toutes les pages');
+      }
+      await go('/reglages/pages-clients?page=approval'); await press('Donner mon accord'); await press('Oui, je donne mon accord'); await see('Merci, ton accord a été transmis à l\'équipe.'); await press('Recommencer'); await page.getByRole('button', { name: 'Donner mon accord', exact: true }).waitFor({ timeout: 6000 });
+      page.off('request', heard); if (calls.length) console.log(`      ${calls.slice(0, 3).join(' ; ')}`); return count === 10 && states === 35 && !calls.length && page.url().includes('/reglages/pages-clients');
+    });
+    await page.unroute(LINKS, server); state.anonymous = false; state.cut = false;
+    if (wrong.length) failures.push(`[${theme}] pages vues par les clients : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} pages vues par les clients : coupure, double clic, liens fermés, couleurs, aperçu`);
   }
 
   // v21.5: a space from what waits in it, an error dealt with that stays open when it came back meanwhile, a

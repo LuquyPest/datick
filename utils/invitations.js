@@ -97,6 +97,7 @@ async function lookup(token) {
   return inv ? { guild, db, inv, status: statusOf(inv) } : null;
 }
 
+const REASONS = { accepted: 'used', revoked: 'revoked', expired: 'expired' }; // as the other links (v22.5)
 const STATUS_ERRORS = {
   accepted: 'Cette invitation a déjà été utilisée',
   revoked: 'Cette invitation a été révoquée',
@@ -107,12 +108,13 @@ const STATUS_ERRORS = {
 async function describe(token, sessionUser) {
   const found = await lookup(token);
   if (!found) return { status: 404, error: 'Invitation introuvable' };
-  if (found.status !== 'pending') return { status: 410, error: STATUS_ERRORS[found.status] };
+  if (found.status !== 'pending') return { status: 410, error: STATUS_ERRORS[found.status], reason: REASONS[found.status] };
   const { guild, inv } = found;
   const existing = sessionUser ? null : await accounts.findByVerifiedEmail(inv.email);
   return {
     space: guild.guild_name, email: inv.email, role: inv.role, invitedBy: inv.invited_by_tag, expiresAt: inv.expires_at,
     signedIn: sessionUser ? { username: sessionUser.username } : null,
+    brand: await require('./clientBrand').clientBrand(found.db, guild.guild_name),
     // Not signed in: create an account, or sign in to the one that has this address
     needsLogin: !sessionUser && !!existing,
   };
@@ -120,10 +122,12 @@ async function describe(token, sessionUser) {
 
 // Accepts. sessionUser: the signed-in account, or null (then { displayName, password } create one).
 // Returns { guildId, account, created } or { status, error }.
-async function accept(token, sessionUser, { displayName, password } = {}) {
+async function accept(token, sessionUser, { displayName, password, attempt = null } = {}) {
   const found = await lookup(token);
   if (!found) return { status: 404, error: 'Invitation introuvable' };
-  if (found.status !== 'pending') return { status: 410, error: STATUS_ERRORS[found.status] };
+  const closed = require('./closedLinks');
+  if (found.status === 'accepted' && (await closed.why(found.db, found.inv.token_hash, 'invitation', attempt))?.again) return { again: true };
+  if (found.status !== 'pending') return { status: 410, error: STATUS_ERRORS[found.status], reason: REASONS[found.status] };
   const { guild, db, inv } = found;
 
   let account = null;
@@ -144,7 +148,7 @@ async function accept(token, sessionUser, { displayName, password } = {}) {
   // One use: the first request that marks it wins
   const claim = await db(`UPDATE team_invitations SET accepted_at = NOW(), accepted_by = ? WHERE id = ? AND ${PENDING}`,
     [toCreate?.id || account.id, inv.id]);
-  if (claim.affectedRows !== 1) return { status: 410, error: STATUS_ERRORS.accepted };
+  if (claim.affectedRows !== 1) return { status: 410, error: STATUS_ERRORS.accepted, reason: 'used' };
 
   if (toCreate) {
     // The link reached this address: it is confirmed
@@ -169,6 +173,7 @@ async function accept(token, sessionUser, { displayName, password } = {}) {
     actor: { id: account.id, tag: account.display_name }, action: 'invitation_accepted', targetType: 'user', targetId: account.id,
     details: { email: inv.email, role: inv.role, invitedBy: inv.invited_by_tag },
   }).catch(() => null);
+  await closed.keep(db, inv.token_hash, 'invitation', 'used', attempt);
   return { guildId: guild.guild_id, account, created: !!toCreate };
 }
 

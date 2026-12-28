@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { recordEvent } = require('./audit');
 const { broadcast } = require('./sse');
 const { config } = require('./config');
+const closed = require('./closedLinks');
 
 const SOLUTION_MAX = 4000;
 const AUTO_CLOSER = { id: 'system', tag: 'Clôture automatique (résolu)', username: 'Clôture automatique', source: 'system', reason: 'résolu, sans réponse du demandeur' };
@@ -59,11 +60,15 @@ async function resolveTicket({ db, client, guildId, ticket, solution, actor }) {
   return { ok: true, url };
 }
 
+const tokenOf = async (db, id) => (await db('SELECT resolution_token FROM tickets WHERE id = ?', [id]))[0]?.resolution_token || null;
+
 // The requester confirms: the ticket closes (transcript, rating request), as when they close it
-async function acceptResolution({ db, client, guildId, ticket, by }) {
+async function acceptResolution({ db, client, guildId, ticket, by, attempt = null }) {
   if (!ticket || ticket.status !== 'open' || !ticket.resolved_at) throw err('Ce ticket n\'attend plus de confirmation', 410);
-  const r = await db('UPDATE tickets SET resolution_token = NULL WHERE id = ? AND resolved_at IS NOT NULL AND status = ?', [ticket.id, 'open']);
+  const token = await tokenOf(db, ticket.id);
+  const r = await db('UPDATE tickets SET resolution_token = NULL WHERE id = ? AND resolved_at IS NOT NULL AND status = ? AND resolution_token <=> ?', [ticket.id, 'open', token]);
   if (!r.affectedRows) throw err('Ce ticket n\'attend plus de confirmation', 410);
+  await closed.keep(db, token, 'solution', 'used', attempt);
   await note(db, ticket.id, by, '👍 Solution confirmée par le demandeur.');
   await recordEvent(db, { actor: by, action: 'ticket_resolution_accept', ticketId: ticket.id });
   await closeResolved({ db, client, guildId, ticket, by: { ...by, member: true, reason: 'Solution confirmée' } });
@@ -82,8 +87,10 @@ async function closeResolved({ db, client, guildId, ticket, by }) {
 
 // Not solved after all: the requester wrote again, or said so, or the staff cancels — it goes on
 async function reopenResolution({ db, guildId, ticket, by, comment = '', fromRequester = true }) {
+  const token = await tokenOf(db, ticket.id);
   const r = await db('UPDATE tickets SET resolved_at = NULL, resolution_token = NULL, stage_changed_at = NOW() WHERE id = ? AND resolved_at IS NOT NULL', [ticket.id]);
   if (!r.affectedRows) return false;
+  await closed.keep(db, token, 'solution', 'revoked');
   const c = String(comment || '').trim().slice(0, 1000);
   await note(db, ticket.id, by, fromRequester ? `↩️ Le demandeur n'est pas d'accord : le ticket reprend.${c ? `\n${c}` : ''}` : `↩️ Résolution annulée par ${by.tag || by.username}.`);
   await recordEvent(db, { actor: by, action: 'ticket_resolution_reopen', ticketId: ticket.id, details: { fromRequester, ...(c ? { comment: c } : {}) } });
@@ -91,9 +98,20 @@ async function reopenResolution({ db, guildId, ticket, by, comment = '', fromReq
   return true;
 }
 
+const LINK_RE = /^(\d{17,20})\.([A-Za-z0-9_-]{40,50})$/;
+// v22.5: why a link no longer works, for whoever holds it → { reason, again } or null
+async function whyGone(link, attempt) {
+  const m = LINK_RE.exec(String(link || ''));
+  if (!m || !(await require('./guildScan').getActiveGuilds()).some(g => g.guild_id === m[1])) return null;
+  const db = require('./tenantDb').getTenantDb(m[1]), hash = sha(m[2]);
+  return await closed.why(db, hash, 'solution', attempt)
+    // Closed another way since (by the team, or after the time given to answer)
+    || ((await db("SELECT 1 FROM tickets WHERE resolution_token = ? AND status <> 'open'", [hash]).catch(() => [])).length ? { reason: 'expired', again: false } : null);
+}
+
 // The ticket behind a confirmation link « <space>.<token> »
 async function findByToken(link) {
-  const m = /^(\d{17,20})\.([A-Za-z0-9_-]{40,50})$/.exec(String(link || ''));
+  const m = LINK_RE.exec(String(link || ''));
   if (!m) return null;
   const { globalQuery } = require('./globalDb');
   const [g] = await globalQuery("SELECT guild_id, guild_name FROM guilds WHERE guild_id = ? AND status = 'active'", [m[1]]).catch(() => []);
@@ -123,4 +141,4 @@ async function runResolutionAutoClose(client) {
   return closed;
 }
 
-module.exports = { SOLUTION_MAX, AUTO_CLOSER, resolutionSettings, resolveTicket, acceptResolution, reopenResolution, findByToken, runResolutionAutoClose, closeResolved };
+module.exports = { SOLUTION_MAX, AUTO_CLOSER, resolutionSettings, resolveTicket, acceptResolution, reopenResolution, findByToken, whyGone, runResolutionAutoClose, closeResolved };

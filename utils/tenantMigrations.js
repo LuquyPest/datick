@@ -3529,6 +3529,20 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 230,
+    name: 'pages vues par les clients : pourquoi un lien ne marche plus (utils/closedLinks.js)',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS closed_links (
+        token_hash   CHAR(64) PRIMARY KEY,
+        kind         VARCHAR(20) NOT NULL,
+        reason       VARCHAR(20) NOT NULL,
+        attempt_hash CHAR(64) DEFAULT NULL,
+        created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_cl_created (created_at)
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

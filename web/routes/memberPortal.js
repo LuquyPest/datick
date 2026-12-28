@@ -148,12 +148,13 @@ router.post('/follow', async (req, res) => {
     const { guildId, ticketId, secret } = req.body || {};
     const found = await require('../../utils/followLinks').open(String(guildId), Number(ticketId), secret);
     if (!found) return res.status(404).json({ error: tr(req, 'portal.followInvalid') });
+    const brand = await require('../../utils/followLinks').brandOf(String(guildId), Number(ticketId));
     const keep = Object.fromEntries(Object.entries(req.session).filter(([k]) => k !== 'cookie'));
     req.session.regenerate(err => {
       if (err) return res.status(500).json({ error: tr(req, 'portal.serverError') });
       const before = Object.entries(keep.follow || {}).filter(([k]) => k !== found.key).slice(-9);
       Object.assign(req.session, keep, { follow: Object.fromEntries([...before, [found.key, found.version]]) });
-      res.json({ ok: true });
+      res.json({ ok: true, brand });
     });
   } catch (err) { console.error('follow:', err.message); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });

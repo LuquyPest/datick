@@ -187,7 +187,7 @@ Un secret masqué est gardé **chiffré**, à part. Les personnes qui peuvent r�
 
 Le panneau **Secrets** de la fiche (permission **Répondre**) crée deux sortes de liens, valables 1 heure, 24 heures, 3 jours ou 7 jours :
 
-- **Partager un secret** : le lien s'ouvre **une seule fois**, puis la valeur est effacée. Personne dans l'équipe ne peut la relire, pas même son auteur. Si le demandeur dit que le lien est déjà ouvert et que ce n'est pas lui, change le secret.
+- **Partager un secret** : le lien s'ouvre **une seule fois**, puis la valeur est effacée. Personne dans l'équipe ne peut la relire, pas même son auteur. Si le demandeur dit que le lien est déjà ouvert et que ce n'est pas lui, change le secret. Si le réseau coupe à l'ouverture, la page qui l'a ouvert peut le redemander pendant deux minutes ; aucune autre.
 - **Demander un secret** : le demandeur écrit la valeur sur une page à part, une seule fois. Le ticket reçoit un message « 🔒 » avec le nom de ce que tu as demandé, sans la valeur.
 
 Ouvrir la page ne suffit pas : il faut cliquer. L'aperçu d'une messagerie ou un filtre antispam n'utilise donc pas le lien.

@@ -7,6 +7,8 @@
 // sense, not a qualified one. A signature, once given, never changes.
 const crypto = require('crypto');
 const { recordEvent } = require('./audit');
+const closed = require('./closedLinks');
+const { clientBrand, idsOfEmail } = require('./clientBrand');
 
 const TARGETS = ['change', 'release', 'ticket'];
 const LINK_DAYS = 14, MAX_TEXT = 20000, MAX_PENDING = 20;
@@ -100,10 +102,14 @@ async function publicView(token) {
   const f = await findByToken(token);
   if (!f) return null;
   const [space] = await require('./globalDb').globalQuery('SELECT guild_name FROM guilds WHERE guild_id = ?', [f.guildId]).catch(() => []);
-  return { space: space?.guild_name || 'Support', title: f.sig.title, document: f.sig.document, hash: f.sig.content_hash, signer: f.sig.signer_name, requestedBy: f.sig.requested_by_tag, expiresAt: f.sig.expires_at };
+  return { space: space?.guild_name || 'Support', title: f.sig.title, document: f.sig.document, hash: f.sig.content_hash, signer: f.sig.signer_name, requestedBy: f.sig.requested_by_tag, expiresAt: f.sig.expires_at,
+    brand: await clientBrand(f.db, space?.guild_name, idsOfEmail(f.sig.signer_email)) };
 }
+// v22.5: why a link no longer works, for whoever holds it → { reason, again } or null
+const whyGone = (token, attempt) => (typeof token === 'string' && token.length >= 40 && token.length <= 60
+  ? closed.whyAnywhere(sha(token), 'signature', { attempt, expired: "SELECT 1 FROM signatures WHERE token_hash = ? AND status = 'pending' AND expires_at <= NOW()" }) : null);
 // The answer, once: { token, accept, name, reason }
-async function answer({ token, accept, name, reason, ip, userAgent }) {
+async function answer({ token, accept, name, reason, ip, userAgent, attempt = null }) {
   const f = await findByToken(token);
   if (!f) throw err('Lien invalide, expiré ou déjà utilisé', 404);
   const { db, sig } = f;
@@ -115,6 +121,7 @@ async function answer({ token, accept, name, reason, ip, userAgent }) {
   const r = await db(`UPDATE signatures SET status = ?, signed_name = ?, signed_at = NOW(), signed_ip = ?, signed_ua = ?, decline_reason = ?, token_hash = NULL
     WHERE id = ? AND status = 'pending' AND token_hash = ?`, [accept ? 'signed' : 'declined', typed || null, clip(ip, 45), clip(userAgent, 300), accept ? null : clip(reason, 1000).trim(), sig.id, sha(token)]);
   if (!r.affectedRows) throw err('Lien déjà utilisé', 409);
+  await closed.keep(db, sig.token_hash, 'signature', 'used', attempt);
   const actor = { id: sig.signer_user_id || 'signature', tag: typed || sig.signer_name, username: typed || sig.signer_name, source: 'system' };
   await recordEvent(db, { actor, action: accept ? 'signature_signed' : 'signature_declined', targetType: sig.target_type, targetId: sig.target_id, ticketId: sig.target_type === 'ticket' ? sig.target_id : undefined, details: { signer: typed || sig.signer_name, hash: sig.content_hash } });
   if (sig.target_type === 'ticket') {
@@ -150,4 +157,4 @@ async function certificate(db, id) {
   return { buffer: Buffer.concat(chunks), name: `signature-${s.id}.pdf` };
 }
 
-module.exports = { TARGETS, documentOf, listFor, request, findByToken, publicView, answer, certificate, sha };
+module.exports = { TARGETS, documentOf, listFor, request, findByToken, whyGone, publicView, answer, certificate, sha };
