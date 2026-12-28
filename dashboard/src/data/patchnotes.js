@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v21.5.1',
-    date: 'à venir',
+    date: '28 décembre 2026',
     title: 'Deux corrections : priorité et adresses inconnues',
     titleEn: 'Two fixes: priority and unknown addresses',
     changes: [
