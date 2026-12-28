@@ -268,6 +268,8 @@ La connexion Discord ne demande que l'identité (scope `identify`) ; la connexio
 
 ## Les pages ouvertes par un lien
 
+![Les pages vues par les clients, montrées avec un exemple](/images/pages-clients.png)
+
 Validation, signature, solution proposée, suivi, enquête, secret, accès invité, invitation, formulaire public et mot de passe oublié ont la même présentation :
 
 - le **nom, le logo et la couleur** de l'espace, ou ceux de l'organisation du destinataire. Le texte des boutons reste lisible quelle que soit la couleur ;

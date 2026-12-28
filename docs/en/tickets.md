@@ -429,6 +429,8 @@ The **time spent** goes to a task: the stopwatch of a task, or time added by han
 
 Every shared planning has its **page**: what comes, the repetitions, the typical weeks, the history, and on the right its members and settings.
 
+![The page of a shared planning: what to sort out, then the next slots](/images/planning-commun.png)
+
 **To sort out**, at the top of the planning, looks at the next 14 days in the shared plannings you can see:
 
 | What is reported | Rule |
@@ -694,6 +696,8 @@ The **End dates → Expiring soon** filter shows what ends within 30 days (or ha
 
 **3. Link them to tickets** — on a ticket, **Links** tab, **Objects** first offers those of the requester or of their organisation. **Create an object for this ticket** writes a new one, in the requester's name and already linked.
 
+![Objects to handle: dates near or past, required fields left empty](/images/objets-a-traiter.png)
+
 **4. See what waits** — **To handle**, at the top of the list, gathers the dates that are near or past and the required fields left empty. A date appears there only if its field is **To watch**: you choose how many days before. The new date or the missing value is written on the spot.
 
 - **CSV**: *Export* and *Import*, one type at a time, 5,000 lines at most. You choose what each column is, then the preview says line by line what will be created, changed or refused; nothing is written before. An import cannot be undone in one step. The columns `nom` (name), `contact` (e-mail address), `organisation` and those named after a field are recognised. An object with the same name (or the same `id`) is updated; an empty cell changes nothing. Refused lines are listed with their reason.
@@ -713,6 +717,8 @@ When a ticket is closed, the requester gets the **satisfaction survey** (**Satis
 The link works once and expires after 30 days; the page only shows the ticket's subject and the questions. **Analytics → Reports** gives the **response rate** and the answers to the questions over the chosen period. The **NPS** (« would you recommend…? », one question per survey) gives the share of **promoters** (9 or 10), of **detractors** (0 to 6) and the **score** (promoters minus detractors, from −100 to 100); the **CES** (« it was easy to… », from 1 to 7) gives the average effort. Their standard wording is offered when the type is picked.
 
 ### The « Satisfaction » page
+
+![The Satisfaction page: low ratings with nobody on them, then the figures of the period](/images/satisfaction.png)
 
 In the menu, **Tracking → Satisfaction** (v22.2) gathers what is asked, what is answered and what is done about it:
 
@@ -793,6 +799,8 @@ A ticket keeps its requester's organisation at the opening: it shows on the tick
 ## Kanban
 
 ![The Kanban board, with a limit exceeded](/images/kanban.png)
+
+![The Kanban cut into rows, one per person](/images/kanban-lignes.png)
 
 - **Group by**: status, person, team or priority. The choice is kept on the device.
 - **Rows**: cuts the columns into rows, by person, team, priority or organisation. Each row folds. Dragging a card to another row changes the person, the team or the priority, and the status at the same time if the column changes too. The organisation comes from the requester: it is not changed this way. The first 30 rows are shown, 300 at most.

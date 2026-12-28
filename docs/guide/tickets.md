@@ -429,6 +429,8 @@ Menu **Planning** : le **jour**, la **semaine** ou le **mois** d'une personne ou
 
 Chaque planning commun a sa **fiche** : ce qui vient, les répétitions, les semaines types, l'historique, et à droite ses membres et ses réglages.
 
+![La fiche d'un planning commun : ce qui est à régler, puis les prochains créneaux](/images/planning-commun.png)
+
 **À régler**, en tête du planning, regarde les 14 prochains jours dans les plannings communs que tu vois :
 
 | Ce qui est signalé | Règle |
@@ -694,6 +696,8 @@ Le filtre **Échéances → Expire bientôt** montre ce qui finit dans les 30 jo
 
 **3. Les lier aux tickets** — sur un ticket, onglet **Liens**, **Objets** propose d'abord ceux du demandeur ou de son organisation. **Créer un objet pour ce ticket** en écrit un nouveau, au nom du demandeur et déjà lié.
 
+![Les objets à traiter : dates proches ou passées, champs obligatoires vides](/images/objets-a-traiter.png)
+
 **4. Voir ce qui attend** — **À traiter**, en tête de la liste, réunit les dates proches ou passées et les champs obligatoires vides. Une date n'y paraît que si son champ est **À surveiller** : tu choisis combien de jours avant. La nouvelle date ou la valeur manquante s'écrit sur place.
 
 - **CSV** : *Exporter* et *Importer*, un type à la fois, 5 000 lignes au plus. Tu choisis à quoi correspond chaque colonne, puis l'aperçu dit ligne par ligne ce qui sera créé, modifié ou refusé ; rien n'est écrit avant. Un import ne se défait pas d'un geste. Les colonnes `nom`, `contact` (adresse e-mail), `organisation` et celles qui portent le nom d'un champ sont reconnues. Un objet de même nom (ou de même `id`) est mis à jour ; une case vide ne change rien. Les lignes refusées sont listées avec leur raison.
@@ -713,6 +717,8 @@ Quand un ticket est fermé, le demandeur reçoit l'**enquête de satisfaction** 
 Le lien sert une fois et expire après 30 jours ; la page ne montre que le sujet du ticket et les questions. **Analytiques → Rapports** donne le **taux de réponse** et les réponses aux questions sur la période choisie. Le **NPS** (« recommanderiez-vous… ? », une question par enquête) donne la part de **promoteurs** (9 ou 10), de **détracteurs** (0 à 6) et le **score** (promoteurs moins détracteurs, de −100 à 100) ; le **CES** (« il a été facile de… », de 1 à 7) donne l'effort moyen. Leurs libellés standard sont proposés en choisissant le type.
 
 ### La page « Satisfaction »
+
+![La page Satisfaction : les notes basses sans personne, puis les chiffres de la période](/images/satisfaction.png)
 
 Dans le menu, **Suivi → Satisfaction** (v22.2) réunit ce qui est demandé, ce qui est répondu et ce qu'on en fait :
 
@@ -793,6 +799,8 @@ Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît 
 ## Kanban
 
 ![Le Kanban, avec une limite dépassée](/images/kanban.png)
+
+![Le Kanban coupé en lignes, une par personne](/images/kanban-lignes.png)
 
 - **Regrouper par** : statut, personne, équipe ou priorité. Le choix est gardé sur l'appareil.
 - **Lignes** : coupe les colonnes en lignes, par personne, équipe, priorité ou organisation. Chaque ligne se replie. Glisser une carte sur une autre ligne change la personne, l'équipe ou la priorité, et le statut en même temps si la colonne change aussi. L'organisation vient du demandeur : elle ne se change pas ainsi. Les 30 premières lignes s'affichent, 300 au plus.

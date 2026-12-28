@@ -166,6 +166,8 @@ In **Notifications → Settings** (the same as **Profile → Notifications**), s
 
 ### Messages sent
 
+![A message sent: its texts on the left, what the person receives on the right](/images/message-envoye.png)
+
 **Settings → Messages sent** brings together everything Datick writes by itself, to requesters and to the team: when the message leaves, by which way, to whom, what it says today, and whether it is customised. A message that does not leave says why (option off, way not connected). What needs correcting is at the top of the page.
 
 The sheet of a message:

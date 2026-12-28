@@ -266,6 +266,8 @@ Signing in with Discord only asks for the identity (scope `identify`); signing i
 
 ## The pages opened by a link
 
+![The pages clients see, shown with an example](/images/pages-clients.png)
+
 Approval, signature, proposed solution, follow-up, survey, secret, guest access, invitation, public form and forgotten password share one layout:
 
 - the **name, logo and colour** of the space, or those of the recipient's organisation. The text of the buttons stays readable whatever the colour;
