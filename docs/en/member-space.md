@@ -258,6 +258,12 @@ A founder, or the **Settings** permission, ticks **Delegated administrator** on 
 
 They can neither change their own access, nor touch another administrator, nor change the organisation's settings. A colleague added this way, and the administrator themselves, can sign in to the member space by e-mail even when the space does not open e-mail sign-in to everyone. Each addition, removal or manager is written in the space's journal (**Journal** page), with the source **Member space**. An administrator who does not read the organisation's tickets sees only this tab.
 
+## My data
+
+Off at first. A founder turns it on in **Settings → Personal data → Requests → Alerts and customer space** (v23.5); the **My data** tab appears a few minutes later.
+
+The customer chooses what to ask for (see, correct, erase, object, restrict, get their data), adds details, then follows the request: date sent, date the answer is expected, extension and its reason, answer. One request of each kind at a time. They see neither the team's notes, nor the proof, nor the requests noted by the team. Nothing is exported or erased without a founder.
+
 ## What is shown, and what never is
 
 Only what the member received or sent by DM. **Never** internal notes, messages typed by the staff in the Discord channel, or the name behind an anonymous reply.

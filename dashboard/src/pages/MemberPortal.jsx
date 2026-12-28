@@ -5,6 +5,7 @@ import { HelpPage } from './portal/HelpPage';
 import { Loader2 } from 'lucide-react';
 import { MEMBER_LANG, STR } from '../i18n/member';
 import { NewTicket } from './portal/NewTicket';
+import MyData from './portal/MyData';
 import { OrgPage } from './portal/OrgPage';
 import PortalHome from '../components/PortalHome';
 import PortalLegal, { usePortalHead } from '../components/PortalLegal';
@@ -73,11 +74,12 @@ export default function MemberPortal({ page }) {
   }, []);
   const logout = async () => { await api.post('/member/logout').catch(() => {}); window.location.href = '/espace'; };
   // v8: the organisations this member may follow, in every space (the tab shows only when there is one)
-  const [orgs, setOrgs] = useState(null);
+  const [orgs, setOrgs] = useState(null), [hasData, setHasData] = useState(false); // v23.5: a space takes the requests about one's data
   useEffect(() => {
     if (!me) return;
     (async () => {
       const guilds = await api.get('/member/guilds').then(r => (Array.isArray(r.data) ? r.data : r.data?.guilds || [])).catch(() => []);
+      setHasData(guilds.some(g => g.dataRequests));
       const out = [];
       for (const g of guilds.slice(0, 20)) {
         const list = await api.get(`/member/guilds/${g.id}/organization`).then(r => (Array.isArray(r.data?.organizations) ? r.data.organizations : [])).catch(() => []);
@@ -97,9 +99,10 @@ export default function MemberPortal({ page }) {
   if (page === 'connexion') return <Shell me={null} onLogout={logout}><EmailLinkLanding /></Shell>;
   if (me === undefined) return <div data-no-translate className="min-h-screen bg-base flex items-center justify-center"><Loader2 className="animate-spin text-ink-4" /></div>;
   return (
-    <Shell me={me} onLogout={logout} hasOrg={!!orgs?.length} hasHome={homeIds.length > 0} brand={brand} wide={onHome && homes.homes[homeId].page.width === 'wide'}>
+    <Shell me={me} onLogout={logout} hasOrg={!!orgs?.length} hasData={hasData} hasHome={homeIds.length > 0} brand={brand} wide={onHome && homes.homes[homeId].page.width === 'wide'}>
       {!me ? <LoginCard error={params.get('error')} />
         : page === 'organisation' ? <OrgPage orgs={orgs} />
+        : page === 'mes-donnees' ? <MyData />
         : page === 'nouveau' ? <NewTicket me={me} />
         : page === 'aide' ? <HelpPage me={me} />
         : guildId && ticketId ? <TicketView guildId={guildId} ticketId={ticketId} me={me} />

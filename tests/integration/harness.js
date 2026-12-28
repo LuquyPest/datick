@@ -14308,6 +14308,7 @@ async function main() {
   await require('./myAccount').testMyAccount({ check, req, app, db, gq: globalQuery, G, sessions, mkSession: mk, fakeClient });
   await require('./planningCare').testPlanningCare({ check, req, app, db, G, sessions, mkSession: mk, fakeClient });
   await require('./tasksContracts').testTasksContracts({ check, req, app, db, G, sessions, mkSession: mk });
+  await require('./personalData').testPersonalData({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./followUp').testFollowUp({ check, req, app, db, gq: globalQuery, G, sessions, mkSession: mk, redis, fakeClient });
   await require('./satisfaction').testSatisfaction({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, memberDms });
   await require('./siteChat').testSiteChat({ check, req, app, db, G, sessions, mkSession: mk, redis, base: `http://127.0.0.1:${config.webServerPort}` });

@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, NavLink, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Search, ExternalLink, Loader2, Settings as SettingsIcon, ChevronDown, ChevronRight, LayoutGrid, ArrowRight, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../App';
 import api from '../api';
@@ -90,9 +90,18 @@ function ToLookAt() {
   );
 }
 
+// v23.5: pages gathered in « Données personnelles »; their old addresses lead to the part, with the rest of the query
+const MOVED = { membres: 'personne', registre: 'registre', cloture: 'conservation' };
+function movedTo(pageId, params) {
+  if (!MOVED[pageId] || (pageId === 'cloture' && params.get('partie') !== 'retention')) return null;
+  const n = new URLSearchParams(params);
+  n.set('partie', MOVED[pageId]);
+  return `/reglages/donnees-personnelles?${n}`;
+}
+
 export default function SettingsHub() {
   const { user } = useAuth();
-  const { pageId } = useParams();
+  const { pageId } = useParams(), [params] = useSearchParams();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const mainRef = useRef(null);
@@ -117,6 +126,8 @@ export default function SettingsHub() {
   useEffect(() => setMenu(false), [pageId]);
 
   if (!pages.length) return <Navigate to="/" replace />;
+  const moved = movedTo(pageId, params);
+  if (moved) return <Navigate to={moved} replace />;
   if (pageId && (!current || current.href)) return <Navigate to="/reglages" replace />;
   const category = current && CATEGORIES.find(c => c.id === current.category);
 

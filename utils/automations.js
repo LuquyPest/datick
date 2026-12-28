@@ -50,7 +50,7 @@ async function settings(db) {
   out.push({ id: 'resolved', kind: 'resolved', moment: 'time', active: s.enabled && s.autoCloseDays > 0, days: s.autoCloseDays, week: Number(closed?.week) || 0, lastAt: closed?.last_at || null, href: '/reglages/cloture?partie=cloture' });
   const survey = await require('./surveys').settings(db), keep = await require('./ticketRetention').settings(db);
   out.push({ id: 'survey', kind: 'survey', moment: 'closed', active: true, minutes: survey.delayMinutes, week: null, lastAt: null, href: '/satisfaction/enquete' },
-    { id: 'retention', kind: 'retention', moment: 'closed', active: keep.mode !== 'off', mode: keep.mode, months: keep.months, week: null, lastAt: null, href: '/reglages/cloture?partie=retention' });
+    { id: 'retention', kind: 'retention', moment: 'closed', active: keep.mode !== 'off', mode: keep.mode, months: keep.months, week: null, lastAt: null, href: '/reglages/donnees-personnelles?partie=conservation' });
   return out;
 }
 

@@ -365,7 +365,7 @@ At most 1,000 SMS leave per day and per space. This gateway is separate from the
 
 ### Security and data
 
-The tokens are encrypted in the database and never shown again. Meta's signature, Telegram's secret word and Twilio's signature are checked on every call. If an address leaked, **Change the address** cuts the old one at once. The person's number or account is kept to answer them: **Member data** finds it by the number and erases it.
+The tokens are encrypted in the database and never shown again. Meta's signature, Telegram's secret word and Twilio's signature are checked on every call. If an address leaked, **Change the address** cuts the old one at once. The person's number or account is kept to answer them: **Personal data → Data of a person** finds it by the number and erases it.
 
 ::: info What is tested
 These channels were tested with servers that imitate Meta, Telegram and Twilio, from their documentation, **not yet with real accounts**.

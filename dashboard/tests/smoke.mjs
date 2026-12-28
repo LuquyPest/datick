@@ -151,7 +151,7 @@ const PAGES = [
   ['cles-api-comptes-service', '/reglages/api?vue=comptes', 'La personne responsable ne fait plus partie du staff'],
   ['settings-salons', '/reglages/salons?partie=stats', 'Statistiques publiques'],
   ['settings-tickets', '/reglages/salons?partie=forme', 'Tickets sur Discord'],
-  ['settings-retention', '/reglages/cloture?partie=retention', 'Rétention et archives'],
+  ['settings-retention', '/reglages/cloture?partie=retention', 'Tickets fermés : rétention et archives'], // v23.5: leads to « Données personnelles »
   ['settings-statuts', '/reglages/tickets?partie=statuts', 'Attente fournisseur'],
   ['settings-categories', '/reglages/sujets?partie=sujets', 'Remboursement'],
   ['kanban-statuts', '/kanban', 'Attente fournisseur'],
@@ -397,6 +397,7 @@ const PAGES = [
   ['espace-a-faire', '/espace/tickets', 'Achat d\'un portable à 900 €'], // v15.5
   ['espace-solution', '/espace/123456789012345678/1', 'Paiement validé de notre côté'],
   ['espace-aide', '/espace/aide', 'Comment changer mon mot de passe'],
+  ['espace-mes-donnees', '/espace/mes-donnees', 'Le fichier est joint à ton ticket.'], // v23.5
   ['espace-mon-organisation', '/espace/organisation', 'Forfait annuel 40 h'],
   // v12 (ROADMAP 3.5): the delegated administrator manages the organisation's contacts
   ['espace-org-tickets', '/espace/organisation?onglet=tickets', 'Accès au dossier partagé'], // v20.1
@@ -488,7 +489,16 @@ const PAGES = [
   ['reglages-integrations', '/reglages/integrations', 'Tickets par e-mail'],
   ['reglages-api', '/reglages/api', 'Clés API'],
   ['reglages-sauvegarde', '/reglages/sauvegarde', 'Sauvegarde complète de l\'espace'],
-  ['reglages-membres', '/reglages/membres', 'Données des membres'],
+  ['reglages-membres', '/reglages/membres', 'Ce que l\'espace garde sur une personne : le lire, l\'exporter ou l\'effacer.'],
+  ['donnees-perso', '/reglages/donnees-personnelles', 'Nadia Benali'], // v23.5
+  ['donnees-perso-toutes', '/reglages/donnees-personnelles?partie=demandes&vue=toutes', 'Données effacées'],
+  ['donnees-perso-demande', '/reglages/donnees-personnelles/demandes/1', 'Je quitte l\'association, efface mes données.'],
+  ['donnees-perso-historique', '/reglages/donnees-personnelles/demandes/1?onglet=historique', 'Fondateurs prévenus : échéance proche'],
+  ['donnees-perso-effacee', '/reglages/donnees-personnelles/demandes/4', 'La demande ne garde plus rien de cette personne.'],
+  ['donnees-perso-nouvelle', '/reglages/donnees-personnelles/demandes/nouvelle?ticket=1', 'Ce qui sera suivi'],
+  ['donnees-perso-personne', '/reglages/donnees-personnelles?partie=personne&id=200000000000000005', 'Noter une demande'],
+  ['donnees-perso-conservation', '/reglages/donnees-personnelles?partie=conservation', 'Réglées pour toute l\'instance'],
+  ['donnees-perso-registre', '/reglages/donnees-personnelles?partie=registre', 'Ce qui manque'],
   ['reglages-blacklist', '/reglages/blacklist', 'Blacklist'],
   ['reglages-accueil', '/reglages', 'Choisis ce que tu veux régler, ou cherche-le.'],
   ['reglages-sujets', '/reglages/sujets', 'Sujets et priorités'],
@@ -885,6 +895,12 @@ async function pass(spec) {
       ['contrats', '/contrats', ['Ending soon', 'Almost used up', 'Exceeded', 'in 20 day(s)', 'New contract', 'What is promised'], ['Bientôt', 'Presque', 'Dépassé', 'jour(s)', 'En cours']],
       ['contrats-fiche', '/contrats/1', ['At this pace it will run out', 'Hours spent per month', 'What is left', 'Renew', 'Previous contract', 'Nothing planned'], ['À ce rythme', 'Heures passées', 'Renouveler', 'précédent', 'Prévenir']],
       ['contrats-historique', '/contrats/1?onglet=historique', ['Alert sent: 90 % used', 'Contract changed', 'Created by renewing the previous contract:', 'yes → no'], ['Alerte', 'Contrat modifié', 'oui', 'Forfait']],
+      ['donnees-perso', '/reglages/donnees-personnelles?partie=demandes&vue=toutes', ['To handle', 'Due soon', 'Overdue', 'New request', 'Erasure', 'Data erased', 'Data of a person', 'Alerts and customer space', '3 day(s) late'], ['À traiter', 'Bientôt', 'Dépassée', 'Effacement', 'Nouvelle demande', 'Conservation', 'jour(s)']], // v23.5
+      ['donnees-perso-demande', '/reglages/donnees-personnelles/demandes/1', ['Erasure request', 'Verify the identity', 'Do what is asked', 'Answer and finish', 'See what would be erased', 'Extend the due date', 'Person in charge', 'From a ticket'], ['Vérifier', 'Répondre', 'Prolonger', 'Personne en charge', 'Demande', 'Preuve']],
+      ['donnees-perso-historique', '/reglages/donnees-personnelles/demandes/4?onglet=historique', ['Data erased: 3 ticket(s), 2 message(s) elsewhere, 1 file(s)', 'Name and texts removed after the erasure'], ['Données effacées', 'Nom et textes']],
+      ['donnees-perso-nouvelle', '/reglages/donnees-personnelles/demandes/nouvelle', ['What the person asks for', 'What will be tracked', 'Record the request', 'Nothing is sent to the person'], ['Ce que', 'Noter', 'Rien n', 'Reçue']],
+      ['donnees-perso-conservation', '/reglages/donnees-personnelles?partie=conservation', ['Set for the whole instance', 'Delete the files of tickets closed for more than', 'Call log', '365 days', 'No limit', 'Nothing is removed.'], ['Réglées', 'Supprimer les fichiers', 'jours', 'Sans limite', 'Journal']],
+      ['donnees-perso-registre', '/reglages/donnees-personnelles?partie=registre', ['What is missing', 'Its address', 'To complete', 'What the space does with data', 'Changes: download it again'], ['Ce qui manque', 'À compléter', 'Des changements', 'Généré']],
       ['contrats-nouveau', '/contrats/nouveau', ['A block of hours', 'What this contract says', 'Organisation to choose', '40 h of work'], ['Un forfait', 'À choisir', 'de travail', 'À la fin']],
       ['parc-vue-csv', '/parc?vue=csv', ['The file', 'The columns', 'Past imports', 'Undone: 12 element(s) deleted', 'Download a template'], ['Le fichier', 'Imports passés', 'Défaire', 'refusée(s)']],
       ['veille-ovh', '/veille-ovh', ['New alert', 'In stock only', 'Pause', 'Order on OVH', 'Full sheet', 'Watch this server'], ['Nouvelle alerte', 'Disponibles seulement', 'Mettre en pause', 'Surveiller ce serveur']],
@@ -2865,6 +2881,114 @@ async function pass(spec) {
     await page.unroute(CALLS, answers); state.expect409 = false;
     if (wrong.length) failures.push(`[${theme}] tâches et contrats : ${wrong.join(', ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} tâches et contrats${wrong.length ? ` : ${wrong.join(', ')}` : ''}`);
+  }
+
+  // v23.5: the requests of people about their data. The answers come late, and change as a server's would
+  if (!engine && (!SOME.length || SOME.some(x => x.startsWith('donnees-perso') || x === 'espace-mes-donnees'))) {
+    state.anonymous = false; state.me = null;
+    const wrong = [], sent = [], looked = [], LATE = Number(process.env.LENT || 300), HOME = '/reglages/donnees-personnelles';
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) { wrong.push(label); await page.screenshot({ path: path.join(OUT, `${theme}-donnees-perso-echec-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = async p => { sent.length = 0; looked.length = 0; await page.goto(base + p, { waitUntil: 'networkidle' }); };
+    const press = n => page.getByRole('button', { name: n, exact: typeof n === 'string' }).locator('visible=true').first().click({ timeout: 6000 });
+    const see = t => page.getByText(t, { exact: true }).locator('visible=true').first().waitFor({ timeout: 6000 });
+    const json = async (r, b, status = 200) => { await new Promise(ok => setTimeout(ok, LATE)); return r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) }).catch(() => {}); };
+    const ONE = '/api/privacy/requests/1';
+    let data, preview, settings, keeping, member;
+    const reset = () => { data = structuredClone(MOCK[ONE]); preview = structuredClone(MOCK[`${ONE}/preview`]); settings = { ...MOCK['/api/privacy/settings'] }; keeping = structuredClone(MOCK['/api/privacy/keeping']); member = { on: true, requests: [] }; };
+    const change = more => { data = { ...data, request: { ...data.request, ...more, version: data.request.version + 1 } }; return data; };
+    const CALLS = u => u.pathname.startsWith('/api/privacy/') || u.pathname === '/api/member/guilds/123456789012345678/privacy' || u.pathname === '/api/gdpr-register';
+    const answers = r => {
+      const q = r.request(), u = new URL(q.url()), p = u.pathname, b = q.method() === 'GET' ? null : q.postDataJSON();
+      if (!b) {
+        looked.push(p + u.search);
+        if (p === ONE) return json(r, data);
+        if (p === `${ONE}/preview`) return json(r, preview);
+        if (p === '/api/privacy/requests') return json(r, { ...MOCK[p], settings });
+        if (p === '/api/privacy/keeping') return json(r, keeping);
+        if (p.startsWith('/api/member/')) return json(r, member);
+        return r.fallback();
+      }
+      sent.push([q.method(), p, b]);
+      if (p.startsWith(ONE)) {
+        if (b.version !== undefined && b.version !== data.request.version) return json(r, { error: 'Cette demande a changé entre-temps', conflict: { field: 'request' } }, 409);
+        if (p.endsWith('/identity')) return json(r, change({ identity: b.verified === false ? null : { at: new Date().toISOString(), how: b.how, by: 'Daryu' } }));
+        if (p.endsWith('/extend')) return json(r, change({ extendedMonths: b.months, extensionReason: b.reason }));
+        if (p.endsWith('/close')) return json(r, change({ state: b.state, answerChannel: b.channel, answeredOn: b.answeredOn, answer: b.answer || null }));
+        if (p.endsWith('/erase')) {
+          if (JSON.stringify(b.expected) !== JSON.stringify(Object.fromEntries(preview.identities.filter(i => b.ids.includes(i.id)).map(i => [i.id, i.counts])))) return json(r, { error: 'Les données de cette personne ont changé depuis l\'aperçu : relis-le avant de confirmer', conflict: { field: 'preview', identities: preview.identities } }, 409);
+          change({ subjectId: null, subjectName: null, message: null, identity: null, erasedAt: new Date().toISOString(), handledAt: new Date().toISOString() }); return json(r, { ok: true, ticketsDeleted: 5, messagesElsewhere: 2 });
+        }
+        return json(r, change(b.handledNote === undefined ? b : { ...b, handledAt: new Date().toISOString() }));
+      }
+      if (p === '/api/privacy/requests') return json(r, { id: 1 }, 201);
+      if (p === '/api/privacy/settings') { if ('alertDays' in b && b.expected.alertDays !== settings.alertDays) return json(r, { error: 'Ces réglages ont changé entre-temps', conflict: { current: settings } }, 409); settings = { ...settings, ...b, expected: undefined }; return json(r, settings); }
+      if (p === '/api/privacy/files') { if (b.expected !== keeping.files.days) return json(r, { error: 'La conservation des pièces jointes a été changée entre-temps', conflict: { current: keeping.files.days } }, 409); keeping.files.days = Number(b.days); return json(r, keeping.files); }
+      if (p.startsWith('/api/member/')) { member = { on: true, requests: [{ id: 9, kind: b.kind, state: 'open', receivedOn: '2026-11-02', dueOn: '2026-12-02', answeredOn: null, message: b.message, answer: null, extensionReason: null }] }; return json(r, member, 201); }
+      return r.fallback();
+    };
+    await page.route(CALLS, answers); state.expect409 = true;
+    await step('les anciennes adresses mènent à leur partie', async () => {
+      const out = [];
+      for (const [from, to] of [['/reglages/membres?id=200000000000000005', 'partie=personne'], ['/reglages/registre', 'partie=registre'], ['/reglages/cloture?partie=retention', 'partie=conservation']]) { await go(from); await page.waitForURL(u => u.pathname === HOME && u.search.includes(to), { timeout: 6000 }); out.push(new URL(page.url()).searchParams.get('id')); }
+      return out[0] === '200000000000000005';
+    });
+    await step('les vues et leurs nombres', async () => { reset(); await go(HOME); await page.getByRole('link', { name: 'À traiter 3' }).waitFor({ timeout: 6000 }); await page.getByRole('link', { name: 'Dépassées 1', exact: true }).click(); await page.waitForURL(/vue=depassees/, { timeout: 6000 }); await page.getByRole('main').getByText('Nadia Benali').first().waitFor({ state: 'detached', timeout: 6000 }); await see('Paul Durand'); return true; });
+    await step('effacer : rien avant l\'identité', async () => { reset(); data.request.identity = null; await go(`${HOME}/demandes/1`); await see('Vérifie d\'abord son identité.'); if (await page.getByRole('button', { name: 'Voir ce qui serait effacé' }).isEnabled()) return false;
+      await page.getByLabel('Comment l\'identité a été vérifiée').fill('Rappel au numéro connu'); await press('Identité vérifiée'); await see('Rappel au numéro connu'); return await page.getByRole('button', { name: 'Voir ce qui serait effacé' }).isEnabled() && sent[0][2].version === 3; });
+    await step('effacer : l\'aperçu, l\'identifiant recopié, puis le geste', async () => {
+      reset(); await go(`${HOME}/demandes/1`); await press('Voir ce qui serait effacé'); const box = page.getByRole('dialog', { name: 'Effacer les données de cette personne' }), button = box.getByRole('button', { name: 'Effacer définitivement' });
+      await box.getByText('nadia@acme.example').waitFor({ timeout: 6000 }); await axe(page, `[${theme}] aperçu d'un effacement`); await page.screenshot({ path: path.join(OUT, `${theme}-donnees-perso-effacer.png`) });
+      if (await button.isEnabled()) return false;
+      await box.getByLabel(/^Pour confirmer, recopie/).fill('200000000000000005'); preview.identities[0].counts.tickets = 4; await button.click(); await box.getByText('Les données de cette personne ont changé', { exact: false }).waitFor({ timeout: 6000 });
+      if (await button.isEnabled() || data.request.erasedAt) return false; // read again, then confirmed again
+      await box.getByLabel(/^Pour confirmer, recopie/).fill('200000000000000005'); await button.click(); await page.getByText('La demande ne garde plus rien de cette personne.', { exact: false }).waitFor({ timeout: 6000 });
+      const last = sent.at(-1)[2]; return sent.length === 2 && last.ids.length === 2 && last.confirm === '200000000000000005' && last.expected['200000000000000005'].tickets === 4 && await page.getByRole('main').getByText('Nadia Benali').count() === 0;
+    });
+    await step('une identité laissée de côté est dite, et n\'est pas envoyée', async () => {
+      reset(); await go(`${HOME}/demandes/1`); await press('Voir ce qui serait effacé'); const box = page.getByRole('dialog'); await box.getByRole('checkbox', { name: /nadia@acme\.example/ }).uncheck({ timeout: 6000 }); await see('Une identité est laissée de côté : ses données resteront dans l\'espace.');
+      await box.getByLabel(/^Pour confirmer, recopie/).fill('200000000000000005'); await box.getByRole('button', { name: 'Effacer définitivement' }).click(); await box.waitFor({ state: 'detached', timeout: 6000 }); return sent[0][2].ids.join() === '200000000000000005';
+    });
+    await step('prolonger : un motif, une seule fois', async () => {
+      reset(); await go(`${HOME}/demandes/1`); await press('Prolonger l\'échéance'); const box = page.getByRole('dialog', { name: 'Prolonger l\'échéance' }); if (await box.getByRole('button', { name: 'Prolonger', exact: true }).isEnabled()) return false;
+      await box.getByLabel('Motif').fill('Beaucoup de tickets à relire'); await box.getByRole('button', { name: 'Prolonger', exact: true }).click(); await box.waitFor({ state: 'detached', timeout: 6000 }); await see('Beaucoup de tickets à relire'); return sent[0][2].months === 2 && await page.getByRole('button', { name: 'Prolonger l\'échéance' }).count() === 0;
+    });
+    await step('répondre : pas avant d\'avoir fait, puis terminée', async () => {
+      reset(); await go(`${HOME}/demandes/1`); await see('Fais d\'abord ce qui est demandé, ou note ce qui a été fait.'); const end = page.getByRole('button', { name: 'Terminer la demande' });
+      await page.getByLabel('Moyen de la réponse').selectOption('email'); if (await end.isEnabled()) return false;
+      await page.getByRole('radio', { name: 'Refusée' }).check({ timeout: 6000 }); if (await end.isEnabled()) return false; // a refusal says why
+      await page.getByLabel('Motif du refus').fill('Facture à garder dix ans'); await end.click(); await see('Rouvrir'); return sent[0][2].state === 'refused' && sent[0][2].answer === 'Facture à garder dix ans' && sent[0][2].version === 3;
+    });
+    await step('changée ailleurs : rien n\'est écrit, la page se relit', async () => {
+      reset(); await go(`${HOME}/demandes/1`); await see('Je quitte l\'association, efface mes données.'); change({ message: 'Finalement, seulement mon numéro.' }); await page.getByRole('combobox', { name: 'Personne en charge' }).locator('visible=true').first().selectOption('2');
+      await see('Cette demande a changé entre-temps : relis-la, puis recommence'); await see('Finalement, seulement mon numéro.'); return data.request.assigneeId === '1';
+    });
+    await step('nouvelle demande : depuis un ticket, son échéance dite avant', async () => {
+      reset(); await go(`${HOME}/demandes/nouvelle?ticket=1`); await page.getByRole('radio', { name: /^Portabilité/ }).check({ timeout: 6000 }); await page.getByLabel('Reçue le').fill('2026-01-31'); await page.getByText(/^Reçue le .*31\/01\/2026.*28\/02\/2026/).locator('visible=true').first().waitFor({ timeout: 6000 });
+      await press('Noter la demande'); await page.waitForURL(/demandes\/1$/, { timeout: 6000 }); const b = sent[0][2]; return b.kind === 'portability' && b.ticketId === 1 && b.origin === 'ticket' && b.subjectId === '200000000000000005' && b.receivedOn === '2026-01-31';
+    });
+    await step('réglages : changés ailleurs, montrés puis enregistrés', async () => {
+      reset(); await go(HOME); await press(/^Alertes et espace client/); await page.getByLabel('Prévenir combien de jours avant l\'échéance').fill('10'); settings.alertDays = 3; await press('Enregistrer'); await see('Ces réglages ont changé entre-temps : la page montre ceux de maintenant');
+      if (await page.getByLabel('Prévenir combien de jours avant l\'échéance').inputValue() !== '3') return false;
+      await page.getByRole('checkbox', { name: /^Une personne peut faire sa demande/ }).check(); await press('Enregistrer'); await page.getByRole('button', { name: /Demandes ouvertes aux clients/ }).waitFor({ timeout: 6000 }); return settings.memberRequests === true && settings.alertDays === 3;
+    });
+    await step('conservation : l\'effet avant d\'enregistrer, puis une question', async () => {
+      reset(); await go(`${HOME}?partie=conservation`); const card = page.getByRole('region', { name: 'Pièces jointes' }); await card.getByRole('spinbutton').fill('365'); await card.getByText('7 fichier(s) concerné(s) aujourd\'hui', { exact: false }).waitFor({ timeout: 6000 }); if (sent.length) return false;
+      await card.getByRole('button', { name: 'Enregistrer' }).click(); await see('7 fichier(s) seront supprimés cette nuit. Continuer ?'); if (sent.length) return false;
+      await page.locator('form[aria-labelledby="ask-message"] button[type="submit"]').click(); await see('Conservation enregistrée'); await page.waitForTimeout(LATE + 300);
+      return JSON.stringify(sent.map(x => x[2])) === JSON.stringify([{ days: 365, expected: 0 }]) && looked.some(x => x.endsWith('?files=365')) && await page.getByRole('region', { name: 'Réglées pour toute l\'instance' }).getByRole('textbox').count() === 0;
+    });
+    await step('registre changé ailleurs : la saisie reste', async () => {
+      await go(`${HOME}?partie=registre`); const field = page.getByLabel('Adresse', { exact: true }).locator('visible=true').first(); await field.fill('1 rue du Port', { timeout: 6000 });
+      const late = r => (r.request().method() === 'PUT' ? json(r, { error: 'Le registre a été changé entre-temps', conflict: { current: MOCK['/api/gdpr-register'].identity } }, 409) : r.fallback());
+      await page.route('**/api/gdpr-register', late); await press('Enregistrer'); await page.getByText('Le registre a été changé entre-temps', { exact: false }).first().waitFor({ timeout: 6000 }); await page.unroute('**/api/gdpr-register', late); return await field.inputValue() === '1 rue du Port';
+    });
+    await step('espace client : la demande envoyée se suit', async () => {
+      reset(); await go('/espace/mes-donnees'); await page.getByRole('link', { name: 'Mes données' }).waitFor({ timeout: 6000 }); await page.getByRole('radio', { name: /^Effacer mes données/ }).check({ timeout: 6000 }); await page.getByLabel('Précisions (facultatif)').fill('Tout'); await press('Envoyer ma demande');
+      await page.getByText('Ta demande est envoyée.', { exact: false }).waitFor({ timeout: 6000 }); await page.getByRole('heading', { name: 'Mes demandes' }).waitFor({ timeout: 6000 }); await see('Tu as déjà une demande de ce type en cours.'); await page.keyboard.press('Escape'); return sent.length === 1 && sent[0][2].kind === 'erasure' && sent[0][2].message === 'Tout' && await page.getByRole('button', { name: 'Envoyer ma demande' }).isDisabled();
+    });
+    await page.unroute(CALLS, answers); state.expect409 = false;
+    if (wrong.length) failures.push(`[${theme}] données personnelles : ${wrong.join(', ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} données personnelles${wrong.length ? ` : ${wrong.join(', ')}` : ''}`);
   }
 
   if ((SOME.length && theme !== 'dark') || engine) { await page.close(); return; }

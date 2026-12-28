@@ -396,16 +396,38 @@ Below, what was done recently, and by whom. The organisations and the history ne
 
 ## Retention, archives and personal data
 
-**Settings → Closing and satisfaction → Retention and archives** (founders):
+Everything is in **Settings → Personal data** (founders, v23.5), in four parts: **Requests**, **Data of a person**, **Retention** and **Processing register**. The old addresses lead there. Datick helps you keep track and forget nothing; it does not give legal advice.
+
+### People's requests
+
+When someone asks to see, correct or erase their data, note it in **Requests**: by hand (**New request**), from a ticket (**Track a request about their data**) or from a person's card. Six kinds: access, rectification, erasure, objection, restriction, portability.
+
+- **Due date**: one month after the request is received. It can be extended **once**, by one or two months, with a reason, and only before it has passed. Founders are told before the due date (7 days, can be set), then once if it is overdue.
+- **The page of a request** follows three steps: verify the identity, do what is asked, answer and finish. It keeps the person in charge (a founder), how, when and what was answered, a proof and the history. Finishing with an answer needs a verified identity and work noted; a refusal needs its reason.
+- **Export** and **erase** are the same as in **Data of a person**. Before erasing, the window shows what would go, identity by identity; the identifier must be copied. If the data changed since the preview, nothing is erased. **Nothing is ever erased by itself.**
+- **Datick writes nothing to the person**: answer them the way you choose, then note it. One exception: a request made from the customer space can be answered on the same page.
+- **What the register keeps**: after an erasure, the request loses the name and every text at once; the dates, the kind and figures remain. The others lose them 36 months after they end (can be set, 0: never). A backup already made keeps the data until it is replaced.
+
+**Alerts and customer space**, below the list, sets the alert and lets customers make their request [from their space](./member-space#my-data) (off at first).
+
+### Retention
+
+**Retention** gathers every duration. Those of the space are set there: closed tickets, attachments (also in the e-mail settings), people's requests. Each says what it would remove today before you save. Those of the instance (logs, sign-ins, transcripts) are read-only: the owner of the instance sets them in the [configuration](./configuration).
+
+For closed tickets:
 
 - **Tickets closed for more than N months** (1 to 240): **kept** (default), **anonymised** or **deleted**, every night. Anonymising removes the requester, the subject, the content of the messages, the transcripts, the attachments, the copies, the custom fields, the rating comment and the survey answers (its links are closed); the dates, status, type, team, assignees, times and costs stay, so the statistics keep their meaning. Deleting erases the ticket and everything attached to it. The setting shows how many tickets are concerned today, and as soon as you change a duration, how many would be and which are the oldest, before you save (v20.4); **Apply now** handles them right away, by batches (after a confirmation). Every night, retention handles what is due, up to 5,000 tickets; each run is written to the log.
 - **Archive the tickets closed for more than M months** (0: never): they leave the default ticket list, but a **search** always finds them, and the **Archives** filter (« With the archives », « Archives only ») shows them.
 
-**Member data** (founders) finds a person by **name**, **e-mail address**, **phone** or **Discord ID**, with all their identities (e-mail, web, messaging apps, and Discord through their contact card). The JSON **export** covers every identity of the contact card; **erasure** is done identity by identity; for a requester by e-mail or on the web, it also removes their address from the address book, the copies on other people's tickets and the quarantine.
+### The data of a person
+
+**Data of a person** (founders) finds a person by **name**, **e-mail address**, **phone** or **Discord ID**, with all their identities (e-mail, web, messaging apps, and Discord through their contact card). The JSON **export** covers every identity of the contact card; **erasure** is done identity by identity; for a requester by e-mail or on the web, it also removes their address from the address book, the copies on other people's tickets and the quarantine.
 
 ### The record of processing activities
 
-**Settings → Processing register** (founders) generates the article 30 record for the space, from its real settings: the processing (tickets, contacts and organisations, staff accounts, inventory and status page when used), the data of each, the channels used, the **recipients** (Discord, e-mail mailbox, SMS gateway, CRM, Jira/GitHub/GitLab, Slack/Teams, webhooks, extensions, according to what is connected), the **retention periods** (the tickets' retention rule and the instance's log retention) and the security measures. The founder fills in the controller, the address, the officer and the contact, adds notes, then downloads it as **PDF** or **Markdown**. It describes what the tool does: to be reviewed with the rest of the organisation's processing.
+**Settings → Personal data → Processing register** (founders) generates the article 30 record for the space, from its real settings: the processing (tickets, contacts and organisations, staff accounts, inventory and status page when used), the data of each, the channels used, the **recipients** (Discord, e-mail mailbox, SMS gateway, CRM, Jira/GitHub/GitLab, Slack/Teams, webhooks, extensions, according to what is connected), the **retention periods** (the tickets' retention rule and the instance's log retention) and the security measures. The founder fills in the controller, the address, the officer and the contact, adds notes, then downloads it as **PDF** or **Markdown**. It describes what the tool does: to be reviewed with the rest of the organisation's processing.
+
+The record is read on the page (v23.5): what is **missing**, each processing activity, what **changed since the last download** (activity, recipient or duration), and who filled it in or downloaded it. If someone else filled it in meanwhile, what you typed stays and nothing is overwritten unless you save again.
 
 ## Tasks
 

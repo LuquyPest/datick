@@ -12,10 +12,40 @@ async function identity(db) {
   const [c] = await db('SELECT gdpr_register FROM guild_config WHERE id = 1').catch(() => []);
   return { controller: '', address: '', dpo: '', contact: '', notes: '', ...(parseJsonField(c?.gdpr_register, {}) || {}) };
 }
-async function saveIdentity(db, input = {}) {
-  const v = Object.fromEntries(FIELDS.map(k => [k, clip(input[k], k === 'notes' ? 4000 : 300)]));
+// v23.5: expected, what the page showed; changed since, nothing is written. What changed goes in the history
+async function saveIdentity(db, input = {}, { expected, by } = {}) {
+  const v = Object.fromEntries(FIELDS.map(k => [k, clip(input[k], k === 'notes' ? 4000 : 300)])), now = await identity(db);
+  if (expected !== undefined && !FIELDS.every(k => (expected?.[k] || '') === (now[k] || ''))) return { status: 409, error: 'Le registre a été changé entre-temps', conflict: { current: now } };
+  const changes = FIELDS.filter(k => v[k] !== (now[k] || '')).map(k => (k === 'notes' ? { field: k } : { field: k, from: now[k] || null, to: v[k] || null }));
   await db('UPDATE guild_config SET gdpr_register = ? WHERE id = 1', [JSON.stringify(v)]);
+  if (changes.length) await log(db, 'edit', { changes }, by);
   return { ok: true };
+}
+const log = (db, kind, detail, by) => db('INSERT INTO gdpr_register_events (kind, detail, by_id, by_tag) VALUES (?, ?, ?, ?)', [kind, JSON.stringify(detail), by?.id || null, by?.tag || null]);
+
+// ── What was taken away, and what changed since (v23.5) ──
+const picture = r => ({ activities: r.activities.map(a => a.name), recipients: r.recipients, keep: Object.fromEntries(r.activities.map(a => [a.name, a.keep])), identity: Object.fromEntries(FIELDS.filter(k => k !== 'notes').map(k => [k, r.identity[k] || ''])), notes: r.identity.notes || '' });
+const logDownload = (db, r, format, by) => log(db, 'download', { format, ...picture(r) }, by);
+function changedSince(old, r) {
+  const now = picture(r), out = {};
+  for (const k of ['activities', 'recipients']) { out[`${k}Added`] = now[k].filter(x => !(old[k] || []).includes(x)); out[`${k}Gone`] = (old[k] || []).filter(x => !now[k].includes(x)); }
+  out.keepChanged = now.activities.filter(a => old.keep?.[a] !== undefined && old.keep[a] !== now.keep[a]);
+  out.identityChanged = FIELDS.filter(k => (k === 'notes' ? (old.notes || '') !== now.notes : (old.identity?.[k] || '') !== now.identity[k]));
+  return { ...out, any: Object.values(out).some(x => x.length) };
+}
+async function history(db) {
+  return (await db('SELECT id, kind, detail, by_tag, created_at FROM gdpr_register_events ORDER BY id DESC LIMIT 50')).map(e => {
+    const d = parseJsonField(e.detail, {}) || {};
+    return { id: e.id, kind: e.kind, by: e.by_tag, at: e.created_at, ...(e.kind === 'edit' ? { changes: d.changes || [] } : { format: d.format }) };
+  });
+}
+async function sinceDownload(db, r) {
+  const [e] = await db("SELECT detail, created_at FROM gdpr_register_events WHERE kind = 'download' ORDER BY id DESC LIMIT 1");
+  return e ? { at: e.created_at, ...changedSince(parseJsonField(e.detail, {}) || {}, r) } : null;
+}
+// What the register cannot know by itself, or that somebody should decide
+function missing(r) {
+  return [...['controller', 'address', 'contact'].filter(k => !r.identity[k]), ...(r.facts.retention.mode === 'off' ? ['retention'] : [])];
 }
 
 const count = async (db, sql, params = []) => Number((await db(sql, params).catch(() => [{ n: 0 }]))[0]?.n || 0);
@@ -60,6 +90,7 @@ async function facts(db, guildId) {
     signatures: await count(db, 'SELECT COUNT(*) AS n FROM signatures') > 0,
     statusPage: !!Number(cfg?.status_page_enabled),
     retention, logs,
+    privacy: await require('./privacyRequests').settings(db), // v23.5
   };
 }
 
@@ -94,7 +125,7 @@ async function build(db, guildId) {
     { name: 'Contacts et organisations', purpose: 'Rattacher les demandes à une personne et à son organisation, appliquer les contrats et les objectifs de délai.',
       basis: 'Intérêt légitime (art. 6.1.f) ou exécution du contrat avec l\'organisation (art. 6.1.b).',
       people: 'Contacts des organisations clientes, demandeurs.', data: ['nom', 'adresse e-mail', 'organisation', 'notes internes du support', f.crm && 'fiche CRM consultée (société, propriétaire, valeur)'].filter(Boolean),
-      channels: ['dashboard', f.crm && 'synchronisation CRM'].filter(Boolean), keep: 'tant que la relation existe ; supprimés à la demande (Données membres)' },
+      channels: ['dashboard', f.crm && 'synchronisation CRM'].filter(Boolean), keep: 'tant que la relation existe ; supprimés à la demande (Données personnelles)' },
     { name: 'Comptes de l\'équipe support', purpose: 'Authentifier le staff, attribuer les tickets, tracer les actions (journal), planifier.',
       basis: 'Exécution du contrat de travail ou de bénévolat (art. 6.1.b), obligation de sécurité (art. 32).',
       people: 'Membres du staff.', data: ['nom affiché, identifiant de connexion, adresse e-mail', 'journal des actions et des connexions (adresses IP)', 'disponibilité, absences, compétences, planning', f.sms && 'numéro de téléphone vérifié (notifications SMS)'].filter(Boolean),
@@ -103,6 +134,9 @@ async function build(db, guildId) {
       people: 'Personnes propriétaires ou utilisatrices d\'un élément.', data: ['élément attribué, numéro de série, lieu', 'licences attribuées'], channels: ['dashboard', 'API'], keep: 'tant que l\'élément est suivi' },
     f.statusPage && { name: 'Abonnements à la page de statut', purpose: 'Prévenir par e-mail des incidents et des maintenances publiés.', basis: 'Consentement (art. 6.1.a), confirmé par un lien.',
       people: 'Personnes abonnées.', data: ['adresse e-mail', 'langue', 'services suivis'], channels: ['page de statut publique'], keep: 'jusqu\'au désabonnement' },
+    { name: 'Demandes des personnes sur leurs données', purpose: 'Recevoir les demandes d\'accès, de rectification, d\'effacement, d\'opposition, de limitation et de portabilité, y répondre dans les délais et pouvoir le montrer.', basis: 'Obligation légale (art. 6.1.c).',
+      people: 'Personnes qui font une demande sur leurs données.', data: ['nom et identité de la personne', 'objet de la demande, dates, vérification de l\'identité, réponse et preuve'], channels: ['dashboard', f.privacy.memberRequests && f.portal && 'espace membre web'].filter(Boolean),
+      keep: `${f.privacy.keepMonths ? `noms et textes retirés ${months(f.privacy.keepMonths)} après la fin de la demande` : 'tant que l\'espace existe'} ; retirés aussitôt après un effacement` },
   ].filter(Boolean);
   const security = [
     'connexion chiffrée (HTTPS) au dashboard, à l\'API et aux pages publiques',
@@ -124,7 +158,7 @@ function markdown(r) {
   }
   L.push('## Destinataires et sous-traitants', '', '- l\'équipe support de l\'espace, selon ses droits', '- l\'hébergeur du serveur de l\'instance', ...r.recipients.map(x => `- ${x}`), '');
   L.push('## Mesures de sécurité', '', ...r.security.map(x => `- ${x}`), '');
-  L.push('## Droits des personnes', '', '- accès et portabilité : export JSON des données d\'une personne (Données membres)', '- effacement : suppression des données d\'une personne (Données membres), anonymisation des tickets fermés selon la règle de rétention', '- l\'espace membre montre à chacun ses propres tickets', '');
+  L.push('## Droits des personnes', '', '- accès et portabilité : export JSON des données d\'une personne (Données personnelles)', '- effacement : suppression des données d\'une personne (Données personnelles), anonymisation des tickets fermés selon la règle de rétention', '- l\'espace membre montre à chacun ses propres tickets', '');
   if (r.identity.notes) L.push('## Notes', '', r.identity.notes, '');
   return L.join('\n');
 }
@@ -147,4 +181,4 @@ async function pdf(r) {
   return Buffer.concat(chunks);
 }
 
-module.exports = { FIELDS, identity, saveIdentity, facts, build, markdown, pdf };
+module.exports = { FIELDS, identity, saveIdentity, logDownload, history, sinceDownload, missing, facts, build, markdown, pdf };

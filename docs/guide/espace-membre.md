@@ -260,6 +260,12 @@ Un fondateur, ou la permission **Paramètres**, coche **Administrateur délégu�
 
 Il ne peut ni modifier son propre accès, ni toucher un autre administrateur, ni changer les réglages de l'organisation. Un collègue ajouté ainsi, et l'administrateur lui-même, peuvent se connecter à l'espace membre par e-mail même si l'espace n'ouvre pas la connexion par e-mail à tout le monde. Chaque ajout, retrait ou responsable est inscrit au journal de l'espace (page **Journal**), avec la source **Espace membre**. Un administrateur qui ne lit pas les tickets de l'organisation ne voit que cet onglet.
 
+## Mes données
+
+Éteint au départ. Un fondateur l'allume dans **Réglages → Données personnelles → Demandes → Alertes et espace client** (v23.5) ; l'onglet **Mes données** apparaît quelques minutes après.
+
+Le client choisit ce qu'il demande (voir, corriger, effacer, s'opposer, limiter, récupérer ses données), ajoute des précisions, puis suit sa demande : date d'envoi, date de réponse attendue, prolongation et son motif, réponse. Une seule demande de chaque nature à la fois. Il ne voit ni les notes de l'équipe, ni la preuve, ni les demandes notées par elle. Rien n'est exporté ni effacé sans un fondateur.
+
 ## Ce qui est montré, et ce qui ne l'est jamais
 
 Uniquement ce que le membre a reçu ou envoyé en MP. **Jamais** les notes internes, les messages tapés par le staff dans le salon Discord, ni le nom derrière une réponse anonyme.

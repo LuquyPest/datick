@@ -261,7 +261,7 @@ export const MOCK = {
     { id: 'reminder', kind: 'reminder', moment: 'time', active: false, hours: 4, week: null, lastAt: null, href: '/reglages/fonctions?partie=relances' },
     { id: 'resolved', kind: 'resolved', moment: 'time', active: true, days: 7, week: 9, lastAt: '2026-12-23T06:00:00Z', href: '/reglages/cloture?partie=cloture' },
     { id: 'survey', kind: 'survey', moment: 'closed', active: true, minutes: 0, week: null, lastAt: null, href: '/satisfaction/enquete' },
-    { id: 'retention', kind: 'retention', moment: 'closed', active: false, mode: 'off', months: 36, week: null, lastAt: null, href: '/reglages/cloture?partie=retention' },
+    { id: 'retention', kind: 'retention', moment: 'closed', active: false, mode: 'off', months: 36, week: null, lastAt: null, href: '/reglages/donnees-personnelles?partie=conservation' },
     { id: 'recurring:1', kind: 'recurring', moment: 'date', name: 'Contrôle des sauvegardes', active: true, frequency: 'weekly', weekday: 1, monthday: 1, time: '09:00', lastAt: null, nextAt: '2026-12-28T08:00:00Z', week: 0, href: '/reglages/recurrents/1' },
   ] },
   '/api/sla-policies': { policies: [{ id: 1, name: 'Incidents urgents', position: 0, ttoMinutes: 60, ttrMinutes: 480, businessHours: true, active: true, conditions: { priorities: ['urgent'], types: ['incident'], subjects: [], channels: [] },
@@ -776,7 +776,7 @@ export const MOCK = {
     { code: 'secrets-off', page: 'acces', part: 'secrets', tone: 'advice' }] },
   '/api/config': { ticketButtons: ['take', 'reply', 'stage', 'priority', 'assign', 'wait', 'note', 'more'], ticketPrefix: 'ticket', welcomeMessage: 'Bonjour {user}, ton ticket est ouvert.', maxTicketsPerUser: 3, internalNotesEnabled: 1, leaderboardEnabled: 0, closeLogChannelId: '900000000000000009', staffReminderEnabled: 1, staffReminderHours: 4, userInactiveEnabled: 1, userInactiveWarnHours: 72, userInactiveCloseHours: 48, require2fa: 'none',
     aiEnabled: 1, intakeFormEnabled: 1, aiInstructions: 'Vouvoie le demandeur.', ticketSubjects: ['Paiement', 'Paiement › Remboursement', 'Compte', 'Autre'], subjectSla: { Paiement: 4 }, ticketTypesEnabled: true, ticketTypeLabels: { incident: 'Panne', request: 'Demande' }, subjectTypes: { Paiement: 'incident' }, priorityMatrixEnabled: true, priorityMatrix: null },
-  '/api/member/guilds': [{ id: '123456789012345678', name: 'Sunset FA', icon: null, color: '#e67e22', welcome: 'Bienvenue sur le support Sunset, réponse sous 24 h.', kb: true, links: [{ label: 'Statut du service', url: 'https://status.example.com' }], terms: { text: 'Le support répond du lundi au vendredi.', url: null }, privacy: { text: null, url: 'https://example.com/confidentialite' } }],
+  '/api/member/guilds': [{ id: '123456789012345678', name: 'Sunset FA', icon: null, color: '#e67e22', welcome: 'Bienvenue sur le support Sunset, réponse sous 24 h.', kb: true, links: [{ label: 'Statut du service', url: 'https://status.example.com' }], terms: { text: 'Le support répond du lundi au vendredi.', url: null }, privacy: { text: null, url: 'https://example.com/confidentialite' }, dataRequests: true }],
   '/api/kb/123456789012345678': { space: { id: '123456789012345678', name: 'Sunset FA', logo: null, color: '#e67e22', links: [{ label: 'Statut du service', url: 'https://status.example.com' }], terms: { text: 'Le support répond du lundi au vendredi.', url: null }, privacy: { text: null, url: 'https://example.com/confidentialite' } }, articles: [
     { id: 3, question: 'Comment suivre ma livraison ?', answer: 'Le lien de suivi arrive par e-mail.', category: 'Commandes', updated_at: iso(600), created_at: iso(9000) },
     { id: 4, question: 'Mon paiement est refusé', answer: 'Vérifie que ta carte autorise les paiements en ligne.', category: '', updated_at: null, created_at: iso(9000) }] },
@@ -915,7 +915,11 @@ export const MOCK = {
   '/api/planning/shared/1/weeks/1/preview': PLANNING.preview, '/api/planning/shared/1/weeks/1/apply': { ok: true, count: 2 },
   '/api/faq/tree': { categories: [{ id: 1, name: 'Livraison', parentId: null, position: 0, children: [{ id: 2, name: 'Suivi du colis', parentId: 1, position: 0, children: [] }] }, { id: 3, name: 'Compte', parentId: null, position: 1, children: [] }],
     articles: [{ id: 3, question: 'Comment suivre ma livraison ?', categoryId: 2, position: 0, status: 'published', visibility: 'public', active: true }, { id: 4, question: 'Changer mon mot de passe', categoryId: null, position: 0, status: 'draft', visibility: 'members', active: true }] },
-  '/api/gdpr-register': { identity: { controller: 'Association Sunset', address: '', dpo: '', contact: 'dpo@example.com', notes: '' }, activities: 4, recipients: 3, markdown: '# Registre' },
+  '/api/gdpr-register': { identity: { controller: 'Association Sunset', address: '', dpo: '', contact: 'dpo@example.com', notes: '' }, activities: 4, recipients: 3, markdown: '# Registre',
+    list: [{ name: 'Support et suivi des demandes', purpose: 'Répondre aux demandes et les suivre', basis: 'Intérêt légitime', people: 'Demandeurs', data: ['Nom affiché', 'Messages'], channels: ['Discord', 'E-mail'], keep: '36 mois après la fermeture' }],
+    to: ['Discord Inc. (messagerie)'], security: ['Droits par rôle'], missing: ['address', 'retention'],
+    since: { at: '2026-11-03T09:00:00.000Z', activitiesAdded: ['Formulaires publics'], activitiesGone: [], recipientsAdded: ['Twilio (SMS)'], recipientsGone: [], keepChanged: ['Support et suivi des demandes'], identityChanged: ['contact'], any: true },
+    history: [{ id: 2, kind: 'edit', by: 'Daryu', at: '2026-11-05T09:00:00.000Z', changes: [{ field: 'contact', from: null, to: 'dpo@example.com' }, { field: 'notes' }] }, { id: 1, kind: 'download', format: 'pdf', by: 'Daryu', at: '2026-11-03T09:00:00.000Z' }] },
   '/api/planning/shared': { plannings: [PLANNING.record.planning, { ...PLANNING.record.planning, id: 2, name: 'Accueil du siège', description: '', userIds: ['1', '2'], cover: 'none', version: 1 }] },
   '/api/task-templates': { templates: [{ id: 1, name: 'Arrivée d’un salarié', tasks: [{ title: 'Préparer le poste', plannedMinutes: 60, dueInDays: 2, visible: false, teamId: null, description: '' }, { title: 'Accueil le premier jour', plannedMinutes: null, dueInDays: null, visible: true, teamId: 1, assigneeId: '2', after: 0, afterDays: 3, description: '' }], version: 1 }] },
   '/api/tickets/1/time': { total: 3725, mine: 1800, running: { id: 3, seconds: 125, running: true }, byUser: [{ user_id: '1', user_tag: 'Daryu', seconds: 1925 }, { user_id: '2', user_tag: 'Collègue', seconds: 1800 }], entries: [] },
@@ -1274,4 +1278,31 @@ export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA
   MOCK['/api/contracts/5'] = { contract: list[4], months: [], tickets: [], hidden: 0, runsOut: null, previous: null, next: null, sla: null, calendar: null, history: [] };
   MOCK['/api/contracts/1/renewal'] = q => { const b = q.postDataJSON() || {}; const next = { name: 'Support Or 2027', kind: 'hours', quota: 600, startsOn: day(21), endsOn: day(341), autoRenew: false, slaPolicyId: 1, calendarId: null, alertPercent: 80, alertDays: 30, ...b };
     return { from: list[0], next, already: 0, gap: Math.max(0, Math.round((new Date(next.startsOn) - new Date(day(20))) / 864e5) - 1), overlaps: [{ id: 5, name: 'Support Or 2028', startsOn: day(21), endsOn: day(385) }] }; };
+}
+
+// v23.5: the requests of people about their data, how long everything is kept
+{
+  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, iso = n => new Date(Date.now() - n * 864e5).toISOString();
+  const request = (id, kind, more) => ({ id, kind, origin: 'manual', state: 'open', receivedOn: day(-10), dueOn: day(20), daysLeft: 20, late: false, soon: false, extendedMonths: null, extensionReason: null, extendedAt: null, subjectId: '200000000000000005', subjectName: 'Nadia Benali', subjectRef: null, ticketId: null,
+    message: null, identity: null, identityChecked: false, handledAt: null, handledNote: null, assigneeId: '1', assignee: 'Daryu', answer: null, answerChannel: null, answeredOn: null, proof: null, closedAt: null, erasedAt: null, clearedAt: null, version: 1, createdAt: iso(10), ...more });
+  const checked = { at: iso(2), how: 'Rappel au numéro de la fiche', by: 'Daryu' };
+  MOCK.PRIVACY = [
+    request(1, 'erasure', { ticketId: 1, origin: 'ticket', message: 'Je quitte l\'association, efface mes données.', identity: checked, identityChecked: true, dueOn: day(4), daysLeft: 4, soon: true, version: 3 }),
+    request(2, 'access', { subjectId: null, subjectName: 'Paul Durand', assigneeId: null, assignee: null, dueOn: day(-3), receivedOn: day(-34), daysLeft: -3, late: true }),
+    request(3, 'rectification', { origin: 'portal', subjectName: 'membre2', message: 'Mon nom est mal écrit.' }),
+    request(4, 'erasure', { state: 'answered', subjectId: null, subjectName: null, subjectRef: 'a1b2c3', erasedAt: iso(30), handledAt: iso(30), answerChannel: 'email', answeredOn: day(-30), closedAt: iso(30), receivedOn: day(-50), dueOn: day(-20), daysLeft: null }),
+  ];
+  const n = f => MOCK.PRIVACY.filter(f).length, events = [{ id: 3, kind: 'identity', detail: null, by: 'Daryu', auto: false, at: iso(2) }, { id: 2, kind: 'alert', detail: { daysLeft: 7 }, by: 'Datick', auto: true, at: iso(3) }, { id: 1, kind: 'created', detail: { origin: 'ticket' }, by: 'Daryu', auto: false, at: iso(10) }];
+  const founders = [{ id: '1', name: 'Daryu' }, { id: '2', name: 'Lina' }];
+  MOCK['/api/privacy/requests'] = { requests: MOCK.PRIVACY, settings: { memberRequests: false, alertDays: 7, keepMonths: 36 }, founders,
+    counts: { open: n(r => r.state === 'open'), soon: n(r => r.soon), late: n(r => r.late), nobody: n(r => r.state === 'open' && !r.assigneeId), closed: n(r => r.state !== 'open'), all: MOCK.PRIVACY.length } };
+  for (const r of MOCK.PRIVACY) MOCK[`/api/privacy/requests/${r.id}`] = { request: r, soon: r.soon, history: r.id === 4 ? [{ id: 9, kind: 'forgotten', detail: null, by: 'Datick', auto: true, at: iso(30) }, { id: 8, kind: 'erased', detail: { tickets: 3, messages: 2, files: 1 }, by: 'Daryu', auto: false, at: iso(30) }] : events, founders, others: r.id === 1 ? [{ id: 3, kind: 'rectification', state: 'open', receivedOn: day(-10) }] : [] };
+  MOCK['/api/privacy/requests/start'] = { origin: 'ticket', ticketId: 1, ticketSubject: 'Problème de paiement 1', receivedOn: day(-5), subjectId: '200000000000000005', subjectName: 'Nadia Benali' };
+  const counts = (tickets, openTickets, messages) => ({ tickets, openTickets, messages, transcripts: tickets, ratings: 1, participations: 0, journalEntries: 9 });
+  MOCK['/api/privacy/requests/1/preview'] = { identities: [{ id: '200000000000000005', kind: 'discord', label: 'nadia', staff: false, counts: counts(3, 1, 18) }, { id: 'mail:0123456789abcdef01234567', kind: 'email', label: 'nadia@acme.example', staff: false, counts: counts(2, 0, 6) }] };
+  MOCK['/api/privacy/settings'] = MOCK['/api/privacy/requests'].settings;
+  MOCK['/api/privacy/keeping'] = { files: { days: 0, usage: { files: 24, bytes: 5e7 } }, requests: { months: 36, due: 0 },
+    instance: [['transcriptDays', 0], ['auditLogDays', 365], ['loginLogsDays', 90], ['errorLogsDays', 30], ['sessionsDays', 90], ['instanceAuditDays', 365]].map(([id, days]) => ({ id, days })), fixed: [['calls', 365], ['deliveries', 30], ['closedLinks', 90], ['ruleRuns', 365]].map(([id, days]) => ({ id, days })) };
+  MOCK['/api/privacy/keeping/preview'] = q => (new URL(q.url()).searchParams.has('files') ? { files: 7, bytes: 2.5e6 } : { requests: 2 });
+  MOCK['/api/member/guilds/123456789012345678/privacy'] = { on: true, requests: [{ id: 5, kind: 'access', state: 'answered', receivedOn: day(-40), dueOn: day(-10), answeredOn: day(-20), message: 'Que gardez-vous sur moi ?', answer: 'Le fichier est joint à ton ticket.', extensionReason: null }, { id: 6, kind: 'rectification', state: 'open', receivedOn: day(-3), dueOn: day(27), answeredOn: null, message: 'Mon nom est mal écrit.', answer: null, extensionReason: null }] };
 }

@@ -5,7 +5,6 @@ import { useStages } from '../../hooks/useStages';
 import { SECONDARY } from '../../components/RecordPage';
 import { StatusName } from '../../components/workflow/StatusPanel';
 import SurveySummary from '../../components/SurveySummary';
-import RetentionSettings from '../../components/RetentionSettings';
 import AiSettings from '../../components/AiSettings';
 import MeaningSettings from '../../components/MeaningSettings';
 import TicketButtonsPicker, { ButtonsSummary } from '../../components/TicketButtonsPicker';
@@ -42,9 +41,7 @@ export default function TicketsTab(props) {
   {show('ia') && <AiSettings cfg={cfg} set={set} />}
   {show('ia') && <MeaningSettings cfg={cfg} set={set} />}
   {user?.role === 'fondateur' && show('retention') && (
-    <Section id="retention" icon={Archive} title="Rétention et archives" summary="Garder, rendre anonymes ou supprimer les tickets fermés" description="Combien de temps garder les tickets clos, et quand les sortir de la liste.">
-      <RetentionSettings />
-    </Section>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-overlay/8 bg-surface-card px-4 py-3 text-sm text-ink-3"><Archive size={16} className="shrink-0" aria-hidden="true" /><span>Combien de temps garder les tickets fermés :</span><Link to="/reglages/donnees-personnelles?partie=conservation" className="text-primary-light underline">Données personnelles, Conservation</Link></p>
   )}
   {discord && show('discord') && <><Section id="forme" icon={Hash} title="Tickets sur Discord" fields={['ticketMode', 'threadParentChannelId']} summary={<><span>{MODE_WORDS[cfg.ticketMode || 'auto']}</span>{cfg.threadParentChannelId && !['channel', 'database'].includes(cfg.ticketMode) && !discordLoading && <>{' · '}<span>{value('threadParentChannelId', cfg.threadParentChannelId, ctx)}</span></>}</>} description="Sous quelle forme les tickets sont créés sur le serveur Discord.">
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

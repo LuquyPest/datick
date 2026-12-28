@@ -396,16 +396,38 @@ En dessous, ce qui a été fait récemment, et par qui. Les organisations et l'h
 
 ## Rétention, archives et données personnelles
 
-**Réglages → Fermeture et satisfaction → Rétention et archives** (fondateurs) :
+Tout est dans **Réglages → Données personnelles** (fondateurs, v23.5), en quatre parties : **Demandes**, **Données d'une personne**, **Conservation** et **Registre des traitements**. Les anciennes adresses y mènent. Datick aide à suivre et à ne rien oublier ; il ne donne pas d'avis juridique.
+
+### Les demandes des personnes
+
+Quand quelqu'un demande à voir, corriger ou effacer ses données, note-le dans **Demandes** : à la main (**Nouvelle demande**), depuis un ticket (**Suivre une demande sur ses données**) ou depuis la fiche d'une personne. Six natures : accès, rectification, effacement, opposition, limitation, portabilité.
+
+- **Échéance** : un mois après la réception. Elle se prolonge **une fois**, d'un ou deux mois, avec un motif, et seulement avant qu'elle soit passée. Les fondateurs sont prévenus avant l'échéance (7 jours, réglable), puis une fois si elle est dépassée.
+- **La page d'une demande** suit trois étapes : vérifier l'identité, faire ce qui est demandé, répondre et terminer. Elle garde la personne en charge (un fondateur), le moyen, la date et le résumé de la réponse, une preuve et l'historique. Terminer par une réponse demande une identité vérifiée et un travail noté ; un refus demande son motif.
+- **Exporter** et **effacer** sont les mêmes gestes que dans **Données d'une personne**. Avant d'effacer, la fenêtre montre ce qui partirait, identité par identité ; il faut recopier l'identifiant. Si les données ont changé depuis l'aperçu, rien n'est effacé. **Rien ne s'efface tout seul.**
+- **Datick n'écrit rien à la personne** : réponds-lui par le moyen de ton choix, puis note-le. Une seule exception : une demande faite depuis l'espace client peut recevoir sa réponse sur la même page.
+- **Ce que le registre garde** : après un effacement, la demande perd aussitôt le nom et tous les textes ; il reste les dates, la nature et des nombres. Les autres les perdent 36 mois après leur fin (réglable, 0 : jamais). Une sauvegarde déjà faite garde les données jusqu'à ce qu'elle soit remplacée.
+
+**Alertes et espace client**, en bas de la liste, règle le délai d'alerte et permet aux clients de faire leur demande [depuis leur espace](./espace-membre#mes-donnees) (éteint au départ).
+
+### La conservation
+
+**Conservation** réunit toutes les durées. Celles de l'espace se règlent là : tickets fermés, pièces jointes (aussi dans les réglages e-mail), demandes des personnes. Chacune dit ce qu'elle retirerait aujourd'hui avant d'enregistrer. Celles de l'instance (journaux, connexions, transcripts) sont en lecture seule : le propriétaire de l'instance les règle dans la [configuration](./configuration).
+
+Pour les tickets fermés :
 
 - **Tickets clos depuis plus de N mois** (1 à 240) : **conservés** (par défaut), **anonymisés** ou **supprimés**, chaque nuit. Anonymiser retire le demandeur, le sujet, le contenu des messages, les transcripts, les pièces jointes, les copies, les champs personnalisés, le commentaire de la note et les réponses à l'enquête (ses liens sont fermés) ; restent les dates, le statut, le type, l'équipe, les personnes assignées, les temps et les coûts, pour que les statistiques gardent leur sens. Supprimer efface le ticket et tout ce qui s'y rattache. Le réglage affiche combien de tickets sont concernés aujourd'hui, et dès que tu changes une durée, combien le seraient et lesquels sont les plus anciens, avant d'enregistrer (v20.4) ; **Appliquer maintenant** les traite tout de suite, par lots (une confirmation d'abord). Chaque nuit, la rétention traite ce qui est dû, jusqu'à 5 000 tickets ; chaque passage est inscrit au journal.
 - **Archiver les tickets clos depuis plus de M mois** (0 : jamais) : ils sortent de la liste des tickets par défaut, mais une **recherche** les retrouve toujours, et le filtre **Archives** (« Avec les archives », « Archives seules ») les affiche.
 
-**Données des membres** (fondateurs) retrouve une personne par son **nom**, son **adresse e-mail**, son **téléphone** ou son **ID Discord**, avec toutes ses identités (e-mail, web, messageries, et Discord par sa fiche contact). L'**export** JSON couvre toutes les identités de la fiche contact ; l'**effacement** se fait identité par identité ; pour un demandeur par e-mail ou web, il retire aussi son adresse du carnet, des copies sur les tickets des autres et de la quarantaine.
+### Les données d'une personne
+
+**Données d'une personne** (fondateurs) retrouve une personne par son **nom**, son **adresse e-mail**, son **téléphone** ou son **ID Discord**, avec toutes ses identités (e-mail, web, messageries, et Discord par sa fiche contact). L'**export** JSON couvre toutes les identités de la fiche contact ; l'**effacement** se fait identité par identité ; pour un demandeur par e-mail ou web, il retire aussi son adresse du carnet, des copies sur les tickets des autres et de la quarantaine.
 
 ### Le registre des traitements
 
-**Réglages → Registre des traitements** (fondateurs) génère le registre de l'article 30 pour l'espace, d'après ses réglages réels : les traitements (tickets, contacts et organisations, comptes du staff, parc et page de statut quand ils servent), les données de chacun, les canaux utilisés, les **destinataires** (Discord, boîte e-mail, passerelle SMS, CRM, Jira/GitHub/GitLab, Slack/Teams, webhooks, extensions, selon ce qui est branché), les **durées de conservation** (la règle de rétention des tickets et celles des journaux de l'instance) et les mesures de sécurité. Le fondateur complète le responsable, l'adresse, le délégué et le contact, ajoute ses notes, puis le télécharge en **PDF** ou en **Markdown**. Il décrit ce que fait l'outil : il se relit avec le reste des traitements de l'organisme.
+**Réglages → Données personnelles → Registre des traitements** (fondateurs) génère le registre de l'article 30 pour l'espace, d'après ses réglages réels : les traitements (tickets, contacts et organisations, comptes du staff, parc et page de statut quand ils servent), les données de chacun, les canaux utilisés, les **destinataires** (Discord, boîte e-mail, passerelle SMS, CRM, Jira/GitHub/GitLab, Slack/Teams, webhooks, extensions, selon ce qui est branché), les **durées de conservation** (la règle de rétention des tickets et celles des journaux de l'instance) et les mesures de sécurité. Le fondateur complète le responsable, l'adresse, le délégué et le contact, ajoute ses notes, puis le télécharge en **PDF** ou en **Markdown**. Il décrit ce que fait l'outil : il se relit avec le reste des traitements de l'organisme.
+
+Le registre se lit sur la page (v23.5) : ce qui **manque**, chaque traitement, ce qui a **changé depuis le dernier téléchargement** (traitement, destinataire ou durée), et qui l'a complété ou téléchargé. Si une autre personne l'a complété entre-temps, ta saisie reste et rien n'est écrasé sans que tu enregistres de nouveau.
 
 ## Les tâches
 

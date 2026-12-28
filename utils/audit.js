@@ -68,6 +68,9 @@ const ACTIONS = {
   blacklist_remove:         ['Blacklist : retrait', 'moderation'],
   member_data_export:       ['Données d\'un membre exportées (RGPD)', 'moderation'],
   member_data_delete:       ['Données d\'un membre supprimées (RGPD)', 'moderation'],
+  privacy_request:          ['Demande sur les données personnelles', 'moderation'], // v23.5
+  privacy_request_close:    ['Demande sur les données personnelles terminée', 'moderation'],
+  privacy_settings:         ['Réglages des données personnelles modifiés', 'config'],
   // Équipe
   dashboard_login:          ['Connexion au dashboard', 'equipe'],
   user_role_change:         ['Rôle modifié', 'equipe'],
@@ -417,7 +420,7 @@ const pickActions = test => Object.keys(ACTIONS).filter(test);
 const VIEWS = {
   acces: ['Accès et droits', pickActions(a => /^(dashboard_login|user_role_change|grade_|access_role_|founder_|staff_access_|guest_|api_key_|identity_|chat_link|contact_portal_manager|contact_org_admin)/.test(a))],
   suppressions: ['Suppressions', pickActions(a => /(_delete|_remove|_purge|_revoke|_trash|_erase|_drop)$/.test(a) || ['ticket_retention', 'member_data_delete', 'reply_retract'].includes(a))],
-  donnees: ['Exports, imports et sauvegardes', pickActions(a => /(_export|_import)$/.test(a) || /^space_(backup|export|restore)/.test(a) || ['config_restore', 'member_data_export', 'member_data_delete', 'ticket_retention', 'ticket_retention_update'].includes(a))],
+  donnees: ['Exports, imports et sauvegardes', pickActions(a => /(_export|_import)$/.test(a) || /^space_(backup|export|restore)/.test(a) || ['config_restore', 'member_data_export', 'member_data_delete', 'privacy_request', 'privacy_request_close', 'privacy_settings', 'ticket_retention', 'ticket_retention_update'].includes(a))],
   alertes: ['Ce qui a échoué', pickActions(a => ['space_backup_failed', 'health_alert', 'quota_warning', 'attachment_virus', 'email_bounced', 'identity_refused', 'agent_limit_reached', 'audit_chain_broken'].includes(a))],
 };
 

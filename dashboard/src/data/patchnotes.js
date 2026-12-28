@@ -18,6 +18,20 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v23.5.0',
+    date: 'à venir',
+    title: 'Données personnelles',
+    titleEn: 'Personal data',
+    changes: [
+      { type: 'new', text: 'Réglages → Données personnelles : une seule page pour les demandes des personnes, ce que l\'espace garde sur elles, les durées de conservation et le registre des traitements. Les anciennes adresses y mènent.', en: 'Settings → Personal data: a single page for people\'s requests, what the space keeps about them, how long it is kept and the processing register. The old addresses lead there.' },
+      { type: 'new', text: 'Un registre des demandes (accès, rectification, effacement, opposition, limitation, portabilité) : échéance d\'un mois, prolongation motivée, identité vérifiée, réponse et preuve. Les fondateurs sont prévenus avant l\'échéance.', en: 'A register of requests (access, rectification, erasure, objection, restriction, portability): due within a month, extension with a reason, identity verified, answer and proof. Founders are told before the due date.' },
+      { type: 'new', text: 'Une demande s\'ouvre à la main, depuis un ticket ou depuis la fiche d\'une personne ; et par le client, dans son espace, si tu l\'allumes.', en: 'A request is opened by hand, from a ticket or from a person\'s card; and by customers, in their space, if you turn it on.' },
+      { type: 'impr', text: 'Effacer depuis une demande montre d\'abord ce qui partira, identité par identité. Si les données ont changé entre-temps, rien n\'est effacé.', en: 'Erasing from a request first shows what will go, identity by identity. If the data changed in the meantime, nothing is erased.' },
+      { type: 'impr', text: 'Toutes les durées de conservation au même endroit, avec leur effet avant d\'enregistrer. Celles de l\'instance sont montrées en lecture seule.', en: 'Every retention period in one place, with its effect before you save. Those of the instance are shown read-only.' },
+      { type: 'impr', text: 'Le registre des traitements se lit sur la page : ce qui manque, ce qui a changé depuis le dernier téléchargement, et qui l\'a complété.', en: 'The processing register is read on the page: what is missing, what changed since the last download, and who filled it in.' },
+    ],
+  },
+  {
     version: 'v23.4.0',
     date: '29 décembre 2026',
     title: 'Tâches et contrats',

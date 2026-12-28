@@ -40,6 +40,7 @@ async function runRetentionPurge() {
     tickets_anonymized: 0,
     tickets_deleted: 0,
     secrets: 0,
+    privacy_requests: 0,
   };
 
   const stored = []; // what the cleaning of the files did, per space (v12)
@@ -55,6 +56,7 @@ async function runRetentionPurge() {
       report.tickets_anonymized += t.anonymized; report.tickets_deleted += t.deleted;
       report.secrets += await require('./ticketSecrets').purge(db); // v12: links never opened, tickets closed long ago
       await require('./closedLinks').purge(db); // v22.5: why a link no longer works, 90 days
+      report.privacy_requests += await require('./privacyRequests').clearOld(db); // v23.5: names and texts of the requests closed long ago
       // Attachments of the e-mails: each server's own setting (Paramètres → Intégrations)
       report.email_attachments += (await require('./emailAttachments').runAttachmentRetention(g.guild_id, db)).files;
       stored.push(await require('./fileStore').sweepSpace(db, g.guild_id));
@@ -70,4 +72,4 @@ async function runRetentionPurge() {
   return report;
 }
 
-module.exports = { runRetentionPurge, DEFAULTS };
+module.exports = { runRetentionPurge, retentionSettings, DEFAULTS };

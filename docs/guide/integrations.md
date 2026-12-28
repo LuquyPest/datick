@@ -365,7 +365,7 @@ La règle des 24 heures vaut aussi ici, et il n'existe pas de modèle : passé c
 
 ### Sécurité et données
 
-Les jetons sont chiffrés en base et jamais réaffichés. La signature de Meta, le mot secret de Telegram et la signature de Twilio sont vérifiés à chaque appel. Si une adresse a fuité, **Changer l'adresse** coupe l'ancienne tout de suite. Le numéro ou le compte de la personne est gardé pour lui répondre : **Données des membres** le retrouve par son numéro et l'efface.
+Les jetons sont chiffrés en base et jamais réaffichés. La signature de Meta, le mot secret de Telegram et la signature de Twilio sont vérifiés à chaque appel. Si une adresse a fuité, **Changer l'adresse** coupe l'ancienne tout de suite. Le numéro ou le compte de la personne est gardé pour lui répondre : **Données personnelles → Données d'une personne** le retrouve par son numéro et l'efface.
 
 ::: info Ce qui est testé
 Ces canaux ont été testés avec des serveurs qui imitent Meta, Telegram et Twilio, d'après leur documentation, **pas encore avec de vrais comptes**.

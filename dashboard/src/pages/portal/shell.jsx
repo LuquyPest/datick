@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, BellOff, Building2, HelpCircle, House, Inbox, Languages, LogOut, Plus, Ticket } from 'lucide-react';
+import { Bell, BellOff, Building2, FileCheck2, HelpCircle, House, Inbox, Languages, LogOut, Plus, Ticket } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MEMBER_LANG, MEMBER_LANGS, STR, memberLocale, setMemberLang } from '../../i18n/member';
 import api from '../../api';
@@ -84,7 +84,7 @@ export function PushToggle() {
   );
 }
 
-export function Shell({ me, onLogout, children, hasOrg = false, hasHome = false, wide = false, brand = null }) {
+export function Shell({ me, onLogout, children, hasOrg = false, hasHome = false, hasData = false, wide = false, brand = null }) {
   const info = useInstanceInfo();
   const width = wide ? 'max-w-6xl' : 'max-w-3xl';
   const list = hasHome ? '/espace/tickets' : '/espace'; // v14: with a home page, the tickets have their own address
@@ -108,8 +108,8 @@ export function Shell({ me, onLogout, children, hasOrg = false, hasHome = false,
       </header>
       {me && (
         <nav className={`${width} mx-auto px-4 pt-4 flex flex-wrap gap-1`} aria-label={STR.title}>
-          {[...(hasHome ? [['/espace', STR.homePage.tab, House]] : []), [list, STR.tabs.tickets, Inbox], ['/espace/nouveau', STR.tabs.new, Plus], ['/espace/aide', STR.tabs.help, HelpCircle], ...(hasOrg ? [['/espace/organisation', STR.tabs.org, Building2]] : [])].map(([to, label, Icon]) => {
-            const active = to === list ? !/^\/espace\/(nouveau|aide|organisation)/.test(path) && !(hasHome && path === '/espace') : to === '/espace' ? path === to : path.startsWith(to);
+          {[...(hasHome ? [['/espace', STR.homePage.tab, House]] : []), [list, STR.tabs.tickets, Inbox], ['/espace/nouveau', STR.tabs.new, Plus], ['/espace/aide', STR.tabs.help, HelpCircle], ...(hasOrg ? [['/espace/organisation', STR.tabs.org, Building2]] : []), ...(hasData ? [['/espace/mes-donnees', STR.myData.tab, FileCheck2]] : [])].map(([to, label, Icon]) => {
+            const active = to === list ? !/^\/espace\/(nouveau|aide|organisation|mes-donnees)/.test(path) && !(hasHome && path === '/espace') : to === '/espace' ? path === to : path.startsWith(to);
             return (
               <Link key={to} to={to} aria-current={active ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${active ? 'bg-primary/15 text-primary-light' : 'text-ink-3 hover:text-ink-1'}`}>
