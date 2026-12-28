@@ -27,6 +27,7 @@ const TICKET_ID_OF = {
   procedure:          d => d.ticketId,
   secret:             d => d.ticketId,
   side:               d => d.ticketId,
+  chat:               d => d.ticketId,
 };
 
 const MAX_STREAMS_PER_USER = 5;

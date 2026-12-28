@@ -96,6 +96,8 @@ router.post('/:id/typing', async (req, res) => {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
     const mode = req.body.mode === 'note' ? 'note' : 'reply';
+    // v23.2: the visitor of a live chat sees that an answer is being written (utils/liveChat.js), never a note
+    if (mode === 'reply' && require('../../../utils/webRequesters').isWebOwner(ticket.owner_id)) await require('../../../utils/liveChat').staffTyping(req.guildId, ticket.id, !req.body.stop);
     broadcast('typing', {
       ticketId: ticket.id, userId: req.session.user.id, username: req.session.user.username,
       mode, stop: !!req.body.stop,

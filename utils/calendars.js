@@ -188,6 +188,7 @@ async function deleteCalendar(db, id) {
   await db('UPDATE guild_config SET calendar_id = NULL WHERE calendar_id = ?', [id]);
   await db('UPDATE teams SET calendar_id = NULL WHERE calendar_id = ?', [id]).catch(() => null);
   await db('UPDATE contracts SET calendar_id = NULL WHERE calendar_id = ?', [id]).catch(() => null); // v12: a contract's hours
+  await db('UPDATE guild_config SET widget_chat_calendar_id = NULL WHERE widget_chat_calendar_id = ?', [id]).catch(() => null); // v23.2: the hours of the site chat
   await db("UPDATE shared_plannings SET calendar_id = NULL, cover = 'none' WHERE calendar_id = ?", [id]).catch(() => null); // v22.3: the hours a planning covers
   const r = await db('DELETE FROM calendars WHERE id = ?', [id]);
   return r.affectedRows ? { ok: true } : { error: 'Calendrier introuvable', status: 404 };
@@ -214,11 +215,13 @@ async function calendarSource(db, ticket) {
 }
 
 // ── v19.0: where each calendar is used, and what it gives, for its page ──
-// { [calendar id]: { space, teams: [name], organizations: [name], contracts: [name] } }
+// { [calendar id]: { space, chat, teams: [name], organizations: [name], contracts: [name] } }
 async function usage(db) {
-  const out = {}, of = id => (out[id] ||= { space: false, teams: [], organizations: [], contracts: [] });
+  const out = {}, of = id => (out[id] ||= { space: false, chat: false, teams: [], organizations: [], contracts: [] });
   const [cfg] = await db('SELECT calendar_id FROM guild_config WHERE id = 1').catch(() => []);
   if (cfg?.calendar_id) of(cfg.calendar_id).space = true;
+  const [chat] = await db('SELECT widget_chat_calendar_id AS id FROM guild_config WHERE id = 1').catch(() => []);
+  if (chat?.id) of(chat.id).chat = true;
   for (const table of ['teams', 'organizations', 'contracts']) for (const r of await db(`SELECT calendar_id, name FROM ${table} WHERE calendar_id IS NOT NULL ORDER BY name LIMIT 200`).catch(() => [])) of(r.calendar_id)[table].push(r.name);
   return out;
 }

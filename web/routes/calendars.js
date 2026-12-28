@@ -14,7 +14,7 @@ const withState = c => {
 router.get('/', async (req, res, next) => {
   try {
     const [cfg] = await req.guildDb('SELECT calendar_id FROM guild_config WHERE id = 1');
-    const used = await cal.usage(req.guildDb), none = { space: false, teams: [], organizations: [], contracts: [] };
+    const used = await cal.usage(req.guildDb), none = { space: false, chat: false, teams: [], organizations: [], contracts: [] };
     res.json({ calendars: (await cal.listCalendars(req.guildDb)).map(c => ({ ...withState(c), usedBy: used[c.id] || none })), spaceCalendarId: cfg?.calendar_id || null, countries: Object.keys(cal.HOLIDAYS) });
   } catch (err) { next(err); }
 });

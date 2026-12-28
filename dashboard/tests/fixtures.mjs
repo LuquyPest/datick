@@ -126,7 +126,7 @@ export const MOCK = {
       variants: [{ memoryLabel: '64 Go DDR4', storageLabel: '2×480 Go SSD', price: 4.99, datacenters: [{ datacenter: 'gra', availability: '1H-low', available: true }] }], datacenters: [{ datacenter: 'gra', available: true }] }],
     alerts: [{ id: 1, userId: '1', username: 'Daryu', label: '', planCodes: ['24ska01'], datacenters: ['gra'], maxPrice: 10, channelId: '900000000000000001', enabled: true, notifications: 0 }],
   },
-  '/api/auth/me': { id: '1', username: 'Daryu', avatar: null, role: 'fondateur', guildId: '1', guildName: 'Sunset FA', permissions: [], isOwner: true, discord: true, ecoWatch: true, objects: true, telephony: true, offlineReading: true },
+  '/api/auth/me': { id: '1', username: 'Daryu', avatar: null, role: 'fondateur', guildId: '1', guildName: 'Sunset FA', permissions: [], isOwner: true, discord: true, ecoWatch: true, objects: true, telephony: true, liveChat: true, offlineReading: true },
   '/api/instance/info': { name: 'Datick', avatar: null, demo: true, privacyUrl: null, contactEmail: 'contact@example.com', discordLogin: true, providers: [{ id: 'google', label: 'Google' }] },
   '/api/catalog': { forms: { base: 'https://tickets.example.com/formulaire/123456789012345678/', mail: false }, services: CATALOG },
   // v19.2: what the services receive, and what waits for someone
@@ -268,7 +268,7 @@ export const MOCK = {
       escalations: [{ id: 1, objective: 'tto', percent: 50, notify: true, raisePriority: false, alertChannel: false, teamId: null, followerIds: [] }, { id: 2, objective: 'ttr', percent: 100, notify: true, raisePriority: true, alertChannel: true, teamId: 1, followerIds: ['1'] }] },
     { id: 2, name: 'Par défaut', position: 1, ttoMinutes: 480, ttrMinutes: 2880, nrtMinutes: 240, businessHours: true, active: true, conditions: { priorities: [], types: [], subjects: [], channels: [] }, escalations: [{ id: 3, objective: 'nrt', percent: 100, notify: true, raisePriority: false, alertChannel: false, teamId: null, followerIds: [] }] },
     { id: 3, name: 'Priorité urgente', position: 2, ttoMinutes: 30, ttrMinutes: 240, businessHours: false, active: true, conditions: { priorities: ['urgent'], types: [], subjects: [], channels: [] }, escalations: [] }] },
-  '/api/calendars': { spaceCalendarId: 1, countries: ['FR', 'BE'], calendars: [{ id: 1, name: 'Support Paris', timezone: 'Europe/Paris', weekMinutes: 2580, usedBy: { space: true, teams: ['Paiements'], organizations: [], contracts: ['Forfait annuel 40 h'] }, openNow: false, nextOpening: new Date(Date.now() + 3600000).toISOString(),
+  '/api/calendars': { spaceCalendarId: 1, countries: ['FR', 'BE'], calendars: [{ id: 1, name: 'Support Paris', timezone: 'Europe/Paris', weekMinutes: 2580, usedBy: { space: true, chat: true, teams: ['Paiements'], organizations: [], contracts: ['Forfait annuel 40 h'] }, openNow: false, nextOpening: new Date(Date.now() + 3600000).toISOString(),
     hours: { mon: [['09:00', '12:00'], ['14:00', '18:00']], tue: [['09:00', '18:00']], wed: [['09:00', '18:00']], thu: [['09:00', '18:00']], fri: [['09:00', '17:00']], sat: [], sun: [] },
     closed: [{ from: '2026-12-25', to: '2026-12-25', label: 'Noël' }], outsideReply: true, outsideText: '' }] },
   // v19.0
@@ -442,7 +442,17 @@ export const MOCK = {
     telegram: { enabled: true, ack: true, reopenHours: 24, username: 'exemple_bot', url: 'https://ticket.example.com/api/messaging/telegram/123456789012345678.exemple', botTokenSet: true, lastInboundAt: null, lastError: 'Envoi : Too Many Requests' },
     sms: { enabled: false, ack: true, reopenHours: 24, url: null, authTokenSet: false, tokenSet: false, lastInboundAt: null, lastError: null },
   },
-  '/api/widget-settings': { enabled: true, token: '123456789012345678.exempleexempleexemple12', origins: ['https://example.com'], mailReady: true,
+  // v23.2: the live chat of the site
+  '/api/live-chats': { offer: { on: true, open: true, why: null, next: null, people: 2 }, chats: [
+    { ticketId: 31, subject: 'Chat du site', name: 'Camille Roy', startedAt: iso(9), lastSeenAt: iso(0), online: true, ended: false, state: 'waiting', waitingSince: iso(4), firstAnswerSeconds: null, read: null, last: { from: 'visitor', text: 'Bonjour, mon colis est bloqué depuis lundi, est-ce normal ?', at: iso(4) }, assignees: [] },
+    { ticketId: 30, subject: 'Chat du site', name: 'Dominique', startedAt: iso(14), lastSeenAt: iso(0), online: true, ended: false, state: 'waiting', waitingSince: iso(7), firstAnswerSeconds: 40, read: true, last: { from: 'visitor', text: 'Oui, la référence est LX123.', at: iso(7) }, assignees: [{ id: '1', name: 'Daryu' }] },
+    { ticketId: 29, subject: 'Chat du site', name: 'Alex Martin', startedAt: iso(25), lastSeenAt: iso(0), online: true, ended: false, state: 'talking', waitingSince: null, firstAnswerSeconds: 65, read: false, last: { from: 'staff', text: 'Je regarde avec le transporteur.', at: iso(1) }, assignees: [{ id: '2', name: 'Lina' }] },
+    { ticketId: 28, subject: 'Chat du site', name: 'Sacha', startedAt: iso(90), lastSeenAt: iso(32), online: false, ended: false, state: 'gone', waitingSince: iso(40), firstAnswerSeconds: null, read: null, last: { from: 'visitor', text: 'Je repasse plus tard.', at: iso(40) }, assignees: [] },
+    { ticketId: 25, subject: 'Chat du site', name: 'Maxime', startedAt: iso(1500), lastSeenAt: iso(1480), online: false, ended: true, state: 'ended', waitingSince: null, firstAnswerSeconds: 20, read: true, last: { from: 'staff', text: 'Avec plaisir, bonne journée !', at: iso(1481) }, assignees: [{ id: '2', name: 'Lina' }] }] },
+  '/api/live-chats/count': { waiting: 2 },
+  '/api/widget-settings/preview': q => { const s = q.postDataJSON()?.state || 'form'; try { return { html: readFileSync(new URL(`./screenshots/serveur/apercu-widget-${s}.html`, import.meta.url), 'utf8') }; } catch { return { html: '<p>Widget</p>' }; } },
+  '/api/widget-settings': { chat: true, look: { label: 'Une question ?', title: 'Une question ?', intro: 'On te répond du lundi au vendredi.', away: '', color: '#0f766e', side: 'right' }, calendarId: 1, keepHours: 24, portalColor: '#5865f2',
+    offer: { on: true, open: false, why: 'hours', next: new Date(now + 3600000).toISOString(), timezone: 'Europe/Paris', people: 2 }, enabled: true, token: '123456789012345678.exempleexempleexemple12', origins: ['https://example.com'], mailReady: true,
     snippet: '<script src="https://ticket.example.com/widget.js" data-datick-widget="123456789012345678.exempleexempleexemple12" async></script>',
     url: 'https://ticket.example.com/widget/123456789012345678.exempleexempleexemple12' },
   '/api/instance/ldap': { enabled: true, label: 'Annuaire', url: 'ldaps://annuaire.example.com:636', startTls: false, tlsVerify: true, ca: '', bindDn: 'cn=datick,dc=example,dc=com', baseDn: 'ou=people,dc=example,dc=com', loginAttr: 'uid', userFilter: '(objectClass=person)', mailAttr: 'mail', nameAttr: 'displayName,cn', group: '', contactsBase: '', contactsFilter: '(&(objectClass=person)(mail=*))', orgAttr: 'company,o', passwordSet: true, configured: true },

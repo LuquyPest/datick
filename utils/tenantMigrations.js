@@ -3553,6 +3553,20 @@ const MIGRATIONS = [
     name: 'Discord pour l\'équipe : les boutons montrés, NULL = tous (utils/ticketCard.js)',
     statements: ['ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS ticket_buttons TEXT DEFAULT NULL'],
   },
+  {
+    version: 235,
+    name: 'Chat du site : apparence du widget, horaires, conversation retrouvée, réponses lues (utils/liveChat.js)',
+    statements: [
+      `ALTER TABLE guild_config ADD COLUMN IF NOT EXISTS widget_look TEXT DEFAULT NULL, ADD COLUMN IF NOT EXISTS widget_chat_calendar_id INT DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS widget_chat_keep_hours SMALLINT NOT NULL DEFAULT 24`,
+      `ALTER TABLE chat_sessions ADD COLUMN IF NOT EXISTS read_note_id INT NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS mailed_note_id INT NOT NULL DEFAULT 0,
+        ADD INDEX IF NOT EXISTS idx_chat_seen (last_seen_at)`,
+      // What was said before is not sent again
+      'UPDATE chat_sessions SET mailed_note_id = (SELECT COALESCE(MAX(id), 0) FROM ticket_notes)',
+      // The people who are available learn that a visitor waits; removed or changed in Réglages → Notifications
+      `INSERT INTO notification_rules (event, recipients, channels) SELECT 'chat_waiting', '["available"]', '["dashboard"]' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM notification_rules WHERE event = 'chat_waiting')`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

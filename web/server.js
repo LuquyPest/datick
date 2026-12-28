@@ -65,12 +65,15 @@ app.use((req, res, next) => {
   next();
 });
 
+// The address of a chat session was its key until v23.2 (pages still open): never written in the log
+const safePath = p => p.replace(/^(\/api\/widget\/[^/]+\/chat\/)[A-Za-z0-9_-]{30,60}/, '$1…');
+
 // Mutation log — registered after the session middleware so the user is known (see below)
 function auditLog(req, res, next) {
   if (['POST', 'PATCH', 'DELETE', 'PUT'].includes(req.method)) {
     logger.info('audit', {
       method: req.method,
-      path: req.path,
+      path: safePath(req.path),
       user: req.session?.user?.id || null,
       role: req.session?.user?.role || null,
       ip: req.ip
@@ -383,6 +386,7 @@ app.use('/api/bot-import',  withGuild(['fondateur']),            require('./rout
 app.use('/api/email',       withGuild(['fondateur']),            require('./routes/emailSettings')); // tickets by e-mail
 app.use('/api/webhook-deliveries', withGuild(['fondateur']),     require('./routes/webhookDeliveries')); // v12: deliveries of the webhooks
 app.use('/api/widget-settings', withGuild(['fondateur']),        widgetRoutes.settings); // web widget (v4.1)
+app.use('/api/live-chats',  withGuild(['support', 'fondateur']), require('./routes/liveChats')); // chats of the site (v23.2)
 app.use('/api/stages',      withGuild(['support', 'fondateur']), require('./routes/stages')); // custom statuses (v4.2)
 app.use('/api/teams',       withGuild(['support', 'fondateur']), require('./routes/teams'));  // teams and queues (v4.2)
 app.use('/api/skills',      withGuild(['support', 'fondateur']), require('./routes/skills')); // skills and languages of the staff (v7)

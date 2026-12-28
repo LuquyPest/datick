@@ -481,6 +481,10 @@ const PAGES = [
   ['reglages-ia', '/reglages/ia', 'Aide de l\'IA'],
   ['reglages-canaux', '/reglages/canaux?branchement=whatsapp&etape=adresse', 'Jeton de vérification (Verify token)'], // v12.4
   ['reglages-widget', '/reglages/widget', 'Widget web'],
+  // v23.2
+  ['chats', '/chats', 'Attendent une réponse'],
+  ['chats-reglages', '/reglages/widget?etape=chat', 'Message quand le chat est fermé'],
+  ['chats-apparence', '/reglages/widget?etape=apparence', 'Message d\'accueil'],
   ['reglages-messageries', '/reglages/messageries', 'Slack et Teams'],
   ['reglages-outils', '/reglages/outils', 'Jira, GitHub, GitLab et CRM'],
   // v20.3: the connections, what they exchanged, and their steps
@@ -539,6 +543,7 @@ const PAGES = [
   // Written by the server (tests/server-pages.mjs)
   ['serveur-statut', '/__serveur/statut', 'Paiements refusés', true],
   ['serveur-widget', '/__serveur/widget', 'Sunset FA', true],
+  ['serveur-chat', '/__serveur/apercu-widget-talk', 'Je regarde ça avec toi', true], // v23.2
   ['serveur-etiquette', '/__serveur/etiquette', 'Sunset FA', true],
   ['serveur-etiquettes', '/__serveur/etiquettes', 'IMP-2E', true],
   ['serveur-conversation', '/__serveur/conversation', 'Je regarde.', true],
@@ -708,7 +713,7 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
   const state = { anonymous: false, expect409: false, expect403: false };
   // reducedMotion: the CSS entry animations end at once (index.css), so a page is read in its final state
   const page = await (await browserOf(engine)).newPage({ viewport, ...(mobile ? { isMobile: true } : {}), hasTouch: !!mobile, locale: 'fr-FR', reducedMotion: 'reduce', ...(engine === 'webkit' ? { serviceWorkers: 'block' } : {}) }); // WebKit: past a service worker, the API is no longer mocked
-  await page.addInitScript(([t, l, sk]) => { localStorage.setItem('theme', t); if (l && !sessionStorage.getItem('smokeLang')) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
+  await page.addInitScript(([t, l, sk]) => { if (window.origin === 'null') return; /* a preview shown in a closed frame has no storage */ localStorage.setItem('theme', t); if (l && !sessionStorage.getItem('smokeLang')) localStorage.setItem('uiLang', l); if (sk) localStorage.setItem('uiSkinV2', sk); }, [colorTheme, lang, skin]);
   page.on('console', m => { if (m.type() === 'error' && !IGNORED.test(m.text()) && !(state.expect403 && /status of 403/.test(m.text())) && !(state.expect409 && /status of 409/.test(m.text())) && !(state.cut && /ERR_FAILED|status of 410/.test(m.text()))) failures.push(`[${theme}] console: ${m.text()}`); });
   page.on('pageerror', e => failures.push(`[${theme}] page: ${e.message}`));
   await page.route(API, route => {
@@ -903,6 +908,10 @@ async function pass(spec) {
       ['ticket', '/tickets/1', ['Reply', 'Switch to Markdown', 'Note interne : vérifier Stripe'], ['Répondre']],
       // sidebar labels (group titles are shown in capitals; the « What's new » card quotes the release notes as written: not checked)
       ['dashboard', '/', ['ADMINISTRATION', 'My queue', 'TRACKING'], ['Ma file', 'SUIVI']],
+      // v23.2
+      ['chats', '/chats', ['Site chats', 'Waiting for a reply', 'The chat is open on your site', 'Followed by', 'Nobody has taken it'], ['Attendent une réponse', 'Visiteur parti', 'Attend depuis', 'Personne ne l']],
+      ['chats-reglages', '/reglages/widget?etape=chat', ['Chat hours', 'Message when the chat is closed', '3 days'], ['Horaires du chat', 'Prochaine ouverture', 'heures']],
+      ['chats-apparence', '/reglages/widget?etape=apparence', ['Text of the button', 'Side of the button', 'Welcome message'], ['Texte du bouton', 'Côté du bouton']],
       // v21.0
       ['accueil', '/?chiffres=delais', ['Planned for today', 'What moved', '2 message(s) received', 'Priority changed', 'Figures of the space', 'out of 40 tickets handled', 'Préparer le poste de Paul'], ['Prévu aujourd', 'Ce qui a bougé', 'message(s) reçu', 'Chiffres de l', 'tickets traités', 'jusqu\'à', 'de plus']],
       ['activite', '/activite', ['My activity', 'Goal of the month', 'Compared with the 30 days before.', '1st reply (median)', 'team: 14 per person', 'This month: 2 of 6', 'Day by day'], ['Comparé', 'équipe :', 'Objectif', 'Il en reste', 'au classement', 'Jour par jour']],
@@ -1988,6 +1997,92 @@ async function pass(spec) {
     state.me = null; state.expect409 = false; await page.unroute(CALLS, answers);
     if (wrong.length) failures.push(`[${theme}] satisfaction : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} satisfaction, de l'enquête à la note basse traitée`);
+  }
+
+  // v23.2: the live chat, by the real script of the widget on a site of another address: found again from page to
+  // page, its key never given to the site, files, « Terminer », the chat closed while writing; then the team's side
+  if (!engine && !lang && (!SOME.length || SOME.some(x => 'chats-parcours'.startsWith(x)))) {
+    const wrong = [], step = async (what, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${what} : ${e.message.split('\n')[0]}`); } if (!ok) { wrong.push(what); await page.screenshot({ path: path.join(OUT, `${theme}-chats-echec-${wrong.length}.png`) }).catch(() => {}); } };
+    const wait = () => new Promise(ok => setTimeout(ok, Number(process.env.LENT || 300))), SITE = 'http://site.example.test', MAX = 8000;
+    const file = n => readFileSync(path.join(OUT, 'serveur', `${n}.html`), 'utf8');
+    const talk = { open: false, on: true, off: false, ended: false, typing: false, notes: [], keys: [], urls: [], reads: [], formed: [] };
+    const key = Array.from({ length: 40 }, () => 'abcdefghij'[Math.floor(Math.random() * 10)]).join('');
+    const say = (from, text) => talk.notes.push({ id: talk.notes.length + 1, from, author: from === 'staff' ? 'Lina' : null, text });
+    const chatApi = async r => {
+      const q = r.request(), u = new URL(q.url()), p = u.pathname.replace('/api/widget/jeton', ''), after = Number(u.searchParams.get('after')) || 0, json = (b, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(b) }).catch(() => {});
+      talk.urls.push(q.url()); await wait(); if (talk.slow && p === '/chat/live') await new Promise(ok => setTimeout(ok, 1200));
+      if (p === '/look') return json({ label: 'Une question ?', color: '#0f766e', ink: '#ffffff', side: 'left' });
+      if (p === '/suggest') return json([]);
+      if (p === '/tickets') { talk.formed.push(q.postData() || ''); return json({ ok: true }); }
+      if (p === '/chat' && q.method() === 'GET') return json(talk.on ? { available: true } : { available: false, away: 'Le chat ouvre lundi.' });
+      if (p === '/chat') { if (talk.off) return json({ off: true, away: 'Tout le monde vient de partir.' }, 409); talk.open = true; talk.shared = q.postDataJSON().shared; say('visitor', q.postDataJSON().message); return json({ ok: true, session: key, messages: talk.notes }); }
+      talk.keys.push(q.headers()['x-chat-session']);
+      if (talk.ended || q.headers()['x-chat-session'] !== key) return json({ error: 'Terminée' }, 404);
+      if (p.endsWith('/end')) { talk.ended = true; return json({ ok: true }); }
+      if (p.endsWith('/files')) { say('visitor', '📎 photo.png (1 Ko)'); return json({ ok: true, files: [{ name: 'photo.png', kept: true }, { name: 'outil.exe', kept: false }], messages: talk.notes.filter(n => n.id > after) }); }
+      if (q.method() === 'POST') { say('visitor', q.postDataJSON().text); return json({ ok: true, messages: talk.notes.filter(n => n.id > q.postDataJSON().after) }); }
+      talk.reads.push(Number(u.searchParams.get('read')));
+      return json({ open: true, typing: talk.typing, messages: talk.notes.filter(n => n.id > after) });
+    };
+    const WIDGET = u => u.pathname.startsWith('/api/widget/jeton'), siteR = r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: file('site-widget') }), pageR = r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: file('widget') }), scriptR = r => r.fulfill({ status: 200, contentType: 'application/javascript; charset=utf-8', headers: { 'Cross-Origin-Resource-Policy': 'cross-origin' }, body: file('widget-script') });
+    await page.route(WIDGET, chatApi); await page.route(u => u.origin === SITE, siteR); await page.route(base + '/widget/jeton', pageR); await page.route(base + '/widget.js', scriptR);
+    const frame = page.frameLocator('iframe'), button = page.locator('button[aria-expanded]'), has = t => frame.getByText(t, { exact: false }).locator('visible=true').first().waitFor({ timeout: MAX });
+    const fill = async (message, name = 'Alex') => { await frame.locator('#n').fill(name, { timeout: MAX }); await frame.locator('#e').fill('alex@example.com'); await frame.locator('#s').selectOption('Compte'); await frame.locator('#m').fill(message); };
+    state.anonymous = false; state.me = null; state.expect409 = true;
+    const quiet = failures.length;
+    await step('le bouton prend l\'apparence réglée', async () => { await page.goto(SITE + '/', { waitUntil: 'load' }); await button.waitFor({ timeout: MAX }); const s = await button.evaluate(b => [b.textContent, b.style.left, getComputedStyle(b).backgroundColor]); return s[0] === 'Une question ?' && s[1] === '20px' && s[2] === 'rgb(15, 118, 110)'; });
+    await step('le chat s\'ouvre, la réponse arrive, « lu » suit ce qui est affiché', async () => {
+      await button.click(); await frame.locator('#tc[aria-pressed=true]').waitFor({ timeout: MAX }); await fill('Bonjour, je n\'arrive plus à entrer'); await frame.locator('#b').click(); await frame.locator('#log').getByText('Bonjour, je n\'arrive plus à entrer').waitFor({ timeout: MAX });
+      say('staff', 'Bonjour ! Je regarde.'); talk.typing = true; await frame.locator('#log').getByText('Bonjour ! Je regarde.').waitFor({ timeout: MAX }); await has('L\'équipe est en train d\'écrire'); talk.typing = false;
+      for (let i = 0; i < 40 && !talk.reads.includes(2); i++) await page.waitForTimeout(200);
+      await page.screenshot({ path: path.join(OUT, `${theme}-chats-widget.png`) }); return talk.reads.includes(2);
+    });
+    await step('axe dans la fenêtre du widget', async () => { await axe(page, `[${theme}] widget sur un site`); return true; });
+    await step('d\'une page à l\'autre du site : la même conversation, sans ressaisir', async () => { await page.getByRole('link', { name: 'Une autre page' }).click(); await page.waitForURL(SITE + '/page-2'); await frame.locator('#log').getByText('Bonjour ! Je regarde.').waitFor({ timeout: MAX }); return await frame.locator('#f').isHidden(); });
+    await step('fermée, la fenêtre dit combien de réponses attendent', async () => { await button.click(); say('staff', 'C\'est réparé.'); await page.waitForFunction(() => document.querySelector('button[aria-expanded]').textContent === 'Une question ? (1)', null, { timeout: 20000 }); const unread = !talk.reads.includes(3); await button.click(); await has('C\'est réparé.'); return unread; });
+    await step('un fichier, et le refus dit', async () => { await frame.locator('#cf').setInputFiles([{ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('a') }, { name: 'outil.exe', mimeType: 'image/png', buffer: Buffer.from('b') }]); await has('Fichier refusé : outil.exe'); await has('📎 photo.png'); return true; });
+    await step('la clé n\'est ni dans une adresse, ni sur le site', async () => { const site = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, document.documentElement.outerHTML])); return talk.keys.length > 3 && talk.keys.every(k => k === key) && !talk.urls.some(u => u.includes(key)) && !site.includes(key); });
+    await step('« Terminer » demande, puis oublie', async () => {
+      await frame.locator('#ce').click(); await has('Terminer la conversation ?'); await frame.locator('#cy0').click(); await frame.locator('#ct').fill('encore là'); await frame.locator('#ct').press('Enter'); await frame.locator('#log').getByText('encore là').waitFor({ timeout: MAX });
+      
+      // Ended while the widget was asking for news and sending a message: what they answer replaces nothing
+      const live = m => page.waitForRequest(q => q.url().includes('/chat/live') && q.method() === m, { timeout: MAX }); talk.slow = true; const news = live('GET'); await news;
+      const last = live('POST'); await frame.locator('#ct').fill('un dernier mot'); await frame.locator('#ct').press('Enter'); await last;
+      await frame.locator('#ce').click(); await frame.locator('#cy1').click(); await has('la suite arrivera par e-mail'); await page.waitForTimeout(2000); await has('la suite arrivera par e-mail'); talk.slow = false;
+      await page.reload({ waitUntil: 'load' }); await button.click(); await frame.locator('#f').waitFor({ timeout: MAX });
+      const inside = page.frames().find(x => x.url().startsWith(base)); return await inside.evaluate(() => !JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes('datick-chat')) && await frame.locator('#log > div').count() === 0;
+    });
+    await step('tout le monde part pendant la saisie : le même message part par le formulaire', async () => { talk.off = true; await frame.locator('#tc[aria-pressed=true]').waitFor({ timeout: MAX }); await fill('Message gardé'); await frame.locator('#b').click(); await has('Tout le monde vient de partir.'); const kept = await frame.locator('#m').inputValue(); await frame.locator('#b').click(); await has('Message envoyé !'); return kept === 'Message gardé' && talk.formed.length === 1 && talk.formed[0].includes('Message gardé'); });
+    await step('hors horaires : le message réglé et le formulaire', async () => { talk.on = false; await page.reload({ waitUntil: 'load' }); await button.click(); await has('Le chat ouvre lundi.'); return await frame.locator('#f').isVisible() && await frame.locator('#tabs').isHidden(); });
+    await page.unroute(WIDGET, chatApi); await page.unroute(base + '/widget/jeton', pageR); await page.unroute(base + '/widget.js', scriptR);
+    // The unknown session of a page closed is a 404 the browser writes in its console
+    for (let i = failures.length - 1; i >= quiet; i--) if (/status of 404/.test(failures[i])) failures.splice(i, 1);
+    // ── The team ──
+    const sent = [], LIVE = u => u.pathname === '/api/live-chats', TAKE = u => /^\/api\/tickets\/31\/assignees$/.test(u.pathname);
+    let taken = false;
+    const list = async r => { await wait(); const d = structuredClone(MOCK['/api/live-chats']); if (taken) d.chats[0].assignees = [{ id: '1', name: 'Daryu' }]; await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) }).catch(() => {}); };
+    const take = async r => { if (r.request().method() === 'POST') { sent.push(r.request().postDataJSON()); taken = true; } await r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); };
+    await page.route(LIVE, list); await page.route(TAKE, take);
+    await step('qui attend le plus est en premier ; prendre ouvre le ticket à côté', async () => {
+      await page.goto(base + '/chats', { waitUntil: 'load' }); const group = page.getByRole('region', { name: /^Attendent une réponse/ }); await group.waitFor({ timeout: MAX }); const order = await group.locator('a[href^="/tickets/"]').evaluateAll(l => l.map(a => a.getAttribute('href')));
+      await group.getByRole('button', { name: 'Prendre le chat #31' }).click(); await page.locator('[data-ticket-preview]').first().waitFor({ timeout: MAX }); for (let i = 0; i < 40 && !taken; i++) await page.waitForTimeout(100);
+      return order.join() === '/tickets/30,/tickets/31' && sent.length === 1 && sent[0].user_id === '1';
+    });
+    await page.unroute(LIVE, list); await page.unroute(TAKE, take);
+    await step('réglages : l\'aperçu suit la saisie, une modification croisée se choisit', async () => {
+      const seen = [], puts = [], PRE = u => u.pathname === '/api/widget-settings/preview', SET = u => u.pathname === '/api/widget-settings';
+      const pre = async r => { seen.push(r.request().postDataJSON()); await wait(); await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ html: `<!DOCTYPE html><html lang="fr"><title>x</title><p>${r.request().postDataJSON().look.title}</p>` }) }).catch(() => {}); };
+      const theirs = { ...MOCK['/api/widget-settings'], look: { ...MOCK['/api/widget-settings'].look, title: 'Le titre de Lina' } };
+      const put = async r => { if (r.request().method() !== 'PUT') return r.fallback(); const b = r.request().postDataJSON(); puts.push(b); await wait(); return puts.length === 1 ? r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'x', conflict: { current: theirs, by: 'Lina', at: new Date().toISOString() } }) }) : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...theirs, look: b.look }) }); };
+      await page.route(PRE, pre); await page.route(SET, put); await page.goto(base + '/reglages/widget?etape=apparence', { waitUntil: 'load' });
+      await page.getByLabel('Titre', { exact: true }).fill('Bonjour toi', { timeout: MAX }); await page.frameLocator('iframe[title="Aperçu du widget"]').first().getByText('Bonjour toi').waitFor({ timeout: MAX });
+      await page.locator('#etape-apparence').getByRole('button', { name: 'Enregistrer', exact: true }).click(); await page.getByRole('alert').getByText('Le widget a été modifié entre-temps').waitFor({ timeout: MAX }); const typed = await page.getByLabel('Titre', { exact: true }).inputValue();
+      await page.getByRole('button', { name: 'Garder les miens' }).click(); await page.getByText('Modifications non enregistrées').first().waitFor({ state: 'hidden', timeout: MAX }); await page.unroute(PRE, pre); await page.unroute(SET, put);
+      return typed === 'Bonjour toi' && puts.length === 2 && puts[0].expected.look.title === 'Une question ?' && puts[1].expected.look.title === 'Le titre de Lina' && puts[1].look.title === 'Bonjour toi' && puts[1].enabled === true;
+    });
+    state.expect409 = false;
+    if (wrong.length) failures.push(`[${theme}] chat du site : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} chat du site : widget sur un site, page de l'équipe, réglages`);
   }
 
   // v22.5: the pages opened by a link: said why when it no longer works, a step back before what is final, the

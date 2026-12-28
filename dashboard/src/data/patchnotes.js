@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v23.2.0',
+    date: 'à venir',
+    title: 'Le chat de ton site ne se perd plus',
+    titleEn: 'Your site\'s chat no longer gets lost',
+    changes: [
+      { type: 'new', text: 'Le visiteur retrouve sa conversation après un rechargement et de page en page sur ton site, jusqu\'à ce qu\'il la termine ou pendant la durée que tu règles.', en: 'Visitors find their conversation again after a reload and from page to page on your site, until they end it or for the time you set.' },
+      { type: 'new', text: 'Page « Chats du site » dans le menu : qui attend et depuis quand, les conversations en cours, les visiteurs partis. « Prendre » ouvre le ticket à côté de la liste.', en: '« Site chats » page in the menu: who is waiting and since when, conversations in progress, visitors who left. « Take » opens the ticket beside the list.' },
+      { type: 'new', text: 'Le chat suit les horaires d\'un calendrier. Fermé, il affiche ton message, la prochaine ouverture et le formulaire, sans rien perdre de ce qui est écrit.', en: 'The chat follows the hours of a calendar. When closed, it shows your message, the next opening and the form, without losing what was typed.' },
+      { type: 'new', text: 'Réglages → Widget web : texte, couleur et côté du bouton, titre et accueil, avec un aperçu à côté. Le code déjà collé marche sans changement.', en: 'Settings → Web widget: text, colour and side of the button, title and welcome message, with a preview beside. The code already pasted works unchanged.' },
+      { type: 'new', text: 'Pendant le chat, le visiteur peut joindre des fichiers, avec les mêmes contrôles que le formulaire. Chacun voit quand l\'autre écrit, et le ticket dit si la réponse a été lue.', en: 'During the chat, visitors can attach files, with the same checks as the form. Each side sees when the other is writing, and the ticket says whether the answer was read.' },
+      { type: 'new', text: 'Les personnes disponibles sont prévenues quand un visiteur ouvre un chat. À régler dans Réglages → Notifications.', en: 'Available people are told when a visitor opens a chat. Set it in Settings → Notifications.' },
+      { type: 'fix', text: 'Une réponse envoyée juste avant le départ du visiteur, et jamais affichée, lui arrive maintenant par e-mail.', en: 'An answer sent just before the visitor left, and never displayed, now reaches them by e-mail.' },
+    ],
+  },
+  {
     version: 'v23.1.0',
     date: '29 décembre 2026',
     title: 'Discord pour les membres : la fiche de chaque ticket en message privé',

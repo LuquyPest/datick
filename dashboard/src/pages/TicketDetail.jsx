@@ -181,6 +181,10 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
   const presence = useTicketPresence({ user, ticketId });
   const { typers, setTypers, setViewers } = presence;
 
+  const readChat = () => api.get(`/tickets/${ticketId}`).then(r => setTicket(t => (t && t.id === r.data.id ? { ...t, liveChat: r.data.liveChat } : t))).catch(() => {});
+  // A visitor who closes the page says nothing: asked again while they are there
+  const chatOn = !!ticket?.liveChat?.online;
+  useEffect(() => { if (!chatOn) return undefined; const every = setInterval(() => { if (document.visibilityState === 'visible') readChat(); }, 30000); return () => clearInterval(every); }, [chatOn, ticketId]); // eslint-disable-line react-hooks/exhaustive-deps
   useSSE({
     resync: () => { loadTicket(); loadNotes(); }, // v12: events missed while disconnected
     presence: (data) => { if (data.ticketId === ticketId) setViewers(Array.isArray(data.viewers) ? data.viewers : []); },
@@ -194,6 +198,8 @@ export default function TicketDetail({ embeddedId = null, onClose = null, pane =
         return next;
       });
     },
+    // v23.2: the visitor of the live chat read, wrote or left: only this line of the ticket is replaced
+    chat: (data) => { if (data.ticketId === ticketId) readChat(); },
     side: (data) => { if (data.ticketId === ticketId) loadTicket(); }, // v14.3: the count on the « Tiers » tab
     procedure: (data) => { if (data.ticketId === ticketId) setProcedures(data.procedures || []); },
     note_update: (data) => {

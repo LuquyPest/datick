@@ -39,7 +39,7 @@ export default function SlaCalendars() {
       ) : (
         <ul className="space-y-3">
           {list.map(c => {
-            const u = c.usedBy || { space: false, teams: [], organizations: [], contracts: [] }, uses = [u.space && <span key="space">L'espace</span>, count(u.teams.length, 'équipe(s)'), count(u.organizations.length, 'organisation(s)'), count(u.contracts.length, 'contrat(s)')].filter(Boolean);
+            const u = c.usedBy || { space: false, teams: [], organizations: [], contracts: [] }, uses = [u.space && <span key="space">L'espace</span>, u.chat && <span key="chat">Le chat du site</span>, count(u.teams.length, 'équipe(s)'), count(u.organizations.length, 'organisation(s)'), count(u.contracts.length, 'contrat(s)')].filter(Boolean);
             return (
               <li key={c.id} className={`${CARD} relative flex flex-wrap items-center gap-x-6 gap-y-2 hover:border-overlay/20`}>
                 <CalendarClock size={18} className="shrink-0 text-primary-light" aria-hidden="true" />

@@ -53,6 +53,7 @@ export const NAMES = {
   'team-assigned': ['Attribution', 'Quand un ticket est attribué.', TEAM],
   'team-stage': ['Changement de statut', 'Quand le statut change.', TEAM],
   'team-closed': ['Fermeture', 'Quand un ticket se ferme.', TEAM],
+  'team-chat_waiting': ['Chat du site', 'Quand un visiteur ouvre un chat depuis le widget.', TEAM],
   'team-sla_breached': ['Objectif SLA dépassé', 'Une fois par ticket et par objectif.', TEAM],
   mention: ['Mention dans une note', 'Quand on cite une personne, un grade ou une équipe avec @.', 'À la personne citée'],
   approvalRequest: ['Accord demandé', 'Quand une validation est demandée par e-mail.', 'À la personne sollicitée'],
