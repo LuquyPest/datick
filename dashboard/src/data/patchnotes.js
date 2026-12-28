@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v22.3.0',
-    date: 'à venir',
+    date: '28 décembre 2026',
     title: 'Le planning dit ce qui ne tient pas',
     titleEn: 'The planning says what does not hold',
     changes: [
