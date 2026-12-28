@@ -688,13 +688,15 @@ The **End dates → Expiring soon** filter shows what ends within 30 days (or ha
 
 **Objects** follows what is neither a ticket nor a device: orders, contracts, vehicles, housing… For computers and software, use [the inventory](#inventory).
 
-**1. Define a type** — **Settings → Custom objects** (**Settings** permission): a name, an icon, and its fields. A field is a text, a long text, a number, a date, a checkbox, a choice, a link or **another object** (an order names its vehicle, for example). A type can be kept to some grades: for the others its objects do not exist, neither in the list, nor in the search, nor on a ticket. A type that still has objects cannot be deleted.
+**1. Define a type** — **Settings → Custom objects** (**Settings** permission): a name, an icon, and its fields. A field is a text, a long text, a number, a date, a checkbox, a choice, a link or **another object** (an order names its vehicle, for example). The record is drawn on the right while you write. **Ready types** adds several at once: vehicle, premises, badge, subscription, door key. A type can be kept to some grades: for the others its objects do not exist, neither in the list, nor in the search, nor on a ticket. A type that still has objects cannot be deleted.
 
 **2. Create the objects** — the **Objects** page appears in the menu as soon as a type exists. Each object has a name, the fields of its type and, if you like, a contact and an organisation. Each type has its list, whose columns are its fields: it can be searched, sorted, filtered (choices and checkboxes included) and exported; tick several objects to change their contact or organisation. On the record, a click on a value changes it; its tabs show its tickets, the objects that name it and its activity (who changed what, before and after). Writing needs the **Reply** permission.
 
-**3. Link them to tickets** — on a ticket, **Links** tab, **Objects** first offers those of the requester or of their organisation.
+**3. Link them to tickets** — on a ticket, **Links** tab, **Objects** first offers those of the requester or of their organisation. **Create an object for this ticket** writes a new one, in the requester's name and already linked.
 
-- **CSV**: *Export* and *Import a CSV file*, one type at a time, 5,000 lines at most. Columns `nom` (name), `contact` (e-mail address), `organisation`, then the fields by their name. An object with the same name (or the same `id`) is updated; an empty cell changes nothing. Refused lines are listed with their reason.
+**4. See what waits** — **To handle**, at the top of the list, gathers the dates that are near or past and the required fields left empty. A date appears there only if its field is **To watch**: you choose how many days before. The new date or the missing value is written on the spot.
+
+- **CSV**: *Export* and *Import*, one type at a time, 5,000 lines at most. You choose what each column is, then the preview says line by line what will be created, changed or refused; nothing is written before. An import cannot be undone in one step. The columns `nom` (name), `contact` (e-mail address), `organisation` and those named after a field are recognised. An object with the same name (or the same `id`) is updated; an empty cell changes nothing. Refused lines are listed with their reason.
 - **API v3**: [`/api/v3/objects`](./integrations#public-api) to feed them from a shop or a management tool.
 - Types follow the export of the configuration and the [test space](./integrations#test-space); objects do not.
 - Limits: 30 types, 40 fields per type, 50 objects per ticket. Objects are not shown to requesters in their space, and automation rules do not read them.
@@ -792,12 +794,17 @@ A ticket keeps its requester's organisation at the opening: it shows on the tick
 
 ![The Kanban board, with a limit exceeded](/images/kanban.png)
 
-- **Group by**: status, person, team or priority. The choice is kept on the device. Outside the grouping by status, only open tickets are shown.
-- **Move a ticket**: drag its card to another column, or use its **Move** button (keyboard, phone). Depending on the grouping, the ticket changes status, person, team or priority, with the same permissions as in the ticket view.
+- **Group by**: status, person, team or priority. The choice is kept on the device.
+- **Rows**: cuts the columns into rows, by person, team, priority or organisation. Each row folds. Dragging a card to another row changes the person, the team or the priority, and the status at the same time if the column changes too. The organisation comes from the requester: it is not changed this way. The first 30 rows are shown, 300 at most.
+- **Cards**: choose what they show (subject, people, deadline, team, organisation, tags, last message, how long the ticket has been in the column). For a priority, that time is not known.
+- **Folded columns**: the button at the top of a column reduces it to its name and its total.
+- Outside the grouping by status, or with rows, only open tickets are shown.
+- **Move a ticket**: drag its card to another column, or use its **Move** button (keyboard, phone), which offers the columns, then the rows. Depending on the grouping, the ticket changes status, person, team or priority, with the same permissions as in the ticket view.
 - **Workflow**: a forbidden status stays visible in the menu, with the reason of the refusal.
 - **Close**: dropping a ticket on **Closed** asks for a confirmation.
 - **By person**: a ticket assigned to several people is in the column of each. People without a ticket are hidden; a link shows them.
-- **Filters and views**: the same as in the list. They stay in the address, which you can send to a colleague.
+- **Filters and views**: the same as in the list. They stay in the address with the rows, the cards and what is folded: you can send it to a colleague. A view saved from the Kanban board also keeps how it is shown.
+- **Two people at once**: if someone changed the ticket in the meantime, your move is refused and the board is brought up to date.
 - **Limit per column** (**Settings** permission): a number of tickets not to exceed. Beyond it, the column says so; nothing is blocked. The limit counts every ticket of the column, even those your filters hide.
 
 ## Scheduled messages

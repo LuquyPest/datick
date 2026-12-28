@@ -9,6 +9,7 @@ const RATINGS = [
   { id: 4, ticketId: 15, rating: 2, comment: 'Mauvais lien envoyé', at: iso(1500), subject: 'Clé de licence', owner: 'membre3', ticketStatus: 'closed', staff: 'Lina', organization: 'Acme', team: null, low: true, state: 'taken', assigneeId: '1', assignee: 'Daryu', note: 'Rappeler lundi', doneAt: null, doneBy: null, contactedAt: null, contactedBy: null, rev: 2 },
   { id: 3, ticketId: 21, rating: 5, comment: 'Parfait, merci !', at: iso(900), subject: 'Facture de mars', owner: 'membre1', ticketStatus: 'closed', staff: 'Daryu', organization: 'Acme', team: 'Facturation', low: false, state: 'new', assigneeId: null, assignee: null, note: null, doneAt: null, doneBy: null, contactedAt: null, contactedBy: null, rev: 0 },
 ];
+const day = n => new Date(now + n * 864e5).toISOString().slice(0, 10); // v22.4: a day, so many days from now
 const ticket = (id, o = {}) => ({ id, owner_id: '2000000000000000' + String(id).padStart(2, '0'), owner_tag: 'membre' + id, channel_id: '9' + id, claimed_by: null,
   status: 'open', stage: 'open', stage_changed_at: iso(30 * id), subject: 'Problème de paiement ' + id, priority: id % 3 ? 'normal' : 'urgent',
   last_message_at: iso(10 * id), created_at: iso(60 * id), closed_at: null, assignees: [{ user_id: '1', username: 'Daryu', avatar: null }],
@@ -79,6 +80,17 @@ export function outgoingSeen(id, { lang = 'fr', draft = {} } = {}) {
 }
 
 // v22.3: the shared plannings, counted from today so nothing gets old
+// v22.4: the board cut into lines (?rows=), its cells, the next tickets of one (?row=)
+const lined = (() => {
+  const T = (id, stage, o = {}) => ({ ...ticket(id, { stage, since: iso(60 * 26 * id), ...o }) });
+  const two = [{ user_id: '1', username: 'Daryu', avatar: null }, { user_id: '2', username: 'Lina', avatar: null }], lina = [two[1]];
+  const cells = [
+    { row: '1', column: 'open', total: 12, tickets: [T(1, 'open', { team_id: 1, organization_id: 1, tags: [{ id: 1, name: 'Litige', color: 'rose' }] }), T(2, 'open', { assignees: two })] }, { row: '1', column: 'in_progress', total: 1, tickets: [T(3, 'in_progress')] },
+    { row: '2', column: 'open', total: 1, tickets: [T(2, 'open', { assignees: two })] }, { row: '2', column: 'waiting', total: 2, tickets: [T(6, 'waiting', { assignees: lina }), T(7, 'waiting', { assignees: lina })] },
+    { row: 'none', column: 's_1', total: 1, tickets: [T(8, 's_1', { assignees: [] })] }];
+  return { cells, whole: { group: 'stage', rows: 'assignee', step: 10, total: 16, moreLines: 0, cells, columns: [{ key: 'open', total: 13, limit: 10, all: 13 }, { key: 'waiting', total: 2 }, { key: 'in_progress', total: 1 }, { key: 's_1', total: 1 }],
+    lines: [{ key: '1', label: 'Daryu', me: true, total: 13 }, { key: '2', label: 'Lina', total: 3 }, { key: 'none', total: 1 }] } };
+})();
 const PLANNING = (() => {
   const at = (d, h) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x.toISOString(); };
   const people = [{ id: '2', name: 'Lina', hours: 4, why: null }, { id: '3', name: 'Sam', hours: 12.5, why: null }, { id: '4', name: 'Noé', hours: 0, why: 'absent' }, { id: '5', name: 'Maya', hours: 8, why: 'busy' }];
@@ -390,10 +402,10 @@ export const MOCK = {
     staff: [{ userId: '1', username: 'Daryu', languages: ['fr', 'en'], skills: [1] }], subjects: { Paiement: [2] } },
   '/api/teams/options': { subjects: ['Paiement', 'Bug en jeu'], tags: [{ id: 1, name: 'Litige' }] },
   // v16.1: the board counts every ticket of a status and gives the first ones
-  '/api/tickets/board': { group: 'stage', step: 50, columns: [
+  '/api/tickets/board': Object.assign(q => { const p = new URL(q.url()).searchParams; return !p.get('rows') ? { ...MOCK['/api/tickets/board'] } : p.has('row') ? { group: 'stage', rows: 'assignee', cell: { row: p.get('row'), column: p.get('column'), total: 12, tickets: [ticket(31), ticket(32)] } } : lined.whole; }, { group: 'stage', step: 50, columns: [
     { key: 'open', total: 128, tickets: [ticket(1), ticket(2)] }, { key: 'waiting', total: 1, tickets: [ticket(3, { stage: 'waiting' })] },
     { key: 'in_progress', total: 1, tickets: [ticket(4, { stage: 'in_progress' })] }, { key: 's_1', total: 0, tickets: [] },
-    { key: 'closed', total: 640, tickets: [ticket(5, { status: 'closed' })] }] },
+    { key: 'closed', total: 640, tickets: [ticket(5, { status: 'closed' })] }] }),
   '/api/grades': [
     { id: 1, name: 'Responsable', color: '#6366f1', parent_id: null, is_default: 0, permissions: ['view_tickets', 'claim_ticket', 'reply_ticket', 'close_ticket', 'manage_users'], user_count: 2 },
     { id: 2, name: 'Support', color: '#22c55e', parent_id: 1, is_default: 1, permissions: ['view_tickets', 'claim_ticket', 'reply_ticket'], user_count: 5 }],
@@ -921,12 +933,20 @@ export const MOCK = {
     ] },
   // v13: custom objects
   '/api/objects/types': { canManage: true, canWrite: true, types: [
-    { id: 1, name: 'Commande', plural: 'Commandes', icon: '📦', count: 2, readable: true, gradeIds: [1], fields: [{ key: 'montant', label: 'Montant', type: 'number', required: true }, { key: 'etat', label: 'État de la commande', type: 'choice', options: ['Payée', 'Expédiée'] }, { key: 'livree_le', label: 'Livrée le', type: 'date' }, { key: 'urgent', label: 'Urgent', type: 'checkbox' }, { key: 'suivi', label: 'Suivi', type: 'link' }, { key: 'vehicule', label: 'Véhicule', type: 'object', target: 2 }] },
-    { id: 2, name: 'Véhicule', plural: 'Véhicules', icon: '🚚', count: 0, readable: true, gradeIds: [], fields: [] }] },
+    { id: 1, name: 'Commande', plural: 'Commandes', icon: '📦', count: 2, readable: true, gradeIds: [1], fields: [{ key: 'montant', label: 'Montant', type: 'number', required: true }, { key: 'etat', label: 'État de la commande', type: 'choice', options: ['Payée', 'Expédiée'] }, { key: 'livree_le', label: 'Livrée le', type: 'date', watch: 7 }, { key: 'urgent', label: 'Urgent', type: 'checkbox' }, { key: 'suivi', label: 'Suivi', type: 'link' }, { key: 'vehicule', label: 'Véhicule', type: 'object', target: 2 }] },
+    { id: 2, name: 'Véhicule', plural: 'Véhicules', icon: '🚚', count: 0, readable: true, gradeIds: [], version: 'b2', fields: [{ key: 'immatriculation', label: 'Immatriculation', type: 'text', required: true }, { key: 'controle', label: 'Contrôle technique avant le', type: 'date', watch: 30 }] }] },
+  // v22.4: what waits, the import seen before it writes
+  '/api/objects/attention': q => { const one = new URL(q.url()).searchParams.get('field'), groups = [
+    { typeId: 1, key: 'livree_le', kind: 'date', label: 'Livrée le', total: 9, late: 1, items: [{ id: 1, name: 'CMD-1042', contactName: 'membre1', organizationName: 'Acme', on: day(-8), late: true }, { id: 2, name: 'CMD-1043', contactName: null, organizationName: null, on: day(4), late: false }] },
+    { typeId: 2, key: 'immatriculation', kind: 'empty', label: 'Immatriculation', total: 1, late: 0, items: [{ id: 9, name: 'Camion 9', contactName: null, organizationName: 'Acme' }] }].filter(g => !one || g.key === one); return { total: groups.reduce((n, g) => n + g.total, 0), groups }; },
+  '/api/objects/types/1/import/preview': { total: 5, created: 2, updated: 1, unchanged: 1, same: 1, errors: ['Ligne 6 : « Montant » : nombre « beaucoup » non compris'],
+    columns: [{ header: 'Commande', target: 'name', sample: 'CMD-2001' }, { header: 'Prix', target: '', sample: '59,90' }, { header: 'E-mail', target: 'contact', sample: 'claire@ext.test' }, { header: 'État de la commande', target: 'field:etat', sample: 'Payée' }],
+    rows: { create: [{ line: 2, name: 'CMD-2001', warnings: [] }, { line: 3, name: 'CMD-2002', warnings: ['contact « inconnu@ext.test » inconnu'] }], update: [{ line: 4, name: 'CMD-1042', warnings: [], id: 1, changes: { 'État de la commande': { before: 'Payée', after: 'Expédiée' }, contact_id: { before: 'membre1', after: 'Claire' } } }], same: [{ line: 5, name: 'CMD-1043', id: 2, warnings: [], changes: {} }], error: [{ line: 6, name: 'CMD-2003', error: '« Montant » : nombre « beaucoup » non compris' }] } },
+  '/api/objects/types/1/import': { created: 2, updated: 1, unchanged: 1, same: 1, errors: ['Ligne 6 : « Montant » : nombre « beaucoup » non compris'] },
   '/api/objects': { total: 2, names: {}, objects: [{ id: 1, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1042', contactId: 1, contactName: 'membre1', organizationId: 1, organizationName: 'Acme', fields: { montant: 59.9, etat: 'Expédiée', livree_le: '2026-12-20' } }, { id: 2, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1043', contactId: null, contactName: null, organizationId: null, organizationName: null, fields: { montant: 12 } }] },
   '/api/objects/1': { id: 1, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1042', contactId: 1, contactName: 'membre1', organizationId: 1, organizationName: 'Acme', createdAt: iso(5000), updatedAt: iso(50), fields: { montant: 59.9, etat: 'Expédiée', livree_le: '2026-12-20', urgent: true, vehicule: 9 },
-    names: { 9: { id: 9, name: 'Camion 9' } }, usedBy: [{ id: 2, name: 'CMD-1043', typeName: 'Commande' }], tickets: [{ id: 1, subject: 'Colis perdu', status: 'open' }], history: [{ by: 'Daryu', at: iso(50), changes: { 'État de la commande': { before: 'Payée', after: 'Expédiée' }, contact_id: { before: null, after: 1 }, Urgent: { before: null, after: true } } }, { by: 'Daryu', at: iso(5000), changes: { created: true } }] },
-  '/api/objects/ticket/1': { types: [{ id: 1, name: 'Commande', icon: '📦' }], objects: [{ id: 1, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1042', fields: {} }], suggested: [{ id: 2, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1043', fields: {} }] },
+    names: { 9: { id: 9, name: 'Camion 9' } }, usedBy: [{ id: 2, name: 'CMD-1043', typeName: 'Commande' }], tickets: [{ id: 1, subject: 'Colis perdu', status: 'open' }], history: [{ by: 'Daryu', at: iso(50), changes: { 'État de la commande': { before: 'Payée', after: 'Expédiée' }, contact_id: { before: null, after: 'membre1' }, Urgent: { before: null, after: true } } }, { by: 'Lina', at: iso(300), changes: { ticket: { id: 1, linked: true, subject: 'Colis perdu' } } }, { by: 'Lina', at: iso(900), changes: { 'Véhicule': { before: null, after: 'Camion 9' } } }, { by: 'Daryu', at: iso(5000), changes: { created: true } }] },
+  '/api/objects/ticket/1': { types: [{ id: 1, name: 'Commande', icon: '📦', fields: [{ key: 'montant', label: 'Montant', type: 'number', required: true }] }, { id: 2, name: 'Véhicule', icon: '🚚', fields: [] }], objects: [{ id: 1, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1042', fields: {}, waits: [{ key: 'livree_le', label: 'Livrée le', kind: 'date', on: day(-8), late: true }] }], suggested: [{ id: 2, typeId: 1, typeName: 'Commande', typeIcon: '📦', name: 'CMD-1043', fields: {} }] },
   '/api/test-space': { space: { id: '9123456789012345678', name: 'Sunset FA (essai)', createdAt: iso(3000) } }, // v13
   '/api/test-space/changes': { items: [
     { id: 'config:maxTicketsPerDay', section: 'config', name: 'maxTicketsPerDay', kind: 'changed', before: 3, after: 5, conflict: false, blocked: null },

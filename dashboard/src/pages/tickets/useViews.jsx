@@ -5,6 +5,7 @@ import { useViewCounts } from '../../hooks/useViewCounts';
 import { confirmToast } from '../../utils/confirmToast';
 import { BUILTIN_VIEWS } from './shared';
 import { askText } from '../../utils/ask';
+import { sameLook } from '../kanban/display';
 
 // What the ticket list and the Kanban board (v17) share: the choices of the filters, and the saved views
 // The filters in use, in a fixed order, to compare them
@@ -20,8 +21,10 @@ export function useFilterLists() {
 }
 
 // filters: those shown (saved with « Enregistrer la vue ») · start: the view on at first · keep: the default
-// view does not replace what is asked · asked: a view of the address (?view=ID) · onApply(filters)
-export default function useViews({ filters, start = 'open', keep = false, asked = null, onApply }) {
+// view does not replace what is asked · asked: a view of the address (?view=ID) · onApply(filters, board)
+// v22.4 — display: how the board shows them (kanban/display.js), saved with the view; the list has none and keeps
+// what the view holds
+export default function useViews({ filters, start = 'open', keep = false, asked = null, display = null, onApply }) {
   const [activeView, setActiveView] = useState(start); // built-in id or `saved:<id>`
   const [savedViews, setSavedViews] = useState([]);
   // v12: where a view can be shared (teams, roles, whole staff)
@@ -30,7 +33,7 @@ export default function useViews({ filters, start = 'open', keep = false, asked 
     api.get('/ticket-views/share-options').then(r => setShareOpts({ teams: Array.isArray(r.data?.teams) ? r.data.teams : [], roles: Array.isArray(r.data?.roles) ? r.data.roles : [], all: !!r.data?.all })).catch(() => {});
   }, []);
   const [lastSaved, setLastSaved] = useState(null); // v20: the saved view the filters shown come from
-  const applyView = (id, viewFilters) => { setActiveView(id); setLastSaved(String(id).startsWith('saved:') ? id : null); onApply(viewFilters); };
+  const applyView = (id, { board, ...viewFilters }) => { setActiveView(id); setLastSaved(String(id).startsWith('saved:') ? id : null); onApply(viewFilters, board); };
   const failed = err => toast.error(err.response?.data?.error || 'Erreur');
   useEffect(() => {
     api.get('/ticket-views').then(r => {
@@ -48,7 +51,7 @@ export default function useViews({ filters, start = 'open', keep = false, asked 
   const saveCurrentView = async () => {
     const name = await askText('Nom de la vue :');
     if (!name?.trim()) return;
-    const viewFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
+    const viewFilters = Object.fromEntries(Object.entries({ ...filters, board: display }).filter(([, v]) => v));
     try {
       const { data: v } = await api.post('/ticket-views', { name: name.trim(), filters: viewFilters });
       setSavedViews(l => [...l, v].sort((a, b) => a.name.localeCompare(b.name)));
@@ -59,7 +62,7 @@ export default function useViews({ filters, start = 'open', keep = false, asked 
 
   // v20: a saved view renamed, or brought up to date with the filters shown
   const shown = JSON.stringify(sorted(filters));
-  const sameFilters = v => JSON.stringify(sorted(v.filters)) === shown;
+  const sameFilters = v => { const { board, ...rest } = v.filters || {}; return JSON.stringify(sorted(rest)) === shown && (!display || !board || sameLook(board, display)); };
   const renameView = async v => {
     const name = (await askText('Nouveau nom de la vue :', v.name))?.trim();
     if (!name || name === v.name) return;
@@ -71,7 +74,7 @@ export default function useViews({ filters, start = 'open', keep = false, asked 
     } catch (err) { failed(err); }
   };
   const updateView = async v => {
-    const next = sorted(filters);
+    const next = sorted({ ...filters, board: display || v.filters?.board });
     try {
       await api.patch(`/ticket-views/${v.id}`, { filters: next });
       setSavedViews(l => l.map(x => (x.id === v.id ? { ...x, filters: next } : x)));

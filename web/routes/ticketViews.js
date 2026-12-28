@@ -6,7 +6,8 @@
 const express = require('express');
 const router = express.Router();
 
-const FILTER_KEYS = ['status', 'priority', 'stage', 'subject', 'claimed', 'assignee', 'dateFrom', 'dateTo', 'tag', 'sla', 'field', 'fieldValue', 'following', 'team', 'type', 'organization', 'archived', 'match', 'waiting'];
+const FILTER_KEYS = ['status', 'priority', 'stage', 'subject', 'claimed', 'assignee', 'dateFrom', 'dateTo', 'tag', 'sla', 'field', 'fieldValue', 'following', 'team', 'type', 'organization', 'archived', 'match', 'waiting',
+  'board']; // v22.4: how the Kanban shows the view (its lines, its cards, what is folded); the list leaves it aside
 const MAX_VIEWS = 20;
 const MAX_PINS = 10;
 

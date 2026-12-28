@@ -688,13 +688,15 @@ Le filtre **Échéances → Expire bientôt** montre ce qui finit dans les 30 jo
 
 **Objets** sert à suivre ce qui n'est ni un ticket ni un équipement : commandes, contrats, véhicules, logements… Pour les ordinateurs et les logiciels, utilise [le parc](#le-parc).
 
-**1. Définir un type** — **Réglages → Objets personnalisés** (permission **Paramètres**) : un nom, une icône, et ses champs. Un champ est un texte, un texte long, un nombre, une date, une case à cocher, un choix, un lien ou **un autre objet** (une commande nomme son véhicule, par exemple). Tu peux réserver un type à certains grades : pour les autres, ses objets n'existent pas, ni dans la liste, ni dans la recherche, ni sur un ticket. Un type qui a encore des objets ne se supprime pas.
+**1. Définir un type** — **Réglages → Objets personnalisés** (permission **Paramètres**) : un nom, une icône, et ses champs. Un champ est un texte, un texte long, un nombre, une date, une case à cocher, un choix, un lien ou **un autre objet** (une commande nomme son véhicule, par exemple). La fiche se dessine à droite pendant que tu écris. **Types prêts** en ajoute d'un coup : véhicule, local, badge, abonnement, clé de porte. Tu peux réserver un type à certains grades : pour les autres, ses objets n'existent pas, ni dans la liste, ni dans la recherche, ni sur un ticket. Un type qui a encore des objets ne se supprime pas.
 
 **2. Créer les objets** — la page **Objets** apparaît dans le menu dès qu'un type existe. Chaque objet a un nom, les champs de son type et, si tu veux, un contact et une organisation. Chaque type a sa liste, dont les colonnes sont ses champs : elle se cherche, se trie, se filtre (choix et cases à cocher compris) et s'exporte ; coche plusieurs objets pour changer leur contact ou leur organisation. Sur la fiche, un clic sur une valeur la modifie ; ses onglets montrent ses tickets, les objets qui le citent et son activité (qui a changé quoi, avant et après). Écrire demande la permission **Répondre**.
 
-**3. Les lier aux tickets** — sur un ticket, onglet **Liens**, **Objets** propose d'abord ceux du demandeur ou de son organisation.
+**3. Les lier aux tickets** — sur un ticket, onglet **Liens**, **Objets** propose d'abord ceux du demandeur ou de son organisation. **Créer un objet pour ce ticket** en écrit un nouveau, au nom du demandeur et déjà lié.
 
-- **CSV** : *Exporter* et *Importer un fichier CSV*, un type à la fois, 5 000 lignes au plus. Colonnes `nom`, `contact` (adresse e-mail), `organisation`, puis les champs par leur nom. Un objet de même nom (ou de même `id`) est mis à jour ; une case vide ne change rien. Les lignes refusées sont listées avec leur raison.
+**4. Voir ce qui attend** — **À traiter**, en tête de la liste, réunit les dates proches ou passées et les champs obligatoires vides. Une date n'y paraît que si son champ est **À surveiller** : tu choisis combien de jours avant. La nouvelle date ou la valeur manquante s'écrit sur place.
+
+- **CSV** : *Exporter* et *Importer*, un type à la fois, 5 000 lignes au plus. Tu choisis à quoi correspond chaque colonne, puis l'aperçu dit ligne par ligne ce qui sera créé, modifié ou refusé ; rien n'est écrit avant. Un import ne se défait pas d'un geste. Les colonnes `nom`, `contact` (adresse e-mail), `organisation` et celles qui portent le nom d'un champ sont reconnues. Un objet de même nom (ou de même `id`) est mis à jour ; une case vide ne change rien. Les lignes refusées sont listées avec leur raison.
 - **API v3** : [`/api/v3/objects`](./integrations#api-publique) pour les alimenter depuis une boutique ou un logiciel de gestion.
 - Les types suivent l'export de la configuration et l'[espace d'essai](./integrations#espace-d-essai) ; les objets, non.
 - Limites : 30 types, 40 champs par type, 50 objets par ticket. Les objets ne sont pas montrés aux demandeurs dans leur espace, et les règles d'automatisation ne les lisent pas.
@@ -792,12 +794,17 @@ Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît 
 
 ![Le Kanban, avec une limite dépassée](/images/kanban.png)
 
-- **Regrouper par** : statut, personne, équipe ou priorité. Le choix est gardé sur l'appareil. Hors du regroupement par statut, seuls les tickets ouverts sont affichés.
-- **Déplacer un ticket** : glisse sa carte dans une autre colonne, ou passe par son bouton **Déplacer** (clavier, téléphone). Selon le regroupement, le ticket change de statut, de personne, d'équipe ou de priorité, avec les mêmes permissions que dans la fiche.
+- **Regrouper par** : statut, personne, équipe ou priorité. Le choix est gardé sur l'appareil.
+- **Lignes** : coupe les colonnes en lignes, par personne, équipe, priorité ou organisation. Chaque ligne se replie. Glisser une carte sur une autre ligne change la personne, l'équipe ou la priorité, et le statut en même temps si la colonne change aussi. L'organisation vient du demandeur : elle ne se change pas ainsi. Les 30 premières lignes s'affichent, 300 au plus.
+- **Cartes** : choisis ce qu'elles montrent (sujet, personnes, délai, équipe, organisation, tags, dernier message, depuis quand le ticket est dans la colonne). Pour une priorité, cette durée n'est pas connue.
+- **Colonnes repliées** : le bouton en tête de colonne la réduit à son nom et à son total.
+- Hors du regroupement par statut, ou avec des lignes, seuls les tickets ouverts sont affichés.
+- **Déplacer un ticket** : glisse sa carte dans une autre colonne, ou passe par son bouton **Déplacer** (clavier, téléphone), qui propose les colonnes puis les lignes. Selon le regroupement, le ticket change de statut, de personne, d'équipe ou de priorité, avec les mêmes permissions que dans la fiche.
 - **Workflow** : un statut interdit reste visible dans le menu, avec la raison du refus.
 - **Fermer** : déposer un ticket dans **Fermés** demande une confirmation.
 - **Par personne** : un ticket attribué à plusieurs personnes est dans la colonne de chacune. Les personnes sans ticket sont masquées ; un lien les affiche.
-- **Filtres et vues** : les mêmes que dans la liste. Ils restent dans l'adresse, que tu peux envoyer à un collègue.
+- **Filtres et vues** : les mêmes que dans la liste. Ils restent dans l'adresse avec les lignes, les cartes et ce qui est replié : tu peux l'envoyer à un collègue. Une vue enregistrée depuis le Kanban garde aussi sa présentation.
+- **À deux** : si quelqu'un a changé le ticket entre-temps, ton déplacement est refusé et le tableau se met à jour.
 - **Limite par colonne** (permission **Paramètres**) : un nombre de tickets à ne pas dépasser. Au-delà, la colonne le signale ; rien n'est bloqué. La limite compte tous les tickets de la colonne, même ceux que tes filtres cachent.
 
 ## Messages programmés

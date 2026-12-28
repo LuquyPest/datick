@@ -20,7 +20,9 @@ const LISTS = {
   tags: (db, ticket) => db('SELECT t.id, t.name, t.color FROM ticket_tag_assignments a JOIN ticket_tags t ON t.id = a.tag_id WHERE a.ticket_id = ? ORDER BY t.name, t.id', [ticket.id]),
   // As the page shows them: those of the subject are not chosen on the ticket
   skills: async (db, ticket) => (await require('./skills').ofTicket(db, ticket)).filter(x => x.from === 'ticket'),
+  assignees: (db, ticket) => db('SELECT a.user_id AS id, u.username AS name FROM ticket_assignees a LEFT JOIN dashboard_users u ON u.user_id = a.user_id WHERE a.ticket_id = ? ORDER BY a.assigned_at', [ticket.id]), // v22.4
 };
+const LIST_CHANGED = { tags: 'Les tags ont été modifiés entre-temps', skills: 'Les compétences ont été modifiées entre-temps', assignees: 'Les personnes de ce ticket ont changé entre-temps' };
 const LOCK_MS = 10000;
 const WAIT_MS = 3000;
 const PUBLIC_SOURCES = ['user', 'reply', 'scheduled', 'discord'];
@@ -102,10 +104,10 @@ async function claimList(req, res, ticket, list) {
   }
   res.once('close', () => { release(); });
   const current = await LISTS[list](req.guildDb, ticket);
-  const key = ids => [...new Set(ids.map(Number))].sort((a, b) => a - b).join();
+  const key = ids => [...new Set(ids.map(String))].sort().join();
   if (key(current.map(r => r.id)) === key(expected)) return true;
   await release();
-  res.status(409).json({ error: list === 'tags' ? 'Les tags ont été modifiés entre-temps' : 'Les compétences ont été modifiées entre-temps', conflict: { field: list, current, ...(await lastActor(req.guildDb, ticket.id)) } });
+  res.status(409).json({ error: LIST_CHANGED[list], conflict: { field: list, current, ...(await lastActor(req.guildDb, ticket.id)) } });
   return false;
 }
 

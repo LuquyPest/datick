@@ -3,6 +3,7 @@
 //   GET/POST /types, PUT/DELETE /types/:id · GET / · POST / · GET/PUT/DELETE /:id
 //   GET /ticket/:ticketId, POST /ticket/:ticketId { objectId }, DELETE /ticket/:ticketId/:id
 //   GET /types/:id/export.csv, POST /types/:id/import { csv }
+// v22.4: GET /attention (what waits), POST /types/:id/import/preview, « expected » on PUT, « ticketId » on POST
 const express = require('express');
 const router = express.Router();
 const O = require('../../utils/objects');
@@ -18,7 +19,7 @@ const stop = (status, error) => Object.assign(new Error(error), { status });
 const handle = fn => async (req, res, next) => {
   try {
     const r = await fn(req, res);
-    if (r?.error) return res.status(r.status || 400).json({ error: r.error });
+    if (r?.error) return res.status(r.status || 400).json({ error: r.error, ...(r.conflict ? { conflict: r.conflict } : {}) });
     if (r !== undefined) res.json(r);
   } catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); next(err); }
 };
@@ -61,32 +62,34 @@ router.get('/types/:id/export.csv', handle(async (req, res) => {
   res.setHeader('Content-Disposition', `attachment; filename="${O.keyOf(t.plural) || 'objets'}.csv"`);
   res.send(`\ufeff${await O.exportCsv(req.guildDb, req.objectTypes, t)}`);
 }));
+const importOf = (req, t, dry) => O.importCsv(req.guildDb, req.objectTypes, t, typeof req.body?.csv === 'string' ? req.body.csv : '', dashboardActor(req), { dry, mapping: req.body?.mapping, unknown: req.body?.options?.unknown });
+router.post('/types/:id/import/preview', needs('reply_ticket'), handle(req => importOf(req, typeOf(req), true)));
 router.post('/types/:id/import', needs('reply_ticket'), handle(async req => {
   const t = typeOf(req);
-  const r = await O.importCsv(req.guildDb, req.objectTypes, t, typeof req.body?.csv === 'string' ? req.body.csv : '', dashboardActor(req));
+  const r = await importOf(req, t, false);
   if (!r.error) await log(req, 'object_import', { type: t.name, created: r.created, updated: r.updated, errors: r.errors.length });
   return r;
 }));
 
 // ── Tickets: through the reader's visibility ──
-const ticketOf = async req => {
+const ticketOf = async (req, id = num(req.params.ticketId)) => {
   const vis = await visibilityFilter(req, 't.visibility_grade_id');
-  const [t] = await req.guildDb(`SELECT t.id, t.owner_id, t.organization_id FROM tickets t WHERE t.id = ? AND ${vis.sql}`, [num(req.params.ticketId), ...vis.params]);
+  const [t] = await req.guildDb(`SELECT t.id, t.owner_id, t.organization_id FROM tickets t WHERE t.id = ? AND ${vis.sql}`, [id, ...vis.params]);
   if (!t) throw stop(404, 'Introuvable');
   return t;
 };
-const ticketView = async (req, t) => ({ types: req.objectTypes.map(({ id, name, icon }) => ({ id, name, icon })), objects: await O.ofTicket(req.guildDb, req.objectTypes, t.id), suggested: await O.suggested(req.guildDb, req.objectTypes, t) });
+const ticketView = async (req, t) => ({ types: req.objectTypes.map(({ id, name, icon, fields }) => ({ id, name, icon, fields })), objects: await O.ofTicket(req.guildDb, req.objectTypes, t.id), suggested: await O.suggested(req.guildDb, req.objectTypes, t) });
 router.get('/ticket/:ticketId', handle(async req => ticketView(req, await ticketOf(req))));
 router.post('/ticket/:ticketId', needs('reply_ticket'), handle(async req => {
   const t = await ticketOf(req), id = num(req.body?.objectId);
-  const r = await O.link(req.guildDb, req.objectTypes, id, t.id);
+  const r = await O.link(req.guildDb, req.objectTypes, id, t.id, dashboardActor(req));
   if (r.error) return r;
   if (r.changed) await log(req, 'object_link', { object: id }, { ticketId: t.id });
   return ticketView(req, t);
 }));
 router.delete('/ticket/:ticketId/:id', needs('reply_ticket'), handle(async req => {
   const t = await ticketOf(req), id = num(req.params.id);
-  const r = await O.unlink(req.guildDb, req.objectTypes, id, t.id);
+  const r = await O.unlink(req.guildDb, req.objectTypes, id, t.id, dashboardActor(req));
   if (r.error) return r;
   if (r.changed) await log(req, 'object_unlink', { object: id }, { ticketId: t.id });
   return ticketView(req, t);
@@ -100,13 +103,25 @@ router.get('/', handle(req => {
     sort: s('sort') || 'name', dir: s('dir'), values: Object.fromEntries(Object.keys(q).filter(k => k.startsWith('f_') && s(k)).map(k => [k.slice(2), s(k)])) });
 }));
 const view = async (req, id) => {
-  const o = await O.get(req.guildDb, req.objectTypes, id);
-  return o ? { ...o, tickets: await O.ticketsOf(req.guildDb, o.id, await visibilityFilter(req, 't.visibility_grade_id')) } : { error: 'Objet introuvable', status: 404 };
+  const vis = await visibilityFilter(req, 't.visibility_grade_id'), o = await O.get(req.guildDb, req.objectTypes, id, { vis });
+  return o ? { ...o, tickets: await O.ticketsOf(req.guildDb, o.id, vis) } : { error: 'Objet introuvable', status: 404 };
 };
+// ?type=&field=&kind=&offset= : the whole of one subject
+router.get('/attention', handle(req => {
+  const q = req.query, s = k => (typeof q[k] === 'string' ? q[k] : '');
+  return O.attention(req.guildDb, req.objectTypes, s('field') ? { typeId: num(s('type')) || -1, key: s('field'), kind: s('kind'), offset: num(s('offset')), limit: 50 } : {});
+}));
 router.get('/:id', handle(req => view(req, num(req.params.id))));
 router.post('/', needs('reply_ticket'), handle(async req => {
-  const r = await O.save(req.guildDb, req.objectTypes, null, req.body || {}, dashboardActor(req));
+  // v22.4: written from a ticket, it is linked to it, for its requester and their organisation unless told otherwise
+  const t = req.body?.ticketId ? await ticketOf(req, num(req.body.ticketId)) : null, body = { ...req.body };
+  if (t) {
+    const [c] = await req.guildDb('SELECT contact_id FROM contact_identities WHERE value = ?', [String(t.owner_id)]);
+    body.contactId ??= c?.contact_id || null; body.organizationId ??= t.organization_id || null;
+  }
+  const r = await O.save(req.guildDb, req.objectTypes, null, body, dashboardActor(req));
   if (r.error) return r;
+  if (t && (await O.link(req.guildDb, req.objectTypes, r.id, t.id, dashboardActor(req))).changed) await log(req, 'object_link', { object: r.id }, { ticketId: t.id });
   await log(req, 'object_save', { id: r.id, created: true }, { targetType: 'object', targetId: r.id });
   return view(req, r.id);
 }));

@@ -189,6 +189,14 @@ const PAGES = [
   ['donnees-essai', '/reglages/sauvegarde?etape=essai', 'Vérifier la dernière sauvegarde'],
   ['settings-import-outil', '/reglages/import', 'Importer depuis un autre outil'],
   ['settings-sauvegarde-espace', '/settings?tab=sauvegarde', 'Télécharger la sauvegarde'],
+  ['kanban-lignes', '/kanban?groupe=stage&lignes=assignee', 'Afficher la suite (10)'], // v22.4
+  ['kanban-lignes-cartes', '/kanban?groupe=stage&lignes=assignee&cartes=subject,team,organization,tags,last,since&repli=waiting&plis=2', 'Litige'],
+  ['kanban-replie', '/kanban?groupe=stage&repli=waiting,closed', 'Attente fournisseur'],
+  ['objets-a-traiter', '/objets?vue=a-traiter', 'Champ obligatoire vide'],
+  ['objets-a-traiter-sujet', '/objets?vue=a-traiter&quoi=1-date-livree_le', 'Voir la suite'],
+  ['objets-importer', '/objets?type=1&vue=importer', 'Télécharger un modèle'],
+  ['settings-objets-type', '/reglages/objets/1', 'Ce qui sera signalé'],
+  ['settings-objets-nouveau', '/reglages/objets/nouveau', 'Nom, au singulier'],
   ['objets', '/objets/1', 'CMD-1042'], // v13
   ['objets-liste', '/objets', 'CMD-1043'], // v15.3
   ['objets-activite', '/objets/1?onglet=activite', 'Création'],
@@ -627,7 +635,12 @@ const STATES = [
   ['proprietaire', '/parc/1', button('Modifier : Propriétaire'), p => p.getByLabel('Propriétaire', { exact: true })],
   ['parc-selection', '/parc', async p => { await p.getByRole('checkbox', { name: 'Tout sélectionner' }).check({ timeout: 4000 }); await button('Changer le lieu')(p); }, p => p.getByLabel('Nouveau lieu')],
   ['bloquer', '/profils/200000000000000005', button('Bloquer', true), p => p.getByLabel('Durée du blocage')],
-  ['objet-csv', '/objets', button('Importer', true), p => p.getByRole('button', { name: 'Choisir un fichier' })],
+  ['objet-csv', '/objets', button('Importer', true), p => p.getByRole('textbox', { name: 'Éléments à importer (CSV)' })],
+  ['objet-csv-colonnes', '/objets?type=1&vue=importer', async p => { await p.getByRole('textbox', { name: 'Éléments à importer (CSV)' }).fill('Commande;Prix\nCMD-2001;59,90'); await button('Continuer')(p); }, p => p.getByRole('combobox', { name: 'Colonne Prix' })], // v22.4
+  ['objet-csv-apercu', '/objets?type=1&vue=importer', async p => { await p.getByRole('textbox', { name: 'Éléments à importer (CSV)' }).fill('Commande;Prix\nCMD-2001;59,90'); await button('Continuer')(p); await button('Voir l\'aperçu')(p); await p.getByRole('button', { name: /^À modifier/ }).click({ timeout: 4000 }); }, p => p.getByText('Expédiée')],
+  ['objets-types-prets', '/reglages/objets', button('Types prêts'), p => p.getByText('Clé de porte')],
+  ['objet-ticket-creer', '/tickets/1?onglet=liens', button('Créer un objet pour ce ticket'), p => p.getByLabel('Montant *')],
+  ['kanban-cartes', '/kanban', button('Cartes', true), dialog],
   ['type-element', '/parc', async p => { await link('Types')(p); await button('Nouveau type')(p); }, p => p.getByLabel('Nom du type')],
   ['journal-filtre', '/audit', async p => { await button('Filtrer', true)(p); await button('Personne', true)(p); }, p => p.getByLabel('Personne', { exact: true })], // v16.5
   ['audit-analytique', '/audit', button('Analytique', true), p => p.locator('.recharts-bar-rectangle').first()],
@@ -820,6 +833,9 @@ async function pass(spec) {
       ['reglages-acces', '/reglages/acces?partie=double', ['Two-factor authentication is not required'], ['Double authentification', 'À regarder']],
       ['planning-fiche', '/planning/communs/1', ['Hours to cover', 'To sort out', '5 member(s)', 'Typical weeks'], ['À régler', 'Heures à couvrir', 'Semaines types', 'membre(s)']], // v22.3
       ['planning-fiche-historique', '/planning/communs/1?onglet=historique', ['Typical week applied', 'this time only', 'before:'], ['Semaine type', 'cette fois', 'avant :']],
+      ['kanban-lignes', '/kanban?groupe=stage&lignes=assignee', ['Rows', 'Cards', 'Collapse all rows', 'Here for', 'Unassigned'], ['Lignes', 'Cartes', 'Replier', 'Ici depuis', 'Non attribués']], // v22.4
+      ['objets-a-traiter', '/objets?vue=a-traiter', ['To handle', 'Required field empty', 'New date', 'Fill in'], ['À traiter', 'Champ obligatoire', 'Nouvelle date', 'à remplir']],
+      ['settings-objets-type', '/reglages/objets/2', ['Preview of the record', '30 day(s) before the date', 'Who sees these objects'], ['Aperçu', 'Obligatoire', 'avant la date']],
       ['parc-a-traiter', '/parc?vue=a-traiter', ['To handle', 'Overdue loans', 'Repairs taking too long', 'Back from repair', 'New date', 'Hand over to someone', 'Licences and contracts'], ['À traiter', 'Prêts en retard', 'Sans propriétaire', 'Même n° de série', 'fin le', 'à rendre le', 'jour(s)']], // v19.4
       ['parc-licences', '/parc?vue=licences', ['44 used out of 50', 'Seats', 'Organisation'], ['utilisé(s)', 'Sièges', 'Échéance']],
       ['parc-vue-csv', '/parc?vue=csv', ['The file', 'The columns', 'Past imports', 'Undone: 12 element(s) deleted', 'Download a template'], ['Le fichier', 'Imports passés', 'Défaire', 'refusée(s)']],
@@ -1267,7 +1283,7 @@ async function pass(spec) {
     const sent = (method, p) => calls.find(c => c[0] === method && c[1] === p);
     const col = name => page.getByRole('region', { name, exact: true });
     const card = id => page.locator(`[data-card$=":${id}"]`);
-    await page.evaluate(() => localStorage.removeItem('kanbanGroup'));
+    await page.evaluate(() => ['kanbanGroup', 'kanbanDisplay'].forEach(k => localStorage.removeItem(k)));
     await step('carte glissée à la souris', async () => {
       await go('/kanban'); await card(1).waitFor({ timeout: 4000 });
       await card(1).dragTo(col('En cours'), { timeout: 5000 }); await page.waitForTimeout(300);
@@ -1308,6 +1324,47 @@ async function pass(spec) {
       await go('/kanban?groupe=team&priority=urgent');
       return asked.at(-1).get('group') === 'team' && asked.at(-1).get('priority') === 'urgent' && await page.getByRole('button', { name: /Retirer le filtre Priorité/ }).count() === 1;
     });
+    // v22.4: the lines, a card moved to another line and column at once, what is folded, the view that keeps it all
+    const cell = name => page.getByRole('group', { name, exact: true });
+    await step('lignes : choisies, dans l\'adresse, demandées au serveur', async () => {
+      await page.setViewportSize({ width: 1440, height: 1700 }); await go('/kanban?groupe=stage'); await page.getByLabel(/^Lignes/).selectOption('assignee'); await page.getByRole('region', { name: 'Lina' }).waitFor({ timeout: 4000 }); if (!engine) await axe(page, `[${theme}] Kanban en lignes`);
+      return new URL(page.url()).searchParams.get('lignes') === 'assignee' && asked.at(-1).get('rows') === 'assignee' && await cell('Lina, En attente').getByRole('article').count() === 2;
+    });
+    await step('glisser vers une autre ligne et une autre colonne : la personne d\'abord, chaque fois avec la valeur vue', async () => {
+      await page.locator('[data-card="1|open:1"]').dragTo(cell('Lina, En cours'), { timeout: 5000 }); await page.getByRole('status').filter({ hasText: 'Ticket #1 déplacé : En cours, Lina' }).waitFor({ state: 'attached', timeout: 4000 });
+      return JSON.stringify(calls) === JSON.stringify([['POST', '/api/tickets/1/assignees', { user_id: '2', expected: ['1'] }], ['DELETE', '/api/tickets/1/assignees/1', { expected: ['1', '2'] }], ['PATCH', '/api/tickets/1/move', { stage: 'in_progress', expected: 'open' }]]);
+    });
+    await step('au clavier : changer de ligne, le focus suit', async () => {
+      await go('/kanban?groupe=stage&lignes=assignee'); await cell('Daryu (moi), En cours').getByRole('button', { name: 'Déplacer le ticket #3', exact: true }).press('Enter');
+      const row = page.getByRole('group', { name: 'Mettre sur la ligne' }); await row.getByRole('button', { name: 'Lina', exact: true }).press('Enter'); await page.waitForFunction(() => document.activeElement?.dataset.card === '2|in_progress:3', null, { timeout: 4000 });
+      return calls.map(c => c[0]).join() === 'POST,DELETE';
+    });
+    await step('quelqu\'un a changé le ticket entre-temps : la suite ne part pas, et cela se dit', async () => {
+      const stop = r => (r.request().method() === 'PATCH' ? r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'Ce champ a été modifié entre-temps', conflict: { field: 'stage', current: 'waiting' } }) }) : r.fallback());
+      await go('/kanban?groupe=stage&lignes=assignee'); state.expect409 = true; await page.route('**/api/tickets/1/move', stop);
+      await page.locator('[data-card="1|open:1"]').dragTo(cell('Lina, En cours'), { timeout: 5000 }); await page.getByText('le déplacement n\'a été fait qu\'en partie').waitFor({ timeout: 4000 });
+      await page.unroute('**/api/tickets/1/move', stop); state.expect409 = false;
+      return await page.getByText('Ce champ a été modifié entre-temps').isVisible();
+    });
+    await step('organisation : la ligne ne change pas, et on dit pourquoi', async () => {
+      const org = { group: 'stage', rows: 'organization', step: 10, total: 1, moreLines: 0, columns: [{ key: 'open', total: 1 }, { key: 'in_progress', total: 0 }], lines: [{ key: '1', label: 'Acme', total: 1 }], cells: [{ row: '1', column: 'open', total: 1, tickets: [T(26, { organization_id: 1 })] }] };
+      const only = r => (new URL(r.request().url()).searchParams.get('rows') === 'organization' ? r.fulfill(json(org)) : r.fallback()), BOARD = u => u.pathname === '/api/tickets/board';
+      await page.route(BOARD, only); await go('/kanban?groupe=stage&lignes=organization'); await page.getByRole('button', { name: 'Déplacer le ticket #26' }).click({ timeout: 4000 });
+      const menu = page.getByRole('dialog', { name: 'Déplacer le ticket #26' }), good = await menu.getByRole('group').count() === 1 && await menu.getByRole('button', { name: 'En cours', exact: true }).isVisible() && await page.getByText('L\'organisation vient du demandeur').isVisible();
+      await page.unroute(BOARD, only); return good;
+    });
+    await step('lignes et colonnes repliées : gardées dans l\'adresse ; la suite d\'une case', async () => {
+      await go('/kanban?groupe=stage&lignes=assignee'); await page.getByRole('region', { name: 'Lina' }).getByRole('button', { name: /^Lina/ }).click({ timeout: 4000 }); await page.getByRole('button', { name: 'Replier la colonne En attente' }).click();
+      await page.getByRole('button', { name: 'Afficher la suite (10)' }).click(); await page.getByText('#31', { exact: true }).waitFor({ timeout: 4000 });
+      const u = new URL(page.url()).searchParams, more = asked.find(q => q.has('row'));
+      return u.get('plis') === '2' && u.get('repli') === 'waiting' && !await cell('Lina, En attente').count() && more?.get('row') === '1' && more.get('column') === 'open' && more.get('offset') === '2';
+    });
+    await step('vue enregistrée avec sa présentation', async () => {
+      await go('/kanban?groupe=team&lignes=priority'); await page.getByRole('button', { name: 'Enregistrer la vue' }).click({ timeout: 4000 }); const d = page.getByRole('alertdialog').or(page.getByRole('dialog')).last();
+      await d.getByRole('textbox').fill('Par équipe'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+      return sent('POST', '/api/ticket-views')?.[2].filters.board === 'groupe=team&lignes=priority';
+    });
+    await page.evaluate(() => localStorage.removeItem('kanbanDisplay')); await page.setViewportSize({ width: 1440, height: 900 });
     await step('message programmé : par jour, texte changé', async () => {
       await go('/messages'); await page.getByText('Ticket fermé : ne partira pas').waitFor({ timeout: 4000 });
       await page.getByRole('button', { name: 'Modifier le message du ticket #8' }).click(); const d = page.getByRole('dialog'); await d.getByLabel('Message').fill('Votre colis arrive demain.'); if (!engine) await axe(page, `[${theme}] message programmé`);
@@ -2578,7 +2635,29 @@ async function pass(spec) {
     await step('colonnes du type', async () => await page.getByRole('columnheader', { name: 'Montant' }).isVisible() && await page.getByRole('columnheader', { name: 'État de la commande' }).isVisible());
     await step('filtre sur un champ du type', async () => { await press('Filtrer'); await press('État de la commande'); await page.getByRole('dialog').getByRole('button', { name: 'Payée', exact: true }).click({ timeout: 4000 }); await wait(); return asked('GET', '/api/objects', c => c.query.f_etat === 'Payée' && c.query.type === '1'); });
     await go('/objets/1');
-    await step('un champ de l\'objet', async () => { await page.getByRole('checkbox', { name: 'Urgent' }).click(); await wait(); return asked('PUT', '/api/objects/1', c => same(c.body, { fields: { urgent: false } })); });
+    await step('un champ de l\'objet', async () => { await page.getByRole('checkbox', { name: 'Urgent' }).click(); await wait(); return asked('PUT', '/api/objects/1', c => same(c.body, { fields: { urgent: false }, expected: { fields: { urgent: true } } })); });
+    // v22.4: what waits, someone who wrote in between, the import seen first, the type and its record, from the ticket
+    await go('/objets');
+    await step('objets : le bandeau mène au sujet, la date se change sur place', async () => {
+      await page.getByRole('region', { name: 'À traiter' }).getByRole('link', { name: /Livrée le/ }).click({ timeout: 4000 }); await press('Nouvelle date : CMD-1042'); await page.getByLabel('Livrée le *').fill('2030-01-31'); await press('Enregistrer'); await wait();
+      return new URL(page.url()).searchParams.get('quoi') === '1-date-livree_le' && asked('PUT', '/api/objects/1', c => c.body.fields.livree_le === '2030-01-31' && /^\d{4}-/.test(c.body.expected.fields.livree_le));
+    });
+    await step('objets : modifié par quelqu\'un d\'autre, dit avec son nom', async () => {
+      const stop = r => (r.request().method() === 'PUT' ? r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'Cette fiche a changé entre-temps', conflict: { field: 'Urgent', current: false, by: 'Lina' } }) }) : r.fallback());
+      state.expect409 = true; await page.route('**/api/objects/1', stop); await go('/objets/1'); await page.getByRole('checkbox', { name: 'Urgent' }).click(); await page.getByText('Lina a modifié cette fiche entre-temps').waitFor({ timeout: 4000 }); await page.unroute('**/api/objects/1', stop); state.expect409 = false; return true;
+    });
+    await step('objets : import, rien n\'est écrit avant l\'aperçu', async () => {
+      await go('/objets?type=1&vue=importer'); await page.getByRole('textbox', { name: 'Éléments à importer (CSV)' }).fill('Commande;Prix;E-mail\nCMD-2001;59,90;claire@ext.test'); await press('Continuer'); await page.getByLabel('Colonne Prix').selectOption('field:montant'); await page.getByLabel('Importer l\'objet sans cette information').check(); await press('Voir l\'aperçu'); await wait();
+      const seen = asked('POST', '/api/objects/types/1/import/preview', c => c.body.mapping?.Prix === 'field:montant' && c.body.options.unknown === 'without') && !asked('POST', '/api/objects/types/1/import', () => true);
+      await press('Importer 3 ligne(s)'); await page.getByRole('link', { name: 'Voir la liste' }).waitFor({ timeout: 4000 }); return seen && asked('POST', '/api/objects/types/1/import', c => c.body.mapping.Prix === 'field:montant');
+    });
+    await step('objets : la fiche se dessine pendant qu\'on écrit le type', async () => {
+      await go('/reglages/objets/2'); await press('Ajouter un champ'); await page.getByLabel('Nom du champ').last().fill('Assurance'); await page.getByLabel('Type du champ').last().selectOption('date'); await page.getByLabel('À surveiller').last().check();
+      const drawn = await page.getByRole('complementary', { name: 'Aperçu de la fiche' }).getByText('Assurance').count() === 2; await press('Enregistrer'); await wait();
+      return drawn && asked('PUT', '/api/objects/types/2', c => c.body.expected === 'b2' && c.body.fields.length === 3 && c.body.fields[2].watch === 30 && c.body.fields[2].label === 'Assurance');
+    });
+    await step('objets : types prêts', async () => { await go('/reglages/objets'); await press('Types prêts'); await page.getByLabel(/Badge/).check(); await press('Ajouter 1 type(s)'); await wait(); return asked('POST', '/api/objects/types', c => c.body.name === 'Badge' && c.body.fields.some(f => f.watch === 30)); });
+    await step('objets : créé depuis le ticket', async () => { await go('/tickets/1?onglet=liens'); await press('Créer un objet pour ce ticket'); const f = page.getByRole('form', { name: 'Nouvel objet' }); await f.getByLabel('Nom').fill('CMD-3000'); await f.getByLabel('Montant *').fill('12'); await f.getByRole('button', { name: 'Créer' }).click(); await wait(); return asked('POST', '/api/objects', c => c.body.ticketId && c.body.name === 'CMD-3000' && c.body.fields.montant === '12'); });
     await go('/profils/200000000000000005');
     await step('une valeur du contact', async () => { await press('Modifier : E-mail membre1@example.com'); await page.getByRole('textbox', { name: 'E-mail', exact: true }).fill('nouveau@example.com'); await page.getByRole('textbox', { name: 'E-mail', exact: true }).press('Enter'); await wait(); return asked('PATCH', '/api/profiles/200000000000000005/contact', c => same(c.body, { email: 'nouveau@example.com' })); });
     await go('/profils');
