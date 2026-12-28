@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import Entry from './Entry';
+import { allowDrop as allow, dropped } from './drag';
 import { addDays, entriesOn, fmt, layout, sameDay } from './model';
 
-const taskOf = (e, tasks) => tasks.find(k => k.id === Number(e.dataTransfer.getData('text/task')));
-const allow = e => { if ([...e.dataTransfer.types].includes('text/task')) e.preventDefault(); };
 const count = c => c && (
   <span title={c.absent.length ? `Absents : ${c.absent.join(', ')}` : undefined} className={`block text-[11px] font-normal ${c.present === 0 ? 'text-red-300' : 'text-ink-3'}`}>{`${c.present}/${c.total} présent(s)`}</span>
 );
@@ -28,12 +27,12 @@ export function HourGrid({ days, entries, tasks, coverage, ctx }) {
   const cols = { gridTemplateColumns: `3.25em repeat(${days.length}, minmax(${days.length > 1 ? '7rem' : '0'}, 1fr))` };
   const drop = (e, day) => {
     e.preventDefault();
-    const task = taskOf(e, tasks);
-    if (!task) return;
+    const x = dropped(e, tasks, entries);
+    if (!x) return;
     const area = e.currentTarget.getBoundingClientRect(), y = e.clientY - area.top - (Number(e.dataTransfer.getData('text/offset')) || 0);
     const minutes = Math.max(0, Math.min(24 * 60 - 15, from * 60 + Math.round((y / (area.height / hours.length)) * 4) * 15));
     const at = new Date(day); at.setHours(0, minutes, 0, 0);
-    ctx.onMove(task, at);
+    if (x.slot) ctx.onMoveSlot(x.slot, at); else ctx.onMove(x.task, at);
   };
   const tops = perDay.some(p => p.top.length);
   return (
@@ -114,11 +113,11 @@ const SHOWN = 3;
 export function MonthGrid({ days, month, entries, tasks, coverage, ctx, small }) {
   const drop = (e, day) => {
     e.preventDefault();
-    const task = taskOf(e, tasks);
-    if (!task) return;
-    const was = new Date(task.dueAt), at = new Date(day);
+    const x = dropped(e, tasks, entries);
+    if (!x) return;
+    const was = new Date(x.at), at = new Date(day);
     at.setHours(was.getHours(), was.getMinutes(), 0, 0);
-    ctx.onMove(task, at);
+    if (x.slot) ctx.onMoveSlot(x.slot, at); else ctx.onMove(x.task, at);
   };
   return (
     <div className="rounded-2xl border border-overlay/6 bg-surface-card overflow-hidden" role="region" aria-label="Mois">

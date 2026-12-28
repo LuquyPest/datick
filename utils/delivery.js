@@ -10,7 +10,9 @@ const WAYS = ['dashboard', 'push', 'discord', 'email', 'sms'];
 // What interrupts: held while the person is not to be disturbed (the centre keeps the notification)
 const INTERRUPTS = new Set(['push', 'discord', 'sms']);
 // Sent outside the rules of the space: the ways they use (utils/mentions.js, approvals.js, ticketReminders.js, lowRating.js, ruleEngine.js, slaEscalation.js, tasks.js, web/routes/tickets/messages.js)
-const FIXED = { mention: ['dashboard', 'push', 'discord'], approval: ['dashboard', 'push', 'discord'], reminder: ['dashboard', 'push', 'discord'], low_rating: ['dashboard', 'push', 'discord'], automation: ['dashboard', 'push'], team_reply: ['push'], other: ['dashboard'] };
+const FIXED = { mention: ['dashboard', 'push', 'discord'], approval: ['dashboard', 'push', 'discord'], reminder: ['dashboard', 'push', 'discord'], low_rating: ['dashboard', 'push', 'discord'], automation: ['dashboard', 'push'], team_reply: ['push'], other: ['dashboard'], slot: ['dashboard', 'push', 'discord'] };
+// v22.3: those the person turns off by way, like the rules of the space (utils/slotNotify.js)
+const OWN = new Set(['slot']);
 const EVENTS = () => [...N().EVENTS, ...Object.keys(FIXED)];
 
 // 'off': turned off by the person · 'quiet': held · 'on'
@@ -86,8 +88,8 @@ async function explain(db, guildId, userId, { quiet } = {}) {
     events.push({ id, fixed: false, mine: !blind && mine.length > 0, by: [...new Set(from.flatMap(r => r.recipients))].filter(x => x !== 'emails' && (!mine.length || me.can.has(x))), ways });
   }
   for (const [id, used] of Object.entries(FIXED)) {
-    events.push({ id, fixed: true, mine: id === 'low_rating' ? me.lowRating : !blind || ['approval', 'reminder', 'other'].includes(id), by: [], ways: Object.fromEntries(WAYS.map(way => [way, cell(way, {
-      used: used.includes(way), off: id === 'mention' && way === 'discord' && !me.mentionDm, set: id === 'mention' && way === 'discord' })])) });
+    events.push({ id, fixed: true, mine: id === 'low_rating' ? me.lowRating : !blind || ['approval', 'reminder', 'other', 'slot'].includes(id), by: [], ways: Object.fromEntries(WAYS.map(way => [way, cell(way, {
+      used: used.includes(way), off: OWN.has(id) ? prefs[id]?.[way === 'push' ? 'dashboard' : way] === false : id === 'mention' && way === 'discord' && !me.mentionDm, set: OWN.has(id) ? way !== 'push' : id === 'mention' && way === 'discord' })])) });
   }
   return { quiet: now, settings, ways: lacks, events };
 }

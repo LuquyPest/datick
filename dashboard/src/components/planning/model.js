@@ -4,6 +4,7 @@ import { uiLocale } from '../../i18n';
 export const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 export const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 export const startOfWeek = d => { const x = startOfDay(d); return addDays(x, -((x.getDay() + 6) % 7)); };
+export const lastOf7 = monday => addDays(monday, 7);
 export const startOfMonth = d => { const x = startOfDay(d); x.setDate(1); return x; };
 export const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 export const time = d => new Date(d).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' });

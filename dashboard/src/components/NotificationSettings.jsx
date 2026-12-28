@@ -16,11 +16,12 @@ import { PRIMARY, SECONDARY } from './RecordPage';
 // My notifications (v21.2, utils/delivery.js): for each event, by which way it really arrives and why
 // one of them does not; a trial sent to me alone. The same in the profile and in Notifications → Réglages.
 const WAY = { dashboard: 'Dashboard', push: 'Navigateur', discord: 'MP Discord', email: 'E-mail', sms: 'SMS' };
-const OTHER = { mention: 'Mention dans une note', approval: 'Validation demandée', reminder: 'Rappel posé sur un ticket', low_rating: 'Note basse', automation: 'Règle ou escalade', team_reply: 'Réponse d\'un collègue', other: 'Tâche, contrat, matériel ou article' };
+const OTHER = { mention: 'Mention dans une note', approval: 'Validation demandée', reminder: 'Rappel posé sur un ticket', low_rating: 'Note basse', automation: 'Règle ou escalade', team_reply: 'Réponse d\'un collègue', other: 'Tâche, contrat, matériel ou article', slot: 'Créneau de planning' };
 const WHEN = {
   mention: 'Quand un collègue te cite dans une note, toi, ton grade ou ton équipe.', approval: 'Quand on demande ton accord sur un ticket. La réponse à ta propre demande arrive dans le dashboard et le navigateur.',
   reminder: 'À l\'heure que tu as choisie sur le ticket.', low_rating: 'Pour les fondateurs et les responsables du support.', automation: 'Quand une règle ou une escalade te prévient.',
   team_reply: 'Quand un collègue répond sur un ticket que tu peux voir.', other: 'Quand une tâche, un contrat, un matériel ou un article te concerne.',
+  slot: 'Quand un créneau d\'un planning commun t\'est donné, déplacé ou retiré par quelqu\'un d\'autre.',
 };
 const ME = { assignee: 'on t\'attribue le ticket', assignees: 'le ticket t\'est attribué', followers: 'tu suis le ticket', team: 'le ticket est à ton équipe', org_manager: 'tu es responsable de l\'organisation', founders: 'tu es fondateur' };
 const STATE = { on: ['Arrive', 'text-emerald-400', Check], quiet: ['En pause', 'text-amber-400', Moon], off: ['Coupé', 'text-ink-3', X], missing: ['N\'arrive pas', 'text-red-400', X], unused: ['Pas prévu', 'text-ink-3', Minus] };

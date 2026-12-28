@@ -247,7 +247,7 @@ async function ofTicket(db, ticketId) {
 async function inPeriod(db, userIds, teamId, from, to) {
   return (await db(`SELECT id, title, status, starts_at, ends_at, assignee_id FROM changes WHERE starts_at < ? AND COALESCE(ends_at, starts_at) >= ?
     AND status NOT IN ('cancelled', 'draft', 'refused') AND (assignee_id IN (?)${teamId ? ' OR team_id = ?' : ''}) LIMIT 200`, [to, from, userIds.length ? userIds : ['-'], ...(teamId ? [teamId] : [])]).catch(() => []))
-    .map(c => ({ id: c.id, title: c.title, status: c.status, startsAt: c.starts_at, endsAt: c.ends_at }));
+    .map(c => ({ id: c.id, title: c.title, status: c.status, startsAt: c.starts_at, endsAt: c.ends_at, userId: c.assignee_id || null }));
 }
 
 module.exports = { STATUSES, RISKS, RISK_QUESTIONS, suggestRisk, enabled, listChanges, overview, calendar, getChange, createChange, updateChange, setStatus, addApprover, removeApprover, decide, link, unlink, addTask, setTask, ofTicket, inPeriod };

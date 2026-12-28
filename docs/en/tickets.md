@@ -425,7 +425,31 @@ The **time spent** goes to a task: the stopwatch of a task, or time added by han
 
 **Skills and languages**: choosing a skill or a language, in the same list, shows the week of all the staff who have that skill or speak that language, with a **coverage** line: how many of them are there each day (an absence removes them); a day at zero is red. Founders also see their tasks and deadlines there; the others, the coverage and the slots. The coverage also shows for a team.
 
-**Shared plannings**: a founder creates a shared planning (« On call », « L1 desk »…) and chooses its members, people and teams. Its members put **slots** in it (« slot » at the top of a day): title, start and end, the person (or « unfilled »), the skill asked for, **every week** until a date or not. A slot is edited with one click. Everyone finds their slots, in purple, in their own planning and their iCal feed; the shared planning also shows its members' coverage.
+**Shared plannings** (**Planning → Shared plannings**): a founder creates a shared planning (« On call », « L1 desk »…) and chooses its members, people and teams. Its members put **slots** in it: title, start and end, the person (or « unfilled »), the skill asked for, **every week** until a date or not. Everyone finds their slots, in purple, in their own planning and their iCal feed; the shared planning also shows its members' coverage.
+
+Every shared planning has its **page**: what comes, the repetitions, the typical weeks, the history, and on the right its members and settings.
+
+**To sort out**, at the top of the planning, looks at the next 14 days in the shared plannings you can see:
+
+| What is reported | Rule |
+|---|---|
+| Unfilled | Nobody is on the slot |
+| Person gone | The person is no longer a member of the planning |
+| Person absent | An absence covers part of the slot (its reason is not shown) |
+| Two slots at once | The same person has two overlapping slots |
+| Missing skill | The person does not have the skill asked for |
+| Hours with nobody | An hour to cover without any slot, 15 minutes at least |
+| Too many hours | From Monday to Sunday, more hours than the planning's limit |
+
+A line opens on the people available, the least busy first: one click gives them the slot. The **hours to cover** (those of the space, or a calendar) and the **hours per week** are set on the page, by a founder.
+
+**By person** shows one line per person, with their hours of the week. A slot is dragged to another time or another person, or opened with a click.
+
+A **repeated slot** is changed **this time only**, **this time and the next ones**, or as a whole; it can also be skipped once. The **Repetitions** tab of the page lists these exceptions and restores them.
+
+A **typical week** is written once, by hand or from a week already done, then applied over a period of six months at most. The preview shows every slot before it is written, with what does not hold; a slot already there is not doubled. The **History** lets you take everything back at once, except the slots changed since.
+
+A person is **told** when someone else gives them, moves or takes back a slot; they choose how in **Profile → Notifications**, « Planning slot » line. If two people change the same slot, the second one sees what it became and nothing is overwritten.
 
 **In my calendar (iCal)** gives a secret link to add to Google Calendar, Outlook or Calendar: your planned tasks, your tickets' deadlines and your absences (30 days back, 90 ahead). The link is kept hashed; creating a new one, or removing it, cuts the old one.
 

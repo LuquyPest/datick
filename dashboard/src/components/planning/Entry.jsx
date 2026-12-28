@@ -19,11 +19,12 @@ export default function Entry({ entry, ctx, compact = false, tight = false, sing
       <span className={line}>
         <span>{compact ? time(start) : `${time(start)}–${time(end)}`}</span> · <span translate="no">{item.title}</span>{' · '}
         {item.username ? <span translate="no">{item.username}</span> : <span>à pourvoir</span>}
+        {item.changed && !compact && <> <span className="opacity-80">(changé cette fois)</span></>}
         {!ctx.sharedId && !compact && <span translate="no">{` (${item.planning})`}</span>}
       </span>
     );
     return ctx.sharedId
-      ? <button type="button" onClick={() => ctx.onSlot(item)} className={`${box} hover:underline`} style={style}>{text}</button>
+      ? <button type="button" draggable onDragStart={e => { e.dataTransfer.setData('text/slot', item.key); e.dataTransfer.setData('text/offset', String(Math.round(e.clientY - e.currentTarget.getBoundingClientRect().top))); }} onClick={() => ctx.onSlot(item)} className={`${box} hover:underline`} style={style}>{text}</button>
       : <p className={box} style={style}>{text}</p>;
   }
   const todo = item.state === 'todo';

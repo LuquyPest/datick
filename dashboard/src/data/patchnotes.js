@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v22.3.0',
+    date: 'à venir',
+    title: 'Le planning dit ce qui ne tient pas',
+    titleEn: 'The planning says what does not hold',
+    changes: [
+      { type: 'new', text: '« À régler » en tête du planning : créneau à pourvoir, donné à quelqu\'un d\'absent, en double, sans la compétence demandée, heures sans personne, trop d\'heures dans la semaine. Les personnes disponibles sont proposées : un clic donne le créneau.', en: '« To sort out » at the top of the planning: slots to fill, given to someone absent, doubled, without the skill asked for, hours with nobody, too many hours in the week. The people available are offered: one click gives the slot.' },
+      { type: 'new', text: 'Vue « Par personne » : une ligne par personne, ses heures de la semaine, et une ligne pour les créneaux à pourvoir. Un créneau se glisse vers une autre personne.', en: '« By person » view: one line per person, their hours of the week, and one line for the slots to fill. A slot can be dragged to someone else.' },
+      { type: 'new', text: 'Un créneau qui se répète se change ou se saute une seule fois, à partir d\'une date, ou en entier. Il garde son heure au passage à l\'heure d\'été.', en: 'A repeated slot can be changed or skipped this time only, from a date on, or as a whole. It keeps its time when the clocks change.' },
+      { type: 'new', text: 'Semaines types : écrites une fois, posées sur une période. Chaque créneau se voit avant d\'être écrit, et l\'ensemble se retire d\'un coup.', en: 'Typical weeks: written once, applied over a period. Every slot is seen before it is written, and the whole can be taken back at once.' },
+      { type: 'new', text: 'Chaque planning commun a sa fiche : ce qui vient, ce qui se répète, ses semaines types, ses membres, les heures à couvrir et son historique.', en: 'Every shared planning has its own page: what comes, what repeats, its typical weeks, its members, the hours to cover and its history.' },
+      { type: 'new', text: 'Une personne est prévenue quand un créneau lui est donné, déplacé ou retiré : sur le dashboard et par Discord, selon ses réglages de notification.', en: 'A person is told when a slot is given to them, moved or taken back: on the dashboard and by Discord, according to their notification settings.' },
+      { type: 'fix', text: 'Changer un créneau répété depuis une date plus tardive ne déplace plus le début de la répétition. Deux personnes ne s\'écrasent plus : la seconde voit ce qu\'il est devenu.', en: 'Changing a repeated slot from a later date no longer moves the start of the repetition. Two people no longer overwrite each other: the second one sees what it became.' },
+    ],
+  },
+  {
     version: 'v22.2.0',
     date: '28 décembre 2026',
     title: 'La satisfaction, de l\'enquête aux notes à traiter',

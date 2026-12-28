@@ -111,6 +111,8 @@ const ACTIONS = {
   change_blackout:          ['Période bloquée des changements', 'config'],
   gdpr_register:            ['Registre des traitements complété', 'config'],
   shared_planning:          ['Planning commun créé', 'config'],
+  shared_planning_update:   ['Planning commun modifié', 'config'], // v22.3
+  shared_planning_delete:   ['Planning commun supprimé', 'config'],
   space_export:             ['Sauvegarde de l\'espace téléchargée', 'config'],
   space_backup_schedule:    ['Sauvegarde planifiée réglée', 'config'],
   space_backup_sent:        ['Sauvegarde planifiée envoyée', 'config'],
