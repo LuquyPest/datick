@@ -199,6 +199,7 @@ function Calendar({ id }) {
         <h2 id="hors-horaires" className="text-sm font-semibold text-ink-1">En dehors des horaires</h2>
         <label className="flex items-start gap-2 text-xs text-ink-1"><input type="checkbox" checked={c.outsideReply} onChange={e => set({ outsideReply: e.target.checked })} className="accent-primary mt-0.5" /><span>Prévenir le demandeur qui ouvre un ticket hors horaires (« le support est fermé, nous revenons le … »)</span></label>
         {c.outsideReply && <textarea value={c.outsideText} onChange={e => set({ outsideText: e.target.value })} rows={3} maxLength={1000} placeholder="Message personnalisé (facultatif ; sinon le message standard dans la langue du demandeur, avec la réouverture)" aria-label="Message hors horaires" className={INPUT} />}
+        <Link to="/reglages/messages-envoyes/hours" className="inline-block text-xs py-1 text-primary-light hover:underline">Voir le message standard</Link>
       </section>
       {isNew ? <p className="text-xs text-ink-3">Une fois créé, choisis-le pour l'espace dans la liste, ou pour une équipe.</p> : (
         <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-overlay/6"><Link to={LIST} className="text-xs py-1 text-primary-light hover:underline">Choisir les horaires de l'espace</Link><button type="button" onClick={remove} disabled={busy} className={`${SECONDARY} ml-auto hover:text-red-400`}><Trash2 size={12} aria-hidden="true" />Supprimer</button></div>

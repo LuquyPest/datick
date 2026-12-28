@@ -1,5 +1,8 @@
-import React from 'react';
-import { Bot, Check, CircleCheckBig, Hash, Languages, Layers, ListTree, Loader2, MessageSquareText, Palette, Upload, Wand2, Zap } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../../api';
+import { getLang } from '../../i18n';
+import { Bot, Check, CircleCheckBig, Hash, Languages, Layers, ListTree, Loader2, MessageSquareText, Palette, Pencil, Upload, Wand2, Zap } from 'lucide-react';
 import SubjectRules from '../../components/SubjectRules';
 import SubjectTreeEditor from '../../components/SubjectTreeEditor';
 import { LEVEL_LABELS, URGENCY_LABELS, IMPACT_LABELS } from '../../utils/priorityLevels';
@@ -8,12 +11,30 @@ import { LANG_WORDS } from '../../settings/words';
 import MessageColorsPicker from '../../components/MessageColorsPicker';
 import { DEFAULT_MESSAGE_COLORS } from '../../utils/messageColors';
 
+// The two messages everybody changes, as they are now; they are written on their own page (v22.1)
+function TwoMessages() {
+  const [list, setList] = useState(null);
+  useEffect(() => { api.get('/outgoing', { params: { lang: getLang() } }).then(r => setList(r.data.messages)).catch(() => setList([])); }, []);
+  return (
+    <ul className="divide-y divide-overlay/6 text-sm">
+      {[['welcome', 'Bienvenue', 'Dès que le ticket est ouvert.'], ['closed', 'Ticket fermé', 'À la fermeture.']].map(([id, name, when]) => {
+        const m = list?.find(x => x.id === id);
+        return (
+          <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
+            <div className="min-w-0 flex-1 basis-56"><p className="font-medium text-ink-1">{name}</p><p className="text-xs text-ink-3"><span>{when}</span>{m && <>{' '}<span>{m.custom ? 'Personnalisé' : 'Texte de Datick'}</span></>}</p><p translate="no" className="mt-1 min-h-4 line-clamp-2 text-xs text-ink-2 wrap-anywhere">{m?.text.replace(/\*\*/g, '')}</p></div>
+            <Link to={`/reglages/messages-envoyes/${id}`} aria-label={`Modifier : ${name}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-overlay/8 px-3 py-1.5 text-xs text-ink-2 hover:text-ink-1"><Pencil size={12} aria-hidden="true" />Modifier</Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 // Réglages → page « general » (v11: split out of pages/Settings.jsx; the state stays in Settings)
 export default function GeneralTab(props) {
   const show = part => !props.parts || props.parts.includes(part);
   const { cfg, setCfg, discord, panel, botIdentity, botNickname, setBotNickname, avatarPreview, savingIdentity, avatarInputRef, set, handleAvatarFile, saveIdentity } = props;
   const subjects = cfg.ticketSubjects || [], custom = Object.keys(cfg.subjectSla || {}).length, incidents = Object.values(cfg.subjectTypes || {}).filter(t => t === 'incident').length;
-  const written = [cfg.welcomeMessage, cfg.closeMessage].filter(Boolean).length;
   return (
     <div {...panel('general')} className="space-y-5">
   {/* Bot Discord identity (per-guild) */}
@@ -125,15 +146,9 @@ export default function GeneralTab(props) {
         maxLength={50} className={BASE} />
     </Field>
   </Section>)}
-  {show('messages') && (<Section id="messages" icon={MessageSquareText} title="Messages de bienvenue et de fermeture" fields={['welcomeMessage', 'closeMessage']} summary={written ? `${written} message(s) sur 2 écrit(s) par l'équipe` : 'Les messages standard de Datick'}>
-    <Field label="Message de bienvenue DM" hint="Envoyé à l'utilisateur lors de la création du ticket">
-      <textarea value={cfg.welcomeMessage || ''} onChange={e => set('welcomeMessage', e.target.value)} rows={3} maxLength={2000}
-        className={BASE + " resize-none"} />
-    </Field>
-    <Field label="Message de fermeture DM" hint="Envoyé à l'utilisateur quand son ticket est fermé (facultatif)">
-      <textarea value={cfg.closeMessage || ''} onChange={e => set('closeMessage', e.target.value)} rows={2} maxLength={2000}
-        className={BASE + " resize-none"} />
-    </Field>
+  {show('messages') && (<Section id="messages" icon={MessageSquareText} title="Messages de bienvenue et de fermeture" fields={['welcomeMessage', 'closeMessage']} summary="Leurs textes sont dans « Messages envoyés »">
+    <TwoMessages />
+    <Link to="/reglages/messages-envoyes" className="inline-block text-xs text-primary-light underline">Tous les messages envoyés</Link>
   </Section>)}
 
   {/* v12.1: colours of the messages of a ticket, imposed on the whole team (otherwise each person chooses) */}

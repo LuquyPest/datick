@@ -18,6 +18,24 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v22.1.0',
+    date: 'à venir',
+    title: 'Messages envoyés : tous au même endroit',
+    titleEn: 'Messages sent: all in one place',
+    changes: [
+      { type: 'new', text: 'Réglages → Messages envoyés : tout ce que Datick écrit tout seul aux demandeurs et à l\'équipe, avec le moment, le moyen, la personne, le texte actuel, et pourquoi un message ne part pas.', en: 'Settings → Messages sent: everything Datick writes by itself to requesters and to the team, with the moment, the way, the person, the current text, and why a message does not leave.' },
+      { type: 'new', text: 'Chaque message a sa fiche : ses textes dans les 6 langues, ses variables à insérer d\'un clic, l\'aperçu sur Discord, par e-mail et sur les messageries.', en: 'Each message has its sheet: its texts in the 6 languages, its variables to add in one click, the preview on Discord, by e-mail and on messaging apps.' },
+      { type: 'new', text: 'Un essai du texte de l\'écran, même pas enregistré, envoyé à toi seul sur Discord ou par e-mail.', en: 'A test of the text on the screen, even unsaved, sent to you alone on Discord or by e-mail.' },
+      { type: 'new', text: 'Des modèles, le retour au texte d\'origine et les 50 versions précédentes de chaque message.', en: 'Templates, the way back to the original text and the last 50 versions of each message.' },
+      { type: 'new', text: 'Un message de bienvenue propre à certains sujets s\'écrit maintenant dans le dashboard.', en: 'A welcome message for some subjects can now be written in the dashboard.' },
+      { type: 'impr', text: 'Une variable inconnue ou un lien retiré est signalé avant d\'enregistrer. Un ancien texte dans ce cas continue de partir et la liste le montre.', en: 'An unknown variable or a link taken out is reported before saving. An older text in this case still leaves and the list shows it.' },
+      { type: 'impr', text: '{guild} (le nom de l\'espace) marche dans tous les textes réécrits ; {id} et {subject} aussi dans les textes uniques de bienvenue et de fermeture.', en: '{guild} (the name of the space) works in every rewritten text; {id} and {subject} also in the single welcome and closing texts.' },
+      { type: 'impr', text: 'Deux personnes sur le même texte : rien n\'est écrasé, les deux textes sont montrés.', en: 'Two people on the same text: nothing is overwritten, both texts are shown.' },
+      { type: 'fix', text: 'La bienvenue d\'un ticket ouvert par l\'API suit la langue et les textes de l\'espace.', en: 'The welcome of a ticket opened through the API follows the language and the texts of the space.' },
+      { type: 'tech', text: 'Migration 222 : une table ajoutée pour les versions des messages.', en: 'Migration 222: a table added for the versions of the messages.' },
+    ],
+  },
+  {
     version: 'v22.0.0',
     date: '28 décembre 2026',
     title: 'Des réglages qui ne s\'écrasent plus',

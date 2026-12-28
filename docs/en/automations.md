@@ -164,9 +164,21 @@ In **Notifications → Settings** (the same as **Profile → Notifications**), s
 - **Do not disturb**: for 1 hour, 4 hours, until tomorrow 8 am or until a date (30 days at most), and **quiet hours** every day (for example 22:00 to 07:00, in your time zone). Meanwhile nothing interrupts you: no pop-up, no browser notification, no Discord DM (requested approvals, reminders and low ratings included), no SMS. Everything stays in the centre, marked with a moon; e-mails follow what you set in your profile.
 - **E-mail digest**: every day or every Monday, at the chosen hour, what is still unread, to your account's verified address and in your language. Nothing is sent when everything is read.
 
-### Messages sent to the requester
+### Messages sent
 
-Further down, **Messages sent to the requester**: the automatic messages (ticket created, waiting, in progress, solution proposed, outside the hours, ticket closed…) can be rewritten **in each of the 6 languages**; the requester gets the one in their language, on Discord, by e-mail or on the portal. The variables of the standard text (`{id}`, `{days}`, `{when}`…) stay available, an unknown variable is refused; **Preview** shows the text with sample values. An emptied text goes back to the standard one.
+**Settings → Messages sent** brings together everything Datick writes by itself, to requesters and to the team: when the message leaves, by which way, to whom, what it says today, and whether it is customised. A message that does not leave says why (option off, way not connected). What needs correcting is at the top of the page.
+
+The sheet of a message:
+
+- **Texts**: one per language (6) or, for the welcome and the closing, the same for everybody. The welcome can also have a text for some subjects.
+- **Variables**: click « Ticket number » or « Name of the space » to add it where the cursor is. An unknown variable, or a link taken out, is reported before saving.
+- **Preview**: what the text gives on Discord, by e-mail and on messaging apps, with sample values.
+- **Send me a test**: the text on the screen, even unsaved, on your Discord or to your confirmed address. Nobody else receives it. 10 tests per 10 minutes.
+- **Templates**, **Back to the original text** and **Previous versions** (the last 50).
+
+Which text leaves? The first that exists: the one of the subject, the single text, the one in the requester's language, the one of Datick. If somebody changes the same text while you write, nothing is overwritten: the page shows both.
+
+Account e-mails (invitation, password…) and notices to the team can be read here, but their text cannot be changed. The answers written in a rule or a calendar are listed too and open on their own sheet.
 
 ## Public statistics
 

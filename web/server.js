@@ -402,6 +402,7 @@ app.use('/api/sla-policies', withGuild(['support', 'fondateur']), require('./rou
 app.use('/api/server-health', withGuild(['support', 'fondateur']), require('./routes/health'));
 app.use('/api/absences',    withGuild(['support', 'fondateur']), require('./routes/absences'));
 app.use('/api/messages',    withGuild(['support', 'fondateur']), require('./routes/messages'));
+app.use('/api/outgoing',    withGuild(['fondateur']),            require('./routes/outgoing')); // what Datick writes by itself (v22.1)
 app.use('/api/analytics',   withGuild(['support', 'fondateur']), require('./routes/analytics'));
 app.use('/api/goals',       withGuild(['support', 'fondateur']), require('./routes/goals'));
 app.use('/api/api-keys',    withGuild(['fondateur']),            require('./routes/apiKeys'));

@@ -42,7 +42,7 @@ The bot needs **Manage Channels** and **Manage Roles** to create private channel
 ## 3. Messages and language
 
 In **Settings → Name, language and messages**:
-- **Messages**: welcome message sent by DM when the ticket opens, closing message;
+- **Messages**: the welcome and closing messages, which open in **Settings → Messages sent** with all the others (see [Automations](./automations#messages-sent));
 - **Bot language**: language of the messages to members — English, French, Spanish, German, Italian, Portuguese, or automatic (their Discord language);
 - **Bot appearance on this server**: nickname and picture of the bot, on this server only.
 

@@ -385,12 +385,15 @@ function createManager(db, client, guildId) {
   async function sendWelcomeDm(user, created, subject = null, ticketId = null) {
     // ticketId is required for the DM header (server + ticket); kept optional for old callers
     if (!created) return;
-    const cfg = await getGuildConfig(db);
-    let welcomeText = cfg.welcome_message || t('welcome.default');
+    const i18n = require('./i18n');
+    // Opened by the API: nobody has set the language nor the texts of the space yet
+    if (i18n.space() !== gid) return i18n.inMemberLang(user.id, gid, client, () => sendWelcomeDm(user, created, subject, ticketId));
+    const cfg = await getGuildConfig(db), own = text => i18n.fillOwn(text, { id: ticketId ?? undefined, subject });
+    let welcomeText = cfg.welcome_message ? own(cfg.welcome_message) : t('welcome.default', { id: ticketId ?? undefined });
     if (subject) {
       try {
         const subjectMsgs = parseJsonField(cfg.subject_welcome_messages, {});
-        if (subjectMsgs[subject]) welcomeText = subjectMsgs[subject];
+        if (subjectMsgs[subject]) welcomeText = own(subjectMsgs[subject]);
       } catch {}
     }
     const welcomeEmbed = new EmbedBuilder()
@@ -474,7 +477,7 @@ function createManager(db, client, guildId) {
       .setColor(0x6366f1)
       .setAuthor(ticketContextAuthor(client, gid, ticket))
       .setTitle(t('closed.title', { id: ticket.id }))
-      .setDescription(cfg.close_message || t('closed.body'))
+      .setDescription(cfg.close_message ? require('./i18n').fillOwn(cfg.close_message, { id: ticket.id, subject: ticket.subject }) : t('closed.body'))
       .addFields(
         { name: t('closed.duration'), value: duration2, inline: true },
         closedByUser.member

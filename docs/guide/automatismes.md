@@ -164,9 +164,21 @@ Dans **Notifications → Réglages** (les mêmes que **Profil → Notifications*
 - **Ne pas déranger** : pendant 1 heure, 4 heures, jusqu'à demain 8 h ou jusqu'à une date (30 jours au plus), et des **heures calmes** chaque jour (par exemple 22:00 à 07:00, dans ton fuseau horaire). Pendant ce temps, rien ne t'interrompt : ni bulle, ni notification du navigateur, ni message privé Discord (validations demandées, rappels et notes basses compris), ni SMS. Tout reste dans le centre, marqué d'une lune ; les e-mails suivent ce que tu as réglé dans ton profil.
 - **Résumé par e-mail** : chaque jour ou chaque lundi, à l'heure choisie, ce qui est encore non lu, à l'adresse vérifiée de ton compte et dans ta langue. Rien n'est envoyé quand tout est lu.
 
-### Les messages envoyés au demandeur
+### Les messages envoyés
 
-Plus bas, **Messages envoyés au demandeur** : les messages automatiques (ticket créé, en attente, en cours, solution proposée, hors horaires, ticket fermé…) se réécrivent **dans chacune des 6 langues** ; le demandeur reçoit celle de sa langue, sur Discord, par e-mail ou sur le portail. Les variables du texte standard (`{id}`, `{days}`, `{when}`…) restent disponibles, une variable inconnue est refusée ; **Aperçu** montre le texte avec des valeurs d'exemple. Un texte vidé revient au texte standard.
+**Réglages → Messages envoyés** rassemble tout ce que Datick écrit tout seul, aux demandeurs et à l'équipe : quand le message part, par où, à qui, ce qu'il dit aujourd'hui, et s'il est personnalisé. Un message qui ne part pas dit pourquoi (option coupée, moyen non branché). Ce qui mérite une correction est en haut de la page.
+
+La fiche d'un message :
+
+- **Textes** : un par langue (6), ou, pour la bienvenue et la fermeture, le même pour tout le monde. La bienvenue peut aussi avoir un texte pour certains sujets.
+- **Variables** : clique sur « Numéro du ticket » ou « Nom de l'espace » pour l'ajouter là où est le curseur. Une variable inconnue, ou un lien retiré, est signalé avant d'enregistrer.
+- **Aperçu** : ce que donne le texte sur Discord, par e-mail et sur les messageries, avec des valeurs d'exemple.
+- **M'envoyer un essai** : le texte de l'écran, même pas enregistré, sur ton Discord ou à ton adresse confirmée. Personne d'autre ne le reçoit. 10 essais par 10 minutes.
+- **Modèles**, **Revenir au texte d'origine** et **Versions précédentes** (les 50 dernières).
+
+Quel texte part ? Le premier qui existe : celui du sujet, le texte unique, celui de la langue du demandeur, celui de Datick. Si quelqu'un change le même texte pendant que tu écris, rien n'est écrasé : la page montre les deux.
+
+Les e-mails de compte (invitation, mot de passe…) et les avis à l'équipe se lisent ici, mais leur texte ne se change pas. Les réponses écrites dans une règle ou un horaire sont listées aussi et s'ouvrent sur leur propre fiche.
 
 ## Statistiques publiques
 

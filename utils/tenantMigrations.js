@@ -3426,6 +3426,22 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    // v22.1: what a message said before, and who wrote it (utils/outgoingEdit.js)
+    version: 222,
+    name: 'Versions des messages envoyés',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS message_versions (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        message_id VARCHAR(40) NOT NULL,
+        actor_id   VARCHAR(80) DEFAULT NULL,
+        actor_tag  VARCHAR(100) DEFAULT NULL,
+        state      MEDIUMTEXT NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_message (message_id, id)
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -1,0 +1,1469 @@
+{
+ "list": {
+  "messages": [
+   {
+    "id": "faq",
+    "group": "opening",
+    "kind": "text",
+    "ways": [
+     "discord"
+    ],
+    "text": "Ces réponses pourraient t'aider. Si ce n'est pas le cas, ouvre un ticket : ton message sera transmis au staff.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "subjectChoice",
+    "group": "opening",
+    "kind": "text",
+    "ways": [
+     "discord"
+    ],
+    "text": "Ton message est bien noté. Quel est le **sujet de ton ticket** ?\nChoisis-le ci-dessous, ou « Autre sujet » pour l'écrire toi-même.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "welcome",
+    "group": "opening",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Merci, on lit ta demande.",
+    "custom": true,
+    "one": false,
+    "langs": [
+     "fr"
+    ],
+    "off": null,
+    "looks": [],
+    "by": "Lina",
+    "at": "2026-12-20T10:00:00.000Z"
+   },
+   {
+    "id": "hours",
+    "group": "opening",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Ta demande est bien enregistrée. Nous sommes fermés en ce moment : nous te répondons dès la réouverture, lundi 4 janvier à 09:00.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "hours-off",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "incident",
+    "group": "opening",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "📢 Problème connu en cours",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "dailyLimit",
+    "group": "opening",
+    "kind": "text",
+    "ways": [
+     "discord"
+    ],
+    "text": "Tu as déjà ouvert **3** ticket(s) aujourd'hui.\nTu pourras en ouvrir un nouveau demain.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "staffOpen",
+    "group": "opening",
+    "kind": "text",
+    "ways": [
+     "discord"
+    ],
+    "text": "Un membre de l'équipe a ouvert le ticket #42 pour te contacter. Réponds simplement ici pour lui répondre.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "reply",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Réponds ici pour écrire dans le ticket #42",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "push",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "push"
+    ],
+    "text": "Le support t'a répondu. Ouvre la conversation pour la lire.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "no-way",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "stageOpen",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Il sera repris par le staff dès que possible.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "stageWaiting",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Le staff attend une information. Si on t'a demandé quelque chose, réponds ici.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "stageProgress",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Un membre du staff s'en occupe.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "silenceWarn",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Le staff t'a répondu mais nous n'avons pas eu de nouvelle depuis 24 h.\nSans message de ta part dans les 48 h, le ticket sera fermé automatiquement.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "added",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord"
+    ],
+    "text": "Tu peux suivre et participer à ce ticket : réponds à ce message privé pour écrire dedans.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "merged",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Regroupé avec {ticket}.",
+    "custom": true,
+    "one": false,
+    "langs": [
+     "fr"
+    ],
+    "off": null,
+    "looks": [
+     {
+      "code": "unknown",
+      "lang": "fr",
+      "variable": "ticket"
+     }
+    ],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "split",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Une partie de ton ticket #41 est suivie à part dans le ticket #42 « Commande perdue ». Réponds ici pour cette partie ; le reste continue dans le ticket #41.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "voice",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord"
+    ],
+    "text": "L'équipe te propose d'échanger à l'oral pour le ticket #42 : https://…\nLe salon sera supprimé à la fermeture du ticket.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "incidentUpdate",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "📢 Point sur l'incident en cours",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "incidentResolved",
+    "group": "open",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "✅ Problème résolu",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "resolution",
+    "group": "end",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Le support pense avoir résolu ta demande. Si c'est bon, confirme-le ; sinon réponds simplement, le ticket reprend.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "resolution-off",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "closed",
+    "group": "end",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Merci de nous avoir contactés. Ton ticket a été traité et fermé.",
+    "custom": true,
+    "one": false,
+    "langs": [
+     "en"
+    ],
+    "off": null,
+    "looks": [
+     {
+      "code": "languages",
+      "langs": [
+       "en"
+      ]
+     }
+    ],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "silenceClosed",
+    "group": "end",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Fermé après 72 h sans réponse de ta part. Tu peux en ouvrir un nouveau à tout moment.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "survey",
+    "group": "end",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "**Comment s'est passée ton expérience avec notre équipe ?**",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "ratingThanks",
+    "group": "end",
+    "kind": "text",
+    "ways": [
+     "discord"
+    ],
+    "text": "Ton avis nous aide à améliorer la qualité du support.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "reopened",
+    "group": "end",
+    "kind": "text",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Ton ticket a été réouvert. Tu peux continuer à répondre ici.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "blocked",
+    "group": "other",
+    "kind": "text",
+    "ways": [
+     "discord"
+    ],
+    "text": "Tu as été bloqué et ne peux plus ouvrir de tickets.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "unblocked",
+    "group": "other",
+    "kind": "text",
+    "ways": [
+     "discord"
+    ],
+    "text": "Tu as été retiré de la blacklist et peux à nouveau ouvrir des tickets.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "followLink",
+    "group": "other",
+    "kind": "text",
+    "ways": [
+     "web"
+    ],
+    "text": "Voici ton nouveau lien de suivi : le précédent ne marche plus.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "chatStart",
+    "group": "other",
+    "kind": "text",
+    "ways": [
+     "messaging"
+    ],
+    "text": "Bonjour ! Écris ta demande ici, avec une photo ou un fichier si besoin : l'équipe te répondra dans cette conversation.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "no-way",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "phoneBusy",
+    "group": "other",
+    "kind": "text",
+    "ways": [
+     "voice"
+    ],
+    "text": "Personne ne peut répondre pour le moment. Laissez un message après le bip, nous vous rappellerons.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "no-way",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "mailFooter",
+    "group": "other",
+    "kind": "text",
+    "ways": [
+     "email"
+    ],
+    "text": "Répondez à cet e-mail pour ajouter un message à votre demande.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "thirdParty",
+    "group": "other",
+    "kind": "text",
+    "ways": [
+     "email"
+    ],
+    "text": "Répondez à cet e-mail pour poursuivre la conversation.",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "loanReminder",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — « Facturation » est à rendre le 4 janv. 2027",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "loanLate",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — « Facturation » devait être rendu le 4 janv. 2027",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "signatureRequest",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — signature demandée : Commande perdue",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "orgInvite",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — Camille vous a ajouté à Acme",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "orgReport",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — rapport de janvier 2027 : Acme",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "statusConfirm",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — confirmez votre abonnement à l'état des services",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "statusIncident",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — incident : Commande perdue",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "statusUpdate",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — mise à jour : Commande perdue",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "statusResolved",
+    "group": "other",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — résolu : Commande perdue",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "team-ticket_created",
+    "group": "team",
+    "kind": "event",
+    "ways": [
+     "dashboard",
+     "email"
+    ],
+    "text": "Nouveau ticket #42 de Camille",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "team-member_reply",
+    "group": "team",
+    "kind": "event",
+    "ways": [],
+    "text": "Message de Camille · #42",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "nobody",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "team-staff_reply",
+    "group": "team",
+    "kind": "event",
+    "ways": [],
+    "text": "Camille a répondu · #42",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "nobody",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "team-note",
+    "group": "team",
+    "kind": "event",
+    "ways": [],
+    "text": "Note de Camille · #42",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "nobody",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "team-assigned",
+    "group": "team",
+    "kind": "event",
+    "ways": [],
+    "text": "Ticket #42 attribué par Camille",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "nobody",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "team-stage",
+    "group": "team",
+    "kind": "event",
+    "ways": [],
+    "text": "Ticket #42 : statut changé (Camille)",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "nobody",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "team-closed",
+    "group": "team",
+    "kind": "event",
+    "ways": [],
+    "text": "Ticket #42 fermé par Camille",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "nobody",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "team-sla_breached",
+    "group": "team",
+    "kind": "event",
+    "ways": [],
+    "text": "Ticket #42 : objectif dépassé",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": "nobody",
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "mention",
+    "group": "team",
+    "kind": "text",
+    "ways": [
+     "dashboard",
+     "push",
+     "discord"
+    ],
+    "text": "**Camille** t'a mentionné dans une note interne :",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "approvalRequest",
+    "group": "team",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — ton accord est demandé (ticket #42)",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "staffDigest",
+    "group": "team",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — 3 notification(s) non lue(s)",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "assetExpiry",
+    "group": "team",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — Commande perdue",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "scheduledReport",
+    "group": "team",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Serveur Test — Facturation",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "invitation",
+    "group": "account",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Invitation à rejoindre Serveur Test sur Datick",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "loginLink",
+    "group": "account",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Ton lien de connexion à Datick",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "passwordReset",
+    "group": "account",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Réinitialiser ton mot de passe Datick",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "verifyEmail",
+    "group": "account",
+    "kind": "mail",
+    "ways": [
+     "web"
+    ],
+    "text": "Confirme ton adresse e-mail sur Datick",
+    "custom": false,
+    "one": false,
+    "langs": [],
+    "off": null,
+    "looks": [],
+    "by": null,
+    "at": null
+   },
+   {
+    "id": "rule-2",
+    "group": "open",
+    "kind": "elsewhere",
+    "name": "Relance après 2 jours",
+    "ways": [
+     "discord",
+     "email",
+     "web",
+     "messaging"
+    ],
+    "text": "Bonjour, as-tu une réponse ?",
+    "more": 0,
+    "custom": true,
+    "href": "/reglages/regles/2",
+    "off": null,
+    "looks": [],
+    "langs": []
+   }
+  ],
+  "language": "fr",
+  "open": {
+   "discord": true,
+   "email": true,
+   "web": true,
+   "messaging": false,
+   "push": false,
+   "voice": false,
+   "dashboard": true,
+   "sms": true,
+   "slack": true,
+   "teams": true
+  }
+ },
+ "sheets": {
+  "welcome": {
+   "id": "welcome",
+   "group": "opening",
+   "kind": "text",
+   "event": null,
+   "ways": [
+    "discord",
+    "email",
+    "web",
+    "messaging"
+   ],
+   "open": {
+    "discord": true,
+    "email": true,
+    "web": true,
+    "messaging": false,
+    "push": false,
+    "voice": false,
+    "dashboard": true,
+    "sms": true,
+    "slack": true,
+    "teams": true
+   },
+   "setting": null,
+   "language": "fr",
+   "off": null,
+   "looks": [],
+   "parts": [
+    {
+     "role": "title",
+     "key": "welcome.title",
+     "variables": [
+      "id",
+      "guild"
+     ],
+     "standard": {
+      "fr": "🎫 Ticket #{id} créé",
+      "en": "🎫 Ticket #{id} created",
+      "es": "🎫 Ticket #{id} creado",
+      "de": "🎫 Ticket #{id} erstellt",
+      "it": "🎫 Ticket #{id} creato",
+      "pt": "🎫 Ticket #{id} criado"
+     }
+    },
+    {
+     "role": "body",
+     "key": "welcome.default",
+     "variables": [
+      "guild"
+     ],
+     "standard": {
+      "fr": "Ton ticket a été créé. Le support va te répondre bientôt.",
+      "en": "Your ticket has been created. The support team will answer you soon.",
+      "es": "Tu ticket ha sido creado. El equipo de soporte te responderá pronto.",
+      "de": "Dein Ticket wurde erstellt. Das Support-Team antwortet dir bald.",
+      "it": "Il tuo ticket è stato creato. Il team di supporto ti risponderà presto.",
+      "pt": "Seu ticket foi criado. A equipe de suporte vai responder em breve."
+     }
+    },
+    {
+     "role": "footer",
+     "key": "welcome.footer",
+     "variables": [
+      "guild"
+     ],
+     "standard": {
+      "fr": "Réponds ici pour envoyer un message au staff",
+      "en": "Reply here to send a message to the staff",
+      "es": "Responde aquí para enviar un mensaje al equipo",
+      "de": "Antworte hier, um dem Team eine Nachricht zu senden",
+      "it": "Rispondi qui per inviare un messaggio al team",
+      "pt": "Responda aqui para enviar uma mensagem à equipe"
+     }
+    }
+   ],
+   "state": {
+    "one": null,
+    "subjects": {
+     "Paiement": "On regarde ton paiement."
+    },
+    "texts": {
+     "fr": {
+      "welcome.default": "Merci, on lit ta demande."
+     }
+    }
+   },
+   "oneText": true,
+   "bySubject": true,
+   "oneVariables": [
+    "id",
+    "subject",
+    "guild"
+   ],
+   "subjects": [
+    "Paiement",
+    "Compte"
+   ],
+   "calendars": [],
+   "models": [
+    {
+     "id": "short",
+     "texts": {
+      "fr": {
+       "welcome.default": "Bien reçu. Nous te répondons ici."
+      },
+      "en": {
+       "welcome.default": "Got it. We will answer you here."
+      },
+      "es": {
+       "welcome.default": "Recibido. Te responderemos aquí."
+      },
+      "de": {
+       "welcome.default": "Angekommen. Wir antworten dir hier."
+      },
+      "it": {
+       "welcome.default": "Ricevuto. Ti rispondiamo qui."
+      },
+      "pt": {
+       "welcome.default": "Recebido. Responderemos por aqui."
+      }
+     }
+    },
+    {
+     "id": "formal",
+     "texts": {
+      "fr": {
+       "welcome.default": "Nous avons bien reçu votre demande. Un membre de l'équipe vous répondra dans cette conversation."
+      },
+      "en": {
+       "welcome.default": "We have received your request. A member of the team will answer you in this conversation."
+      },
+      "es": {
+       "welcome.default": "Hemos recibido su solicitud. Un miembro del equipo le responderá en esta conversación."
+      },
+      "de": {
+       "welcome.default": "Wir haben Ihre Anfrage erhalten. Ein Teammitglied antwortet Ihnen in dieser Unterhaltung."
+      },
+      "it": {
+       "welcome.default": "Abbiamo ricevuto la Sua richiesta. Un membro del team Le risponderà in questa conversazione."
+      },
+      "pt": {
+       "welcome.default": "Recebemos a sua solicitação. Um membro da equipe responderá ao senhor ou à senhora nesta conversa."
+      }
+     }
+    },
+    {
+     "id": "details",
+     "texts": {
+      "fr": {
+       "welcome.default": "Ton ticket est ouvert. Pour aller plus vite, écris ici ce qui s'est passé, quand, et ajoute une capture si tu en as une."
+      },
+      "en": {
+       "welcome.default": "Your ticket is open. To go faster, write here what happened and when, and add a screenshot if you have one."
+      },
+      "es": {
+       "welcome.default": "Tu ticket está abierto. Para ir más rápido, escribe aquí qué pasó y cuándo, y añade una captura si la tienes."
+      },
+      "de": {
+       "welcome.default": "Dein Ticket ist offen. Damit es schneller geht, schreib hier, was wann passiert ist, und füge einen Screenshot hinzu, falls du einen hast."
+      },
+      "it": {
+       "welcome.default": "Il tuo ticket è aperto. Per fare prima, scrivi qui cosa è successo e quando, e aggiungi uno screenshot se ce l'hai."
+      },
+      "pt": {
+       "welcome.default": "Seu ticket está aberto. Para agilizar, escreva aqui o que aconteceu e quando, e adicione uma captura se tiver."
+      }
+     }
+    }
+   ],
+   "versions": [
+    {
+     "id": 2,
+     "by": "Lina",
+     "at": "2026-12-20T10:00:00.000Z",
+     "state": {
+      "one": null,
+      "subjects": {
+       "Paiement": "On regarde ton paiement."
+      },
+      "texts": {
+       "fr": {
+        "welcome.default": "Merci, on lit ta demande."
+       }
+      }
+     }
+    },
+    {
+     "id": 1,
+     "by": null,
+     "at": "2026-12-01T10:00:00.000Z",
+     "state": {
+      "one": "Bonjour et bienvenue.",
+      "subjects": {},
+      "texts": {}
+     }
+    }
+   ]
+  },
+  "closed": {
+   "id": "closed",
+   "group": "end",
+   "kind": "text",
+   "event": null,
+   "ways": [
+    "discord",
+    "email",
+    "web",
+    "messaging"
+   ],
+   "open": {
+    "discord": true,
+    "email": true,
+    "web": true,
+    "messaging": false,
+    "push": false,
+    "voice": false,
+    "dashboard": true,
+    "sms": true,
+    "slack": true,
+    "teams": true
+   },
+   "setting": null,
+   "language": "fr",
+   "off": null,
+   "looks": [
+    {
+     "code": "languages",
+     "langs": [
+      "en"
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "role": "title",
+     "key": "closed.title",
+     "variables": [
+      "id",
+      "guild"
+     ],
+     "standard": {
+      "fr": "🔒 Ticket #{id} fermé",
+      "en": "🔒 Ticket #{id} closed",
+      "es": "🔒 Ticket #{id} cerrado",
+      "de": "🔒 Ticket #{id} geschlossen",
+      "it": "🔒 Ticket #{id} chiuso",
+      "pt": "🔒 Ticket #{id} fechado"
+     }
+    },
+    {
+     "role": "body",
+     "key": "closed.body",
+     "variables": [
+      "guild"
+     ],
+     "standard": {
+      "fr": "Merci de nous avoir contactés. Ton ticket a été traité et fermé.",
+      "en": "Thanks for contacting us. Your ticket has been handled and closed.",
+      "es": "Gracias por contactarnos. Tu ticket ha sido atendido y cerrado.",
+      "de": "Danke, dass du uns kontaktiert hast. Dein Ticket wurde bearbeitet und geschlossen.",
+      "it": "Grazie per averci contattato. Il tuo ticket è stato gestito e chiuso.",
+      "pt": "Obrigado por entrar em contato. Seu ticket foi atendido e fechado."
+     }
+    },
+    {
+     "role": "footer",
+     "key": "reopen.hint",
+     "variables": [
+      "days",
+      "guild"
+     ],
+     "standard": {
+      "fr": "Tu peux rouvrir ce ticket pendant {days} jour(s) si le problème revient.",
+      "en": "You can reopen this ticket for {days} day(s) if the problem comes back.",
+      "es": "Puedes reabrir este ticket durante {days} día(s) si el problema vuelve a aparecer.",
+      "de": "Du kannst dieses Ticket {days} Tag(e) lang wieder öffnen, falls das Problem erneut auftritt.",
+      "it": "Puoi riaprire questo ticket per {days} giorno/i se il problema si ripresenta.",
+      "pt": "Você pode reabrir este ticket por {days} dia(s) se o problema voltar."
+     }
+    }
+   ],
+   "state": {
+    "one": null,
+    "subjects": {},
+    "texts": {
+     "en": {
+      "closed.body": "Thank you."
+     }
+    }
+   },
+   "oneText": true,
+   "bySubject": false,
+   "oneVariables": [
+    "id",
+    "subject",
+    "guild"
+   ],
+   "subjects": [],
+   "calendars": [],
+   "models": [
+    {
+     "id": "short",
+     "texts": {
+      "fr": {
+       "closed.body": "Ticket fermé. Merci, et à bientôt."
+      },
+      "en": {
+       "closed.body": "Ticket closed. Thank you, see you soon."
+      },
+      "es": {
+       "closed.body": "Ticket cerrado. Gracias y hasta pronto."
+      },
+      "de": {
+       "closed.body": "Ticket geschlossen. Danke und bis bald."
+      },
+      "it": {
+       "closed.body": "Ticket chiuso. Grazie e a presto."
+      },
+      "pt": {
+       "closed.body": "Ticket encerrado. Obrigado e até breve."
+      }
+     }
+    },
+    {
+     "id": "formal",
+     "texts": {
+      "fr": {
+       "closed.body": "Votre demande est fermée. Nous vous remercions de nous avoir contactés et restons à votre disposition."
+      },
+      "en": {
+       "closed.body": "Your request is closed. Thank you for contacting us; we remain at your disposal."
+      },
+      "es": {
+       "closed.body": "Su solicitud está cerrada. Le agradecemos que nos haya contactado y seguimos a su disposición."
+      },
+      "de": {
+       "closed.body": "Ihre Anfrage ist geschlossen. Vielen Dank für Ihre Nachricht; wir sind weiterhin für Sie da."
+      },
+      "it": {
+       "closed.body": "La Sua richiesta è chiusa. La ringraziamo per averci contattato e restiamo a disposizione."
+      },
+      "pt": {
+       "closed.body": "A sua solicitação está encerrada. Agradecemos o contato e continuamos à disposição."
+      }
+     }
+    }
+   ],
+   "versions": []
+  },
+  "invitation": {
+   "id": "invitation",
+   "group": "account",
+   "kind": "mail",
+   "event": null,
+   "ways": [
+    "web"
+   ],
+   "open": {
+    "discord": true,
+    "email": true,
+    "web": true,
+    "messaging": false,
+    "push": false,
+    "voice": false,
+    "dashboard": true,
+    "sms": true,
+    "slack": true,
+    "teams": true
+   },
+   "setting": null,
+   "language": "fr",
+   "off": null,
+   "looks": [],
+   "parts": [],
+   "state": {
+    "one": null,
+    "subjects": {},
+    "texts": {}
+   },
+   "oneText": false,
+   "bySubject": false,
+   "oneVariables": [
+    "id",
+    "subject",
+    "guild"
+   ],
+   "subjects": [],
+   "calendars": [],
+   "models": [],
+   "versions": []
+  },
+  "team-ticket_created": {
+   "id": "team-ticket_created",
+   "group": "team",
+   "kind": "event",
+   "event": "ticket_created",
+   "ways": [
+    "dashboard",
+    "email"
+   ],
+   "open": {
+    "discord": true,
+    "email": true,
+    "web": true,
+    "messaging": false,
+    "push": false,
+    "voice": false,
+    "dashboard": true,
+    "sms": true,
+    "slack": true,
+    "teams": true
+   },
+   "setting": "/reglages/notifications?partie=ticket_created",
+   "language": "fr",
+   "off": null,
+   "looks": [],
+   "parts": [],
+   "state": {
+    "one": null,
+    "subjects": {},
+    "texts": {}
+   },
+   "oneText": false,
+   "bySubject": false,
+   "oneVariables": [
+    "id",
+    "subject",
+    "guild"
+   ],
+   "subjects": [],
+   "calendars": [],
+   "models": [],
+   "versions": []
+  }
+ },
+ "ways": {
+  "invitation": {
+   "web": {
+    "subject": "Invitation à rejoindre Serveur Test sur Datick",
+    "text": "Bonjour,\n\nCamille t'invite à rejoindre l'équipe de Serveur Test sur Datick.\n\nAccepter l'invitation : https://exemple.test\n\nCe lien est valable 7 jours et ne sert qu'une fois. Si tu ne t'attendais pas à cette invitation, ignore cet e-mail.\n\n— E-mail envoyé automatiquement par Datick (https://exemple.test)."
+   }
+  }
+ }
+}
