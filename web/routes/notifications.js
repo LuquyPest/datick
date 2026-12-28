@@ -101,8 +101,22 @@ router.get('/', founders, async (req, res, next) => {
 });
 router.put('/rules', founders, async (req, res, next) => {
   try {
-    const r = await N.saveRules(req.guildDb, req.body?.rules);
-    if (r.error) return res.status(400).json({ error: r.error });
+    // v22.0: expected, the list the page showed. Changed since: 409 with the list as it is now
+    const G = require('../../utils/configGuard'), H = require('../../utils/configHistory'), plain = l => (Array.isArray(l) ? l : []).map(({ id, ...x }) => x);
+    const r = await G.alone(req.guildId, async () => {
+      const now = await N.listRules(req.guildDb);
+      if (req.body?.expected !== undefined) {
+        if (!G.same(plain(now), plain(req.body.expected))) {
+          const [ev] = await req.guildDb("SELECT actor_tag, created_at FROM audit_log WHERE action = 'notifications_update' ORDER BY id DESC LIMIT 1").catch(() => []);
+          return { status: 409, error: 'Les notifications ont changé entre-temps', conflict: { current: now, by: ev?.actor_tag || null, at: ev?.created_at || null } };
+        }
+      }
+      const done = await N.saveRules(req.guildDb, req.body?.rules);
+      // In the history of the settings, where the list can be put back (web/routes/config.js)
+      if (!done.error) await H.recordHistory(req.guildDb, req.session.user, H.diffConfig({ notificationRules: plain(now) }, { notificationRules: plain(await N.listRules(req.guildDb)) }));
+      return done;
+    });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error, ...(r.conflict ? { conflict: r.conflict } : {}) });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'notifications_update', details: { rules: (req.body.rules || []).length } });
     res.json({ rules: await N.listRules(req.guildDb) });
   } catch (err) { next(err); }

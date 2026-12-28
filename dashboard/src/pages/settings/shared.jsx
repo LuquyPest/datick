@@ -1,6 +1,7 @@
 // Shared pieces of the settings pages (v11: split out of pages/Settings.jsx)
-import React, { cloneElement, isValidElement, useId, useRef, useState } from 'react';
-import { Check, Loader2, HelpCircle, Settings2, ShieldCheck, Ticket, Hash, Sparkles, Plug, Archive, CalendarClock, Workflow, BellRing, LayoutGrid } from 'lucide-react';
+import React, { cloneElement, createContext, isValidElement, useContext, useEffect, useId, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { AlertTriangle, Check, ChevronDown, Loader2, HelpCircle, Settings2, ShieldCheck, Ticket, Hash, Sparkles, Plug, Archive, CalendarClock, Workflow, BellRing, LayoutGrid } from 'lucide-react';
 import Switch from '../../components/Switch';
 // What each ticket format does (Paramètres → Tickets)
 export const TICKET_MODE_HINT = {
@@ -13,7 +14,49 @@ export const TICKET_MODE_HINT = {
 // v12: a block says what it is for under its title; the help of a field opens with its « ? »
 // (it stays out of the way, and is no longer hidden behind the mouse alone)
 const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export function Section({ title, description, children }) {
+// v22.0: on some pages the parts are read closed — each says where it stands — and opened one at a time.
+// The one open is in the address (?partie=…), so that a link leads to it. A part opened once stays in the
+// page when it closes: what was being typed in it is not lost.
+//   changed: the settings to save · attention: what deserves a look here ({ part })
+const Folds = createContext(null);
+export function Folding({ on, changed, attention, children }) {
+  const [params, setParams] = useSearchParams();
+  const open = params.get('partie');
+  const toggle = id => setParams(p => { const n = new URLSearchParams(p); if (open === id) n.delete('partie'); else n.set('partie', id); return n; }, { replace: true });
+  return <Folds.Provider value={on ? { open, toggle, changed, attention } : null}>{children}</Folds.Provider>;
+}
+function Fold({ folds, id, title, description, summary, fields = [], icon: Icon, children }) {
+  const shown = folds.open === id, [seen, setSeen] = useState(shown), box = useRef(null);
+  if (shown && !seen) setSeen(true);
+  // The part that was open closes above: the title of this one comes back into view
+  useEffect(() => {
+    if (!shown || !box.current) return;
+    const { top } = box.current.getBoundingClientRect();
+    if (top < 0 || top > window.innerHeight - 160) box.current.scrollIntoView({ block: 'start' });
+  }, [shown]);
+  const dirty = fields.some(f => folds.changed.includes(f)), look = folds.attention.some(x => x.part === id);
+  return (
+    <section ref={box} aria-labelledby={`partie-${id}`} className="rounded-2xl border border-overlay/8 bg-surface-card scroll-mt-4">
+      <h2>
+        <button type="button" id={`partie-${id}`} onClick={() => folds.toggle(id)} aria-expanded={shown} aria-controls={`contenu-${id}`} className="flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left hover:bg-overlay/3">
+          {Icon && <Icon size={18} className="shrink-0 text-primary-light" aria-hidden="true" />}
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink-1">{title}</span>
+            {summary && <span className="block text-xs font-normal text-ink-3 wrap-anywhere line-clamp-2">{summary}</span>}
+          </span>
+          {dirty && <span className="shrink-0 rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-400">Modifié</span>}
+          {look && !dirty && <span className="inline-flex shrink-0 text-amber-400"><AlertTriangle size={16} aria-label="À regarder" role="img" /></span>}
+          <ChevronDown size={17} className={`shrink-0 text-ink-3 transition-transform motion-reduce:transition-none ${shown ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      </h2>
+      {(shown || seen) && <div id={`contenu-${id}`} hidden={!shown} className="space-y-4 border-t border-overlay/6 px-4 py-4">{description && <p className="max-w-prose text-sm text-ink-3">{description}</p>}{children}</div>}
+    </section>
+  );
+}
+// id, summary, fields, icon: used where the parts fold
+export function Section({ title, description, children, id: part, summary, fields, icon }) {
+  const folds = useContext(Folds);
+  if (folds) return <Fold folds={folds} id={part || slug(title)} title={title} description={description} summary={summary} fields={fields} icon={icon}>{children}</Fold>;
   const id = `bloc-${slug(title)}`;
   return (
     <section id={id} data-settings-block={title} aria-labelledby={`${id}-t`} className="bg-surface-card border border-overlay/6 rounded-2xl p-5 space-y-4 scroll-mt-4">
@@ -36,11 +79,24 @@ export function HelpToggle({ open, onToggle, controls }) {
   );
 }
 
+// A number between two bounds: what is typed is kept while it is typed, and only a right number is taken
+export function NumberInput({ value, min = 0, max, onChange, className = NUM_INPUT, ...rest }) {
+  const [typed, setTyped] = useState(null), uid = useId();
+  const shown = typed ?? String(value ?? ''), n = Number(shown), good = shown.trim() !== '' && Number.isInteger(n) && n >= min && n <= max;
+  return (
+    <>
+      <input type="number" inputMode="numeric" min={min} max={max} value={shown} {...rest} aria-invalid={!good || undefined} aria-describedby={[rest['aria-describedby'], !good && `${uid}-e`].filter(Boolean).join(' ') || undefined}
+        onChange={e => { setTyped(e.target.value); const v = Number(e.target.value); if (e.target.value.trim() !== '' && Number.isInteger(v) && v >= min && v <= max) onChange(v); }} onBlur={() => setTyped(null)} className={className} />
+      {!good && <p id={`${uid}-e`} role="alert" className="mt-1 text-xs text-red-400">{`De ${min} à ${max}`}</p>}
+    </>
+  );
+}
+
 // A lone input/select/textarea gets the label through its id; anything else is a labelled group
 export function Field({ label, hint, children }) {
   const id = useId();
   const [help, setHelp] = useState(false);
-  const single = isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type);
+  const single = isValidElement(children) && (['input', 'select', 'textarea'].includes(children.type) || children.type === NumberInput || (children.type === ChannelPicker || children.type === CategoryPicker) && !children.props.loading);
   return (
     <div>
       <div className="flex items-center gap-1.5 mb-1">
@@ -67,39 +123,43 @@ export function DiscordPickerSkeleton() {
   );
 }
 
-export function ChannelPicker({ value, onChange, channels, loading }) {
+// A channel that is no longer in the list stays shown as such: before, it looked like « Désactivé »
+const Lost = ({ value, list }) => (value && !list.some(x => x.id === value) ? <option value={value}>{`Introuvable dans la liste (${value})`}</option> : null);
+export function ChannelPicker({ value, onChange, channels, loading, ...rest }) {
   if (loading) return <DiscordPickerSkeleton />;
   if (!channels.length) {
     return (
       <input type="text" value={value || ''} onChange={e => onChange(e.target.value || null)}
-        placeholder="ID du salon Discord" className={BASE} />
+        placeholder="ID du salon Discord" className={BASE} {...rest} />
     );
   }
   return (
     <select value={value || ''} onChange={e => onChange(e.target.value || null)}
-      className={BASE + " cursor-pointer"}>
+      className={BASE + " cursor-pointer"} {...rest}>
       <option value="">— Désactivé —</option>
+      <Lost value={value} list={channels} />
       {channels.map(ch => (
-        <option key={ch.id} value={ch.id}>#{ch.name}</option>
+        <option key={ch.id} value={ch.id} translate="no">#{ch.name}</option>
       ))}
     </select>
   );
 }
 
-export function CategoryPicker({ value, onChange, categories, loading }) {
+export function CategoryPicker({ value, onChange, categories, loading, ...rest }) {
   if (loading) return <DiscordPickerSkeleton />;
   if (!categories.length) {
     return (
       <input type="text" value={value || ''} onChange={e => onChange(e.target.value || null)}
-        placeholder="ID de la catégorie Discord" className={BASE} />
+        placeholder="ID de la catégorie Discord" className={BASE} {...rest} />
     );
   }
   return (
     <select value={value || ''} onChange={e => onChange(e.target.value || null)}
-      className={BASE + " cursor-pointer"}>
+      className={BASE + " cursor-pointer"} {...rest}>
       <option value="">— Aucune —</option>
+      <Lost value={value} list={categories} />
       {categories.map(cat => (
-        <option key={cat.id} value={cat.id}>{cat.name}</option>
+        <option key={cat.id} value={cat.id} translate="no">{cat.name}</option>
       ))}
     </select>
   );

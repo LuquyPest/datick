@@ -36,7 +36,7 @@ export default function Forms() {
       {off && (
         <p className="rounded-xl border border-amber-500/25 bg-amber-500/8 px-4 py-3 text-sm text-ink-2">
           <span>Les formulaires sont coupés pour cet espace : seuls ceux reliés à un bouton de panel sont posés.</span>{' '}
-          <Link to="/reglages/fonctions" className="underline text-primary-light">Les activer dans « Fonctions facultatives »</Link>
+          <Link to="/reglages/fonctions?partie=ouverture" className="underline text-primary-light">Les activer dans « Fonctions facultatives »</Link>
         </p>
       )}
       {forms === null ? <Loader2 size={18} className="animate-spin text-ink-4" /> : (

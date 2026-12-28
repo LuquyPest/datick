@@ -22,8 +22,14 @@ router.get('/preview', async (req, res, next) => {
 });
 router.put('/', async (req, res, next) => {
   try {
-    const r = await R.save(req.guildDb, req.body);
-    if (r.error) return res.status(400).json({ error: r.error });
+    // v22.0: expected, the settings the page showed. Changed since: 409 with those of now
+    const G = require('../../utils/configGuard'), three = s => [s?.mode, Number(s?.months), Number(s?.archiveMonths)];
+    const r = await G.alone(req.guildId, async () => {
+      const now = await R.settings(req.guildDb);
+      if (req.body?.expected !== undefined && !G.same(three(now), three(req.body.expected))) return { status: 409, error: 'La conservation a été changée entre-temps', conflict: { current: now } };
+      return R.save(req.guildDb, req.body);
+    });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error, ...(r.conflict ? { conflict: r.conflict } : {}) });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_retention_update', details: r.settings });
     res.json({ ...r.settings, due: await R.due(req.guildDb, r.settings) });
   } catch (err) { next(err); }

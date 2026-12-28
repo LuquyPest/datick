@@ -10,7 +10,15 @@ The `/setup` command sets the staff roles, the categories (the bot can create th
 
 Since v10, every setting is in **Settings** (left menu, or `g` then `s`): a sidebar by category (*My account*, *Space*, *Tickets*, *Discord*, *Team and access*, *Integrations*, *Data*, and *Instance* for the owner), one page per subject, and a **search** (« sla », « 2fa », « s3 »…) that leads straight to the right page. The palette (`⌘K` or `Ctrl+K`) finds every settings page too. The former addresses (`/settings`, `/equipe`, `/profile`…) lead to their new page.
 
-Since v11: **Settings → Getting started** shows what is set and what is left (Discord, subjects, e-mail, client space, team, handling times, knowledge base, backup, security) from the real state of the space, with the reason for each step; **Not for us** leaves aside one that does not concern you, and it goes back in the list in one click (v20.4); under each page, **History of this page** lists its last changes (who, when, before, after) with « back to the state before » limited to its settings, and **Export this page** / **Import** carry its settings alone (an import fills the page, nothing is saved before *Save*); a changed and unsaved page is marked with a dot, and leaving it asks for confirmation.
+Since v11: **Settings → Getting started** shows what is set and what is left (Discord, subjects, e-mail, client space, team, handling times, knowledge base, backup, security) from the real state of the space, with the reason for each step; **Not for us** leaves aside one that does not concern you, and it goes back in the list in one click (v20.4); under each page, **History of this page** lists its last changes (who, when, before, after) with « back to the state before » limited to its settings, and **Export this page** / **Import** carry its settings alone (an import fills the page, nothing is saved before *Save* in the review); a changed and unsaved page is marked with a dot, and leaving it asks for confirmation.
+
+### Changing a setting
+
+The settings pages are laid out in **parts**: one opens at a time, and the line of the others says where they stand. The address keeps the open part, so you can send it to a colleague. At the top, **what deserves a look**: a channel deleted on Discord, a notification going to a tool that is not connected, a warning set after the closing. The home of the Settings gathers them.
+
+**Review and save** shows each change, before and after. **Cancel** takes one line out without touching the others. Only these lines are saved.
+
+If somebody changed the same thing meanwhile, nothing is saved: the page shows your value and the current one, with the name of the person, and you choose. Two people changing two different settings do not get in each other's way.
 
 ## 1. Access roles and categories
 

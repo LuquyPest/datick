@@ -145,6 +145,8 @@ The check runs every minute; each due time opens one ticket only. These tickets 
 | **Recipients** | The assigned person (for an assignment) · the assigned people · the watchers · the ticket's team · the founders · fixed e-mail addresses (an on-call address, a list) |
 | **Channels** | Dashboard and browser (live notification and push) · Discord DM · e-mail (the account's verified address, through the instance e-mail) · **SMS** (the person's confirmed number, see below) |
 
+The page shows one event at a time: its line says who is told and how, and ready-made ones are added in one click. The changes are in the history under the page, where an earlier list can be put back.
+
 By default it is what was sent before: watchers are told of messages, notes and closings in the dashboard; the assigned person in the dashboard and by Discord DM. Nobody is told of a ticket they cannot see, nor of their own action; a confidential ticket gives only its number outside the space. « SLA objective breached » goes out once per ticket and objective.
 
 Everyone sets in **Profile → Notifications** (or **Notifications → Settings**) what reaches them, channel by channel, except the notifications **imposed** by the space.

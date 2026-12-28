@@ -5,7 +5,7 @@ import { fmtDate } from '../utils/format';
 import { SECONDARY } from './RecordPage';
 
 // What waits for somebody, worst first (v20.4): what happened, what to do, and the way there.
-//   items [{ id, level: error | warn | info, at?, n?, error? }], words { id: [title, what to do, address, action] }
+//   items [{ id, level: error | warn | info, at?, n?, error?, detail? (a node) }], words { id: [title, what to do, address, action] }
 const TONE = { error: ['text-red-400', 'Urgent'], warn: ['text-amber-400', 'À regarder'], info: ['text-primary-light', 'Conseil'] };
 export default function Waiting({ items, words, calm }) {
   const known = (items || []).filter(x => words[x.id]);
@@ -20,6 +20,7 @@ export default function Waiting({ items, words, calm }) {
             <div className="flex-1 min-w-48 text-xs text-ink-3">
               <p className="text-sm font-semibold text-ink-1"><span>{title}</span>{x.n > 0 && <span className="font-normal text-ink-3 tabular-nums">{` (${x.n}${x.id === 'files-full' ? ' %' : ''})`}</span>}</p>
               <p>{fix}</p>
+              {x.detail && <p className="mt-0.5 text-ink-2 wrap-anywhere">{x.detail}</p>}
               {(x.at || x.error) && <p className="mt-0.5 wrap-anywhere">{x.at && <time>{fmtDate(x.at)}</time>}{x.at && x.error && ' · '}{x.error && <span className="text-red-400">{x.error}</span>}</p>}
             </div>
             <Link to={to} className={SECONDARY}>{action}</Link>

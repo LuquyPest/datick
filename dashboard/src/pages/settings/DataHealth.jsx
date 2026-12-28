@@ -47,7 +47,7 @@ export default function DataHealth() {
           <Fact label="Dernière vérification"><When at={j.checkedAt} /></Fact>
           <Fact label="Intégrité">{j.ok === null ? <span className="text-ink-3">Pas encore vérifiée</span> : <span className={j.ok ? 'text-emerald-400' : 'text-red-400'}>{j.ok ? 'Intact' : 'Modifié hors de Datick'}</span>}</Fact>
         </>}</Card>
-        <Card icon={Hourglass} title="Conservation des tickets" to="/reglages/cloture" card={c.retention}>{r => <>
+        <Card icon={Hourglass} title="Conservation des tickets" to="/reglages/cloture?partie=retention" card={c.retention}>{r => <>
           <Fact label="Tickets fermés">{MODE[r.mode]}{r.mode !== 'off' && <span className="text-ink-3">{` après ${r.months} mois`}</span>}</Fact>
           {r.mode !== 'off' && <Fact label="Concernés aujourd'hui">{r.due}</Fact>}
           <Fact label="Dernier passage"><When at={r.last} /></Fact>

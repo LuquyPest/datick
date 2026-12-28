@@ -1,9 +1,10 @@
 import React from 'react';
-import { Check, Loader2, Upload, Bot } from 'lucide-react';
+import { Bot, Check, CircleCheckBig, Hash, Languages, Layers, ListTree, Loader2, MessageSquareText, Palette, Upload, Wand2, Zap } from 'lucide-react';
 import SubjectRules from '../../components/SubjectRules';
 import SubjectTreeEditor from '../../components/SubjectTreeEditor';
 import { LEVEL_LABELS, URGENCY_LABELS, IMPACT_LABELS } from '../../utils/priorityLevels';
-import { Section, Field, BASE } from './shared';
+import { Section, Field, NumberInput, BASE } from './shared';
+import { LANG_WORDS } from '../../settings/words';
 import MessageColorsPicker from '../../components/MessageColorsPicker';
 import { DEFAULT_MESSAGE_COLORS } from '../../utils/messageColors';
 
@@ -11,12 +12,14 @@ import { DEFAULT_MESSAGE_COLORS } from '../../utils/messageColors';
 export default function GeneralTab(props) {
   const show = part => !props.parts || props.parts.includes(part);
   const { cfg, setCfg, discord, panel, botIdentity, botNickname, setBotNickname, avatarPreview, savingIdentity, avatarInputRef, set, handleAvatarFile, saveIdentity } = props;
+  const subjects = cfg.ticketSubjects || [], custom = Object.keys(cfg.subjectSla || {}).length, incidents = Object.values(cfg.subjectTypes || {}).filter(t => t === 'incident').length;
+  const written = [cfg.welcomeMessage, cfg.closeMessage].filter(Boolean).length;
   return (
     <div {...panel('general')} className="space-y-5">
   {/* Bot Discord identity (per-guild) */}
   {discord && show('bot') && (
   <Section
-    title="Apparence du bot sur ce serveur"
+    id="bot" icon={Bot} title="Apparence du bot sur ce serveur" summary={botIdentity ? <><span>Nom actuel :</span> <span translate="no">{botIdentity.displayName}</span></> : 'Le bot ne répond pas pour l\'instant'}
     description="Pseudo et photo de profil visibles uniquement sur ce serveur Discord"
   >
     <div className="flex items-start gap-5">
@@ -88,8 +91,8 @@ export default function GeneralTab(props) {
   )}
 
   {/* Language of the bot's messages to members */}
-  {show('langue') && (<Section title="Langue du bot">
-    <div className="grid grid-cols-2 gap-4">
+  {show('langue') && (<Section id="langue" icon={Languages} title="Langue du bot" fields={['botLanguage', 'staffLanguage']} summary={<><span>Membres :</span> <span>{LANG_WORDS[cfg.botLanguage || 'fr']}</span>{' · '}<span>Staff :</span> <span>{LANG_WORDS[cfg.staffLanguage || 'fr']}</span></>}>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Field label="Langue des messages aux membres" hint="MP du bot : bienvenue, questions, notifications, boutons. En automatique : la langue Discord du membre parmi celles-ci, l'anglais sinon. Les textes personnalisés restent tels quels.">
         <select value={cfg.botLanguage || 'fr'} onChange={e => set('botLanguage', e.target.value)} className={BASE}>
           <option value="fr">Français</option>
@@ -116,23 +119,25 @@ export default function GeneralTab(props) {
   </Section>)}
 
   {/* General */}
-  {show('messages') && (<Section title="Général">
+  {show('messages') && (<Section id="prefixe" icon={Hash} title="Préfixe des tickets" fields={['ticketPrefix']} summary={<span translate="no">{`#${cfg.ticketPrefix || 'ticket'}-0001`}</span>}>
     <Field label="Préfixe des tickets" hint="Nom des salons créés (ex: ticket → #ticket-0001)">
       <input type="text" value={cfg.ticketPrefix || ''} onChange={e => set('ticketPrefix', e.target.value)}
-        className={BASE} />
+        maxLength={50} className={BASE} />
     </Field>
+  </Section>)}
+  {show('messages') && (<Section id="messages" icon={MessageSquareText} title="Messages de bienvenue et de fermeture" fields={['welcomeMessage', 'closeMessage']} summary={written ? `${written} message(s) sur 2 écrit(s) par l'équipe` : 'Les messages standard de Datick'}>
     <Field label="Message de bienvenue DM" hint="Envoyé à l'utilisateur lors de la création du ticket">
-      <textarea value={cfg.welcomeMessage || ''} onChange={e => set('welcomeMessage', e.target.value)} rows={3}
+      <textarea value={cfg.welcomeMessage || ''} onChange={e => set('welcomeMessage', e.target.value)} rows={3} maxLength={2000}
         className={BASE + " resize-none"} />
     </Field>
     <Field label="Message de fermeture DM" hint="Envoyé à l'utilisateur quand son ticket est fermé (facultatif)">
-      <textarea value={cfg.closeMessage || ''} onChange={e => set('closeMessage', e.target.value)} rows={2}
+      <textarea value={cfg.closeMessage || ''} onChange={e => set('closeMessage', e.target.value)} rows={2} maxLength={2000}
         className={BASE + " resize-none"} />
     </Field>
   </Section>)}
 
   {/* v12.1: colours of the messages of a ticket, imposed on the whole team (otherwise each person chooses) */}
-  {show('couleurs') && (<Section title="Couleurs des messages" description="Dans la conversation d'un ticket. Sans couleurs imposées, chacun choisit les siennes dans son profil (Affichage).">
+  {show('couleurs') && (<Section id="couleurs" icon={Palette} title="Couleurs des messages" fields={['messageColors']} summary={cfg.messageColors ? 'Imposées à toute l\'équipe' : 'Au choix de chacun'} description="Dans la conversation d'un ticket. Sans couleurs imposées, chacun choisit les siennes dans son profil (Affichage).">
     <label className="flex items-center gap-2.5 text-sm text-ink-1 cursor-pointer">
       <input type="checkbox" checked={!!cfg.messageColors} onChange={e => set('messageColors', e.target.checked ? { ...DEFAULT_MESSAGE_COLORS } : null)} />
       Imposer ces couleurs à toute l'équipe
@@ -141,23 +146,25 @@ export default function GeneralTab(props) {
   </Section>)}
 
   {/* Subjects */}
-  {show('sujets') && (<Section title="Sujets de ticket">
+  {show('sujets') && (<><Section id="sujets" icon={ListTree} title="Sujets de ticket" fields={['ticketSubjects', 'subjectSla']} summary={subjects.length ? <><span>{`${subjects.length} sujet(s)`}</span>{custom > 0 && <>{' · '}<span>{`${custom} avec un délai à part`}</span></>}</> : 'Aucun sujet proposé'}>
     <Field label="Catégories et sous-catégories" hint="Proposées avant la création du ticket (sur Discord : la catégorie, puis la sous-catégorie). Une sous-catégorie hérite des règles, champs, formulaire, procédures, équipe et délai de sa catégorie. Le délai remplace celui de chaque statut qui en a un. Laisse vide pour ne rien proposer.">
       <SubjectTreeEditor subjects={cfg.ticketSubjects || []} sla={cfg.subjectSla || {}}
         onChange={(list, slaMap) => setCfg(c => ({ ...c, ticketSubjects: list, subjectSla: slaMap }))} />
     </Field>
+  </Section>
+  <Section id="classement" icon={Zap} title="Classement automatique" description="Un tag, une priorité ou un grade donnés dès l'ouverture, d'après le sujet ou les mots du message. Enregistré tout de suite." summary="Selon le sujet ou les mots du premier message">
     <SubjectRules subjects={cfg.ticketSubjects || []} />
-  </Section>)}
+  </Section></>)}
 
   {/* Resolution and closing (v5.1) */}
-  {show('cloture') && (<Section title="Résolution et clôture">
+  {show('cloture') && (<Section id="cloture" icon={CircleCheckBig} title="Résolution et clôture" fields={['resolutionEnabled', 'resolutionAutocloseDays', 'closeChildrenWithParent']} summary={!cfg.resolutionEnabled ? 'Un ticket se ferme directement' : cfg.resolutionAutocloseDays === 0 ? 'Résolu d\'abord, jamais fermé tout seul' : `Résolu d'abord, fermé après ${cfg.resolutionAutocloseDays ?? 7} jour(s) sans réponse`}>
     <label className="flex items-center gap-2 text-sm text-ink-1">
       <input type="checkbox" checked={!!cfg.resolutionEnabled} onChange={e => set('resolutionEnabled', e.target.checked)} className="accent-primary" />
       Résoudre avant de fermer : le demandeur confirme la solution (le ticket se ferme) ou répond (il reprend)
     </label>
     {cfg.resolutionEnabled && (
       <Field label="Fermer tout seul un ticket résolu sans réponse au bout de (jours, 0 = jamais)">
-        <input type="number" min={0} max={90} value={cfg.resolutionAutocloseDays ?? 7} onChange={e => set('resolutionAutocloseDays', Math.max(0, Math.min(90, parseInt(e.target.value) || 0)))} className={BASE + ' w-28'} />
+        <NumberInput min={0} max={90} value={cfg.resolutionAutocloseDays ?? 7} onChange={v => set('resolutionAutocloseDays', v)} className={BASE + ' max-w-28'} />
       </Field>
     )}
     <label className="flex items-center gap-2 text-sm text-ink-1">
@@ -167,7 +174,7 @@ export default function GeneralTab(props) {
   </Section>)}
 
   {/* Priority matrix (v5.1) */}
-  {show('priorite') && (<Section title="Priorité : urgence × impact">
+  {show('priorite') && (<Section id="priorite" icon={Wand2} title="Priorité : urgence × impact" fields={['priorityMatrixEnabled', 'priorityMatrix']} summary={cfg.priorityMatrixEnabled ? 'Calculée à partir de l\'urgence et de l\'impact' : 'Choisie à la main'}>
     <label className="flex items-center gap-2 text-sm text-ink-1">
       <input type="checkbox" checked={!!cfg.priorityMatrixEnabled} onChange={e => set('priorityMatrixEnabled', e.target.checked)} className="accent-primary" />
       Calculer la priorité à partir de l'urgence et de l'impact (6 niveaux, de « Très basse » à « Majeure »)
@@ -203,7 +210,7 @@ export default function GeneralTab(props) {
   </Section>)}
 
   {/* Types of tickets (v5.1) */}
-  {show('types') && (<Section title="Types de tickets">
+  {show('types') && (<Section id="types" icon={Layers} title="Types de tickets" fields={['ticketTypesEnabled', 'ticketTypeLabels', 'subjectTypes']} summary={cfg.ticketTypesEnabled ? `${incidents} sujet(s) ouvrent un incident, les autres une demande` : 'Tous les tickets sont du même type'}>
     <label className="flex items-center gap-2 text-sm text-ink-1">
       <input type="checkbox" checked={!!cfg.ticketTypesEnabled} onChange={e => set('ticketTypesEnabled', e.target.checked)} className="accent-primary" />
       Distinguer les incidents (quelque chose ne marche plus) des demandes (on demande quelque chose)
@@ -223,7 +230,7 @@ export default function GeneralTab(props) {
             <ul className="space-y-1.5">
               {(cfg.ticketSubjects || []).map(sub => (
                 <li key={sub} className="flex items-center gap-2 text-sm">
-                  <span className="flex-1 min-w-0 truncate text-ink-2">{sub}</span>
+                  <span translate="no" className="flex-1 min-w-0 wrap-anywhere text-ink-2">{sub}</span>
                   <select value={cfg.subjectTypes?.[sub] || ''} aria-label={`Type des tickets « ${sub} »`} onChange={e => set('subjectTypes', { ...cfg.subjectTypes, [sub]: e.target.value || undefined })} className={BASE + ' w-40'}>
                     <option value="">{sub.includes(' › ') ? 'Comme la catégorie' : (cfg.ticketTypeLabels?.request || 'Demande')}</option>
                     <option value="incident">{cfg.ticketTypeLabels?.incident || 'Incident'}</option>

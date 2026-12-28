@@ -6,6 +6,7 @@ import PortalBranding, { SPACE_KEYS, cleanLinks } from '../../components/PortalB
 import PortalPreview from '../../components/PortalPreview';
 import { PRIMARY } from '../../components/RecordPage';
 import Switch from '../../components/Switch';
+import ConfigReview from '../../components/ConfigReview';
 import { setDirty } from './dirty';
 
 // Réglages → Espace client → Accès et apparence (v20.1): who comes in, and the look, beside what the
@@ -20,6 +21,7 @@ export default function PortalAccess() {
   const [saved, setSaved] = useState(null);
   const [under, setUnder] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [conflicts, setConflicts] = useState(null);
   useEffect(() => {
     api.get('/config').then(r => { const c = clean(r.data); setCfg(c); setSaved(c); }).catch(() => setCfg(false));
     // The name and the icon of the space, shown when nothing else is given
@@ -31,14 +33,24 @@ export default function PortalAccess() {
   const set = useCallback((k, v) => setCfg(c => ({ ...c, [k]: v })), []);
   if (cfg === null) return <Loader2 size={18} className="animate-spin text-ink-4" aria-label="Chargement" />;
   if (cfg === false) return <p role="alert" className="text-sm text-ink-3">Indisponible.</p>;
-  const save = async () => {
+  // only what changed, with the value shown: what someone else changed meanwhile is asked about, never replaced (v22.0)
+  const send = async (from, state) => {
+    const all = clean(state), keys = KEYS.filter(k => JSON.stringify(all[k]) !== JSON.stringify(from[k]));
     setBusy(true);
     try {
-      const all = clean(cfg);
-      await api.patch('/config', Object.fromEntries(changed.map(k => [k, all[k]]))); // only what changed: the rest may have moved meanwhile
-      setCfg(all); setSaved(all); toast.success('Espace client enregistré');
-    } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+      if (keys.length) await api.patch('/config', { ...Object.fromEntries(keys.map(k => [k, all[k]])), expected: Object.fromEntries(keys.map(k => [k, from[k]])) });
+      setCfg(all); setSaved(all); setConflicts(null); toast.success('Espace client enregistré');
+    } catch (err) {
+      const items = err.response?.status === 409 && err.response.data?.conflict?.items;
+      if (items) setConflicts(items.map(c => ({ field: c.field, mine: all[c.field], theirs: c.current, by: c.by, at: c.at })));
+      else toast.error(err.response?.data?.error || 'Erreur');
+    }
     setBusy(false);
+  };
+  const save = () => send(saved, cfg);
+  const resolve = picked => {
+    const now = clean({ ...saved, ...Object.fromEntries(conflicts.map(c => [c.field, c.theirs])) }), next = { ...cfg, ...Object.fromEntries(conflicts.filter(c => picked[c.field] === 'theirs').map(c => [c.field, c.theirs])) };
+    setSaved(now); setCfg(next); return send(now, next);
   };
   const plain = Object.fromEntries(Object.entries(SPACE_KEYS).map(([k, key]) => [k, cfg[key]]));
   const line = (k, label, hint, off) => (
@@ -61,6 +73,7 @@ export default function PortalAccess() {
           <span role="status" className="text-xs text-amber-400">{dirty ? 'Modifications non enregistrées' : ''}</span>
         </div>
       </div>
+      {conflicts && <ConfigReview conflicts={conflicts} busy={busy} onClose={() => setConflicts(null)} onResolve={resolve} />}
       <PortalPreview value={plain} under={under} note={cfg.memberPortalEnabled ? undefined : 'L\'espace client est fermé : personne ne voit cette page.'} />
     </div>
   );

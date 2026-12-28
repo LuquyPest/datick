@@ -29,8 +29,13 @@ export default function RetentionSettings() {
   const save = async () => {
     if (s.mode === 'delete' && !await ask(`Les tickets clos depuis plus de ${s.months} mois seront supprimés définitivement chaque nuit, avec leurs messages et pièces jointes. Continuer ?`)) return;
     setBusy(true);
-    try { const { data } = await api.put('/ticket-retention', { mode: s.mode, months: s.months, archiveMonths: s.archiveMonths }); setS(data); setSaved(data); toast.success('Rétention enregistrée'); }
-    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
+    try { const { data } = await api.put('/ticket-retention', { mode: s.mode, months: s.months, archiveMonths: s.archiveMonths, expected: { mode: saved.mode, months: saved.months, archiveMonths: saved.archiveMonths } }); setS(data); setSaved(data); toast.success('Rétention enregistrée'); }
+    catch (err) {
+      const now = err.response?.status === 409 && err.response.data?.conflict?.current;
+      // v22.0: what someone else set meanwhile is shown, nothing is replaced
+      if (now) { setS(x => ({ ...x, ...now })); setSaved(x => ({ ...x, ...now })); toast.error('La conservation a été changée entre-temps : la page montre le réglage actuel, vérifie avant de recommencer', { duration: 7000 }); }
+      else toast.error(err.response?.data?.error || 'Erreur');
+    }
     setBusy(false);
   };
   const applyNow = async () => {

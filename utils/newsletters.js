@@ -50,7 +50,9 @@ const create = async (db, { subject, message, sendAt = null, by }) => (await db(
 // The list of people is written when it leaves, and before the message is said to be leaving: stopped in
 // between, the next minute takes it up where it was. → true for the only caller that starts it
 async function start(db, id, { due = false } = {}) {
-  await db("DELETE r FROM newsletter_recipients r JOIN newsletters n ON n.id = r.newsletter_id WHERE n.id = ? AND n.status = 'scheduled'", [id]); // left by a start that did not take
+  // Left by a start that did not take: only who is no longer to be written to. Never the whole list: two
+  // starts at once, and the second would empty it just before the first one says the message is leaving.
+  await db(`DELETE r FROM newsletter_recipients r JOIN newsletters n ON n.id = r.newsletter_id WHERE n.id = ? AND n.status = 'scheduled' AND NOT EXISTS (SELECT 1 FROM dashboard_users u WHERE u.user_id = r.user_id AND ${WHO.replace(/\b(role|vacation_mode)\b/g, 'u.$1')})`, [id]);
   await db(`INSERT IGNORE INTO newsletter_recipients (newsletter_id, user_id, username) SELECT n.id, u.user_id, u.username FROM newsletters n JOIN dashboard_users u ON ${WHO.replace(/\b(role|vacation_mode)\b/g, 'u.$1')} WHERE n.id = ? AND n.status = 'scheduled'`, [id]);
   const r = await db(`UPDATE newsletters SET status = 'sending', started_at = NOW() WHERE id = ? AND status = 'scheduled'${due ? ' AND send_at <= NOW()' : ''}`, [id]);
   return r.affectedRows === 1;

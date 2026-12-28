@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Save, RefreshCw, Check, CircleDot, Undo2 } from 'lucide-react';
+import { Save, RefreshCw, Check, CircleDot, Undo2, ListChecks } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
-import { TABS, TabList } from './settings/shared';
+import { TABS, TabList, Folding } from './settings/shared';
 import GeneralTab from './settings/GeneralTab';
 import AccesTab from './settings/AccesTab';
 import TicketsTab from './settings/TicketsTab';
@@ -16,13 +16,21 @@ import NotificationsTab from './settings/NotificationsTab';
 import IntegrationsTab from './settings/IntegrationsTab';
 import SauvegardeTab from './settings/SauvegardeTab';
 import PageTools from './settings/PageTools';
-import { setDirty } from './settings/dirty';
+import { isDirty, setDirty } from './settings/dirty';
 import { pageFields } from './settings/fields';
-import { cleanLinks as cleanPortalLinks } from '../components/PortalBranding';
+import { changedKeys, expectedOf, sameValue, sendable, together } from '../settings/configValues';
+import { waitingOf } from '../settings/attention';
+import ConfigReview from '../components/ConfigReview';
+import Waiting from '../components/Waiting';
+import { LEAVE } from '../hooks/useLeaveGuard';
+import { ask } from '../utils/ask';
 
 // only: one former tab as a page of Réglages; blocks (v12): the blocks [tab, part] a page of Réglages
 // shows, from one or several former tabs. Both share this state and the one « Sauvegarder ».
 const TAB_VIEWS = { general: GeneralTab, acces: AccesTab, tickets: TicketsTab, salons: SalonsTab, fonctions: FonctionsTab, horaires: HorairesTab, regles: ReglesTab, notifications: NotificationsTab, integrations: IntegrationsTab, sauvegarde: SauvegardeTab };
+
+// v22.0: the pages whose parts are read closed, one open at a time (settings/shared.jsx, Folding)
+const FOLDED = new Set(['general', 'fonctions', 'sujets', 'tickets', 'cloture', 'salons', 'acces']);
 
 export default function Settings({ only: onlyTab = null, blocks: pageBlocks = null, name = null }) {
   const blocks = pageBlocks || (onlyTab ? [[onlyTab]] : null);
@@ -46,6 +54,14 @@ export default function Settings({ only: onlyTab = null, blocks: pageBlocks = nu
   const panel = id => (only ? { id: `panel-${id}` } : { role: 'tabpanel', id: `panel-${id}`, 'aria-labelledby': `tab-${id}` });
   const setTab = id => setParams(p => { const n = new URLSearchParams(p); n.set('tab', id); return n; }, { replace: true });
   const [savedJson, setSavedJson] = useState(null);
+  const folded = FOLDED.has(name);
+  // What deserves a look on this page; false when it could not be known. Waited for: nothing moves under the mouse
+  const [attention, setAttention] = useState(null);
+  const loadAttention = () => {
+    if (!folded) return;
+    const late = setTimeout(() => setAttention(a => a || false), 5000);
+    api.get('/config/attention').then(r => setAttention(r.data.items || [])).catch(() => setAttention(false)).finally(() => clearTimeout(late));
+  };
 
   // Bot identity (per-guild)
   const [botIdentity, setBotIdentity]       = useState(null);
@@ -73,6 +89,7 @@ export default function Settings({ only: onlyTab = null, blocks: pageBlocks = nu
 
   useEffect(() => {
     load();
+    loadAttention();
     loadBotIdentity();
     Promise.all([
       api.get('/discord/channels').catch(() => ({ data: [] })),
@@ -125,110 +142,56 @@ export default function Settings({ only: onlyTab = null, blocks: pageBlocks = nu
     }
   };
 
-  const save = async () => {
+  // v22.0: only what changed is sent, each with the value shown; what someone else changed is never replaced
+  // without a word (utils/configGuard.js)
+  const saved = useMemo(() => (savedJson ? JSON.parse(savedJson) : null), [savedJson]);
+  const keys = useMemo(() => (cfg && saved ? changedKeys(saved, cfg) : []), [cfg, saved]);
+  const dirty = keys.length > 0;
+  const latest = useRef(cfg);
+  latest.current = cfg;
+  const [review, setReview] = useState(null); // null | { conflicts? }
+  const send = async (from, state) => {
+    const list = changedKeys(from, state);
+    if (!list.length) { setReview(null); toast('Rien à enregistrer.'); return; }
     setSaving(true);
     try {
-      const sn = v => (v === '' ? null : v || null);
-      await api.patch('/config', {
-        ticketPrefix:             cfg.ticketPrefix,
-        welcomeMessage:           cfg.welcomeMessage || null,
-        closeMessage:             cfg.closeMessage || null,
-        botLanguage:              cfg.botLanguage || 'fr',
-        staffLanguage:            cfg.staffLanguage || 'fr',
-        require2fa:               cfg.require2fa || 'none',
-        idleTimeoutMinutes:       cfg.idleTimeoutMinutes ?? 0,
-        offlineReadingEnabled:    !!cfg.offlineReadingEnabled,
-        idleTimeoutFounderMinutes: cfg.idleTimeoutFounderMinutes ?? 0,
-        memberReopenDays:         cfg.memberReopenDays ?? 7,
-        notifyMemberStage:        cfg.notifyMemberStage ? 1 : 0,
-        ecoWatchEnabled:          cfg.ecoWatchEnabled ? 1 : 0,
-        ecoWatchChannelId:        cfg.ecoWatchChannelId || null,
-        memberPortalEnabled:      cfg.memberPortalEnabled === undefined || cfg.memberPortalEnabled ? 1 : 0,
-        portalEmailOpen:          cfg.portalEmailOpen ? 1 : 0,
-        portalLogo:               cfg.portalLogo || null,
-        portalColor:              /^#[0-9a-fA-F]{6}$/.test(cfg.portalColor || '') ? cfg.portalColor : null,
-        portalWelcome:            cfg.portalWelcome?.trim() || null,
-        // v12 (ROADMAP 2.8): name, tab icon, links and legal texts of the portal
-        portalName:               cfg.portalName?.trim() || null,
-        portalFavicon:            cfg.portalFavicon || null,
-        portalLinks:              cleanPortalLinks(cfg.portalLinks),
-        portalTermsText:          cfg.portalTermsText?.trim() || null,
-        portalTermsUrl:           cfg.portalTermsUrl?.trim() || null,
-        portalPrivacyText:        cfg.portalPrivacyText?.trim() || null,
-        portalPrivacyUrl:         cfg.portalPrivacyUrl?.trim() || null,
-        lowRatingThreshold:       cfg.lowRatingThreshold ?? 2,
-        ticketSubjects:           cfg.ticketSubjects || [],
-        subjectSla:               cfg.subjectSla && typeof cfg.subjectSla === 'object' ? cfg.subjectSla : {},
-        ticketTypesEnabled:       cfg.ticketTypesEnabled ? 1 : 0,
-        resolutionEnabled:        cfg.resolutionEnabled ? 1 : 0,
-        closeChildrenWithParent:  cfg.closeChildrenWithParent ? 1 : 0,
-        secretMode:               ['off', 'warn', 'mask'].includes(cfg.secretMode) ? cfg.secretMode : 'warn',
-        aiEnabled:                cfg.aiEnabled ? 1 : 0,
-        aiTranslate:              cfg.aiTranslate ? 1 : 0,
-        kbSemantic:               cfg.kbSemantic ? 1 : 0,
-        aiInstructions:           cfg.aiInstructions?.trim() || null,
-        priorityMatrixEnabled:    cfg.priorityMatrixEnabled ? 1 : 0,
-        priorityMatrix:           Array.isArray(cfg.priorityMatrix) && cfg.priorityMatrix.length === 5 ? cfg.priorityMatrix : null,
-        resolutionAutocloseDays:  Number.isInteger(cfg.resolutionAutocloseDays) ? cfg.resolutionAutocloseDays : 7,
-        ticketTypeLabels:         { incident: cfg.ticketTypeLabels?.incident?.trim() || 'Incident', request: cfg.ticketTypeLabels?.request?.trim() || 'Demande' },
-        // Only the subjects that still exist; « request » kept only on a sub-category (it overrides its category)
-        subjectTypes:             Object.fromEntries(Object.entries(cfg.subjectTypes || {}).filter(([k, v]) => (cfg.ticketSubjects || []).includes(k) && (v === 'incident' || (v === 'request' && k.includes(' › '))))),
-        maxTicketsPerDay:         cfg.maxTicketsPerDay,
-        inactiveWarningHours:     cfg.inactiveWarningHours,
-        inactiveHours:            cfg.inactiveHours,
-        replyRateLimitSeconds:    cfg.replyRateLimitSeconds,
-        ticketCategoryId:         sn(cfg.ticketCategoryId),
-        waitingCategoryId:        sn(cfg.waitingCategoryId),
-        inProgressCategoryId:     sn(cfg.inProgressCategoryId),
-        ticketMode:               cfg.ticketMode || 'auto',
-        threadParentChannelId:    sn(cfg.threadParentChannelId),
-        supportRoleIds:           cfg.supportRoleIds || [],
-        chiefRoleIds:             cfg.chiefRoleIds || [],
-        supportGradeId:           cfg.supportGradeId || null,
-        chiefGradeId:             cfg.chiefGradeId || null,
-        closeLogChannelId:        sn(cfg.closeLogChannelId),
-        claimLogChannelId:        sn(cfg.claimLogChannelId),
-        moveLogChannelId:         sn(cfg.moveLogChannelId),
-        addUserLogChannelId:      sn(cfg.addUserLogChannelId),
-        removeUserLogChannelId:   sn(cfg.removeUserLogChannelId),
-        weeklyReportChannelId:    sn(cfg.weeklyReportChannelId),
-        monthlyReportChannelId:   sn(cfg.monthlyReportChannelId),
-        spamAlertChannelId:       sn(cfg.spamAlertChannelId),
-        escalationAlertChannelId: sn(cfg.escalationAlertChannelId),
-        publicStatsChannelId:     sn(cfg.publicStatsChannelId),
-        publicStatsTargetHours:   cfg.publicStatsTargetHours ?? 2,
-        escalationAlertHours:     cfg.escalationAlertHours,
-        escalationCloseHours:     cfg.escalationCloseHours,
-        webhookUrl:               sn(cfg.webhookUrl),
-        // v20.3: never sent back by the server. Typed: replaced; taken away: emptied; else left as it is
-        ...(cfg.webhookSecret || !cfg.webhookSecretSet ? { webhookSecret: sn(cfg.webhookSecret) } : {}),
-        intakeFormEnabled:        cfg.intakeFormEnabled ? 1 : 0,
-        staffReminderEnabled:     cfg.staffReminderEnabled ? 1 : 0,
-        staffReminderHours:       cfg.staffReminderHours ?? 4,
-        userInactiveEnabled:      cfg.userInactiveEnabled ? 1 : 0,
-        userInactiveWarnHours:    cfg.userInactiveWarnHours ?? 24,
-        userInactiveCloseHours:   cfg.userInactiveCloseHours ?? 72,
-        internalNotesEnabled:     cfg.internalNotesEnabled !== false ? 1 : 0,
-        monthlyGoalsEnabled:      cfg.monthlyGoalsEnabled ? 1 : 0,
-        leaderboardEnabled:       cfg.leaderboardEnabled !== false ? 1 : 0,
-        webhooksEnabled:          cfg.webhooksEnabled ? 1 : 0,
-        webhookEvents:            cfg.webhookEvents || ['ticket_open', 'ticket_close', 'ticket_claim'],
-        apiKeysEnabled:           cfg.apiKeysEnabled ? 1 : 0,
-      });
+      const all = sendable(state);
+      const { data } = await api.patch('/config', { ...Object.fromEntries(list.map(k => [k, all[k]])), expected: expectedOf(from, list) });
+      const fresh = data.config || { ...state, webhookSecret: null, webhookSecretSet: !!state.webhookSecret || !!state.webhookSecretSet };
+      // What was typed while it was being saved stays to be saved
+      const typed = Object.fromEntries(Object.entries(latest.current).filter(([k, v]) => !sameValue(v, state[k])));
+      setCfg({ ...fresh, ...typed }); setSavedJson(JSON.stringify(fresh));
+      setUser(u => ({ ...u, ecoWatch: !!fresh.ecoWatchEnabled })); // menu entry
+      setHistoryKey(k => k + 1); setReview(null);
       toast.success('Configuration sauvegardée !');
-      setUser(u => ({ ...u, ecoWatch: !!cfg.ecoWatchEnabled })); // menu entry
-      const kept = { ...cfg, webhookSecret: null, webhookSecretSet: !!cfg.webhookSecret || !!cfg.webhookSecretSet };
-      setCfg(kept); setSavedJson(JSON.stringify(kept));
-      setHistoryKey(k => k + 1);
+      loadAttention();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Erreur lors de la sauvegarde');
-    } finally {
-      setSaving(false);
+      const items = err.response?.status === 409 && err.response.data?.conflict?.items;
+      if (items) { const all = sendable(state); setReview({ conflicts: items.map(c => ({ field: c.field, mine: all[c.field], theirs: c.current, secret: c.secret, by: c.by, at: c.at })) }); }
+      else toast.error(err.response?.data?.error || 'Erreur lors de la sauvegarde');
+    } finally { setSaving(false); }
+  };
+  const save = () => { document.activeElement?.blur?.(); setReview({}); };
+  // One value kept for each setting in conflict: theirs becomes what the page shows, mine is sent knowing theirs
+  const resolve = async picked => {
+    let { data: now } = await api.get('/config').catch(() => ({ data: null }));
+    if (!now) { toast.error('Erreur lors de la sauvegarde'); return; }
+    const next = { ...cfg };
+    for (const c of review.conflicts) {
+      if (picked[c.field] !== 'theirs') continue;
+      if (c.secret) { next.webhookSecret = null; next.webhookSecretSet = now.webhookSecretSet; } else next[c.field] = c.theirs;
     }
+    // Compared with the values the person just read, not with newer ones they have not seen
+    now = { ...saved, ...Object.fromEntries(review.conflicts.filter(c => !c.secret).map(c => [c.field, c.theirs])), ...(review.conflicts.some(c => c.secret) ? { webhookSecretRev: now.webhookSecretRev, webhookSecretSet: now.webhookSecretSet } : {}) };
+    setCfg(next); setSavedJson(JSON.stringify(now));
+    await send(now, next);
+  };
+  const undo = field => {
+    const next = { ...cfg, ...Object.fromEntries(together(field).map(k => [k, saved[k]])) };
+    setCfg(next);
+    if (!changedKeys(saved, next).length) setReview(null);
   };
 
-
-  const dirty = useMemo(() => !!cfg && savedJson !== null && JSON.stringify(cfg) !== savedJson, [cfg, savedJson]);
   // Leaving the page with unsaved changes asks first
   useEffect(() => {
     if (!dirty) return undefined;
@@ -239,26 +202,36 @@ export default function Settings({ only: onlyTab = null, blocks: pageBlocks = nu
   // v11: Réglages shows « not saved » and asks before leaving the page
   useEffect(() => { setDirty(dirty); }, [dirty]);
   useEffect(() => () => setDirty(false), []);
+  // v22.0: a link inside the page asks too
+  const follow = useRef(false);
+  const leave = e => {
+    const a = e.target.closest?.('a[href]');
+    if (!isDirty() || follow.current || !a || a.target === '_blank' || e.ctrlKey || e.metaKey || a.hasAttribute('download') || (a.host === window.location.host && a.pathname === window.location.pathname)) return;
+    e.preventDefault(); e.stopPropagation();
+    ask(LEAVE, 'Abandonner').then(yes => { if (yes) { follow.current = true; setDirty(false); a.click(); follow.current = false; } });
+  };
 
-  if (loading) return <div className="p-6 text-ink-3">Chargement...</div>;
+  if (loading || (folded && attention === null)) return <div className="p-6 text-ink-3">Chargement...</div>;
   if (!cfg) return <div className="p-6 text-red-400">Impossible de charger la configuration.</div>;
 
+  const here = (attention || []).filter(x => x.page === name), waiting = waitingOf(here), fields = pageFields(blocks);
+  const ctx = { channels, categories, roles, grades, gone: here.filter(x => x.code === 'channel-gone').flatMap(x => x.fields) };
   // v11: each page is its own component; they share the state of Settings
-  const scope = { user, setUser, cfg, setCfg, loading, setLoading, saving, setSaving, channels, setChannels, categories, setCategories, roles, setRoles, grades, setGrades, historyKey, setHistoryKey, discordLoading, setDL, params, setParams, discord, tabs, tab, panel, setTab, savedJson, setSavedJson, botIdentity, setBotIdentity, botNickname, setBotNickname, avatarPreview, setAvatarPreview, avatarDataUrl, setAvatarDataUrl, savingIdentity, setSavingIdentity, avatarInputRef, load, loadBotIdentity, set, handleAvatarFile, saveIdentity, save, dirty, only };
+  const scope = { user, setUser, cfg, setCfg, loading, setLoading, saving, setSaving, channels, setChannels, categories, setCategories, roles, setRoles, grades, setGrades, attention: here, historyKey, setHistoryKey, discordLoading, setDL, params, setParams, discord, tabs, tab, panel, setTab, savedJson, setSavedJson, botIdentity, setBotIdentity, botNickname, setBotNickname, avatarPreview, setAvatarPreview, avatarDataUrl, setAvatarDataUrl, savingIdentity, setSavingIdentity, avatarInputRef, load, loadBotIdentity, set, ctx, handleAvatarFile, saveIdentity, save, dirty, only };
   // The tabs a page shows, in the order of its blocks, each with the parts it keeps (all when one block names none)
   const views = blocks ? [...new Map(blocks.map(([t]) => [t, null])).keys()].filter(t => tabs.some(x => x.id === t)).map(t => {
     const own = blocks.filter(([x]) => x === t);
     return [t, own.some(b => !b[1]) ? null : own.map(b => b[1])];
   }) : [[tab, null]];
   return (
-    <div className={only ? 'space-y-5' : 'p-6 space-y-5 max-w-5xl'}>
+    <div onClickCapture={leave} className={only ? 'space-y-5' : 'p-6 space-y-5 max-w-5xl'}>
       {!only && (
         <div className="flex items-start justify-between">
           <h1 className="text-xl font-bold text-ink-1">Paramètres</h1>
           <div className="flex items-center gap-2">
             {dirty && <span className="text-xs text-amber-300" role="status">Modifications non enregistrées</span>}
             <button onClick={load} className="p-2 rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface transition-colors" title="Recharger" aria-label="Recharger"><RefreshCw size={16} /></button>
-            <button onClick={save} disabled={saving} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-light text-white text-sm font-medium transition-colors disabled:opacity-50">
+            <button onClick={save} disabled={saving || !dirty} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-light text-white text-sm font-medium transition-colors disabled:opacity-50">
               <Save size={15} />{saving ? 'Sauvegarde…' : 'Sauvegarder'}
             </button>
           </div>
@@ -267,33 +240,38 @@ export default function Settings({ only: onlyTab = null, blocks: pageBlocks = nu
 
       {!only && <TabList tabs={tabs} current={tab} onChange={setTab} />}
 
-      {views.map(([t, parts]) => {
-        const View = TAB_VIEWS[t];
-        return View ? <View key={t} {...scope} parts={parts} /> : null;
-      })}
+      {folded && (attention === false ? <p role="status" className="text-sm text-ink-3">Vérification impossible pour l'instant.</p> : <Waiting items={waiting.list} words={waiting.words} calm="Rien à regarder sur cette page." />)}
+      <Folding on={folded} changed={keys} attention={here}>
+        {views.map(([t, parts]) => {
+          const View = TAB_VIEWS[t];
+          return View ? <View key={t} {...scope} parts={parts} /> : null;
+        })}
+      </Folding>
+      {review && <ConfigReview key={review.conflicts ? 'choix' : 'resume'} conflicts={review.conflicts} busy={saving} ctx={ctx} onClose={() => setReview(null)} onUndo={undo} onSave={() => send(saved, cfg)} onResolve={resolve}
+        changes={keys.map(k => ({ field: k, before: sendable(saved)[k], after: sendable(cfg)[k] }))} />}
 
       {/* v12: the save bar says plainly whether all is saved; with changes to save it stays in view at the
           bottom of the page (only then: it would cover the end of the page for nothing) */}
-      {only && (
+      {only && (fields.length > 0 || dirty) && (
         <div className={`${dirty ? 'sticky bottom-0 z-10 bg-surface/95 backdrop-blur' : ''} -mx-4 md:-mx-6 px-4 md:px-6 py-3 border-t border-overlay/8 flex flex-wrap items-center gap-3`}>
           <p role="status" className={`text-sm inline-flex items-center gap-2 ${dirty ? 'text-amber-400 font-medium' : 'text-ink-3'}`}>
             {dirty ? <CircleDot size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
-            {dirty ? 'Modifications non enregistrées' : 'Tout est enregistré'}
+            {dirty ? `${keys.length} modification(s) non enregistrée(s)` : 'Tout est enregistré'}
           </p>
           <div className="ml-auto flex items-center gap-2">
             {dirty && (
-              <button type="button" onClick={load} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-ink-2 border border-overlay/10 hover:bg-overlay/4">
+              <button type="button" onClick={() => setCfg(saved)} disabled={saving} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-ink-2 border border-overlay/10 hover:bg-overlay/4">
                 <Undo2 size={15} aria-hidden="true" />Annuler les modifications
               </button>
             )}
             <button type="button" onClick={save} disabled={saving || !dirty}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-light text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-              <Save size={15} aria-hidden="true" />{saving ? 'Sauvegarde…' : 'Sauvegarder'}
+              <ListChecks size={15} aria-hidden="true" />{saving ? 'Sauvegarde…' : 'Relire et enregistrer'}
             </button>
           </div>
         </div>
       )}
-      {only && <PageTools tab={name || only} fields={pageFields(blocks)} cfg={cfg} setCfg={setCfg} channels={channels} categories={categories} roles={roles} grades={grades} onRestored={load} historyKey={historyKey} />}
+      {only && <PageTools tab={name || only} fields={fields} cfg={cfg} setCfg={setCfg} channels={channels} categories={categories} roles={roles} grades={grades} onRestored={() => { load(); loadAttention(); }} historyKey={historyKey} />}
     </div>
   );
 }

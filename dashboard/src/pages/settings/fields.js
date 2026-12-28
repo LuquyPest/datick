@@ -2,6 +2,8 @@
 // import. Generated from the pages' code (cfg.x / set('x')) and the API's FIELD_MAP.
 export const PAGE_FIELDS = {
   "acces": [
+    "supportGradeId",
+    "chiefGradeId",
     "chiefRoleIds",
     "idleTimeoutFounderMinutes",
     "idleTimeoutMinutes",
@@ -27,6 +29,7 @@ export const PAGE_FIELDS = {
     "userInactiveWarnHours"
   ],
   "general": [
+    "messageColors",
     "botLanguage",
     "closeChildrenWithParent",
     "closeMessage",
@@ -54,6 +57,11 @@ export const PAGE_FIELDS = {
   "notifications": [],
   "regles": [],
   "salons": [
+    "closeLogChannelId",
+    "claimLogChannelId",
+    "moveLogChannelId",
+    "addUserLogChannelId",
+    "removeUserLogChannelId",
     "escalationAlertChannelId",
     "monthlyReportChannelId",
     "publicStatsChannelId",
@@ -77,7 +85,10 @@ export const PAGE_FIELDS = {
     "replyRateLimitSeconds",
     "secretMode",
     "threadParentChannelId",
-    "ticketMode"
+    "ticketMode",
+    "ticketCategoryId",
+    "waitingCategoryId",
+    "inProgressCategoryId"
   ]
 };
 
@@ -96,15 +107,16 @@ export const PART_FIELDS = {
   tickets: {
     secrets: ['secretMode'],
     ia: ['aiEnabled', 'aiTranslate', 'aiInstructions', 'kbSemantic'],
-    discord: ['threadParentChannelId', 'ticketMode'],
+    discord: ['threadParentChannelId', 'ticketMode', 'ticketCategoryId', 'waitingCategoryId', 'inProgressCategoryId'],
     limites: ['inactiveHours', 'inactiveWarningHours', 'lowRatingThreshold', 'maxTicketsPerDay', 'memberReopenDays', 'replyRateLimitSeconds'],
     escalade: ['escalationAlertHours', 'escalationCloseHours'],
   },
   acces: {
-    roles: ['chiefRoleIds', 'supportRoleIds'],
+    roles: ['chiefRoleIds', 'supportRoleIds', 'supportGradeId', 'chiefGradeId'],
     securite: ['idleTimeoutFounderMinutes', 'idleTimeoutMinutes', 'offlineReadingEnabled', 'require2fa'],
   },
   salons: {
+    journaux: ['closeLogChannelId', 'claimLogChannelId', 'moveLogChannelId', 'addUserLogChannelId', 'removeUserLogChannelId'],
     automatisation: ['escalationAlertChannelId', 'monthlyReportChannelId', 'spamAlertChannelId', 'weeklyReportChannelId'],
     stats: ['publicStatsChannelId', 'publicStatsTargetHours'],
   },

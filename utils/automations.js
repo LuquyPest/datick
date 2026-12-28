@@ -20,7 +20,7 @@ async function rules(db) {
   // The simple rules by subject or keywords are set together, on one page: one line
   const simple = all.filter(r => r.origin === 'subject');
   if (simple.length) out.push({ id: 'subjects', kind: 'subjects', moment: 'open', active: simple.some(r => r.active), count: simple.length, week: simple.reduce((n, r) => n + (week.get(r.id) || 0), 0),
-    lastAt: latest(simple.map(r => stats.get(r.id)?.lastRunAt)), href: '/reglages/sujets' });
+    lastAt: latest(simple.map(r => stats.get(r.id)?.lastRunAt)), href: '/reglages/sujets?partie=classement' });
   return out;
 }
 
@@ -41,16 +41,16 @@ async function settings(db) {
   const out = [];
   // Since v6 these two are rules; a space where the change was not made keeps the old settings
   if (Number(c.timers_in_rules) !== 1) out.push(
-    { id: 'inactivity', kind: 'inactivity', moment: 'time', active: true, warn: c.inactive_warning_hours ?? 48, close: c.inactive_hours ?? 72, week: null, lastAt: null, href: '/reglages/tickets' },
-    { id: 'urgent', kind: 'urgent', moment: 'time', active: true, warn: c.escalation_alert_hours ?? 24, close: c.escalation_close_hours ?? 72, week: null, lastAt: null, href: '/reglages/tickets' });
-  out.push({ id: 'silence', kind: 'silence', moment: 'time', active: !!Number(c.user_inactive_enabled), warn: c.user_inactive_warn_hours ?? 24, close: c.user_inactive_close_hours ?? 72, week: null, lastAt: null, href: '/reglages/fonctions' },
-    { id: 'reminder', kind: 'reminder', moment: 'time', active: !!Number(c.staff_reminder_enabled), hours: c.staff_reminder_hours ?? 4, week: null, lastAt: null, href: '/reglages/fonctions' });
+    { id: 'inactivity', kind: 'inactivity', moment: 'time', active: true, warn: c.inactive_warning_hours ?? 48, close: c.inactive_hours ?? 72, week: null, lastAt: null, href: '/reglages/tickets?partie=inactivite' },
+    { id: 'urgent', kind: 'urgent', moment: 'time', active: true, warn: c.escalation_alert_hours ?? 24, close: c.escalation_close_hours ?? 72, week: null, lastAt: null, href: '/reglages/tickets?partie=escalade' });
+  out.push({ id: 'silence', kind: 'silence', moment: 'time', active: !!Number(c.user_inactive_enabled), warn: c.user_inactive_warn_hours ?? 24, close: c.user_inactive_close_hours ?? 72, week: null, lastAt: null, href: '/reglages/fonctions?partie=relances' },
+    { id: 'reminder', kind: 'reminder', moment: 'time', active: !!Number(c.staff_reminder_enabled), hours: c.staff_reminder_hours ?? 4, week: null, lastAt: null, href: '/reglages/fonctions?partie=relances' });
   const { resolutionSettings, AUTO_CLOSER } = require('./resolution'), s = await resolutionSettings(db);
   const [closed] = await rows(db, 'SELECT SUM(closed_at > NOW() - INTERVAL 7 DAY) AS week, MAX(closed_at) AS last_at FROM tickets WHERE closed_by_tag = ?', [AUTO_CLOSER.tag]);
-  out.push({ id: 'resolved', kind: 'resolved', moment: 'time', active: s.enabled && s.autoCloseDays > 0, days: s.autoCloseDays, week: Number(closed?.week) || 0, lastAt: closed?.last_at || null, href: '/reglages/cloture' });
+  out.push({ id: 'resolved', kind: 'resolved', moment: 'time', active: s.enabled && s.autoCloseDays > 0, days: s.autoCloseDays, week: Number(closed?.week) || 0, lastAt: closed?.last_at || null, href: '/reglages/cloture?partie=cloture' });
   const survey = await require('./surveys').settings(db), keep = await require('./ticketRetention').settings(db);
-  out.push({ id: 'survey', kind: 'survey', moment: 'closed', active: true, minutes: survey.delayMinutes, week: null, lastAt: null, href: '/reglages/cloture' },
-    { id: 'retention', kind: 'retention', moment: 'closed', active: keep.mode !== 'off', mode: keep.mode, months: keep.months, week: null, lastAt: null, href: '/reglages/cloture' });
+  out.push({ id: 'survey', kind: 'survey', moment: 'closed', active: true, minutes: survey.delayMinutes, week: null, lastAt: null, href: '/reglages/cloture?partie=enquete' },
+    { id: 'retention', kind: 'retention', moment: 'closed', active: keep.mode !== 'off', mode: keep.mode, months: keep.months, week: null, lastAt: null, href: '/reglages/cloture?partie=retention' });
   return out;
 }
 

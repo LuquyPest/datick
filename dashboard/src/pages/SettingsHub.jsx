@@ -1,10 +1,12 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Search, ExternalLink, Loader2, Settings as SettingsIcon, ChevronDown, ChevronRight, LayoutGrid, ArrowRight } from 'lucide-react';
+import { Search, ExternalLink, Loader2, Settings as SettingsIcon, ChevronDown, ChevronRight, LayoutGrid, ArrowRight, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../App';
 import api from '../api';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { CATEGORIES, TONES, Settings, searchPages, visiblePages } from '../settings/registry';
+import { waitingOf } from '../settings/attention';
+import Waiting from '../components/Waiting';
 import { isDirty, onDirty, setDirty } from './settings/dirty';
 import { LEAVE } from '../hooks/useLeaveGuard';
 import { ask } from '../utils/ask';
@@ -61,6 +63,30 @@ function SetupProgress() {
       </span>
       <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-400">Voir ce qu'il reste<ArrowRight size={15} aria-hidden="true" /></span>
     </Link>
+  );
+}
+
+// v22.0: what deserves a look, over every page. Its line has its place from the start; the list opens on demand
+function ToLookAt() {
+  const [items, setItems] = useState(null), [open, setOpen] = useState(false);
+  useEffect(() => { api.get('/config/attention').then(r => setItems(r.data.items || [])).catch(() => setItems(false)); }, []);
+  const { list, words } = waitingOf(items || []);
+  const line = 'flex min-h-14 w-full flex-wrap items-center gap-3 rounded-2xl border border-overlay/6 bg-surface-card px-4 py-3 text-left text-sm';
+  if (!list.length) {
+    return (
+      <p role="status" className={`${line} text-ink-3`}>
+        {items && <CheckCircle2 size={17} className="text-emerald-400" aria-hidden="true" />}<span>{items ? 'Les réglages n\'attendent rien de toi.' : items === false ? 'Vérification impossible pour l\'instant.' : 'Vérification des réglages…'}</span>
+      </p>
+    );
+  }
+  return (
+    <section aria-label="À regarder" className="space-y-2">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="a-regarder" className={`${line} hover:bg-overlay/3`}>
+        <AlertTriangle size={17} className="shrink-0 text-amber-400" aria-hidden="true" /><span className="min-w-0 flex-1 font-medium text-ink-1">{`${list.length} réglage(s) à regarder`}</span>
+        <ChevronDown size={17} className={`text-ink-3 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && <div id="a-regarder"><Waiting items={list} words={words} /></div>}
+    </section>
   );
 }
 
@@ -138,7 +164,7 @@ export default function SettingsHub() {
         <div className="max-w-2xl">{searchBox(true)}</div>
         {query ? results : (
           <>
-            {user?.role === 'fondateur' && <SetupProgress />}
+            {user?.role === 'fondateur' && <><SetupProgress /><ToLookAt /></>}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {families.map(c => (
                 <section key={c.id} aria-labelledby={`famille-${c.id}`} className="rounded-2xl border border-overlay/6 bg-surface-card p-5 flex flex-col gap-4">

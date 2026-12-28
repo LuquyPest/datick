@@ -48,7 +48,7 @@ const PAGES = [
   ['ticket-non-remis', '/tickets/8', 'Ta dernière réponse n\'est pas arrivée à client@ext.test'], // v12.3
   ['ticket-resoudre', '/tickets/1', 'Résoudre', false, true],
   ['ticket-matrice', '/tickets/1', 'Forcer la priorité', false, true],
-  ['settings-matrice', '/reglages/sujets', 'Calculer la priorité'],
+  ['settings-matrice', '/reglages/sujets?partie=priorite', 'Calculer la priorité'],
   ['settings-horaires', '/settings?tab=horaires', 'Horaires de l\'espace'],
   ['settings-sla-tableau', '/reglages/objectifs-sla', 'Délais par priorité'], // v16.0, v19.0 (its own tab); « Monter la priorité » : états sla-critere et sla-escalade
   ['settings-regles', '/reglages/regles/1?etape=limites', 'Arrêter après cette règle'],
@@ -63,7 +63,14 @@ const PAGES = [
   ['settings-regles-webhook', '/reglages/regles/3', 'Nouvelle adresse'],
   ['settings-regles-parallele', '/reglages/regles/4?etape=actions:0', 'La suite commence quand toutes les branches sont finies.'], // v14.7
   ['settings-regles-tiers', '/reglages/regles/3?etape=actions:1', 'Le demandeur ne voit pas cet e-mail'], // v14.4
-  ['settings-notifications', '/settings?tab=notifications', 'Messages envoyés au demandeur'],
+  ['settings-notifications', '/reglages/notifications?partie=textes', 'Messages envoyés au demandeur'],
+  ['reglages-acces-deux', '/reglages/acces?partie=double', 'La double authentification n\'est pas exigée'], // v22.0
+  ['reglages-bienvenue', '/reglages/general?partie=messages', 'Message de bienvenue DM'],
+  ['reglages-couleurs', '/reglages/general?partie=couleurs', 'Couleurs des messages'],
+  ['reglages-journaux', '/reglages/salons?partie=journaux', 'Un salon choisi n\'existe plus sur Discord'],
+  ['reglages-relances', '/reglages/fonctions?partie=relances', 'L\'avertissement partirait après la fermeture'],
+  ['reglages-inactivite', '/reglages/tickets?partie=inactivite', 'Inactivité et limites'],
+  ['reglages-notification', '/reglages/notifications?partie=assigned', 'Personne ne peut la couper dans son profil'],
   ['settings-slack-teams', '/reglages/messageries?branchement=slack&etape=bouton', 'Interactivity → Request URL'],
   ['organisations', '/organisations/1', 'Domaines d\'adresse e-mail'],
   ['organisation-contacts', '/organisations/1?onglet=contacts', 'Paul Martin'], // v15.1
@@ -72,7 +79,7 @@ const PAGES = [
   ['organisation-activite', '/organisations/1?onglet=activite', 'Organisation enregistrée'],
   ['probleme-tickets', '/problemes/1?onglet=tickets', '#1 '],
   ['probleme-activite', '/problemes/1?onglet=activite', 'Problème modifié'],
-  ['reglages-modules', '/reglages/fonctions', 'Appliqué tout de suite'],
+  ['reglages-modules', '/reglages/fonctions?partie=modules', 'Appliqué tout de suite'],
   ['settings-catalogue', '/settings?tab=catalogue', 'Demander du matériel'], // its form: checked once open, in « dark »
   ['settings-workflow', '/reglages/workflow', 'Choisis un statut ou une transition pour voir ses réglages et les changer.'],
   ['settings-workflow-statut', '/reglages/workflow?statut=s_1', 'Vu par le demandeur comme'], // v18.4
@@ -124,11 +131,11 @@ const PAGES = [
   ['cles-api-flux', '/reglages/api', 'Flux OData'], // v14.5
   ['cles-api-adresses', '/reglages/api/1', '203.0.113.0/24'], // v14.6
   ['cles-api-comptes-service', '/reglages/api?vue=comptes', 'La personne responsable ne fait plus partie du staff'],
-  ['settings-salons', '/settings?tab=salons', 'Statistiques publiques'],
-  ['settings-tickets', '/reglages/salons', 'Tickets sur Discord'],
-  ['settings-retention', '/reglages/cloture', 'Rétention et archives'],
-  ['settings-statuts', '/settings?tab=tickets', 'Attente fournisseur'],
-  ['settings-categories', '/reglages/sujets', 'Remboursement'],
+  ['settings-salons', '/reglages/salons?partie=stats', 'Statistiques publiques'],
+  ['settings-tickets', '/reglages/salons?partie=forme', 'Tickets sur Discord'],
+  ['settings-retention', '/reglages/cloture?partie=retention', 'Rétention et archives'],
+  ['settings-statuts', '/reglages/tickets?partie=statuts', 'Attente fournisseur'],
+  ['settings-categories', '/reglages/sujets?partie=sujets', 'Remboursement'],
   ['kanban-statuts', '/kanban', 'Attente fournisseur'],
   ['equipes', '/equipe?tab=equipes', 'Reçoit les tickets des sujets'],
   ['competences', '/equipe?tab=competences', "Compétences de l'espace"],
@@ -207,9 +214,9 @@ const PAGES = [
   ['analytics-constructeur', '/analytics?tab=builder', 'Période précédente :'], // v12 (ROADMAP 3.7)
   ['noc', '/noc', 'Panne de la messagerie'], // v12 (ROADMAP 3.7)
   ['analytics-enquete', '/analytics?tab=survey', 'taux de réponse 65 %'],
-  ['settings-enquete', '/reglages/cloture', 'Ajouter une question'],
+  ['settings-enquete', '/reglages/cloture?partie=enquete', 'Ajouter une question'],
   
-  ['settings-types', '/reglages/sujets', 'Nom des incidents'],
+  ['settings-types', '/reglages/sujets?partie=types', 'Nom des incidents'],
   ['audit', '/audit', "Journal d'activité"],
   ['audit-integrite', '/audit?tab=integrity', 'Lignes modifiées hors de Datick'],
   ['audit-redemarrer', '/audit?tab=integrity', 'Redémarrer la chaîne'],
@@ -783,6 +790,8 @@ async function pass(spec) {
   if (lang === 'en') {
     const EN = [
       ['settings', '/settings', ['Settings', 'Ticket prefix'], ['Préfixe des tickets']],
+      ['reglages-notifications', '/reglages/notifications?partie=assigned', ['Assignment', 'The team', 'Everything is saved'], ['Personne n\'est prévenu', 'Destinataires', 'pas branché']], // v22.0
+      ['reglages-acces', '/reglages/acces?partie=double', ['Two-factor authentication is not required'], ['Double authentification', 'À regarder']],
       ['parc-a-traiter', '/parc?vue=a-traiter', ['To handle', 'Overdue loans', 'Repairs taking too long', 'Back from repair', 'New date', 'Hand over to someone', 'Licences and contracts'], ['À traiter', 'Prêts en retard', 'Sans propriétaire', 'Même n° de série', 'fin le', 'à rendre le', 'jour(s)']], // v19.4
       ['parc-licences', '/parc?vue=licences', ['44 used out of 50', 'Seats', 'Organisation'], ['utilisé(s)', 'Sièges', 'Échéance']],
       ['parc-vue-csv', '/parc?vue=csv', ['The file', 'The columns', 'Past imports', 'Undone: 12 element(s) deleted', 'Download a template'], ['Le fichier', 'Imports passés', 'Défaire', 'refusée(s)']],
@@ -1872,7 +1881,7 @@ async function pass(spec) {
       return !sent.some(c => c[1] === '/api/config/import') && !await seen.count();
     });
     await step('conservation : une durée changée, son effet demandé, rien d\'enregistré', async () => {
-      await go('/reglages/cloture'); await page.waitForTimeout(500); sent.length = 0;
+      await go('/reglages/cloture?partie=retention'); await page.waitForTimeout(500); sent.length = 0;
       await page.getByLabel('Durée de conservation en mois').fill('48'); await page.getByText('Aperçu de ce qui est à l\'écran').waitFor({ timeout: 4000 }); await page.waitForTimeout(600);
       return sent.at(-1)?.[1] === '/api/ticket-retention/preview' && sent.at(-1)[2].months === '48' && sent.every(c => c[0] === 'GET') && !await page.getByRole('button', { name: 'Appliquer maintenant' }).count();
     });
@@ -2028,6 +2037,101 @@ async function pass(spec) {
     await page.unroute(CALLS, answers);
     for (const w of wrong) failures.push(`[${theme}] suivi : ${w}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} appels, connexions et messages à l'équipe`);
+  }
+
+  // v22.0: the settings. Only what changed is sent, with the value shown; what changes is read first and can be
+  // undone line by line; somebody else changed the same thing: both values, one to choose. Slow answers included.
+  if (!engine && (!SOME.length || SOME.some(x => 'reglages-parcours'.startsWith(x)))) {
+    state.anonymous = false; state.me = null; state.expect409 = true;
+    const wrong = [], sent = [];
+    let delay = 0, store = null, rules = null, other = null; page.setDefaultTimeout(8000);
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) wrong.push(label); };
+    const go = async p => { await page.goto(base + p, { waitUntil: 'networkidle' }); };
+    const json = (r, b, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
+    const CALLS = u => ['/api/config', '/api/notifications', '/api/notifications/rules'].includes(u.pathname);
+    const answers = async r => {
+      const q = r.request(), p = new URL(q.url()).pathname, b = q.method() === 'GET' ? null : q.postDataJSON();
+      if (b) sent.push([q.method(), p, b]);
+      if (delay) await new Promise(ok => setTimeout(ok, delay));
+      if (p === '/api/config' && !b) return json(r, store);
+      if (p === '/api/notifications') return json(r, { ...MOCK[p], rules });
+      if (p === '/api/config') {
+        if (other) { Object.assign(store, other); other = null; }
+        const { expected = {}, ...change } = b, items = Object.keys(change).filter(k => JSON.stringify(store[k] ?? null) !== JSON.stringify(expected[k] ?? null)).map(k => ({ field: k, current: store[k] ?? null, by: 'Sacha', at: '2026-12-27T10:00:00Z' }));
+        if (items.length) return json(r, { error: 'Changé entre-temps', conflict: { items } }, 409);
+        Object.assign(store, change); return json(r, { ok: true, config: store });
+      }
+      if (other) { rules = other; other = null; }
+      if (JSON.stringify(b.expected) !== JSON.stringify(rules)) return json(r, { error: 'Changé entre-temps', conflict: { current: rules, by: 'Sacha', at: '2026-12-27T10:00:00Z' } }, 409);
+      rules = b.rules.map((x, i) => ({ id: i + 1, ...x })); return json(r, { ok: true, rules });
+    };
+    await page.route(CALLS, answers);
+    const patches = () => sent.filter(x => x[1] === '/api/config').map(x => x[2]);
+    const part = name => page.getByRole('button', { name }).and(page.locator('[aria-expanded]')).first();
+    const review = () => page.getByRole('button', { name: 'Relire et enregistrer' });
+    for (delay of [0, 300, 900]) {
+      const slow = delay ? ` (réponses à ${delay} ms)` : '';
+      store = structuredClone(MOCK['/api/config']); rules = structuredClone(MOCK['/api/notifications'].rules); other = null;
+      await step(`une partie ouverte à la fois, gardée dans l'adresse${slow}`, async () => {
+        await go('/reglages/general'); await part(/^Préfixe des tickets/).click({ timeout: 6000 }); await page.locator('#contenu-prefixe input').waitFor({ timeout: 4000 });
+        if (!page.url().includes('partie=prefixe') || !await review().isDisabled()) return false;
+        await part(/^Couleurs des messages/).click(); await page.getByLabel('Imposer ces couleurs à toute l\'équipe').waitFor({ timeout: 4000 });
+        return await page.locator('main section > h2 > [aria-expanded="true"]').count() === 1;
+      });
+      await step(`seul ce qui a changé part, avec la valeur affichée ; une ligne annulée ne part pas${slow}`, async () => {
+        sent.length = 0;
+        await page.getByLabel('Imposer ces couleurs à toute l\'équipe').check();
+        await part(/^Préfixe des tickets/).click(); await page.locator('#contenu-prefixe input').fill('aide');
+        await page.getByText('2 modification(s) non enregistrée(s)').waitFor({ timeout: 4000 });
+        await review().click(); const box = page.getByRole('dialog'); await box.getByText('Ce qui va changer').waitFor({ timeout: 4000 });
+        if (sent.length || await box.getByRole('listitem').count() !== 2) throw new Error('résumé');
+        if (!delay && (theme === 'dark' || mobile)) { await axe(page, `[${theme}] ce qui va changer`); await page.screenshot({ path: path.join(OUT, `${theme}-reglages-resume.png`) }); }
+        await box.getByRole('button', { name: 'Annuler : Couleurs des messages' }).click(); await box.getByRole('listitem').nth(1).waitFor({ state: 'detached', timeout: 4000 });
+        await box.getByRole('button', { name: 'Enregistrer', exact: true }).click(); await page.getByText('Tout est enregistré').waitFor({ timeout: 8000 });
+        return JSON.stringify(patches()) === JSON.stringify([{ ticketPrefix: 'aide', expected: { ticketPrefix: 'ticket' } }]);
+      });
+      await step(`les couleurs imposées sont envoyées${slow}`, async () => {
+        sent.length = 0; await part(/^Couleurs des messages/).click(); await page.getByLabel('Imposer ces couleurs à toute l\'équipe').check(); await page.getByRole('radiogroup').first().getByRole('radio').nth(4).click();
+        await review().click(); await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer', exact: true }).click(); await page.getByText('Tout est enregistré').waitFor({ timeout: 8000 });
+        return Object.keys(patches()[0]).join() === 'messageColors,expected' && !!store.messageColors?.user;
+      });
+      for (const [kept, title, value] of [['theirs', 'La valeur actuelle', 'assistance'], ['mine', 'Ta valeur', 'sav']]) {
+        await step(`changé par quelqu'un d'autre : « ${title} » gardée${slow}`, async () => {
+          sent.length = 0; other = { ticketPrefix: 'assistance' + (kept === 'mine' ? '2' : '') };
+          if (!await page.locator('#contenu-prefixe input').isVisible().catch(() => false)) await part(/^Préfixe des tickets/).click();
+          await page.locator('#contenu-prefixe input').fill('sav'); await review().click(); await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer', exact: true }).click();
+          const box = page.getByRole('dialog'); await box.getByText('Quelqu\'un a changé la même chose').waitFor({ timeout: 8000 }); await box.getByText('Sacha').waitFor({ timeout: 4000 });
+          if (!await box.getByRole('button', { name: 'Garder ces choix' }).isDisabled()) throw new Error('rien n\'est choisi');
+          if (!delay && kept === 'mine' && (theme === 'dark' || mobile)) { await axe(page, `[${theme}] deux valeurs`); await page.screenshot({ path: path.join(OUT, `${theme}-reglages-conflit.png`) }); }
+          await box.getByRole('radio', { name: new RegExp(`^${title}`) }).check(); await box.getByRole('button', { name: 'Garder ces choix' }).click();
+          await page.getByText('Tout est enregistré').waitFor({ timeout: 8000 }); await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 8000 });
+          return store.ticketPrefix === value && await page.locator('#contenu-prefixe input').inputValue() === value && patches().length === (kept === 'mine' ? 2 : 1);
+        });
+      }
+      await step(`un lien de la page demande avant de perdre une modification${slow}`, async () => {
+        await go('/reglages/tickets?partie=inactivite'); await page.locator('#contenu-inactivite input').first().fill('30');
+        await page.locator('#contenu-inactivite').getByRole('link').first().click(); await page.getByRole('alertdialog').waitFor({ timeout: 4000 }); await page.keyboard.press('Escape');
+        return page.url().includes('/reglages/tickets');
+      });
+      await step(`notifications : un modèle ajouté, puis la liste changée par quelqu'un d'autre${slow}`, async () => {
+        sent.length = 0; await go('/reglages/notifications?partie=ticket_created'); const save = page.getByRole('button', { name: 'Enregistrer les notifications' });
+        await page.locator('#contenu-ticket_created').getByRole('button', { name: /^L'équipe du ticket/ }).first().click({ timeout: 8000 }); await save.click(); await page.getByText('Tout est enregistré').waitFor({ timeout: 8000 });
+        if (rules.length !== 4 || sent[0][2].expected.length !== 3) throw new Error('ajout');
+        other = rules.slice(1); await page.locator('#contenu-ticket_created').getByLabel('Active').uncheck(); await save.click();
+        const box = page.getByRole('alert', { name: 'Changées entre-temps' }); await box.waitFor({ timeout: 8000 });
+        if (!delay && (theme === 'dark' || mobile)) await axe(page, `[${theme}] notifications changées entre-temps`);
+        await box.getByRole('button', { name: 'Garder ma liste' }).click(); await box.waitFor({ state: 'detached', timeout: 8000 });
+        return rules.length === 4 && rules.at(-1).active === false;
+      });
+    }
+    delay = 0;
+    await step('accueil : ce qui mérite un coup d\'œil mène à sa partie', async () => {
+      await go('/reglages'); await page.getByRole('button', { name: '5 réglage(s) à regarder' }).click({ timeout: 4000 }); await page.getByRole('link', { name: 'Choisir un salon' }).click();
+      await page.locator('#contenu-journaux').waitFor({ timeout: 6000 }); return page.url().endsWith('/reglages/salons?partie=journaux');
+    });
+    await page.unroute(CALLS, answers); state.expect409 = false; page.setDefaultTimeout(30000);
+    for (const w of wrong) failures.push(`[${theme}] réglages : ${w}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} réglages, de la partie ouverte à l'enregistrement`);
   }
 
   // v21.2: the profile, one part at a time; what is missing leads to what repairs it; codes shown once and
@@ -2426,7 +2530,7 @@ async function pass(spec) {
     await until(async () => await seen.getByText('Support Sunset').count() >= 2, 'le nom tapé n\'est pas dans l\'aperçu');
     if (sent('PATCH', '/api/config')) ko('apparence envoyée avant « Enregistrer »');
     await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    await until(() => JSON.stringify(sent('PATCH', '/api/config')) === JSON.stringify({ portalName: 'Support Sunset' }), 'l\'apparence n\'envoie pas la seule valeur changée');
+    await until(() => JSON.stringify(sent('PATCH', '/api/config')) === JSON.stringify({ portalName: 'Support Sunset', expected: { portalName: null } }), 'l\'apparence n\'envoie pas la seule valeur changée');
     // A reply never seen on this device, then seen
     await page.evaluate(() => localStorage.setItem('member-seen', JSON.stringify({ since: 0, at: {} })));
     await page.goto(base + '/espace/tickets', { waitUntil: 'networkidle' });
@@ -2693,7 +2797,7 @@ async function pass(spec) {
       await page.getByRole('list', { name: 'Statuts', exact: true }).getByRole('button', { name: /^En cours/ }).click();
       const panel = page.getByRole('region', { name: 'Fiche du statut' });
       await panel.getByLabel(/^Délai dans ce statut/).fill('10'); await panel.getByRole('button', { name: 'Enregistrer le statut' }).click(); await page.waitForTimeout(300);
-      return !await panel.getByLabel('Nom du statut').count() && JSON.stringify(calls.find(c => c[0] === 'PATCH' && c[1] === '/api/config')?.[2]) === '{"slaInProgressHours":10}';
+      return !await panel.getByLabel('Nom du statut').count() && JSON.stringify(calls.find(c => c[0] === 'PATCH' && c[1] === '/api/config')?.[2]) === '{"slaInProgressHours":10,"expected":{"slaInProgressHours":8}}';
     });
     await step('transition ouverte depuis la fiche d\'un statut', async () => {
       await page.getByRole('region', { name: 'Fiche du statut' }).getByRole('button', { name: /^En attente/ }).first().click();
@@ -3057,6 +3161,7 @@ async function pass(spec) {
       await page.goto(base + '/settings?tab=tickets', { waitUntil: 'networkidle' });
       await page.waitForTimeout(500);
       // v18.4: the time limit of a status is set on its page, reached from here
+      await page.locator('main section > h2 > [aria-expanded="false"]').filter({ hasText: /^Statuts/ }).first().click({ timeout: SLOW }).catch(() => {}); // v22.0: one part open at a time
       await page.locator('a[href="/reglages/workflow?statut=open"]').click({ timeout: SLOW }).catch(() => {});
       const sla = await page.getByLabel(/^Délai dans ce statut/).waitFor({ timeout: SLOW }).then(() => 1, () => 0);
       await page.goto(base + '/panels', { waitUntil: 'networkidle' });

@@ -27,8 +27,8 @@ const FILTERS = [
   { id: 'last', label: 'Dernier envoi', options: [{ value: 'bad', label: 'Échec' }, { value: 'none', label: 'Jamais envoyé' }], match: (r, v) => (v === 'none' ? !r.last : !!r.last && r.last.result !== 'done') },
 ];
 const OTHERS = {
-  weekly: ['Les 7 derniers jours, dans un salon Discord, chaque lundi à 9 h.', '/analytics?tab=weekly', '/reglages/salons'],
-  monthly: ['Le PDF du mois écoulé, dans un salon Discord, le 1er du mois à 9 h.', '/analytics?tab=monthly', '/reglages/salons'],
+  weekly: ['Les 7 derniers jours, dans un salon Discord, chaque lundi à 9 h.', '/analytics?tab=weekly', '/reglages/salons?partie=rapports'],
+  monthly: ['Le PDF du mois écoulé, dans un salon Discord, le 1er du mois à 9 h.', '/analytics?tab=monthly', '/reglages/salons?partie=rapports'],
   org: ['Le PDF de chaque organisation, à son responsable, le 1er du mois à 9 h.', null, '/organisations'],
 };
 
