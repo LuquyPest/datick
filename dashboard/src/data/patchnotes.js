@@ -18,6 +18,16 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v21.5.1',
+    date: 'à venir',
+    title: 'Deux corrections : priorité et adresses inconnues',
+    titleEn: 'Two fixes: priority and unknown addresses',
+    changes: [
+      { type: 'fix', text: 'Fiche ticket : si quelqu\'un change l\'urgence, l\'impact ou la priorité forcée en même temps que toi, tu es prévenu et rien n\'est écrasé.', en: 'Ticket: if someone changes the urgency, the impact or the forced priority at the same time as you, you are told and nothing is overwritten.' },
+      { type: 'fix', text: 'Une adresse qui n\'existe pas affiche un message et de quoi repartir, au lieu d\'une page vide.', en: 'An address that does not exist shows a message and a way forward, instead of an empty page.' },
+    ],
+  },
+  {
     version: 'v21.5.0',
     date: '24 décembre 2026',
     title: 'Instance : espaces, erreurs et connexion',

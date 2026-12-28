@@ -109,6 +109,26 @@ async function claimList(req, res, ticket, list) {
   return false;
 }
 
+// v21.5.1: urgency, impact and the level change together (one is computed from the two others), so the four values
+// shown are expected — expected: { urgency, impact, level, forced }. `ticket` takes the values read under the lock:
+// the new level is computed from them, not from those read before
+async function claimMatrix(req, res, ticket) {
+  const expected = req.body?.expected;
+  if (!expected || typeof expected !== 'object' || Array.isArray(expected)) return true;
+  const release = await lockTicket(req.guildId, ticket.id);
+  if (!release) {
+    res.status(409).json({ error: 'Quelqu\'un modifie ce ticket en ce moment : réessaie dans un instant', conflict: { field: 'matrix', busy: true } });
+    return false;
+  }
+  res.once('close', () => { release(); });
+  const [row] = await req.guildDb('SELECT urgency, impact, priority_level, priority_forced, priority FROM tickets WHERE id = ?', [ticket.id]);
+  const current = { urgency: row?.urgency ?? null, impact: row?.impact ?? null, level: row?.priority_level ?? null, forced: !!row?.priority_forced };
+  if (['urgency', 'impact', 'level'].every(k => norm(current[k]) === norm(expected[k])) && current.forced === !!expected.forced) { Object.assign(ticket, row); return true; }
+  await release();
+  res.status(409).json({ error: 'La priorité a été modifiée entre-temps', conflict: { field: 'matrix', current, ...(await lastActor(req.guildDb, ticket.id)) } });
+  return false;
+}
+
 // Before sending a reply. → true to go on, false when the answer was sent (409).
 async function checkReply(req, res, ticket) {
   const body = req.body || {};
@@ -133,4 +153,4 @@ async function checkReply(req, res, ticket) {
   return false;
 }
 
-module.exports = { claimField, claimFields, claimList, checkReply, lockTicket, COLUMNS };
+module.exports = { claimField, claimFields, claimList, claimMatrix, checkReply, lockTicket, COLUMNS };

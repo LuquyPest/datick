@@ -34,6 +34,16 @@ export default function useTicketProperties({ id, ticket, setTicket, loadTicket,
     finally { setSaving(false); }
   };
 
+  // Urgency × impact, or a forced level: sent with the four values shown (v21.5.1)
+  const changeMatrix = async change => {
+    setSaving(true);
+    try {
+      const { data } = await api.patch(`/tickets/${id}/priority-matrix`, { ...change, expected: { urgency: ticket.urgency ?? null, impact: ticket.impact ?? null, level: ticket.priority_level ?? null, forced: !!ticket.priority_forced } });
+      setTicket(t => ({ ...t, ...data, priority_forced: data.forced ? 1 : 0 }));
+    } catch (err) { if (!fieldConflict(err)) toast.error(err.response?.data?.error || 'Erreur'); }
+    finally { setSaving(false); }
+  };
+
   // Custom fields (editable by the staff)
   const [fieldEdits, setFieldEdits] = useState({});
   // v12.3: a field someone else changed meanwhile is shown before it is replaced
@@ -137,7 +147,7 @@ export default function useTicketProperties({ id, ticket, setTicket, loadTicket,
 
   return {
     teamList, saving, movingTicket, savingVisibility, ticketTags, setTicketTags, allTags, setAllTags, editingTitle, setEditingTitle, subjectInput,
-    setSubjectInput, savingSubject, changePriority, fieldEdits, setFieldEdits, saveFields, allSkills, saveSkills, moveTicket, escalating,
+    setSubjectInput, savingSubject, changePriority, changeMatrix, fieldEdits, setFieldEdits, saveFields, allSkills, saveSkills, moveTicket, escalating,
     setEscalating, keepOnEscalate, setKeepOnEscalate, escalate, changeTeam, saveSubject, addTagToTicket, removeTagFromTicket, changeVisibility,
   };
 }

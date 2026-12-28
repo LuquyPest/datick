@@ -8951,6 +8951,11 @@ export const ENTRIES = [
   ["Demande à ses fondateurs s'ils s'en servent encore.", "Chiedi ai suoi fondatori se lo usano ancora."],
   ["Dix essais au plus en dix minutes", "Al massimo dieci prove in dieci minuti"],
   ["Cette erreur n'est plus dans le journal", "Questo errore non è più nel registro"],
+  // v12 : v21.5.1
+  ["Page introuvable", "Pagina non trovata"],
+  ["Rien n'existe à cette adresse. Le lien est peut-être incomplet, ou la page a changé de place.", "Non esiste nulla a questo indirizzo. Il link potrebbe essere incompleto o la pagina è stata spostata."],
+  ["Aller à l'accueil", "Vai alla home"],
+  ["La priorité a été modifiée entre-temps", "La priorità è stata modificata nel frattempo"],
 ];
 
 export const TEMPLATES = [

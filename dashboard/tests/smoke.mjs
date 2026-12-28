@@ -88,6 +88,7 @@ const PAGES = [
   ['planning-jour', '/planning?vue=jour', 'Préparer le poste de Léa'], // v16.0
   ['planning-mois', '/planning?vue=mois', 'Planning'],
   ['planning-communs-gestion', '/planning', 'Plannings communs'],
+  ['adresse-inconnue', '/zz-inconnue', 'Page introuvable'], // v21.5.1
   ['couts', '/couts', 'Acme'],
   ['couts-sans-taux', '/couts?par=user', '2 h sans taux, comptées à zéro'], // v21.4
   ['couts-taux', '/couts/taux', 'Taux horaire de l\'espace'],
@@ -3629,6 +3630,20 @@ async function pass(spec) {
     if (!shown) { failures.push(`[${theme}] mention d'équipe : suggestion absente`); await page.screenshot({ path: path.join(OUT, 'echec-mention-equipe.png') }); }
     console.log(`${shown ? 'PASS' : 'FAIL'}  ${theme} mention d'équipe suggérée`);
     await box.fill('');
+
+    // v21.5.1: urgency changed by someone else meanwhile: the four values shown are sent, the person is told
+    {
+      let sent = null;
+      state.expect409 = true;
+      await page.route('**/api/tickets/1/priority-matrix', r => { sent = r.request().postDataJSON(); r.fulfill({ status: 409, contentType: 'application/json', body: '{"error":"x","conflict":{"field":"matrix","by":"Lina","current":{}}}' }); });
+      await page.getByLabel('Urgence', { exact: true }).selectOption('1', { timeout: 4000 }).catch(() => {});
+      const told = await page.getByText(/^Lina a modifié le ticket entre-temps/).waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+      const whole = ['urgency', 'impact', 'level', 'forced'].every(k => k in (sent?.expected || {}));
+      if (!told || !whole) failures.push(`[${theme}] priorité changée entre-temps : ${JSON.stringify({ told, sent })}`);
+      console.log(`${told && whole ? 'PASS' : 'FAIL'}  ${theme} priorité changée entre-temps`);
+      await page.unroute('**/api/tickets/1/priority-matrix');
+      state.expect409 = false;
+    }
 
     // v12 (ROADMAP 4.10): a masked secret is read on demand; a reply holding one asks what to do, sends
     // nothing before the answer, and « Modifier le message » keeps the text

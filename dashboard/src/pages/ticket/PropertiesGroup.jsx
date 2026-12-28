@@ -1,10 +1,8 @@
 import React from 'react';
 import { FieldInput, FieldText } from '../../components/TicketField';
 import { X, UserPlus, Users, SlidersHorizontal } from 'lucide-react';
-import api from '../../api';
 import { LEVEL_LABELS, URGENCY_LABELS, IMPACT_LABELS, LEVEL_CLS } from '../../utils/priorityLevels';
 import Select from '../../components/Select';
-import toast from 'react-hot-toast';
 import { availabilityLabel } from '../../utils/availability';
 import { PRIORITY_LABELS, PRIORITY_ACTIVE, SectionTitle, SideGroup, PropRow } from './parts';
 
@@ -13,7 +11,7 @@ export default function PropertiesGroup({
   properties, people, user, can, ticket, setTicket, closedGroups, toggleGroup, grades, assignees, amAssigned, canAssign, assignable, panelCard,
 }) {
   const {
-    teamList, saving, savingVisibility, ticketTags, allTags, changePriority, fieldEdits, setFieldEdits, saveFields, allSkills, saveSkills, escalating,
+    teamList, saving, savingVisibility, ticketTags, allTags, changePriority, changeMatrix, fieldEdits, setFieldEdits, saveFields, allSkills, saveSkills, escalating,
     setEscalating, keepOnEscalate, setKeepOnEscalate, escalate, changeTeam, addTagToTicket, removeTagFromTicket, changeVisibility,
   } = properties;
   const { claimLoading, assigneeToAdd, setAssigneeToAdd, addAssignee, removeAssignee } = people;
@@ -29,10 +27,7 @@ export default function PropertiesGroup({
             {[['urgency', 'Urgence', URGENCY_LABELS], ['impact', 'Impact', IMPACT_LABELS]].map(([key, label, labels]) => (
               <label key={key} className="text-[11px] text-ink-3">{label}
                 <select value={ticket[key] || ''} disabled={saving || ticket.status !== 'open' || !can('reply_ticket')} aria-label={label}
-                  onChange={async e => {
-                    try { const r = await api.patch(`/tickets/${ticket.id}/priority-matrix`, { [key]: e.target.value ? Number(e.target.value) : null, level: null }); setTicket(x => ({ ...x, ...r.data, priority_forced: 0 })); }
-                    catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-                  }}
+                  onChange={e => changeMatrix({ [key]: e.target.value ? Number(e.target.value) : null, level: null })}
                   className="mt-0.5 w-full bg-surface border border-overlay/8 rounded-lg px-2 py-1.5 text-xs text-ink-1">
                   <option value="">—</option>
                   {Object.entries(labels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -42,10 +37,7 @@ export default function PropertiesGroup({
           </div>
           <label className="block text-[11px] text-ink-3 mt-1.5">Forcer la priorité
             <select value={ticket.priority_forced ? String(ticket.priority_level) : ''} disabled={saving || ticket.status !== 'open' || !can('reply_ticket')} aria-label="Forcer la priorité"
-              onChange={async e => {
-                try { const r = await api.patch(`/tickets/${ticket.id}/priority-matrix`, { level: e.target.value ? Number(e.target.value) : null }); setTicket(x => ({ ...x, ...r.data, priority_forced: e.target.value ? 1 : 0 })); }
-                catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
-              }}
+              onChange={e => changeMatrix({ level: e.target.value ? Number(e.target.value) : null })}
               className="mt-0.5 w-full bg-surface border border-overlay/8 rounded-lg px-2 py-1.5 text-xs text-ink-1">
               <option value="">Non : urgence × impact</option>
               {Object.entries(LEVEL_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}

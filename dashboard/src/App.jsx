@@ -57,6 +57,7 @@ const Faq         = lazy(() => import('./pages/Faq'));
 const Queue       = lazy(() => import('./pages/Queue'));
 const TotpVerify  = lazy(() => import('./pages/TotpVerify'));
 const Analytics   = lazy(() => import('./pages/Analytics'));
+const NotFound    = lazy(() => import('./pages/NotFound'));
 const Search      = lazy(() => import('./pages/Search'));
 const Messages    = lazy(() => import('./pages/Messages'));
 const Newsletter  = lazy(() => import('./pages/Newsletter'));
@@ -423,6 +424,7 @@ export default function App() {
                         } />
                         <Route path="panels" element={<LegacySettings to="panels" />} />
                         <Route path="forms" element={<LegacySettings to="formulaires" />} />
+                        <Route path="*" element={<ErrorBoundary><NotFound /></ErrorBoundary>} />
                       </Routes>
                     </Suspense>
                   </main>

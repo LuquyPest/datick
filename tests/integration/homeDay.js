@@ -142,6 +142,29 @@ module.exports.testHomeDay = async function testHomeDay({ check, req, db, G, ses
 
   b = await both(() => f('PATCH', `/api/tickets/${k}/visibility`, { body: { visibility_grade_id: grade, expected: null } }), () => f('PATCH', `/api/tickets/${k}/visibility`, { body: { visibility_grade_id: hidden, expected: null } }));
   check(Q + 'visibilité', b.codes === '200,409' && b.no.body.conflict.field === 'visibility', b.raw);
+
+  // v21.5.1: urgency × impact (either grade may have won just above: both people see the ticket again)
+  await db('UPDATE tickets SET visibility_grade_id = NULL WHERE id = ?', [k]);
+  const [mx] = await db('SELECT priority_matrix_enabled, priority_matrix FROM guild_config WHERE id = 1');
+  await db('UPDATE guild_config SET priority_matrix_enabled = 1, priority_matrix = NULL WHERE id = 1');
+  const prio = async () => { const [y] = await db('SELECT urgency, impact, priority_level AS level, priority_forced FROM tickets WHERE id = ?', [k]); return { urgency: y.urgency, impact: y.impact, level: y.level, forced: !!y.priority_forced }; };
+  const setPrio = (who, body) => () => who('PATCH', `/api/tickets/${k}/priority-matrix`, { body });
+  let was = await prio();
+  b = await both(setPrio(f, { urgency: 5, level: null, expected: was }), setPrio(s, { impact: 5, level: null, expected: was }));
+  let now_ = await prio();
+  check(Q + 'urgence et impact : un seul passe', b.codes === '200,409' && (now_.urgency === 5) !== (now_.impact === 5), `${b.raw} ${JSON.stringify(now_)}`);
+  check(Q + 'priorité : le refus dit les valeurs de maintenant', b.no?.body.conflict?.field === 'matrix' && JSON.stringify(b.no.body.conflict.current) === JSON.stringify(now_), b.raw);
+  r = await setPrio(s, { urgency: 5, impact: 5, level: null, expected: now_ })();
+  check(Q + 'priorité : avec les valeurs à jour, le changement passe et le niveau suit', r.status === 200 && r.body.priority_level === 5 && (await prio()).level === 5, JSON.stringify(r.body));
+  was = await prio();
+  b = await both(setPrio(f, { level: 6, expected: was }), setPrio(s, { urgency: 1, level: null, expected: was }));
+  check(Q + 'priorité forcée pendant un changement d urgence : un seul passe', b.codes === '200,409' && JSON.stringify(await prio()) === JSON.stringify(b.no.body.conflict.current), b.raw);
+  r = await Promise.all([setPrio(f, { urgency: 2, level: null })(), setPrio(s, { urgency: 2, level: null })()]);
+  check(Q + 'priorité sans valeur attendue (API) : comme avant', r.every(y => y.status === 200), r.map(y => y.status).join());
+  r = await setPrio(x, { urgency: 3, level: null, expected: {} })();
+  check(Q + 'priorité sans droit sur le ticket : refusée sans dire les valeurs', r.status === 403 && !r.body.conflict, JSON.stringify(r.body));
+  await db('UPDATE guild_config SET priority_matrix_enabled = ?, priority_matrix = ? WHERE id = 1', [mx.priority_matrix_enabled, mx.priority_matrix == null || typeof mx.priority_matrix === 'string' ? mx.priority_matrix : JSON.stringify(mx.priority_matrix)]);
+
   r = await x('POST', `/api/tags/ticket/${k}`, { body: { tag_id: g1, expected: [] } });
   check(Q + 'sans droit sur le ticket : refusé avant tout, sans dire la liste', r.status === 403 && !r.body.conflict, JSON.stringify(r.body));
 
