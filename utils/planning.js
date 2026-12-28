@@ -25,6 +25,8 @@ async function events(db, { userIds, teamId = null, from, to, vis }) {
     WHERE t.status = 'open' AND t.resolved_at IS NULL AND t.ttr_due_at >= ? AND t.ttr_due_at < ?
       AND (EXISTS (SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id AND a.user_id IN (?))${teamId ? ' OR t.team_id = ?' : ''}) AND ${vis.sql}
     ORDER BY t.ttr_due_at LIMIT 500`, [from, to, ids, ...(teamId ? [teamId] : []), ...vis.params]);
+  // v22.3: whose they are, for the view by person
+  const holders = deadlines.length ? await db('SELECT ticket_id, user_id FROM ticket_assignees WHERE ticket_id IN (?) AND user_id IN (?)', [deadlines.map(d => d.id), ids]) : [];
   const absences = await db(`SELECT a.id, a.user_id, u.username, a.starts_at, a.ends_at, a.reason FROM staff_absences a LEFT JOIN dashboard_users u ON u.user_id = a.user_id
     WHERE a.user_id IN (?) AND a.starts_at < ? AND a.ends_at > ? ORDER BY a.starts_at LIMIT 200`, [ids, to, from]);
   // Changes they lead (v5.5), when the space uses them
@@ -34,7 +36,7 @@ async function events(db, { userIds, teamId = null, from, to, vis }) {
   return {
     changes, blackouts,
     tasks: tasks.map(k => ({ id: k.id, ticketId: k.ticket_id, title: k.title, subject: k.subject, dueAt: k.due_at, plannedMinutes: k.planned_minutes, state: k.state, assigneeId: k.assignee_id, assigneeName: k.assignee_name })),
-    deadlines: deadlines.map(d => ({ ticketId: d.id, subject: d.subject, dueAt: d.due_at, priority: d.priority })),
+    deadlines: deadlines.map(d => ({ ticketId: d.id, subject: d.subject, dueAt: d.due_at, priority: d.priority, userIds: holders.filter(h => h.ticket_id === d.id).map(h => String(h.user_id)) })),
     absences: absences.map(a => ({ id: a.id, userId: a.user_id, username: a.username, startsAt: a.starts_at, endsAt: a.ends_at, reason: a.reason })),
   };
 }

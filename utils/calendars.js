@@ -188,6 +188,7 @@ async function deleteCalendar(db, id) {
   await db('UPDATE guild_config SET calendar_id = NULL WHERE calendar_id = ?', [id]);
   await db('UPDATE teams SET calendar_id = NULL WHERE calendar_id = ?', [id]).catch(() => null);
   await db('UPDATE contracts SET calendar_id = NULL WHERE calendar_id = ?', [id]).catch(() => null); // v12: a contract's hours
+  await db("UPDATE shared_plannings SET calendar_id = NULL, cover = 'none' WHERE calendar_id = ?", [id]).catch(() => null); // v22.3: the hours a planning covers
   const r = await db('DELETE FROM calendars WHERE id = ?', [id]);
   return r.affectedRows ? { ok: true } : { error: 'Calendrier introuvable', status: 404 };
 }
@@ -264,4 +265,4 @@ async function outsideHoursReply({ db, client, guildId, ticket }) {
 }
 
 module.exports = { DAYS, DEFAULT_HOURS, HOLIDAYS, validTz, isOpen, nextOpening, businessMinutes, addBusinessMinutes, holidaysFor, easter, clean, shape, asCal,
-  listCalendars, calendarOf, saveCalendar, deleteCalendar, calendarForTicket, calendarSource, usage, preview, weekMinutes, hasHours, outsideHoursReply, zoned };
+  listCalendars, calendarOf, saveCalendar, deleteCalendar, calendarForTicket, calendarSource, usage, preview, weekMinutes, hasHours, outsideHoursReply, zoned, parts, openRanges };

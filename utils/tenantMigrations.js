@@ -3473,6 +3473,62 @@ const MIGRATIONS = [
       'CREATE INDEX IF NOT EXISTS idx_tr_rated ON ticket_ratings (rated_at)',
     ],
   },
+  {
+    version: 226,
+    name: 'Planning : une occurrence à part, heures à couvrir, historique (v22.3)',
+    statements: [
+      // tz: a slot repeated each week keeps its wall-clock time there (NULL: exactly 7 days apart, as before v22.3)
+      'ALTER TABLE planning_slots ADD COLUMN IF NOT EXISTS tz VARCHAR(64) DEFAULT NULL',
+      'ALTER TABLE planning_slots ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1',
+      'ALTER TABLE planning_slots ADD COLUMN IF NOT EXISTS batch VARCHAR(24) DEFAULT NULL',
+      'ALTER TABLE shared_plannings ADD COLUMN IF NOT EXISTS cover VARCHAR(10) NOT NULL DEFAULT \'none\'',
+      'ALTER TABLE shared_plannings ADD COLUMN IF NOT EXISTS calendar_id INT DEFAULT NULL',
+      'ALTER TABLE shared_plannings ADD COLUMN IF NOT EXISTS max_hours SMALLINT NOT NULL DEFAULT 40',
+      'ALTER TABLE shared_plannings ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1',
+      // One occurrence of a repeated slot: skipped, or with its own values
+      `CREATE TABLE IF NOT EXISTS planning_slot_exceptions (
+        slot_id    INT NOT NULL,
+        occurrence INT NOT NULL,
+        skipped    TINYINT(1) NOT NULL DEFAULT 0,
+        title      VARCHAR(120) DEFAULT NULL,
+        user_id    VARCHAR(32) DEFAULT NULL,
+        skill_id   INT DEFAULT NULL,
+        starts_at  DATETIME DEFAULT NULL,
+        ends_at    DATETIME DEFAULT NULL,
+        PRIMARY KEY (slot_id, occurrence),
+        INDEX idx_pse_user (user_id),
+        CONSTRAINT fk_pse_slot FOREIGN KEY (slot_id) REFERENCES planning_slots(id) ON DELETE CASCADE
+      )`,
+      `CREATE TABLE IF NOT EXISTS planning_events (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        planning_id INT NOT NULL,
+        slot_id     INT DEFAULT NULL,
+        kind        VARCHAR(20) NOT NULL,
+        detail      TEXT DEFAULT NULL,
+        by_id       VARCHAR(80) DEFAULT NULL,
+        by_tag      VARCHAR(100) DEFAULT NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_ple_planning (planning_id, id), KEY idx_ple_slot (slot_id),
+        CONSTRAINT fk_ple_planning FOREIGN KEY (planning_id) REFERENCES shared_plannings(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
+  {
+    version: 227,
+    name: 'Semaines types des plannings communs (v22.3)',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS planning_weeks (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        planning_id INT NOT NULL,
+        name        VARCHAR(80) NOT NULL,
+        slots       MEDIUMTEXT NOT NULL,
+        version     INT NOT NULL DEFAULT 1,
+        updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        KEY idx_plw_planning (planning_id),
+        CONSTRAINT fk_plw_planning FOREIGN KEY (planning_id) REFERENCES shared_plannings(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

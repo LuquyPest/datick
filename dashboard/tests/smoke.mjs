@@ -99,6 +99,15 @@ const PAGES = [
   ['planning-jour', '/planning?vue=jour', 'Préparer le poste de Léa'], // v16.0
   ['planning-mois', '/planning?vue=mois', 'Planning'],
   ['planning-communs-gestion', '/planning', 'Plannings communs'],
+  // v22.3: one line per person, the shared plannings and their record
+  ['planning-personnes', '/planning?vue=personnes&de=shared:1', 'Lina'],
+  ['planning-communs', '/planning/communs', 'Accueil du siège'],
+  ['planning-communs-nouveau', '/planning/communs/nouveau', 'Nouveau planning commun'],
+  ['planning-fiche', '/planning/communs/1', 'Heures à couvrir'],
+  ['planning-fiche-repetitions', '/planning/communs/1?onglet=repetitions', 'Chaque semaine, prochaine fois :'],
+  ['planning-fiche-semaines', '/planning/communs/1?onglet=semaines', 'Semaine normale'],
+  ['planning-fiche-semaine-modifier', '/planning/communs/1?onglet=semaines&semaine=1&geste=modifier', 'Nom de la semaine type'],
+  ['planning-fiche-historique', '/planning/communs/1?onglet=historique', 'Semaine type appliquée'],
   ['adresse-inconnue', '/zz-inconnue', 'Page introuvable'], // v21.5.1
   ['couts', '/couts', 'Acme'],
   ['couts-sans-taux', '/couts?par=user', '2 h sans taux, comptées à zéro'], // v21.4
@@ -538,6 +547,9 @@ const STATES = [
   ['sla-escalade', '/reglages/objectifs-sla', p => p.getByRole('link', { name: /^Escalade ?1/ }).first().click({ timeout: SLOW }), p => p.getByRole('combobox', { name: 'Objectif', exact: true }).locator('visible=true').first()],
   ['sla-essai', '/reglages/essai-sla', button('Essayer', true), p => p.getByText('Rempli, mais moins précis')], // v19.0
   ['sla-justifier', '/reglages/historique-sla', async p => { await p.getByRole('checkbox', { name: 'Tout sélectionner' }).check({ timeout: SLOW }); await p.getByRole('button', { name: 'Justifier', exact: true }).click({ timeout: SLOW }); }, p => p.getByLabel('Motif du dépassement'), true],
+  ['planning-a-regler', '/planning', p => p.getByRole('button', { name: /^À régler/ }).click({ timeout: 4000 }), p => p.getByText('Personne n\'est prévu.')], // v22.3
+  ['planning-creneau-repete', '/planning/communs/1?onglet=repetitions', button(/^Chaque semaine, prochaine fois/), dialog],
+  ['planning-apercu', '/planning/communs/1?onglet=semaines&semaine=1&geste=appliquer', button(/^Voir l'aperçu/), p => p.getByText('2 créneau(x) à poser')],
   ['tache-planifiee', '/planning', button(/^10:00 · Préparer le poste/), dialog],
   ['evenements-webhook', '/reglages/extensions', p => p.getByRole('switch', { name: /^Webhooks sortants/ }).click({ timeout: 4000 }), p => p.getByText('Changement qui avance')], // v14.6
   ['cle-droits', '/reglages/api/4', button('Modifier les droits', true), p => p.getByRole('checkbox', { name: /^Lire les statistiques/ })], // v16.5
@@ -806,6 +818,8 @@ async function pass(spec) {
       ['reglages-messages', '/reglages/messages-envoyes', ['A text contains an unknown variable', 'Current text', 'As soon as the ticket is open.', 'Text of Datick'], ['Au demandeur', 'Personnalisé', 'Quand', 'Texte de']], // v22.1
       ['reglages-messages-fiche', '/reglages/messages-envoyes/welcome', ['What the person receives', 'Send me a test', 'One text per language', 'Name of the space', 'Previous versions'], ['Partir d', 'Bas du message', 'Sujet du ticket', 'Aperçu']],
       ['reglages-acces', '/reglages/acces?partie=double', ['Two-factor authentication is not required'], ['Double authentification', 'À regarder']],
+      ['planning-fiche', '/planning/communs/1', ['Hours to cover', 'To sort out', '5 member(s)', 'Typical weeks'], ['À régler', 'Heures à couvrir', 'Semaines types', 'membre(s)']], // v22.3
+      ['planning-fiche-historique', '/planning/communs/1?onglet=historique', ['Typical week applied', 'this time only', 'before:'], ['Semaine type', 'cette fois', 'avant :']],
       ['parc-a-traiter', '/parc?vue=a-traiter', ['To handle', 'Overdue loans', 'Repairs taking too long', 'Back from repair', 'New date', 'Hand over to someone', 'Licences and contracts'], ['À traiter', 'Prêts en retard', 'Sans propriétaire', 'Même n° de série', 'fin le', 'à rendre le', 'jour(s)']], // v19.4
       ['parc-licences', '/parc?vue=licences', ['44 used out of 50', 'Seats', 'Organisation'], ['utilisé(s)', 'Sièges', 'Échéance']],
       ['parc-vue-csv', '/parc?vue=csv', ['The file', 'The columns', 'Past imports', 'Undone: 12 element(s) deleted', 'Download a template'], ['Le fichier', 'Imports passés', 'Défaire', 'refusée(s)']],
@@ -1676,6 +1690,75 @@ async function pass(spec) {
     await page.unroute(API, answers);
     if (wrong.length) failures.push(`[${theme}] base de connaissances : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} base de connaissances : à regarder, modèles, brouillon, versions, recherches, avis, côté client`);
+  }
+
+  // v22.3: a slot to fill given to somebody from « À régler », one time of a repeated slot changed by two
+  // people, skipped, a typical week whose preview got old, a slot dragged to somebody else
+  if (!engine && (!SOME.length || SOME.some(x => /^planning/.test(x)))) {
+    state.anonymous = false; state.expect409 = true;
+    const wrong = [], sent = [];
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) { wrong.push(label); await page.screenshot({ path: path.join(OUT, `echec-planning-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = async p => { sent.length = 0; await page.goto(base + p, { waitUntil: 'networkidle' }); };
+    const press = n => page.getByRole('button', { name: n, exact: true }).locator('visible=true').first().click({ timeout: 4000 });
+    const json = async (r, b, status = 200) => { await new Promise(ok => setTimeout(ok, Number(process.env.LENT || 300))); return r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) }).catch(() => {}); };
+    const CALLS = u => /^\/api\/planning(\/|$)/.test(u.pathname);
+    const care = MOCK['/api/planning/attention'], seen = MOCK['/api/planning/shared/1/weeks/1/preview'], [, rep] = MOCK['/api/planning/shared/1'].upcoming;
+    let fixed = false, refuse = null;
+    const answers = r => {
+      const q = r.request(), u = new URL(q.url()), m = MOCK[u.pathname], b = q.method() === 'GET' ? null : q.postDataJSON();
+      sent.push([q.method(), u.pathname, b || Object.fromEntries(u.searchParams)]);
+      if (refuse && q.method() !== 'GET' && !u.pathname.endsWith('/preview')) { const no = refuse; refuse = null; return json(r, no, 409); }
+      if (['PATCH', 'DELETE'].includes(q.method()) && /\/slots\/\d+$/.test(u.pathname)) { fixed = true; return json(r, { ok: true }); }
+      if (u.pathname === '/api/planning/attention' && fixed) return json(r, { ...care, total: care.total - 1, counts: { ...care.counts, open: 0 }, items: care.items.slice(1) });
+      return m === undefined ? r.fallback() : json(r, typeof m === 'function' ? m(q) : m);
+    };
+    await page.route(CALLS, answers);
+    const wrote = () => sent.filter(c => c[0] !== 'GET');
+    await step('à régler : un créneau à pourvoir donné en un geste, au clavier', async () => {
+      await go('/planning'); await page.getByRole('button', { name: /^À régler/ }).focus({ timeout: 4000 }); await page.keyboard.press('Enter');
+      const line = page.getByRole('button', { name: /^À pourvoir/ }); await line.focus({ timeout: 4000 }); await page.keyboard.press('Enter');
+      const lina = page.getByRole('group', { name: 'Régler' }).getByRole('button', { name: /^Lina/ }); await lina.waitFor({ timeout: 4000 });
+      await axe(page, `[${theme}] planning, à régler`); await page.screenshot({ path: path.join(OUT, `${theme}-planning-regler.png`) });
+      await lina.focus(); await page.keyboard.press('Enter'); await line.waitFor({ state: 'detached', timeout: 6000 });
+      await page.waitForFunction(() => /^À régler/.test(document.activeElement?.textContent || ''), null, { timeout: 4000 });
+      const [w, ...more] = wrote();
+      return !more.length && w[0] === 'PATCH' && w[1].endsWith('/slots/11') && w[2].userId === '2' && w[2].version === 1 && !('scope' in w[2]);
+    });
+    await step('créneau répété : changé entre-temps, repris, cette fois seulement', async () => {
+      await go('/planning/communs/1'); await page.getByRole('button', { name: /Astreinte du soir.*Daryu/ }).first().click({ timeout: 4000 });
+      const box = page.getByRole('dialog'), title = box.getByLabel('Intitulé du créneau'); await title.fill('Garde', { timeout: 4000 });
+      refuse = { error: 'Ce créneau a été modifié entre-temps', conflict: { field: 'slot', by: 'Lina', at: new Date().toISOString(), current: { ...rep, title: 'Astreinte courte', version: 5 } } };
+      await box.getByRole('button', { name: 'Enregistrer le créneau' }).click(); await box.getByRole('alert').getByText('Astreinte courte').waitFor({ timeout: 4000 });
+      if (await title.inputValue() !== 'Garde') return false; // nothing written is lost before the person chooses
+      await axe(page, `[${theme}] créneau changé entre-temps`);
+      await box.getByRole('button', { name: 'Partir de cette version' }).click(); if (await title.inputValue() !== 'Astreinte courte') return false;
+      await box.getByLabel('Cette fois et les suivantes').check(); await box.getByRole('button', { name: 'Enregistrer le créneau' }).click(); await box.waitFor({ state: 'detached', timeout: 6000 });
+      const [a, b, ...more] = wrote();
+      return !more.length && a[2].scope === 'one' && a[2].version === 4 && !('until' in a[2]) && b[2].scope === 'next' && b[2].version === 5 && b[2].occurrence === 3;
+    });
+    await step('créneau répété : sauté une fois', async () => {
+      await go('/planning/communs/1?onglet=repetitions'); await page.getByRole('button', { name: /^Chaque semaine, prochaine fois/ }).click({ timeout: 4000 });
+      await press('Sauter cette fois'); await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 6000 });
+      const [w] = wrote(); return w[0] === 'DELETE' && w[1].endsWith('/slots/1') && w[2].scope === 'one' && w[2].occurrence === '3';
+    });
+    await step('semaine type : rien d\'écrit avant l\'aperçu, un aperçu dépassé se remplace', async () => {
+      await go('/planning/communs/1?onglet=semaines&semaine=1'); await press('Appliquer sur une période'); await press('Voir l\'aperçu');
+      await page.getByText('2 créneau(x) à poser').waitFor({ timeout: 4000 }); if (wrote().some(c => c[1].endsWith('/apply'))) return false;
+      refuse = { error: 'Le planning a changé depuis l\'aperçu : regarde-le de nouveau', conflict: { field: 'preview', preview: { ...seen, count: 1, signature: 'neuf', items: seen.items.slice(0, 2) } } };
+      await press('Poser 2 créneau(x)'); await page.getByText('1 créneau(x) à poser').waitFor({ timeout: 4000 }); await press('Poser 1 créneau(x)');
+      await page.getByRole('tab', { name: /^À venir/, selected: true }).waitFor({ timeout: 6000 });
+      const ap = wrote().filter(c => c[1].endsWith('/apply')); return ap.length === 2 && ap[0][2].signature === 'abc' && ap[1][2].signature === 'neuf' && ap[1][2].from === ap[0][2].from;
+    });
+    if (!mobile) await step('par personne : un créneau glissé vers quelqu\'un d\'autre', async () => {
+      await go('/planning?vue=personnes&de=shared:1'); const n = new Date().getDate();
+      await page.getByRole('button', { name: /Astreinte du soir/ }).first().dragTo(page.locator(`[data-cell="2:${n}"]`), { timeout: 5000 });
+      await page.getByText('Créneau changé, cette fois seulement').waitFor({ timeout: 4000 });
+      const [w] = wrote(); return w[2].userId === '2' && w[2].scope === 'one' && w[2].startsAt === new Date(new Date().setHours(18, 0, 0, 0)).toISOString();
+    });
+    await page.unroute(CALLS, answers);
+    state.expect409 = false;
+    if (wrong.length) failures.push(`[${theme}] planning commun : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} planning commun : à régler, une seule fois, à deux, semaine type${mobile ? '' : ', glissé'}`);
   }
 
   // v21.4: a board composed from a template and put in order with the keyboard then the mouse, a wall screen

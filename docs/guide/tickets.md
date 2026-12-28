@@ -425,7 +425,31 @@ Menu **Planning** : le **jour**, la **semaine** ou le **mois** d'une personne ou
 
 **Compétences et langues** : le choix d'une compétence ou d'une langue, dans la même liste, montre la semaine de tout le staff qui a cette compétence ou parle cette langue, avec une ligne de **couverture** : combien de ces personnes sont là chaque jour (une absence les retire) ; un jour à zéro est en rouge. Les fondateurs y voient aussi leurs tâches et échéances ; les autres, la couverture et les créneaux. La couverture s'affiche aussi pour une équipe.
 
-**Plannings communs** : un fondateur crée un planning partagé (« Astreinte », « Permanence N1 »…) et choisit ses membres, des personnes et des équipes. Ses membres y posent des **créneaux** (« créneau » en tête d'un jour) : intitulé, début et fin, la personne (ou « à pourvoir »), la compétence demandée, **chaque semaine** jusqu'à une date ou non. Un créneau se modifie d'un clic. Chacun retrouve ses créneaux, en violet, dans son propre planning et dans son flux iCal ; le planning commun montre aussi la couverture de ses membres.
+**Plannings communs** (**Planning → Plannings communs**) : un fondateur crée un planning partagé (« Astreinte », « Permanence N1 »…) et choisit ses membres, des personnes et des équipes. Ses membres y posent des **créneaux** : intitulé, début et fin, la personne (ou « à pourvoir »), la compétence demandée, **chaque semaine** jusqu'à une date ou non. Chacun retrouve ses créneaux, en violet, dans son propre planning et dans son flux iCal ; le planning commun montre aussi la couverture de ses membres.
+
+Chaque planning commun a sa **fiche** : ce qui vient, les répétitions, les semaines types, l'historique, et à droite ses membres et ses réglages.
+
+**À régler**, en tête du planning, regarde les 14 prochains jours dans les plannings communs que tu vois :
+
+| Ce qui est signalé | Règle |
+|---|---|
+| À pourvoir | Personne n'est sur le créneau |
+| Personne partie | La personne n'est plus membre du planning |
+| Personne absente | Une absence couvre une partie du créneau (son motif n'est pas montré) |
+| Deux créneaux en même temps | La même personne a deux créneaux qui se chevauchent |
+| Compétence manquante | La personne n'a pas la compétence demandée |
+| Heures sans personne | Une heure à couvrir sans aucun créneau, 15 minutes au moins |
+| Trop d'heures | Du lundi au dimanche, plus d'heures que la limite du planning |
+
+Une ligne s'ouvre sur les personnes disponibles, la moins chargée d'abord : un clic lui donne le créneau. Les **heures à couvrir** (celles de l'espace, ou un calendrier) et les **heures par semaine** se règlent sur la fiche, par un fondateur.
+
+**Par personne** montre une ligne par personne, avec ses heures de la semaine. Un créneau se glisse vers une autre heure ou une autre personne, ou s'ouvre d'un clic.
+
+Un **créneau qui se répète** se change **cette fois seulement**, **cette fois et les suivantes**, ou en entier ; il se saute aussi une seule fois. L'onglet **Répétitions** de la fiche liste ces exceptions et les rétablit.
+
+Une **semaine type** s'écrit une fois, à la main ou d'après une semaine déjà faite, puis se pose sur une période de six mois au plus. L'aperçu montre chaque créneau avant de l'écrire, avec ce qui ne tient pas ; un créneau déjà là n'est pas doublé. L'**Historique** permet de tout retirer d'un coup, sauf les créneaux changés depuis.
+
+Une personne est **prévenue** quand quelqu'un d'autre lui donne, déplace ou retire un créneau ; elle choisit comment dans **Profil → Notifications**, ligne « Créneau de planning ». Si deux personnes changent le même créneau, la seconde voit ce qu'il est devenu et rien n'est écrasé.
 
 **Dans mon agenda (iCal)** donne un lien secret à ajouter à Google Agenda, Outlook ou Calendrier : ses tâches planifiées, les échéances de ses tickets et ses absences (30 jours en arrière, 90 en avant). Le lien est gardé chiffré ; en créer un nouveau, ou le retirer, coupe l'ancien.
 

@@ -14,6 +14,7 @@ const EVENTS = ['ticket_created', 'member_reply', 'staff_reply', 'note', 'assign
 const RECIPIENTS = ['assignee', 'assignees', 'followers', 'team', 'org_manager', 'founders', 'emails'];
 const CHANNELS = ['dashboard', 'discord', 'email', 'sms', 'slack', 'teams'];
 const TEAM_CHANNELS = ['slack', 'teams']; // a channel of the space: one post per event, whoever the recipients
+const PERSONAL = ['slot']; // v22.3: no rule of the space, only the person's own switches (utils/slotNotify.js)
 const MAX_RULES = 40;
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{1,63}$/;
 // The Discord client, for DMs from places that do not hold it (web/server.js sets it)
@@ -74,7 +75,7 @@ async function prefsOf(db, userId) {
 async function savePrefs(db, userId, prefs) {
   if (!prefs || typeof prefs !== 'object') return { error: 'Préférences invalides' };
   for (const [event, channels] of Object.entries(prefs)) {
-    if (!EVENTS.includes(event) || !channels || typeof channels !== 'object') continue;
+    if (![...EVENTS, ...PERSONAL].includes(event) || !channels || typeof channels !== 'object') continue;
     for (const [channel, on] of Object.entries(channels)) {
       if (!CHANNELS.includes(channel)) continue;
       await db('INSERT INTO user_notification_prefs (user_id, event, channel, enabled) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE enabled = VALUES(enabled)', [String(userId), event, channel, on ? 1 : 0]);

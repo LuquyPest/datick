@@ -2,6 +2,7 @@ import React, { createContext, useContext, useCallback, useEffect, useRef, useSt
 import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../App';
+import { uiLocale } from '../i18n';
 import { useSSE } from '../hooks/useSSE';
 
 // v12 (ROADMAP 3.4): the personal notifications are kept by the server (utils/notificationCenter.js):
@@ -14,6 +15,10 @@ const NotifCtx = createContext({
 
 export const useNotifications = () => useContext(NotifCtx);
 
+const SLOT = {
+  given: ['Un créneau t\'est donné', '{} créneaux te sont donnés'], moved: ['Un de tes créneaux est déplacé', '{} de tes créneaux sont déplacés'],
+  removed: ['Un créneau t\'est retiré', '{} créneaux te sont retirés'], changed: ['Tes créneaux changent', '{} de tes créneaux changent'],
+};
 // The text of a notification, from what the server kept (the same as the live event)
 export function describe(event, d = {}, hidden = false) {
   const href = d.ticketId ? `/tickets/${d.ticketId}` : null;
@@ -41,6 +46,13 @@ export function describe(event, d = {}, hidden = false) {
     }
     case 'assigned':
       return { type: 'assigned', title: 'Ticket attribué', body: `${d.by} t'a attribué le ticket #${d.ticketId}${d.subject ? ` — ${d.subject}` : ''}`, href };
+    case 'followed':
+      if (d.kind === 'slot' && SLOT[d.change]) { // v22.3 (utils/slotNotify.js): said here in the language of the page
+        const at = o => new Date(d.startsAt).toLocaleString(uiLocale(), o), day = at({ weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const end = new Date(d.endsAt).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' });
+        return { type: 'follow', title: d.n > 1 ? SLOT[d.change][1].replace('{}', d.n) : SLOT[d.change][0], body: [`${d.planning} : ${d.slotTitle}`, d.n > 1 ? `${day}…` : `${day} – ${end}`, d.by].filter(Boolean).join(' · '), href: '/planning' };
+      }
+    // falls through
     default: // followed: tickets followed, rules, tasks, contracts, knowledge base…
       // v12: a page of the dashboard (« /api-keys »), never an outside address
       return { type: 'follow', title: d.title || 'Notification', body: d.body || (d.subject ? `Ticket #${d.ticketId} — ${d.subject}` : ''), href: href || (typeof d.link === 'string' && /^\/[a-z]/.test(d.link) ? d.link : null) };

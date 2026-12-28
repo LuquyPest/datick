@@ -78,6 +78,30 @@ export function outgoingSeen(id, { lang = 'fr', draft = {} } = {}) {
     email: { subject: '[#42] Commande perdue', html: `<p><strong>${title}</strong></p><p>${body}</p><p>${footer}</p>` }, web: { subject: 'Serveur Test : ticket #42', text: `${title}\n\n${body}` }, messaging: { text: `${title}\n${body}` } } };
 }
 
+// v22.3: the shared plannings, counted from today so nothing gets old
+const PLANNING = (() => {
+  const at = (d, h) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x.toISOString(); };
+  const people = [{ id: '2', name: 'Lina', hours: 4, why: null }, { id: '3', name: 'Sam', hours: 12.5, why: null }, { id: '4', name: 'Noé', hours: 0, why: 'absent' }, { id: '5', name: 'Maya', hours: 8, why: 'busy' }];
+  const slot = (id, d, h, o = {}) => ({ id, key: `${id}:0`, occurrence: 0, planningId: 1, planning: 'Astreinte', title: 'Astreinte du soir', userId: '1', username: 'Daryu', skillId: null, skill: null, startsAt: at(d, h), endsAt: at(d, h + 4), weekly: false, until: null, version: 1, ...o });
+  const rep = slot(1, 1, 18, { weekly: true, occurrence: 3, key: '1:3', version: 4 });
+  const issue = (kind, s, o = {}) => ({ id: `${kind}:${s.key}`, kind, planningId: 1, planning: 'Astreinte', slot: s, people, ...o });
+  const items = [issue('open', slot(11, 1, 8, { userId: null, username: null })), issue('absent', rep, { away: { startsAt: at(0, 0), endsAt: at(4, 0) } }), issue('overlap', slot(12, 2, 9), { other: { key: '20:0', title: 'Accueil du matin', planning: 'Accueil du siège', startsAt: at(2, 8), endsAt: at(2, 12) } }),
+    issue('skill', slot(13, 3, 18, { skillId: 1, skill: 'Réseau' })), issue('uncovered', { startsAt: at(4, 14), endsAt: at(4, 18), title: 'Astreinte', skillId: null }), issue('overload', slot(14, 5, 8), { hours: 44.5, max: 40 }), issue('gone', slot(15, 6, 18, { userId: '9', username: 'Ancien' }))];
+  const planning = { id: 1, name: 'Astreinte', description: 'Soirs et week-ends', userIds: ['1', '2', '3', '4', '5'], teamIds: [1], cover: 'calendar', calendarId: 1, maxHours: 40, version: 3 };
+  const week = { id: 1, name: 'Semaine normale', version: 2, updatedAt: at(-3, 9), slots: [0, 1, 2, 3, 4].map(day => ({ day, start: '18:00', end: '22:00', title: 'Astreinte du soir', userId: day % 2 ? '2' : '1', skillId: null })).concat({ day: 5, start: '20:00', end: '08:00', title: 'Astreinte de nuit', userId: null, skillId: null }) };
+  return {
+    people,
+    attention: { days: 14, plannings: 2, total: items.length, counts: Object.fromEntries(items.map(i => [i.kind, 1])), byPlanning: { 1: items.length }, items },
+    record: { planning, people: [{ id: '1', name: 'Daryu' }, ...people.map(p => ({ id: p.id, name: p.name }))], teams: [{ id: 1, name: 'Niveau 1' }], upcoming: [items[0].slot, rep, items[2].slot, items[3].slot], repeated: [{ ...rep, until: at(60, 12).slice(0, 10), exceptions: [{ occurrence: 5, skipped: true, at: at(15, 18), startsAt: null, endsAt: null, username: null, userId: null }, { occurrence: 6, skipped: false, at: at(22, 18), startsAt: at(23, 19), endsAt: at(23, 22), username: 'Lina', userId: '2' }] }],
+      weeks: [week], calendars: [{ id: 1, name: 'Bureau' }], covers: { id: 1, name: 'Bureau' }, canManage: true },
+    history: { more: false, items: [
+      { id: 9, kind: 'week_apply', detail: { name: 'Semaine normale', n: 12, from: at(7, 0).slice(0, 10), to: at(20, 0).slice(0, 10), batch: 'a1b2c3d4e5f6a7b8c9' }, by: 'Daryu', at: at(-1, 9), left: 11 },
+      { id: 8, kind: 'slot_edit', detail: { title: 'Astreinte du soir', at: at(23, 19), end: at(23, 22), who: 'Lina', weekly: true, scope: 'one', was: { title: 'Astreinte du soir', at: at(22, 18), end: at(22, 22), who: 'Daryu', weekly: true } }, by: 'Lina', at: at(-2, 10) },
+      { id: 7, kind: 'slot_skip', detail: { title: 'Astreinte du soir', at: at(15, 18), end: at(15, 22), who: 'Daryu', weekly: true, scope: 'one' }, by: 'Daryu', at: at(-3, 11) },
+      { id: 6, kind: 'planning_edit', detail: { name: 'Astreinte', was: 'Astreintes' }, by: 'Daryu', at: at(-4, 11) }] },
+    preview: { count: 2, already: 1, signature: 'abc', tz: 'Europe/Paris', items: [{ title: 'Astreinte du soir', userId: '1', skillId: null, startsAt: at(7, 18), endsAt: at(7, 22), already: true, username: 'Daryu' }, { title: 'Astreinte du soir', userId: '2', skillId: null, startsAt: at(8, 18), endsAt: at(8, 22), already: false, username: 'Lina', why: 'overload' }, { title: 'Astreinte de nuit', userId: null, skillId: null, startsAt: at(9, 20), endsAt: at(10, 8), already: false, username: null, why: null }] },
+  };
+})();
 export const MOCK = {
   '/api/outgoing': OUTGOING.list,
   ...Object.fromEntries(Object.entries(OUTGOING.sheets).flatMap(([id, m]) => [[`/api/outgoing/${id}`, m], [`/api/outgoing/${id}/preview`, q => outgoingSeen(id, q.postDataJSON?.() || {})]])),
@@ -843,11 +867,14 @@ export const MOCK = {
   '/api/workflow/versions': [{ id: 2, enabled: true, count: 3, note: null, by: 'Daryu', at: new Date(Date.now() - 86400000).toISOString() }, { id: 1, enabled: false, count: 0, note: null, by: 'Daryu', at: new Date(Date.now() - 2 * 86400000).toISOString() }],
   '/api/planning': { tasks: [{ id: 1, ticketId: 1, title: 'Préparer le poste de Léa', subject: 'Arrivée', dueAt: new Date(new Date().setHours(10, 0, 0, 0)).toISOString(), plannedMinutes: 60, state: 'todo', assigneeId: '1', assigneeName: 'Daryu' }],
     deadlines: [{ ticketId: 2, subject: 'Commande', dueAt: new Date(new Date().setHours(16, 0, 0, 0)).toISOString(), priority: 'urgent' }], absences: [],
-    slots: [{ id: 1, key: '1:0', planningId: 1, planning: 'Astreinte', title: 'Astreinte du soir', userId: '1', username: 'Daryu', skillId: 1, skill: 'Réseau', startsAt: new Date(new Date().setHours(18, 0, 0, 0)).toISOString(), endsAt: new Date(new Date().setHours(22, 0, 0, 0)).toISOString(), weekly: true, until: null }] },
+    slots: [{ id: 1, key: '1:0', planningId: 1, planning: 'Astreinte', title: 'Astreinte du soir', userId: '1', username: 'Daryu', skillId: 1, skill: 'Réseau', startsAt: new Date(new Date().setHours(18, 0, 0, 0)).toISOString(), endsAt: new Date(new Date().setHours(22, 0, 0, 0)).toISOString(), weekly: true, until: null, occurrence: 0, version: 1 }], people: [{ id: '1', name: 'Daryu' }, { id: '2', name: 'Lina' }] },
+  // v22.3: shared plannings, what is to be settled, typical weeks
+  '/api/planning/attention': PLANNING.attention, '/api/planning/shared/1': PLANNING.record, '/api/planning/shared/1/people': { people: PLANNING.people }, '/api/planning/shared/1/history': PLANNING.history,
+  '/api/planning/shared/1/weeks/1/preview': PLANNING.preview, '/api/planning/shared/1/weeks/1/apply': { ok: true, count: 2 },
   '/api/faq/tree': { categories: [{ id: 1, name: 'Livraison', parentId: null, position: 0, children: [{ id: 2, name: 'Suivi du colis', parentId: 1, position: 0, children: [] }] }, { id: 3, name: 'Compte', parentId: null, position: 1, children: [] }],
     articles: [{ id: 3, question: 'Comment suivre ma livraison ?', categoryId: 2, position: 0, status: 'published', visibility: 'public', active: true }, { id: 4, question: 'Changer mon mot de passe', categoryId: null, position: 0, status: 'draft', visibility: 'members', active: true }] },
   '/api/gdpr-register': { identity: { controller: 'Association Sunset', address: '', dpo: '', contact: 'dpo@example.com', notes: '' }, activities: 4, recipients: 3, markdown: '# Registre' },
-  '/api/planning/shared': { plannings: [{ id: 1, name: 'Astreinte', description: 'Soirs et week-ends', userIds: ['1'], teamIds: [] }] },
+  '/api/planning/shared': { plannings: [PLANNING.record.planning, { ...PLANNING.record.planning, id: 2, name: 'Accueil du siège', description: '', userIds: ['1', '2'], cover: 'none', version: 1 }] },
   '/api/task-templates': { templates: [{ id: 1, name: 'Arrivée d’un salarié', tasks: [{ title: 'Préparer le poste', plannedMinutes: 60, dueInDays: 2, visible: false, teamId: null, description: '' }, { title: 'Accueil le premier jour', plannedMinutes: null, dueInDays: 7, visible: true, teamId: null, description: '' }] }] },
   '/api/tickets/1/time': { total: 3725, mine: 1800, running: { id: 3, seconds: 125, running: true }, byUser: [{ user_id: '1', user_tag: 'Daryu', seconds: 1925 }, { user_id: '2', user_tag: 'Collègue', seconds: 1800 }], entries: [] },
   '/api/tickets/time/running': { id: 3, ticket_id: 1, elapsed: 125, subject: 'Problème de paiement 1' },
