@@ -166,6 +166,8 @@ Dans **Notifications → Réglages** (les mêmes que **Profil → Notifications*
 
 ### Les messages envoyés
 
+![Un message envoyé : ses textes à gauche, ce que la personne reçoit à droite](/images/message-envoye.png)
+
 **Réglages → Messages envoyés** rassemble tout ce que Datick écrit tout seul, aux demandeurs et à l'équipe : quand le message part, par où, à qui, ce qu'il dit aujourd'hui, et s'il est personnalisé. Un message qui ne part pas dit pourquoi (option coupée, moyen non branché). Ce qui mérite une correction est en haut de la page.
 
 La fiche d'un message :

@@ -97,15 +97,14 @@ const DATA = {
     { id: 92, author_id: '1', author_tag: 'Alex', content: 'Bonjour Marc, je demande au transporteur et je te tiens au courant.', source: 'reply', created_at: iso(2880), editable: true },
   ],
   '/api/tickets/9': { ...MOCK['/api/tickets/9'], created_at: iso(2900), last_message_at: iso(2880) },
-  '/api/tickets/board': { group: 'stage', step: 50, columns: [...['open', 'waiting', 'in_progress'].map(key => { const tickets = TICKETS.filter(t => t.stage === key); return { key, total: tickets.length, tickets, ...(key === 'in_progress' ? { limit: 2, all: tickets.length } : {}) }; }), { key: 'closed', total: 0, tickets: [] }] },
+  '/api/tickets/board': q => (new URL(q.url()).searchParams.has('rows') ? MOCK['/api/tickets/board'](q) : ({ group: 'stage', step: 50, columns: [...['open', 'waiting', 'in_progress'].map(key => { const tickets = TICKETS.filter(t => t.stage === key); return { key, total: tickets.length, tickets, ...(key === 'in_progress' ? { limit: 2, all: tickets.length } : {}) }; }), { key: 'closed', total: 0, tickets: [] }] })),
   '/api/messages': [[1, 60, 'Bonjour, ton remboursement est parti ce matin.'], [3, 1500, 'Bonjour, as-tu reçu le reste de ta commande ?'], [7, 1620, 'Ton abonnement se termine demain. Veux-tu le garder ?']].map(([i, m, content], n) => ({ id: n + 1, ticket_id: TICKETS[i - 1].id, subject: TICKETS[i - 1].subject, owner_tag: TICKETS[i - 1].owner_tag, ticket_status: 'open', content, send_at: iso(-m), sender_tag: n === 1 ? 'Inès' : 'Alex', sent: 0, editable: n !== 1 })),
   '/api/tickets/time/running': null,
 };
 
 // README pictures, in the « Pro » interface (Profil → Affichage → Interface)
 const PRO = { skin: 'pro' };
-// The section of a page that holds this heading, cropped
-const section = text => async page => page.locator('section, div.rounded-2xl', { has: page.getByRole('heading', { name: text, exact: true }) }).last();
+const part = id => async page => page.locator(`section[aria-labelledby="partie-${id}"]`); // v22.0: one part of a settings page, open
 const SHOTS = [
   // [file, path, { theme, skin, viewport, after }]
   ['dashboard', '/', PRO],
@@ -165,12 +164,19 @@ const SHOTS = [
   ['instance-espaces', '/instance/guilds', PRO],
   ['instance-erreur', '/instance/errors/4f1c0a9be27d35c8816e4f1c0a9be27d35c8816e', PRO],
   ['instance-connexion', '/instance/login', PRO],
+  // v22
+  ['message-envoye', '/reglages/messages-envoyes/welcome', PRO],
+  ['satisfaction', '/satisfaction', PRO],
+  ['planning-commun', '/planning/communs/1', PRO],
+  ['kanban-lignes', '/kanban?groupe=stage&lignes=assignee', PRO],
+  ['objets-a-traiter', '/objets?vue=a-traiter', PRO],
+  ['pages-clients', '/reglages/pages-clients?page=approval', PRO],
   // Installation guide
   ['install-login', '/login', { ...PRO, anonymous: true, viewport: { width: 1100, height: 720 }, crop: 'div.max-w-sm' }],
   ['install-servers', '/select-guild', { ...PRO, me: { guildId: null, role: null }, viewport: { width: 1100, height: 720 }, crop: 'div.max-w-lg' }],
-  ['install-roles', '/reglages/acces', { ...PRO, viewport: { width: 1300, height: 900 }, element: section("Rôles d'accès"), config: {
+  ['install-roles', '/reglages/acces?partie=roles', { ...PRO, viewport: { width: 1300, height: 900 }, element: part('roles'), config: {
     supportRoleIds: ['11'], chiefRoleIds: ['12'], ticketCategoryId: '21', waitingCategoryId: '22', inProgressCategoryId: '23', ticketMode: 'auto', ticketSubjects: ['Paiement', 'Compte', 'Signalement', 'Autre'] } }],
-  ['install-categories', '/reglages/salons', { ...PRO, viewport: { width: 1300, height: 1000 }, element: section('Tickets sur Discord'), config: {
+  ['install-categories', '/reglages/salons?partie=forme', { ...PRO, viewport: { width: 1300, height: 1000 }, element: part('forme'), config: {
     supportRoleIds: ['11'], chiefRoleIds: ['12'], ticketCategoryId: '21', waitingCategoryId: '22', inProgressCategoryId: '23', ticketMode: 'auto', slaOpenHours: 4, slaWaitingHours: 48, slaInProgressHours: 24 } }],
 ];
 
