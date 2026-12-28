@@ -75,6 +75,12 @@ function translateString(s) {
 // (in French, no dictionary is loaded)
 export const translateText = s => (exact && translateString(String(s || ''))) ?? String(s || '');
 
+// The same for one other language: what a preview shows speaks like the page previewed (v22.5)
+export async function wordsIn(l) {
+  const words = DICTS[l] ? new Map((await DICTS[l]()).ENTRIES.map(([fr, x]) => [norm(fr), x])) : new Map();
+  return s => words.get(norm(s)) ?? s;
+}
+
 const done = new WeakMap(); // text node → the English text we wrote (to ignore our own mutations)
 
 // forAttrs: what is typed in a field is never translated, but its placeholder and its label are (v12)

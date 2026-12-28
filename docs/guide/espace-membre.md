@@ -266,6 +266,20 @@ Uniquement ce que le membre a reçu ou envoyé en MP. **Jamais** les notes inter
 
 La connexion Discord ne demande que l'identité (scope `identify`) ; la connexion par e-mail ne garde que l'empreinte du lien, jamais le lien lui-même. Aucune des deux ne donne accès au dashboard. Chaque requête vérifie que le membre est bien propriétaire ou participant du ticket, et toujours membre du serveur (ou, connecté par e-mail, que l'espace est ouvert à tous).
 
+## Les pages ouvertes par un lien
+
+Validation, signature, solution proposée, suivi, enquête, secret, accès invité, invitation, formulaire public et mot de passe oublié ont la même présentation :
+
+- le **nom, le logo et la couleur** de l'espace, ou ceux de l'organisation du destinataire. Le texte des boutons reste lisible quelle que soit la couleur ;
+- la **langue** du visiteur, qu'il peut changer au pied de la page ;
+- trois phrases : **ce qu'on te demande**, **ce que ça entraîne**, **ce qui se passe ensuite**.
+
+Avant un geste définitif, la page demande de confirmer, et **Revenir** garde ce qui est écrit. Si le réseau coupe, rien n'est perdu : **Réessayer** renvoie la même réponse, qui ne compte qu'une fois.
+
+Un lien qui ne marche plus dit pourquoi quand c'est connu (**expiré**, **déjà utilisé**, **annulé**, **remplacé** par un plus récent) et quoi faire. Un lien inconnu reçoit toujours la même réponse, qui ne dit pas si un ticket existe. La raison est gardée 90 jours, sous forme d'empreintes, sans la réponse ni le ticket.
+
+**Réglages → Espace client → Pages vues par les clients** (permission **Paramètres du bot**) montre chacune de ces pages, dans chaque situation, sur ordinateur et sur téléphone. Les boutons répondent, mais rien n'est envoyé et aucun lien n'est créé.
+
 ## Aux couleurs du serveur
 
 **Réglages → Espace client** réunit tout, en trois onglets.

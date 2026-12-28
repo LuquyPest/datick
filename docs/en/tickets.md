@@ -187,7 +187,7 @@ A masked secret is kept **encrypted**, aside. The people who can reply to the ti
 
 The **Secrets** panel of the ticket view (**Reply** permission) makes two kinds of links, valid for 1 hour, 24 hours, 3 days or 7 days:
 
-- **Share a secret**: the link opens **only once**, then the value is erased. Nobody in the team can read it again, not even its author. If the requester says the link was already opened and it was not them, change the secret.
+- **Share a secret**: the link opens **only once**, then the value is erased. Nobody in the team can read it again, not even its author. If the requester says the link was already opened and it was not them, change the secret. If the network cuts while opening it, the page that opened it can ask for it again for two minutes; no other can.
 - **Ask for a secret**: the requester writes the value on a separate page, only once. The ticket gets a « 🔒 » message with the name of what you asked for, without the value.
 
 Opening the page is not enough: a click is needed. The preview of a messaging app or a spam filter therefore does not use the link up.

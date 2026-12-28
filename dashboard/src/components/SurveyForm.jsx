@@ -1,10 +1,11 @@
 import React from 'react';
-import { Loader2, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
+import { t } from '../i18n/clientPages';
 import { STR } from '../i18n/member';
+import ClientPage, { Explain, FIELD, Main, Trouble } from './ClientPage';
 
 // The survey as the client gets it: the page /enquete and its preview (Satisfaction → Enquête) are this very form.
-//   info: { space, ticketId, subject, questions } · value: { rating, comment, answers } · onChange(patch)
-const INPUT = 'w-full bg-surface border border-overlay/8 rounded-xl px-3 py-2 text-sm text-ink-1 focus:outline-hidden focus:border-primary/50';
+//   info: { space, brand, ticketId, subject, questions } · value: { rating, comment, answers } · onChange(patch)
 function Stars({ value, onChange, label }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex gap-1">
@@ -32,13 +33,14 @@ const YesNo = ({ q, value, onChange }) => (
   </div>
 );
 
-export default function SurveyForm({ info, value, onChange, onSend, busy = false, heading: Heading = 'h1' }) {
+// The whole page: /enquete, and its preview in the editor (inside a ClientSample)
+export function SurveyView({ info, value, onChange, onSend, busy = false, trouble }) {
   const set = (id, v) => onChange({ answers: { ...value.answers, [id]: v } });
+  const about = [info.ticketId ? `#${info.ticketId}` : null, info.subject].filter(Boolean).join(' · ');
   return (
-    <>
-      <p className="text-xs text-ink-3 wrap-anywhere">{info.space}{info.ticketId ? ` · #${info.ticketId}` : ''}{info.subject ? ` · ${info.subject}` : ''}</p>
-      {info.trial && <p className="text-xs text-ink-2 rounded-xl border border-primary/25 bg-primary/8 px-3 py-2">{STR.surveyTrial}</p>}
-      <Heading className="text-lg font-bold text-ink-1">{STR.surveyTitle}</Heading>
+    <ClientPage brand={info.brand || { name: info.space }} title={STR.surveyTitle} from={about || null}>
+      {info.trial && <p className="text-sm text-ink-1 rounded-xl border border-primary/25 bg-primary/8 px-3 py-2">{STR.surveyTrial}</p>}
+      <Explain ask={t('suAsk')} effect={t('suEffect')} next={t('suNext')} />
       <Stars value={value.rating} onChange={v => onChange({ rating: v })} label={STR.surveyRating} />
       {info.questions.map(q => (
         <div key={q.id} className="space-y-1">
@@ -46,13 +48,13 @@ export default function SurveyForm({ info, value, onChange, onSend, busy = false
           {q.type === 'rating' ? <Stars value={value.answers[q.id]} onChange={v => set(q.id, v)} label={q.label} />
             : q.type === 'yesno' ? <YesNo q={q} value={value.answers[q.id]} onChange={v => set(q.id, v)} />
             : q.type === 'nps' || q.type === 'ces' ? <Scale q={q} value={value.answers[q.id]} onChange={v => set(q.id, v)} />
-            : <textarea value={value.answers[q.id] || ''} onChange={e => set(q.id, e.target.value)} rows={2} maxLength={500} aria-label={q.label} className={INPUT} />}
+            : <textarea value={value.answers[q.id] || ''} onChange={e => set(q.id, e.target.value)} rows={2} maxLength={500} aria-label={q.label} className={FIELD} />}
         </div>
       ))}
-      <textarea value={value.comment} onChange={e => onChange({ comment: e.target.value })} rows={3} maxLength={1000} placeholder={STR.surveyComment} aria-label={STR.surveyComment} className={INPUT} />
-      <button type="button" onClick={onSend} disabled={busy || !value.rating} className="w-full py-2.5 rounded-xl bg-primary text-white text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2">
-        {busy && <Loader2 size={14} className="animate-spin" />} {STR.kbSend}
-      </button>
-    </>
+      <textarea value={value.comment} onChange={e => onChange({ comment: e.target.value })} rows={3} maxLength={1000} placeholder={STR.surveyComment} aria-label={STR.surveyComment} className={FIELD} />
+      <Trouble trouble={trouble} />
+      <Main brand={info.brand} busy={busy} disabled={!value.rating} aria-describedby={value.rating ? undefined : 'survey-pick'} onClick={onSend} className="w-full">{trouble ? t('retry') : STR.kbSend}</Main>
+      {!value.rating && <p id="survey-pick" className="text-xs text-ink-3">{t('suPick')}</p>}
+    </ClientPage>
   );
 }

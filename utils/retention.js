@@ -54,6 +54,7 @@ async function runRetentionPurge() {
       const t = await require('./ticketRetention').applyAll(db, g.guild_id, { maxBatches: 10, maxMs: 60000 });
       report.tickets_anonymized += t.anonymized; report.tickets_deleted += t.deleted;
       report.secrets += await require('./ticketSecrets').purge(db); // v12: links never opened, tickets closed long ago
+      await require('./closedLinks').purge(db); // v22.5: why a link no longer works, 90 days
       // Attachments of the e-mails: each server's own setting (Paramètres → Intégrations)
       report.email_attachments += (await require('./emailAttachments').runAttachmentRetention(g.guild_id, db)).files;
       stored.push(await require('./fileStore').sweepSpace(db, g.guild_id));

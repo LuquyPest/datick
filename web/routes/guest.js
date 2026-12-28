@@ -4,7 +4,7 @@
 const express = require('express');
 const router = express.Router();
 const { recordEvent } = require('../../utils/audit');
-const { resolveToken, sessionInvite, guestSources, guestReads } = require('../../utils/guestInvites');
+const { resolveToken, whyGone, sessionInvite, guestSources, guestReads } = require('../../utils/guestInvites');
 
 const actorOf = invite => ({ id: `guest:${invite.id}`, tag: `Invité · ${invite.label}`.slice(0, 100), source: 'guest' });
 
@@ -12,7 +12,7 @@ const actorOf = invite => ({ id: `guest:${invite.id}`, tag: `Invité · ${invite
 router.post('/session', async (req, res, next) => {
   try {
     const found = await resolveToken(req.body?.token);
-    if (!found) return res.status(401).json({ error: 'Lien invalide, expiré ou révoqué' });
+    if (!found) return res.status(401).json({ error: 'Lien invalide, expiré ou révoqué', reason: await whyGone(req.body?.token) || undefined });
     const { guildId, db, invite } = found;
     await db('UPDATE guest_invites SET last_used_at = NOW(), uses = uses + 1 WHERE id = ?', [invite.id]);
     await recordEvent(db, { actor: actorOf(invite), action: 'guest_session', targetType: 'guest', targetId: invite.id, details: { ip: req.ip } });
@@ -38,7 +38,7 @@ async function requireGuest(req, res, next) {
 
 router.get('/me', requireGuest, async (req, res) => {
   const guildName = req.app.locals.client?.guilds?.cache?.get(req.session.guest.guildId)?.name || null;
-  res.json({ label: req.invite.label, expiresAt: req.invite.expires_at, includeNotes: req.invite.include_notes, guildName });
+  res.json({ label: req.invite.label, expiresAt: req.invite.expires_at, includeNotes: req.invite.include_notes, guildName, brand: await require('../../utils/clientBrand').clientBrand(req.guestDb, guildName) });
 });
 
 router.get('/tickets', requireGuest, async (req, res, next) => {

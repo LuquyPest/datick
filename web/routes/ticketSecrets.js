@@ -8,8 +8,8 @@
 //   POST   /api/tickets/:id/notes/:noteId/mask       → secrets taken out of a message already there
 // Public side, by the link (token in the body):
 //   POST /api/secrets/link { token } → what the page shows, nothing is used yet
-//   POST /api/secrets/open { token } → { value }, once
-//   POST /api/secrets/give { token, value } → once
+//   POST /api/secrets/open { token, attempt } → { value }, once (again to the same attempt for two minutes)
+//   POST /api/secrets/give { token, value, attempt } → once
 const express = require('express');
 const S = require('../../utils/ticketSecrets');
 const { dashboardActor } = require('../../utils/audit');
@@ -50,23 +50,29 @@ function register(router, { loadTicket, traceConfidential }) {
 }
 
 const pub = express.Router();
-const GONE = 'Ce lien a expiré ou a déjà servi';
-const linkRoute = (path, handler) => pub.post(path, async (req, res, next) => {
+const closed = require('../../utils/closedLinks');
+const linkRoute = (path, handler, again) => pub.post(path, async (req, res, next) => {
   try {
     const found = await S.findByToken(req.body?.token);
     const out = found && await handler(found, req);
-    if (!out) return res.status(410).json({ error: GONE });
+    if (!out) {
+      const why = await S.whyGone(req.body?.token, req.body?.attempt), same = again && await again(req, why);
+      return same ? res.json(same) : closed.gone(res, why);
+    }
     if (out.error) return res.status(400).json({ error: out.error });
     res.json(out);
   } catch (err) { next(err); }
 });
 // Never the conversation, nor the subject: whoever holds the link sees which space it comes from
-linkRoute('/link', ({ space, row }) => ({ space: space || 'Support', kind: row.kind, label: row.label, expiresAt: row.expires_at }));
-linkRoute('/open', (found, req) => S.openShare(found, req.ip));
+linkRoute('/link', async ({ db, space, row }) => ({ space: space || 'Support', kind: row.kind, label: row.label, expiresAt: row.expires_at, brand: await require('../../utils/clientBrand').clientBrand(db, space) }));
+linkRoute('/open', (found, req) => S.openShare(found, req.ip, { token: req.body?.token, attempt: req.body?.attempt }), async (req, why) => {
+  const value = why?.reason === 'used' ? await S.readAgain(req.body?.token, req.body?.attempt) : null;
+  return value === null ? null : { value, again: true };
+});
 linkRoute('/give', (found, req) => {
   const value = req.body?.value;
   if (typeof value !== 'string' || !value.trim() || value.length > S.VALUE_MAX) return { error: `Valeur requise (${S.VALUE_MAX} caractères au plus)` };
-  return S.give(found, value, { client: req.app.locals.client, ip: req.ip });
-});
+  return S.give(found, value, { client: req.app.locals.client, ip: req.ip, attempt: req.body?.attempt });
+}, (req, why) => (why?.again ? { ok: true, again: true } : null));
 
 module.exports = { register, pub };

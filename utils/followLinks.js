@@ -43,6 +43,12 @@ async function open(guildId, ticketId, secret) {
   const want = a && secretOf(guildId, a.ticket);
   return want && same(want, secret) ? { key: key(guildId, a.ticket.id), version: a.ticket.follow_version } : null;
 }
+// The look of the page (v22.5): the one of the requester, as in the member space
+async function brandOf(guildId, ticketId) {
+  const db = getTenantDb(guildId), [g] = await require('./globalDb').globalQuery('SELECT guild_name FROM guilds WHERE guild_id = ?', [guildId]);
+  const [t] = await db('SELECT owner_id FROM tickets WHERE id = ?', [ticketId]);
+  return require('./clientBrand').clientBrand(db, g?.guild_name, [t?.owner_id]);
+}
 // The requester behind a session opened by a link, for this ticket only
 async function memberOf(session, guildId, ticketId) {
   const version = session?.follow?.[key(guildId, Number(ticketId))];
@@ -68,4 +74,4 @@ async function replace(db, guildId, ticketId) {
   return sent ? { ok: true } : { error: 'L\'ancien lien est coupé, mais l\'e-mail avec le nouveau n\'est pas parti' };
 }
 
-module.exports = { KEPT_DAYS, urlFor, active, open, memberOf, mark, unmark, start, startIfMarked, replace };
+module.exports = { KEPT_DAYS, urlFor, active, open, brandOf, memberOf, mark, unmark, start, startIfMarked, replace };

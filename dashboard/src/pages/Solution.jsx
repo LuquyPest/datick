@@ -1,46 +1,35 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Loader2 } from 'lucide-react';
-import api from '../api';
+import React, { useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
+import ClientPage, { Confirm, Done, Explain, Gone, Main, Waiting, useClient, useLink, useSend, useToken } from '../components/ClientPage';
 import MessageContent from '../components/MessageContent';
-import { STR, MEMBER_LANG } from '../i18n/member';
+import { t } from '../i18n/clientPages';
+import { STR } from '../i18n/member';
 
 // /solution#<space>.<token>: the requester confirms the solution the staff proposed
 // (utils/resolution.js). The token stays in the fragment: never sent in a URL to the server.
 export default function Solution() {
-  const token = window.location.hash.slice(1);
-  const [info, setInfo] = useState(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { api } = useClient();
+  const [token, forget] = useToken('/solution');
+  const link = useLink(() => (token ? api.post('/resolution/link', { token }).then(r => r.data) : Promise.reject({ gone: true })), [token]);
+  const { send, busy, trouble, clear } = useSend();
+  const [sure, setSure] = useState(false);
   const [done, setDone] = useState(false);
-  useEffect(() => {
-    if (!token) { setError(STR.solGone); return; }
-    api.post('/resolution/link', { token }).then(r => setInfo(r.data)).catch(() => setError(STR.solGone));
-  }, [token]);
+  const [gone, setGone] = useState(null);
+  if (gone || link.gone) return <Gone reason={gone || link.gone} brand={link.info?.brand} />;
+  if (!link.info) return <Waiting link={link} />;
+  const { brand, ticketId, subject, solution } = link.info;
   const accept = async () => {
-    setBusy(true);
-    try { await api.post('/resolution/accept', { token }); setDone(true); window.history.replaceState(null, '', '/solution'); }
-    catch { setError(STR.solGone); }
-    setBusy(false);
+    if (await send('accept', attempt => api.post('/resolution/accept', { token, attempt }), setGone)) { setDone(true); forget(); }
   };
   return (
-    <div data-no-translate lang={MEMBER_LANG} className="min-h-screen bg-base flex items-center justify-center p-4">
-      <main className="w-full max-w-lg bg-surface-card border border-overlay/8 rounded-2xl p-6 space-y-4">
-        {error ? <p className="text-sm text-ink-2 text-center" role="alert">{error}</p>
-          : !info ? <div className="flex justify-center py-6"><Loader2 className="animate-spin text-ink-4" /></div>
-          : done ? (
-            <p className="text-sm text-ink-1 text-center inline-flex items-center gap-2 w-full justify-center"><CheckCircle2 size={16} className="text-emerald-400" aria-hidden="true" />{STR.solThanks}</p>
-          ) : (
-            <>
-              <p className="text-xs text-ink-3">{info.space} · #{info.ticketId}{info.subject ? ` · ${info.subject}` : ''}</p>
-              <h1 className="text-lg font-bold text-ink-1">{STR.solTitle}</h1>
-              <div className="text-sm text-ink-1 whitespace-pre-wrap bg-overlay/4 rounded-xl px-4 py-3"><MessageContent text={info.solution} /></div>
-              <button onClick={accept} disabled={busy} className="w-full py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2">
-                {busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />} {STR.solAccept}
-              </button>
-              <p className="text-xs text-ink-3 text-center">{STR.solNotYet}</p>
-            </>
-          )}
-      </main>
-    </div>
+    <ClientPage brand={brand} icon={CheckCircle2} title={STR.solTitle} from={`#${ticketId}${subject ? ` · ${subject}` : ''}`}>
+      {done ? <Done>{STR.solThanks}</Done> : <>
+        <div className="text-sm text-ink-1 whitespace-pre-wrap wrap-anywhere bg-overlay/4 border-l-4 border-overlay/20 rounded-r-xl px-4 py-3"><MessageContent text={solution} /></div>
+        <Explain ask={t('soAsk')} effect={t('soEffect')} next={t('soNext')} />
+        {sure ? <Confirm brand={brand} title={t('soSure')} yes={t('soDo')} onYes={accept} onBack={() => { setSure(false); clear(); }} busy={busy} trouble={trouble} />
+          : <Main brand={brand} icon={CheckCircle2} onClick={() => setSure(true)} className="w-full">{STR.solAccept}</Main>}
+        <p className="text-sm text-ink-2">{STR.solNotYet}</p>
+      </>}
+    </ClientPage>
   );
 }

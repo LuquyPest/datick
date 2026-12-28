@@ -10,8 +10,10 @@ export function contrastRatio(a, b) {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
-// White or near-black text, whichever reads better on `bg`
+// White or near-black text, whichever reads better on `bg`; plain black for the few middle tones where
+// neither reaches 4.5:1 (v22.5): whatever the colour chosen by a space, the text over it is readable
 export function readableText(bg) {
   if (!/^#[0-9a-f]{6}$/i.test(bg || '')) return '#ffffff';
-  return contrastRatio(bg, '#ffffff') >= contrastRatio(bg, '#111827') ? '#ffffff' : '#111827';
+  const [white, dark] = ['#ffffff', '#111827'].map(c => contrastRatio(bg, c));
+  return Math.max(white, dark) < 4.5 ? '#000000' : white >= dark ? '#ffffff' : '#111827';
 }

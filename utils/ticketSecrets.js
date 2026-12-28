@@ -11,6 +11,7 @@ const scan = require('./secretScan');
 const { seal, open } = require('./secretBox');
 const { recordEvent } = require('./audit');
 const { broadcast } = require('./sse');
+const closed = require('./closedLinks');
 
 const MODES = ['off', 'warn', 'mask'];
 const HOURS = [1, 24, 72, 168];
@@ -147,16 +148,37 @@ async function findByToken(token) {
   return ticket ? { db, guildId: g.guild_id, space: g.guild_name, row, ticket } : null;
 }
 
+// v22.5: why a link no longer works, for whoever holds it → { reason, again } or null. The row keeps its
+// fingerprint: only the attempt that gave a value is written beside (utils/closedLinks.js)
+async function whyGone(token, attempt) {
+  const m = TOKEN_RE.exec(String(token || ''));
+  if (!m || !(await require('./guildScan').getActiveGuilds()).some(g => g.guild_id === m[1])) return null;
+  const db = require('./tenantDb').getTenantDb(m[1]);
+  const [r] = await db('SELECT used_at, revoked_at, expires_at <= NOW() AS expired FROM ticket_secrets WHERE token_hash = ?', [hash(token)]).catch(() => []);
+  if (!r) return null;
+  if (r.used_at) return { reason: 'used', again: !!(await closed.why(db, hash(token), 'secret', attempt))?.again };
+  return r.revoked_at ? { reason: 'revoked', again: false } : Number(r.expired) ? { reason: 'expired', again: false } : null;
+}
+
+// The value leaves the base when it is opened. The network may cut before it is read: for two minutes the
+// page that opened it, and only that page (its attempt), may ask for it again. Encrypted, in Redis.
+const AGAIN_S = 120, againKey = (token, attempt) => `secretagain:${hash(token)}:${closed.mark(attempt)}`;
+const readAgain = async (token, attempt) => {
+  const kept = closed.mark(attempt) && await require('./redis').getRedis().get(againKey(token, attempt)).catch(() => null);
+  return kept ? open(kept) : null;
+};
+
 const byLink = { id: 'link', tag: 'Lien à usage unique', source: 'portal' };
 
 // Opens a share: the row is claimed and emptied in one statement, so two people opening at the same
 // moment cannot both read it
-async function openShare(found, ip = null) {
+async function openShare(found, ip = null, { token = null, attempt = null } = {}) {
   const { db, guildId, row } = found;
   if (row.kind !== 'share' || !row.value_enc) return null;
   const value = open(row.value_enc);
   const r = await db(`UPDATE ticket_secrets SET used_at = NOW(), value_enc = NULL WHERE id = ? AND ${LIVE}`, [row.id]);
   if (!r.affectedRows) return null;
+  if (token && closed.mark(attempt)) await require('./redis').getRedis().set(againKey(token, attempt), row.value_enc, 'EX', AGAIN_S).catch(() => null);
   await recordEvent(db, { actor: byLink, action: 'secret_open', ticketId: row.ticket_id, targetType: 'secret', targetId: row.id, details: { ...(row.label ? { label: row.label } : {}), ip } });
   changed(guildId, row.ticket_id);
   return { value };
@@ -164,11 +186,12 @@ async function openShare(found, ip = null) {
 
 // The requester gives what was asked. The ticket gets a message of theirs saying so (never the value):
 // the colleagues are told, the deadlines and the rules go on as after any answer.
-async function give(found, value, { client = null, ip = null } = {}) {
+async function give(found, value, { client = null, ip = null, attempt = null } = {}) {
   const { db, guildId, row, ticket } = found;
   if (row.kind !== 'request') return null;
   const r = await db(`UPDATE ticket_secrets SET used_at = NOW(), value_enc = ? WHERE id = ? AND ${LIVE}`, [seal(value), row.id]);
   if (!r.affectedRows) return null;
+  await closed.keep(db, row.token_hash, 'secret', 'used', attempt);
   await recordEvent(db, { actor: byLink, action: 'secret_given', ticketId: ticket.id, targetType: 'secret', targetId: row.id, details: { label: row.label, ip } });
   if (ticket.status === 'open') {
     const tm = require('./ticketManager').createManager(db, client, guildId);
@@ -250,4 +273,4 @@ async function purge(db) {
   return (links.affectedRows || 0) + (kept.affectedRows || 0);
 }
 
-module.exports = { MODES, HOURS, VALUE_MAX, LABEL_MAX, KEEP_DAYS, mode, hide, hideOnArrival, keep, notKept, hiddenOf, maskNote, createLink, findByToken, openShare, give, list, reveal, erase, guardOutgoing, purge };
+module.exports = { MODES, HOURS, VALUE_MAX, LABEL_MAX, KEEP_DAYS, mode, hide, hideOnArrival, keep, notKept, hiddenOf, maskNote, createLink, findByToken, whyGone, readAgain, openShare, give, list, reveal, erase, guardOutgoing, purge };

@@ -3,7 +3,7 @@
 //           POST /api/signatures { type, id, email, name | userId, message }  → asks (e-mail with a link)
 //           GET  /api/signatures/:id/certificate                   → the PDF certificate of a signed one
 //   public: POST /api/signature/link   { token }                    → the document to sign
-//           POST /api/signature/answer { token, accept, name, reason } → the answer (once)
+//           POST /api/signature/answer { token, accept, name, reason, attempt } → the answer (once)
 // The token comes from the fragment of /signature#<token> and travels in the body, never in a URL.
 const express = require('express');
 const S = require('../../utils/signatures');
@@ -51,22 +51,26 @@ staff.get('/:id/certificate', async (req, res, next) => {
 });
 
 const pub = express.Router();
-const GONE = 'Ce lien a expiré ou a déjà servi';
+const { gone } = require('../../utils/closedLinks');
 pub.post('/link', async (req, res) => {
   try {
     if (!(await allowBurst(`siglink:${req.ip}`, 60, 10 * 60 * 1000))) return res.status(429).json({ error: 'Trop de tentatives' });
     const v = await S.publicView(req.body?.token);
-    if (!v) return res.status(410).json({ error: GONE });
+    if (!v) return gone(res, await S.whyGone(req.body?.token));
     res.json(v);
   } catch (err) { console.error('signature link:', err.message); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 pub.post('/answer', async (req, res) => {
   try {
     if (!(await allowBurst(`siganswer:${req.ip}`, 20, 10 * 60 * 1000))) return res.status(429).json({ error: 'Trop de tentatives' });
-    const r = await S.answer({ token: req.body?.token, accept: req.body?.accept === true, name: req.body?.name, reason: req.body?.reason, ip: req.ip, userAgent: req.get('User-Agent') || '' });
+    const r = await S.answer({ token: req.body?.token, accept: req.body?.accept === true, name: req.body?.name, reason: req.body?.reason, ip: req.ip, userAgent: req.get('User-Agent') || '', attempt: req.body?.attempt });
     res.json(r);
   } catch (err) {
-    if (err.status) return res.status(err.status === 404 ? 410 : err.status).json({ error: err.status === 404 ? GONE : err.message });
+    if (err.status === 404 || err.status === 409) {
+      const closed = await S.whyGone(req.body?.token, req.body?.attempt).catch(() => null);
+      return closed?.again ? res.json({ ok: true, again: true }) : gone(res, closed);
+    }
+    if (err.status) return res.status(err.status).json({ error: err.message });
     console.error('signature answer:', err.message); res.status(500).json({ error: 'Erreur serveur' });
   }
 });

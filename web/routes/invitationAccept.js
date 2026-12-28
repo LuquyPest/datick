@@ -1,6 +1,6 @@
 // Page /invitation (utils/invitations.js), open without being signed in:
 //   GET  /api/auth/invitation?token=…                          → what the invitation is
-//   POST /api/auth/invitation/accept { token, displayName, password }  → joins the team
+//   POST /api/auth/invitation/accept { token, displayName, password, attempt }  → joins the team
 // Signed in, the account joins; otherwise an account is created with the invited address (a
 // person who already has an account with it signs in first). Rate-limited with the sign-in routes.
 const express = require('express');
@@ -13,16 +13,18 @@ const sessionUser = req => (req.session?.user?.id ? req.session.user : null);
 router.get('/invitation', async (req, res, next) => {
   try {
     const r = await inv.describe(String(req.query.token || ''), sessionUser(req));
-    if (r.error) return res.status(r.status).json({ error: r.error });
+    if (r.error) return res.status(r.status).json({ error: r.error, reason: r.reason });
     res.json(r);
   } catch (err) { next(err); }
 });
 
 router.post('/invitation/accept', async (req, res, next) => {
   try {
-    const { token, displayName, password } = req.body || {};
-    const r = await inv.accept(String(token || ''), sessionUser(req), { displayName, password });
-    if (r.error) return res.status(r.status).json({ error: r.error, needsLogin: r.needsLogin || undefined });
+    const { token, displayName, password, attempt } = req.body || {};
+    const r = await inv.accept(String(token || ''), sessionUser(req), { displayName, password, attempt });
+    // The same attempt sent again after a cut: already in the team. The session was opened in the lost answer: sign in
+    if (r.again) return res.json({ ok: true, again: true, redirect: sessionUser(req) ? '/select-guild' : '/login' });
+    if (r.error) return res.status(r.status).json({ error: r.error, needsLogin: r.needsLogin || undefined, reason: r.reason });
     if (!r.created) return res.json({ ok: true, guildId: r.guildId, redirect: '/select-guild' });
     const a = r.account;
     logLogin(req, a.id, a.display_name, 'success');
