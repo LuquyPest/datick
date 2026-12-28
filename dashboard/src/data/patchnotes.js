@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v22.1.0',
-    date: 'à venir',
+    date: '28 décembre 2026',
     title: 'Messages envoyés : tous au même endroit',
     titleEn: 'Messages sent: all in one place',
     changes: [
