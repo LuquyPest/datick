@@ -7341,6 +7341,11 @@ export const ENTRIES = [
   ["Demande à ses fondateurs s'ils s'en servent encore.", "Ask its founders whether they still use it."],
   ["Dix essais au plus en dix minutes", "Ten trials at most in ten minutes"],
   ["Cette erreur n'est plus dans le journal", "This error is no longer in the log"],
+  // v12 : v21.5.1
+  ["Page introuvable", "Page not found"],
+  ["Rien n'existe à cette adresse. Le lien est peut-être incomplet, ou la page a changé de place.", "Nothing exists at this address. The link may be incomplete, or the page has moved."],
+  ["Aller à l'accueil", "Go to the home page"],
+  ["La priorité a été modifiée entre-temps", "The priority was changed in the meantime"],
 ];
 
 export const TEMPLATES = [

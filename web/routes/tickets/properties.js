@@ -133,13 +133,15 @@ router.post('/:id/escalate', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 
-// PATCH /api/tickets/:id/priority-matrix { urgency, impact, level } (v5.1) — level null = computed
+// PATCH /api/tickets/:id/priority-matrix { urgency, impact, level, expected? } (v5.1) — level null = computed.
+// expected (v21.5.1): { urgency, impact, level, forced } as shown; changed meanwhile → 409 and nothing is written
 router.patch('/:id/priority-matrix', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
     const pm = require('../../../utils/priorityMatrix');
     if (!(await pm.matrixSettings(req.guildDb)).enabled) return res.status(400).json({ error: 'La matrice de priorité n\'est pas activée (Paramètres → Tickets)' });
+    if (!(await require('../../../utils/ticketEditGuard').claimMatrix(req, res, ticket))) return;
     const b = req.body || {};
     const r = await pm.setMatrixPriority({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticket,
       urgency: b.urgency === undefined ? undefined : (b.urgency === null ? null : Number(b.urgency)),

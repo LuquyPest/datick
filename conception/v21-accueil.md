@@ -38,4 +38,4 @@ Même méthode que la v18 : un endroit par sujet, une vue qui dit ce qui attend,
 - Les mois sont ceux des statistiques de l'équipe ; un test compare les deux.
 - L'objectif personnel n'est lu que par son auteur.
 - `GET /api/staff/me/activity?days=` et les appels sans `expected` répondent comme avant.
-- Les champs personnalisés avaient déjà leur valeur attendue (v12.3) : la ROADMAP était en retard. Reste au dernier qui écrit : la matrice des priorités.
+- Les champs personnalisés avaient déjà leur valeur attendue (v12.3) : la ROADMAP était en retard. La matrice des priorités l'a depuis la v21.5.1.
