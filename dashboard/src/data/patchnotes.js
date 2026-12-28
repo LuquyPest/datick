@@ -18,6 +18,22 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v22.4.0',
+    date: 'à venir',
+    title: 'Le Kanban en lignes, des objets qui préviennent',
+    titleEn: 'The Kanban board in rows, objects that warn you',
+    changes: [
+      { type: 'new', text: 'Le Kanban se coupe en lignes : par personne, équipe, priorité ou organisation. Chaque ligne se replie. Glisser une carte ailleurs change la ligne, la colonne ou les deux, au clavier aussi.', en: 'The Kanban board can be cut into rows: by person, team, priority or organisation. Each row folds. Dragging a card elsewhere changes the row, the column or both, from the keyboard too.' },
+      { type: 'new', text: 'Tu choisis ce que montrent les cartes : équipe, organisation, tags, dernier message, et depuis combien de temps le ticket est dans sa colonne.', en: 'You choose what the cards show: team, organisation, tags, last message, and how long the ticket has been in its column.' },
+      { type: 'new', text: 'Les colonnes du Kanban se replient. Une vue enregistrée garde sa présentation, et l\'adresse aussi : elle s\'envoie à un collègue.', en: 'Kanban columns can be folded. A saved view keeps how it is shown, and so does the address: it can be sent to a colleague.' },
+      { type: 'new', text: 'Objets : « À traiter » réunit les dates proches ou passées et les champs obligatoires vides. La valeur s\'écrit sur place. Chaque champ date dit combien de jours avant il prévient.', en: 'Objects: « To handle » gathers the dates that are near or past and the required fields left empty. The value is written on the spot. Each date field says how many days before it warns.' },
+      { type: 'new', text: 'Types d\'objets prêts à l\'emploi : véhicule, local, badge, abonnement, clé de porte. La fiche se dessine pendant que tu écris un type.', en: 'Ready types of objects: vehicle, premises, badge, subscription, door key. The record is drawn while you write a type.' },
+      { type: 'new', text: 'Import d\'objets en trois étapes : le fichier, les colonnes, l\'aperçu. Rien n\'est écrit avant que tu l\'aies vu.', en: 'Import of objects in three steps: the file, the columns, the preview. Nothing is written before you have seen it.' },
+      { type: 'new', text: 'Un objet se crée depuis un ticket, au nom du demandeur et déjà lié. Son historique dit des noms, et les tickets reliés ou détachés.', en: 'An object can be created from a ticket, in the requester\'s name and already linked. Its history gives names, and the tickets linked or unlinked.' },
+      { type: 'fix', text: 'Deux personnes qui déplacent le même ticket, ou changent le même objet ou le même type, ne s\'écrasent plus : la seconde est prévenue.', en: 'Two people who move the same ticket, or change the same object or type, no longer overwrite each other: the second one is told.' },
+    ],
+  },
+  {
     version: 'v22.3.0',
     date: '28 décembre 2026',
     title: 'Le planning dit ce qui ne tient pas',

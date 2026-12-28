@@ -15,6 +15,7 @@ router.post('/:id/assignees', async (req, res) => {
     if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
     const target = await findAssignableStaff(req, req.body.user_id, ticket);
     if (!target) return res.status(400).json({ error: 'Membre du staff introuvable ou sans accès à ce ticket' });
+    if (!(await require('../../../utils/ticketEditGuard').claimList(req, res, ticket, 'assignees'))) return; // v22.4: « expected », the people shown
 
     const me = dashboardActor(req);
     const added = await getManager(req).addAssignee(ticket.id, target, me);
@@ -36,6 +37,7 @@ router.delete('/:id/assignees/:userId', async (req, res) => {
     const ticket = await loadTicket(req, res, 'claim_ticket');
     if (!ticket) return;
     if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
+    if (!(await require('../../../utils/ticketEditGuard').claimList(req, res, ticket, 'assignees'))) return;
     const removed = await getManager(req).removeAssignee(ticket.id, String(req.params.userId), dashboardActor(req));
     if (removed) {
       const [u] = await req.guildDb('SELECT username FROM dashboard_users WHERE user_id = ?', [String(req.params.userId)]);

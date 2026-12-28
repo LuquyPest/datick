@@ -14302,6 +14302,7 @@ async function main() {
   await require('./adminLists').testAdminLists({ check, req, db, G, sessions, mkSession: mk });
   await require('./boards').testBoards({ check, req, db, G, sessions, mkSession: mk });
   await require('./objects').testObjects({ check, req, app, db, G, sessions, mkSession: mk });
+  await require('./kanbanObjects').testKanbanObjects({ check, req, db, G, sessions, mkSession: mk });
   await require('./portalHome').testPortalHome({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./clientCare').testClientCare({ check, req, app, db, G, sessions, redis, mkSession: mk });
   await require('./myAccount').testMyAccount({ check, req, app, db, gq: globalQuery, G, sessions, mkSession: mk, fakeClient });

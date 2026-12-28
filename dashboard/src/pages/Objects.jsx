@@ -3,78 +3,23 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Boxes, Download, Loader2, Plus, Settings2, Trash2, Upload, X } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
-import { fmtDate, fmtDay } from '../utils/format';
+import { fmtDate } from '../utils/format';
 import { confirmToast } from '../utils/confirmToast';
 import DataList, { eachRow } from '../components/DataList';
-import ObjectPicker, { INPUT, searchContacts, searchObjects, searchTickets } from '../components/ObjectPicker';
+import ObjectPicker, { searchContacts, searchTickets } from '../components/ObjectPicker';
 import { FieldProperty, PickProperty } from '../components/PropertyFields';
 import RecordPage, { PRIMARY, Property, SECONDARY, TextBlock } from '../components/RecordPage';
+import { CARD, fail, shown } from './objets/fields';
+import Attention, { AttentionStrip, Waits } from './objets/Attention';
+import History from './objets/History';
+import Import from './objets/Import';
+import NewObject from './objets/NewObject';
 
 // Custom objects (v13, utils/objects.js). v15.3: a list and a page for each type, like the tickets;
 // the columns, the filters and the properties come from the fields of the type.
-const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
-const fail = err => { toast.error(err.response?.data?.error || 'Erreur'); return false; };
-const shown = (f, v) => (f?.type === 'date' ? fmtDay(v) : String(v));
+// v22.4: what waits (?vue=a-traiter), the import seen before it writes (?vue=importer): ./objets
 // The columns and the order kept for each type: names of lists only hold letters
 const listId = typeId => `objects${String(typeId).replace(/\d/g, d => 'abcdefghij'[d])}`;
-
-function FieldInput({ field: f, value, name, onChange }) {
-  const [picked, setPicked] = useState(name ? { id: value, name } : null);
-  if (f.type === 'checkbox') return (
-    <label className="flex items-center gap-1.5 text-xs text-ink-2 sm:mt-5"><input type="checkbox" checked={!!value} onChange={e => onChange(e.target.checked)} className="accent-primary" /><span translate="no">{f.label}</span></label>
-  );
-  const title = <span translate="no">{f.required ? `${f.label} *` : f.label}</span>;
-  if (f.type === 'object') return (
-    <div className="text-[11px] text-ink-3 space-y-0.5">{title}
-      <ObjectPicker value={picked || (value ? { id: value, name: `#${value}` } : null)} onPick={x => { setPicked(x); onChange(x ? x.id : null); }} search={searchObjects(f.target)} label={f.label} placeholder="Chercher par nom…" />
-    </div>
-  );
-  const props = { value: value ?? '', onChange: e => onChange(e.target.value), required: f.required, className: `${INPUT} mt-0.5` };
-  return (
-    <label className={`text-[11px] text-ink-3 ${f.type === 'longtext' ? 'sm:col-span-2' : ''}`}>{title}
-      {f.type === 'choice' ? <select {...props} translate="no"><option value="">—</option>{f.options.map(o => <option key={o} value={o}>{o}</option>)}</select>
-        : f.type === 'longtext' ? <textarea {...props} rows={3} maxLength={5000} />
-          : <input {...props} type={{ number: 'number', date: 'date', link: 'url' }[f.type] || 'text'} step={f.type === 'number' ? 'any' : undefined} placeholder={f.type === 'link' ? 'https://' : undefined} />}
-    </label>
-  );
-}
-
-function NewObject({ type, orgs, onCreated, onCancel }) {
-  const [v, setV] = useState({ name: '', contact: null, organizationId: '', fields: {} });
-  const [busy, setBusy] = useState(false);
-  const set = (k, x) => setV(y => ({ ...y, [k]: x }));
-  const save = async e => {
-    e.preventDefault(); setBusy(true);
-    try {
-      const { data } = await api.post('/objects', { typeId: type.id, name: v.name, contactId: v.contact?.id || null, organizationId: v.organizationId || null, fields: v.fields });
-      toast.success('Objet enregistré'); onCreated(data);
-    } catch (err) { fail(err); setBusy(false); }
-  };
-  return (
-    <form onSubmit={save} className={`${CARD} space-y-3 max-w-3xl`}>
-      <h2 className="text-sm font-semibold text-ink-1">Nouvel objet</h2>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="text-[11px] text-ink-3 sm:col-span-2">Nom<input autoFocus value={v.name} onChange={e => set('name', e.target.value)} required maxLength={200} className={`${INPUT} mt-0.5`} /></label>
-        <div className="text-[11px] text-ink-3 space-y-0.5"><span>Contact</span><ObjectPicker value={v.contact} onPick={x => set('contact', x)} search={searchContacts} label="Contact" placeholder="Chercher un contact…" /></div>
-        <label className="text-[11px] text-ink-3">Organisation
-          <select value={v.organizationId} onChange={e => set('organizationId', Number(e.target.value) || '')} className={`${INPUT} mt-0.5`}><option value="">Aucune</option>{orgs.map(x => <option key={x.id} value={x.id} translate="no">{x.name}</option>)}</select>
-        </label>
-        {type.fields.map(f => <FieldInput key={f.key} field={f} value={v.fields[f.key]} onChange={x => setV(y => ({ ...y, fields: { ...y.fields, [f.key]: x } }))} />)}
-      </div>
-      <div className="flex gap-1.5"><button type="submit" disabled={busy || !v.name.trim()} className={PRIMARY}>Créer</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
-    </form>
-  );
-}
-
-const BASE = { name: 'Nom', contact_id: 'Contact', organization_id: 'Organisation' };
-function Change({ type, name, change }) {
-  const f = type.fields.find(x => x.label === name);
-  const label = BASE[name] ? <span>{BASE[name]}</span> : <span translate="no">{name}</span>;
-  // Numbers of cards and objects say nothing to a reader
-  if (name === 'contact_id' || name === 'organization_id' || f?.type === 'object') return label;
-  const val = x => (x === null || x === undefined ? '—' : f?.type === 'checkbox' ? (x ? 'Oui' : 'Non') : shown(f, x));
-  return <>{label} <span translate={f?.type === 'checkbox' ? undefined : 'no'}>{val(change.before)}</span> → <span translate={f?.type === 'checkbox' ? undefined : 'no'}>{val(change.after)}</span></>;
-}
 
 function Record({ id, types, orgs, canWrite, onChanged }) {
   const navigate = useNavigate();
@@ -84,7 +29,11 @@ function Record({ id, types, orgs, canWrite, onChanged }) {
   const type = types.find(t => t.id === o?.typeId);
   if (o === null) return <div className="p-6"><Loader2 size={16} className="animate-spin text-ink-4" /></div>;
   if (!o || !type) return <div className="p-6 space-y-2"><p className="text-sm text-ink-3">Objet introuvable.</p><Link to="/objets" className="text-xs text-primary-light underline">Retour à la liste</Link></div>;
-  const patch = canWrite ? async body => { try { setO((await api.put(`/objects/${id}`, body)).data); toast.success('Enregistré'); onChanged(); return true; } catch (err) { return fail(err); } } : null;
+  // With the value shown (v22.4): someone who changed it meanwhile is told, not overwritten
+  const patch = canWrite ? async body => {
+    const expected = Object.fromEntries(Object.keys(body).map(k => [k, k === 'fields' ? Object.fromEntries(Object.keys(body.fields).map(x => [x, o.fields[x] ?? null])) : o[k] ?? null]));
+    try { setO((await api.put(`/objects/${id}`, { ...body, expected })).data); toast.success('Enregistré'); onChanged(); return true; } catch (err) { return fail(err, load); }
+  } : null;
   const setField = f => (patch ? v => patch({ fields: { [f.key]: v } }) : undefined);
   const links = (p, ok) => p.then(() => { toast.success(ok); return load(); }).catch(fail);
   const del = async () => {
@@ -94,6 +43,7 @@ function Record({ id, types, orgs, canWrite, onChanged }) {
   const long = type.fields.filter(f => f.type === 'longtext'), short = type.fields.filter(f => f.type !== 'longtext');
   const overview = (
     <>
+      <Waits type={type} object={o} />
       {short.length > 0 && (
         <section className={CARD}><h2 className="text-sm font-semibold text-ink-1">Informations</h2>
           <div className="mt-2 grid gap-x-8 gap-y-1 md:grid-cols-2">{short.map(f => <FieldProperty key={f.key} field={f} value={o.fields[f.key]} name={o.names?.[o.fields[f.key]]?.name} onSave={setField(f)} />)}</div></section>
@@ -123,16 +73,6 @@ function Record({ id, types, orgs, canWrite, onChanged }) {
       <ul className="mt-1 divide-y divide-overlay/5 text-sm" translate="no">{o.usedBy.map(u => <li key={u.id} className="py-2"><Link to={`/objets/${u.id}`} className="text-ink-1 hover:text-primary-light">{u.name}</Link> <span className="text-xs text-ink-3">{u.typeName}</span></li>)}</ul>
     </section>
   );
-  const activity = (
-    <ol className="rounded-2xl border border-overlay/6 bg-surface-card divide-y divide-overlay/5" aria-label="Historique de l'objet">
-      {o.history.map((h, i) => (
-        <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-xs text-ink-1">
-          {h.changes?.created ? <span>Création</span> : Object.entries(h.changes || {}).map(([k, c]) => <span key={k}><Change type={type} name={k} change={c} /></span>)}
-          <span className="ml-auto text-ink-3"><span translate="no">{h.by}</span> · <time>{fmtDate(h.at)}</time></span>
-        </li>
-      ))}
-    </ol>
-  );
   return (
     <RecordPage list={`/objets?type=${type.id}`} listLabel={type.plural} icon={Boxes} title={o.name} onTitle={patch ? v => patch({ name: v }) : undefined}
       subtitle={<span translate="no">{`${type.icon ? `${type.icon} ` : ''}${type.name} #${o.id}`}</span>}
@@ -141,7 +81,7 @@ function Record({ id, types, orgs, canWrite, onChanged }) {
         { id: 'apercu', label: 'Aperçu', content: overview },
         { id: 'tickets', label: 'Tickets', count: o.tickets.length, content: tickets },
         ...(o.usedBy.length ? [{ id: 'lies', label: 'Cité par', count: o.usedBy.length, content: usedBy }] : []),
-        { id: 'activite', label: 'Activité', content: activity },
+        { id: 'activite', label: 'Activité', content: <History type={type} items={o.history} /> },
       ]}
       side={<>
         <PickProperty label="Contact" value={o.contactId ? { id: o.contactId, name: o.contactName } : null} to={o.contactIdentity ? `/profils/${encodeURIComponent(o.contactIdentity)}` : null} search={searchContacts} placeholder="Chercher un contact…" onPick={patch ? x => patch({ contactId: x ? x.id : null }) : undefined} />
@@ -149,28 +89,6 @@ function Record({ id, types, orgs, canWrite, onChanged }) {
         <Property label="Créé le">{fmtDate(o.createdAt)}</Property>
         <Property label="Modifié le">{fmtDate(o.updatedAt)}</Property>
       </>} />
-  );
-}
-
-function CsvBox({ type, onDone, onClose }) {
-  const [report, setReport] = useState(null);
-  const ref = useRef(null);
-  const send = async e => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    try { const { data } = await api.post(`/objects/types/${type.id}/import`, { csv: await file.text() }); setReport(data); onDone(); } catch (err) { fail(err); }
-  };
-  return (
-    <section className={`${CARD} text-xs max-w-3xl`}>
-      <h2 className="text-sm font-semibold text-ink-1">Importer un fichier CSV</h2>
-      <div className="mt-2 space-y-2">
-        <p className="text-ink-3">Colonnes : nom ; contact (adresse) ; organisation ; puis les champs du type, par leur nom. Un objet de même nom, ou de même « id », est mis à jour ; une case vide ne change rien.</p>
-        <input ref={ref} type="file" accept=".csv,text/csv" onChange={send} className="hidden" aria-label="Fichier CSV à importer" />
-        <button type="button" onClick={() => ref.current?.click()} className={PRIMARY}>Choisir un fichier</button> <button type="button" onClick={onClose} className={SECONDARY}>Fermer</button>
-        {report && <div role="status" className="space-y-0.5"><p className="text-ink-2">{`${report.created} créé(s), ${report.updated} mis à jour, ${report.unchanged} inchangé(s)`}</p><ul className="text-amber-400 max-h-40 overflow-y-auto">{report.errors.slice(0, 100).map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
-      </div>
-    </section>
   );
 }
 
@@ -187,7 +105,7 @@ function cellOf(f, names) {
 
 function List({ type, types, orgs, meta, turn, again, choose }) {
   const navigate = useNavigate();
-  const [panel, setPanel] = useState(null); // new or csv
+  const [creating, setCreating] = useState(false);
   const names = useRef({}); // what the « object » fields point to, by number
   const { columns, filters } = useMemo(() => ({
     columns: [
@@ -225,8 +143,8 @@ function List({ type, types, orgs, meta, turn, again, choose }) {
         <div className="flex flex-wrap gap-1.5">
           {meta.canManage && <Link to="/reglages/objets" className={SECONDARY}><Settings2 size={13} aria-hidden="true" />Types</Link>}
           <a href={`/api/objects/types/${type.id}/export.csv`} className={SECONDARY}><Download size={13} aria-hidden="true" />Exporter (CSV)</a>
-          {meta.canWrite && <button type="button" onClick={() => setPanel('csv')} className={SECONDARY}><Upload size={13} aria-hidden="true" />Importer</button>}
-          {meta.canWrite && <button type="button" onClick={() => setPanel('new')} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouvel objet</button>}
+          {meta.canWrite && <button type="button" onClick={() => navigate(`/objets?type=${type.id}&vue=importer`)} className={SECONDARY}><Upload size={13} aria-hidden="true" />Importer</button>}
+          {meta.canWrite && <button type="button" onClick={() => setCreating(true)} className={PRIMARY}><Plus size={13} aria-hidden="true" />Nouvel objet</button>}
         </div>
       </div>
       {types.length > 1 && (
@@ -234,8 +152,8 @@ function List({ type, types, orgs, meta, turn, again, choose }) {
           {types.map(t => <Link key={t.id} to={`/objets?type=${t.id}`} onClick={() => choose(t.id)} aria-current={t.id === type.id ? 'page' : undefined} translate="no" className={`px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px ${t.id === type.id ? 'border-primary text-ink-1 font-medium' : 'border-transparent text-ink-3 hover:text-ink-1'}`}>{`${t.icon ? `${t.icon} ` : ''}${t.plural}`}<span className="ml-1.5 text-[11px] text-ink-3 tabular-nums">{t.count}</span></Link>)}
         </nav>
       )}
-      {panel === 'new' && <NewObject type={type} orgs={orgs} onCreated={o => { again(); navigate(`/objets/${o.id}`); }} onCancel={() => setPanel(null)} />}
-      {panel === 'csv' && <CsvBox type={type} onDone={again} onClose={() => setPanel(null)} />}
+      <AttentionStrip types={types} turn={turn} />
+      {creating && <NewObject type={type} orgs={orgs} onCreated={o => { again(); navigate(`/objets/${o.id}`); }} onCancel={() => setCreating(false)} />}
       <DataList id={listId(type.id)} label={type.plural} columns={columns} filters={filters} actions={actions} remote={remote} href={o => `/objets/${o.id}`} defaultSort="name:asc" searchLabel="Nom ou valeur d'un champ"
         empty="Aucun objet de ce type. Crée le premier, ou importe un fichier CSV." />
     </div>
@@ -261,6 +179,8 @@ export default function Objects() {
     </div>
   );
   if (id) return <Record key={id} id={id} types={meta.types} orgs={orgs} canWrite={meta.canWrite} onChanged={again} />;
+  if (params.get('vue') === 'a-traiter') return <Attention types={meta.types} canWrite={meta.canWrite} onChanged={again} />;
   const type = meta.types.find(t => t.id === (Number(params.get('type')) || last)) || meta.types[0];
+  if (params.get('vue') === 'importer' && meta.canWrite) return <Import key={type.id} type={type} types={meta.types} onDone={again} />;
   return <List key={type.id} type={type} types={meta.types} orgs={orgs} meta={meta} turn={turn} again={again} choose={setLast} />;
 }

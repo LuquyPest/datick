@@ -75,6 +75,7 @@ const Procedures  = lazy(() => import('./pages/Procedures'));
 const ProcedurePage = lazy(() => import('./pages/ProcedurePage'));
 const FieldPage   = lazy(() => import('./pages/FieldPage'));
 const TagPage   = lazy(() => import('./pages/TagPage'));
+const ObjectTypePage = lazy(() => import('./pages/ObjectTypePage'));
 const ApiKeyPage   = lazy(() => import('./pages/ApiKeyPage'));
 const RecurringPage = lazy(() => import('./pages/RecurringPage'));
 const TaskTemplatePage = lazy(() => import('./pages/TaskTemplatePage'));
@@ -393,6 +394,7 @@ export default function App() {
                         <Route path="reglages/formulaires/:formId" element={<RequireRole role="fondateur"><ErrorBoundary><FormPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/champs/:fieldId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><FieldPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/tags/:tagId" element={<RequireRole role="fondateur"><ErrorBoundary><TagPage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/objets/:typeId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><ObjectTypePage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/api/:keyId" element={<RequireRole role="fondateur"><ErrorBoundary><ApiKeyPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/recurrents/:recurringId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><RecurringPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/modeles-taches/:templateId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><TaskTemplatePage /></ErrorBoundary></RequireRole>} />
