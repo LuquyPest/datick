@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v22.4.0',
-    date: 'à venir',
+    date: '28 décembre 2026',
     title: 'Le Kanban en lignes, des objets qui préviennent',
     titleEn: 'The Kanban board in rows, objects that warn you',
     changes: [
