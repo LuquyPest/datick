@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v22.2.0',
-    date: 'à venir',
+    date: '28 décembre 2026',
     title: 'La satisfaction, de l\'enquête aux notes à traiter',
     titleEn: 'Satisfaction, from the survey to the ratings to handle',
     changes: [
