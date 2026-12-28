@@ -15,7 +15,7 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 const A11Y_IMPACTS = new Set(['serious', 'critical']);
 mkdirSync(OUT, { recursive: true });
 
-import { now, MOCK, PNG } from './fixtures.mjs';
+import { now, MOCK, OUTGOING, outgoingSeen, PNG } from './fixtures.mjs';
 import { CHECKS } from './a11y-checks.mjs';
 
 // The calls of the pages, not the pages under /reglages/api
@@ -63,9 +63,13 @@ const PAGES = [
   ['settings-regles-webhook', '/reglages/regles/3', 'Nouvelle adresse'],
   ['settings-regles-parallele', '/reglages/regles/4?etape=actions:0', 'La suite commence quand toutes les branches sont finies.'], // v14.7
   ['settings-regles-tiers', '/reglages/regles/3?etape=actions:1', 'Le demandeur ne voit pas cet e-mail'], // v14.4
-  ['settings-notifications', '/reglages/notifications?partie=textes', 'Messages envoyés au demandeur'],
+  ['settings-notifications', '/reglages/notifications?partie=textes', 'Ouvrir les messages envoyés'],
   ['reglages-acces-deux', '/reglages/acces?partie=double', 'La double authentification n\'est pas exigée'], // v22.0
-  ['reglages-bienvenue', '/reglages/general?partie=messages', 'Message de bienvenue DM'],
+  ['reglages-bienvenue', '/reglages/general?partie=messages', 'Tous les messages envoyés'],
+  ['reglages-messages', '/reglages/messages-envoyes', 'Un texte contient une variable inconnue'], // v22.1
+  ['reglages-messages-bienvenue', '/reglages/messages-envoyes/welcome', 'Merci, on lit ta demande.'],
+  ['reglages-messages-sujet', '/reglages/messages-envoyes/closed?langue=en', 'Thank you.'],
+  ['reglages-messages-compte', '/reglages/messages-envoyes/invitation', 'Son texte est écrit dans Datick'],
   ['reglages-couleurs', '/reglages/general?partie=couleurs', 'Couleurs des messages'],
   ['reglages-journaux', '/reglages/salons?partie=journaux', 'Un salon choisi n\'existe plus sur Discord'],
   ['reglages-relances', '/reglages/fonctions?partie=relances', 'L\'avertissement partirait après la fermeture'],
@@ -791,6 +795,8 @@ async function pass(spec) {
     const EN = [
       ['settings', '/settings', ['Settings', 'Ticket prefix'], ['Préfixe des tickets']],
       ['reglages-notifications', '/reglages/notifications?partie=assigned', ['Assignment', 'The team', 'Everything is saved'], ['Personne n\'est prévenu', 'Destinataires', 'pas branché']], // v22.0
+      ['reglages-messages', '/reglages/messages-envoyes', ['A text contains an unknown variable', 'Current text', 'As soon as the ticket is open.', 'Text of Datick'], ['Au demandeur', 'Personnalisé', 'Quand', 'Texte de']], // v22.1
+      ['reglages-messages-fiche', '/reglages/messages-envoyes/welcome', ['What the person receives', 'Send me a test', 'One text per language', 'Name of the space', 'Previous versions'], ['Partir d', 'Bas du message', 'Sujet du ticket', 'Aperçu']],
       ['reglages-acces', '/reglages/acces?partie=double', ['Two-factor authentication is not required'], ['Double authentification', 'À regarder']],
       ['parc-a-traiter', '/parc?vue=a-traiter', ['To handle', 'Overdue loans', 'Repairs taking too long', 'Back from repair', 'New date', 'Hand over to someone', 'Licences and contracts'], ['À traiter', 'Prêts en retard', 'Sans propriétaire', 'Même n° de série', 'fin le', 'à rendre le', 'jour(s)']], // v19.4
       ['parc-licences', '/parc?vue=licences', ['44 used out of 50', 'Seats', 'Organisation'], ['utilisé(s)', 'Sièges', 'Échéance']],
@@ -2132,6 +2138,79 @@ async function pass(spec) {
     await page.unroute(CALLS, answers); state.expect409 = false; page.setDefaultTimeout(30000);
     for (const w of wrong) failures.push(`[${theme}] réglages : ${w}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} réglages, de la partie ouverte à l'enregistrement`);
+  }
+
+  // v22.1: a message sent: its text, its variables, what each way makes of it, a trial, somebody else on the
+  // same text, an earlier version. Slow answers included.
+  if (!engine && (!SOME.length || SOME.some(x => 'reglages-messages-parcours'.startsWith(x)))) {
+    state.anonymous = false; state.me = null; state.expect409 = true;
+    const wrong = [], sent = []; let delay = 0, store = null, other = null; page.setDefaultTimeout(8000);
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) wrong.push(label); };
+    const json = (r, b, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
+    const CALLS = u => u.pathname.startsWith('/api/outgoing/welcome');
+    const answers = async r => {
+      const q = r.request(), p = new URL(q.url()).pathname, b = q.method() === 'GET' ? null : q.postDataJSON();
+      if (b) sent.push([q.method(), p, b]);
+      if (delay) await new Promise(ok => setTimeout(ok, delay));
+      if (p.endsWith('/preview')) return json(r, outgoingSeen('welcome', b));
+      if (p.endsWith('/try')) return json(r, b.way === 'discord' ? { sent: true } : { sent: false, why: 'my-email' });
+      if (b) {
+        if (other) { store.state.texts.fr['welcome.default'] = other; other = null; }
+        const now = store.state.texts.fr?.['welcome.default'] || null, was = b.expected.texts?.fr?.['welcome.default'];
+        if (was !== undefined && was !== now) return json(r, { error: 'Ce message a changé entre-temps', conflict: { items: [{ lang: 'fr', key: 'welcome.default', current: now }], state: store.state, by: 'Sacha', at: '2026-12-27T10:00:00Z' } }, 409);
+        for (const [l, set] of Object.entries(b.texts || {})) for (const [k, v] of Object.entries(set)) { store.state.texts[l] = store.state.texts[l] || {}; if (v) store.state.texts[l][k] = v; else delete store.state.texts[l][k]; }
+      }
+      return json(r, store);
+    };
+    await page.route(CALLS, answers);
+    const saves = () => sent.filter(x => x[0] === 'PUT').map(x => x[2]);
+    const body = () => page.getByRole('tabpanel').getByRole('textbox', { name: 'Texte', exact: true }), save = () => page.getByRole('button', { name: 'Enregistrer', exact: true });
+    const seen = text => page.getByText(text, { exact: true }).and(page.locator('p')).first().waitFor({ timeout: 6000 });
+    for (delay of [0, 300, 900]) {
+      const slow = delay ? ` (réponses à ${delay} ms)` : '';
+      store = structuredClone(OUTGOING.sheets.welcome); other = null;
+      await step(`de la liste à la fiche, l'aperçu suit le texte et ses variables${slow}`, async () => {
+        await page.goto(base + '/reglages/messages-envoyes', { waitUntil: 'networkidle' }); await page.getByRole('link', { name: /^Bienvenue/ }).first().click();
+        await body().fill('Bonjour depuis '); await page.getByRole('tabpanel').getByRole('button', { name: 'Nom de l\'espace' }).nth(1).click();
+        if (await body().inputValue() !== 'Bonjour depuis {guild}') throw new Error(await body().inputValue());
+        await seen('Bonjour depuis Serveur Test'); return true;
+      });
+      await step(`une variable inconnue est dite, et bloque l'enregistrement${slow}`, async () => {
+        const good = await body().inputValue(); await body().fill('Bonjour {prenom}'); await page.getByRole('alert').filter({ hasText: '{prenom}' }).waitFor();
+        const shut = await save().isDisabled() && await page.getByRole('button', { name: 'Sur Discord' }).isDisabled(); await body().fill(good); return shut;
+      });
+      await step(`un essai part à moi seul ; sans adresse confirmée, la page le dit${slow}`, async () => {
+        await page.getByRole('button', { name: 'Sur Discord' }).click(); await page.getByText('Essai envoyé').waitFor();
+        await page.getByRole('button', { name: 'Par e-mail' }).click(); await page.getByText('Ton compte n\'a pas d\'adresse e-mail confirmée.').waitFor();
+        return sent.find(x => x[1].endsWith('/try'))[2].draft.texts.fr['welcome.default'] === 'Bonjour depuis {guild}';
+      });
+      await step(`seul le texte changé part ; changé par quelqu'un d'autre, les deux sont montrés${slow}`, async () => {
+        sent.length = 0; other = 'Le texte de Sacha'; await save().click();
+        const box = page.getByRole('alert', { name: 'Changé entre-temps' }); await box.getByText('Le texte de Sacha').waitFor();
+        if (!await box.evaluate(e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight - 60 && document.activeElement === e; })) throw new Error('avis hors de l\'écran');
+        if (JSON.stringify(saves()[0]) !== JSON.stringify({ texts: { fr: { 'welcome.default': 'Bonjour depuis {guild}' } }, expected: { texts: { fr: { 'welcome.default': 'Merci, on lit ta demande.' } } } })) throw new Error(JSON.stringify(saves()[0]));
+        if (!delay && (theme === 'dark' || mobile)) { await axe(page, `[${theme}] message changé entre-temps`); await page.screenshot({ path: path.join(OUT, `${theme}-reglages-messages-conflit.png`) }); }
+        await box.getByRole('button', { name: 'Garder le mien' }).click(); await box.waitFor({ state: 'detached' });
+        return store.state.texts.fr['welcome.default'] === 'Bonjour depuis {guild}' && await body().inputValue() === 'Bonjour depuis {guild}';
+      });
+      await step(`une version reprise, puis le texte d'origine${slow}`, async () => {
+        await page.getByRole('button', { name: /^Versions précédentes/ }).click(); await page.getByRole('button', { name: 'Reprendre', exact: true }).last().click();
+        await page.getByLabel('Le même texte pour tout le monde').and(page.locator(':checked')).waitFor(); if (await page.getByRole('textbox', { name: 'Texte', exact: true }).inputValue() !== 'Bonjour et bienvenue.') throw new Error('version');
+        await page.getByLabel('Un texte par langue').check(); await page.getByRole('button', { name: 'Annuler les modifications' }).click();
+        await page.getByRole('button', { name: 'Revenir au texte d\'origine' }).click(); sent.length = 0; await save().click(); await body().fill('Écrit pendant l\'envoi'); await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.textContent === 'Enregistrer' && !b.disabled));
+        if (saves()[0].texts.fr['welcome.default'] !== '' || await body().inputValue() !== 'Écrit pendant l\'envoi') return false;
+        await page.getByRole('button', { name: 'Annuler les modifications' }).click(); return await body().inputValue() === store.parts.find(x => x.role === 'body').standard.fr;
+      });
+      await step(`un modèle remplit les langues, une langue s'ouvre et reste dans l'adresse${slow}`, async () => {
+        await page.getByRole('button', { name: 'Court', exact: true }).click(); await page.getByRole('tab', { name: /^Allemand/ }).click();
+        await page.waitForURL(/langue=de/); const want = store.models.find(x => x.id === 'short').texts.de['welcome.default'];
+        await page.getByRole('tabpanel', { name: /^Allemand/ }).waitFor(); if (await body().inputValue() !== want) throw new Error(`${await body().inputValue()} / ${want}`);
+        await page.getByRole('link', { name: 'Messages envoyés' }).last().click(); await page.getByRole('alertdialog').waitFor(); await page.keyboard.press('Escape'); return page.url().includes('/welcome');
+      });
+    }
+    await page.unroute(CALLS, answers); state.expect409 = false; page.setDefaultTimeout(30000);
+    for (const w of wrong) failures.push(`[${theme}] messages envoyés : ${w}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} messages envoyés, du texte à l'essai`);
   }
 
   // v21.2: the profile, one part at a time; what is missing leads to what repairs it; codes shown once and

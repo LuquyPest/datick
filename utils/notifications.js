@@ -236,4 +236,4 @@ async function saveTemplates(db, guildId, texts) {
 }
 const preview = text => String(text || '').replace(/\{(\w+)\}/g, (m, k) => (SAMPLE[k] !== undefined ? String(SAMPLE[k]) : m));
 
-module.exports = { setClient, client, TEAM_CHANNELS, EVENTS, RECIPIENTS, CHANNELS, TEMPLATE_KEYS, listRules, cleanRules, saveRules, prefsOf, savePrefs, reachingRules, notify, emit, listTemplates, saveTemplates, preview };
+module.exports = { titleOf: (event, x) => TITLES[event](x, x.by || '', x), setClient, client, TEAM_CHANNELS, EVENTS, RECIPIENTS, CHANNELS, TEMPLATE_KEYS, listRules, cleanRules, saveRules, prefsOf, savePrefs, reachingRules, notify, emit, listTemplates, saveTemplates, preview };

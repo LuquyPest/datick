@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // Fake API data of the dashboard tests: used by the smoke test (tests/smoke.mjs) and by the
 // README screenshots (tests/readme-shots.mjs).
 export const now = Date.now(), iso = d => new Date(now - d * 60000).toISOString();
@@ -58,7 +59,21 @@ const CARD1 = { id: 1, memberId: '200000000000000005', name: 'membre1', email: '
 const CARD2 = { id: 3, memberId: 'mail:0123456789abcdef01234569', name: 'Bruno Lefèvre', email: 'membre1@example.com', kinds: ['email'], organizationId: null, organization: null, createdAt: iso(9000), notes: false, tickets: 1, open: 0, lastAt: iso(8000) };
 const BRAND = { spaceName: 'Sunset FA', icon: null, name: null, logo: null, favicon: null, color: '#e67e22', welcome: 'Bienvenue sur le support Sunset, réponse sous 24 h.', links: [{ label: 'Statut du service', url: 'https://status.example.com' }], termsText: null, termsUrl: null, privacyText: null, privacyUrl: 'https://example.com/confidentialite' };
 
+// v22.1: the messages sent. tests/outgoing.json was written by utils/outgoing.js itself, on a made-up space
+export const OUTGOING = JSON.parse(readFileSync(new URL('./outgoing.json', import.meta.url), 'utf8'));
+export function outgoingSeen(id, { lang = 'fr', draft = {} } = {}) {
+  if (OUTGOING.ways[id]) return { ways: OUTGOING.ways[id] };
+  const m = OUTGOING.sheets[id], v = { id: 42, subject: 'Commande perdue', guild: 'Serveur Test', days: 7 }, put = s => s.replace(/\{(\w+)\}/g, (x, k) => v[k] ?? x);
+  if (!m.parts.length) return { ways: { team: { title: 'Nouveau ticket #42 de Camille', body: 'Commande perdue' } } };
+  const text = role => { const p = m.parts.find(x => x.role === role); return put(draft.texts?.[lang]?.[p.key] || p.standard[lang]); };
+  const title = text('title'), body = put(draft.subjects?.[draft.subject] || draft.one || text('body')), footer = text('footer');
+  return { ways: { discord: { embeds: [{ title, description: body, color: 0x6366f1, author: { name: 'Serveur Test · Ticket #42 — Commande perdue' }, footer: { text: footer } }] },
+    email: { subject: '[#42] Commande perdue', html: `<p><strong>${title}</strong></p><p>${body}</p><p>${footer}</p>` }, web: { subject: 'Serveur Test : ticket #42', text: `${title}\n\n${body}` }, messaging: { text: `${title}\n${body}` } } };
+}
+
 export const MOCK = {
+  '/api/outgoing': OUTGOING.list,
+  ...Object.fromEntries(Object.entries(OUTGOING.sheets).flatMap(([id, m]) => [[`/api/outgoing/${id}`, m], [`/api/outgoing/${id}/preview`, q => outgoingSeen(id, q.postDataJSON?.() || {})]])),
   '/api/eco-watch': {
     lastPollAt: iso(1), lastError: null, defaultChannelId: null, canManage: true, maxAlerts: 25, ranges: { kimsufi: 'Kimsufi' },
     datacenters: [{ code: 'gra', label: '🇫🇷 Gravelines' }],

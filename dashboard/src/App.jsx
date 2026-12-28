@@ -60,6 +60,7 @@ const Analytics   = lazy(() => import('./pages/Analytics'));
 const NotFound    = lazy(() => import('./pages/NotFound'));
 const Search      = lazy(() => import('./pages/Search'));
 const Messages    = lazy(() => import('./pages/Messages'));
+const OutgoingMessage = lazy(() => import('./pages/OutgoingMessage'));
 const Newsletter  = lazy(() => import('./pages/Newsletter'));
 const LoginLogs   = lazy(() => import('./pages/LoginLogs'));
 const MemberPortal = lazy(() => import('./pages/MemberPortal'));
@@ -382,6 +383,7 @@ export default function App() {
                           <RequireRole role="fondateur" perm="manage_rules"><ErrorBoundary><RulePage /></ErrorBoundary></RequireRole>
                         } />
                         <Route path="reglages/objectifs-sla/:objectiveId" element={<RequireRole role="fondateur"><ErrorBoundary><ObjectivePage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/messages-envoyes/:messageId" element={<RequireRole role="fondateur"><ErrorBoundary><OutgoingMessage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/horaires/:calendarId" element={<RequireRole role="fondateur"><ErrorBoundary><CalendarPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/equipe/:userId" element={<RequireRole role="fondateur" perm="manage_users"><ErrorBoundary><PersonPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/roles/:roleId" element={<RequireRole role="fondateur"><ErrorBoundary><RolePage /></ErrorBoundary></RequireRole>} />

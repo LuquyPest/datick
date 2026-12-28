@@ -42,7 +42,7 @@ Le bot a besoin de **Gérer les salons** et **Gérer les rôles** pour créer de
 ## 3. Messages et langue
 
 Dans **Réglages → Nom, langue et messages** :
-- **Messages** : message de bienvenue envoyé en MP à l'ouverture, message de fermeture ;
+- **Messages** : le message de bienvenue et celui de fermeture, qui s'ouvrent dans **Réglages → Messages envoyés** avec tous les autres (voir [Automatismes](./automatismes#les-messages-envoyes)) ;
 - **Langue du bot** : langue des messages aux membres — français, anglais, espagnol, allemand, italien, portugais, ou automatique (celle de leur Discord) ;
 - **Apparence du bot sur ce serveur** : pseudo et photo du bot, visibles sur ce serveur uniquement.
 

@@ -15,7 +15,9 @@ const lang = () => als.getStore() || 'fr';
 // The space whose message is being written (inMemberLang): its own texts replace the standard ones
 // (Paramètres → Notifications, utils/notifications.js). Loaded before, read synchronously by t().
 const guildAls = new AsyncLocalStorage();
-const templateCache = new Map(); // guildId -> { at, map: { lang: { key: text } } }
+const templateCache = new Map(); // guildId -> { at, map: { lang: { key: text } }, name }
+// v22.1: texts being written (Réglages → Messages envoyés), read before those of the space; '' = Datick's
+const draftAls = new AsyncLocalStorage();
 const TEMPLATE_TTL_MS = 60 * 1000;
 async function loadTemplates(guildId) {
   const c = templateCache.get(guildId);
@@ -25,7 +27,8 @@ async function loadTemplates(guildId) {
     const rows = await require('./tenantDb').getTenantDb(guildId)('SELECT tkey, lang, text FROM notification_templates');
     for (const r of rows) (map[r.lang] = map[r.lang] || {})[r.tkey] = r.text;
   } catch {}
-  templateCache.set(guildId, { at: Date.now(), map });
+  const [g] = await require('./globalDb').globalQuery('SELECT guild_name FROM guilds WHERE guild_id = ?', [guildId]).catch(() => []);
+  templateCache.set(guildId, { at: Date.now(), map, name: g?.guild_name || null });
 }
 const clearTemplateCache = require('./cacheBus').shared('templates', guildId => templateCache.delete(guildId), () => templateCache.clear());
 const withLang = (l, fn) => als.run(LANGS.includes(l) ? l : 'fr', fn);
@@ -660,10 +663,20 @@ const D = {
 for (const l of ['es', 'de', 'it', 'pt']) D[l] = require(`./locales/${l}`);
 
 function t(key, vars = {}) {
-  const g = guildAls.getStore();
-  const custom = g ? templateCache.get(g)?.map?.[lang()]?.[key] : null;
+  const g = guildAls.getStore(), c = g ? templateCache.get(g) : null, draft = draftAls.getStore()?.[lang()]?.[key];
+  const custom = draft !== undefined ? draft || null : c?.map?.[lang()]?.[key];
   const s = custom ?? D[lang()]?.[key] ?? D.en[key] ?? D.fr[key] ?? key;
-  return s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
+  return fill(s, custom && c?.name ? { guild: c.name, ...vars } : vars);
+}
+const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : m));
+// v22.1: a text of the space that is the same in every language (welcome, closing): {id}, {subject}, {guild}
+const fillOwn = (text, { id, subject, guild } = {}) => fill(String(text), { id, subject: subject || '', guild: guild || templateCache.get(guildAls.getStore())?.name });
+// The space whose texts t() reads now, or null
+const space = () => guildAls.getStore() || null;
+// fn() as when a message of this space is written, with the texts of the draft in place of the saved ones
+async function withDraft(guildId, l, texts, fn) {
+  await loadTemplates(guildId);
+  return guildAls.run(guildId, () => withLang(l, () => draftAls.run(texts, fn)));
 }
 
 // ── Language resolution ──
@@ -738,4 +751,4 @@ async function sendToMember(client, userOrId, guildId, build, opts = {}) {
 
 const clearGuildLanguageCache = require('./cacheBus').shared('language', guildId => guildCache.delete(guildId), () => guildCache.clear());
 
-module.exports = { t, lang, withLang, memberLang, inMemberLang, sendToMember, rememberLocale, clearGuildLanguageCache, clearTemplateCache, LANGS, DICTIONARIES: D, fromLocale };
+module.exports = { t, fillOwn, withDraft, space, lang, withLang, memberLang, inMemberLang, sendToMember, rememberLocale, clearGuildLanguageCache, clearTemplateCache, LANGS, DICTIONARIES: D, fromLocale };
