@@ -18,6 +18,21 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v22.2.0',
+    date: 'à venir',
+    title: 'La satisfaction, de l\'enquête aux notes à traiter',
+    titleEn: 'Satisfaction, from the survey to the ratings to handle',
+    changes: [
+      { type: 'new', text: 'Suivi → Satisfaction réunit l\'enquête, les réponses et les notes basses. La vue d\'ensemble dit d\'abord quelles notes basses n\'ont personne, puis le taux de réponse et la note moyenne, comparés à la période d\'avant.', en: 'Tracking → Satisfaction gathers the survey, the answers and the low ratings. The overview first says which low ratings have nobody on them, then the response rate and the average rating, compared with the period before.' },
+      { type: 'new', text: 'Une note basse se confie à quelqu\'un, avec une note de suivi, un message au client et un historique, jusqu\'à ce qu\'elle soit traitée.', en: 'A low rating can be assigned to someone, with a follow-up note, a message to the client and a history, until it is handled.' },
+      { type: 'new', text: 'L\'enquête s\'écrit à côté de son aperçu, sur ordinateur et sur téléphone, avec quatre modèles prêts. « Essayer sur moi » te l\'envoie sans entrer dans aucun chiffre.', en: 'The survey is written next to its preview, on a computer and on a phone, with four ready-made templates. « Try it on myself » sends it to you and counts in no figure.' },
+      { type: 'new', text: 'Toutes les réponses dans une liste, avec recherche et filtres gardés dans l\'adresse, et un export CSV pour ceux qui y ont droit.', en: 'Every answer in one list, with a search and filters kept in the address, and a CSV export for those allowed.' },
+      { type: 'impr', text: 'Chaque enregistrement de l\'enquête garde une version, que l\'on peut reprendre. Si un collègue l\'a modifiée en même temps, tu choisis laquelle garder.', en: 'Each time the survey is saved a version is kept, and can be taken back. If a colleague changed it at the same time, you choose which one to keep.' },
+      { type: 'fix', text: 'Changer une question de l\'enquête ne change plus le sens des réponses déjà reçues, et un client répond aux questions envoyées avec son lien.', en: 'Changing a survey question no longer changes the meaning of the answers already received, and a client answers the questions sent with their link.' },
+      { type: 'fix', text: 'Une note basse donnée par la page de l\'enquête prévient les responsables et compte pour la personne qui avait pris le ticket, comme sur Discord.', en: 'A low rating given on the survey page alerts the people in charge and counts for the person who had taken the ticket, as on Discord.' },
+    ],
+  },
+  {
     version: 'v22.1.0',
     date: '28 décembre 2026',
     title: 'Messages envoyés : tous au même endroit',

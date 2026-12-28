@@ -5,7 +5,7 @@ import { Rocket, Gavel, Activity,
   LayoutDashboard, Ticket, FileText, Settings, LogOut, Bot, ScrollText, ClipboardList,
   Kanban, Menu, X, Command, Sun, Moon,
   Search, TrendingUp, Mail, MessageSquareText, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes, Phone,
-} from 'lucide-react';
+ Smile } from 'lucide-react';
 import { useAuth } from '../App';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
 import { useSSECtx } from '../context/SSEContext';
@@ -60,6 +60,7 @@ const NAV_GROUPS = [
     { to: '/activite',    label: 'Mon activité', icon: Gauge,           roles: ['support','fondateur'] },
     { to: '/tableaux',    label: 'Tableaux',     icon: LayoutDashboard, roles: ['support','fondateur'] },
     { to: '/analytics',   label: 'Analytiques',  icon: TrendingUp,      roles: ['support','fondateur'] },
+    { to: '/satisfaction', label: 'Satisfaction', icon: Smile,          roles: ['support','fondateur'] },
     { to: '/couts',       label: 'Coûts',        icon: Coins,           roles: ['fondateur'], perm: 'manage_costs' },
     { to: '/audit',       label: 'Journal',      icon: ClipboardList,   roles: ['fondateur'], perm: 'view_audit' },
     { to: '/login-logs',  label: 'Connexions',   icon: History,         roles: ['support','fondateur'] },

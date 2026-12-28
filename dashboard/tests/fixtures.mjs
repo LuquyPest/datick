@@ -2,6 +2,13 @@ import { readFileSync } from 'node:fs';
 // Fake API data of the dashboard tests: used by the smoke test (tests/smoke.mjs) and by the
 // README screenshots (tests/readme-shots.mjs).
 export const now = Date.now(), iso = d => new Date(now - d * 60000).toISOString();
+// v22.2: ratings received, the two first wait for someone
+const RATINGS = [
+  { id: 1, ticketId: 8, rating: 1, comment: 'Trois jours sans nouvelles, puis une réponse d\'une ligne.', at: iso(4300), subject: 'Commande 1287', owner: 'membre1', ticketStatus: 'closed', staff: 'Lina', organization: 'Acme', team: 'Support N2', low: true, state: 'new', assigneeId: null, assignee: null, note: null, doneAt: null, doneBy: null, contactedAt: null, contactedBy: null, rev: 0 },
+  { id: 2, ticketId: 12, rating: 2, comment: null, at: iso(2000), subject: 'Accès au salon privé', owner: 'membre2', ticketStatus: 'closed', staff: 'Daryu', organization: null, team: null, low: true, state: 'new', assigneeId: null, assignee: null, note: null, doneAt: null, doneBy: null, contactedAt: null, contactedBy: null, rev: 0 },
+  { id: 4, ticketId: 15, rating: 2, comment: 'Mauvais lien envoyé', at: iso(1500), subject: 'Clé de licence', owner: 'membre3', ticketStatus: 'closed', staff: 'Lina', organization: 'Acme', team: null, low: true, state: 'taken', assigneeId: '1', assignee: 'Daryu', note: 'Rappeler lundi', doneAt: null, doneBy: null, contactedAt: null, contactedBy: null, rev: 2 },
+  { id: 3, ticketId: 21, rating: 5, comment: 'Parfait, merci !', at: iso(900), subject: 'Facture de mars', owner: 'membre1', ticketStatus: 'closed', staff: 'Daryu', organization: 'Acme', team: 'Facturation', low: false, state: 'new', assigneeId: null, assignee: null, note: null, doneAt: null, doneBy: null, contactedAt: null, contactedBy: null, rev: 0 },
+];
 const ticket = (id, o = {}) => ({ id, owner_id: '2000000000000000' + String(id).padStart(2, '0'), owner_tag: 'membre' + id, channel_id: '9' + id, claimed_by: null,
   status: 'open', stage: 'open', stage_changed_at: iso(30 * id), subject: 'Problème de paiement ' + id, priority: id % 3 ? 'normal' : 'urgent',
   last_message_at: iso(10 * id), created_at: iso(60 * id), closed_at: null, assignees: [{ user_id: '1', username: 'Daryu', avatar: null }],
@@ -216,7 +223,7 @@ export const MOCK = {
     { id: 'silence', kind: 'silence', moment: 'time', active: true, warn: 24, close: 72, week: null, lastAt: null, href: '/reglages/fonctions?partie=relances' },
     { id: 'reminder', kind: 'reminder', moment: 'time', active: false, hours: 4, week: null, lastAt: null, href: '/reglages/fonctions?partie=relances' },
     { id: 'resolved', kind: 'resolved', moment: 'time', active: true, days: 7, week: 9, lastAt: '2026-12-23T06:00:00Z', href: '/reglages/cloture?partie=cloture' },
-    { id: 'survey', kind: 'survey', moment: 'closed', active: true, minutes: 0, week: null, lastAt: null, href: '/reglages/cloture?partie=enquete' },
+    { id: 'survey', kind: 'survey', moment: 'closed', active: true, minutes: 0, week: null, lastAt: null, href: '/satisfaction/enquete' },
     { id: 'retention', kind: 'retention', moment: 'closed', active: false, mode: 'off', months: 36, week: null, lastAt: null, href: '/reglages/cloture?partie=retention' },
     { id: 'recurring:1', kind: 'recurring', moment: 'date', name: 'Contrôle des sauvegardes', active: true, frequency: 'weekly', weekday: 1, monthday: 1, time: '09:00', lastAt: null, nextAt: '2026-12-28T08:00:00Z', week: 0, href: '/reglages/recurrents/1' },
   ] },
@@ -533,7 +540,18 @@ export const MOCK = {
   '/api/instance/mail-oauth': { google: { clientId: 'gid.apps', secretSet: true, configured: true, callbackUrl: 'https://ticket.example/api/email/oauth/google/callback' },
     microsoft: { clientId: '', tenant: 'common', secretSet: false, configured: false, callbackUrl: 'https://ticket.example/api/email/oauth/microsoft/callback' } },
   '/api/ticket-retention': { mode: 'anonymize', months: 36, archiveMonths: 12, due: 42 },
-  '/api/surveys/settings': { delayMinutes: 1440, mode: 'builtin', externalUrl: '', questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno' }] },
+  '/api/surveys/settings': { version: 3, message: { ask: 'Comment s\'est passée ton expérience avec notre équipe ?', link: 'Ton avis en une minute : https://datick.example.com/enquete#…', space: 'Sunset FA' }, delayMinutes: 1440, mode: 'builtin', externalUrl: '', questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno' }] },
+  // v22.2: the page « Satisfaction »
+  '/api/surveys/overview': { total: 31, comments: 12, average: 4.3, distribution: [{ rating: 1, count: 2 }, { rating: 2, count: 1 }, { rating: 3, count: 3 }, { rating: 4, count: 6 }, { rating: 5, count: 19 }], before: { total: 27, average: 4.1, ratePct: 58 }, threshold: 2, mode: 'builtin',
+    survey: { sent: 40, answered: 26, ratePct: 65, questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno', answers: 18, yesPct: 81 }, { id: 'q1', label: 'Le support a-t-il été rapide ?', type: 'yesno', answers: 8, yesPct: 75, past: true }] },
+    waiting: { new: 2, taken: 1, mine: 1, contacted: 4, oldest: iso(4300), first: RATINGS.slice(0, 2) } },
+  '/api/surveys/versions': { current: 3, versions: [
+    { number: 3, by: 'Daryu', at: iso(9000), sent: 22, answered: 14, settings: { delayMinutes: 1440, mode: 'builtin', externalUrl: '', questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno' }] } },
+    { number: 2, by: 'Lina', at: iso(90000), sent: 18, answered: 12, settings: { delayMinutes: 0, mode: 'builtin', externalUrl: '', questions: [{ id: 'q1', label: 'Le support a-t-il été rapide ?', type: 'yesno' }] } },
+    { number: 0, by: null, at: null, sent: 0, answered: 0, settings: { delayMinutes: 0, mode: 'builtin', externalUrl: '', questions: [] } }] },
+  '/api/surveys/responses': req => { const low = new URL(req.url()).searchParams.get('basses') === '1', rows = RATINGS.filter(r => !low || r.low); return { rows, total: rows.length, threshold: 2 }; },
+  '/api/surveys/responses/1': { ...RATINGS[0], ownerId: '200000000000000005', threshold: 2, version: 2, answers: [{ label: 'Le support a-t-il été rapide ?', type: 'yesno', value: false }, { label: 'Que pouvons-nous améliorer ?', type: 'text', value: 'Prévenir quand ça prend du temps' }],
+    history: [], others: [{ id: 3, ticketId: 21, rating: 5, at: iso(80000) }] },
   '/api/surveys/stats': { days: 30, sent: 40, answered: 26, ratePct: 65, questions: [{ id: 'q1', label: 'Le délai vous a-t-il convenu ?', type: 'yesno', answers: 26, yesPct: 81 }] },
   '/api/analytics/scheduled': { mail: true, reports: [
     { id: 1, name: 'Hebdo direction', content: 'breakdown', options: null, by: 'organization', days: 7, format: 'xlsx', frequency: 'weekly', weekday: 1, monthday: 1, time: '08:00', timezone: 'Europe/Paris', recipients: ['direction@example.com', 'compta@example.com'], active: true, nextRunAt: iso(-1440), lastSentAt: iso(8640), ownerId: '1', ownerName: 'Daryu', last: { result: 'done', reason: null, mode: 'auto', at: iso(8640) } },

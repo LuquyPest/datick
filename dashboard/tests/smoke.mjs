@@ -218,7 +218,15 @@ const PAGES = [
   ['analytics-constructeur', '/analytics?tab=builder', 'Période précédente :'], // v12 (ROADMAP 3.7)
   ['noc', '/noc', 'Panne de la messagerie'], // v12 (ROADMAP 3.7)
   ['analytics-enquete', '/analytics?tab=survey', 'taux de réponse 65 %'],
-  ['settings-enquete', '/reglages/cloture?partie=enquete', 'Ajouter une question'],
+  // v22.2: the survey, the answers and the low ratings have their page; the settings lead there
+  ['settings-enquete', '/reglages/cloture?partie=enquete', 'Régler l\'enquête'],
+  ['satisfaction', '/satisfaction', '2 note(s) basse(s) sans personne'],
+  ['satisfaction-enquete', '/satisfaction/enquete', 'Ajouter une question'],
+  ['satisfaction-modeles', '/satisfaction/enquete?partie=modeles', 'Recommandation (NPS)'],
+  ['satisfaction-versions', '/satisfaction/enquete?partie=versions', 'Avant l\'historique'],
+  ['satisfaction-reponses', '/satisfaction/reponses', 'Facture de mars'],
+  ['satisfaction-basses', '/satisfaction/a-traiter?etat=attente', 'Clé de licence'],
+  ['satisfaction-reponse', '/satisfaction/reponses/1', 'Suivi de cette note basse'],
   
   ['settings-types', '/reglages/sujets?partie=types', 'Nom des incidents'],
   ['audit', '/audit', "Journal d'activité"],
@@ -836,6 +844,11 @@ async function pass(spec) {
       ['couts', '/couts?par=user', ['2 h without a rate', 'Set a rate'], ['sans taux', 'Donner un taux', 'par rapport à']],
       ['couts-ticket', '/couts/tickets/1', ['Fixed amount per ticket', '1 time entry(ies)'], ['Forfait', 'Le premier taux', 'temps noté']],
       ['tickets', '/tickets', ['ticket(s) found', 'Save the view'], ['Enregistrer la vue']],
+      // v22.2: the satisfaction in one place
+      ['satisfaction', '/satisfaction', ['2 low rating(s) with nobody on it', '+7 pt compared with the period before', 'Answers to the questions', '26 answer(s) out of 40 survey(s) sent'], ['sans personne', 'période', 'réponse(s)', 'Répartition']],
+      ['satisfaction-enquete', '/satisfaction/enquete', ['When and with which tool', 'As the client sees it', 'Try it on myself', '1 day after'], ['Quand et', 'Essayer', 'Modèles', '1 jour après']],
+      ['satisfaction-basses', '/satisfaction/a-traiter?etat=attente', ['To handle', 'Assigned to', 'Received on'], ['Confiée', 'Reçue le', 'Commentaire']],
+      ['satisfaction-reponse', '/satisfaction/reponses/1', ['Follow-up of this low rating', 'Contact the client again', 'Other ratings by this person'], ['Suivi de', 'Recontacter', 'Marquer comme']],
       ['branchements', '/reglages/branchements', ['The keys are refused', 'Repair', 'Prometheus production', '3 e-mail(s) in quarantine'], ['Réparer', 'en quarantaine', 'Pas branché']],
       ['echanges', '/reglages/echanges', ['Unreadable content', 'Prometheus production', 'Kept for 30 days'], ['Contenu illisible', 'Gardé 30 jours']],
       ['branchement-telegram', '/reglages/canaux?branchement=telegram', ['Check the keys', 'Latest exchanges'], ['Vérifier les clés', 'Derniers échanges']],
@@ -1750,6 +1763,75 @@ async function pass(spec) {
     await page.unroute(CALLS, answers);
     if (wrong.length) failures.push(`[${theme}] tableaux, écrans et coûts : ${wrong.join(' ; ')}`);
     console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} tableaux composés, écrans muraux réglés, taux essayés`);
+  }
+
+  // v22.2: a model taken, tried on oneself, saved over somebody else's version only when asked; a low rating taken,
+  // written about while a colleague changes it, answered with a secret in it, then dealt with
+  if (!engine && (!SOME.length || 'satisfaction-parcours'.startsWith(SOME.find(x => x.startsWith('satisfaction')) || '-'))) {
+    state.anonymous = false;
+    const wrong = [], sent = [];
+    const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) { wrong.push(label); await page.screenshot({ path: path.join(OUT, `${theme}-satisfaction-echec-${wrong.length}.png`) }).catch(() => {}); } };
+    const go = async p => { await page.goto(base + p, { waitUntil: 'networkidle' }); };
+    const press = n => page.getByRole('button', { name: n, exact: true }).locator('visible=true').first().click({ timeout: 6000 });
+    const see = t => page.getByText(t, { exact: true }).locator('visible=true').first().waitFor({ timeout: 6000 });
+    const json = async (r, b, status = 200) => { await new Promise(ok => setTimeout(ok, Number(process.env.LENT || 300))); return r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) }).catch(() => {}); };
+    const { message, ...first } = MOCK['/api/surveys/settings']; let survey = first, row = MOCK['/api/surveys/responses/1'], secret = true;
+    const CALLS = u => u.pathname.startsWith('/api/surveys/') || u.pathname === '/api/tickets/8/followup';
+    const answers = r => {
+      const q = r.request(), p = new URL(q.url()).pathname;
+      if (q.method() === 'GET') return p === '/api/surveys/settings' ? json(r, { ...survey, message }) : p === '/api/surveys/responses/1' ? json(r, row) : r.fallback();
+      const b = q.postDataJSON(); sent.push([q.method(), p, b]);
+      if (p.endsWith('/trial')) return json(r, { link: `${base}/enquete#essai-1.x`, sent: 'discord' });
+      if (p === '/api/surveys/settings') {
+        if (b.expected !== survey.version) return json(r, { error: 'L\'enquête a été modifiée entre-temps', conflict: { current: survey, by: 'Lina', at: null } }, 409);
+        survey = { ...b, expected: undefined, version: survey.version + 1 }; return json(r, survey);
+      }
+      if (p.endsWith('/followup') && p.startsWith('/api/tickets/')) { if (secret && !b.secrets) return json(r, { error: 'Secret', secret: { types: ['password'] } }, 409); row = { ...row, state: 'contacted', contactedAt: new Date().toISOString(), contactedBy: 'Daryu' }; return json(r, { ok: true }); }
+      if (b.expected !== row.rev) return json(r, { error: 'Ce suivi a été modifié entre-temps', conflict: row }, 409);
+      row = { ...row, rev: row.rev + 1, ...('note' in b ? { note: b.note } : {}), ...('assigneeId' in b ? { assigneeId: b.assigneeId, assignee: 'Daryu', state: 'taken' } : {}), ...('done' in b ? { state: b.done ? 'done' : 'taken', doneAt: b.done ? new Date().toISOString() : null, doneBy: 'Daryu' } : {}) };
+      return json(r, row);
+    };
+    await page.route(CALLS, answers);
+    await step('réglages : mènent à l\'enquête', async () => { await go('/reglages/cloture?partie=enquete'); await page.getByRole('link', { name: 'Régler l\'enquête' }).click({ timeout: 6000 }); await see('Ajouter une question'); return new URL(page.url()).pathname === '/satisfaction/enquete'; });
+    await step('enquête : un modèle repris se voit dans l\'aperçu, rien n\'est enregistré', async () => {
+      await page.getByRole('button', { name: /^Modèles/ }).click({ timeout: 6000 }); await page.getByRole('button', { name: /^Recommandation \(NPS\)/ }).click({ timeout: 6000 });
+      const preview = page.getByRole('region', { name: 'Aperçu' }); await preview.getByText('Pourquoi cette note ?').waitFor({ timeout: 6000 }); await see('Modifications non enregistrées');
+      return !sent.length && await page.getByLabel('Question 1', { exact: true }).inputValue() !== '';
+    });
+    await step('enquête : essayée sur soi telle qu\'elle est écrite', async () => {
+      await press('Essayer sur moi'); await see('Essai envoyé en message privé sur Discord.'); await axe(page, `[${theme}] essai de l'enquête`);
+      return sent.length === 1 && sent[0][2].questions.length === 2 && await page.getByRole('link', { name: 'Ouvrir l\'essai' }).getAttribute('target') === '_blank';
+    });
+    await step('enquête : une version enregistrée par un collègue n\'est jamais écrasée sans le dire', async () => {
+      sent.length = 0; survey = { ...survey, version: 4, questions: [{ id: 'q1', label: 'Question de Lina', type: 'text' }] }; state.expect409 = true;
+      await press('Enregistrer'); await see('Question de Lina'); const kept = await page.getByLabel('Question 2', { exact: true }).inputValue(); await axe(page, `[${theme}] enquête modifiée entre-temps`);
+      await press('Enregistrer la mienne'); await page.getByText('Question de Lina').waitFor({ state: 'detached', timeout: 6000 }); state.expect409 = false;
+      return kept === 'Pourquoi cette note ?' && sent.map(c => c[2].expected).join() === '3,4' && survey.version === 5 && await page.getByText('Modifications non enregistrées').count() === 0;
+    });
+    await step('note basse : prise en charge, la note écrite reste quand un collègue a changé le suivi', async () => {
+      sent.length = 0; await go('/satisfaction'); await page.getByRole('link', { name: /Commande 1287/ }).click({ timeout: 6000 }); await press('Je m\'en occupe'); await page.getByText('Confiée', { exact: true }).first().waitFor({ timeout: 6000 });
+      await page.getByRole('button', { name: /^Modifier : Note de suivi/ }).click({ timeout: 6000 }); await page.getByLabel('Note de suivi', { exact: true }).fill('Appelé, à revoir'); row = { ...row, rev: 7 }; state.expect409 = true;
+      await press('Enregistrer'); await see('Ce suivi a été modifié entre-temps'); const typed = await page.getByLabel('Note de suivi', { exact: true }).inputValue();
+      await press('Enregistrer'); await page.getByLabel('Note de suivi', { exact: true }).waitFor({ state: 'detached', timeout: 6000 }); await see('Appelé, à revoir'); state.expect409 = false; return typed === 'Appelé, à revoir' && row.note === typed && row.rev === 8;
+    });
+    await step('note basse : un secret dans le message demande un choix, puis elle est traitée', async () => {
+      sent.length = 0; state.expect409 = true; await page.getByLabel('Recontacter le client').fill('Ton accès : exemple'); await press('Envoyer au client');
+      const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog')).first(); await dialog.waitFor({ timeout: 6000 }); await axe(page, `[${theme}] secret dans un message de suivi`);
+      await dialog.getByRole('button').filter({ hasText: /tel quel|lien/i }).first().click({ timeout: 6000 }); await page.getByText(/^Client recontacté par Daryu/).waitFor({ timeout: 6000 }); state.expect409 = false;
+      await press('Marquer comme traitée'); await page.getByText(/^Traitée par Daryu/).waitFor({ timeout: 6000 }); await press('Rouvrir'); await page.getByText(/^Traitée par/).waitFor({ state: 'detached', timeout: 6000 });
+      return sent.filter(c => c[1].startsWith('/api/tickets/')).length === 2 && !!sent[1][2].secrets && row.doneAt === null;
+    });
+    await step('réponses : les filtres dans l\'adresse, les droits dans les onglets', async () => {
+      const asked = page.waitForRequest(q => /responses\?/.test(q.url()) && q.url().includes('note=basse') && q.url().includes('days=30'), { timeout: 8000 }); asked.catch(() => {});
+      await go('/satisfaction/reponses?note=basse&periode=30'); await asked; const csv = await page.getByRole('button', { name: /CSV/ }).count();
+      state.me = { role: 'support', permissions: ['view_tickets'] }; await go('/satisfaction/reponses/1'); await see('Suivi de cette note basse'); const read = await page.getByRole('button', { name: 'Marquer comme traitée' }).count() + await page.getByLabel('Recontacter le client').count();
+      await go('/satisfaction/enquete'); await page.getByText(/^Voici ce que reçoit le client/).waitFor({ timeout: 6000 }); const shut = await page.getByLabel('Question 1', { exact: true }).isDisabled() && await page.getByRole('button', { name: 'Enregistrer', exact: true }).count() === 0;
+      state.me = { role: 'support', permissions: [] }; await go('/satisfaction'); await see('Répartition des notes'); const tabs = await page.getByRole('navigation', { name: 'Parties de la satisfaction' }).getByRole('link').count();
+      state.me = null; return csv === 1 && read === 0 && shut && tabs === 2;
+    });
+    state.me = null; state.expect409 = false; await page.unroute(CALLS, answers);
+    if (wrong.length) failures.push(`[${theme}] satisfaction : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} satisfaction, de l'enquête à la note basse traitée`);
   }
 
   // v21.5: a space from what waits in it, an error dealt with that stays open when it came back meanwhile, a

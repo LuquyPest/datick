@@ -8,7 +8,7 @@ const { parseJsonField } = require('./jsonField');
 const PAGE = 50;
 const KINDS = {
   exchange: ['ticket_open', 'ticket_open_staff', 'ticket_open_api', 'ticket_reply', 'reply_edit', 'reply_retract', 'ticket_note', 'note_edit', 'note_delete', 'note_pin', 'note_unpin', 'scheduled_create', 'scheduled_update',
-    'scheduled_delete', 'scheduled_sent', 'side_conversation', 'email_bounced', 'ticket_followup', 'ticket_rating', 'ticket_rating_comment'],
+    'scheduled_delete', 'scheduled_sent', 'side_conversation', 'email_bounced', 'ticket_followup', 'ticket_rating', 'ticket_rating_comment', 'rating_followup'],
   change: ['ticket_stage', 'ticket_priority', 'ticket_subject', 'ticket_type', 'ticket_fields_update', 'ticket_tag_add', 'ticket_tag_remove', 'ticket_close', 'ticket_reopen', 'ticket_resolve', 'ticket_resolution_accept',
     'ticket_resolution_reopen', 'ticket_snooze', 'ticket_wake', 'ticket_link', 'ticket_unlink', 'ticket_merge', 'ticket_split', 'ticket_visibility_change', 'task_add', 'task_state', 'task_delete', 'task_template_apply', 'ticket_skills'],
   people: ['ticket_assign', 'ticket_unassign', 'ticket_team', 'ticket_cc_add', 'ticket_cc_remove', 'approval_request', 'approval_approved', 'approval_rejected', 'approval_remind', 'approval_cancel'],
@@ -59,6 +59,7 @@ async function journal(db, ticket, { viewer, vis, kind = null, before = null }) 
     if (action.startsWith('task_')) return d.title || d.template ? { to: typed(d.title || d.template) } : {};
     if (action.startsWith('approval_')) return d.approver ? { to: typed(d.approver) } : {};
     if (action === 'ticket_rating') return d.rating ? { to: typed(`${d.rating}/5`) } : {};
+    if (action === 'rating_followup') return d.done === true ? { to: ours('Traitée') } : d.done === false ? { to: ours('À traiter de nouveau') } : d.assignee ? { to: typed(d.assignee) } : {};
     if (action === 'ticket_recurring') return d.recurrence ? { to: typed(d.recurrence) } : {};
     return d.rule ? { to: typed(d.rule) } : {};
   };
