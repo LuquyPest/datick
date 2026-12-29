@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v23.3.0',
-    date: 'à venir',
+    date: '29 décembre 2026',
     title: 'La page de statut annonce et se met à jour avec tes incidents',
     titleEn: 'The status page announces, and follows your incidents',
     changes: [
