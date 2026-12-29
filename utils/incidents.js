@@ -204,13 +204,15 @@ async function recipients({ db, client, guildId, incident }) {
 // What would be sent, and to how many people: nothing is written nor sent. kind: open (incident: what is
 // being typed) | update | resolve
 const PREVIEWS = ['open', 'update', 'resolve'];
-async function preview({ db, client, guildId, incident, kind, message, state, toTickets, toStatusPage, vis }) {
+async function preview({ db, client, guildId, incident, kind, message, state, toTickets, toStatusPage, vis, componentStates }) {
   if (!PREVIEWS.includes(kind)) return { error: 'Aperçu inconnu' };
   const text = typeof message === 'string' ? message.trim() : '';
   if (kind !== 'resolve' && !text) return { error: 'Écris d\'abord le message' };
   if (text.length > MAX_UPDATE) return { error: `${MAX_UPDATE} caractères au plus` };
   if (state != null && !STATES.includes(state)) return { error: 'État invalide' };
   const S = require('./statusPage'), i18n = require('./i18n');
+  const given = S.holdsOf(componentStates, ids(incident.component_ids));
+  if (given.error) return { error: given.error };
   const st = kind === 'resolve' ? 'resolved' : state || incident.state || 'investigating', onPage = !!Number(incident.public) && (kind !== 'update' || !!toStatusPage);
   // In the language of the space, with its own texts; each person then receives it in theirs
   return i18n.inMemberLang(null, guildId, client, async () => {
@@ -229,8 +231,9 @@ async function preview({ db, client, guildId, incident, kind, message, state, to
     }
     if (onPage) {
       const on = (await S.settings(db)).enabled;
-      const mail = on ? await S.mailOf(db, guildId, { title: incident.title, message: kind === 'resolve' ? incident.message : text, resolved_message: text }, { open: 'opened', update: 'updated', resolve: 'resolved' }[kind], i18n.lang()) : null;
-      out.page = { online: on, title: incident.title, stateLabel: t(`incident.state.${st}`), message: text, subscribers: on ? (await S.subscriberCount(db)).confirmed : 0, mail };
+      // v23.3: only those who follow a component it touches; the state each component will have
+      const mail = on ? await S.mailOf(db, guildId, { title: incident.title, component_ids: incident.component_ids, message: kind === 'resolve' ? incident.message : text, resolved_message: text }, { open: 'opened', update: 'updated', resolve: 'resolved' }[kind], i18n.lang()) : null;
+      out.page = { online: on, title: incident.title, stateLabel: t(`incident.state.${st}`), message: text, subscribers: on ? await require('./statusNotices').countFor(db, ids(incident.component_ids)) : 0, mail, components: await S.foreseen(db, incident, given.value, kind === 'resolve') };
     }
     return out;
   });
@@ -239,12 +242,15 @@ async function preview({ db, client, guildId, incident, kind, message, state, to
 // ── An update, propagated ──
 // toTickets: a reply on each open linked ticket, sent to its requesters (once per person);
 // toStatusPage: on the public page and to its subscribers (a published incident only)
-async function postUpdate({ db, client, guildId, incident, message, state, toTickets, toStatusPage, actor }) {
+async function postUpdate({ db, client, guildId, incident, message, state, toTickets, toStatusPage, componentStates, actor }) {
   const text = typeof message === 'string' ? message.trim() : '';
   if (!text || text.length > MAX_UPDATE) return { error: `Écris la mise à jour (${MAX_UPDATE} caractères au plus)` };
   if (state != null && !STATES.includes(state)) return { error: 'État invalide' };
   const isPublic = !!toStatusPage && !!Number(incident.public);
   if (toStatusPage && !isPublic) return { error: 'Cet incident n\'est pas publié sur la page de statut' };
+  const S = require('./statusPage'), given = S.holdsOf(componentStates, ids(incident.component_ids));
+  if (given.error) return { error: given.error };
+  if (given.value) await S.applyIncident(db, incident, { holds: given.value, actor });
   const newState = state && state !== incident.state ? state : null;
   if (newState) await db('UPDATE incidents SET state = ? WHERE id = ?', [newState, incident.id]);
   const st = newState || incident.state || 'investigating';
@@ -262,15 +268,18 @@ async function postUpdate({ db, client, guildId, incident, message, state, toTic
       }
     }
   }
-  if (isPublic) subscribers = await require('./statusPage').notify(db, guildId, { title: incident.title, message: text }, 'updated').catch(() => 0);
+  if (isPublic) subscribers = await S.notify(db, guildId, { id: incident.id, component_ids: incident.component_ids, title: incident.title, message: text }, 'updated', actor).catch(() => 0);
   const propagated = { tickets, members, subscribers };
   await addEvent(db, incident.id, { kind: 'update', state: st, message: text, isPublic, propagated, actor });
   return { ok: true, state: st, ...propagated };
 }
 
-// Resolves and tells every affected member (once each); returns the number of DMs sent
-async function resolveIncident({ db, client, guildId, incident, message, actor }) {
-  await db('UPDATE incidents SET resolved_at = NOW(), resolved_by_tag = ?, resolved_message = ? WHERE id = ?', [actor.username, message || null, incident.id]);
+// Resolves and tells every affected member (once each); returns the number of DMs sent, null when someone
+// else has just resolved it. holds: the state left to its components (v23.3)
+async function resolveIncident({ db, client, guildId, incident, message, actor, holds = null }) {
+  const won = await db('UPDATE incidents SET resolved_at = NOW(), resolved_by_tag = ?, resolved_message = ? WHERE id = ? AND resolved_at IS NULL', [actor.username, message || null, incident.id]);
+  if (!won.affectedRows) return null;
+  await require('./statusPage').applyIncident(db, incident, { holds, resolved: true, actor }).catch(err => logger.error('États des composants', { guildId, incident: incident.id, err: err.message }));
   let sent = 0;
   if (incident.notify_on_resolve) {
     const owners = await db('SELECT DISTINCT owner_id FROM incident_tickets WHERE incident_id = ?', [incident.id]);

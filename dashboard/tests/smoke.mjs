@@ -283,6 +283,10 @@ const PAGES = [
   ['incidents-roles', '/incidents/1', 'Suivi écrit'], // v15.4
   ['incidents-annonce', '/incidents/1?onglet=annonce', 'Ce qui est touché'],
   ['incidents-page-de-statut', '/incidents?vue=page-de-statut', 'Page de statut publique'],
+  ['page-de-statut-maintenances', '/incidents?vue=page-de-statut&partie=maintenances', 'Planifier une maintenance'], // v23.3
+  ['page-de-statut-apercu', '/incidents?vue=page-de-statut&partie=page', 'Titre de la page'],
+  ['page-de-statut-abonnes', '/incidents?vue=page-de-statut&partie=abonnes', 'Derniers envois'],
+  ['page-de-statut-historique', '/incidents?vue=page-de-statut&partie=historique', 'par la maintenance'],
   ['incidents-suivi-resolu', '/incidents/2?onglet=suivi', 'Acheter un routeur de secours'],
   ['incidents-tickets-lies', '/incidents/1?onglet=tickets', 'Lier les tickets ouverts concernés'],
   ['incidents-revue', '/incidents?incident=2', 'Aucun matériel de secours sur place.'], // v14.8
@@ -542,6 +546,7 @@ const PAGES = [
   ['hors-ligne', '/offline.html', 'Pas de connexion', true],
   // Written by the server (tests/server-pages.mjs)
   ['serveur-statut', '/__serveur/statut', 'Paiements refusés', true],
+  ['serveur-statut-choix', '/__serveur/statut-choix', 'Enregistrer mes choix', true], // v23.3
   ['serveur-widget', '/__serveur/widget', 'Sunset FA', true],
   ['serveur-chat', '/__serveur/apercu-widget-talk', 'Je regarde ça avec toi', true], // v23.2
   ['serveur-etiquette', '/__serveur/etiquette', 'Sunset FA', true],
@@ -629,6 +634,11 @@ const STATES = [
   ['services-delais', '/services', p => p.getByText('Régler les délais d\'alerte').click({ timeout: 4000 }), p => p.getByLabel(/^Problème sans cause après/)],
   ['incident-modele', '/incidents?nouveau=1&modele=majeur', async () => {}, p => p.getByText('[Service] · [heure]')],
   ['incident-apercu', '/incidents/1', async p => { await p.getByLabel('Texte de la mise à jour').fill('Retour à la normale en cours.'); await button('Voir l\'aperçu')(p); }, p => p.getByRole('region', { name: 'Aperçu du message' }).getByRole('button', { name: 'Diffuser', exact: true })],
+  ['statut-etat', '/incidents?vue=page-de-statut', async p => { await p.getByLabel('État de « Site web »').selectOption('major_outage'); await p.getByLabel('Prévenir les abonnés par e-mail').check(); }, p => p.getByRole('button', { name: 'Changer et prévenir' })], // v23.3
+  ['statut-service', '/incidents?vue=page-de-statut', button('Modifier « Site web »'), p => p.getByLabel('Description, visible sur la page')],
+  ['statut-maintenance', '/incidents?vue=page-de-statut&partie=maintenances', async p => { await button('Planifier une maintenance')(p); await button('Mise à jour', true)(p); }, p => p.getByRole('group', { name: /^Services touchés/ })],
+  ['statut-maintenance-apercu', '/incidents?vue=page-de-statut&partie=maintenances', async p => { await button('Modifier Mise à jour du site')(p); await button('Voir l\'aperçu')(p); }, p => p.getByRole('region', { name: 'Aperçu de la maintenance' }).getByText('Au même moment :')],
+  ['statut-maintenance-annuler', '/incidents?vue=page-de-statut&partie=maintenances', button('Annuler Mise à jour du site'), p => p.getByRole('button', { name: 'Confirmer l\'annulation', disabled: false })],
   ['incident-relier', '/incidents/1', button('Relier une fiche'), p => p.getByLabel('Le changement qui l\'a causé')],
   ['probleme-modele', '/problemes?nouveau=1&modele=causes&incident=1', async () => {}, p => p.getByText('Vérifier la cause : la reproduire, ou la faire disparaître')],
   ['changement-modele', '/changements?nouveau=1&modele=e5', async () => {}, p => p.getByText('Basculer sur le second')],
@@ -737,6 +747,8 @@ async function openPage({ run: theme, theme: colorTheme, viewport, mobile, lang,
 // accessible name (2.5.3), which axe leaves out by default
 async function axe(page, label, within = null) {
   await page.addScriptTag({ content: AXE });
+  // Colours are judged once settled: a button just enabled is still fading in (v23.3)
+  await page.evaluate(() => Promise.race([Promise.allSettled(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime < 2000).map(a => a.finished)), new Promise(r => setTimeout(r, 2000))]));
   const violations = await page.evaluate(async sel => (await window.axe.run(sel || document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], rules: { 'label-content-name-mismatch': { enabled: true } } })).violations
     .map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => `${n.target.join(' ')} ${(n.any[0]?.message || '').replace(/\s+/g, ' ').slice(0, 140)}`) })), within);
   for (const v of violations.filter(x => A11Y_IMPACTS.has(x.impact))) failures.push(`${label} a11y ${v.impact} ${v.id} — ${v.help} : ${v.nodes.join(' | ')}`);
@@ -909,6 +921,9 @@ async function pass(spec) {
       // sidebar labels (group titles are shown in capitals; the « What's new » card quotes the release notes as written: not checked)
       ['dashboard', '/', ['ADMINISTRATION', 'My queue', 'TRACKING'], ['Ma file', 'SUIVI']],
       // v23.2
+      ['incidents-page-de-statut', '/incidents?vue=page-de-statut', ['Public status page', 'To do', 'held by the incident', 'Add a service', 'Availability over 90 days', 'no longer matches'], ['Ajouter un service', 'tenu par', 'À faire', 'Disponibilité', 'abonné']],
+      ['page-de-statut-maintenances', '/incidents?vue=page-de-statut&partie=maintenances', ['Plan maintenance', 'Reminder to the subscribers', '1 day before', 'Its window is now'], ['Planifier', 'Rappel', 'créneau', 'Brouillons', 'Prévue']],
+      ['page-de-statut-historique', '/incidents?vue=page-de-statut&partie=historique', ['by the incident', 'by itself', 'Maintenance announced', 'Show more', 'The name of the space'], ['tout seul', 'annoncée', 'abonné', 'nom de l']],
       ['chats', '/chats', ['Site chats', 'Waiting for a reply', 'The chat is open on your site', 'Followed by', 'Nobody has taken it'], ['Attendent une réponse', 'Visiteur parti', 'Attend depuis', 'Personne ne l']],
       ['chats-reglages', '/reglages/widget?etape=chat', ['Chat hours', 'Message when the chat is closed', '3 days'], ['Horaires du chat', 'Prochaine ouverture', 'heures']],
       ['chats-apparence', '/reglages/widget?etape=apparence', ['Text of the button', 'Side of the button', 'Welcome message'], ['Texte du bouton', 'Côté du bouton']],
@@ -2935,9 +2950,68 @@ async function pass(spec) {
     if (sent.length) ko('mise à jour partie avant d\'avoir été relue');
     await preview.getByRole('button', { name: 'Diffuser', exact: true }).click().catch(() => ko('« Diffuser » absent de l\'aperçu'));
     await shows(page.getByText(/^Mise à jour diffusée/).first(), 'mise à jour non diffusée');
-    if (JSON.stringify(sent) !== '[{"message":"Retour à la normale en cours.","state":"identified","toTickets":true,"toStatusPage":true}]') ko(`mise à jour envoyée : ${JSON.stringify(sent)}`);
+    if (JSON.stringify(sent) !== '[{"message":"Retour à la normale en cours.","state":"identified","toTickets":true,"toStatusPage":true,"componentStates":{"3":"partial_outage"}}]') ko(`mise à jour envoyée : ${JSON.stringify(sent)}`);
     await page.unroute('**/api/incidents/1/updates');
     console.log(`${failures.length > before ? 'FAIL' : 'PASS'}  ${theme} gestes changements, comité, incidents`);
+  }
+
+  // v23.3: the status page — order, a state read then told, a maintenance planned, read, published, prolonged,
+  // cancelled, two people at once, what waits; then an incident that gives a state and gives it back
+  if (!engine && !lang && (!SOME.length || SOME.some(x => 'page-de-statut-parcours'.startsWith(x)))) {
+    state.anonymous = false; state.me = null; state.expect409 = true;
+    const wrong = [], calls = [], SLOW = 9000, copy = x => JSON.parse(JSON.stringify(x)), late = () => new Promise(ok => setTimeout(ok, Number(process.env.LENT || 300)));
+    const step = async (name, fn) => { try { if (await fn() === false) wrong.push(name); } catch (e) { wrong.push(`${name} (${e.message.split('\n')[0]})`); } if (wrong.at(-1)?.startsWith(name)) await page.screenshot({ path: path.join(OUT, `${theme}-statut-echec-${wrong.length}.png`) }).catch(() => {}); };
+    let now = copy(MOCK['/api/status-page']), refuse = false;
+    const json = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {});
+    const spy = async r => {
+      const q = r.request(), m = q.method(), u = new URL(q.url()), p = u.pathname, b = m === 'GET' ? null : q.postDataJSON();
+      await late();
+      if (p === '/api/status-page' && m === 'GET') return json(r, 200, now);
+      if (m === 'GET' || p.endsWith('/preview')) return r.fallback();
+      calls.push([m, p.replace('/api', ''), b]);
+      if (!p.startsWith('/api/status-page')) return json(r, 200, { ok: true, id: 1 });
+      if (refuse) return json(r, 409, { error: 'Quelqu\'un vient de changer cela : relis la page, puis recommence' });
+      if (p.endsWith('/order')) now.components = b.ids.map(id => now.components.find(c => c.id === id));
+      if (p.endsWith('/status')) Object.assign(now.components.find(c => c.id === Number(p.split('/').at(-2))), { status: b.status, base: b.status });
+      if (p.endsWith('/maintenances')) now.maintenances.push({ id: 9, startedAt: null, endedAt: null, endMessage: '', change: null, version: 1, ...b, status: b.publish ? 'planned' : 'draft' });
+      if (p.endsWith('/cancel')) now.maintenances.find(x => x.id === Number(p.split('/').at(-2))).status = 'cancelled';
+      return json(r, 200, { ...now, told: (b?.tell || b?.publish) && !b.quiet ? 12 : 0 });
+    };
+    const FROM = '**/api/{status-page,status-page/**,incidents/1,incidents/1/**}', last = () => calls.at(-1);
+    await page.route(FROM, spy);
+    const press = (name, o = {}) => page.getByRole('main').getByRole('button', { name, exact: true, ...o }).first().click({ timeout: SLOW }), see = (t, o = {}) => page.getByText(t, o).first().waitFor({ timeout: SLOW });
+    const list = page.getByRole('list', { name: 'Services de la page' });
+    await page.goto(base + '/incidents?vue=page-de-statut', { waitUntil: 'networkidle' });
+    await step('ce qui attend mène au bon endroit', async () => { const todo = page.getByRole('region', { name: 'À faire' }); await todo.getByRole('listitem').nth(3).waitFor({ timeout: SLOW }); await todo.getByRole('button', { name: 'Voir les envois' }).click(); await see('Renvoyer ceux d\'aujourd\'hui en échec'); return page.url().includes('partie=abonnes'); });
+    await step('un service descendu au clavier, enregistré', async () => { await press(/^Services/, { exact: false }); const down = page.getByRole('button', { name: 'Descendre : Site web' }); await down.focus({ timeout: SLOW }); await page.keyboard.press('Enter'); await list.getByRole('listitem').nth(1).getByText('Site web', { exact: true }).waitFor({ timeout: SLOW }); await page.waitForTimeout(Number(process.env.LENT || 300) + 200); return JSON.stringify(last()) === '["PUT","/status-page/components/order",{"ids":[2,1,3]}]'; });
+    await step('un état : relu, puis changé et dit', async () => {
+      await page.getByLabel('État de « Site web »').selectOption('major_outage'); if (last()[1].endsWith('/status')) return false;
+      await page.getByLabel('Prévenir les abonnés par e-mail').check(); await page.getByLabel('Message (facultatif)').fill('Le site ne répond plus.'); await see('12 abonné(s) le recevront'); await press('Changer et prévenir'); await see('État changé · 12 abonné(s) prévenu(s)');
+      return JSON.stringify(last()[2]) === '{"status":"major_outage","expected":"operational","tell":true,"message":"Le site ne répond plus."}';
+    });
+    await step('l\'état tenu par un incident le dit', async () => await list.getByRole('link', { name: 'Paiements par carte indisponibles' }).getAttribute('href') === '/incidents/1');
+    await step('quelqu\'un d\'autre vient de changer : dit, rien d\'écrasé', async () => { refuse = true; await press('Modifier « Messagerie »'); await page.getByLabel('Nom', { exact: true }).fill('Mail'); await press('Enregistrer'); await see(/^Quelqu'un vient de changer cela/); refuse = false; return await page.getByLabel('Nom', { exact: true }).inputValue() === 'Mail' && JSON.stringify(last()[2].expected) === '{"name":"Messagerie","group":"Interne","description":""}'; });
+    await step('une maintenance : exemple, services, aperçu, puis annoncée', async () => {
+      await press(/^Maintenances/, { exact: false }); await press('Planifier une maintenance'); await press('Mise à jour'); const n = calls.length;
+      await page.getByRole('button', { name: 'Site web', exact: true }).click(); await press('Voir l\'aperçu'); await see('12 abonné(s) le recevront'); if (calls.length !== n) return false;
+      await press('Modifier'); if (await page.getByLabel('Titre', { exact: true }).inputValue() !== 'Mise à jour prévue') return false;
+      await press('Voir l\'aperçu'); await press('Annoncer la maintenance'); await see('Enregistré · 12 abonné(s) prévenu(s)'); await page.getByRole('heading', { name: 'Mise à jour prévue' }).waitFor({ timeout: SLOW });
+      const b = last()[2]; return b.publish === true && b.componentIds.join() === '1' && b.remindMinutes === 1440 && b.tell === true && /Z$/.test(b.startsAt);
+    });
+    await step('modifiée sans prévenir', async () => { await press('Modifier Mise à jour du site'); await page.getByLabel('Titre', { exact: true }).fill('Mise à jour du site (2)'); await press('Voir l\'aperçu'); await page.getByLabel('Prévenir les abonnés de ce changement').uncheck({ timeout: SLOW }); await see('Personne n\'est prévenu.'); await press('Enregistrer les changements'); await see('Enregistré', { exact: true }); const [m, p, b] = last(); return m === 'PUT' && p.endsWith('/4') && b.quiet === true && b.version === 2 && b.publish === undefined; });
+    await step('en cours : seuls le texte et la fin', async () => { await press('Prolonger Remplacement des onduleurs'); const open = await page.getByLabel('Fin du créneau').count() === 1 && !await page.getByLabel('Début du créneau').count(); await press('Fermer'); return open; });
+    await step('annulée avec un mot', async () => { await press('Annuler Mise à jour du site'); await page.getByLabel('Un mot pour le public (facultatif)').fill('Reportée.'); await press('Confirmer l\'annulation'); await page.getByRole('region', { name: 'Passées' }).getByRole('heading', { name: 'Mise à jour du site' }).waitFor({ timeout: SLOW }); return JSON.stringify(last()) === '["POST","/status-page/maintenances/4/cancel",{"version":2,"message":"Reportée.","quiet":false}]'; });
+    await step('historique, avec la suite', async () => { await press(/^Historique/, { exact: false }); await press('Voir la suite'); await page.getByRole('region', { name: 'Historique' }).getByRole('listitem').nth(4).waitFor({ timeout: SLOW }); });
+    await step('sans la permission : la page reste fermée, comme avant', async () => { const n = calls.length; state.me = { role: 'support', permissions: ['view_tickets'] }; try { await page.goto(base + '/incidents?vue=page-de-statut', { waitUntil: 'networkidle' }); await page.getByRole('heading', { name: 'Accueil', exact: true }).waitFor({ timeout: SLOW }); return !await page.getByText('Page de statut publique').count() && calls.length === n; } finally { state.me = null; } });
+    await step('incident résolu : retour à la normale proposé, modifiable', async () => {
+      await page.goto(base + '/incidents/1', { waitUntil: 'networkidle' }); await press('Résoudre'); const pick = page.getByRole('group', { name: 'État des services après l\'incident' }).getByRole('combobox');
+      if (await pick.inputValue({ timeout: SLOW }) !== 'operational') return false; await see('Lenteurs chez l’hébergeur'); await pick.selectOption('degraded'); await press('Voir l\'aperçu'); await press('Marquer comme résolu'); await see(/^Incident résolu/);
+      return JSON.stringify(calls.find(c => c[1] === '/incidents/1/resolve')?.[2]) === '{"message":"","componentStates":{"3":"degraded"}}';
+    });
+    await step('états donnés depuis « Annonce »', async () => { await page.goto(base + '/incidents/1?onglet=annonce', { waitUntil: 'networkidle' }); await page.getByRole('group', { name: 'État des services sur la page de statut' }).getByRole('combobox').selectOption('major_outage'); await press('Enregistrer les états'); await see('Enregistré'); return JSON.stringify(calls.at(-1)) === '["PATCH","/incidents/1",{"componentStates":{"3":"major_outage"}}]'; });
+    state.me = null; state.expect409 = false; await page.unroute(FROM, spy);
+    if (wrong.length) failures.push(`[${theme}] page de statut : ${wrong.join(' ; ')}`);
+    console.log(`${wrong.length ? 'FAIL' : 'PASS'}  ${theme} page de statut : services, maintenances, incident`);
   }
 
   // v19.5: the overview filtered, a new incident written from a start and read before it opens, a problem

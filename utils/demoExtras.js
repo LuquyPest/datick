@@ -6,7 +6,7 @@
 const TABLES = ['portal_homes', 'cab_votes', 'cab_agenda', 'cab_meetings', 'cab_members', 'release_steps', 'release_changes', 'releases', 'change_blackouts', 'change_links', 'change_tasks', 'change_approvals', 'changes',
   'consumable_moves', 'consumables', 'asset_sightings', 'asset_sources', 'service_templates', 'incident_links', 'incident_roles', 'incident_actions', 'incident_reviews',
   'asset_repairs', 'asset_set_aside', 'asset_import_items', 'asset_imports', 'asset_links', 'asset_relations', 'asset_history', 'assets', 'asset_types', 'contracts', 'organization_domains', 'organizations',
-  'ticket_skills', 'subject_skills', 'staff_skills', 'skills', 'team_members', 'teams', 'status_component_events', 'status_components', 'status_subscribers', 'monitoring_alerts', 'monitoring_sources', 'extensions'];
+  'ticket_skills', 'subject_skills', 'staff_skills', 'skills', 'team_members', 'teams', 'status_component_events', 'status_component_holds', 'status_maintenance_events', 'status_maintenances', 'status_deliveries', 'status_notices', 'status_components', 'status_subscribers', 'monitoring_alerts', 'monitoring_sources', 'extensions'];
 
 const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const at = h => new Date(Date.now() + h * 3600000);
@@ -111,7 +111,8 @@ async function seedExtras(db, { staff, tickets, founderId }) {
     const S = require('./statusPage');
     await S.saveSettings(db, { enabled: false, title: 'État des services' });
     const ids = [];
-    for (const [name, description] of [['Serveurs de jeu', 'Connexion et parties'], ['Boutique', 'Achats et abonnements'], ['Site et forum', ''], ['Support', 'Tickets et chat']]) ids.push((await S.saveComponent(db, null, { name, description })).id);
+    for (const [name, description, group] of [['Serveurs de jeu', 'Connexion et parties', 'Jeu'], ['Boutique', 'Achats et abonnements', 'Site'], ['Site et forum', '', 'Site'], ['Support', 'Tickets et chat', '']]) ids.push((await S.saveComponent(db, null, { name, description, group })).id);
+    await require('./statusMaintenance').save(db, null, null, { title: 'Mise à jour des serveurs', message: 'Les parties en cours seront fermées dix minutes avant.', startsAt: at(48).toISOString(), endsAt: at(50).toISOString(), componentIds: [ids[0]], remindMinutes: 1440, publish: true }, actor);
     if (ids[1]) await S.setComponentStatus(db, ids[1], 'degraded', actor);
   });
 }

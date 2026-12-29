@@ -269,6 +269,7 @@ const ACTIONS = {
   email_template:           ['Modèle des e-mails modifié', 'config'],
   widget_bot:               ['Arbre de questions du widget modifié', 'config'],
   status_component:         ['État d\'un composant de la page de statut', 'config'],
+  status_maintenance:       ['Maintenance de la page de statut', 'config'],
   cab_meeting:              ['Réunion du comité des changements', 'config'],
   cab_decision:             ['Décision du comité des changements', 'tickets'],
   release_update:           ['Mise en production modifiée', 'config'],

@@ -14,6 +14,7 @@ const JOBS = {
   'eco-watch':           { discord: true, every: 60 * 1000, run: client => require('./ecoWatch').runEcoWatch(client) },
   'scheduled-messages':  { every: 60 * 1000,      run: client => require('./scheduledMessages').processPending(client) },
   'chat-catchup':        { every: 60 * 1000,      run: client => require('./liveChat').runCatchUp(client) }, // v23.2
+  'status-page':         { every: 60 * 1000,      run: () => require('./statusMaintenance').run() }, // v23.3
   'newsletters':         { discord: true, every: 60 * 1000, run: client => require('./newsletters').run(client) }, // v21.3
   'email-fetch':         { every: 60 * 1000,      run: client => require('./emailTickets').runEmailFetch(client) },
   'email-outbox':        { every: 60 * 1000,      run: () => require('./emailOutbox').runOutbox() },

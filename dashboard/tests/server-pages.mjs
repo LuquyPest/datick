@@ -15,9 +15,13 @@ const GUILD = '123456789012345678', CODE = 'AbCdEfGh23456789';
 const now = new Date(), ago = h => new Date(now - h * 3600000);
 
 const day = i => ({ day: ago(24 * (89 - i)).toISOString().slice(0, 10), pct: i === 70 ? 91.2 : i === 80 ? 98.5 : 100, down: i === 70 || i === 80 ? 3600 : 0 });
-const component = (id, name, status, description = '') => ({ id, name, status, description, availability: { pct: 99.88, days: Array.from({ length: 90 }, (_, i) => day(i)) } });
+const component = (id, name, status, description = '', group = '') => ({ id, name, status, description, group, availability: { pct: 99.88, days: Array.from({ length: 90 }, (_, i) => day(i)) } });
 const VIEW = { title: 'État des services', status: 'partial_outage',
-  components: [component(1, 'Site web', 'operational'), component(2, 'Paiement', 'partial_outage', 'Carte et virement'), component(3, 'Messagerie', 'degraded'), component(4, 'Sauvegardes', 'maintenance'), component(5, 'Téléphonie', 'major_outage')],
+  components: [component(1, 'Site web', 'operational', '', 'Boutique'), component(2, 'Paiement', 'partial_outage', 'Carte et virement', 'Boutique'), component(3, 'Messagerie', 'degraded'), component(4, 'Sauvegardes', 'maintenance'), component(5, 'Téléphonie', 'major_outage')],
+  maintenances: [
+    { id: 5, title: 'Remplacement des onduleurs', message: '', status: 'running', startsAt: ago(1), endsAt: ago(-1), components: ['Sauvegardes'], endMessage: '' },
+    { id: 4, title: 'Mise à jour du site', message: 'Le site sera arrêté quelques minutes.', status: 'planned', startsAt: ago(-50), endsAt: ago(-52), components: ['Site web'], endMessage: '' },
+    { id: 3, title: 'Certificats renouvelés', message: '', status: 'cancelled', startsAt: ago(150), endsAt: ago(149), components: ['Site web'], endMessage: 'Reportée à la semaine prochaine.' }],
   incidents: [
     { id: 1, title: 'Paiements refusés', message: 'Certaines cartes sont refusées.', createdAt: ago(3), resolvedAt: null, state: 'identified', components: ['Paiement'], updates: [{ state: 'identified', message: 'Cause trouvée', at: ago(1) }] },
     { id: 2, title: 'Coupure du site', message: 'Site inaccessible.', createdAt: ago(80), resolvedAt: ago(78), resolvedMessage: 'Serveur remplacé.', state: 'resolved', components: [], updates: [] }] };
@@ -30,7 +34,7 @@ const STUBS = {
   'utils/tenantDb': { getTenantDb: () => db },
   'utils/config': { config: { webServerBaseUrl: 'https://support.example.com' } },
   'utils/rateLimit': { allowBurst: async () => true },
-  'utils/statusPage': { publicView: async () => VIEW },
+  'utils/statusPage': { publicView: async () => VIEW, settings: async () => ({ enabled: true, title: 'État des services' }), listComponents: async () => VIEW.components, choiceOf: async () => ({ id: 1, componentIds: [2] }) },
   'utils/webWidget': { resolveToken: async () => ({ guildId: GUILD, db, settings: { enabled: true, domains: [] } }), stamp: () => 'x', frameAncestors: () => '*' },
   'utils/instanceMail': { mailSettings: async () => ({ enabled: true }) },
   'utils/requesterFiles': { uploadRules: async () => ({ enabled: true, maxMb: 10 }) },
@@ -82,6 +86,7 @@ if (!existsSync(path.join(ROOT, 'web/routes'))) { console.error('server-pages : 
 mkdirSync(OUT, { recursive: true });
 const html = {
   statut: await ask(need('./statusPublic.js'), '/statut/:guildId', { guildId: GUILD }),
+  'statut-choix': await ask(need('./statusPublic.js'), '/statut/:guildId/abonnement', { guildId: GUILD }, { t: 'lien-de-l-exemple' }), // v23.3
   widget: await ask(need('./widget.js'), '/widget/:token', { token: 'jeton' }),
   etiquette: await ask(need('./assetQr.js'), '/q/:guildId/:code', { guildId: GUILD, code: CODE }),
   etiquettes: await need('../../utils/assetQr.js').sheet(db, GUILD, [{ id: 7, name: 'IMP-2E', typeName: 'Imprimante', serial: 'SN-1' }, { id: 8, name: 'PC-14', typeName: 'Ordinateur' }], { spaceName: 'Sunset FA', texts: { labels: 'Étiquettes' }, lang: 'fr' }),

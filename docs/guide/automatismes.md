@@ -197,14 +197,34 @@ Le message ne contient que des chiffres, jamais de nom ni de sujet de ticket, et
 
 **Incidents → Page de statut** (fondateurs et permission **Paramètres**) publie une page à l'adresse `/statut/<identifiant de l'espace>`, lisible sans compte et sans JavaScript :
 
-- les **composants** (« Site web », « Messagerie »…) et leur état — opérationnel, dégradé, panne partielle, panne majeure, maintenance —, changé à la main ;
+- les **composants** (« Site web », « Messagerie »…) et leur état — opérationnel, dégradé, panne partielle, panne majeure, maintenance —, avec un groupe et une description si tu veux ;
 - leur **disponibilité sur 90 jours**, jour par jour (une panne partielle ou majeure compte comme indisponible) ;
 - les **incidents publiés** : cocher **Publier sur la page de statut** sur un incident n'y montre que son titre, son message, son état, les composants touchés, les mises à jour publiées et, une fois résolu, le message de résolution ; les autres incidents restent internes ;
-- un **abonnement par e-mail** : la personne confirme par un lien (valable 7 jours), puis reçoit un e-mail quand un incident publié commence, à chaque mise à jour publiée et quand il est résolu, avec un lien pour se désabonner. Il faut l'[e-mail de l'instance](./instance).
+- un **abonnement par e-mail** : la personne confirme par un lien (valable 7 jours), puis reçoit un e-mail quand un incident publié commence, à chaque mise à jour publiée et quand il est résolu, avec un lien pour se désabonner et un autre pour **choisir les services suivis**. Sans choix, elle reçoit tout. Il faut l'[e-mail de l'instance](./instance).
 
 La page s'affiche dans la **langue du navigateur** (français, anglais, espagnol, allemand, italien, portugais) ; des liens en bas de page la changent, et les e-mails d'abonnement suivent la langue choisie. Le titre et les incidents restent tels que tu les as écrits.
 
 Les mêmes données existent en JSON : `/api/public/status/<identifiant de l'espace>`. Aucun ticket, demandeur ni note n'y apparaît.
+
+L'écran montre d'abord **ce qui attend une action** (envois refusés, maintenance qui finit, état oublié…), puis cinq parties, une ouverte à la fois : **Services**, **Maintenances**, **Titre et aperçu**, **Abonnés et envois**, **Historique**. L'aperçu montre la vraie page, même coupée.
+
+### L'état d'un service
+
+Choisis-le dans **Services**. Coche **Prévenir les abonnés par e-mail** si tu veux le dire : l'e-mail et le nombre de personnes s'affichent avant l'envoi. Sans cette case, personne n'est prévenu.
+
+Un **incident publié** peut aussi donner un état aux services qu'il touche : à l'ouverture (« Dégradé » est proposé), dans une mise à jour ou dans son onglet **Annonce**. À la résolution, le retour à « Opérationnel » est proposé. La page montre toujours **le plus grave** : l'état mis à la main, celui des incidents publiés encore ouverts, ou « Maintenance » pendant un créneau. Résoudre un incident ne change donc rien à ce qu'un autre tient encore.
+
+**Disponibilité sur 90 jours** : une panne partielle ou majeure compte comme un arrêt ; « Dégradé » et « Maintenance » comptent comme disponible.
+
+### Annoncer une maintenance
+
+**Maintenances → Planifier une maintenance** : un titre, un créneau, les services touchés, un texte et un rappel (de 1 heure à 7 jours avant). **Voir l'aperçu** montre l'e-mail, le nombre d'abonnés et la page ; **Annoncer la maintenance** publie. Un **brouillon** ne sort jamais.
+
+- Elle **commence et finit seule**, une seule fois, même si Datick redémarre. Ses services passent en « Maintenance », puis reviennent.
+- En cours, tu peux la **prolonger**, la **terminer** plus tôt ou l'**annuler**, avec un mot pour le public.
+- Une maintenance peut être liée à un **changement** (depuis sa fiche : **Annoncer une maintenance**). Ce lien reste interne. Si le créneau du changement bouge, l'écran te le signale : la maintenance annoncée ne bouge pas toute seule.
+
+Un envoi refusé pour un moment est repris pendant 1 h 20 environ. **Abonnés et envois** dit où en est chacun et permet de renvoyer ceux du jour en échec.
 
 ## Annoncer un problème connu
 

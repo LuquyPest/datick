@@ -56,7 +56,7 @@ const MESSAGES = [
   { id: 'phoneBusy', group: 'other', ways: ['voice'], parts: [p('body', 'phone.noAnswer'), p('extra', 'phone.closed'), p('extra', 'phone.later')], plain: true, alternatives: true, setting: '/reglages/telephonie' },
   { id: 'mailFooter', group: 'other', ways: ['email'], parts: [p('footer', 'email.replyFooter')], written: 'reply', setting: '/reglages/integrations', color: 0x5865f2 },
   { id: 'thirdParty', group: 'other', ways: ['email'], parts: [p('footer', 'side.footer')], written: 'reply', setting: '/reglages/integrations', color: 0x5865f2 },
-  ...['loanReminder', 'loanLate', 'signatureRequest', 'orgInvite', 'orgReport', 'statusConfirm', 'statusIncident', 'statusUpdate', 'statusResolved'].map(mail => ({ id: mail, group: 'other', ways: ['web'], mail,
+  ...['loanReminder', 'loanLate', 'signatureRequest', 'orgInvite', 'orgReport', 'statusConfirm', 'statusIncident', 'statusUpdate', 'statusResolved', 'statusMaintenance', 'statusComponent', 'statusManage'].map(mail => ({ id: mail, group: 'other', ways: ['web'], mail,
     setting: { loanReminder: '/parc', loanLate: '/parc', signatureRequest: null, orgInvite: '/organisations', orgReport: '/organisations' }[mail] ?? (mail.startsWith('status') ? '/incidents' : null) })),
   // To the team
   ...require('./notifications').EVENTS.map(event => ({ id: `team-${event}`, group: 'team', event, setting: `/reglages/notifications?partie=${event}` })),
@@ -104,7 +104,8 @@ function sample(lang, space, base) {
   return { id: 42, from: 41, days: 7, max: 3, warn: 24, left: 48, hours: 72, minutes: 20, tag: 'Camille', by: 'Camille', name: 'Facturation', guild: space, space,
     subject: SUBJECTS[lang] || SUBJECTS.fr, reason: '…', when: day({ timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(next),
     date: day({ timeZone: 'UTC', dateStyle: 'medium' }).format(next), month: day({ timeZone: 'UTC', month: 'long', year: 'numeric' }).format(next), url: base || 'https://…', link: base || 'https://…', unsubscribe: base || 'https://…',
-    title: SUBJECTS[lang] || SUBJECTS.fr, body: '…', organization: 'Acme', opened: 12, closed: 10, total: 12, count: 3 };
+    title: SUBJECTS[lang] || SUBJECTS.fr, body: '…', organization: 'Acme', opened: 12, closed: 10, total: 12, count: 3,
+    ...require('./statusNotices').sample(lang, next, base || 'https://…') };
 }
 
 // ── The space, once per request ──

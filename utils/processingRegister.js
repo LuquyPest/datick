@@ -101,8 +101,8 @@ async function build(db, guildId) {
       channels: ['dashboard'], keep: `journal d'activité : ${days(f.logs.auditLogDays)} ; connexions : ${days(f.logs.loginLogsDays)}` },
     f.assets && { name: 'Parc informatique', purpose: 'Suivre le matériel, les logiciels et les licences, et leur lien avec les demandes.', basis: 'Intérêt légitime (art. 6.1.f).',
       people: 'Personnes propriétaires ou utilisatrices d\'un élément.', data: ['élément attribué, numéro de série, lieu', 'licences attribuées'], channels: ['dashboard', 'API'], keep: 'tant que l\'élément est suivi' },
-    f.statusPage && { name: 'Abonnements à la page de statut', purpose: 'Prévenir par e-mail des incidents publiés.', basis: 'Consentement (art. 6.1.a), confirmé par un lien.',
-      people: 'Personnes abonnées.', data: ['adresse e-mail', 'langue'], channels: ['page de statut publique'], keep: 'jusqu\'au désabonnement' },
+    f.statusPage && { name: 'Abonnements à la page de statut', purpose: 'Prévenir par e-mail des incidents et des maintenances publiés.', basis: 'Consentement (art. 6.1.a), confirmé par un lien.',
+      people: 'Personnes abonnées.', data: ['adresse e-mail', 'langue', 'services suivis'], channels: ['page de statut publique'], keep: 'jusqu\'au désabonnement' },
   ].filter(Boolean);
   const security = [
     'connexion chiffrée (HTTPS) au dashboard, à l\'API et aux pages publiques',

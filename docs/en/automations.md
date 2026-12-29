@@ -197,14 +197,34 @@ The message only holds figures, never a name or a ticket subject, and follows th
 
 **Incidents → Status page** (founders and the **Settings** permission) publishes a page at `/statut/<space ID>`, readable without an account and without JavaScript:
 
-- the **components** (« Website », « E-mail »…) and their state — operational, degraded, partial outage, major outage, maintenance —, changed by hand;
+- the **components** (« Website », « E-mail »…) and their state — operational, degraded, partial outage, major outage, maintenance —, with a group and a description if you wish;
 - their **availability over 90 days**, day by day (a partial or major outage counts as unavailable);
 - the **published incidents**: ticking **Publish on the status page** on an incident only shows its title, its message, its state, the affected components, the published updates and, once resolved, the resolution message; the other incidents stay internal;
-- an **e-mail subscription**: the person confirms through a link (valid 7 days), then gets an e-mail when a published incident starts, at each published update and when it is resolved, with a link to unsubscribe. The [instance e-mail](./instance) is needed.
+- an **e-mail subscription**: the person confirms through a link (valid 7 days), then gets an e-mail when a published incident starts, at each published update and when it is resolved, with a link to unsubscribe and another to **choose the services followed**. Without a choice, they get everything. The [instance e-mail](./instance) is needed.
 
 The page shows in the **browser's language** (French, English, Spanish, German, Italian, Portuguese); links at the bottom change it, and the subscription e-mails follow the language chosen. The title and the incidents stay as you wrote them.
 
 The same data exists in JSON: `/api/public/status/<space ID>`. No ticket, requester or note appears there.
+
+The screen first shows **what is waiting for an action** (refused sendings, maintenance about to end, a forgotten state…), then five parts, one open at a time: **Services**, **Maintenance**, **Title and preview**, **Subscribers and sendings**, **History**. The preview shows the real page, even while it is off.
+
+### The state of a service
+
+Choose it in **Services**. Tick **Tell the subscribers by e-mail** if you want to say so: the e-mail and the number of people show before it is sent. Without this box, nobody is told.
+
+A **published incident** can also give a state to the services it affects: when it opens (“Degraded” is proposed), in an update or in its **Announcement** tab. When it is resolved, going back to “Operational” is proposed. The page always shows **the worst**: the state set by hand, the one of the published incidents still open, or “Maintenance” during a window. Resolving one incident therefore changes nothing to what another still holds.
+
+**Availability over 90 days**: a partial or major outage counts as down; “Degraded” and “Maintenance” count as available.
+
+### Announcing maintenance
+
+**Maintenance → Plan maintenance**: a title, a window, the services affected, a text and a reminder (from 1 hour to 7 days before). **See the preview** shows the e-mail, the number of subscribers and the page; **Announce the maintenance** publishes it. A **draft** never gets out.
+
+- It **starts and ends by itself**, once only, even if Datick restarts. Its services turn to “Maintenance”, then come back.
+- While it runs, you can **extend** it, **finish** it early or **cancel** it, with a word for the public.
+- Maintenance can be linked to a **change** (from its page: **Announce maintenance**). This link stays internal. If the window of the change moves, the screen tells you: announced maintenance does not move by itself.
+
+A sending refused for a moment is tried again for about 1 h 20. **Subscribers and sendings** says where each one stands and lets you send today's failed ones again.
 
 ## Announcing a known problem
 

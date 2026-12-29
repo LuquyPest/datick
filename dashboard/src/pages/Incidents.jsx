@@ -11,6 +11,7 @@ import { Pill } from '../components/StageTrack';
 import AnnouncePreview from '../components/services/AnnouncePreview';
 import TemplatePicker from '../components/services/TemplatePicker';
 import StatusPageSettings from '../components/StatusPageSettings';
+import TouchedStates, { statesBody } from '../components/status/TouchedStates';
 import { INCIDENT_ROLES, INCIDENT_STATE, TONES } from '../utils/changeLabels';
 import useCreateFrom from '../hooks/useCreateFrom';
 import { staffOptions, useStaff } from '../hooks/useStaff';
@@ -22,7 +23,7 @@ import ScopeFields, { useScopeOptions } from './incidents/IncidentScope';
 // Incidents (utils/incidents.js): known issues, whose message goes to every new ticket concerned.
 // v15.4: those in progress first, a page for each, the status page apart (?vue=page-de-statut)
 const CARD = 'rounded-2xl border border-overlay/6 bg-surface-card p-4';
-const EMPTY = { title: '', message: '', subjects: [], notifyOnResolve: true, public: false, organizationIds: [], serviceIds: [], componentIds: [], leadId: '' };
+const EMPTY = { title: '', message: '', subjects: [], notifyOnResolve: true, public: false, organizationIds: [], serviceIds: [], componentIds: [], states: {}, leadId: '' };
 
 function NewIncident({ onCreated, onCancel }) {
   const [f, setF] = useState(EMPTY);
@@ -32,7 +33,9 @@ function NewIncident({ onCreated, onCancel }) {
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
   const [holes, setHoles] = useState([]); // the blanks of the start chosen
   const pick = v => { setHoles(blanksOf(v.title, v.message)); setF(x => ({ ...EMPTY, leadId: x.leadId, ...v })); };
-  const body = { ...f, subjects: f.subjects.length ? f.subjects : null }, blanks = holes.filter(b => f.title.includes(b) || f.message.includes(b));
+  // v23.3: a published incident proposes « Dégradé » for what it touches; each can be changed or left as it is
+  const touched = f.public ? scope.components.filter(c => f.componentIds.includes(c.id)) : [], states = Object.fromEntries(touched.map(c => [c.id, f.states[c.id] ?? 'degraded']));
+  const { states: _, ...sent } = f, body = { ...sent, ...(touched.length ? { componentStates: statesBody(states) } : {}), subjects: f.subjects.length ? f.subjects : null }, blanks = holes.filter(b => f.title.includes(b) || f.message.includes(b));
   const run = async call => { setBusy(true); try { return (await call()).data; } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); return null; } finally { setBusy(false); } };
   const show = async e => { e.preventDefault(); const r = await run(() => api.post('/incidents/preview', body)); if (r) setSeen(r); };
   const create = async () => {
@@ -61,6 +64,7 @@ function NewIncident({ onCreated, onCancel }) {
         <label className="flex items-start gap-2 py-1"><input type="checkbox" checked={f.notifyOnResolve} onChange={e => set('notifyOnResolve', e.target.checked)} className="accent-primary shrink-0 mt-0.5" /><span>Prévenir les membres touchés quand l'incident est résolu</span></label>
         <label className="flex items-start gap-2 py-1"><input type="checkbox" checked={f.public} onChange={e => set('public', e.target.checked)} className="accent-primary shrink-0 mt-0.5" /><span>Publier sur la page de statut (titre et message seulement ; ses abonnés sont prévenus)</span></label>
       </div>
+      <TouchedStates list={touched} value={states} onChange={v => set('states', v)} />
       <div className="flex gap-1.5"><button type="submit" disabled={busy || !f.title.trim() || !f.message.trim() || blanks.length > 0} className={PRIMARY}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Eye size={13} aria-hidden="true" />}Voir l'aperçu</button><button type="button" onClick={onCancel} className={SECONDARY}>Annuler</button></div>
     </form>
     </>

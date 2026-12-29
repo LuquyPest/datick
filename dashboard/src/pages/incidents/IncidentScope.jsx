@@ -10,7 +10,7 @@ export function useScopeOptions(on = true) {
       subjects: (c.data?.ticketSubjects || []).map(x => ({ id: x, name: x })),
       orgs: Array.isArray(g.data) ? g.data.map(x => ({ id: x.id, name: x.parentId ? `↳ ${x.name}` : x.name })) : [],
       services: (s.data?.services || []).map(x => ({ id: x.id, name: x.name })),
-      components: (p.data?.components || []).map(x => ({ id: x.id, name: x.name })),
+      components: (p.data?.components || []).map(x => ({ id: x.id, name: x.name, status: x.status, others: x.held || [] })),
     }));
   }, [on]);
   return o;
