@@ -14339,6 +14339,7 @@ async function main() {
 
   await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });
   await require('./discordTeam').testDiscordTeam({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, channels, mkChannel });
+  await require('./discordMembers').testDiscordMembers({ check, app, db, G, fakeClient, channels, mkChannel, globalQuery });
   await require('./clientNotes').testClientNotes({ check, req, app, db, G, sessions, mkSession: mk });
 
   // ── v12 (ROADMAP 4.3): every route attacked from space A towards space B ──

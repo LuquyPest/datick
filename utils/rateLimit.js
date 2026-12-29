@@ -5,6 +5,9 @@ const { getRedis } = require('./redis');
 const logger = require('./logger');
 
 const PREFIX = 'rl:bot:';
+// What a member may send in private messages, written or through the window of a ticket: each one reads every space
+const DM_MAX = 8;
+const DM_WINDOW_MS = 30 * 1000;
 
 function failOpen(err, fallback) {
   logger.warn('Limiteur indisponible (Redis)', { err: err.message });
@@ -44,4 +47,4 @@ async function firstOverflow(key) {
   } catch (err) { return failOpen(err, false); }
 }
 
-module.exports = { checkRateLimit, allowBurst, clearBurst, firstOverflow };
+module.exports = { DM_MAX, DM_WINDOW_MS, checkRateLimit, allowBurst, clearBurst, firstOverflow };

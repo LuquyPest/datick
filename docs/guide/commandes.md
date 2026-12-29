@@ -76,4 +76,17 @@ Discord affiche « Créer un ticket » à tout le monde. Pour le réserver au st
 
 | Commande | Effet |
 |---|---|
-| `/mestickets` (en MP avec le bot) | L'état de ses tickets ouverts sur tous les serveurs — aussi par le bouton **Mes tickets** des MP |
+| `/mestickets` (en MP avec le bot) | Ses tickets sur tous les serveurs, et la fiche de chacun — aussi par le bouton **Mes tickets** des MP |
+
+La liste montre les tickets **ouverts**, puis ceux **fermés depuis moins de 30 jours**, huit par page. **Choisir un ticket** ouvre sa fiche : où il en est, les cinq derniers messages, et ce que la personne peut faire maintenant.
+
+| Sur la fiche | Qui, quand |
+|---|---|
+| **Répondre ou joindre un fichier** (une fenêtre, cinq fichiers au plus) | Le demandeur et les participants, ticket ouvert |
+| **C'est résolu** / **Pas encore** | Les mêmes, quand une solution est proposée |
+| **Fermer mon ticket** | Le demandeur |
+| **Rouvrir mon ticket** | Le demandeur, dans le délai réglé après la fermeture |
+| **Noter** de 1 à 5 étoiles | Le demandeur, quand l'enquête a été envoyée et attend sa réponse |
+| **Voir sur le web** | Si l'espace membre est ouvert |
+
+La fiche ne montre jamais une note interne, un champ réservé ni le nom derrière une réponse anonyme. Chaque clic relit le ticket : un ancien bouton dit pourquoi il ne fait plus rien. Un membre bloqué lit ses tickets, sans pouvoir y écrire.

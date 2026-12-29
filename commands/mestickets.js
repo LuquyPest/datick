@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { myTicketsEmbed } = require('../utils/memberTickets');
+const { myTickets } = require('../utils/memberTickets');
 
 // Member command, in DM with the bot
 module.exports = {
@@ -9,6 +9,6 @@ module.exports = {
     .setDescription('Voir l\'état de mes tickets ouverts'),
 
   async execute(client, interaction) {
-    await interaction.reply({ embeds: [await myTicketsEmbed(interaction.user, client)] });
+    await interaction.reply(await myTickets(interaction.user, client));
   },
 };
