@@ -402,6 +402,8 @@ Everything is in **Settings → Personal data** (founders, v23.5), in four parts
 
 When someone asks to see, correct or erase their data, note it in **Requests**: by hand (**New request**), from a ticket (**Track a request about their data**) or from a person's card. Six kinds: access, rectification, erasure, objection, restriction, portability.
 
+![People's requests: their kind, their due date and who handles them](/images/donnees-personnelles.png)
+
 - **Due date**: one month after the request is received. It can be extended **once**, by one or two months, with a reason, and only before it has passed. Founders are told before the due date (7 days, can be set), then once if it is overdue.
 - **The page of a request** follows three steps: verify the identity, do what is asked, answer and finish. It keeps the person in charge (a founder), how, when and what was answered, a proof and the history. Finishing with an answer needs a verified identity and work noted; a refusal needs its reason.
 - **Export** and **erase** are the same as in **Data of a person**. Before erasing, the window shows what would go, identity by identity; the identifier must be copied. If the data changed since the preview, nothing is erased. **Nothing is ever erased by itself.**
@@ -446,6 +448,8 @@ A template also keeps the person, the team and the order of each task. Before it
 ### All the tasks
 
 **Tasks** menu: the tasks of the open tickets you can see, in six views with their number: **Mine**, **My team**, **Overdue**, **Blocked**, **Without anyone**, **All**. The view, the search and the filters (person, team, due date, state) are in the address: it can be bookmarked and shared. From the list, you finish, take, give or change the due date of a task; tick several rows to do it on all of them (**Reply** permission).
+
+![All the tasks, one of them waiting for another to end](/images/taches.png)
 
 ### Planning
 
@@ -799,6 +803,8 @@ The contract in force is the one started most recently (the organisation's, else
 **All the contracts** (v23.4): **Customers → Contracts** menu, for every organisation at once. The views say what waits: **Current**, **Upcoming**, **Ending soon** (according to the contract's alert, with nothing planned after it), **Almost used up** (past its alert threshold), **Exceeded**, **Ended**, **All**.
 
 The **page** of a contract shows what is left, its use month by month, the tickets that make it up (the ones you cannot see are only counted) and, if the block should run out before the end, the estimated date. Its history says who changed what, with the value before.
+
+![The page of a contract: what is left and the hours spent per month](/images/contrat.png)
 
 **Renew** prepares the next contract: same terms, dates that follow. The preview shows what will be created, a gap between the two contracts or a contract already set on those dates; nothing exists before you confirm, and a contract is renewed only once. The staff can read the contracts; creating, changing and renewing them stays with the founders and the **Settings** permission.
 

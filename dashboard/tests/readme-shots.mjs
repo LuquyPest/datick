@@ -171,6 +171,13 @@ const SHOTS = [
   ['kanban-lignes', '/kanban?groupe=stage&lignes=assignee', PRO],
   ['objets-a-traiter', '/objets?vue=a-traiter', PRO],
   ['pages-clients', '/reglages/pages-clients?page=approval', PRO],
+  // v23
+  ['boutons-ticket', '/reglages/salons?partie=boutons', PRO],
+  ['chats', '/chats', PRO],
+  ['statut-maintenances', '/incidents?vue=page-de-statut&partie=maintenances', PRO],
+  ['taches', '/taches?vue=toutes', PRO],
+  ['contrat', '/contrats/1', PRO],
+  ['donnees-personnelles', '/reglages/donnees-personnelles?partie=demandes&vue=toutes', PRO],
   // Installation guide
   ['install-login', '/login', { ...PRO, anonymous: true, viewport: { width: 1100, height: 720 }, crop: 'div.max-w-sm' }],
   ['install-servers', '/select-guild', { ...PRO, me: { guildId: null, role: null }, viewport: { width: 1100, height: 720 }, crop: 'div.max-w-lg' }],

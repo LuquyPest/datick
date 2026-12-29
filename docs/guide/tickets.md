@@ -402,6 +402,8 @@ Tout est dans **Réglages → Données personnelles** (fondateurs, v23.5), en qu
 
 Quand quelqu'un demande à voir, corriger ou effacer ses données, note-le dans **Demandes** : à la main (**Nouvelle demande**), depuis un ticket (**Suivre une demande sur ses données**) ou depuis la fiche d'une personne. Six natures : accès, rectification, effacement, opposition, limitation, portabilité.
 
+![Les demandes des personnes : leur nature, leur échéance et qui s'en charge](/images/donnees-personnelles.png)
+
 - **Échéance** : un mois après la réception. Elle se prolonge **une fois**, d'un ou deux mois, avec un motif, et seulement avant qu'elle soit passée. Les fondateurs sont prévenus avant l'échéance (7 jours, réglable), puis une fois si elle est dépassée.
 - **La page d'une demande** suit trois étapes : vérifier l'identité, faire ce qui est demandé, répondre et terminer. Elle garde la personne en charge (un fondateur), le moyen, la date et le résumé de la réponse, une preuve et l'historique. Terminer par une réponse demande une identité vérifiée et un travail noté ; un refus demande son motif.
 - **Exporter** et **effacer** sont les mêmes gestes que dans **Données d'une personne**. Avant d'effacer, la fenêtre montre ce qui partirait, identité par identité ; il faut recopier l'identifiant. Si les données ont changé depuis l'aperçu, rien n'est effacé. **Rien ne s'efface tout seul.**
@@ -446,6 +448,8 @@ Un modèle garde aussi la personne, l'équipe et l'enchaînement de chaque tâch
 ### Toutes les tâches
 
 Menu **Tâches** : les tâches des tickets ouverts que tu peux voir, en six vues avec leur nombre : **Les miennes**, **Mon équipe**, **En retard**, **Bloquées**, **Sans personne**, **Toutes**. La vue, la recherche et les filtres (personne, équipe, échéance, état) sont dans l'adresse : elle se garde en favori et se partage. Depuis la liste, on termine, on prend, on confie ou on change l'échéance d'une tâche ; en cochant plusieurs lignes, de toutes à la fois (permission **Répondre**).
+
+![Toutes les tâches, dont une qui attend la fin d'une autre](/images/taches.png)
 
 ### Le planning
 
@@ -799,6 +803,8 @@ Le contrat en cours est celui commencé le plus récemment (celui de l'organisat
 **Tous les contrats** (v23.4) : menu **Clients → Contrats**, pour toutes les organisations à la fois. Les vues disent ce qui attend : **En cours**, **À venir**, **Bientôt finis** (selon l'alerte du contrat, sans suite prévue), **Presque épuisés** (au-delà de son seuil d'alerte), **Dépassés**, **Terminés**, **Tous**.
 
 La **fiche** d'un contrat montre ce qui reste, la consommation mois par mois, les tickets qui la composent (ceux que tu ne peux pas voir sont seulement comptés) et, si le forfait doit s'épuiser avant la fin, la date estimée. Son historique dit qui a changé quoi, avec la valeur d'avant.
+
+![La fiche d'un contrat : ce qui reste et les heures passées par mois](/images/contrat.png)
 
 **Renouveler** prépare le contrat suivant : mêmes conditions, dates à la suite. L'aperçu montre ce qui sera créé, un trou entre les deux contrats ou un contrat déjà posé sur ces dates ; rien n'existe avant la confirmation, et un contrat ne se renouvelle qu'une fois. Lire les contrats est ouvert au staff ; les créer, les modifier et les renouveler reste réservé aux fondateurs et à la permission **Paramètres**.
 

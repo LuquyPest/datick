@@ -484,6 +484,8 @@ They can attach **files** (3 at a time, same rules as the form). Each side sees 
 
 In the menu, as soon as the chat is on. It first shows **who is waiting, and since when**, then the conversations in progress, the visitors who left and the chats ended in the last 7 days. **Take** assigns you the ticket and opens it beside the list to answer. Only the tickets you may see are there.
 
+![Site chats: who waits, the conversations in progress, the visitors who left](/images/chats.png)
+
 By default, the **Available** people are told on the dashboard when a visitor opens a chat: **Settings → Notifications → Site chat**.
 
 ### Question tree
