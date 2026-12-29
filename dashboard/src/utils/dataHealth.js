@@ -9,7 +9,7 @@ export const WAITING = {
   'import-failed':     ['Le dernier import s\'est arrêté', 'Ce qui avait été importé est gardé. Corrige l\'export et relance : rien n\'est repris deux fois.', '/reglages/import?etape=historique', 'Regarder'],
   'import-refused':    ['Des lignes du dernier import ont été refusées', 'Corrige-les dans le fichier et relance l\'import : seules les lignes manquantes seront ajoutées.', '/reglages/import?etape=historique', 'Regarder'],
   'test-old':          ['L\'espace d\'essai a plus d\'un mois', 'Applique ce que tu gardes, puis supprime-le pour repartir d\'une copie à jour la prochaine fois.', '/reglages/essai', 'Comparer'],
-  'retention-delete':  ['Des tickets seront supprimés cette nuit', 'La durée de conservation est dépassée. Vérifie le réglage si ce n\'est pas voulu.', '/reglages/cloture?partie=retention', 'Vérifier'],
+  'retention-delete':  ['Des tickets seront supprimés cette nuit', 'La durée de conservation est dépassée. Vérifie le réglage si ce n\'est pas voulu.', '/reglages/donnees-personnelles?partie=conservation', 'Vérifier'],
   'journal-changed':   ['Le journal a été modifié hors de Datick', 'Des lignes ont changé ou disparu dans la base. Regarde lesquelles avant de redémarrer la chaîne.', '/audit?tab=integrity', 'Regarder'],
   'files-full':        ['La place des fichiers se remplit', 'Une fois la limite atteinte, les nouvelles pièces jointes sont refusées. Le propriétaire de l\'instance peut l\'augmenter.', '/reglages/integrations?etape=pieces', 'Regarder'],
 };

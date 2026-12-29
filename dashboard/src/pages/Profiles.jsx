@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Ban, Loader2, MessageCircle, ShieldCheck, Tag, Unlink } from 'lucide-react';
+import { Ban, FileCheck2, Loader2, MessageCircle, ShieldCheck, Tag, Unlink } from 'lucide-react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../App';
@@ -280,6 +280,7 @@ function ProfileView({ memberId }) {
         {!p.blacklist && <button type="button" onClick={() => setBlocking(true)} className={`${SECONDARY} hover:text-red-400`}><Ban size={13} aria-hidden="true" />Bloquer</button>}
         {p.blacklist && <button type="button" onClick={unblock} className={SECONDARY}><Ban size={13} aria-hidden="true" />Débloquer</button>}
         <Link to={`/members?id=${encodeURIComponent(p.member_id)}`} className={SECONDARY}><ShieldCheck size={13} aria-hidden="true" />Données RGPD</Link>
+        <Link to={`/reglages/donnees-personnelles/demandes/nouvelle?personne=${encodeURIComponent(p.member_id)}`} className={SECONDARY}><FileCheck2 size={13} aria-hidden="true" />Noter une demande</Link>
       </>}
       tabs={[
         { id: 'apercu', label: 'Aperçu', content: overview },

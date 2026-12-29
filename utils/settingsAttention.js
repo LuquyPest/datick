@@ -78,6 +78,7 @@ async function attention(db, { client, guildId }) {
   }
   if (cfg.ticketTypesEnabled && !Object.values(parseJsonField(cfg.subjectTypes, {}) || {}).includes('incident')) add('no-incident', 'sujets', 'types', 'advice');
   if (cfg.resolutionEnabled && Number(cfg.resolutionAutocloseDays) === 0) add('never-closed', 'cloture', 'cloture', 'advice');
+  if (await require('./privacyRequests').lateCount(db)) add('privacy-late', 'donnees-personnelles', 'demandes', 'broken'); // v23.5
   items.push(...await notificationItems(db));
   return items.sort((a, b) => (a.tone === 'broken' ? 0 : 1) - (b.tone === 'broken' ? 0 : 1));
 }

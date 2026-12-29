@@ -4,7 +4,7 @@ import {
   Languages, MonitorSmartphone, Palette, CalendarClock, ToggleRight, BellRing, ListTree, Timer, CircleCheckBig, ClipboardList, TextCursorInput,
   Tags as TagsIcon, LayoutGrid, Sparkles, Workflow as WorkflowIcon, Repeat, FolderTree, Shield, SquareMousePointer, HeartPulse,
   UsersRound, KeyRound, UserPlus, Lock, Mail, AppWindow, MessageCircle, MessagesSquare, GitBranch, Siren, Puzzle, KeySquare,
-  Archive, FileCheck2, Upload, History, UserSearch, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target, Inbox, ListTodo, ArrowLeftRight, MailCheck, Eye } from 'lucide-react';
+  Archive, FileCheck2, Upload, History, Ban, Globe, LogIn, Activity, FlaskConical, Boxes, Phone, LayoutTemplate, ScrollText, Gauge, Target, Inbox, ListTodo, ArrowLeftRight, MailCheck, Eye } from 'lucide-react';
 
 // Réglages (v10, conception/v10.md §3.3; v12: plus simple). Every settings page of the dashboard, by
 // family. A page is made of blocks of the former Settings tabs (blocks: [tab, part]), or is an
@@ -22,8 +22,7 @@ const Forms        = lazy(() => import('../pages/Forms'));
 const Fields       = lazy(() => import('../pages/Fields'));
 const ApiKeys      = lazy(() => import('../pages/ApiKeys'));
 const GuestInvites = lazy(() => import('../pages/GuestInvites'));
-const GdprRegister = lazy(() => import('../pages/GdprRegister'));
-const Members      = lazy(() => import('../pages/Members'));
+const PersonalData = lazy(() => import('../pages/settings/PersonalData'));
 const Blacklist    = lazy(() => import('../pages/Blacklist'));
 const Health       = lazy(() => import('../pages/Health'));
 const OutgoingMessages = lazy(() => import('../pages/OutgoingMessages'));
@@ -91,7 +90,7 @@ export const PAGES = [
 
   { id: 'sujets', category: 'tickets', label: 'Sujets et priorités', description: 'Les sujets proposés à l\'ouverture, les types de tickets et le calcul de la priorité.', icon: ListTree, blocks: [['general', 'sujets'], ['general', 'types'], ['general', 'priorite']], ...founder, keywords: 'sujet catégorie sous-catégorie type incident demande priorité urgence impact matrice' },
   { id: 'tickets', category: 'tickets', label: 'Inactivité et limites', description: 'L\'inactivité, la réouverture et le nombre de tickets par jour.', icon: Timer, blocks: [['tickets', 'limites'], ['tickets', 'escalade'], ['tickets', 'statuts']], ...founder, keywords: 'inactivité escalade limite réouverture note basse délais' },
-  { id: 'cloture', category: 'tickets', label: 'Fermeture et satisfaction', description: 'Comment un ticket se résout et se ferme, l\'enquête envoyée ensuite, et combien de temps le garder.', icon: CircleCheckBig, blocks: [['general', 'cloture'], ['tickets', 'enquete'], ['tickets', 'retention']], ...founder, keywords: 'résolution clôture fermeture enquête satisfaction note archive rétention' },
+  { id: 'cloture', category: 'tickets', label: 'Fermeture et satisfaction', description: 'Comment un ticket se résout et se ferme, et l\'enquête envoyée ensuite.', icon: CircleCheckBig, blocks: [['general', 'cloture'], ['tickets', 'enquete'], ['tickets', 'retention']], ...founder, keywords: 'résolution clôture fermeture enquête satisfaction note archive rétention' },
   { id: 'objets', category: 'tickets', label: 'Objets personnalisés', description: 'Ce que l\'équipe suit en plus des tickets : commandes, contrats, véhicules…', icon: Boxes, page: ObjectTypes, ...manage, keywords: 'objet commande contrat véhicule entité type champ' },
   { id: 'tags', category: 'tickets', label: 'Tags', description: 'Les étiquettes des tickets.', icon: TagsIcon, page: Tags, ...founder, keywords: 'étiquettes' },
   { id: 'ia', category: 'tickets', label: 'Aide de l\'IA', description: 'Les propositions de réponse de l\'IA et la recherche par le sens dans la base de connaissances.', icon: Sparkles, blocks: [['tickets', 'ia']], ...founder, keywords: 'ia intelligence artificielle réponse résumé recherche sens embeddings' },
@@ -156,8 +155,7 @@ export const PAGES = [
   { id: 'essai', category: 'donnees', label: 'Espace d\'essai', description: 'Tester des réglages dans une copie de l\'espace, puis appliquer ceux que tu gardes.', icon: FlaskConical, blocks: [['sauvegarde', 'essai']], ...founder, keywords: 'test essai copie bac à sable sandbox comparer appliquer' },
   { id: 'import', category: 'donnees', label: 'Importer', description: 'Reprendre les tickets d\'un autre outil ou d\'un autre bot.', icon: Upload, blocks: [['sauvegarde', 'import'], ['sauvegarde', 'bot']], ...founder, keywords: 'import zendesk freshdesk glpi osticket zammad csv json bot' },
   { id: 'historique', category: 'donnees', label: 'Historique des modifications', description: 'Qui a changé quel réglage, et revenir à l\'état d\'avant.', icon: History, blocks: [['sauvegarde', 'historique']], ...founder, keywords: 'historique journal modification annuler revenir' },
-  { id: 'membres', category: 'donnees', label: 'Données des membres', description: 'Consulter, exporter ou effacer les données d\'un membre (RGPD).', icon: UserSearch, page: Members, ...founder, keywords: 'rgpd effacer exporter' },
-  { id: 'registre', category: 'donnees', label: 'Registre des traitements', description: 'Ce que l\'espace fait des données personnelles, à remettre en cas de contrôle (RGPD).', icon: FileCheck2, page: GdprRegister, ...founder, keywords: 'rgpd registre traitement dpo' },
+  { id: 'donnees-personnelles', category: 'donnees', label: 'Données personnelles', description: 'Les demandes des personnes sur leurs données, ce que l\'espace garde sur elles et combien de temps, et le registre des traitements.', icon: FileCheck2, page: PersonalData, ...founder, keywords: 'rgpd données des membres effacer exporter registre article 30 cnil accès rectification opposition portabilité conservation rétention archives durée demande' },
   { id: 'blacklist', category: 'donnees', label: 'Blacklist', description: 'Les personnes qui ne peuvent plus ouvrir de ticket.', icon: Ban, page: Blacklist, ...founder, keywords: 'bloquer bannir' },
 
   { id: 'instance-espaces', category: 'instance', label: 'Espaces', description: 'Le mode des espaces, et l\'espace de l\'instance.', icon: Globe, href: '/instance/guilds', owner: true, keywords: 'espace serveur mode' },

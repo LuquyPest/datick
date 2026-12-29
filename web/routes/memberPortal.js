@@ -309,6 +309,29 @@ router.get('/guilds/:guildId/home', requireMember, async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
 });
 
+// v23.5: one's own requests about one's data, when the space offers it (Réglages → Données personnelles)
+//   GET  /api/member/guilds/:guildId/privacy  → { on, requests }
+//   POST /api/member/guilds/:guildId/privacy  { kind, message } → one at a time of each kind
+router.get('/guilds/:guildId/privacy', requireMember, async (req, res) => {
+  try {
+    if (!(await guildOf(req, res))) return;
+    const P = require('../../utils/privacyRequests'), db = getTenantDb(req.params.guildId);
+    const on = (await P.settings(db)).memberRequests;
+    res.set('Cache-Control', 'no-store').json({ on, requests: on ? await P.memberList(db, memberIds(req.member)) : [] });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+router.post('/guilds/:guildId/privacy', requireMember, async (req, res) => {
+  try {
+    if (!(await guildOf(req, res))) return;
+    const P = require('../../utils/privacyRequests'), guildId = req.params.guildId, db = getTenantDb(guildId);
+    if (!(await P.settings(db)).memberRequests) return res.status(403).json({ error: tr(req, 'portal.privacy.off') });
+    if (!(await allowBurst(`privacy:${guildId}:${req.member.id}`, 10, 24 * 3600 * 1000))) return res.status(429).json({ error: tr(req, 'portal.privacy.tooMany') });
+    const r = await P.memberCreate(db, guildId, req.member, memberIds(req.member), { kind: req.body?.kind, message: req.body?.message });
+    if (r.key) return res.status(r.status).json({ error: tr(req, r.key) });
+    res.status(201).json({ on: true, requests: await P.memberList(db, memberIds(req.member)) });
+  } catch (err) { console.error(err); res.status(500).json({ error: tr(req, 'portal.serverError') }); }
+});
+
 // GET /api/member/guilds/:guildId/catalog — the services the requester can ask for (v5.3)
 router.get('/guilds/:guildId/catalog', requireMember, async (req, res) => {
   try {

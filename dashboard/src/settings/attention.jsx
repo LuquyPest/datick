@@ -18,6 +18,7 @@ const WORDS = {
   'no-incident':     ['Aucun sujet n\'ouvre un incident', 'Les types sont activés, mais chaque nouveau ticket est une demande.', 'Choisir'],
   'never-closed':    ['Un ticket résolu sans réponse reste ouvert', 'Le délai de fermeture est à zéro : il faut le fermer à la main.', 'Régler'],
   'no-notification': ['Aucune notification active', 'Personne n\'est prévenu des nouveaux tickets ni des réponses.', 'Régler'],
+  'privacy-late':    ['Une demande sur les données personnelles a dépassé son échéance', 'Une réponse est attendue sous un mois. Réponds, puis note-le dans la demande.', 'Voir les demandes'],
   'no-slack':        ['Des notifications partent vers Slack, qui n\'est pas branché', 'Elles se perdent. Branche Slack, ou retire ce canal.', 'Voir'],
   'no-teams':        ['Des notifications partent vers Teams, qui n\'est pas branché', 'Elles se perdent. Branche Teams, ou retire ce canal.', 'Voir'],
   'no-sms':          ['Des notifications partent par SMS, sans passerelle', 'Aucun SMS ne part. Le propriétaire de l\'instance règle la passerelle, ou retire ce canal.', 'Voir'],

@@ -1,5 +1,6 @@
 import React from 'react';
-import { FileText, X, GitMerge, AlarmClock, Scissors, Ellipsis } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { FileCheck2, FileText, X, GitMerge, AlarmClock, Scissors, Ellipsis } from 'lucide-react';
 import SignaturesPanel from '../../components/SignaturesPanel';
 import TicketSecrets from '../../components/TicketSecrets';
 import { fmtDate } from '../../utils/format';
@@ -81,6 +82,15 @@ export default function ActionsGroup({
       {can('reply_ticket') && <div className={panelCard}><TicketSecrets ticketId={ticket.id} onInsert={ticket.status === 'open' ? insertFromExtension : null} /></div>}
       {/* SIGNATURE (v8) */}
       {can('reply_ticket') && <div className={panelCard}><SignaturesPanel type="ticket" id={ticket.id} compact /></div>}
+      {/* DONNÉES PERSONNELLES (v23.5) */}
+      {user?.role === 'fondateur' && (
+        <div className={panelCard}>
+          <SectionTitle>Données personnelles</SectionTitle>
+          <Link to={`/reglages/donnees-personnelles/demandes/nouvelle?ticket=${ticket.id}`} className="w-full flex items-center justify-center gap-1.5 py-2 text-xs text-center rounded-xl border border-overlay/[0.07] text-ink-3 hover:text-ink-1 hover:bg-overlay/4">
+            <FileCheck2 size={12} aria-hidden="true" /> Suivre une demande sur ses données
+          </Link>
+        </div>
+      )}
       {/* SPAM (v12) */}
       {can('close_ticket') && (ticket.spam_at || ticket.status === 'open') && (
         <div className={panelCard}>

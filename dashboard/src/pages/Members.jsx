@@ -10,7 +10,7 @@ const input = 'w-full bg-surface border border-overlay/8 text-ink-1 placeholder-
 const ID = /^(\d{17,20}|(mail|web|wa|fb|ig|tg|sms|tel):[0-9a-f]{24})$/;
 
 // GDPR: what the server holds about a person, export, erasure (founders only). v16.5: found by name
-// too; the register of processing activities has its own page (GdprRegister.jsx)
+// too. v23.5: a part of Réglages → Données personnelles
 export default function Members() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get('id') || '');
@@ -22,7 +22,7 @@ export default function Members() {
 
   const show = async userId => {
     setLoading(true); setSummary(null); setConfirm('');
-    try { setSummary((await api.get(`/members/${userId}`)).data); setParams({ id: userId }, { replace: true }); }
+    try { setSummary((await api.get(`/members/${userId}`)).data); setParams({ partie: 'personne', id: userId }, { replace: true }); }
     catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setLoading(false);
   };
@@ -51,17 +51,14 @@ export default function Members() {
     try {
       const { data } = await api.delete(`/members/${summary.userId}`, { data: { confirm } });
       toast.success(`${data.ticketsDeleted} ticket(s) et ${data.messagesElsewhere} message(s) supprimés`);
-      setSummary(null); setConfirm(''); setQ(''); setChoices([]); setParams({});
+      setSummary(null); setConfirm(''); setQ(''); setChoices([]); setParams({ partie: 'personne' });
     } catch (err) { toast.error(err.response?.data?.error || 'Erreur'); }
     setDeleting(false);
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-3xl">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1"><h1 className="text-xl font-bold text-ink-1">Données des membres</h1><p className="text-sm text-ink-3 mt-0.5">Ce que l'espace garde sur une personne : le lire, l'exporter ou l'effacer.</p></div>
-        <Link to="/reglages/registre" className={SECONDARY}><FileCheck2 size={13} aria-hidden="true" />Registre des traitements</Link>
-      </div>
+    <div className="space-y-5 max-w-3xl">
+      <p className="text-sm text-ink-3">Ce que l'espace garde sur une personne : le lire, l'exporter ou l'effacer.</p>
 
       <form onSubmit={e => { e.preventDefault(); lookup(); }} className="flex gap-2">
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Nom, adresse e-mail, téléphone ou identifiant Discord" aria-label="Personne à retrouver" className={input} />
@@ -104,6 +101,7 @@ export default function Members() {
             <div className="flex flex-wrap gap-2 mt-4">
               <a href={`/api/members/${summary.userId}/export`} className={SECONDARY}><Download size={13} aria-hidden="true" />Exporter (JSON)</a>
               <Link to={`/profils/${encodeURIComponent(summary.userId)}`} className={SECONDARY}>Voir sa fiche</Link>
+              <Link to={`/reglages/donnees-personnelles/demandes/nouvelle?personne=${encodeURIComponent(summary.userId)}`} className={SECONDARY}><FileCheck2 size={13} aria-hidden="true" />Noter une demande</Link>
             </div>
             {choices.length > 1 && <p className="text-xs text-ink-3 mt-3">L'export réunit toutes ses identités. L'effacement se fait pour chacune.</p>}
           </section>

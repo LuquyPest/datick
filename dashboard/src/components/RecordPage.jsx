@@ -6,12 +6,12 @@ import { fmtDate } from '../utils/format';
 
 // v15.1 (conception/v16.md §3): the page of every kind of record, on the model of the ticket page:
 // where it is and what can be done at the top, tabs, and its properties on the right. It is read
-// first; a click on a value changes that value alone. « banner » (v15.4): shown above the tabs, whichever is open.
+// first; a click on a value changes that value alone. « said » (v23.5): the title is a word of Datick. « banner » (v15.4): shown above the tabs, whichever is open.
 export const PRIMARY = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-primary text-white hover:brightness-90 disabled:opacity-50 transition';
 export const SECONDARY = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-overlay/8 text-ink-2 hover:text-ink-1 hover:border-overlay/15 disabled:opacity-50';
 const BOX = 'w-full bg-surface border border-primary/50 text-ink-1 rounded-lg px-2.5 py-1.5 text-sm focus:outline-hidden';
 
-export default function RecordPage({ list, listLabel, icon: Icon, title, onTitle, maxTitle = 200, badge, subtitle, actions, banner, tabs, side, sideLabel = 'Propriétés' }) {
+export default function RecordPage({ list, listLabel, icon: Icon, title, onTitle, maxTitle = 200, badge, subtitle, actions, banner, tabs, side, sideLabel = 'Propriétés', said = false }) {
   const [params, setParams] = useSearchParams();
   const tab = tabs.find(t => t.id === params.get('onglet')) || tabs[0];
   const open = id => setParams(p => { const n = new URLSearchParams(p); if (id === tabs[0].id) n.delete('onglet'); else n.set('onglet', id); return n; }, { replace: true });
@@ -27,7 +27,7 @@ export default function RecordPage({ list, listLabel, icon: Icon, title, onTitle
         <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-sm min-w-0">
           <Link to={list} className="font-medium text-primary-light hover:underline">{listLabel}</Link>
           <ChevronRight size={14} className="text-ink-4 shrink-0" aria-hidden="true" />
-          <span aria-current="page" translate="no" className="font-semibold text-ink-1 truncate max-w-48">{title}</span>
+          <span aria-current="page" translate={said ? undefined : 'no'} className="font-semibold text-ink-1 truncate max-w-48">{title}</span>
         </nav>
         {badge}
         <div className="ml-auto flex flex-wrap items-center gap-1.5">{actions}</div>
@@ -37,7 +37,7 @@ export default function RecordPage({ list, listLabel, icon: Icon, title, onTitle
           <div className="flex items-start gap-3">
             <span className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0" aria-hidden="true"><Icon size={19} className="text-primary-light" /></span>
             <div className="min-w-0 flex-1">
-              <h1 className="text-lg font-bold text-ink-1"><EditableText value={title} onSave={onTitle} label="Nom" max={maxTitle} required /></h1>
+              <h1 className="text-lg font-bold text-ink-1">{said ? title : <EditableText value={title} onSave={onTitle} label="Nom" max={maxTitle} required />}</h1>
               {subtitle && <p className="text-xs text-ink-3">{subtitle}</p>}
             </div>
           </div>

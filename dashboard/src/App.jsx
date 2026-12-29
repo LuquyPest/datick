@@ -85,6 +85,8 @@ const Organizations = lazy(() => import('./pages/Organizations'));
 const Planning    = lazy(() => import('./pages/Planning'));
 const Tasks    = lazy(() => import('./pages/Tasks'));
 const Contracts    = lazy(() => import('./pages/contracts/Contracts'));
+const NewPrivacyRequest = lazy(() => import('./pages/privacy/NewRequest'));
+const PrivacyRequest = lazy(() => import('./pages/privacy/RequestPage'));
 const NewContract    = lazy(() => import('./pages/contracts/NewContract'));
 const ContractPage    = lazy(() => import('./pages/contracts/ContractPage'));
 const Inbox       = lazy(() => import('./pages/Inbox'));
@@ -238,7 +240,7 @@ export default function App() {
               </Suspense>
             } />
             {/* Member web space: own tickets, outside the staff dashboard */}
-            {[['/espace'], ['/espace/tickets', 'tickets'], ['/espace/nouveau', 'nouveau'], ['/espace/aide', 'aide'], ['/espace/organisation', 'organisation'], ['/espace/connexion', 'connexion'], ['/espace/:guildId/:ticketId']].map(([p, page]) => (
+            {[['/espace'], ['/espace/tickets', 'tickets'], ['/espace/nouveau', 'nouveau'], ['/espace/aide', 'aide'], ['/espace/organisation', 'organisation'], ['/espace/mes-donnees', 'mes-donnees'], ['/espace/connexion', 'connexion'], ['/espace/:guildId/:ticketId']].map(([p, page]) => (
               <Route key={p} path={p} element={
                 <Suspense fallback={<PageLoader />}>
                   <ErrorBoundary><MemberPortal page={page} /></ErrorBoundary>
@@ -405,6 +407,8 @@ export default function App() {
                         <Route path="reglages/champs/:fieldId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><FieldPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/tags/:tagId" element={<RequireRole role="fondateur"><ErrorBoundary><TagPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/objets/:typeId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><ObjectTypePage /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/donnees-personnelles/demandes/nouvelle" element={<RequireRole role="fondateur"><ErrorBoundary><NewPrivacyRequest /></ErrorBoundary></RequireRole>} />
+                        <Route path="reglages/donnees-personnelles/demandes/:requestId" element={<RequireRole role="fondateur"><ErrorBoundary><PrivacyRequest /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/api/:keyId" element={<RequireRole role="fondateur"><ErrorBoundary><ApiKeyPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/recurrents/:recurringId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><RecurringPage /></ErrorBoundary></RequireRole>} />
                         <Route path="reglages/modeles-taches/:templateId" element={<RequireRole role="fondateur" perm="manage_settings"><ErrorBoundary><TaskTemplatePage /></ErrorBoundary></RequireRole>} />

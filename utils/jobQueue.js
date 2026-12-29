@@ -65,6 +65,7 @@ const JOBS = {
   'asset-loans':         { pattern: '30 7 * * *', run: () => require('./assetLoans').runReminders() }, // v14.2
   'asset-sources':       { pattern: '10 */6 * * *', run: () => require('./assetSources').runSources() }, // v14.8: Intune
   'incident-actions':    { pattern: '40 7 * * *', run: () => require('./incidentReviews').runReminders() }, // v14.8
+  'privacy-requests':    { pattern: '50 7 * * *', run: () => require('./privacyRequests').runDueCheck() }, // v23.5
   'crm-sync':            { pattern: '50 3 * * *', run: () => require('./crm').runCrmSync() },
   'retention-purge':     { pattern: '30 4 * * *', run: () => require('./retention').runRetentionPurge() },
   'public-stats':        { discord: true, pattern: '5 * * * *',  run: client => require('./publicStats').refreshAllPublicStats(client) },

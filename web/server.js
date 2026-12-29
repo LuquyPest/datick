@@ -343,6 +343,7 @@ app.use('/api/members',     withGuild(['fondateur']),            require('./rout
 app.use('/api/test-space',  withGuild(['fondateur']),            require('./routes/testSpace')); // test space for the settings (v13)
 app.use('/api/space-backup', withGuild(['fondateur']),           require('./routes/spaceBackup')); // backup and export of the space (v8)
 app.use('/api/gdpr-register', withGuild(['fondateur']),          require('./routes/gdprRegister')); // record of processing activities (v8)
+app.use('/api/privacy',     withGuild(['fondateur']),            require('./routes/privacy')); // requests of people about their data (v23.5)
 app.use('/api/eco-watch',   withGuild(['support', 'fondateur']), require('./routes/ecoWatch')); // OVH Eco stock watch
 app.use('/api/fields',      withGuild(['support', 'fondateur']), require('./routes/fields'));
 app.use('/api/subject-rules', withGuild(['support', 'fondateur']), require('./routes/subjectRules'));

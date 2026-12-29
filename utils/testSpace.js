@@ -187,7 +187,7 @@ async function apply(req, ids) {
 }
 
 // What a test space refuses: the settings and screens that would reach someone, or let someone in
-const REFUSED = ['/api/api-keys', '/api/guest-invites', '/api/newsletter', '/api/config/bot-identity', '/api/config/import', '/api/config/public-stats/publish', '/api/members',
+const REFUSED = ['/api/api-keys', '/api/guest-invites', '/api/newsletter', '/api/config/bot-identity', '/api/config/import', '/api/config/public-stats/publish', '/api/members', '/api/privacy/requests',
   '/api/bot-import', '/api/imports', '/api/email', '/api/eco-watch', '/api/invitations', '/api/faq/public', '/api/widget-settings', '/api/messaging-settings', '/api/telephony-settings', '/api/chat', '/api/crm',
   '/api/dev-integrations', '/api/extensions', '/api/monitoring-sources', '/api/space-backup', '/api/signatures', '/api/status-page'];
 const REFUSED_RE = /^\/api\/tickets\/\d+\/(participants|voice|approvals|cc)(\/|$)/;
