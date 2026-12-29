@@ -26,9 +26,10 @@ export default function Conversation({
     )}
 
     {ticket.liveChat && ticket.status === 'open' && (
-      <div role="status" className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-xs ${ticket.liveChat.online ? 'border-emerald-500/30 bg-emerald-500/8 text-ink-1' : 'border-overlay/8 text-ink-3'}`}>
+      <div role="status" data-live-chat className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-xs ${ticket.liveChat.online ? 'border-emerald-500/30 bg-emerald-500/8 text-ink-1' : 'border-overlay/8 text-ink-3'}`}>
         <span className={`w-2 h-2 rounded-full ${ticket.liveChat.online ? 'bg-emerald-400' : 'bg-ink-4'}`} aria-hidden="true" />
-        {ticket.liveChat.online ? 'Chat en direct : le visiteur est là, il lit tes réponses dans le widget' : 'Chat en direct terminé : tes réponses partent par e-mail'}
+        <span className="min-w-0 wrap-anywhere">{ticket.liveChat.online ? 'Chat en direct : le visiteur est là, il lit tes réponses dans le widget' : ticket.liveChat.ended ? 'Chat en direct terminé : tes réponses partent par e-mail' : 'Le visiteur a quitté la page : tes réponses partent par e-mail, et il les retrouve s\'il revient'}</span>
+        {ticket.liveChat.read !== null && ticket.liveChat.read !== undefined && !ticket.liveChat.ended && <span className="ml-auto shrink-0 text-ink-3">{ticket.liveChat.read ? 'Réponse lue' : 'Réponse pas encore lue'}</span>}
       </div>
     )}
 

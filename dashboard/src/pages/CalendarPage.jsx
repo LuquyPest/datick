@@ -66,7 +66,7 @@ function Preview({ calendar, usedBy }) {
     const t = setTimeout(() => api.post('/calendars/preview', { calendar: { hours, closed, timezone }, month: month || undefined, from, minutes }).then(r => { if (live) { setData(r.data); setRefused(''); } }).catch(err => { if (live) setRefused(err.response?.data?.error || 'Erreur'); }), 300);
     return () => { live = false; clearTimeout(t); };
   }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
-  const uses = usedBy && [...(usedBy.space ? [['L\'espace', null]] : []), ...usedBy.teams.map(n => ['Équipe', n]), ...usedBy.organizations.map(n => ['Organisation', n]), ...usedBy.contracts.map(n => ['Contrat', n])];
+  const uses = usedBy && [...(usedBy.space ? [['L\'espace', null]] : []), ...(usedBy.chat ? [['Le chat du site', null]] : []), ...usedBy.teams.map(n => ['Équipe', n]), ...usedBy.organizations.map(n => ['Organisation', n]), ...usedBy.contracts.map(n => ['Contrat', n])];
   return (
     <>
       {refused && <p role="alert" className="text-xs text-red-400">{refused}</p>}

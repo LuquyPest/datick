@@ -10,8 +10,8 @@ const { parseJsonField } = require('./jsonField');
 const logger = require('./logger');
 const { CONFIDENTIAL } = require('./gradePermissions');
 
-const EVENTS = ['ticket_created', 'member_reply', 'staff_reply', 'note', 'assigned', 'stage', 'closed', 'sla_breached'];
-const RECIPIENTS = ['assignee', 'assignees', 'followers', 'team', 'org_manager', 'founders', 'emails'];
+const EVENTS = ['ticket_created', 'member_reply', 'staff_reply', 'note', 'assigned', 'stage', 'closed', 'sla_breached', 'chat_waiting'];
+const RECIPIENTS = ['assignee', 'assignees', 'followers', 'team', 'org_manager', 'founders', 'emails', 'available'];
 const CHANNELS = ['dashboard', 'discord', 'email', 'sms', 'slack', 'teams'];
 const TEAM_CHANNELS = ['slack', 'teams']; // a channel of the space: one post per event, whoever the recipients
 const PERSONAL = ['slot']; // v22.3: no rule of the space, only the person's own switches (utils/slotNotify.js)
@@ -30,6 +30,7 @@ const TITLES = {
   assigned: (t, by) => `Ticket #${t.id} attribué${by ? ` par ${by}` : ''}`,
   stage: (t, by, x) => `Ticket #${t.id} : ${x.stage || 'statut changé'}${by ? ` (${by})` : ''}`,
   closed: (t, by) => `Ticket #${t.id} fermé${by ? ` par ${by}` : ''}`,
+  chat_waiting: (t, by) => `Chat du site : ${by || 'un visiteur'} attend · #${t.id}`,
   sla_breached: (t, by, x) => `Ticket #${t.id} : ${x.objective || 'objectif'} dépassé`,
 };
 
@@ -48,6 +49,7 @@ function cleanRules(input) {
     const emails = [...new Set((Array.isArray(r.emails) ? r.emails : []).map(e => String(e).trim().toLowerCase()).filter(Boolean))].slice(0, 10);
     if (emails.some(e => !EMAIL_RE.test(e) || e.length > 254)) return { error: 'Adresse e-mail invalide' };
     if (recipients.includes('assignee') && r.event !== 'assigned') return { error: '« La personne attribuée » ne vaut que pour une attribution' };
+    if (recipients.includes('available') && r.event !== 'chat_waiting') return { error: '« Les personnes disponibles » ne vaut que pour le chat du site' };
     if (recipients.includes('emails') && !emails.length) return { error: 'Indique au moins une adresse' };
     if (!channels.length || (!recipients.length && !channels.every(c => TEAM_CHANNELS.includes(c)))) return { error: 'Chaque notification a des destinataires et des canaux' };
     out.push({ event: r.event, recipients, channels, emails: recipients.includes('emails') ? emails : [], imposed: !!r.imposed, active: r.active !== false });
@@ -101,6 +103,8 @@ async function recipientsOf(db, rule, ticket, extra) {
     if (who === 'followers') add(await db('SELECT user_id FROM ticket_followers WHERE ticket_id = ?', [ticket.id]));
     if (who === 'team' && ticket.team_id) add(await db('SELECT user_id FROM team_members WHERE team_id = ?', [ticket.team_id]));
     if (who === 'founders') add(await db("SELECT user_id FROM dashboard_users WHERE role = 'fondateur'"));
+    // v23.2: who can answer a live chat now
+    if (who === 'available') add(await db("SELECT user_id FROM dashboard_users WHERE role IN ('support', 'fondateur') AND availability = 'available' AND COALESCE(vacation_mode, 0) = 0"));
     // The account manager of the requester's organisation (utils/organizations.js)
     if (who === 'org_manager' && ticket.organization_id) add(await db('SELECT manager_id AS user_id FROM organizations WHERE id = ? AND manager_id IS NOT NULL', [ticket.organization_id]));
   }

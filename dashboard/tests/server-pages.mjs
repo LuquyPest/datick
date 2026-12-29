@@ -71,6 +71,13 @@ async function ask(mod, url, params = {}, query = {}) {
   });
 }
 
+// The preview of the widget, by its own route (POST /api/widget-settings/preview)
+async function preview(body) {
+  const { settings } = need('./widget.js');
+  const handler = settings.routes.find(([m, p]) => m === 'post' && p === '/preview')[2];
+  return new Promise((ok, no) => { const res = { status: () => res, json: r => (r.html ? ok(r.html) : no(new Error(JSON.stringify(r)))) }; Promise.resolve(handler({ body, guildId: GUILD, guildDb: db }, res, no)).catch(no); });
+}
+
 if (!existsSync(path.join(ROOT, 'web/routes'))) { console.error('server-pages : code du serveur introuvable'); process.exit(1); }
 mkdirSync(OUT, { recursive: true });
 const html = {
@@ -78,6 +85,10 @@ const html = {
   widget: await ask(need('./widget.js'), '/widget/:token', { token: 'jeton' }),
   etiquette: await ask(need('./assetQr.js'), '/q/:guildId/:code', { guildId: GUILD, code: CODE }),
   etiquettes: await need('../../utils/assetQr.js').sheet(db, GUILD, [{ id: 7, name: 'IMP-2E', typeName: 'Imprimante', serial: 'SN-1' }, { id: 8, name: 'PC-14', typeName: 'Ordinateur' }], { spaceName: 'Sunset FA', texts: { labels: 'Étiquettes' }, lang: 'fr' }),
+  // v23.2: what the settings show of the widget, and a site that carries it (its script at /__serveur/widget-script)
+  ...Object.fromEntries(await Promise.all(['form', 'chat', 'talk', 'away'].map(async state => [`apercu-widget-${state}`, await preview({ look: { title: 'Une question ?', intro: 'On te répond du lundi au vendredi.', color: '#0f766e' }, state })]))),
+  'site-widget': '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boutique</title></head><body style="font-family:system-ui"><main><h1>Boutique</h1><p>Un site qui porte le widget.</p><a href="/page-2">Une autre page</a></main><script src="http://127.0.0.1:4175/widget.js" data-datick-widget="jeton"></script></body></html>',
+  'widget-script': need('../widgetClient.js').HOST,
   conversation: need('../../utils/memberPortal.js').memberTranscriptHtml({ guild: { name: 'Sunset FA' }, ticket: { id: 8, subject: 'Commande 1287', created_at: ago(50), closed_at: ago(2) }, messages: [
     { kind: 'me', content: 'Bonjour, ma commande n’est pas arrivée.', created_at: ago(49) }, { kind: 'staff', author: 'Daryu', content: 'Je regarde.', created_at: ago(48) }, { kind: 'event', content: 'Ticket fermé', created_at: ago(2) }] }, 'membre9', 'fr'),
 };

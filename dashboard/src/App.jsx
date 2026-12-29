@@ -90,6 +90,7 @@ const Satisfaction = lazy(() => import('./pages/Satisfaction'));
 const Problems    = lazy(() => import('./pages/Problems'));
 const Services    = lazy(() => import('./pages/Services'));
 const Assets      = lazy(() => import('./pages/Assets'));
+const Chats       = lazy(() => import('./pages/Chats'));
 const Calls       = lazy(() => import('./pages/Calls'));
 const Objects     = lazy(() => import('./pages/Objects'));
 const Releases    = lazy(() => import('./pages/Releases'));
@@ -353,6 +354,7 @@ export default function App() {
                         <Route path="mises-en-production/:id" element={<ErrorBoundary><Releases /></ErrorBoundary>} />
                         <Route path="parc" element={<ErrorBoundary><Assets /></ErrorBoundary>} />
                         <Route path="parc/:id" element={<ErrorBoundary><Assets /></ErrorBoundary>} />
+                        <Route path="chats" element={<ErrorBoundary><Chats /></ErrorBoundary>} />
                         <Route path="appels" element={<ErrorBoundary><Calls /></ErrorBoundary>} />
                         <Route path="appels/:id" element={<ErrorBoundary><Calls /></ErrorBoundary>} />
                         <Route path="objets" element={<ErrorBoundary><Objects /></ErrorBoundary>} />

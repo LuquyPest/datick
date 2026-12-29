@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import LanguageToggle from './LanguageToggle';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Rocket, Gavel, Activity,
   LayoutDashboard, Ticket, FileText, Settings, LogOut, Bot, ScrollText, ClipboardList,
   Kanban, Menu, X, Command, Sun, Moon,
-  Search, TrendingUp, Mail, MessageSquareText, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes, Phone,
+  Search, TrendingUp, Mail, MessageSquareText, MessagesSquare, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes, Phone,
  Smile } from 'lucide-react';
 import { useAuth } from '../App';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
@@ -33,6 +33,7 @@ const NAV_GROUPS = [
     { to: '/kanban',      label: 'Kanban',       icon: Kanban,          roles: ['support','fondateur'] },
     { to: '/tous-mes-espaces', label: 'Tous mes espaces', icon: Layers, roles: ['support','fondateur'], multiSpace: true },
     { to: '/planning',    label: 'Planning',     icon: CalendarDays,    roles: ['support','fondateur'] },
+    { to: '/chats',       label: 'Chats du site', icon: MessagesSquare, roles: ['support','fondateur'], feature: 'liveChat' },
     { to: '/appels',      label: 'Appels',       icon: Phone,           roles: ['support','fondateur'], feature: 'telephony' },
     { to: '/search',      label: 'Recherche',    icon: Search,          roles: ['support','fondateur'] },
     { to: '/messages',    label: 'Programmés',   icon: Clock,           roles: ['fondateur'], perm: 'reply_ticket' },
@@ -110,7 +111,15 @@ export default function Sidebar() {
     api.get('/dashboard/stats').then(r => setUnclaimedCount(r.data.unclaimedTickets || 0)).catch(() => {});
   };
   useEffect(() => { fetchUnclaimed(); }, []);
-  useSSE({ new_ticket: fetchUnclaimed, ticket: fetchUnclaimed, resync: fetchUnclaimed });
+  // v23.2: visitors who are there and wait for an answer; asked again once after a burst of events,
+  // and while somebody waits (a visitor who leaves says nothing). Nothing is asked without the chat
+  const [chatsWaiting, setChatsWaiting] = useState(0);
+  const chatTimer = useRef(null), liveChat = !!user?.liveChat;
+  const fetchChats = () => { if (liveChat) api.get('/live-chats/count').then(r => setChatsWaiting(r.data.waiting || 0)).catch(() => {}); };
+  const chatSoon = () => { if (!liveChat) return; clearTimeout(chatTimer.current); chatTimer.current = setTimeout(fetchChats, 800); };
+  useEffect(() => { setChatsWaiting(0); fetchChats(); return () => clearTimeout(chatTimer.current); }, [liveChat, user?.guildId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!chatsWaiting) return undefined; const every = setInterval(fetchChats, 45000); return () => clearInterval(every); }, [chatsWaiting > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  useSSE({ new_ticket: fetchUnclaimed, ticket: () => { fetchUnclaimed(); chatSoon(); }, chat: chatSoon, resync: () => { fetchUnclaimed(); chatSoon(); } });
 
   const handleLogout = async () => {
     await logout();
@@ -191,6 +200,11 @@ export default function Sidebar() {
           {to === '/patchnotes' && whatsNew?.unseen?.length > 0 && (
             <span className="ml-auto shrink-0 px-1.5 h-[18px] rounded-full bg-primary/20 border border-primary/30 text-primary-light text-[10px] font-bold flex items-center" aria-label="Nouveautés non vues">
               Nouveau
+            </span>
+          )}
+          {to === '/chats' && chatsWaiting > 0 && (
+            <span className="ml-auto shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-sky-500/20 border border-sky-500/30 text-sky-300 text-[10px] font-bold flex items-center justify-center tabular-nums">
+              <span aria-hidden="true">{chatsWaiting > 99 ? '99+' : chatsWaiting}</span><span className="sr-only">{`${chatsWaiting} en attente`}</span>
             </span>
           )}
           {/* Unclaimed badge on Tickets */}

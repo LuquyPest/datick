@@ -461,15 +461,29 @@ Un formulaire de ticket à coller sur **ton site**, pour les personnes sans comp
    <script src="https://ton-domaine/widget.js" data-datick-widget="…" async></script>
    ```
 
-   Un bouton **Support** apparaît en bas à droite et ouvre le formulaire. Options : `data-label` (texte du bouton), `data-color` (`#5865f2`), `data-lang` (`fr`, `en`, `es`, `de`, `it`, `pt` ; sinon la langue du navigateur), `data-mode="inline"` (le formulaire s'affiche à l'endroit du code, hauteur réglable avec `data-height`).
+   Un bouton **Support** apparaît en bas à droite et ouvre le formulaire. Options : `data-label` (texte du bouton), `data-color` (`#5865f2`), `data-side` (`left` ou `right`), `data-lang` (`fr`, `en`, `es`, `de`, `it`, `pt` ; sinon la langue du navigateur), `data-mode="inline"` (le formulaire s'affiche à l'endroit du code, hauteur réglable avec `data-height`).
 
 La personne donne son nom (facultatif), son **adresse e-mail**, le sujet si l'espace en propose, et son message. Le ticket est le sien comme pour l'[espace membre](./espace-membre) sans Discord : la confirmation et les réponses du staff lui arrivent par l'[e-mail de l'instance](./instance#e-mail-de-l-instance), avec le lien pour suivre et répondre dans l'espace membre. **Sans e-mail de l'instance, le formulaire reste indisponible.** Les champs personnalisés et le formulaire d'intake ne sont pas demandés par le widget. Le visiteur peut joindre jusqu'à 3 fichiers, avec les règles des pièces jointes des e-mails. Si la [base de connaissances publique](./espace-membre#base-de-connaissances-publique) est en ligne, les articles qui ressemblent au message sont proposés pendant la saisie, chacun ouvert dans un nouvel onglet.
+
+**Apparence et textes** règle, avec un aperçu à côté, le texte, la couleur et le côté du bouton, le titre et le message d'accueil. Un texte laissé vide reste celui de Datick, dans la langue du visiteur ; le tien s'affiche tel que tu l'écris. Une option écrite dans le code collé passe avant ces réglages. Un changement met jusqu'à 5 minutes à apparaître sur le bouton du site.
 
 **Anti-spam**, sans service tiers : un champ caché que seuls les robots remplissent, au moins 3 secondes entre l'ouverture du formulaire et l'envoi (heure signée, valable 2 heures), **5 envois par heure et par adresse IP**, **3 par adresse e-mail**, 60 nouveaux tickets web par heure pour l'espace, la limite de tickets par jour de l'espace et la blacklist. **Nouveau code** invalide le code déjà collé (en cas d'abus) ; chaque modification est au journal.
 
 ### Le chat en direct
 
 Avec **Proposer le chat en direct** coché, le widget propose **Discuter maintenant** dès qu'au moins un membre du staff a la disponibilité **Disponible** (et n'est pas en vacances) ; sinon il garde le formulaire. Le visiteur donne son nom, son adresse et sa question : un ticket s'ouvre (canal web, comme un ticket du widget), et la conversation s'affiche dans le widget. Le staff répond depuis la fiche du ticket, comme d'habitude ; la fiche indique si le visiteur est **là**. Tant qu'il l'est (vu il y a moins de 45 secondes), les réponses ne lui sont pas aussi envoyées par e-mail ; quand il ferme le chat ou s'en va, la suite part par e-mail avec le lien de suivi, comme pour tout ticket web. Le ticket garde toute la conversation ; les notes internes n'apparaissent jamais dans le widget. Mêmes protections que le formulaire, plus 20 messages par minute.
+
+**La conversation se retrouve** quand le visiteur recharge la page ou change de page sur le même site, jusqu'à ce qu'il choisisse **Terminer la conversation**, ou pendant la durée réglée (1 jour par défaut). Sur un ordinateur partagé, il coche **Ordinateur partagé** : elle s'oublie à la fermeture de l'onglet. Si son navigateur refuse de garder des données, le chat marche, mais la conversation se perd avec la page ; il en est prévenu et reçoit la suite par e-mail.
+
+Il peut joindre des **fichiers** (3 à la fois, mêmes règles que le formulaire). Chacun voit quand l'autre **écrit** ; le ticket dit si la dernière réponse a été **lue**. Une réponse que le visiteur n'a jamais affichée lui est envoyée par e-mail une fois parti.
+
+**Horaires du chat** choisit un [calendrier](./mettre-en-place-un-sla) : en dehors, ou quand personne n'est disponible, le visiteur lit ton message d'absence et la prochaine ouverture, et passe au formulaire sans rien retaper.
+
+#### La page « Chats du site »
+
+Dans le menu, dès que le chat est activé. Elle montre d'abord **qui attend, et depuis quand**, puis les conversations en cours, les visiteurs partis et les chats terminés des 7 derniers jours. **Prendre** t'attribue le ticket et l'ouvre à côté de la liste pour répondre. On n'y voit que les tickets qu'on a le droit de voir.
+
+Par défaut, les personnes **Disponibles** sont prévenues sur le dashboard quand un visiteur ouvre un chat : **Réglages → Notifications → Chat du site**.
 
 ### L'arbre de questions
 

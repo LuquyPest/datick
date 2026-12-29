@@ -16,9 +16,9 @@ import Waiting from './Waiting';
 const INPUT = 'bg-surface border border-overlay/8 text-ink-1 rounded-lg px-2 py-1.5 text-xs focus:outline-hidden focus:border-primary';
 export const EVENT_LABELS = {
   ticket_created: 'Nouveau ticket', member_reply: 'Message du demandeur', staff_reply: 'Réponse du staff', note: 'Note interne', assigned: 'Attribution',
-  stage: 'Changement de statut', closed: 'Fermeture', sla_breached: 'Objectif SLA dépassé',
+  stage: 'Changement de statut', closed: 'Fermeture', sla_breached: 'Objectif SLA dépassé', chat_waiting: 'Chat du site',
 };
-const RECIPIENT_LABELS = { assignee: 'La personne attribuée', assignees: 'Les personnes attribuées', followers: 'Les observateurs', team: 'L\'équipe du ticket', org_manager: 'Le responsable de l\'organisation', founders: 'Les fondateurs', emails: 'Des adresses' };
+const RECIPIENT_LABELS = { available: 'Les personnes disponibles', assignee: 'La personne attribuée', assignees: 'Les personnes attribuées', followers: 'Les observateurs', team: 'L\'équipe du ticket', org_manager: 'Le responsable de l\'organisation', founders: 'Les fondateurs', emails: 'Des adresses' };
 export const CHANNEL_LABELS = { dashboard: 'Dashboard et navigateur', discord: 'MP Discord', email: 'E-mail', sms: 'SMS', slack: 'Canal Slack', teams: 'Canal Teams' };
 
 function Chips({ options, value, onChange, label }) {
@@ -43,7 +43,7 @@ function Rule({ r, n, set, remove }) {
         <button type="button" onClick={remove} className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-ink-3 hover:text-red-400"><Trash2 size={13} aria-hidden="true" />Retirer</button>
       </div>
       <div className="space-y-1"><p className="text-xs text-ink-3">Qui est prévenu</p>
-        <Chips label="Destinataires" options={Object.entries(RECIPIENT_LABELS).filter(([v]) => v !== 'assignee' || r.event === 'assigned')} value={r.recipients} onChange={v => set('recipients', v)} /></div>
+        <Chips label="Destinataires" options={Object.entries(RECIPIENT_LABELS).filter(([v]) => (v !== 'assignee' || r.event === 'assigned') && (v !== 'available' || r.event === 'chat_waiting'))} value={r.recipients} onChange={v => set('recipients', v)} /></div>
       {r.recipients.includes('emails') && (
         <input value={(r.emails || []).join(', ')} onChange={e => set('emails', e.target.value.split(',').map(x => x.trim()).filter((x, i, l) => x || i === l.length - 1))} placeholder="astreinte@exemple.fr" aria-label="Adresses e-mail" className={`${INPUT} w-full py-2`} />
       )}
@@ -67,7 +67,7 @@ const READY = [
   { event: 'ticket_created', recipients: ['team'], channels: ['dashboard'] }, { event: 'ticket_created', recipients: ['founders'], channels: ['dashboard', 'email'] },
   { event: 'member_reply', recipients: ['assignees', 'followers'], channels: ['dashboard'] }, { event: 'staff_reply', recipients: ['followers'], channels: ['dashboard'] }, { event: 'note', recipients: ['assignees'], channels: ['dashboard'] },
   { event: 'assigned', recipients: ['assignee'], channels: ['dashboard', 'discord'] }, { event: 'stage', recipients: ['followers'], channels: ['dashboard'] }, { event: 'closed', recipients: ['followers'], channels: ['dashboard'] },
-  { event: 'sla_breached', recipients: ['assignees', 'founders'], channels: ['dashboard', 'email'] },
+  { event: 'sla_breached', recipients: ['assignees', 'founders'], channels: ['dashboard', 'email'] }, { event: 'chat_waiting', recipients: ['available'], channels: ['dashboard'] }, { event: 'chat_waiting', recipients: ['available'], channels: ['dashboard', 'sms'] },
 ];
 const make = x => ({ emails: [], imposed: false, active: true, ...x });
 const plain = l => JSON.stringify(l.map(({ id, ...x }) => ({ ...x, emails: x.emails.filter(Boolean) })));

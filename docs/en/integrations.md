@@ -461,9 +461,11 @@ A ticket form to paste on **your site**, for people without a Discord account. *
    <script src="https://your-domain/widget.js" data-datick-widget="…" async></script>
    ```
 
-   A **Support** button appears at the bottom right and opens the form. Options: `data-label` (button text), `data-color` (`#5865f2`), `data-lang` (`fr`, `en`, `es`, `de`, `it`, `pt`; otherwise the browser's language), `data-mode="inline"` (the form shows where the code is, height set with `data-height`).
+   A **Support** button appears at the bottom right and opens the form. Options: `data-label` (button text), `data-color` (`#5865f2`), `data-side` (`left` or `right`), `data-lang` (`fr`, `en`, `es`, `de`, `it`, `pt`; otherwise the browser's language), `data-mode="inline"` (the form shows where the code is, height set with `data-height`).
 
 The person gives their name (optional), their **e-mail address**, the subject if the space offers some, and their message. The ticket is theirs as in the [member space](./member-space) without Discord: the confirmation and the staff's answers reach them through the [e-mail of the instance](./instance#e-mail-of-the-instance), with the link to follow and answer in the member space. **Without the e-mail of the instance, the form stays unavailable.** Custom fields and the intake form are not asked by the widget. The visitor can attach up to 3 files, with the rules of the e-mail attachments. If the [public knowledge base](./member-space#public-knowledge-base) is online, the articles that look like the message are suggested while typing, each opened in a new tab.
+
+**Look and texts** sets, with a preview beside, the text, colour and side of the button, the title and the welcome message. A text left empty stays Datick's, in the visitor's language; yours is shown as you write it. An option written in the pasted code comes before these settings. A change takes up to 5 minutes to show on the site's button.
 
 **Anti-spam**, with no third party: a hidden field only robots fill in, at least 3 seconds between opening the form and sending it (signed time, valid 2 hours), **5 sends per hour per IP address**, **3 per e-mail address**, 60 new web tickets per hour for the space, the space's daily ticket limit and the blacklist. **New code** invalidates the code already pasted (in case of abuse); every change is in the journal.
 
@@ -471,6 +473,18 @@ The person gives their name (optional), their **e-mail address**, the subject if
 ### Live chat
 
 With **Offer live chat** ticked, the widget offers **Chat now** as soon as at least one staff member has the availability **Available** (and is not on holiday); otherwise it keeps the form. The visitor gives their name, address and question: a ticket opens (web channel, like a widget ticket), and the conversation shows in the widget. The staff answers from the ticket view as usual; the view says whether the visitor is **there**. While they are (seen less than 45 seconds ago), the answers are not also e-mailed to them; when they close the chat or leave, what follows goes by e-mail with the follow link, as for any web ticket. The ticket keeps the whole conversation; internal notes never show in the widget. Same protections as the form, plus 20 messages a minute.
+
+**The conversation is found again** when the visitor reloads the page or goes to another page of the same site, until they choose **End the conversation**, or for the time you set (1 day by default). On a shared computer, they tick **Shared computer**: it is forgotten when the tab is closed. If their browser refuses to keep data, the chat works but the conversation is lost with the page; they are told, and get what follows by e-mail.
+
+They can attach **files** (3 at a time, same rules as the form). Each side sees when the other is **writing**; the ticket says whether the last answer was **read**. An answer the visitor never displayed is e-mailed to them once they are gone.
+
+**Chat hours** picks a [calendar](./setting-up-sla): outside it, or when nobody is available, the visitor reads your away message and the next opening, and goes to the form without typing anything again.
+
+#### The « Site chats » page
+
+In the menu, as soon as the chat is on. It first shows **who is waiting, and since when**, then the conversations in progress, the visitors who left and the chats ended in the last 7 days. **Take** assigns you the ticket and opens it beside the list to answer. Only the tickets you may see are there.
+
+By default, the **Available** people are told on the dashboard when a visitor opens a chat: **Settings → Notifications → Site chat**.
 
 ### Question tree
 

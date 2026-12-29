@@ -9,6 +9,7 @@ const KNOWN_TYPES = [
   'note_update', 'presence', 'procedure', 'followed', 'stages', 'approval',
   'secret', // v12 (ROADMAP 4.10): a secret of a ticket was opened, received or erased
   'side', // v14.3: a conversation with a third party moved (utils/sideConversations.js)
+  'chat', // v23.2: a live chat of the site starts, moves, is read, ends (utils/liveChat.js)
   'call', // v13: a phone call rings, is answered, ends (utils/telephony.js)
   'resync', // v12: events were missed and are no longer kept: reload the data
   'notif_sync', // v12 (ROADMAP 3.4): notifications read or removed in another tab

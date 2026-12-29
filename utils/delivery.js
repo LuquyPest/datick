@@ -53,7 +53,7 @@ async function rolesOf(db, userId) {
   ]);
   const founder = me?.role === 'fondateur';
   return {
-    can: new Set(['assignee', 'assignees', 'followers', ...(team ? ['team'] : []), ...(org ? ['org_manager'] : []), ...(founder ? ['founders'] : [])]),
+    can: new Set(['assignee', 'assignees', 'followers', 'available', ...(team ? ['team'] : []), ...(org ? ['org_manager'] : []), ...(founder ? ['founders'] : [])]),
     mentionDm: !!Number(me?.notify_mention_dm), lowRating: (founder || !!chief) && !!Number(cfg?.low_rating_threshold ?? 2),
   };
 }
