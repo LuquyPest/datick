@@ -16,6 +16,7 @@ const visibleTemplates = async (db, userId, guildId) => [
 ];
 
 module.exports = {
+  visibleTemplates, // the buttons of the ticket propose the same ones (utils/ticketBar.js)
   data: new SlashCommandBuilder()
     .setName('template')
     .setDescription('Envoie un modèle de réponse au membre (et applique ses actions si c\'est une macro)')

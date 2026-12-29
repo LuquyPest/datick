@@ -14,6 +14,7 @@ const {
   blacklistedEmbed,
 } = require('../utils/dmEmbeds');
 const { ratingCommentButton, memberCloseConfirmButtons } = require('../utils/components');
+const ticketBar = require('../utils/ticketBar');
 
 // Open ticket owned by the member on an active guild (member close button).
 async function findOpenOwnedTicket(ticketId, ownerId, guildId) {
@@ -85,6 +86,8 @@ async function handleInteraction(client, interaction) {
       if ((interaction.isButton() || interaction.isAnySelectMenu?.()) && interaction.guildId && interaction.customId?.startsWith('setup:')) {
         return require('../commands/setup').handleComponent(client, interaction);
       }
+      // The card of a ticket, for the team (v23.0): its buttons, their lists and their windows
+      if (interaction.guildId && ticketBar.isOurs(interaction.customId)) return ticketBar.handle(client, interaction);
 
       if (interaction.isButton()) {
 
@@ -302,8 +305,8 @@ async function handleInteraction(client, interaction) {
           let newPage = currentPage;
           if (action === 'prev') newPage -= 1;
           if (action === 'next') newPage += 1;
-          const { embed, totalPages, safePage } = buildOldTicketsPageEmbed(userId, tickets, newPage, 5);
-          return interaction.update({ embeds: [embed], components: [oldTicketsPaginationButtons(userId, safePage, totalPages)] });
+          const { embed, totalPages, safePage } = buildOldTicketsPageEmbed(userId, tickets, newPage, 5, L);
+          return interaction.update({ embeds: [embed], components: [oldTicketsPaginationButtons(userId, safePage, totalPages, L)] });
         }
 
         const ticket = await tm.getOpenTicketByChannelId(interaction.channelId);

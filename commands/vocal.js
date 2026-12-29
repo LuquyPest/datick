@@ -23,6 +23,6 @@ module.exports = {
       return interaction.editReply({ content: closed ? L('vocal.closed') : L('vocal.none') });
     }
     const r = await tm.openVoiceChannel(ticket.id, interaction.user);
-    await interaction.editReply({ content: r.ok ? `🔊 <#${r.channel.id}>` : `❌ ${r.error}` });
+    await interaction.editReply({ content: r.ok ? `🔊 <#${r.channel.id}>` : require('../utils/staffErrors').refusal(L, r.error) });
   },
 };

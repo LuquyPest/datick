@@ -104,6 +104,7 @@ const FIELD_MAP = {
   aiTranslate:              'ai_translate', // v12.4 (utils/aiTranslate.js)
   kbSemantic:               'kb_semantic', // v12 (utils/kbSemantic.js)
   messageColors:            'message_colors', // v12.1 (utils/messageColors.js)
+  ticketButtons:            'ticket_buttons', // v23.0 (utils/ticketCard.js)
   // v5.1 — priority matrix (utils/priorityMatrix.js)
   priorityMatrixEnabled:    'priority_matrix_enabled',
   priorityMatrix:           'priority_matrix',
@@ -132,6 +133,7 @@ const VALIDATORS = {
   aiTranslate:              v => v === 0 || v === 1 || v === true || v === false,
   kbSemantic:               v => v === 0 || v === 1 || v === true || v === false,
   messageColors:            v => v === null || require('../../utils/messageColors').valid(v),
+  ticketButtons:            v => v === null || require('../../utils/ticketCard').validButtons(v),
   aiInstructions:           v => v === null || (typeof v === 'string' && v.length <= require('../../utils/aiAssist').INSTRUCTIONS_MAX),
   resolutionAutocloseDays:  v => Number.isInteger(v) && v >= 0 && v <= 90,
   priorityMatrixEnabled:    v => v === 0 || v === 1 || v === true || v === false,
@@ -221,14 +223,16 @@ const VALIDATORS = {
 };
 
 // Fields stored as JSON in the DB
-const JSON_FIELDS = new Set(['ticket_subjects', 'support_role_ids', 'chief_role_ids', 'webhook_events', 'subject_welcome_messages', 'ip_allowlist', 'subject_sla', 'ticket_type_labels', 'subject_types', 'priority_matrix', 'portal_links', 'message_colors']);
+const JSON_FIELDS = new Set(['ticket_subjects', 'support_role_ids', 'chief_role_ids', 'webhook_events', 'subject_welcome_messages', 'ip_allowlist', 'subject_sla', 'ticket_type_labels', 'subject_types', 'priority_matrix', 'portal_links', 'message_colors', 'ticket_buttons']);
 
 function dbRow2Api(row) {
   const out = {};
   for (const [apiKey, dbCol] of Object.entries(FIELD_MAP)) {
     if (dbCol in row) {
       let val = row[dbCol];
-      if (JSON_FIELDS.has(dbCol)) val = parseJsonField(val, ['subject_welcome_messages', 'subject_sla', 'ticket_type_labels', 'subject_types'].includes(dbCol) ? {} : ['priority_matrix', 'message_colors'].includes(dbCol) ? null : []);
+      // Nothing chosen: every button, said as such (an empty list is a choice too: none)
+      if (dbCol === 'ticket_buttons') val = parseJsonField(val, null) || require('../../utils/ticketCard').BUTTONS;
+      else if (JSON_FIELDS.has(dbCol)) val = parseJsonField(val, ['subject_welcome_messages', 'subject_sla', 'ticket_type_labels', 'subject_types'].includes(dbCol) ? {} : ['priority_matrix', 'message_colors'].includes(dbCol) ? null : []);
       out[apiKey] = val;
     }
   }
@@ -448,6 +452,8 @@ async function writeUpdates(req, updates, { source = 'settings', restoredFrom = 
       .map(k => [k, SECRET_FIELDS.has(k) && updates[k] ? '[modifié]' : updates[k]])),
     req.guildDb
   );
+  // The buttons and the language show on every card in the channels (utils/ticketCard.js)
+  if (['ticketButtons', 'staffLanguage', 'internalNotesEnabled', 'priorityMatrixEnabled'].some(k => k in changes)) require('../../utils/ticketCard').touchAll(req.guildId).catch(() => null);
   // Another calendar for the space: the deadlines in business hours move (utils/slaPolicies.js)
   if ('calendarId' in updates) await require('../../utils/slaPolicies').refreshOpenTickets(req.guildDb).catch(() => null);
   // The OVH watch commands appear on the server when it is turned on, and leave when it is off

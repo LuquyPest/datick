@@ -5,6 +5,7 @@ import { KIND_LABELS, MESSAGE_KINDS, TONE_LABELS } from '../utils/messageColors'
 import { eventLabel } from '../utils/webhookEvents';
 import { EVENT_LABELS, RulePhrase } from '../components/NotificationsEditor';
 import { sameValue } from './configValues';
+import { BUTTON_WORDS } from '../utils/ticketButtons';
 
 // A setting and its value in words (v22.0): in the summary before saving, when two people changed the
 // same thing, and in the line that says where a part of a page stands. What people typed is never translated.
@@ -51,6 +52,7 @@ export function value(field, v, ctx = {}) {
   if (field === 'ticketTypeLabels') return list(v, k => TYPE_WORDS[k], own);
   if (field === 'messageColors') return list(v, k => KIND_LABELS[k], t => TONE_LABELS[t]);
   if (field === 'supportRoleIds' || field === 'chiefRoleIds') return own(v.map(id => `@${ctx.roles?.find(r => r.id === id)?.name || id}`).join(', '));
+  if (field === 'ticketButtons') return v.map((b, i) => <React.Fragment key={b}>{i > 0 && ', '}<span>{BUTTON_WORDS[b]}</span></React.Fragment>);
   if (field === 'webhookEvents') return v.map((e, i) => <React.Fragment key={e}>{i > 0 && ', '}<span>{eventLabel(e)}</span></React.Fragment>);
   if (Array.isArray(v)) return own(v.map(x => (x && typeof x === 'object' ? x.label || x.url : x)).join(', '));
   if (typeof v === 'object') return `${Object.keys(v).length} élément(s)`;
@@ -64,7 +66,7 @@ function notifications(before, after) {
 }
 
 // What changes, line by line: [{ what?, before, after }]. A list says what comes and what goes
-const lists = { ticketSubjects: x => own(x), webhookEvents: x => eventLabel(x) };
+const lists = { ticketSubjects: x => own(x), webhookEvents: x => eventLabel(x), ticketButtons: x => BUTTON_WORDS[x] };
 export function lines(field, before, after, ctx = {}) {
   if (field === 'notificationRules') return notifications(before, after);
   const role = id => own(`@${ctx.roles?.find(r => r.id === id)?.name || id}`);

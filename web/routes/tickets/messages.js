@@ -10,7 +10,8 @@ const { ticketDmComponents } = require('../../../utils/components');
 const { t, sendToMember } = require('../../../utils/i18n');
 const { parseJsonField } = require('../../../utils/jsonField');
 const multer = require('multer');
-const { getManager, hasPerm, loadTicket, traceConfidential } = require('./common');
+const A = require('../../../utils/ticketActions');
+const { ctxOf, getManager, hasPerm, loadTicket, refused, traceConfidential } = require('./common');
 
 router.get('/:id/notes', async (req, res) => {
   try {
@@ -112,52 +113,13 @@ router.put('/:id/attachments/:fileId/access', async (req, res) => {
 
 router.post('/:id/notes', async (req, res) => {
   try {
-    const ticket = await loadTicket(req, res, 'reply_ticket');
+    const ticket = await loadTicket(req, res, A.NEEDS.note);
     if (!ticket) return;
-
-    const { content } = req.body;
-    if (!content || typeof content !== 'string' || !content.trim()) {
-      return res.status(400).json({ error: 'Contenu requis' });
-    }
-    if (content.length > 2000) {
-      return res.status(400).json({ error: 'Contenu trop long (max 2000 caractères)' });
-    }
-
-    const secrets = require('../../../utils/ticketSecrets');
-    const safe = await secrets.guardOutgoing(req, res, ticket, content.trim(), { internal: true });
-    if (!safe) return;
-    const trimmed = safe.content;
-    await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'ticket_note', ticketId: ticket.id, details: { excerpt: trimmed.slice(0, 120) } });
-    const result = await req.guildDb(
-      'INSERT INTO ticket_notes (ticket_id, author_id, author_tag, content, source) VALUES (?, ?, ?, ?, "web")',
-      [ticket.id, req.session.user.id, req.session.user.username, trimmed]
-    );
-    await secrets.keep(req.guildDb, { ticketId: ticket.id, noteId: result.insertId, sealed: safe.sealed, author: dashboardActor(req) });
-    await require('../../../utils/ticketDrafts').clear(req.guildDb, req.session.user.id, ticket.id, 'note');
-    require('../../../utils/webhookEmitter').fireNoteWebhook(req.guildDb, { ticketId: ticket.id, noteId: result.insertId, author: req.session.user.username, via: 'dashboard' });
-
-    const client = req.app.locals.client;
-    if (client && ticket.channel_id && ticket.status === 'open') {
-      const channel = await client.channels.fetch(ticket.channel_id).catch(() => null);
-      if (channel) {
-        const L = await require('../../../utils/staffI18n').staffT(req.guildId, { client });
-        await channel.send(`${L('note.dashboard', { by: req.session.user.username })}\n${trimmed}`).catch(() => null);
-      }
-    }
-
-    const note = {
-      id: result.insertId,
-      author_id: req.session.user.id,
-      author_tag: req.session.user.username,
-      content: trimmed,
-      source: 'web',
-      created_at: new Date(),
-      ...(safe.sealed.length ? { hidden: await secrets.hiddenOf(req.guildDb, ticket.id, result.insertId) } : {}),
-    };
-    broadcast('note', { ticketId: ticket.id, note }, req.guildId);
-    require('../../../utils/followers').notifyFollowers(req.guildDb, req.guildId, ticket, { kind: 'note', by: req.session.user.username, byId: req.session.user.id, excerpt: trimmed }).catch(() => null);
-    const mentioned = await require('../../../utils/mentions').notifyMentions(req.guildDb, client, req.guildId, ticket, trimmed, req.session.user);
-    res.json({ ...note, mentioned });
+    const r = await A.addNote(ctxOf(req), ticket, {
+      content: req.body?.content, secrets: req.body?.secrets,
+      post: async (channel, text) => channel.send(`${(await require('../../../utils/staffI18n').staffT(req.guildId, { client: req.app.locals.client }))('note.dashboard', { by: req.session.user.username })}\n${text}`),
+    });
+    if (!refused(res, r)) res.json({ ...r.note, mentioned: r.mentioned });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -282,29 +244,16 @@ router.post('/:id/reply-file', (req, res, next) => uploadOne(req, res, err => {
 // permission; refused or impossible actions are reported, not fatal.
 router.post('/:id/apply-template', async (req, res) => {
   try {
-    const ticket = await loadTicket(req, res, 'reply_ticket');
+    const ticket = await loadTicket(req, res, A.NEEDS.template);
     if (!ticket) return;
     if (ticket.status !== 'open') return res.status(400).json({ error: 'Ticket fermé' });
-    const tpl = await require('../templates').visibleTemplate(req, req.body.templateId);
-    if (!tpl) return res.status(404).json({ error: 'Modèle introuvable' });
-    const content = typeof req.body.content === 'string' ? req.body.content.trim() : '';
-    if (!content) return res.status(400).json({ error: 'Contenu requis' });
-    if (content.length > 2000) return res.status(400).json({ error: 'Contenu trop long (max 2000)' });
-    if (!(await require('../../../utils/ticketEditGuard').checkReply(req, res, ticket))) return;
-
-    const safe = await require('../../../utils/ticketSecrets').guardOutgoing(req, res, ticket, content);
-    if (!safe) return;
-    await sendStaffReply(req, ticket, { content: safe.content, anonymous: !!req.body.anonymous });
-    if (tpl.scope === 'instance') await require('../../../utils/instanceTemplates').countInstanceTemplateUse(tpl.id);
-    else await req.guildDb('UPDATE reply_templates SET use_count = use_count + 1 WHERE id = ?', [tpl.id]);
-
-    const tm = getManager(req);
-    const { applied, warnings } = await require('../../../utils/macroActions').applyMacroActions({
-      client: req.app.locals.client, db: req.guildDb, guildId: req.guildId, tm, ticket, actions: tpl.actions, actor: dashboardActor(req), can: p => hasPerm(req, p),
+    const template = await require('../templates').visibleTemplate(req, req.body.templateId);
+    if (!template) return res.status(404).json({ error: 'Modèle introuvable' });
+    const r = await A.sendTemplate(ctxOf(req), ticket, {
+      template, content: req.body.content, secrets: req.body.secrets, since: Number(req.body.since), force: [true, 'true'].includes(req.body.force),
+      send: content => sendStaffReply(req, ticket, { content, anonymous: !!req.body.anonymous }),
     });
-    const [fresh] = await req.guildDb('SELECT status, stage, priority FROM tickets WHERE id = ?', [ticket.id]);
-    broadcast('ticket', { id: ticket.id, ...fresh, assignees: await tm.getAssignees(ticket.id) }, req.guildId);
-    res.json({ ok: true, applied, warnings, ticket: fresh });
+    if (!refused(res, r)) res.json(r);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur' });

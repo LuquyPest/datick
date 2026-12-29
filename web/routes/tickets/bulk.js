@@ -5,7 +5,8 @@ const { broadcast } = require('../../../utils/sse');
 const { visibilityFilter } = require('../../../utils/gradePermissions');
 const { syncAfterTagChange } = require('../../../utils/channelVisibility');
 const { recordEvent, dashboardActor } = require('../../../utils/audit');
-const { VALID_PRIORITY, findAssignableStaff, getManager, hasPerm, isStage, notifyAssignment } = require('./common');
+const A = require('../../../utils/ticketActions');
+const { VALID_PRIORITY, ctxOf, findAssignableStaff, getManager, hasPerm, isStage } = require('./common');
 const { sendStaffReply } = require('./messages');
 
 // Permission needed by each bulk action (on top of view_tickets); tickets the user cannot see are ignored
@@ -137,7 +138,7 @@ router.post('/bulk', async (req, res) => {
         if (!target) continue;
         if (await tm.addAssignee(ticket.id, target, me)) {
           affected++;
-          await notifyAssignment(req, ticket, `👥 <@${target.id}> a été assigné au ticket par **${me.username}** (dashboard).`);
+          await A.assignmentChanged(ctxOf(req), ticket, 'tm.given', { uid: target.id, by: me.username });
         }
       }
       return res.json({ ok: true, affected });

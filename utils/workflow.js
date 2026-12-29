@@ -239,6 +239,6 @@ async function simulate(db, body, ticket, can) {
 }
 
 module.exports = {
-  ANY, MAX_TRANSITIONS, MAX_VERSIONS, SCOPE_KEYS, settings, validate, save, check, options, unreachable, scopeChoices,
+  LABELS, ANY, MAX_TRANSITIONS, MAX_VERSIONS, SCOPE_KEYS, settings, validate, save, check, options, unreachable, scopeChoices,
   getDraft, saveDraft, clearDraft, listVersions, getVersion, simulate,
 };

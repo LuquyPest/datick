@@ -17,6 +17,7 @@ const JOBS = {
   'email-fetch':         { every: 60 * 1000,      run: client => require('./emailTickets').runEmailFetch(client) },
   'email-outbox':        { every: 60 * 1000,      run: () => require('./emailOutbox').runOutbox() },
   'webhook-retry':       { every: 60 * 1000,      run: () => require('./webhookDeliveries').runRetries() },
+  'ticket-cards':        { discord: true, every: 60 * 1000, run: client => require('./ticketCard').flush(client) }, // v23.0
   'ticket-wake':         { every: 60 * 1000,      run: client => require('./snooze').runWakeups(client) },
   'trash-purge':         { every: 6 * 3600 * 1000, run: () => require('./ticketTrash').runPurge() },
   'draft-purge':         { every: 24 * 3600 * 1000, run: () => require('./ticketDrafts').runPurge() },

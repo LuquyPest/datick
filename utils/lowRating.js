@@ -28,12 +28,13 @@ async function notifyLowRating(db, client, guildId, ticketId, rating) {
       // No DM while this person is not to be disturbed (it stays in their centre)
       const user = await require('./notificationCenter').isQuiet(db, r.user_id).catch(() => false) ? null : await client?.users.fetch(r.user_id).catch(() => null);
       if (!user) continue;
+      const L = await require('./staffI18n').forPerson(r.user_id, guildId, client);
       const embed = new EmbedBuilder()
         .setColor(0xed4245)
         .setAuthor({ name: `${client.guilds.cache.get(guildId)?.name || 'Support'} · Ticket #${ticket.id}${ticket.subject ? ` — ${ticket.subject}` : ''}`.slice(0, 256) })
-        .setDescription(`**${stars}** — ${ticket.owner_tag} a donné une note de **${rating}/5**.\nQuelqu'un peut le recontacter depuis la fiche du ticket.`)
+        .setDescription(L('low.body', { stars, who: ticket.owner_tag, n: rating }))
         .setTimestamp();
-      if (base) embed.setTitle('Ouvrir le ticket').setURL(`${base.replace(/\/$/, '')}/tickets/${ticket.id}`);
+      if (base) embed.setTitle(L('dm.open')).setURL(`${base.replace(/\/$/, '')}/tickets/${ticket.id}`);
       await user.send({ embeds: [embed] }).catch(() => null);
     }
     return recipients.map(r => r.user_id);

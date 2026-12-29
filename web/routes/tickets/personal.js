@@ -3,27 +3,25 @@ const express = require('express');
 const router = express.Router();
 const { broadcast } = require('../../../utils/sse');
 const { visibilityFilter } = require('../../../utils/gradePermissions');
-const { dashboardActor } = require('../../../utils/audit');
 const presence = require('../../../utils/ticketPresence');
-const { hasPerm, loadTicket } = require('./common');
+const A = require('../../../utils/ticketActions');
+const { ctxOf, hasPerm, loadTicket, refused } = require('./common');
 
 // v12: POST /api/tickets/:id/snooze { until } — waiting until a date (utils/snooze.js); DELETE: wake up now
 router.post('/:id/snooze', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
-    const r = await require('../../../utils/snooze').snooze({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticket, until: req.body?.until, actor: dashboardActor(req) });
-    if (r.error) return res.status(400).json({ error: r.error });
-    res.json(r);
+    const r = await A.snooze(ctxOf(req), ticket, { until: req.body?.until ?? undefined, expected: req.body?.expected });
+    if (!refused(res, r)) res.json(r);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 router.delete('/:id/snooze', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
-    const woke = await require('../../../utils/snooze').wake({ db: req.guildDb, client: req.app.locals.client, guildId: req.guildId, ticketId: ticket.id, actor: dashboardActor(req), reason: 'manual' });
-    if (!woke) return res.status(400).json({ error: 'Ce ticket n\'est pas en attente' });
-    res.json({ ok: true });
+    const r = await A.snooze(ctxOf(req), ticket, { until: null, expected: req.body?.expected });
+    if (!refused(res, r)) res.json(r);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
 

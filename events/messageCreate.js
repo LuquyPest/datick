@@ -108,7 +108,7 @@ async function openTicketForGuildInLang(user, content, attachments, guildEntry, 
       const alertCh = await fetchGuildChannel(client, guildId, config.spam_alert_channel_id);
       if (alertCh?.isTextBased()) {
         await alertCh.send(
-          `⚠️ **Anti-spam** : \`${user.username}\` (${user.id}) a tenté d'ouvrir un ${dailyCount + 1}e ticket (limite : ${maxPerDay}).`
+          (await require('../utils/staffI18n').staffT(guildId, { client }))('spam.alert', { name: user.username, uid: user.id, n: dailyCount + 1, max: maxPerDay })
         ).catch(() => null);
       }
     }
@@ -179,7 +179,7 @@ async function openTicketForGuildInLang(user, content, attachments, guildEntry, 
     await saveFieldValues(db, result.ticket.id, opts.fieldValues);
     // v12: the restricted fields stay out of the channel (seen by all the Discord staff)
     const lines = (await fieldsForTicket(db, result.ticket.id)).filter(f => f.value && !f.restricted).map(f => `**${f.label}** : ${f.value}`);
-    if (lines.length) await result.channel?.send(`📋 **Informations du membre**\n${lines.join('\n')}`.slice(0, 2000)).catch(() => null);
+    if (lines.length) await result.channel?.send(`${(await require('../utils/staffI18n').staffT(guildId, { client }))('tm.memberInfo')}\n${lines.join('\n')}`.slice(0, 2000)).catch(() => null);
   }
   await tm.sendWelcomeDm(user, result.created, subject || null, result.ticket?.id);
   if (result.created) {

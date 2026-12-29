@@ -9989,8 +9989,8 @@ async function main() {
     const resS = await createManager(db, fakeClient, G).createTicket({ id: '200000000000000071', username: 'member71', tag: 'member71', send: async () => {} }, 'Hello', [], 'Lang test', { forceNew: true });
     const posted = sent.slice(before).map(x => x.p);
     const card = posted.find(p => p?.embeds?.[0]?.data?.author?.name);
-    const btns = card?.components?.[0]?.components?.map(b => b.data.label) || [];
-    check('staff: salon du ticket en anglais (fiche, boutons)', card?.embeds[0].data.author.name === 'New ticket' && card.embeds[0].data.fields.some(f => f.name === '📂 Subject') && btns.includes('🔒 Close the ticket'), JSON.stringify([card?.embeds?.[0]?.data, btns]));
+    const btns = (card?.components || []).flatMap(row => row.components.map(b => b.data.label)); // v23.0: the bar has two lines
+    check('staff: salon du ticket en anglais (fiche, boutons)', card?.embeds[0].data.author.name === 'New ticket' && card.embeds[0].data.fields.some(f => f.name === '📂 Subject') && ['Take / Leave', 'Priority', '🔒 Close the ticket'].every(b => btns.includes(b)), JSON.stringify([card?.embeds?.[0]?.data, btns]));
     const userMsg = posted.find(p => p?.embeds?.[0]?.data?.author?.name?.endsWith('· user'));
     check('staff: message du membre recopié avec les mots du staff', !!userMsg, JSON.stringify(posted.map(p => p?.embeds?.[0]?.data?.author)));
     await db("UPDATE tickets SET status = 'closed' WHERE id = ?", [resS.ticket.id]);
@@ -14338,6 +14338,7 @@ async function main() {
   await require('./messaging').testMessaging({ check, req, app, db, G, sessions, fakeClient, redis, base: `http://127.0.0.1:${config.webServerPort}` });
 
   await require('./examples').testExamples({ check, req, app, db, sid: sessions.F, base: `http://127.0.0.1:${config.webServerPort}`, guildId: G });
+  await require('./discordTeam').testDiscordTeam({ check, req, app, db, G, sessions, mkSession: mk, fakeClient, channels, mkChannel });
   await require('./clientNotes').testClientNotes({ check, req, app, db, G, sessions, mkSession: mk });
 
   // ── v12 (ROADMAP 4.3): every route attacked from space A towards space B ──

@@ -22,6 +22,6 @@ module.exports = {
       client, db, tm, guildId: interaction.guildId, member: interaction.options.getUser('membre'), staff: interaction.user,
       subject: interaction.options.getString('sujet'), message: interaction.options.getString('message'),
     });
-    await interaction.editReply({ content: r.error ? `❌ ${r.error}` : L('contact.opened', { id: r.ticket.id, channel: r.channel.virtual ? L('inDashboard') : `<#${r.channel.id}>` }) });
+    await interaction.editReply({ content: r.error ? require('../utils/staffErrors').refusal(L, r.error) : L('contact.opened', { id: r.ticket.id, channel: r.channel.virtual ? L('inDashboard') : `<#${r.channel.id}>` }) });
   },
 };

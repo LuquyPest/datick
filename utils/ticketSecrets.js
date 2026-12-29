@@ -241,27 +241,31 @@ async function erase(db, { guildId, ticket, id, actor }) {
 // and kept aside) or 'send' (as it is). Without it, 409 with what was recognised, nothing is sent.
 // → { content, sealed } or null when the answer was sent.
 async function guardOutgoing(req, res, ticket, content, { internal = false } = {}) {
+  const r = await checkOutgoing({ db: req.guildDb, guildId: req.guildId, ticket, content, choice: req.body?.secrets, internal, actor: require('./audit').dashboardActor(req) });
+  if (!r.error) return r;
+  res.status(r.status).json({ error: r.error, ...(r.secret ? { secret: r.secret } : {}) });
+  return null;
+}
+// The same without a request (v23, utils/ticketActions.js) → { content, sealed } or { status, error, secret? }
+async function checkOutgoing({ db, guildId, ticket, content, choice, internal = false, actor }) {
   const types = scan.typesOf(content);
-  if (!types.length || req.body?.secrets === 'send' || await mode(req.guildDb) === 'off') return { content, sealed: [] };
-  const choice = req.body?.secrets;
+  if (!types.length || choice === 'send' || await mode(db) === 'off') return { content, sealed: [] };
   if (choice === 'mask' && internal) { const h = hide(content); return { content: h.text, sealed: h.sealed }; }
   if (choice === 'link' && !internal) {
-    const actor = require('./audit').dashboardActor(req);
     const found = scan.mask(content).secrets;
     // Counted before any link is made
     const length = content.length - found.reduce((n, s) => n + s.value.length, 0) + found.length * (linkUrl('').length + 90);
-    if (length > 2000) { res.status(400).json({ error: 'Contenu trop long (max 2000)' }); return null; }
+    if (length > 2000) return fail('Contenu trop long (max 2000)');
     const links = new Map();
     for (const s of found) {
       if (links.has(s.value)) continue;
-      const made = await createLink({ db: req.guildDb, guildId: req.guildId, ticket, kind: 'share', value: s.value, type: s.type, hours: HOURS.at(-1), actor });
-      if (made.error) { res.status(made.status).json({ error: made.error }); return null; }
+      const made = await createLink({ db, guildId, ticket, kind: 'share', value: s.value, type: s.type, hours: HOURS.at(-1), actor });
+      if (made.error) return made;
       links.set(s.value, made.url);
     }
     return { content: scan.replaceSecrets(content, v => links.get(v)), sealed: [] };
   }
-  res.status(409).json({ error: 'Ce message semble contenir un secret : recharge la page pour choisir quoi en faire', secret: { types } });
-  return null;
+  return { status: 409, error: 'Ce message semble contenir un secret : recharge la page pour choisir quoi en faire', secret: { types } };
 }
 
 // ── Nightly ──
@@ -273,4 +277,4 @@ async function purge(db) {
   return (links.affectedRows || 0) + (kept.affectedRows || 0);
 }
 
-module.exports = { MODES, HOURS, VALUE_MAX, LABEL_MAX, KEEP_DAYS, mode, hide, hideOnArrival, keep, notKept, hiddenOf, maskNote, createLink, findByToken, whyGone, readAgain, openShare, give, list, reveal, erase, guardOutgoing, purge };
+module.exports = { MODES, HOURS, VALUE_MAX, LABEL_MAX, KEEP_DAYS, mode, hide, hideOnArrival, keep, notKept, hiddenOf, maskNote, createLink, findByToken, whyGone, readAgain, openShare, give, list, reveal, erase, guardOutgoing, checkOutgoing, purge };

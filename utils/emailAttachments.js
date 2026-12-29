@@ -167,7 +167,9 @@ async function write(db, guildId, ticketId, noteId, decisions, sideMessageId = n
 async function postToChannel(channel, rows) {
   if (!channel || channel.virtual || !rows.length) return;
   const files = rows.filter(r => r.size <= DISCORD_MAX).slice(0, 10).map(r => ({ attachment: r.buffer, name: r.filename }));
-  if (files.length) await channel.send({ content: '📎 Pièces jointes reçues par e-mail', files }).catch(() => null);
+  if (!files.length) return;
+  const L = await require('./staffI18n').staffT(channel.guildId || channel.guild?.id || null, { client: channel.client });
+  await channel.send({ content: L('tm.mailFiles'), files }).catch(() => null);
 }
 
 const listForTicket = (db, ticketId) => db(

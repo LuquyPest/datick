@@ -34,16 +34,16 @@ function closeConfirmationButtons(L = fr) {
   );
 }
 
-function oldTicketsPaginationButtons(userId, page, totalPages) {
+function oldTicketsPaginationButtons(userId, page, totalPages, L = fr) {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`oldtickets_prev_${userId}_${page}`)
-      .setLabel('◀ Précédent')
+      .setLabel(`◀ ${L('bar.prev')}`)
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(page <= 0),
     new ButtonBuilder()
       .setCustomId(`oldtickets_next_${userId}_${page}`)
-      .setLabel('Suivant ▶')
+      .setLabel(`${L('bar.next')} ▶`)
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(page >= totalPages - 1)
   );

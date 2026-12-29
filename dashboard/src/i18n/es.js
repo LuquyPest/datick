@@ -9750,6 +9750,33 @@ export const ENTRIES = [
   ["exemple-de-secret", "ejemplo-de-secreto"],
   ["Pages vues par les clients", "Páginas que ven los clientes"],
   ["Validation, signature, solution, enquête, secret, invitation… : ce que voit la personne qui ouvre un lien, sans en créer un vrai.", "Aprobación, firma, solución, encuesta, secreto, invitación…: lo que ve quien abre un enlace, sin crear uno real."],
+  // v12 : v23.0 : boutons du ticket
+  ["Les huit boutons", "Los ocho botones"],
+  ["L'essentiel", "Lo esencial"],
+  ["Les actions de tous les jours, le reste dans « Plus »", "Las acciones de cada día, el resto en «Más»"],
+  ["Comme avant", "Como antes"],
+  ["Fermer et Transcript seulement", "Solo Cerrar y Transcripción"],
+  ["Choix prêts", "Opciones listas"],
+  ["Boutons montrés", "Botones visibles"],
+  ["Aperçu du message d'ouverture et de ses boutons", "Vista previa del mensaje de apertura y sus botones"],
+  ["Où en est ce ticket", "Situación de este ticket"],
+  ["Transcript", "Transcripción"],
+  ["Prendre / Laisser", "Asumir / Dejar"],
+  ["Répondre avec un modèle", "Responder con una plantilla"],
+  ["En attente jusqu'à", "En espera hasta"],
+  ["S'attribuer le ticket, ou le rendre.", "Asignarse el ticket, o devolverlo."],
+  ["Choisir une réponse type, la relire, la modifier, l'envoyer.", "Elegir una respuesta tipo, releerla, modificarla y enviarla."],
+  ["Changer le statut, selon le workflow.", "Cambiar el estado, según el workflow."],
+  ["Changer la priorité.", "Cambiar la prioridad."],
+  ["Donner le ticket à une personne ou à une équipe.", "Dar el ticket a una persona o a un equipo."],
+  ["Mettre le ticket de côté jusqu'à une date.", "Dejar el ticket a un lado hasta una fecha."],
+  ["Écrire une note que le demandeur ne voit pas.", "Escribir una nota que el solicitante no ve."],
+  ["Les actions retirées de la barre, proposer une solution, passer au niveau suivant, changer le titre, ouvrir un salon vocal, ouvrir dans le dashboard.", "Las acciones quitadas de la barra, proponer una solución, pasar al siguiente nivel, cambiar el título, abrir un canal de voz, abrir en el dashboard."],
+  ["Boutons du ticket", "Botones del ticket"],
+  ["Boutons du ticket sur Discord", "Botones del ticket en Discord"],
+  ["Ce que l'équipe peut faire depuis le salon ou le fil du ticket, sous le message d'ouverture. Chacun n'y fait que ce que son grade permet.", "Lo que el equipo puede hacer desde el canal o el hilo del ticket, bajo el mensaje de apertura. Cada persona solo hace lo que su grado permite."],
+  ["Les notes internes sont désactivées : ce bouton ne s'affiche pas.", "Las notas internas están desactivadas: este botón no se muestra."],
+  ["Le statut, la priorité, l'attribution et le délai restent à jour, même changés depuis le dashboard. Fermer et Transcript sont toujours là. Les tickets ouverts sont remis à jour après l'enregistrement.", "El estado, la prioridad, la asignación y el plazo se mantienen al día, aunque cambien desde el dashboard. Cerrar y Transcripción están siempre ahí. Los tickets abiertos se actualizan tras guardar."],
 ];
 
 export const TEMPLATES = [
@@ -11982,4 +12009,6 @@ export const TEMPLATES = [
   ["{} jour(s) avant la date", "{1} día(s) antes de la fecha"],
   ["« {} » : un nombre de jours entre 0 et {}", "«{1}»: un número de días entre 0 y {2}"],
   ["Remplir : {}", "Rellenar: {1}"],
+  // v12 : v23.0 : boutons du ticket
+  ["{} bouton(s) sur {}", "{1} botón(es) de {2}"],
 ];

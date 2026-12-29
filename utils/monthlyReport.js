@@ -178,9 +178,10 @@ async function sendMonthlyReports(client) {
       line = { kind: 'monthly', name: month, format: 'pdf', recipients: [{ channel: cfg.monthly_report_channel_id }] };
       if (!channel?.isTextBased?.()) { await write({ result: 'failed', reason: 'channel' }); continue; }
       const stats = await computeMonthlyStats(db, month);
+      const L = await require('./staffI18n').staffT(guild_id, { client });
       const pdf = await renderReportPdf(stats, guild_name || guild_id);
       await channel.send({
-        content: `📊 **Rapport mensuel — ${stats.label}** : ${stats.opened} ticket(s) ouverts, ${stats.closed} fermés${stats.satisfaction.average != null ? `, satisfaction ${stats.satisfaction.average}/5` : ''}.`,
+        content: `${L('monthly.message', { month: new Date(`${month}-15T12:00:00Z`).toLocaleDateString(L.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }), opened: stats.opened, closed: stats.closed })}${stats.satisfaction.average != null ? `, ${L('monthly.rating', { n: stats.satisfaction.average })}` : ''}.`,
         files: [{ attachment: pdf, name: `rapport-${month}.pdf` }],
       });
       sent++;

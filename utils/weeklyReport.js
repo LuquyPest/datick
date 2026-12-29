@@ -5,7 +5,7 @@ const { fetchGuildChannel } = require('./discordGuard');
 const { getGuildConfig } = require('./ticketManager');
 
 function fmt(seconds) {
-  if (!seconds) return 'N/A';
+  if (!seconds) return '—';
   const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60);
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
@@ -42,37 +42,38 @@ async function sendWeeklyReportForGuild(client, guildId) {
   let stats;
   try { stats = await computeWeeklyStats(db); } catch (err) { await write({ result: 'failed', reason: 'build' }); throw err; }
   const { staff: leaderboard } = stats;
+  const L = await require('./staffI18n').staffT(guildId, { client });
   const MEDALS = ['🥇', '🥈', '🥉'];
   const leaderboardStr = leaderboard.length > 0
     ? leaderboard.map((s, i) => {
         const medal = MEDALS[i] || `**${i + 1}.**`;
         const rating = s.rating ? ` · ⭐ ${s.rating}` : '';
         const resp = s.responseSeconds ? ` · ⏱ ${fmt(s.responseSeconds)}` : '';
-        return `${medal} **${s.name}** — ${s.closed} fermés · ${s.claimed} claims${resp}${rating}`;
+        return `${medal} **${s.name}** — ${L('week.line', { closed: s.closed, claimed: s.claimed })}${resp}${rating}`;
       }).join('\n')
-    : '_Aucune activité cette semaine_';
+    : `_${L('week.idle')}_`;
 
   const { to: now, from: weekAgo } = stats;
 
   const statsEmbed = new EmbedBuilder()
     .setColor(0x6366f1)
-    .setTitle('📊 Rapport hebdomadaire — Support')
-    .setDescription(`Semaine du ${weekAgo.toLocaleDateString('fr-FR')} au ${now.toLocaleDateString('fr-FR')}`)
+    .setTitle(L('week.title'))
+    .setDescription(L('week.range', { from: weekAgo.toLocaleDateString(L.locale), to: now.toLocaleDateString(L.locale) }))
     .addFields(
-      { name: '🎫 Ouverts',            value: String(stats.opened),   inline: true },
-      { name: '✅ Fermés',             value: String(stats.closed),   inline: true },
-      { name: '⏳ Non claim',          value: String(stats.unclaimed), inline: true },
-      { name: '⚡ Tps réponse moy.',   value: fmt(stats.responseSeconds),     inline: true },
-      { name: '🏁 Tps résolution moy.', value: fmt(stats.resolutionSeconds),     inline: true },
+      { name: L('week.opened'), value: String(stats.opened),   inline: true },
+      { name: L('week.closed'), value: String(stats.closed),   inline: true },
+      { name: L('week.free'), value: String(stats.unclaimed), inline: true },
+      { name: L('week.response'), value: fmt(stats.responseSeconds),     inline: true },
+      { name: L('week.resolution'), value: fmt(stats.resolutionSeconds),     inline: true },
       { name: '​',                value: '​',            inline: true }
     )
     .setTimestamp();
 
   const leaderboardEmbed = new EmbedBuilder()
     .setColor(0x22c55e)
-    .setTitle('🏆 Classement staff — 7 derniers jours')
+    .setTitle(L('week.board'))
     .setDescription(leaderboardStr)
-    .setFooter({ text: 'Classement basé sur les tickets fermés' })
+    .setFooter({ text: L('week.footer') })
     .setTimestamp();
 
   const sent = await channel.send({ embeds: [statsEmbed, leaderboardEmbed] }).then(() => true, err => { console.error(err); return false; });

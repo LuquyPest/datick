@@ -72,6 +72,7 @@ const PAGES = [
   ['reglages-messages-compte', '/reglages/messages-envoyes/invitation', 'Son texte est écrit dans Datick'],
   ['reglages-couleurs', '/reglages/general?partie=couleurs', 'Couleurs des messages'],
   ['reglages-journaux', '/reglages/salons?partie=journaux', 'Un salon choisi n\'existe plus sur Discord'],
+  ['reglages-boutons', '/reglages/salons?partie=boutons', 'Les actions de tous les jours, le reste dans « Plus »'], // v23.0
   ['reglages-relances', '/reglages/fonctions?partie=relances', 'L\'avertissement partirait après la fermeture'],
   ['reglages-inactivite', '/reglages/tickets?partie=inactivite', 'Inactivité et limites'],
   ['reglages-notification', '/reglages/notifications?partie=assigned', 'Personne ne peut la couper dans son profil'],
@@ -840,6 +841,7 @@ async function pass(spec) {
     const EN = [
       ['settings', '/settings', ['Settings', 'Ticket prefix'], ['Préfixe des tickets']],
       ['reglages-notifications', '/reglages/notifications?partie=assigned', ['Assignment', 'The team', 'Everything is saved'], ['Personne n\'est prévenu', 'Destinataires', 'pas branché']], // v22.0
+      ['reglages-boutons', '/reglages/salons?partie=boutons', ['The essentials', 'Buttons shown', 'Take / Leave', 'Where this ticket stands', 'Write a note the requester does not see.'], ['L\'essentiel', 'Boutons montrés', 'Prendre', 'Où en est', 'Aperçu', 'Comme avant']], // v23.0
       ['reglages-messages', '/reglages/messages-envoyes', ['A text contains an unknown variable', 'Current text', 'As soon as the ticket is open.', 'Text of Datick'], ['Au demandeur', 'Personnalisé', 'Quand', 'Texte de']], // v22.1
       ['reglages-messages-fiche', '/reglages/messages-envoyes/welcome', ['What the person receives', 'Send me a test', 'One text per language', 'Name of the space', 'Previous versions'], ['Partir d', 'Bas du message', 'Sujet du ticket', 'Aperçu']],
       ['reglages-acces', '/reglages/acces?partie=double', ['Two-factor authentication is not required'], ['Double authentification', 'À regarder']],
@@ -2393,6 +2395,7 @@ async function pass(spec) {
       rules = b.rules.map((x, i) => ({ id: i + 1, ...x })); return json(r, { ok: true, rules });
     };
     await page.route(CALLS, answers);
+    const ALL_BUTTONS = MOCK['/api/config'].ticketButtons;
     const patches = () => sent.filter(x => x[1] === '/api/config').map(x => x[2]);
     const part = name => page.getByRole('button', { name }).and(page.locator('[aria-expanded]')).first();
     const review = () => page.getByRole('button', { name: 'Relire et enregistrer' });
@@ -2416,6 +2419,15 @@ async function pass(spec) {
         await box.getByRole('button', { name: 'Annuler : Couleurs des messages' }).click(); await box.getByRole('listitem').nth(1).waitFor({ state: 'detached', timeout: 4000 });
         await box.getByRole('button', { name: 'Enregistrer', exact: true }).click(); await page.getByText('Tout est enregistré').waitFor({ timeout: 8000 });
         return JSON.stringify(patches()) === JSON.stringify([{ ticketPrefix: 'aide', expected: { ticketPrefix: 'ticket' } }]);
+      });
+      await step(`boutons du ticket sur Discord : un choix prêt, un bouton de moins, l'aperçu suit${slow}`, async () => {
+        sent.length = 0; await go('/reglages/salons'); await part(/^Boutons du ticket/).click(); const box = page.locator('#contenu-boutons'), seen = box.getByRole('img', { name: 'Aperçu du message d\'ouverture et de ses boutons' });
+        await box.getByRole('button', { name: /^Tout/ }).and(page.locator('[aria-pressed="true"]')).waitFor({ timeout: 8000 }); if (await box.getByRole('checkbox', { checked: true }).count() !== 8) throw new Error('départ');
+        await box.getByRole('button', { name: /^L'essentiel/ }).click(); await box.getByRole('checkbox', { name: 'Note' }).uncheck();
+        await seen.getByText('Priorité').nth(1).waitFor({ state: 'detached', timeout: 4000 }); if (await seen.getByText('Note', { exact: true }).count() || !await seen.getByText('Plus', { exact: true }).count()) throw new Error('aperçu');
+        await review().click(); await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer', exact: true }).click(); await page.getByText('Tout est enregistré').waitFor({ timeout: 8000 });
+        await go('/reglages/general');
+        return JSON.stringify(patches()) === JSON.stringify([{ ticketButtons: ['take', 'reply', 'stage', 'more'], expected: { ticketButtons: ALL_BUTTONS } }]);
       });
       await step(`les couleurs imposées sont envoyées${slow}`, async () => {
         sent.length = 0; await part(/^Couleurs des messages/).click(); await page.getByLabel('Imposer ces couleurs à toute l\'équipe').check(); await page.getByRole('radiogroup').first().getByRole('radio').nth(4).click();
@@ -2539,7 +2551,7 @@ async function pass(spec) {
   if (!engine && (!SOME.length || 'profil-parcours'.startsWith(SOME.find(x => x.startsWith('profil')) || '-'))) {
     state.anonymous = false; state.me = null;
     const wrong = [], sent = [];
-    let delay = 0, delivery = structuredClone(MOCK['/api/notifications/delivery']);
+    let delay = 0, late = '', delivery = structuredClone(MOCK['/api/notifications/delivery']);
     const step = async (label, fn) => { let ok = false; try { ok = await fn(); } catch (e) { console.log(`      ${label} : ${e.message.split('\n')[0]}`); } if (!ok) wrong.push(label); };
     const go = async p => { await page.goto(base + p, { waitUntil: 'networkidle' }); };
     const part = name => page.getByRole('navigation', { name: 'Parties du profil' }).getByRole('button', { name, exact: true });
@@ -2549,7 +2561,7 @@ async function pass(spec) {
     const answers = async r => {
       const q = r.request(), p = new URL(q.url()).pathname, b = q.method() === 'GET' ? null : q.postDataJSON();
       if (b !== null || q.method() !== 'GET') sent.push([q.method(), p, b]);
-      if (delay) await new Promise(ok => setTimeout(ok, delay));
+      if (delay || (late && p.endsWith(late) && !q.url().includes('quiet=1'))) await new Promise(ok => setTimeout(ok, delay || 1000));
       if (p === '/api/notifications/delivery') return json(r, new URL(q.url()).searchParams.get('quiet') === '1' ? { ...delivery, quiet: true, events: delivery.events.map(e => ({ ...e, ways: { ...e.ways, discord: e.ways.discord.state === 'on' ? { ...e.ways.discord, state: 'quiet' } : e.ways.discord } })) } : delivery);
       if (p === '/api/notifications/prefs' && b) { const d = delivery.events.find(e => e.id === 'assigned').ways.discord; d.state = b.prefs.assigned.discord ? 'on' : 'off'; d.why = b.prefs.assigned.discord ? undefined : 'mine'; return json(r, { prefs: b.prefs }); }
       if (p === '/api/notifications/try') return json(r, { results: b.ways.map(way => (way === 'email' ? { way, state: 'missing', why: 'my-email' } : { way, state: 'on', sent: true })) });
@@ -2605,6 +2617,15 @@ async function pass(spec) {
     delay = 0;
     if (theme === 'dark' || mobile) { await axe(page, `[${theme}] essai de notification`); await page.screenshot({ path: path.join(OUT, `${theme}-profil-essai.png`), fullPage: true }); }
     await step('comme pendant les heures calmes : le message privé est en pause', async () => { await page.getByLabel('Voir comme pendant mes heures calmes').check(); await page.getByText('Retenu tant que tu n\'es pas à déranger').first().waitFor({ timeout: 4000 }); return true; });
+    for (late of ['/delivery', '/try']) await step(`essai dont la réponse tarde (${late}) : les heures calmes restent montrées`, async () => {
+      const quiet = page.getByLabel('Voir comme pendant mes heures calmes'), held = page.getByText('Retenu tant que tu n\'es pas à déranger').first();
+      await quiet.uncheck(); await held.waitFor({ state: 'hidden', timeout: 8000 });
+      const asked = page.waitForRequest(q => q.url().includes(`/api/notifications${late}`));
+      await page.getByRole('group', { name: 'Essayer' }).getByRole('button', { name: 'M\'envoyer un essai' }).click(); await asked;
+      await quiet.check(); await held.waitFor({ timeout: 8000 }); await page.waitForTimeout(1400);
+      return held.isVisible();
+    });
+    late = '';
     await step('la raison mène à la réparation', async () => {
       await page.getByRole('button', { name: 'Activer ce navigateur' }).click(); await page.getByText('Notifications navigateur').waitFor({ timeout: 4000 });
       return page.url().includes('volet=appareils') && !await page.getByLabel('Voir comme pendant mes heures calmes').isVisible();

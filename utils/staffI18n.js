@@ -47,7 +47,13 @@ async function staffT(guildId, { locale = null, client = null } = {}) {
 const forInteraction = (interaction, { shared = false } = {}) =>
   staffT(interaction.guildId, { locale: shared ? null : interaction.locale, client: interaction.client });
 
+// A private message to someone of the team: in « auto », the Discord language they last used the bot in
+async function forPerson(userId, guildId, client) {
+  const known = await require('./redis').getRedis().get(`locale:${userId}`).catch(() => null);
+  return staffT(guildId, { locale: known, client });
+}
+
 // Every translation of a key (to recognise a marker whatever the language it was written in)
 const allTranslations = key => [...new Set(STRINGS[key] || [])];
 
-module.exports = { staffT, forInteraction, translate, clearStaffLangCache, allTranslations, LANGS, STRINGS };
+module.exports = { staffT, forInteraction, forPerson, translate, clearStaffLangCache, allTranslations, LANGS, STRINGS };

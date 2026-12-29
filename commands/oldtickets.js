@@ -26,11 +26,11 @@ module.exports = {
       return interaction.reply({ content: L('oldtickets.none'), flags: MessageFlags.Ephemeral });
     }
 
-    const { embed, totalPages, safePage } = buildOldTicketsPageEmbed(userId, tickets, 0, 5);
+    const { embed, totalPages, safePage } = buildOldTicketsPageEmbed(userId, tickets, 0, 5, L);
 
     await interaction.reply({
       embeds: [embed],
-      components: [oldTicketsPaginationButtons(userId, safePage, totalPages)],
+      components: [oldTicketsPaginationButtons(userId, safePage, totalPages, L)],
       flags: MessageFlags.Ephemeral
     });
   }

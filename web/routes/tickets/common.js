@@ -1,8 +1,9 @@
 // What the routes of the tickets share: reading a ticket with the rights of the reader, its assignees,
 // the values accepted.
 const { createManager } = require('../../../utils/ticketManager');
-const { broadcast } = require('../../../utils/sse');
-const { getVisibleGradeIds, visibilityFilter, canUserSeeTicket, holdsTicketRole } = require('../../../utils/gradePermissions');
+const A = require('../../../utils/ticketActions');
+const { dashboardActor } = require('../../../utils/audit');
+const { getVisibleGradeIds, visibilityFilter, holdsTicketRole } = require('../../../utils/gradePermissions');
 const TL = require('../../../utils/ticketLinks');
 
 const VALID_STATUS   = new Set(['open', 'closed']);
@@ -43,14 +44,18 @@ async function loadTicket(req, res, ...perms) {
   return ticket;
 }
 
-// A staff member who can be assigned to `ticket` (dashboard support/fondateur allowed to see it), or null.
-async function findAssignableStaff(req, userId, ticket) {
-  if (!SNOWFLAKE_RE.test(String(userId))) return null;
-  const [u] = await req.guildDb("SELECT user_id, username FROM dashboard_users WHERE user_id = ? AND role IN ('support', 'fondateur')", [String(userId)]);
-  if (!u) return null;
-  if (ticket && !(await canUserSeeTicket(req.guildDb, u.user_id, ticket))) return null;
-  return { id: u.user_id, username: u.username, tag: u.username };
+// v23: the rules of an action on a ticket are in utils/ticketActions.js, shared with the buttons of Discord
+const ctxOf = req => ({ db: req.guildDb, guildId: req.guildId, client: req.app.locals.client, actor: dashboardActor(req), can: p => hasPerm(req, p), via: 'dashboard' });
+// Sends the refusal of an action; true when there was one
+function refused(res, r) {
+  if (!r.error) return false;
+  const { status, ...body } = r;
+  res.status(status).json(body);
+  return true;
 }
+
+// A staff member who can be assigned to `ticket` (dashboard support/fondateur allowed to see it), or null.
+const findAssignableStaff = (req, userId, ticket) => A.assignable(req.guildDb, userId, ticket);
 
 function getManager(req) {
   return createManager(req.guildDb, req.app.locals.client, req.guildId);
@@ -62,20 +67,6 @@ async function linkedTickets(req, ticketId) {
   return TL.listLinks(req.guildDb, ticketId, await visibilityFilter(req, 't.visibility_grade_id'));
 }
 
-// Channel message + topic refresh + live update after the assignee list changed.
-async function notifyAssignment(req, ticket, message) {
-  const tm = getManager(req);
-  const client = req.app.locals.client;
-  if (client && ticket.channel_id) {
-    const channel = await client.channels.fetch(ticket.channel_id).catch(() => null);
-    if (channel) await channel.send(message).catch(() => null);
-  }
-  await tm.updateChannelTopic(ticket.id).catch(() => null);
-  const assignees = await tm.getAssignees(ticket.id);
-  const [t] = await req.guildDb('SELECT claimed_by FROM tickets WHERE id = ?', [ticket.id]);
-  broadcast('ticket', { id: ticket.id, claimed_by: t?.claimed_by || null, assignees }, req.guildId);
-}
-
 module.exports = {
-  SNOWFLAKE_RE, STAGE_RE, VALID_PRIORITY, VALID_STATUS, checkAccess, findAssignableStaff, getManager, hasPerm, isStage, linkedTickets, loadTicket, notifyAssignment, traceConfidential,
+  SNOWFLAKE_RE, STAGE_RE, VALID_PRIORITY, VALID_STATUS, checkAccess, ctxOf, findAssignableStaff, getManager, hasPerm, isStage, linkedTickets, loadTicket, refused, traceConfidential,
 };

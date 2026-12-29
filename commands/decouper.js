@@ -30,6 +30,6 @@ module.exports = {
       byUser: { id: interaction.user.id, username: interaction.user.username, tag: interaction.user.tag || interaction.user.username, source: 'discord' },
       staffL: () => require('../utils/staffI18n').staffT(interaction.guildId, { client }),
     });
-    return interaction.editReply({ content: r.ok ? L('split.made', { id: r.ticket.id, n: r.copied }) : `❌ ${r.error}` });
+    return interaction.editReply({ content: r.ok ? L('split.made', { id: r.ticket.id, n: r.copied }) : require('../utils/staffErrors').refusal(L, r.error) });
   },
 };

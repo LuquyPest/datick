@@ -27,7 +27,7 @@ export const FIELD_LABELS = {
   internalNotesEnabled: 'Notes internes', monthlyGoalsEnabled: 'Objectifs mensuels', leaderboardEnabled: 'Classement',
   webhooksEnabled: 'Webhooks', webhookEvents: 'Événements du webhook', apiKeysEnabled: 'Clés API',
   subjectWelcomeMessages: 'Messages de bienvenue par sujet', ipAllowlist: 'Adresses IP autorisées',
-  ticketMode: 'Forme des tickets', threadParentChannelId: 'Salon des fils', healthAlertsEnabled: 'Alertes de santé', idleTimeoutMinutes: 'Déconnexion après inactivité (min)',
+  ticketMode: 'Forme des tickets', ticketButtons: 'Boutons du ticket sur Discord', threadParentChannelId: 'Salon des fils', healthAlertsEnabled: 'Alertes de santé', idleTimeoutMinutes: 'Déconnexion après inactivité (min)',
   offlineReadingEnabled: 'Lecture hors ligne', idleTimeoutFounderMinutes: 'Déconnexion après inactivité — fondateurs (min)', portalLogo: 'Portail — logo', portalColor: 'Portail — couleur', portalWelcome: 'Portail — accueil',
   portalName: 'Portail — nom', portalFavicon: 'Portail — icône', portalLinks: 'Portail — liens', portalTermsText: 'Portail — conditions (texte)', portalTermsUrl: 'Portail — conditions (adresse)',
   portalPrivacyText: 'Portail — confidentialité (texte)', portalPrivacyUrl: 'Portail — confidentialité (adresse)', ticketTypesEnabled: 'Types de tickets', ticketTypeLabels: 'Noms des types',
