@@ -72,14 +72,25 @@ router.get('/:id/tasks', async (req, res) => {
     res.json(await tasksOut(req, ticket.id));
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
+// v23.4: what a template would add, before adding it
+router.get('/:id/tasks/preview', async (req, res) => {
+  try {
+    const ticket = await loadTicket(req, res, 'reply_ticket');
+    if (!ticket) return;
+    const r = await tasksLib().previewTemplate(req.guildDb, ticket, parseInt(req.query.template) || 0);
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
+});
+const refused = (res, r) => res.status(r.status || 400).json({ error: r.error, ...(r.conflict ? { conflict: r.conflict } : {}) });
 router.post('/:id/tasks', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
     const r = req.body?.templateId
-      ? await tasksLib().applyTemplate(req.guildDb, ticket.id, parseInt(req.body.templateId) || 0, dashboardActor(req), { guildId: req.guildId })
+      ? await tasksLib().applyTemplate(req.guildDb, ticket.id, parseInt(req.body.templateId) || 0, dashboardActor(req), { guildId: req.guildId, last: req.body.last, version: req.body.version })
       : await tasksLib().addTask(req.guildDb, ticket.id, req.body || {}, dashboardActor(req), { guildId: req.guildId });
-    if (r.error && !r.added) return res.status(r.status || 400).json({ error: r.error });
+    if (r.error && !r.added) return refused(res, r);
     broadcast('ticket', { id: ticket.id, tasks: true }, req.guildId);
     res.json(await tasksOut(req, ticket.id));
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
@@ -89,7 +100,8 @@ router.patch('/:id/tasks/:taskId', async (req, res) => {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
     const r = await tasksLib().updateTask(req.guildDb, ticket.id, parseInt(req.params.taskId) || 0, req.body || {}, dashboardActor(req), { guildId: req.guildId });
-    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    if (r.error) return refused(res, r);
+    broadcast('ticket', { id: ticket.id, tasks: true }, req.guildId);
     res.json(await tasksOut(req, ticket.id));
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });
@@ -97,8 +109,9 @@ router.delete('/:id/tasks/:taskId', async (req, res) => {
   try {
     const ticket = await loadTicket(req, res, 'reply_ticket');
     if (!ticket) return;
-    const r = await tasksLib().deleteTask(req.guildDb, ticket.id, parseInt(req.params.taskId) || 0, dashboardActor(req));
-    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    const r = await tasksLib().deleteTask(req.guildDb, ticket.id, parseInt(req.params.taskId) || 0, dashboardActor(req), { guildId: req.guildId });
+    if (r.error) return refused(res, r);
+    broadcast('ticket', { id: ticket.id, tasks: true }, req.guildId);
     res.json(await tasksOut(req, ticket.id));
   } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur' }); }
 });

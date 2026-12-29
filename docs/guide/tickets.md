@@ -417,6 +417,14 @@ Le **temps passé** se rattache à une tâche : le chronomètre d'une tâche, ou
 
 Les **modèles de tâches** (**Réglages → Catalogue et formulaires → Modèles de tâches** ; « arrivée d'un salarié » = 6 tâches) s'appliquent depuis la fiche ou par une [règle automatique](./automatismes#les-regles-automatiques) (action **Modèle de tâches**), et par un [service du catalogue](./espace-membre#le-catalogue-de-services) ; la liste dit où chacun sert, et trois sont prêts dans **Modèles prêts à l'emploi** ; chaque tâche peut avoir une échéance « J+n ». Dans l'[espace membre](./espace-membre), le demandeur voit les tâches visibles et leur état, jamais qui s'en occupe. Chaque ajout, état et suppression est au journal du ticket.
 
+**L'une après l'autre** (v23.4). Un clic sur l'intitulé d'une tâche ouvre ses détails. **Attend la fin de** la bloque tant qu'une autre tâche du ticket n'est pas faite (ou sans objet) : on ne peut pas la terminer avant, et Datick refuse deux tâches qui s'attendraient l'une l'autre. Quand la tâche attendue se termine, la suivante devient à faire et sa personne est prévenue, une seule fois. Son échéance peut se compter **à partir de cette fin** (« à faire 2 jours après »).
+
+Un modèle garde aussi la personne, l'équipe et l'enchaînement de chaque tâche. Avant de l'appliquer, l'**aperçu** montre ce qui sera ajouté, avec les dates et les personnes, et signale une personne qui n'est plus dans l'équipe ou qui ne voit pas le ticket. Les modèles créés avant s'appliquent comme avant.
+
+### Toutes les tâches
+
+Menu **Tâches** : les tâches des tickets ouverts que tu peux voir, en six vues avec leur nombre : **Les miennes**, **Mon équipe**, **En retard**, **Bloquées**, **Sans personne**, **Toutes**. La vue, la recherche et les filtres (personne, équipe, échéance, état) sont dans l'adresse : elle se garde en favori et se partage. Depuis la liste, on termine, on prend, on confie ou on change l'échéance d'une tâche ; en cochant plusieurs lignes, de toutes à la fois (permission **Répondre**).
+
 ### Le planning
 
 ![Le planning de la semaine : tâches, échéances et absences](/images/planning.png)
@@ -682,7 +690,7 @@ Le code d'un élément ne change pas : une étiquette déjà collée reste valab
 
 Chaque élément peut avoir une **fin de garantie**, une **fin du support éditeur** et un **coût**. Un élément qui a un **nombre de sièges** est une **licence** : il a aussi une **échéance**, et on lui **attribue des sièges** (un contact ou un membre de l'équipe, cherché par son nom ou son adresse, ou un autre élément, un poste par exemple). La fiche montre les sièges utilisés et libres, en rouge quand il y en a plus que la licence n'en compte ; chaque attribution est à l'historique.
 
-**Parc → Licences et contrats** réunit toutes les licences (sièges utilisés, échéance, coût, et coût des sièges libres dans **Colonnes**) et les contrats de toutes les organisations (état, consommé, fin). Les contrats se modifient sur la page de leur organisation.
+**Parc → Licences et contrats** réunit toutes les licences (sièges utilisés, échéance, coût, et coût des sièges libres dans **Colonnes**) et mène aux [contrats](#les-contrats) de toutes les organisations, qui ont leur page dans **Clients** depuis la v23.4.
 
 Le filtre **Échéances → Expire bientôt** montre ce qui finit dans les 30 jours (ou est déjà fini) et les licences dépassées. Chaque matin, une tâche prévient les fondateurs (notification dans le dashboard, et e-mail si l'e-mail de l'instance est réglé) **30 jours puis 7 jours** avant la fin d'une garantie, d'un support ou d'une licence, une seule fois par échéance.
 
@@ -765,6 +773,12 @@ Dans la fiche d'une organisation, l'onglet **Contrats** : un **forfait d'heures*
 | **Renouvellement** | Un contrat **renouvelé à la fin** est suivi, le lendemain de sa fin, d'un contrat de même durée et de même forfait |
 
 Le contrat en cours est celui commencé le plus récemment (celui de l'organisation, sinon de sa parente). La fiche ticket montre son solde sous l'organisation ; l'[espace membre](./espace-membre#les-tickets-de-son-organisation) le montre aux personnes qui voient les tickets de l'organisation (nom, forfait, solde, date de fin ; jamais les notes).
+
+**Tous les contrats** (v23.4) : menu **Clients → Contrats**, pour toutes les organisations à la fois. Les vues disent ce qui attend : **En cours**, **À venir**, **Bientôt finis** (selon l'alerte du contrat, sans suite prévue), **Presque épuisés** (au-delà de son seuil d'alerte), **Dépassés**, **Terminés**, **Tous**.
+
+La **fiche** d'un contrat montre ce qui reste, la consommation mois par mois, les tickets qui la composent (ceux que tu ne peux pas voir sont seulement comptés) et, si le forfait doit s'épuiser avant la fin, la date estimée. Son historique dit qui a changé quoi, avec la valeur d'avant.
+
+**Renouveler** prépare le contrat suivant : mêmes conditions, dates à la suite. L'aperçu montre ce qui sera créé, un trou entre les deux contrats ou un contrat déjà posé sur ces dates ; rien n'existe avant la confirmation, et un contrat ne se renouvelle qu'une fois. Lire les contrats est ouvert au staff ; les créer, les modifier et les renouveler reste réservé aux fondateurs et à la permission **Paramètres**.
 
 Un ticket garde l'organisation de son demandeur à l'ouverture : elle apparaît sur la fiche, filtre la liste (**Filtrer → Organisation**), sert de condition aux [règles automatiques](./automatismes#les-regles-automatiques). Déplacer un contact déplace ses tickets ouverts.
 

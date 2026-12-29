@@ -72,11 +72,11 @@ function Domains({ list, orgs, reload }) {
   );
 }
 
-const Rows = ({ list, tab, line, label }) => (
+const Rows = ({ list, tab, line, label, to = o => `/organisations/${o.organizationId || o.id}?onglet=${tab}` }) => (
   <ul className={LIST}>{list.map(o => (
     <li key={o.id} className={ROW}>
       <span className="flex-1 min-w-48"><Link to={`/organisations/${o.organizationId || o.id}`} translate="no" className={NAME}>{o.organization || o.name}</Link><span className="block text-xs text-ink-3">{line(o)}</span></span>
-      <Link to={`/organisations/${o.organizationId || o.id}?onglet=${tab}`} className={SECONDARY}>{label}</Link>
+      <Link to={to(o)} className={SECONDARY}>{label}</Link>
     </li>))}</ul>
 );
 
@@ -100,7 +100,7 @@ export default function Clients() {
     { id: 'doubles', title: 'Contacts en double', icon: UsersRound, summary: 'Deux fiches semblent être la même personne.', list: d.duplicates, content: <Duplicates key={d.duplicates.map(p => `${p.a.id}-${p.b.id}`).join()} list={d.duplicates} canWrite={canWrite} reload={load} /> },
     ...(o ? [
       { id: 'responsable', title: 'Organisations sans responsable', icon: UserRoundX, summary: 'Personne dans l\'équipe ne les suit.', list: o.unmanaged, content: <Unmanaged list={o.unmanaged} staff={staff} reload={load} /> },
-      { id: 'contrats', title: 'Contrats à renouveler ou presque épuisés', icon: FileClock, summary: 'Selon les alertes réglées sur chaque contrat.', list: o.contracts, content: <Rows list={o.contracts} tab="contrats" label="Voir le contrat" line={c => <><span translate="no">{c.name}</span>{c.percent != null && <span>{` · ${c.percent} % utilisés`}</span>}{c.days != null && <> · <span>{c.days < 0 ? 'terminé' : `se termine dans ${c.days} jour(s)`}</span></>}</>} /> },
+      { id: 'contrats', title: 'Contrats à renouveler ou presque épuisés', icon: FileClock, summary: 'Selon les alertes réglées sur chaque contrat.', list: o.contracts, content: <Rows list={o.contracts} to={c => `/contrats/${c.id}`} label="Voir le contrat" line={c => <><span translate="no">{c.name}</span>{c.percent != null && <span>{` · ${c.percent} % utilisés`}</span>}{c.days != null && <> · <span>{c.days < 0 ? 'terminé' : `se termine dans ${c.days} jour(s)`}</span></>}</>} /> },
       { id: 'domaines', title: 'Contacts d\'une même société, sans organisation', icon: AtSign, summary: 'Leur adresse e-mail a le même domaine.', list: o.domains, content: <Domains list={o.domains} orgs={orgs} reload={load} /> },
       { id: 'lecteurs', title: 'Organisations dont personne ne voit les tickets', icon: EyeOff, summary: 'L\'espace client les réserve à ses responsables, et aucun n\'est désigné.', list: o.unread, content: <Rows list={o.unread} tab="contacts" label="Désigner une personne" line={x => `${x.contacts} contact(s)`} /> },
       { id: 'vides', title: 'Organisations vides', icon: Building2, summary: 'Ni contact ni domaine d\'adresse : rien ne les rejoindra tout seul.', list: o.empty, content: <Rows list={o.empty} tab="contacts" label="Ajouter un contact" line={x => `${x.open} ticket(s) ouvert(s)`} /> },

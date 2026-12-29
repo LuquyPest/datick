@@ -3648,6 +3648,35 @@ const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    version: 239,
+    name: 'Tâches qui en attendent une autre (v23.4)',
+    statements: [
+      // after_id: the task it waits for; after_days: due that many days after its end; ready_told_at: its person was told
+      `ALTER TABLE ticket_tasks ADD COLUMN IF NOT EXISTS after_id INT DEFAULT NULL, ADD COLUMN IF NOT EXISTS after_days SMALLINT DEFAULT NULL,
+        ADD COLUMN IF NOT EXISTS ready_told_at DATETIME DEFAULT NULL, ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1, ADD INDEX IF NOT EXISTS idx_tk_after (after_id), ADD INDEX IF NOT EXISTS idx_tk_state (state, due_at)`,
+      'ALTER TABLE task_templates ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1',
+    ],
+  },
+  {
+    version: 240,
+    name: 'Contrats : version et historique (v23.4)',
+    statements: [
+      'ALTER TABLE contracts ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1',
+      'CREATE INDEX IF NOT EXISTS idx_contract_renewal ON contracts (renewal_of)',
+      `CREATE TABLE IF NOT EXISTS contract_events (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        contract_id INT NOT NULL,
+        kind        VARCHAR(20) NOT NULL,
+        detail      TEXT DEFAULT NULL,
+        by_id       VARCHAR(80) DEFAULT NULL,
+        by_tag      VARCHAR(100) DEFAULT NULL,
+        created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_cte_contract (contract_id, id),
+        CONSTRAINT fk_cte_contract FOREIGN KEY (contract_id) REFERENCES contracts(id) ON DELETE CASCADE
+      )`,
+    ],
+  },
 ];
 
 const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

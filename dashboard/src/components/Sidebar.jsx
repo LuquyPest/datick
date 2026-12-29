@@ -5,7 +5,7 @@ import { Rocket, Gavel, Activity,
   LayoutDashboard, Ticket, FileText, Settings, LogOut, Bot, ScrollText, ClipboardList,
   Kanban, Menu, X, Command, Sun, Moon,
   Search, TrendingUp, Mail, MessageSquareText, MessagesSquare, History, Clock, HelpCircle, ListTodo, Gauge, Megaphone, ListChecks, Contact, ChevronRight, Server, Radar, Building2, CalendarDays, Coins, Bug, GitPullRequestArrow, Layers, Inbox, Boxes, Phone,
- Smile } from 'lucide-react';
+ Smile, SquareCheckBig, FileClock } from 'lucide-react';
 import { useAuth } from '../App';
 import { useInstanceInfo } from '../hooks/useInstanceInfo';
 import { useSSECtx } from '../context/SSEContext';
@@ -34,6 +34,7 @@ const NAV_GROUPS = [
     { to: '/tous-mes-espaces', label: 'Tous mes espaces', icon: Layers, roles: ['support','fondateur'], multiSpace: true },
     { to: '/planning',    label: 'Planning',     icon: CalendarDays,    roles: ['support','fondateur'] },
     { to: '/chats',       label: 'Chats du site', icon: MessagesSquare, roles: ['support','fondateur'], feature: 'liveChat' },
+    { to: '/taches',      label: 'Tâches',       icon: SquareCheckBig,  roles: ['support','fondateur'] }, // v23.4
     { to: '/appels',      label: 'Appels',       icon: Phone,           roles: ['support','fondateur'], feature: 'telephony' },
     { to: '/search',      label: 'Recherche',    icon: Search,          roles: ['support','fondateur'] },
     { to: '/messages',    label: 'Programmés',   icon: Clock,           roles: ['fondateur'], perm: 'reply_ticket' },
@@ -43,6 +44,7 @@ const NAV_GROUPS = [
     { to: '/clients',     label: 'Vue d\'ensemble', icon: LayoutDashboard, roles: ['support','fondateur'] },
     { to: '/profils',     label: 'Contacts',      icon: Contact,         roles: ['support','fondateur'] },
     { to: '/organisations', label: 'Organisations', icon: Building2,     roles: ['support','fondateur'] },
+    { to: '/contrats',    label: 'Contrats',      icon: FileClock,       roles: ['support','fondateur'] }, // v23.4
   ] },
   { id: 'services', label: 'Services', items: [
     { to: '/services',    label: 'Vue d\'ensemble', icon: Activity,     roles: ['support','fondateur'] },

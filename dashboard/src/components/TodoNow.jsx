@@ -17,7 +17,7 @@ const GROUPS = {
   waiting: { icon: MessageCircleWarning, tone: 'text-sky-300 bg-sky-500/10', label: 'Ils attendent ma réponse', scope: 'mine' },
   unassigned: { icon: Inbox, tone: 'text-amber-300 bg-amber-500/10', label: 'Non attribués', scope: 'unassigned' },
   approvals: { icon: ShieldCheck, tone: 'text-violet-300 bg-violet-500/10', label: 'On me demande mon accord' },
-  tasks: { icon: ListChecks, tone: 'text-primary-light bg-primary/10', label: 'Mes tâches en retard', to: '/planning' },
+  tasks: { icon: ListChecks, tone: 'text-primary-light bg-primary/10', label: 'Mes tâches en retard', to: '/taches' },
   reminders: { icon: BellRing, tone: 'text-primary-light bg-primary/10', label: 'Mes rappels' },
   quiet: { icon: Hourglass, tone: 'text-ink-2 bg-overlay/6', label: 'Sans nouveau message depuis 4 h' }, // v21, for a support member
 };

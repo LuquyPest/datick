@@ -32,7 +32,7 @@ export const KINDS = {
   source: { label: 'Sources en panne', icon: Radio, late: true, text: x => <span>{x.note}</span> },
 };
 const whereOf = x => (x.assetId ? `/parc/${x.assetId}${{ seats: '?onglet=garantie', loan_late: '?onglet=prets', loan_due: '?onglet=prets' }[x.kind] || ''}`
-  : x.kind === 'contract' ? `/organisations/${x.orgId}` : x.kind === 'stock' ? `/parc?vue=consommables&ouvrir=${x.ref}` : '/parc?vue=sources');
+  : x.kind === 'contract' ? `/contrats/${x.ref}` : x.kind === 'stock' ? `/parc?vue=consommables&ouvrir=${x.ref}` : '/parc?vue=sources');
 const ways = [{ days: 30, label: 'Me le redire dans 30 jours' }, { days: null, label: 'Ne plus le signaler' }];
 
 // One value to give, on one line

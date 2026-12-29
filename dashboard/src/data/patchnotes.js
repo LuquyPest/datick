@@ -18,6 +18,22 @@ export function localizedVersion(v, lang) {
 
 export const VERSIONS = [
   {
+    version: 'v23.4.0',
+    date: 'à venir',
+    title: 'Tâches et contrats',
+    titleEn: 'Tasks and contracts',
+    changes: [
+      { type: 'new', text: 'Menu Tâches : les miennes, celles de mon équipe, en retard, bloquées, sans personne. On termine, on prend, on confie ou on change une échéance depuis la liste.', en: 'Tasks menu: mine, my team\'s, overdue, blocked, without anyone. Finish, take, give or change a due date from the list.' },
+      { type: 'new', text: 'Une tâche peut attendre la fin d\'une autre : la suivante devient à faire toute seule, sa personne est prévenue, et son échéance peut se compter à partir de cette fin.', en: 'A task can wait for another one to end: the next one becomes to do by itself, its person is told, and its due date can be counted from that end.' },
+      { type: 'impr', text: 'Les modèles de tâches gardent la personne et l\'enchaînement, et montrent ce qu\'ils vont ajouter avant de le faire.', en: 'Task templates keep the person and the order, and show what they will add before doing it.' },
+      { type: 'impr', text: 'Une tâche déjà posée se modifie : un clic sur son intitulé ouvre ses détails.', en: 'A task already added can be edited: click its title to open its details.' },
+      { type: 'new', text: 'Clients → Contrats : tous les contrats, et ceux qui finissent bientôt, sont presque épuisés ou dépassés.', en: 'Customers → Contracts: every contract, and those ending soon, almost used up or exceeded.' },
+      { type: 'new', text: 'La fiche d\'un contrat : ce qui reste, la consommation mois par mois, les tickets qui la composent, l\'historique.', en: 'The page of a contract: what is left, its use month by month, the tickets that make it up, its history.' },
+      { type: 'new', text: 'Renouveler un contrat avec un aperçu : les dates, le forfait, un trou ou un recouvrement avec un autre contrat.', en: 'Renew a contract with a preview: the dates, the allowance, a gap or an overlap with another contract.' },
+      { type: 'impr', text: 'Un contrat, un modèle ou une tâche changés par quelqu\'un d\'autre entre-temps ne sont plus écrasés sans prévenir.', en: 'A contract, a template or a task changed by someone else in the meantime is no longer overwritten without warning.' },
+    ],
+  },
+  {
     version: 'v23.3.0',
     date: '29 décembre 2026',
     title: 'La page de statut annonce et se met à jour avec tes incidents',

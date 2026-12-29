@@ -839,9 +839,11 @@ export const MOCK = {
   '/api/procedures': [{ id: 1, title: 'Vérification d’un paiement', subject: 'Paiement', active: true, steps: [{ id: 'a1b2c3d4', text: 'Demander la capture' }, { id: 'b2c3d4e5', text: 'Vérifier sur le tableau Stripe' }] }],
   '/api/tickets/1/procedures': [{ id: 1, title: 'Vérification d’un paiement', subject: 'Paiement', done: 1, total: 2, steps: [
     { id: 'a1b2c3d4', text: 'Demander la capture', checked: true, checked_by_tag: 'Daryu', checked_at: iso(20) }, { id: 'b2c3d4e5', text: 'Vérifier sur le tableau Stripe', checked: false }] }],
-  '/api/tickets/1/tasks': { progress: { total: 2, done: 1 }, tasks: [
+  '/api/tickets/1/tasks': { progress: { total: 3, done: 1 }, tasks: [
     { id: 1, ticketId: 1, title: 'Vérifier le paiement chez Stripe', description: '', assigneeId: '1', assigneeName: 'Daryu', teamId: null, plannedMinutes: 15, spentSeconds: 600, dueAt: null, state: 'done', visible: true, position: 1, doneAt: iso(30), doneBy: 'Daryu', createdAt: iso(100) },
-    { id: 2, ticketId: 1, title: 'Rembourser la commande en double', description: '', assigneeId: null, assigneeName: null, teamId: null, plannedMinutes: 30, spentSeconds: 0, dueAt: new Date(Date.now() + 86400000).toISOString(), state: 'todo', visible: false, position: 2, doneAt: null, doneBy: null, createdAt: iso(90) }] },
+    { id: 2, ticketId: 1, title: 'Rembourser la commande en double', description: '', assigneeId: null, assigneeName: null, teamId: null, plannedMinutes: 30, spentSeconds: 0, dueAt: new Date(Date.now() + 86400000).toISOString(), state: 'todo', visible: false, position: 2, doneAt: null, doneBy: null, createdAt: iso(90) },
+    // v23.4: waits for the one before
+    { id: 3, ticketId: 1, title: 'Prévenir la cliente du remboursement', description: '', assigneeId: '2', assigneeName: 'Lina', teamId: null, plannedMinutes: null, spentSeconds: 0, dueAt: null, state: 'todo', visible: false, position: 3, doneAt: null, doneBy: null, createdAt: iso(90), afterId: 2, afterTitle: 'Rembourser la commande en double', afterDays: 2, blocked: true, version: 1 }] },
   '/api/problems/settings': { enabled: true },
   '/api/changes/settings': { enabled: true },
   '/api/changes': { changes: CHANGES },
@@ -915,7 +917,7 @@ export const MOCK = {
     articles: [{ id: 3, question: 'Comment suivre ma livraison ?', categoryId: 2, position: 0, status: 'published', visibility: 'public', active: true }, { id: 4, question: 'Changer mon mot de passe', categoryId: null, position: 0, status: 'draft', visibility: 'members', active: true }] },
   '/api/gdpr-register': { identity: { controller: 'Association Sunset', address: '', dpo: '', contact: 'dpo@example.com', notes: '' }, activities: 4, recipients: 3, markdown: '# Registre' },
   '/api/planning/shared': { plannings: [PLANNING.record.planning, { ...PLANNING.record.planning, id: 2, name: 'Accueil du siège', description: '', userIds: ['1', '2'], cover: 'none', version: 1 }] },
-  '/api/task-templates': { templates: [{ id: 1, name: 'Arrivée d’un salarié', tasks: [{ title: 'Préparer le poste', plannedMinutes: 60, dueInDays: 2, visible: false, teamId: null, description: '' }, { title: 'Accueil le premier jour', plannedMinutes: null, dueInDays: 7, visible: true, teamId: null, description: '' }] }] },
+  '/api/task-templates': { templates: [{ id: 1, name: 'Arrivée d’un salarié', tasks: [{ title: 'Préparer le poste', plannedMinutes: 60, dueInDays: 2, visible: false, teamId: null, description: '' }, { title: 'Accueil le premier jour', plannedMinutes: null, dueInDays: null, visible: true, teamId: 1, assigneeId: '2', after: 0, afterDays: 3, description: '' }], version: 1 }] },
   '/api/tickets/1/time': { total: 3725, mine: 1800, running: { id: 3, seconds: 125, running: true }, byUser: [{ user_id: '1', user_tag: 'Daryu', seconds: 1925 }, { user_id: '2', user_tag: 'Collègue', seconds: 1800 }], entries: [] },
   '/api/tickets/time/running': { id: 3, ticket_id: 1, elapsed: 125, subject: 'Problème de paiement 1' },
   // v16.0: the reports that had no figures here
@@ -1237,4 +1239,39 @@ export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA
   MOCK['/api/asset-sources/1/preview'] = { more: true, seen: 1, linked: 1, created: 2, ambiguous: 1, errors: 0, devices: [seen('LAPTOP-NEUF', 'SN-900', 'created'), seen('LAPTOP-ATELIER', 'SN-901', 'created'), seen('LAPTOP-NADIA', 'SN-123', 'linked', { id: 1, name: 'PC-COMPTA-07' }), seen('LAPTOP-CONNU', 'SN-902', 'seen', { id: 5, name: 'PC-ACCUEIL' }), seen('LAPTOP-DOUBLE', 'SN-9', 'ambiguous')] };
   MOCK['/api/asset-sources/1'] = { total: 60, devices: [{ id: 1, name: 'PC-COMPTA-07', typeIcon: '💻', serial: 'SN-123', status: 'in_use', model: 'Dell Latitude 5450', user: 'Nadia Benali', seenAt: '2026-12-22T08:00:00Z' }, { id: 5, name: 'PC-ACCUEIL', typeIcon: '💻', serial: 'SN-902', status: 'in_use', model: '', user: '', seenAt: '2026-12-21T08:00:00Z' }],
     runs: [{ id: 3, at: '2026-12-22T09:00:00Z', error: null, result: { seen: 38, created: 3, linked: 1, ambiguous: 2, errors: 0 } }, { id: 2, at: '2026-12-22T03:00:00Z', error: 'Connexion : pas de réponse de Microsoft', result: null }] };
+}
+// v23.4: the tasks of every ticket, one template before it is added, every contract
+{
+  const at = n => new Date(Date.now() + n * 864e5).toISOString(), day = n => at(n).slice(0, 10);
+  const task = (id, ticketId, title, more) => ({ id, ticketId, subject: ticketId === 1 ? 'Commande payée deux fois' : 'Accès au dossier partagé', title, state: 'todo', assigneeId: null, assigneeName: null, teamId: null, teamName: null, dueAt: null, late: false, plannedMinutes: null, blocked: false, afterTitle: null, afterDays: null, doneAt: null, doneBy: null, version: 1, ...more });
+  const mine = { assigneeId: '1', assigneeName: 'Daryu' }, lina = { assigneeId: '2', assigneeName: 'Lina' };
+  MOCK.TASKS = [task(11, 1, 'Rembourser la commande en double', { ...mine, dueAt: at(-2), late: true, plannedMinutes: 30 }), task(12, 1, 'Prévenir la cliente du remboursement', { ...lina, blocked: true, afterTitle: 'Rembourser la commande en double', afterDays: 2 }),
+    task(13, 2, 'Ouvrir l\'accès au dossier', { ...mine, teamId: 1, teamName: 'Paiements', dueAt: at(3) }), task(14, 2, 'Vérifier les droits hérités du dossier « Comptabilité générale et archives »')];
+  const VIEW = { mine: t => t.assigneeId === '1', team: t => t.teamId === 1 || t.assigneeId === '1', late: t => t.late, blocked: t => t.blocked, nobody: t => !t.assigneeId, all: () => true };
+  // The answer of the server for these tasks: view, search, filters
+  MOCK.taskBoard = (tasks, params) => {
+    const q = (params.get('q') || '').toLowerCase(), person = params.get('person'), todo = tasks.filter(t => t.state === 'todo');
+    const rows = tasks.filter(t => t.state === (params.get('state') || 'todo') && VIEW[params.get('view') || 'mine'](t) && `${t.title} ${t.subject}`.toLowerCase().includes(q) && (!person || (person === 'none' ? !t.assigneeId : t.assigneeId === person)));
+    return { total: rows.length, tasks: rows, counts: Object.fromEntries(Object.entries(VIEW).map(([k, f]) => [k, todo.filter(f).length])), hasTeam: true };
+  };
+  MOCK['/api/tasks'] = q => MOCK.taskBoard(MOCK.TASKS, new URL(q.url()).searchParams);
+  MOCK['/api/tickets/1/tasks/preview'] = { template: { id: 1, name: 'Arrivée d’un salarié', version: 1 }, last: 3, room: 47, tasks: [
+    { title: 'Préparer le poste', after: null, afterDays: null, dueAt: at(2), plannedMinutes: 60, assigneeId: null, assigneeName: null, teamName: null, visible: false },
+    { title: 'Accueil le premier jour', after: 0, afterDays: 3, dueAt: null, plannedMinutes: null, assigneeId: '2', assigneeName: 'Lina', teamName: 'Paiements', visible: true }] };
+  const contract = (id, name, more) => ({ id, name, organizationId: 1, organizationName: 'Acme', kind: 'hours', quota: 600, used: 540, remaining: 60, percent: 90, startsOn: day(-300), endsOn: day(20), slaPolicyId: 1, calendarId: null, autoRenew: false, renewalOf: null, nextId: null, daysLeft: 20, state: 'active',
+    alertPercent: 80, alertDays: 30, version: 3, notes: 'Appeler la direction avant de renouveler.', flags: ['ending', 'low'], ...more });
+  const list = [contract(1, 'Support Or 2027'), contract(2, 'Interventions', { organizationId: 2, organizationName: 'Globex', kind: 'tickets', quota: 40, used: 10, remaining: 30, percent: 25, endsOn: day(200), daysLeft: 200, autoRenew: true, flags: [] }),
+    contract(3, 'Assistance', { organizationId: 3, organizationName: 'Initech', kind: 'unlimited', quota: null, used: 0, remaining: null, percent: null, endsOn: null, daysLeft: null, flags: [] }),
+    contract(4, 'Migration de printemps', { organizationId: 2, organizationName: 'Globex', quota: 1200, used: 1350, remaining: 0, percent: 113, endsOn: day(90), daysLeft: 90, flags: ['over'] }),
+    contract(5, 'Support Or 2028', { startsOn: day(21), endsOn: day(385), used: 0, remaining: 600, percent: 0, state: 'upcoming', daysLeft: null, flags: [] }), contract(6, 'Support Or 2026', { startsOn: day(-700), endsOn: day(-301), used: 480, remaining: 120, percent: 80, state: 'ended', daysLeft: null, flags: [], nextId: 1 })];
+  MOCK['/api/contracts'] = { contracts: list, manage: true };
+  const month = n => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return d.toISOString().slice(0, 7); };
+  const event = (id, kind, detail, by = 'Daryu', auto = false) => ({ id, kind, detail, by, auto, at: iso(id * 900) });
+  MOCK['/api/contracts/1'] = { contract: list[0], months: [90, 30, 45, 60, 0, 75, 120, 45, 75].map((used, i) => ({ month: month(8 - i), used })), total: 540, ticketCount: 2, hidden: 3, runsOut: day(12),
+    tickets: [{ id: 1, subject: 'Commande payée deux fois', owner: 'membre1', status: 'open', createdAt: iso(4000), used: 90 }, { id: 2, subject: 'Accès au dossier partagé', owner: 'membre2', status: 'closed', createdAt: iso(9000), used: 45 }],
+    previous: { id: 6, name: 'Support Or 2026', startsOn: day(-700), endsOn: day(-301) }, next: null, sla: 'Priorité haute', calendar: null,
+    history: [event(1, 'alert', { percent: 90 }, 'Datick', true), event(2, 'changed', { changes: [{ field: 'quota', from: 480, to: 600 }, { field: 'autoRenew', from: true, to: false }, { field: 'notes' }, { field: 'units', from: 'hours', to: 'hours' }] }), event(3, 'renewal', { from: 6 })] };
+  MOCK['/api/contracts/5'] = { contract: list[4], months: [], tickets: [], hidden: 0, runsOut: null, previous: null, next: null, sla: null, calendar: null, history: [] };
+  MOCK['/api/contracts/1/renewal'] = q => { const b = q.postDataJSON() || {}; const next = { name: 'Support Or 2027', kind: 'hours', quota: 600, startsOn: day(21), endsOn: day(341), autoRenew: false, slaPolicyId: 1, calendarId: null, alertPercent: 80, alertDays: 30, ...b };
+    return { from: list[0], next, already: 0, gap: Math.max(0, Math.round((new Date(next.startsOn) - new Date(day(20))) / 864e5) - 1), overlaps: [{ id: 5, name: 'Support Or 2028', startsOn: day(21), endsOn: day(385) }] }; };
 }

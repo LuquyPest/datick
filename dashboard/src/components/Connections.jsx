@@ -126,9 +126,10 @@ export function Steps({ steps, numbered = true, label, active = true }) {
   useEffect(() => {
     const had = before.current ? before.current.split(',') : [], now = done ? done.split(',') : [], last = was.current;
     before.current = done;
-    if (!numbered || !active || !last || had.includes(last) || !now.includes(last)) return;
+    // Nobody has touched it yet: it is not finished now, the page only learns that it was (v23.4)
+    if (!used.current || !numbered || !active || !last || had.includes(last) || !now.includes(last)) return;
     setShut(false); if (mine) setWanted('');
-    jump.current = used.current;
+    jump.current = true;
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   // Come by a link that names its step (« Réparer »): brought on the screen, whatever is above
   useEffect(() => { if (mine) ref.current?.querySelector(`[aria-controls="etape-${mine}"]`)?.scrollIntoView({ block: 'center' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps

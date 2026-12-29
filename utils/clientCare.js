@@ -90,14 +90,14 @@ async function looseDomains(db) {
 // What to watch in the contracts: consumed past its threshold, or its end near and no renewal
 async function contractsToWatch(db) {
   const C = require('./contracts'), today = C.ymd(new Date());
-  const list = await rows(db, `SELECT c.id, c.organization_id, c.name, c.alert_percent, c.alert_days, c.ends_on, c.auto_renew, c.kind, c.quota, c.starts_on, o.name AS org FROM contracts c JOIN organizations o ON o.id = c.organization_id
+  const list = await rows(db, `SELECT c.id, c.organization_id, c.name, c.alert_percent, c.alert_days, c.ends_on, c.auto_renew, c.kind, c.quota, c.starts_on, o.name AS org, EXISTS (SELECT 1 FROM contracts n WHERE n.renewal_of = c.id) AS renewed FROM contracts c JOIN organizations o ON o.id = c.organization_id
     WHERE c.starts_on <= ? AND (c.ends_on IS NULL OR c.ends_on >= ?) ORDER BY o.name LIMIT 500`, [today, today]);
   const out = [];
   for (const c of list) {
     const quota = c.kind === 'unlimited' ? null : Number(c.quota) || null, limit = Number(c.alert_percent ?? 80);
     const percent = quota && limit ? Math.round(100 * await C.usage(db, c) / quota) : null;
     const end = C.ymd(c.ends_on), days = end ? Math.round((new Date(`${end}T00:00:00`) - new Date(`${today}T00:00:00`)) / 864e5) : null;
-    const ending = days !== null && !Number(c.auto_renew) && Number(c.alert_days) > 0 && days <= Number(c.alert_days);
+    const ending = days !== null && !Number(c.auto_renew) && !Number(c.renewed) && Number(c.alert_days) > 0 && days <= Number(c.alert_days);
     if ((percent !== null && percent >= limit) || ending) out.push({ id: c.id, organizationId: c.organization_id, organization: c.org, name: c.name, percent: percent !== null && percent >= limit ? percent : null, days: ending ? days : null, endsOn: end });
   }
   return out.slice(0, MAX_ROWS);
@@ -133,7 +133,7 @@ async function overview(db, ctx) {
 
 // What was done lately on the contacts and the organisations, with the name of the organisation
 const ACTIONS = ['contact_add', 'contact_merge', 'contact_detach', 'contact_not_duplicate', 'contact_organization', 'contact_portal_manager', 'contact_org_admin', 'org_contact_add', 'org_contact_remove', 'org_contact_manager',
-  'organization_save', 'organization_delete', 'organization_import', 'organization_portal', 'portal_home', 'contract_save', 'contract_delete'];
+  'organization_save', 'organization_delete', 'organization_import', 'organization_portal', 'portal_home', 'contract_save', 'contract_renew', 'contract_delete'];
 async function recent(db, limit = 15) {
   const labels = require('./audit').ACTIONS;
   const list = await db('SELECT id, actor_tag, action, target_type, target_id, created_at FROM audit_log WHERE action IN (?) ORDER BY id DESC LIMIT ?', [ACTIONS, limit]);

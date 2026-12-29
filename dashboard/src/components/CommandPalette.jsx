@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search, LayoutDashboard, Ticket, Users, ShieldBan,
   FileText, Settings, ScrollText, Shield, ClipboardList,
-  Kanban, Tag, BarChart2, ArrowRight, UserCog, Server,
+  Kanban, Tag, BarChart2, ArrowRight, UserCog, Server, SquareCheckBig, FileClock,
 } from 'lucide-react';
 import api from '../api';
 import { useAuth } from '../App';
@@ -15,6 +15,8 @@ const ALL_COMMANDS = [
   { id: 'dashboard',   label: 'Accueil',     words: 'dashboard', icon: LayoutDashboard, to: '/', roles: ['support','fondateur'] },
   { id: 'tickets',     label: 'Tickets',     icon: Ticket,          to: '/tickets',     roles: ['support','fondateur'] },
   { id: 'kanban',      label: 'Kanban',      icon: Kanban,          to: '/kanban',      roles: ['support','fondateur'] },
+  { id: 'taches',      label: 'Tâches',      words: 'todo à faire', icon: SquareCheckBig, to: '/taches',     roles: ['support','fondateur'] },
+  { id: 'contrats',    label: 'Contrats',    words: 'forfait renouveler', icon: FileClock,  to: '/contrats',   roles: ['support','fondateur'] },
   { id: 'staff',       label: 'Mon activité', words: 'mes stats statistiques objectif', icon: BarChart2, to: '/activite', roles: ['support','fondateur'] },
   { id: 'equipe',      label: 'Équipe',      icon: Users,           to: '/equipe',      roles: ['fondateur'] },
   { id: 'grades',      label: 'Grades',      icon: Shield,          to: '/grades',      roles: ['fondateur'] },

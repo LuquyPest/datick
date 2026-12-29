@@ -24,7 +24,7 @@ router.put('/:id', manage, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id) || 0;
     const r = await tasks.saveTemplate(req.guildDb, id, req.body || {});
-    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    if (r.error) return res.status(r.status || 400).json({ error: r.error, ...(r.conflict ? { conflict: r.conflict } : {}) });
     await recordEvent(req.guildDb, { actor: dashboardActor(req), action: 'task_template_save', targetType: 'task_template', targetId: id, details: { name: req.body?.name } });
     res.json(await list(req));
   } catch (err) { next(err); }
