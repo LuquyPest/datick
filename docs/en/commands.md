@@ -56,6 +56,8 @@ Choices and answers are seen only by the person acting, in their language. One c
 
 The buttons are chosen in **Settings → Channels and categories → Ticket buttons**: *All*, *The essentials* or *As before* (Close and Transcript only), then button by button, with a preview. Tickets opened before v23 keep their two buttons, which still work.
 
+![The ticket's buttons: three ready choices, then one by one, with their preview](/images/boutons-ticket.png)
+
 ## Elsewhere on the server
 
 | Command | Permission | Effect |

@@ -220,6 +220,8 @@ A **published incident** can also give a state to the services it affects: when 
 
 **Maintenance → Plan maintenance**: a title, a window, the services affected, a text and a reminder (from 1 hour to 7 days before). **See the preview** shows the e-mail, the number of subscribers and the page; **Announce the maintenance** publishes it. A **draft** never gets out.
 
+![The status page: what is to do, then the maintenance in progress and planned](/images/statut-maintenances.png)
+
 - It **starts and ends by itself**, once only, even if Datick restarts. Its services turn to “Maintenance”, then come back.
 - While it runs, you can **extend** it, **finish** it early or **cancel** it, with a word for the public.
 - Maintenance can be linked to a **change** (from its page: **Announce maintenance**). This link stays internal. If the window of the change moves, the screen tells you: announced maintenance does not move by itself.

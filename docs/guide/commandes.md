@@ -56,6 +56,8 @@ Les choix et les réponses ne sont vus que par la personne qui agit, dans sa lan
 
 Le choix des boutons se fait dans **Réglages → Salons et catégories → Boutons du ticket** : *Tout*, *L'essentiel* ou *Comme avant* (Fermer et Transcript seulement), puis bouton par bouton, avec un aperçu. Les tickets déjà ouverts avant la v23 gardent leurs deux boutons, qui marchent toujours.
 
+![Les boutons du ticket : trois choix prêts, puis un par un, avec leur aperçu](/images/boutons-ticket.png)
+
 ## Ailleurs sur le serveur
 
 | Commande | Permission | Effet |

@@ -220,6 +220,8 @@ Un **incident publié** peut aussi donner un état aux services qu'il touche : �
 
 **Maintenances → Planifier une maintenance** : un titre, un créneau, les services touchés, un texte et un rappel (de 1 heure à 7 jours avant). **Voir l'aperçu** montre l'e-mail, le nombre d'abonnés et la page ; **Annoncer la maintenance** publie. Un **brouillon** ne sort jamais.
 
+![La page de statut : ce qui est à faire, puis les maintenances en cours et prévues](/images/statut-maintenances.png)
+
 - Elle **commence et finit seule**, une seule fois, même si Datick redémarre. Ses services passent en « Maintenance », puis reviennent.
 - En cours, tu peux la **prolonger**, la **terminer** plus tôt ou l'**annuler**, avec un mot pour le public.
 - Une maintenance peut être liée à un **changement** (depuis sa fiche : **Annoncer une maintenance**). Ce lien reste interne. Si le créneau du changement bouge, l'écran te le signale : la maintenance annoncée ne bouge pas toute seule.

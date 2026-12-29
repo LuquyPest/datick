@@ -483,6 +483,8 @@ Il peut joindre des **fichiers** (3 à la fois, mêmes règles que le formulaire
 
 Dans le menu, dès que le chat est activé. Elle montre d'abord **qui attend, et depuis quand**, puis les conversations en cours, les visiteurs partis et les chats terminés des 7 derniers jours. **Prendre** t'attribue le ticket et l'ouvre à côté de la liste pour répondre. On n'y voit que les tickets qu'on a le droit de voir.
 
+![Les chats du site : qui attend, les conversations en cours, les visiteurs partis](/images/chats.png)
+
 Par défaut, les personnes **Disponibles** sont prévenues sur le dashboard quand un visiteur ouvre un chat : **Réglages → Notifications → Chat du site**.
 
 ### L'arbre de questions
