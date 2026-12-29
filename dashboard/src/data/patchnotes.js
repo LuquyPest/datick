@@ -19,7 +19,7 @@ export function localizedVersion(v, lang) {
 export const VERSIONS = [
   {
     version: 'v23.0.0',
-    date: 'à venir',
+    date: '29 décembre 2026',
     title: 'Discord pour l\'équipe : le ticket se traite depuis son salon',
     titleEn: 'Discord for the team: handle the ticket from its channel',
     changes: [
